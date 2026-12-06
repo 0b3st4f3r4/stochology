@@ -1751,7 +1751,7 @@ PDF_CSS = """\
 @page pdf-art-plate {
   size: 160mm 230mm;
   margin: 0;
-  background: #12100e;
+  background: #f4efe4;
   @top-left { content: none; border: none; }
   @top-right { content: none; border: none; }
   @bottom-left { content: none; border: none; }
@@ -1761,7 +1761,7 @@ PDF_CSS = """\
 @page pdf-art-plate:left {
   size: 160mm 230mm;
   margin: 0;
-  background: #12100e;
+  background: #f4efe4;
   @top-left { content: none; border: none; }
   @top-right { content: none; border: none; }
   @bottom-left { content: none; border: none; }
@@ -1771,7 +1771,7 @@ PDF_CSS = """\
 @page pdf-art-plate:right {
   size: 160mm 230mm;
   margin: 0;
-  background: #12100e;
+  background: #f4efe4;
   @top-left { content: none; border: none; }
   @top-right { content: none; border: none; }
   @bottom-left { content: none; border: none; }
@@ -1863,7 +1863,7 @@ html, body {
   height: 229.8mm;
   margin: 0;
   padding: 0;
-  background: #12100e;
+  background: #f4efe4;
   display: block;
   break-before: page;
   page-break-before: always;
@@ -3752,7 +3752,7 @@ def build_presentation_html(meta: dict[str, str]) -> str:
 
 
 def build_art_plate_html(filename: str, css_mod: str, aria_label: str, alt_text: str) -> str:
-    """Embed a full-bleed ultrarealistic raster plate from book-src/plates/."""
+    """Embed a full-bleed hand-drawn editorial plate from book-src/plates/."""
     plate_path = os.path.join(PLATES_DIR, filename)
     if not os.path.isfile(plate_path):
         raise FileNotFoundError(f"Missing PDF art plate asset: {plate_path}")
@@ -3776,37 +3776,37 @@ PART_ART_PLATES: dict[str, tuple[str, str, str]] = {
     "part-i": (
         "part-i-plate.jpg",
         "Part I artistic plate — Thinking Under Uncertainty",
-        "Dusk coastal plate of a brass storm-lantern and coiled hemp mooring rope on wet dark basalt pier overlooking churning slate waves and a narrow golden shaft under dark storm clouds.",
+        "Hand-drawn pen-and-ink and watercolor wash illustration on warm ivory paper showing a weathered stone breakwater pier with a brass storm-lantern glowing in warm amber-ochre wash beside a taut braided mooring rope coiled around an iron bollard, overlooking slate-blue waves and storm clouds breaking into a golden horizon shaft.",
     ),
     "part-ii": (
         "part-ii-plate.jpg",
         "Part II artistic plate — The Bases",
-        "Studio macro plate on midnight-blue slate showing a crystal icosahedron, smooth brass rings, spherical glass flask with cobalt ink plumes, nautilus section, and quartz crystals.",
+        "Hand-drawn pen-and-ink and watercolor wash illustration on warm ivory paper showing a spherical glass flask with swirling translucent cobalt diffusion plumes at center, flanked by a geometric crystal icosahedron, interlocked ochre-washed brass armillary rings, a cross-sectioned chambered nautilus shell, and clear quartz crystals.",
     ),
     "part-iii": (
         "part-iii-plate.jpg",
         "Part III artistic plate — Foundations of Judgment",
-        "Chiaroscuro studio plate of a darkened steel and verdigris-copper double-pan balance scale with three stone weights and a marble plumb-weight inside a beveled glass case pierced by turquoise-teal light.",
+        "Hand-drawn pen-and-ink and watercolor wash illustration on warm ivory paper showing a precision double-pan balance scale with a steel beam and verdigris-teal column inside a beveled glass case, holding three stippled river-stone weights and a suspended marble plumb-weight under a pale turquoise wash.",
     ),
     "part-iv": (
         "part-iv-plate.jpg",
         "Part IV artistic plate — The Framework",
-        "Forest twilight architectural plate of a carved dark basalt terraced hydraulic weir with three bronze sluice gates, emerald mountain water, and a smooth overflow spillway.",
+        "Hand-drawn pen-and-ink and watercolor wash illustration on warm ivory paper showing a terraced stone hydraulic weir stepped down a wooded slope with three brushed-bronze sluice gates feeding a translucent emerald foreground reserve basin and smooth overflow spillway.",
     ),
     "part-v": (
         "part-v-plate.jpg",
         "Part V artistic plate — Some Orders of Knowledge and Application",
-        "Architectural gallery plate of seven suspended dark-smoked glass shelves holding five polished mineral spheres per stratum linked by vertical tensioned silver threads under amethyst skylight.",
+        "Hand-drawn architectural ink-and-wash elevation on warm ivory paper showing seven horizontal suspended translucent shelves stacked evenly, each holding five mineral spheres linked vertically by five thin plumb threads beneath a pale amethyst wash.",
     ),
     "part-vi": (
         "part-vi-plate.jpg",
         "Part VI artistic plate — The Trajectory of Aim",
-        "High-speed studio plate of a walnut-wood and burnished-brass arrow with barred feather fletching flying diagonally through aligned translucent smoked-glass rings under solar-gold rim light.",
+        "Hand-drawn technical pen-and-ink and watercolor wash illustration on warm ivory paper showing a slender walnut-and-brass arrow with hatched feather fletching flying diagonally along a dotted drafting axis cleanly through seven aligned concentric rings tinted with warm solar-ochre wash.",
     ),
     "part-vii": (
         "part-vii-plate.jpg",
         "Part VII artistic plate — The Superposed Aim",
-        "Overhead obsidian plate of intersecting concentric wave-interference ripples inside a brushed-steel ring refracting ruby-crimson and amber caustics through fractured obsidian prisms beside a cracked wax-and-brass seal.",
+        "Hand-drawn overhead ink-and-wash study on warm ivory paper showing a circular brushed-steel ring enclosing intersecting concentric water-wave interference ripples, three fractured crystal prisms refracting ruby-crimson and warm amber caustics, and a cracked wax-and-brass circular seal.",
     ),
 }
 
@@ -5782,7 +5782,7 @@ def build_pdf(build_dir: str, output_pdf: str) -> int:
         "opening-plate.jpg",
         "pdf-art-plate-opening",
         "Opening artistic plate — Télos",
-        "Fine-art studio macro plate of an uninscribed brass astrolabe, forged bronze arrow tip on golden silk thread, refracted cobalt, emerald, and crimson rays on cotton paper, and hourglass on dark obsidian slate.",
+        "Hand-drawn pen-and-ink and watercolor wash drafting study on warm ivory paper showing an uninscribed brass astrolabe, a forged bronze arrowhead aligned along a golden drafting thread, a clear triangular glass prism casting cobalt, emerald, and crimson rays, and a slender stippled hourglass.",
     )
     title_page_html = build_title_page_html(meta)
     epigraph_html = build_epigraph_html(meta)
@@ -5790,14 +5790,14 @@ def build_pdf(build_dir: str, output_pdf: str) -> int:
         "presentation-plate.jpg",
         "pdf-art-plate-presentation",
         "Synthesis artistic plate — Stochology End to End",
-        "Architectural observatory plate unifying all of Stochology end to end: emerald basalt vital basin and poised bronze arrow along a golden thread, sculptural brass triadic armillary uniting cobalt crystal, emerald sphere, and crimson bronze balance across concentric transit arcs, seven ascending glass strata ledges, and a coastal twilight horizon beyond a stone archway.",
+        "Hand-drawn architectural ink-and-wash elevation on warm ivory paper showing a stone observatory archway opening onto a bright coastal horizon, a calm emerald reflection basin with a bronze arrowhead along a central golden axis, a brushed-brass triadic armillary uniting a cobalt crystal prism, emerald sphere, and crimson balance pan around a golden sighting ring, and six pairs of ascending cantilevered glass ledges.",
     )
     presentation_html = build_presentation_html(meta)
     closing_plate_html = build_art_plate_html(
         "closing-plate.jpg",
         "pdf-art-plate-closing",
         "Closing artistic plate — Skopós",
-        "Fine-art twilight photograph of a dark honed basalt reflection basin with a suspended brass plumb-bob over concentric ripples and three translucent glass spheres in cobalt blue, emerald green, and ruby crimson.",
+        "Hand-drawn architectural ink-and-wash illustration on warm ivory paper showing a stone reflection basin opening onto a pale dawn-gold coastal horizon and distant headlands, a vertical plumb-line suspending a brass plumb-bob above concentric ink ripples, and three translucent watercolor spheres in cobalt blue, emerald green, and ruby crimson on the foreground ledge.",
     )
     back_cover_svg = build_back_cover_svg(meta)
     joined_body = "\n".join(body_blocks)

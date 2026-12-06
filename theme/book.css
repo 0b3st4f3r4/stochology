@@ -3239,13 +3239,12 @@ dialog.stoch-svg-zoom-dialog::backdrop {
   padding: 0;
   overflow: hidden;
   border-radius: var(--radius-lg);
-  border: var(--rule) solid color-mix(in srgb, var(--hero-accent, #f0ad38) 28%, #2c2721);
-  background: var(--hero-bg, #12100e);
-  color: #f4efe4;
+  border: var(--rule) solid var(--border);
+  background: var(--surface);
+  color: var(--ink);
   position: relative;
   box-sizing: border-box;
-  --hero-bg: #12100e;
-  --hero-accent: #f0ad38;
+  --hero-accent: var(--accent);
 }
 
 .stoch-art-plate--hero::before {
@@ -3253,8 +3252,8 @@ dialog.stoch-svg-zoom-dialog::backdrop {
   position: absolute;
   inset-block-start: 0;
   inset-inline: 0;
-  block-size: 3.5px;
-  background: var(--hero-accent, #f0ad38);
+  block-size: 3px;
+  background: var(--hero-accent, var(--accent));
   pointer-events: none;
   z-index: 3;
 }
@@ -3282,32 +3281,30 @@ dialog.stoch-svg-zoom-dialog::backdrop {
   );
 }
 
-.stoch-art-plate[data-part="part-i"] { --hero-bg: #14100c; --hero-accent: #e58c3a; }
-.stoch-art-plate[data-part="part-ii"] { --hero-bg: #0c1322; --hero-accent: #5ca8ff; }
-.stoch-art-plate[data-part="part-iii"] { --hero-bg: #091617; --hero-accent: #3fd6cf; }
-.stoch-art-plate[data-part="part-iv"] { --hero-bg: #0a1511; --hero-accent: #36cf97; }
-.stoch-art-plate[data-part="part-v"] { --hero-bg: #140e1c; --hero-accent: #c594ff; }
-.stoch-art-plate[data-part="part-vi"] { --hero-bg: #16120b; --hero-accent: #f0ad38; }
-.stoch-art-plate[data-part="part-vii"] { --hero-bg: #170c10; --hero-accent: #f2556b; }
+.stoch-art-plate[data-part="part-i"] { --hero-accent: #9a4805; }
+.stoch-art-plate[data-part="part-ii"] { --hero-accent: #1450b8; }
+.stoch-art-plate[data-part="part-iii"] { --hero-accent: #076b66; }
+.stoch-art-plate[data-part="part-iv"] { --hero-accent: #066c47; }
+.stoch-art-plate[data-part="part-v"] { --hero-accent: #6d30a8; }
+.stoch-art-plate[data-part="part-vi"] { --hero-accent: #8a5600; }
+.stoch-art-plate[data-part="part-vii"] { --hero-accent: #b0183a; }
+
+@supports (color: light-dark(black, white)) {
+  .stoch-art-plate[data-part="part-i"] { --hero-accent: light-dark(#9a4805, #ee9b4b); }
+  .stoch-art-plate[data-part="part-ii"] { --hero-accent: light-dark(#1450b8, #6cb6ff); }
+  .stoch-art-plate[data-part="part-iii"] { --hero-accent: light-dark(#076b66, #44dcd4); }
+  .stoch-art-plate[data-part="part-iv"] { --hero-accent: light-dark(#066c47, #42db9f); }
+  .stoch-art-plate[data-part="part-v"] { --hero-accent: light-dark(#6d30a8, #ca9eff); }
+  .stoch-art-plate[data-part="part-vi"] { --hero-accent: light-dark(#8a5600, #f2b444); }
+  .stoch-art-plate[data-part="part-vii"] { --hero-accent: light-dark(#b0183a, #ff758f); }
+}
 
 .stoch-art-plate-media {
   position: relative;
   overflow: hidden;
-  background: var(--hero-bg, #12100e);
+  background: #f4efe4;
   max-block-size: 460px;
-}
-
-.stoch-art-plate-media::after {
-  content: "";
-  position: absolute;
-  inset: 0;
-  pointer-events: none;
-  background: linear-gradient(
-    to top,
-    var(--hero-bg, #12100e) 0%,
-    color-mix(in srgb, var(--hero-bg, #12100e) 40%, transparent) 16%,
-    transparent 34%
-  );
+  border-block-end: var(--rule) solid var(--hairline);
 }
 
 .stoch-art-plate-media img {
@@ -3320,18 +3317,23 @@ dialog.stoch-svg-zoom-dialog::backdrop {
   border: 0;
 }
 
+:is(.malachite, .lapis, .carmine, .kyanite, .porphyry, .ember) .stoch-art-plate-media img {
+  filter: brightness(0.92) contrast(1.03);
+}
+
 .stoch-art-plate-copy {
   display: flex;
   flex-direction: column;
   justify-content: space-between;
   gap: calc(var(--u) * 4);
   padding: calc(var(--u) * 5) calc(var(--u) * 5) calc(var(--u) * 6);
+  background: var(--surface);
   background: radial-gradient(
       circle at 0% 100%,
-      color-mix(in srgb, var(--hero-accent, #f0ad38) 12%, transparent),
+      color-mix(in srgb, var(--hero-accent, var(--accent)) 6%, transparent),
       transparent 62%
     ),
-    var(--hero-bg, #12100e);
+    var(--surface);
   text-align: start;
 }
 
@@ -3348,7 +3350,7 @@ dialog.stoch-svg-zoom-dialog::backdrop {
   font-weight: 600;
   letter-spacing: 0.14em;
   text-transform: uppercase;
-  color: var(--hero-accent, #f0ad38);
+  color: var(--hero-accent, var(--accent));
 }
 
 .stoch-art-plate-mark {
@@ -3357,9 +3359,9 @@ dialog.stoch-svg-zoom-dialog::backdrop {
   font-weight: 800;
   line-height: 0.92;
   letter-spacing: -0.04em;
-  color: rgba(244, 239, 228, 0.92);
+  color: var(--ink);
   padding-block-end: calc(var(--u) * 2.5);
-  border-block-end: 2.5px solid var(--hero-accent, #f0ad38);
+  border-block-end: 2.5px solid var(--hero-accent, var(--accent));
   min-inline-size: 3.4rem;
 }
 
@@ -3376,13 +3378,13 @@ dialog.stoch-svg-zoom-dialog::backdrop {
   font-weight: 750;
   line-height: 1.15;
   letter-spacing: -0.02em;
-  color: #f4efe4;
+  color: var(--ink);
 }
 
 .stoch-art-plate-deck {
   font-size: 0.89rem;
   line-height: 1.58;
-  color: #cfc6b6;
+  color: var(--muted);
   text-align: start;
   hyphens: none;
 }
@@ -3403,15 +3405,8 @@ dialog.stoch-svg-zoom-dialog::backdrop {
     order: 2;
     aspect-ratio: 848 / 1219;
     max-block-size: none;
-  }
-
-  .stoch-art-plate-media::after {
-    background: linear-gradient(
-      to right,
-      var(--hero-bg, #12100e) 0%,
-      color-mix(in srgb, var(--hero-bg, #12100e) 35%, transparent) 12%,
-      transparent 28%
-    );
+    border-block-end: 0;
+    border-inline-start: var(--rule) solid var(--hairline);
   }
 }
 
@@ -3435,6 +3430,7 @@ dialog.stoch-svg-zoom-dialog::backdrop {
     border-color: CanvasText;
   }
 
+  .stoch-art-plate-media,
   .stoch-art-plate-kicker,
   .stoch-art-plate-mark,
   .stoch-art-plate-title,
@@ -3443,8 +3439,7 @@ dialog.stoch-svg-zoom-dialog::backdrop {
     border-color: CanvasText;
   }
 
-  .stoch-art-plate--hero::before,
-  .stoch-art-plate-media::after {
+  .stoch-art-plate--hero::before {
     display: none;
   }
 

@@ -2,7 +2,7 @@
 
 <figure class="stoch-art-plate stoch-art-plate--hero stoch-art-plate--prologue">
   <div class="stoch-art-plate-media">
-    <img src="plates/presentation-plate.jpg" alt="Prologue artistic plate — Stochology end to end: basalt observatory chamber with emerald water basin, bronze arrowhead along a central golden axis, brushed-brass triadic armillary uniting cobalt crystal, emerald sphere, and crimson bronze balance around a golden sighting ring, seven ascending glass strata ledges, and coastal twilight horizon" width="848" height="1219" fetchpriority="high" decoding="async">
+    <img src="plates/presentation-plate.jpg" alt="Prologue artistic plate — Stochology end to end: hand-drawn ink-and-wash observatory archway on warm ivory paper opening onto a bright coastal horizon, with a calm emerald reflection basin, bronze arrowhead along a central golden axis, brass triadic armillary uniting a cobalt crystal prism, emerald sphere, and crimson balance pan around a golden sighting ring, and six pairs of ascending cantilevered glass ledges" width="848" height="1219" fetchpriority="high" decoding="async">
   </div>
   <figcaption class="stoch-art-plate-copy">
     <div class="stoch-art-plate-head">

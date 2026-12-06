@@ -467,7 +467,7 @@ This glossary maps only terms, distinctions, and symbols established in the body
 
 <figure class="stoch-art-plate stoch-art-plate--hero stoch-art-plate--closing">
   <div class="stoch-art-plate-media">
-    <img src="plates/closing-plate.jpg" alt="Closing artistic plate — Skopós: dark honed basalt reflection basin at twilight with suspended brass plumb-bob over concentric ripples and three translucent glass spheres in cobalt blue, emerald green, and ruby crimson" width="848" height="1219" loading="lazy" decoding="async">
+    <img src="plates/closing-plate.jpg" alt="Closing artistic plate — Skopós: hand-drawn architectural ink-and-wash illustration on warm ivory paper of a stone reflection basin opening onto a pale dawn-gold coastal horizon and distant headlands, with a vertical plumb-line suspending a brass plumb-bob above concentric ink ripples and three translucent watercolor spheres in cobalt blue, emerald green, and ruby crimson on the foreground ledge" width="848" height="1219" loading="lazy" decoding="async">
   </div>
   <figcaption class="stoch-art-plate-copy">
     <div class="stoch-art-plate-head">
