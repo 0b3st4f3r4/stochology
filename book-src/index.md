@@ -137,7 +137,7 @@
     <p class="stoch-home-lead">From Greek <em>stókhos</em> (aim or conjecture) and <em>lógos</em> (reasoned account): an integrative framework and transversal research program for judgment under structural uncertainty, gathering convergent lineages across the world into modern mathematical, statistical, and institutional rigor when action must precede the outcome and reshapes the world tomorrow's record will have to read.</p>
     <nav class="stoch-home-actions" aria-label="Primary reading entry">
       <a class="stoch-home-cta" href="00-preface.html">Read the Prologue <span aria-hidden="true">→</span></a>
-      <span class="stoch-home-alt-entry">or open the treatise at <a href="01-deciding-without-knowing.html">Chapter 01: Deciding Without Knowing</a></span>
+      <span class="stoch-home-alt-entry">or start at <a href="01-deciding-without-knowing.html">Chapter 01: Deciding Without Knowing</a></span>
     </nav>
     <dl class="stoch-home-ledger">
       <div>
@@ -161,7 +161,7 @@
 
 <figure class="stoch-art-plate stoch-art-plate--hero stoch-art-plate--opening">
   <div class="stoch-art-plate-media">
-    <img src="plates/opening-plate.jpg" alt="Opening artistic plate — Télos: uninscribed brass astrolabe, bronze arrowhead on golden silk thread, refracted cobalt, emerald, and crimson rays on cotton paper, and hourglass on dark obsidian slate" width="848" height="1219" fetchpriority="high" decoding="async">
+    <img src="plates/opening-plate.jpg" alt="Opening artistic plate — Télos: hand-drawn ink-and-wash drafting study on warm ivory paper showing an uninscribed brass astrolabe, bronze arrowhead along a golden drafting thread, triangular glass prism casting cobalt, emerald, and crimson rays, and stippled glass hourglass" width="848" height="1219" fetchpriority="high" decoding="async">
   </div>
   <figcaption class="stoch-art-plate-copy">
     <div class="stoch-art-plate-head">
@@ -376,7 +376,7 @@
 </section>
 
 <section aria-labelledby="ways-heading">
-  <h2 id="ways-heading">Ways Into the Treatise</h2>
+  <h2 id="ways-heading">Reading Routes</h2>
   <p class="stoch-home-section-intro">The table of contents indexes every chapter; these four itineraries orient entry by depth and discipline.</p>
 
   <ol class="stoch-itinerary-list" role="list">
@@ -413,7 +413,7 @@
 
 <section aria-labelledby="map-heading">
   <h2 id="map-heading">Architecture of the Book</h2>
-  <p class="stoch-home-section-intro">Opening from the Prologue (Chapter 00), the treatise unfolds as one continuous argument across seven parts, seven knowledge strata inside Part V, and seven reference appendices.</p>
+  <p class="stoch-home-section-intro">Opening from the Prologue (Chapter 00), the argument unfolds continuously across seven parts, seven knowledge strata inside Part V, and seven reference appendices.</p>
 
   <ol class="stoch-atlas-list" role="list">
     <li class="stoch-atlas-row">
