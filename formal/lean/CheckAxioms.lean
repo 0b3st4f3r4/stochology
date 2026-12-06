@@ -7,3 +7,6 @@ import StochologyInvariants
 #print axioms StochologyInvariants.stage_non_commutation_119
 #print axioms StochologyInvariants.johnson_j73_invariants
 #print axioms StochologyInvariants.core_vectors_conformance
+#print axioms StochologyInvariants.pre_absorption_vital_ignores_absorbed
+#print axioms StochologyInvariants.absorbed_never_binds_vital
+#print axioms StochologyInvariants.differential_sign_trichotomy

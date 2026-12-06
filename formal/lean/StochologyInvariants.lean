@@ -210,4 +210,56 @@ theorem core_vectors_conformance :
     fn1Vectors.length = 21 ∧ fn1Vectors.all (fun row => accept row.1 == row.2) = true := by
   decide
 
+structure DiagStep where
+  sEpi : Option Int
+  sVital : Option Int
+  sGov : Option Int
+  absorbed : Bool
+  deriving DecidableEq, Repr
+
+def foldVitalPreAbsorption (steps : List DiagStep) : Option Int :=
+  foldList ((steps.filter (fun s => !s.absorbed)).filterMap (·.sVital))
+
+def diagBindingAxisGo (best : Option (Axis × Int)) : List (Axis × Option Int) → Option Axis
+  | [] => best.map (·.1)
+  | (ax, mv) :: rest =>
+    match mv with
+    | none => none
+    | some val =>
+      let next := match best with
+        | some (bAx, cur) => if cur ≤ val then some (bAx, cur) else some (ax, val)
+        | none => some (ax, val)
+      diagBindingAxisGo next rest
+
+def diagBindingAxis (absorbed : Bool) (e v g : Option Int) : Option Axis :=
+  let read := if absorbed then [(.epi, e), (.gov, g)] else [(.epi, e), (.vital, v), (.gov, g)]
+  diagBindingAxisGo none read
+
+theorem pre_absorption_vital_ignores_absorbed (prefixSteps suffixSteps : List DiagStep)
+    (absStep : DiagStep) (hAbs : absStep.absorbed = true) :
+    foldVitalPreAbsorption (prefixSteps ++ absStep :: suffixSteps) =
+      foldVitalPreAbsorption (prefixSteps ++ suffixSteps) := by
+  simp [foldVitalPreAbsorption, List.filter_append, hAbs]
+
+theorem absorbed_never_binds_vital (e v g : Option Int) :
+    diagBindingAxis true e v g ≠ some .vital := by
+  cases e with
+  | none =>
+    cases g <;> simp [diagBindingAxis, diagBindingAxisGo]
+  | some ev =>
+    cases g with
+    | none => simp [diagBindingAxis, diagBindingAxisGo]
+    | some gv =>
+      by_cases h : ev ≤ gv <;> simp [diagBindingAxis, diagBindingAxisGo, h]
+
+def differentialSign (gov pivot : Int) : Int :=
+  if gov < pivot then -1 else if gov > pivot then 1 else 0
+
+theorem differential_sign_trichotomy (gov pivot : Int)
+    (_hGov : inBounds gov = true) (_hPivot : inBounds pivot = true) :
+    (gov < pivot → differentialSign gov pivot = -1) ∧
+    (gov = pivot → differentialSign gov pivot = 0) ∧
+    (gov > pivot → differentialSign gov pivot = 1) := by
+  refine ⟨?_, ?_, ?_⟩ <;> intro h <;> unfold differentialSign <;> omega
+
 end StochologyInvariants

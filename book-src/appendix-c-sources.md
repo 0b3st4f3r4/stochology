@@ -792,10 +792,11 @@ The six strands of argument do not map one-to-one onto the seven parts; the tabl
 - **Pires, M. R. G. M., & Mundim, G. D. A.** (2026). It is not love, but social reproduction labor: Nursing care in light of Nancy Fraser. *Revista da Escola de Enfermagem da USP*, 60(1), e20260127. <https://doi.org/10.1590/1980-220X-REEUSP-2026-0127en>
 - **Plato** (*c.* 360 BCE). *Philebus* (55d–56d, Volume VIII, Loeb Classical Library 164); *Sophist* (253d, Loeb Classical Library 123); *Phaedrus* (265d–266c, Loeb Classical Library 36); *Meno* (97d–98b); *Theaetetus* (201c–210b).
 - **Plofker, K.** (2009). *Mathematics in India*. Princeton University Press, Princeton.
-- **Plutarch** (*c.* 100 CE). *De communibus notitiis adversus Stoicos* (1070f–1071e, in *Moralia*, Vol. XIII, Part 2, H. Cherniss, Ed. & Trans., Loeb Classical Library 470, Harvard University Press, 1976).
+- **Plutarch** (*c.* 100 CE). *De communibus notitiis adversus Stoicos* (1070f–1071e, in *Moralia*, Vol. XIII, Part 2, H. Cherniss, Ed. & Trans., Loeb Classical Library 470, Harvard University Press, 1976); *De Iside et Osiride* (369b, Vol. V, Loeb Classical Library 306); *De tranquillitate animi* (473f, Vol. VI, Loeb Classical Library 337).
 - **Poincaré, H.** (1890). Sur le problème des trois corps et les équations de la dynamique. *Acta Mathematica*, 13, 1–270.
 - **Popper, K. R.** (1940). What is dialectic? *Mind*, 49(194), 403–426.
 - **Popper, K. R.** (1959 [1934]). *The Logic of Scientific Discovery*. Hutchinson. [Original German ed.: *Logik der Forschung*, Julius Springer, Vienna, 1934.]
+- **Porphyry** (*c.* 270 CE). *De antro nympharum* (*On the Cave of the Nymphs*, 29; A. Nauck, Ed., *Porphyrii philosophi Platonici opuscula selecta*, Teubner, Leipzig, 1886).
 - **Porter, T. M.** (1995). *Trust in Numbers: The Pursuit of Objectivity in Science and Public Life*. Princeton University Press.
 - **Power, M.** (1997). *The Audit Society: Rituals of Verification*. Oxford University Press.
 - **Powers, W. C., Jr., Troubh, R. S., & Winokur, H. S., Jr.** (2002). *Report of Investigation by the Special Investigative Committee of the Board of Directors of Enron Corp.* (1 February 2002). Enron Corp., Houston, TX.
@@ -832,6 +833,7 @@ The six strands of argument do not map one-to-one onto the seven parts; the tabl
 - **Robertson, P. K., de Melo, L., Williams, D. J., & Wilson, G. W.** (2019). *Report of the Expert Panel on the Technical Causes of the Failure of Feijão Dam I*. Vale S.A.
 - **Robertson, S., & Zaragoza, H.** (2009). The probabilistic relevance framework: BM25 and beyond. *Foundations and Trends in Information Retrieval*, 3(4), 333–389. <https://doi.org/10.1561/1500000019>
 - **Rockström, J., Steffen, W., Noone, K., Persson, Å., Chapin, F. S., III, Lambin, E. F., Lenton, T. M., Scheffer, M., Folke, C., Schellnhuber, H. J., Nykvist, B., de Wit, C. A., Hughes, T., van der Leeuw, S., Rodhe, H., Sörlin, S., Snyder, P. K., Costanza, R., Svedin, U., Falkenmark, M., Karlberg, L., Corell, R. W., Fabry, V. J., Hansen, J., Walker, B., Liverman, D., Richardson, K., Crutzen, P., & Foley, J. A.** (2009). A safe operating space for humanity. *Nature*, 461(7263), 472–475. <https://doi.org/10.1038/461472a>
+- **Rosenblatt, F.** (1957). *The Perceptron: A Perceiving and Recognizing Automaton* (Project PARA). Cornell Aeronautical Laboratory Report No. 85-460-1, Buffalo, NY.
 - **Rosenblatt, F.** (1958). The perceptron: A probabilistic model for information storage and organization in the brain. *Psychological Review*, 65(6), 386–408.
 - **Rosenthal, F.** (1958). *Ibn Khaldūn: The Muqaddimah — An Introduction to History* (3 vols., Bollingen Series XLIII, Trans.). Pantheon Books, New York.
 - **Rosenthal, R.** (1979). The file drawer problem and tolerance for null results. *Psychological Bulletin*, 86(3), 638–641.

@@ -185,7 +185,7 @@ def _check_04_regime3_survival_scaling() -> CheckResult:
 
 
 def _check_05_meng_identity() -> CheckResult:
-    """Ch. 30 / App. A: Meng (2018) finite-population Data Defect Index identity."""
+    """Ch. 34 / App. A: Meng (2018) finite-population Data Defect Index identity."""
     y = sp.symbols("y1:5", real=True)
     r = [1, 1, 0, 0]
     N = 4
@@ -220,7 +220,7 @@ def _check_05_meng_identity() -> CheckResult:
 
     return CheckResult(
         id="M05",
-        chapter_ref="Ch. 30, App. A",
+        chapter_ref="Ch. 34, App. A",
         name="Meng finite-population Data Defect identity",
         passed=True,
         symbolic_note="Exact squared-identity equality verified symbolically over N=4",
@@ -243,7 +243,7 @@ def _check_06_additive_deff_composition() -> CheckResult:
 
     return CheckResult(
         id="M06",
-        chapter_ref="AGENTS.md §V-9, Ch. 31, App. A",
+        chapter_ref="AGENTS.md §V-9, Ch. 34, App. A",
         name="Additive DEFF composition vs multiplicative upper bound",
         passed=True,
         symbolic_note="DEFF_1 * DEFF_2 - (DEFF_1 + DEFF_2 - 1) = (DEFF_1 - 1)(DEFF_2 - 1) >= 0",

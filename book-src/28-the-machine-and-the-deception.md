@@ -192,7 +192,7 @@ Refusing to declare affected people's losses never stays neutral. It quietly exp
 
 The recurring boom-and-bust cycles of predictive technology (sweeping promises followed by sudden "AI winters") do not stem from public confusion. They arise as equilibrium outcomes in the political economy of funding. Capital markets and funding agencies reward flashy capability demonstrations; demonstrations pull in budgets; and nobody inside the promotional loop gets paid to audit unverified claims or hidden fragility.
 
-The collapses following early perceptron enthusiasm (Rosenblatt's 1957 report and Rosenblatt 1958), the 1966 ALPAC machine-translation review (ALPAC 1966), and the 1973 British Lighthill Report (Lighthill 1973) all followed this same pattern. Confidence outran verification until institutional patience broke.
+The collapses following early perceptron enthusiasm (Rosenblatt 1957, 1958), the 1966 ALPAC machine-translation review (ALPAC 1966), and the 1973 British Lighthill Report (Lighthill 1973) all followed this same pattern. Confidence outran verification until institutional patience broke.
 
 Hospital audits of the proprietary Epic Sepsis Model show how uncalibrated marketing collides with clinical reality (Wong et al. 2021; quantified in [Chapter 36](36-decision-loss-threshold.md)). Despite strong marketed test scores, low real-world sepsis prevalence crushed positive predictive value, flooding wards with false alarms through base-rate neglect. What guards against deploying uncalibrated hype is score decomposition rather than one headline metric. As Dimitriadis, Gneiting, and Jordan (2021) prove, the Brier score splits cleanly into reliability (miscalibration), resolution, and uncertainty under isotonic recalibration. A model whose miscalibration dwarfs its resolution fails in ways no discrimination score exposes.
 
@@ -227,7 +227,7 @@ Modern capability ladders inherit this same distinction. Kevin Kelly portrays th
 
 Used as a descriptive map, that matrix helps; used as a substitute for judgment, it repeats §4's hype fallacy unless audited across all three safeguards. A model can achieve superhuman mastery inside a fixed board or clean archive while remaining blind to unrecorded communities (zero epistemic margin), operating with zero physical slack against shocks (zero vital margin), and serving captured incentives (zero governance). Benchmark leaderboards measure closed-task performance alone; they establish neither world awareness nor institutional safety.
 
-### When closed-board capability suffices — and where it breaks
+### When closed-board capability suffices and where it breaks
 
 High performance ranks justify autonomous operation only inside closed, stationary, reversible rulesets with zero uncompensated spillover onto unconsenting external reception perimeters, as on fixed boards like Go (Silver et al. 2016). In open, shifting, irreversible worlds where harm cannot be pre-listed, scaling benchmark performance buys none of the three safeguards, and treating leaderboard rank as judgment repeats the deception.
 
