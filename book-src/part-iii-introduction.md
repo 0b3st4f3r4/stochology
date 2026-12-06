@@ -2,7 +2,7 @@
 
 <figure class="stoch-art-plate stoch-art-plate--hero" data-part="part-iii">
   <div class="stoch-art-plate-media">
-    <img src="plates/part-iii-plate.jpg" alt="Part III artistic plate — darkened steel and oxidized verdigris-copper double-pan balance scale with three river-stone weights and a marble plumb-weight inside a beveled glass case pierced by turquoise light" width="848" height="1219" fetchpriority="high" decoding="async">
+    <img src="plates/part-iii-plate.jpg" alt="Part III artistic plate — hand-drawn pen-and-ink and watercolor wash illustration on warm ivory paper of a precision double-pan balance scale with steel beam and verdigris-teal column inside a beveled glass case, holding three stippled river-stone weights and a suspended marble plumb-weight under a pale turquoise wash" width="848" height="1219" fetchpriority="high" decoding="async">
   </div>
   <figcaption class="stoch-art-plate-copy">
     <div class="stoch-art-plate-head">
@@ -16,13 +16,9 @@
   </figcaption>
 </figure>
 
-*This page states once what the fifteen chapters of Part III assemble, and in what order. It argues nothing the chapters do not argue.*
+## Assembling the mediation circuit
 
-## The part where the framework is built
-
-Parts I and II left two things standing. They established a thesis, that three distinct safeguards must hold without trading off, and supplied a toolkit of mathematical, philosophical, and scientific concepts: bounds, convexity, measure, warrant, consent, entropy, buffers, selection, and feedback.
-
-Part III puts both to work. Over fifteen chapters, it builds the mediation circuit, assembles the three safeguards, fixes the seven guard sites, and closes on a retrospective diagnostic pair that judges completed trajectories without steering live moves.
+Non-substitutable safeguards and mathematical, philosophical, and scientific tools (bounds, convexity, measure, warrant, consent, entropy, buffers, selection, and feedback) now come together into one working architecture. Over fifteen chapters, the mediation circuit connects its three planes, fixes seven guard sites, and closes on a retrospective diagnostic pair that evaluates completed trajectories without steering live moves.
 
 ## Judging, and its contrast
 
@@ -30,7 +26,7 @@ Part III puts both to work. Over fifteen chapters, it builds the mediation circu
 
 [Chapter 28](28-the-machine-and-the-deception.md) sets predictive machines against that standard. A statistical or simulation model compresses a historical archive or closed ruleset. Without world-grounding or personal liability, it becomes vulnerable to fluent wrongness, metric capture, authority laundering, and confident extrapolation.
 
-Together, these two chapters set the terms of Part III: accountable judgment belongs to an author who answers for consequences, never to a machine.
+Together, these terms fix the ground of judgment: accountable aim belongs to an author who answers for consequences, never to a machine.
 
 ## The circuit and the guard sites
 
@@ -44,7 +40,7 @@ Together, these two chapters set the terms of Part III: accountable judgment bel
 
 [Chapter 34](34-sample-population-archive.md) traces how selection bias, clustering, and uneven weights deflate large datasets into small effective samples, while bounding unseen records via capture–recapture. [Chapter 35](35-inference-and-evidence.md) turns incomplete archives into honest partial-identification intervals, sensitivity bounds, and individualized evidential weight.
 
-Together, these four chapters construct the **epistemic axis**. Rather than forcing fake point certainty, they publish bounded intervals showing exactly what the archive can and cannot identify.
+Together, these four stages construct the **epistemic axis**. Rather than forcing fake point certainty, they publish bounded intervals showing exactly what the archive can and cannot identify.
 
 ## Decision, model, time, cause
 
@@ -58,4 +54,4 @@ With time horizons beside evidential limits, inquiry asks not just what fits pas
 
 [Chapter 40](40-institution-incentive-metric.md) builds the institutional safeguard: aligning liability with power, protecting metric integrity, keeping frontline distress channels open, and sealing commitments before outcomes unfold. Its load-bearing claim is that the governance coordinate is not one reading among three; it fixes the sign of the competitive differential on which the other two are priced.
 
-[Chapter 41](41-the-triad-and-the-minimum.md) brings all fifteen chapters together in a co-diagnostic pair, uniting the non-compensatory Leontief minimum with the reception-basin fold for external spillover. It states the three collapse propositions, defends ordinal comparability across axes, sets four reflexive brakes against gaming, and partitions per-step action into three ordered regimes, leaving the five empirical falsifiers to [Chapter 50](50-methodological-families-reflexivity.md). Throughout, the diagnostic verdict remains strictly retrospective; per-step action belongs solely to the canonical operator.
+[Chapter 41](41-the-triad-and-the-minimum.md) brings all fifteen foundations together in a co-diagnostic pair, uniting the non-compensatory Leontief minimum with the reception-basin fold for external spillover. It states the three collapse propositions, defends ordinal comparability across axes, sets four reflexive brakes against gaming, and partitions per-step action into three ordered regimes, preparing five pre-registered empirical falsifiers. Throughout, the diagnostic verdict remains strictly retrospective; per-step action belongs solely to the canonical operator.
