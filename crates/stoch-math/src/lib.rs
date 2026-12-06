@@ -381,7 +381,9 @@ pub fn kish_design_effect(weights_scaled: &[i64]) -> Result<i64, MathError> {
 /// (`DEFF_cluster = 1 + (m_tilde - 1) * rho_cl`), rounded conservatively upward.
 ///
 /// Validates `m_g >= 1`, `|rho_cl_scaled| <= UNIT`, and the cluster-matrix
-/// positive-semidefinite constraint `1 + (m_max - 1) * rho_cl > 0`.
+/// positive-semidefinite constraint `1 + (m_max - 1) * rho_cl > 0` (permitting negative
+/// `rho_cl` within that PSD bound, in contrast to [`combine_deff_additive`]'s `>= UNIT`
+/// random-effects composition floor).
 pub fn moulton_cluster_deff(
     cluster_sizes: &[u64],
     rho_cl_scaled: i64,
@@ -443,7 +445,7 @@ pub fn combine_deff_additive(
     narrow(total)
 }
 
-/// L24: Chao1 (Chao 1984; Chao & Colwell 2017) unseen-class lower bound scaled by [`UNIT`],
+/// L18/L23: Chao1 (Chao 1984; Chao & Colwell 2017) unseen-class lower bound scaled by [`UNIT`],
 /// truncated toward zero so integer rounding never overstates the floor.
 ///
 /// Computes `f1^2 / (2 * f2)` when `f2 > 0`, and bias-corrected `f1 * (f1 - 1) / 2`

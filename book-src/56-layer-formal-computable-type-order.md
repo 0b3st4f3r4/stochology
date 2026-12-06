@@ -21,7 +21,7 @@ Picture an automated safety interlock standing before a rocket valve or hospital
 
 Here, $T\_1$ (`T1Framing`) protects that pre-actuation boundary by pinning the audit to explicit, decidable tape syntax before any execution starts. By Rice's theorem (1953), descending from Turing's (1936) halting problem, every non-trivial semantic property of what an arbitrary Turing-complete program computes is undecidable. Waiting on a general semantic proof inside a finite loop violates physical survival timing.
 
-**Domain boundary:** Rice's obstruction vanishes when programs stay inside finite-state or sub-Turing decidable fragments. Even there, semantic checking still faces combinatorial state blow-up ($g^{7}$ under finite-grid sweeps), rare verifier soundness bugs, and unmodeled external premises.
+**Domain boundary:** Rice's obstruction vanishes when programs stay inside finite-state or sub-Turing decidable fragments. Even there, finite-grid verification sweeps ($g^{7}$ bounded configurations) avoid theoretical $\mathrm{PSPACE}$-complete branching, yet still face state-space blow-up, rare verifier soundness bugs, and unmodeled external premises.
 
 The practical escape separates fast syntax parsing from ordered rule checking. First, a linear-time context-free $\mathrm{LL}(1)$ grammar parses each step's skeleton ($\langle\textit{Framing}\rangle\langle\textit{Counting}\rangle\langle\textit{Body}\rangle$), admitting optional clauses (`[deff]`, $[\langle\textit{Brake}\rangle]$, `[insulate | open | reopen]`) and looking ahead one token to separate `halt` from the next `frame`.
 

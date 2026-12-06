@@ -64,7 +64,7 @@ $$K = \frac{B}{B+R}, \qquad \sigma\_a^2 = \frac{BR}{B+R}.$$
 
 In plain words, Kalman gain $K$ weighs how strongly each new gauge reading pulls the forecast away from the prior guess.
 
-Cutting $\varepsilon\_0$ by factor $e^{\lambda\_1 \Delta\tau}$ buys lead time $\Delta\tau > 0$. Doubling independent sensors ($\mathrm{DEFF} = 1$) halves observation variance ($R \mapsto R/2$), gaining exactly
+Cutting $\varepsilon\_0$ by factor $e^{\lambda\_1 \Delta\tau}$ buys lead time $\Delta\tau > 0$. Doubling independent sensors ($\mathrm{DEFF} = 1$) halves observation variance ($R \mapsto R/2$; under spatial correlation $\mathrm{DEFF} > 1$, effective variance shrinks only to $\mathrm{DEFF}\cdot R/2$), gaining exactly
 
 $$\Delta\tau = \frac{1}{2\lambda\_1}\ln\\!\left(\frac{2\mkern3mu(B + R/2)}{B + R}\right) = \frac{1}{2\lambda\_1}\ln(1 + K).$$
 

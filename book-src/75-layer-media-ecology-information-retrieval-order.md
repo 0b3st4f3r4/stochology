@@ -30,7 +30,7 @@ Sparse and dense retrievers split that frame differently ahead of chunking. Spar
 
 $$S\_{\mathrm{BM25}}(q,d)=\sum\_{t\in q}\mathrm{IDF}(t)\mkern3mu\frac{f(t,d)\mkern3mu(k\_1+1)}{f(t,d)+k\_1\bigl(1-b+b\mkern2mu|d|/\mathrm{avgdl}\bigr)}.$$
 
-Read aloud, `BM25` sums weighted term matches across query words while damping repeated terms and adjusting for document length. Exact zero counts ($f(t, d) = 0$) trigger **lexical mismatch** (`T1Framing`) on paraphrases alongside corpus `IDF` skew (`T3Archive`).
+Read aloud, `BM25` sums weighted term matches across query words while damping repeated terms and adjusting for document length (with production rankers clamping negative `IDF` or adding `+1` inside the logarithm for common terms $n(q\_i) > N/2$ so frequency never inverts sign). Exact zero counts ($f(t, d) = 0$) trigger **lexical mismatch** (`T1Framing`) on paraphrases alongside corpus `IDF` skew (`T3Archive`).
 
 Dense passage retrieval (`DPR`) instead trains $768$-dimensional `BERT` bi-encoders, a query encoder $E\_Q(q)$ and a passage encoder $E\_P(p)$ ($\mathrm{sim}(q, p) = E\_Q(q)^\top E\_P(p)$), over $21{,}015{,}324$ disjoint $100$-word Wikipedia passages (Karpukhin et al. 2020). It beats `BM25` by $9\\%$–$19\\%$ top-$20$ accuracy on open QA ($78.4\\%$ Single vs. $59.1\\%$ on Natural Questions), yet loses on high-overlap `SQuAD` v1.1 ($63.2\\%$ Single vs. $68.8\\%$) and drops rare names (`"Thoros of Myr"`) via **embedding-space collapse** (`T1`/`T3`, training bias $\rho\_{R,Y} \neq 0$; Karpukhin et al. 2020). Hybrid sparse–dense retrievers and rerankers raise $P(Rk \mid I, \mathrm{relevant})$ over already indexed items without overcoming $P(I \mid \mathrm{relevant}) = 0$.
 
