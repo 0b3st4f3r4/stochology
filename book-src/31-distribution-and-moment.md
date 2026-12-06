@@ -129,17 +129,17 @@
 
 ## 1. From a number to a distribution
 
-In [Chapter 13](13-integrals-and-accumulation.md) and [Chapter 15](15-probability-as-a-measure.md), a random variable appeared as a measurable map sending sample outcomes to numbers, weighted by probability integrals. Its cumulative distribution $F(x)$ captures the entire law of that single variable (every typical day and every catastrophic tail jump), whereas nonlinear dependencies across multiple variables live in their joint law and cannot be reconstructed from single variables alone.
+A random variable maps sample outcomes measurably to numbers, weighted by probability integrals. Its cumulative distribution $F(x)$ captures the entire law of that single variable (every typical day and every catastrophic tail jump), whereas nonlinear dependencies across multiple variables live in their joint law and cannot be reconstructed from single variables alone.
 
-Replacing a full distribution with one average is the most destructive habit in policy and engineering. As [The Average Is Not the Story](02-the-average-is-not-the-story.md) showed, when a mean sits far above a median, buffers sized to the average break on the very surge that mattered. This chapter formalizes distributions, moment breakdowns, tail indices, proper scoring rules, and convexity gaps at formalization guard `T4` ([Chapter 29](29-aim-and-the-three-planes.md)).
+Replacing a full distribution with one average is the most destructive habit in policy and engineering. When a mean sits far above a median, buffers sized to the average break on the very surge that mattered. Distributions, moment breakdowns, tail indices, proper scoring rules, and convexity gaps govern how an archive summarizes extremes at formalization guard `T4`.
 
 ## 2. Expectation, variance, covariance, and their failure modes
 
-Building on Lebesgue integration ([Chapter 13](13-integrals-and-accumulation.md)), the mathematical expectation $\mathbb{E}[X]$ weights every admissible outcome by probability rather than summarizing past draws. It can sit at an impossible value such as a fractional family size. Worse, when distributions carry heavy tails or shift across regimes, sample averages converge slowly, or drift without bound.
+Defined through Lebesgue integration, the mathematical expectation $\mathbb{E}[X]$ weights every admissible outcome by probability rather than summarizing past draws. It can sit at an impossible value such as a fractional family size. Worse, when distributions carry heavy tails or shift across regimes, sample averages converge slowly, or drift without bound.
 
 The variance $\mathrm{Var}(X) = \mathbb{E}[(X - \mathbb{E}[X])^2]$ measures spread around the mean by squaring every deviation. Because squaring amplifies extreme values, operational disasters, floods, and network outages often carry **infinite theoretical variance** even while every logged row in a table stays finite. Using a sample standard deviation to price reserves in that regime is a mathematical error.
 
-The covariance $\mathrm{Cov}(X, Y) = \mathbb{E}[(X - \mathbb{E}[X])(Y - \mathbb{E}[Y])]$ measures only linear co-movement, answering a far narrower question than managers assume. Two variables move together when $X$ drives $Y$, when $Y$ drives $X$, when an unseen shock moves both, or when intake filters log only high values of both. Covariance carries zero causal authority; moving from passive association to real intervention requires structural causal identification ([Chapter 39](39-cause-intervention-counterfactual.md)).
+The covariance $\mathrm{Cov}(X, Y) = \mathbb{E}[(X - \mathbb{E}[X])(Y - \mathbb{E}[Y])]$ measures only linear co-movement, answering a far narrower question than managers assume. Two variables move together when $X$ drives $Y$, when $Y$ drives $X$, when an unseen shock moves both, or when intake filters log only high values of both. Covariance carries zero causal authority; moving from passive association to real intervention requires structural causal identification.
 
 ## 3. Heavy tails, the Hill estimator, and Pickands-Balkema-de Haan
 
@@ -162,7 +162,7 @@ When tails follow power laws, how do we estimate $\alpha$ from data? Sort the $n
 
 $$\hat{\alpha}\_k = \frac{k}{S\_k}, \qquad S\_k = \sum\_{i=1}^k \ln\\!\left(\frac{X\_{(n-i+1)}}{X\_{(n-k)}}\right) > 0.$$
 
-Requiring $X\_{(n-k)} > 0$ and $S\_k > 0$ prevents undefined logarithms and division-by-zero blow-up when top observations tie ($X\_{(n)} = X\_{(n-k)}$). Because $\hat{\alpha}\_k$ shifts as $k$ changes, Embrechts, Klüppelberg, and Mikosch (1997) warn against "Hill horror plots," where slowly varying factors $L(x)$ or log-normal shapes mimic fake plateaus. A pre-registered $k$-grid with uncertainty bands therefore serves only as an offline diagnostic, never crisis proof of finite moments ([Chapter 36](36-decision-loss-threshold.md)).
+Requiring $X\_{(n-k)} > 0$ and $S\_k > 0$ prevents undefined logarithms and division-by-zero blow-up when top observations tie ($X\_{(n)} = X\_{(n-k)}$). Because $\hat{\alpha}\_k$ shifts as $k$ changes, Embrechts, Klüppelberg, and Mikosch (1997) warn against "Hill horror plots," where slowly varying factors $L(x)$ or log-normal shapes mimic fake plateaus. A pre-registered $k$-grid with uncertainty bands therefore serves only as an offline diagnostic, never crisis proof of finite moments.
 
 ### 3.1 Where the index comes from
 
@@ -218,11 +218,11 @@ and diverges to infinity whenever $p \ge \alpha$ (unless a decaying factor $L(x)
 
 ## 4. Proper scoring rules and CRPS decomposition
 
-How do we grade a full forecast distribution $F$ rather than a single guessed point? A **proper scoring rule** rewards honest probability forecasts for both calibration and sharpness. Building on [Chapter 13](13-integrals-and-accumulation.md), Gneiting and Raftery (2007) formalize the **Continuous Ranked Probability Score (CRPS)** comparing cumulative forecast $F(x)$ against scalar outcome $y$:
+How do we grade a full forecast distribution $F$ rather than a single guessed point? A **proper scoring rule** rewards honest probability forecasts for both calibration and sharpness. Gneiting and Raftery (2007) formalize the **Continuous Ranked Probability Score (CRPS)** comparing cumulative forecast $F(x)$ against scalar outcome $y$:
 
 $$\mathrm{CRPS}(F, y) = \int\_{-\infty}^{\infty} \bigl(F(x) - \mathbf{1}\_{\lbrace{}x \ge y\rbrace}\bigr)^2\mkern3mu dx.$$
 
-In plain words, CRPS integrates the squared gap between your predicted probability curve and the step jump at the realized outcome $y$, measured in the physical units of $y$. Gneiting and Raftery (2007) prove that the integral form is proper across Borel probability laws $\mathcal{P}$ (including vacuously $\infty \le \infty$ when expectations diverge) and that finite expected-score comparisons and non-vacuous **strict propriety** hold strictly on the finite-first-moment subclass $\mathcal{P}\_1$ ($\mathbb{E}[|Y|] < \infty$, requiring Pareto $\alpha > 1$, where the kernel form $\mathbb{E}\_F|X - y| - \frac{1}{2}\mathbb{E}\_F|X - X'|$ applies). Under power-law tails, pointwise $\mathrm{CRPS}(F, y)$ converges for every $y \in \mathbb{R}$ when $\alpha > 1/2$ (diverging identically to $+\infty$ for $\alpha \le 1/2$), yet for $\alpha \in (1/2, 1]$ we have $\mathrm{CRPS}(F, y) \sim y$ as $y \to \infty$ so expected CRPS still diverges to $+\infty$ and the kernel difference collapses to $\infty - \infty$ ([Appendix A](appendix-a-mathematics.md) §A.2). Within $\mathcal{P}\_1$, Hersbach (2000) splits mean CRPS into three legible pieces:
+In plain words, CRPS integrates the squared gap between your predicted probability curve and the step jump at the realized outcome $y$, measured in the physical units of $y$. Gneiting and Raftery (2007) prove that the integral form is proper across Borel probability laws $\mathcal{P}$ (including vacuously $\infty \le \infty$ when expectations diverge) and that finite expected-score comparisons and non-vacuous **strict propriety** hold strictly on the finite-first-moment subclass $\mathcal{P}\_1$ ($\mathbb{E}[|Y|] < \infty$, requiring Pareto $\alpha > 1$, where the kernel form $\mathbb{E}\_F|X - y| - \frac{1}{2}\mathbb{E}\_F|X - X'|$ applies). Under power-law tails, pointwise $\mathrm{CRPS}(F, y)$ converges for every $y \in \mathbb{R}$ when $\alpha > 1/2$ (diverging identically to $+\infty$ for $\alpha \le 1/2$), yet for $\alpha \in (1/2, 1]$ we have $\mathrm{CRPS}(F, y) \sim y$ as $y \to \infty$ so expected CRPS still diverges to $+\infty$ and the kernel difference collapses to $\infty - \infty$. Within $\mathcal{P}\_1$, Hersbach (2000) splits mean CRPS into three legible pieces:
 
 $$\mathrm{CRPS} = \text{Reliability (Miscalibration)} - \text{Resolution} + \text{Uncertainty}.$$
 
@@ -230,7 +230,7 @@ Outside calibrated ensembles, residual resolution can turn negative; good foreca
 
 ## 5. Convexity, Jensen's inequality, and the Jensen gap
 
-In [Chapter 12](12-derivatives-and-convexity.md), we saw how curving-upward (convex) harm turns dispersion into extra loss. Flood damage scales faster than flood height, and queue wait times explode as arrival utilization $\rho \in [0, 1)$ nears capacity along Kingman's curve $\rho/(1-\rho)$ (Kingman 1961; formalized in [Chapter 38](38-time-and-dependence.md)).
+Curving-upward (convex) harm turns dispersion into extra loss. Flood damage scales faster than flood height, and queue wait times explode as arrival utilization $\rho \in [0, 1)$ nears capacity along Kingman's curve $\rho/(1-\rho)$ (Kingman 1961).
 
 Recall **Jensen's inequality** (Jensen 1906): whenever loss map $\phi(x)$ is convex (meaning every chord sits on or above the curve) and expectations exist ($\mathbb{E}[|X|] < \infty$, $\mathbb{E}[|\phi(X)|] < \infty$), average loss never falls below the loss at the average input (strictly exceeding it whenever $X$ is non-degenerate and $\phi$ is non-affine on the support of $X$, such as strictly convex loss):
 
@@ -240,11 +240,11 @@ The **Jensen gap** is that unpriced excess deficit:
 
 $$\Delta\_J = \mathbb{E}\bigl[\phi(X)\bigr] - \phi\bigl(\mathbb{E}[X]\bigr) \ge 0.$$
 
-When harm grows as a power law $\phi(x) \propto x^p$ ($p \ge 1$) under pure Pareto shocks of exponent $\alpha$, both expectations stay finite only if $\alpha > p$. For $1 < \alpha \le p$, mean exposure $\phi(\mathbb{E}[X])$ looks comfortably finite while true expected harm $\mathbb{E}[\phi(X)]$ explodes to $+\infty$. Budgets sized at $\mathbb{E}[X]$ systematically underfund real damage, violating Georges Canguilhem's (1943/1966) vital tolerance latitude (formalized via survival-versus-recovery clocks in [Chapter 38](38-time-and-dependence.md)) and triggering Collapse Proposition 2 (*Impotent Lucidity Before Ruin*, [Chapter 41](41-the-triad-and-the-minimum.md)).
+When harm grows as a power law $\phi(x) \propto x^p$ ($p \ge 1$) under pure Pareto shocks of exponent $\alpha$, both expectations stay finite only if $\alpha > p$. For $1 < \alpha \le p$, mean exposure $\phi(\mathbb{E}[X])$ looks comfortably finite while true expected harm $\mathbb{E}[\phi(X)]$ explodes to $+\infty$. Budgets sized at $\mathbb{E}[X]$ systematically underfund real damage, violating Georges Canguilhem's (1943/1966) vital tolerance latitude and triggering Collapse Proposition 2 (*Impotent Lucidity Before Ruin*).
 
 ## 6. Underdetermination and competing risks bounds
 
-When records miss failed paths or face competing hazards, even the distribution $F(x)$ itself becomes only partially identified. Suppose patients or machine parts face two competing failure causes ($1$ and $2$) with latent failure times $T\_1$ and $T\_2$ (distinct almost surely). The archive sees only the earlier failure time $T = \min(T\_1, T\_2)$ and winning cause $J \in \lbrace 1, 2 \rbrace$. Here, let $P\_1^\ast(t) = \mathbb{P}(T \le t, J = 1)$ and $P\_2^\ast(t) = \mathbb{P}(T \le t, J = 2)$ denote observed **crude cumulative incidences** for causes 1 and 2 (unrelated to the mediation planes of Ch 29), leaving overall observed survival $S\_T(t) = 1 - P\_1^\ast(t) - P\_2^\ast(t)$.
+When records miss failed paths or face competing hazards, even the distribution $F(x)$ itself becomes only partially identified. Suppose patients or machine parts face two competing failure causes ($1$ and $2$) with latent failure times $T\_1$ and $T\_2$ (distinct almost surely). The archive sees only the earlier failure time $T = \min(T\_1, T\_2)$ and winning cause $J \in \lbrace 1, 2 \rbrace$. Here, let $P\_1^\ast(t) = \mathbb{P}(T \le t, J = 1)$ and $P\_2^\ast(t) = \mathbb{P}(T \le t, J = 2)$ denote observed **crude cumulative incidences** for causes 1 and 2 (distinct from the mediation planes $P\_1$–$P\_3$), leaving overall observed survival $S\_T(t) = 1 - P\_1^\ast(t) - P\_2^\ast(t)$.
 
 What the archive *cannot* identify without untestable assumptions is each cause's isolated **net survival** $S\_j(t) = \mathbb{P}(T\_j > t)$ ($j \in \lbrace 1, 2 \rbrace$). Arthur V. Peterson Jr. (1976) showed that observed data trap each latent survival curve strictly between two sharp bounds:
 
@@ -254,7 +254,7 @@ Conversely, given latent net curves $S\_1(t)$ and $S\_2(t)$ without pretending b
 
 $$\max\bigl(0,\mkern3mu S\_1(t) + S\_2(t) - 1\bigr) \le S\_T(t) \le \min\bigl(S\_1(t),\mkern3mu S\_2(t)\bigr).$$
 
-Multiplying $S\_1(t) S\_2(t)$ silently assumes independence where data yield only an interval ([Chapter 44, *Underdetermination, Partial Identification, and Severe Testing*](44-underdetermination-partial-identification.md)). Worse, whenever a competing cause kills a positive share of units ($P\_k^\ast(\infty) > 0$ for $k \ne j$), Peterson's upper bound $1 - P\_j^\ast(t)$ never falls to zero as $t \to \infty$, leaving unidentified probability mass at infinity and making the sharp identified upper bound $\sup \mathbb{E}[T\_j^p] = +\infty$ ($p > 0$) infinite without extra dependence assumptions.
+Multiplying $S\_1(t) S\_2(t)$ silently assumes independence where data yield only an interval. Worse, whenever a competing cause kills a positive share of units ($P\_k^\ast(\infty) > 0$ for $k \ne j$), Peterson's upper bound $1 - P\_j^\ast(t)$ never falls to zero as $t \to \infty$, leaving unidentified probability mass at infinity and making the sharp identified upper bound $\sup \mathbb{E}[T\_j^p] = +\infty$ ($p > 0$) infinite without extra dependence assumptions.
 
 ### Which moments exist
 
@@ -268,7 +268,7 @@ Estimated tail indices shift automatically whenever analysts move estimator cuto
 
 Hill's estimator is a log-ratio whose endpoints check by hand. At $k = 1$ (with $X\_{(n)} > X\_{(n-1)} > 0$), $\hat{\alpha}\_1 = 1/\ln(X\_{(n)}/X\_{(n-1)})$ uses only the top two records; at $k = n - 1$, $\hat{\alpha}\_{n-1} = (n - 1) / \sum\_{i=2}^{n} \ln(X\_{(i)}/X\_{(1)})$ spans the whole ordered sample. Both remain unit-free under currency rescaling, so differing treaty indices trace back to cutoffs or shifts until proven otherwise. Honest diagnostics publish the full Hill curve and band over a pre-registered grid of $k$.
 
-A second cutoff governs Taylor budget approximations whenever variance $\sigma^2 < \infty$ holds ([Chapter 12](12-derivatives-and-convexity.md)). Expanding smooth loss $\phi$ around mean $\mu$ gives $\phi(\mu+\epsilon) = \phi(\mu) + \phi'(\mu)\epsilon + \frac{1}{2} \phi''(\mu)\epsilon^2 + O(\epsilon^3)$, which approximates the Jensen gap by $\mathbb{E}[\phi(X)] - \phi(\mu) \approx \frac{1}{2} \phi''(\mu)\sigma^2$. This quadratic adjustment works only when $\alpha > 2$ (finite variance) and skewness stays tame: third moments diverge across $2 < \alpha \le 3$, and for $\alpha > 3$ with $\phi'''(\mu) \ne 0$, cubic distortion swamps the quadratic estimate once $|\gamma\_1|\sigma > 3|\phi''(\mu)|/|\phi'''(\mu)|$.
+A second cutoff governs Taylor budget approximations whenever variance $\sigma^2 < \infty$ holds. Expanding smooth loss $\phi$ around mean $\mu$ gives $\phi(\mu+\epsilon) = \phi(\mu) + \phi'(\mu)\epsilon + \frac{1}{2} \phi''(\mu)\epsilon^2 + O(\epsilon^3)$, which approximates the Jensen gap by $\mathbb{E}[\phi(X)] - \phi(\mu) \approx \frac{1}{2} \phi''(\mu)\sigma^2$. This quadratic adjustment works only when $\alpha > 2$ (finite variance) and skewness stays tame: third moments diverge across $2 < \alpha \le 3$, and for $\alpha > 3$ with $\phi'''(\mu) \ne 0$, cubic distortion swamps the quadratic estimate once $|\gamma\_1|\sigma > 3|\phi''(\mu)|/|\phi'''(\mu)|$.
 
 ### The cap that makes the suggested reserve wrong
 
@@ -282,4 +282,4 @@ Apparent shifts across treaties stem instead from three concrete artifacts: appl
 
 ## Bridge
 
-[Chapter 46](46-non-identical-asymmetry-heavy-tails.md) formalizes Hill grids, four moment regimes, CRPS scoring, and the convexity gap, while [Chapter 38](38-time-and-dependence.md) and [Chapter 47](47-irreversible-time-vital-margin.md) trace how heavy-tailed shocks eat into survival time. Every floor $\delta$, cap $K$, and cutoff $k$ in §7 is set *before* rows arrive, leading directly into [Chapter 32](32-the-question-before-the-data.md), *The Question Before the Data*.
+Heavy-tailed decay, Hill cutoff sensitivity, proper scoring rules, convexity gaps, and competing-risks bounds show how an archive's summary breaks unless floors, caps, and thresholds are declared upfront. [The Question Before the Data](32-the-question-before-the-data.md) turns directly to that pre-draw framing lock, governing how questions, risk thresholds, and priors are fixed before rows arrive.
