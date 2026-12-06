@@ -182,6 +182,53 @@ pub fn parse_anchors(text: &str) -> Result<Vec<Anchor>, String> {
     let mut anchors = Vec::new();
     for line in text.lines() {
         let trimmed = line.trim_start();
+        if trimmed.starts_with("| `S") {
+            let cells: Vec<&str> = trimmed.trim_matches('|').split('|').map(str::trim).collect();
+            if cells.len() < 3 {
+                return Err(format!("anchor row with fewer than 3 cells: {line}"));
+            }
+            let stratum = cells[0]
+                .split("`S")
+                .nth(1)
+                .and_then(|rest| rest.chars().next())
+                .and_then(|c| c.to_digit(10))
+                .ok_or_else(|| format!("anchor row without a stratum number: {line}"))? as u8;
+            let site = cells[1]
+                .split("T\\_")
+                .nth(1)
+                .or_else(|| cells[1].split("T_").nth(1))
+                .or_else(|| cells[1].trim_matches(|c| c == '$' || c == '`').strip_prefix('T'))
+                .and_then(|rest| rest.chars().next())
+                .and_then(|c| c.to_digit(10))
+                .ok_or_else(|| format!("anchor row without a site: {line}"))? as u8;
+            let separator = if cells[2].contains('\u{2013}') { '\u{2013}' } else { '-' };
+            let mut parts = cells[2].split(separator);
+            let first: String = parts
+                .next()
+                .ok_or_else(|| format!("anchor row without a first chapter: {line}"))?
+                .chars()
+                .filter(|c| c.is_ascii_digit())
+                .collect();
+            let last: String = parts
+                .next()
+                .ok_or_else(|| format!("anchor row without a last chapter: {line}"))?
+                .chars()
+                .filter(|c| c.is_ascii_digit())
+                .collect();
+            let first_chapter: u32 = first
+                .parse()
+                .map_err(|_| format!("anchor row without a first chapter: {line}"))?;
+            let last_chapter: u32 = last
+                .parse()
+                .map_err(|_| format!("anchor row without a last chapter: {line}"))?;
+            anchors.push(Anchor {
+                stratum,
+                first_chapter,
+                last_chapter,
+                site,
+            });
+            continue;
+        }
         if !trimmed.starts_with("- **Stratum ") {
             continue;
         }
