@@ -185,6 +185,9 @@ PER_FILE_REVIEW_ADDED_BYTES_THRESHOLD=35000
 PER_FILE_SVG_ADDED_BYTES_THRESHOLD=40000
 SVG_TOTAL_ADDED_BYTES_THRESHOLD=80000
 PER_FILE_SVG_RAW_ADDED_LINES_THRESHOLD=400
+PER_FILE_MEDIA_BYTES_THRESHOLD=512000
+MEDIA_TOTAL_BYTES_THRESHOLD=4194304
+_RASTER_PLATE_EXTS=(".jpg",".jpeg",".png",".webp")
 _SVG_CTL_RE=_rc(r"[\x00-\x1f]+")
 _CSS_COMMENT_RE=_rc(r"/\*[^*]*\*+(?:[^/*][^*]*\*+)*/")
 _CSS_HEX_ESC_RE=_rc(r"\\([0-9a-fA-F]{1,6})(?:\r\n|[ \t\r\n\f])?")
@@ -328,6 +331,8 @@ def _is_code_bloat_file(rel_path):
   return rel_path.startswith((".agents/scripts/",".github/checks/","crates/","adapters/","consumers/","theme/")) or rel_path=="mathjax.js" or rel_path.endswith(("Cargo.toml","Cargo.lock"))
 def _is_review_bloat_file(rel_path):
   return rel_path.startswith("reviews/")
+def _is_media_bloat_file(rel_path):
+  return rel_path.startswith("book-src/plates/") and rel_path.lower().endswith(_RASTER_PLATE_EXTS)
 def _iter_line_windows(lines):
   windows=list(lines)
   for width in (2,3):
@@ -460,6 +465,17 @@ def _read_git_blob_text(rel_path,git_ref=None,*,cached_index=False):
       out.append(ln[1:])
       no_nl=False
   return ("\n".join(out)+("" if no_nl else "\n")) if out else ""
+def _read_git_blob_size(rel_path,git_ref=None,*,cached_index=False):
+  if git_ref:
+    out=_run_git(["cat-file","-s",f"{git_ref}:{rel_path}"],check=False).strip()
+    return int(out) if out.isdigit() else 0
+  if cached_index:
+    out=_run_git(["cat-file","-s",f":{rel_path}"],check=False).strip()
+    return int(out) if out.isdigit() else 0
+  try:
+    p=ROOT / rel_path
+    return p.stat().st_size if p.is_file() else 0
+  except OSError: return 0
 _rgt,_hus,_nr,_ll,_rt,_rg,_ipf,_iga=_read_git_blob_text,_has_unsafe_svg_payload,_norm_rel,_lf_lines,_read_raw_text,_run_git,_is_prose_file,_is_git_ancestor
 def _extract_diff_changed_lines(git_diff_args,out_linenos=None,out_added_bytes=None):
   bf,nw,nl,ol,ob={},{},0,out_linenos,out_added_bytes
@@ -682,11 +698,25 @@ def _working_stats(diff_ref,head_ref="HEAD",*,staged=False,working_tree=False,ou
         wdmap[p]=wc
         if oab is not None: oab[p]=len(nmd.encode("utf-8"))
       if _md_has_unsafe_inline_svg(nmd): _mu(p)
+    elif _is_media_bloat_file(p):
+      an=dn=0
+      cmap[p]=[]
+      if orc is not None: orc[p]=[]
+      wmap[p]=wdmap[p]=0
+      if oab is not None:
+        oab[p]=_read_git_blob_size(p,cached_index=True) if s_new=="__CACHED__" else (_read_git_blob_size(p) if s_new is None else _read_git_blob_size(p,git_ref=s_new))
     elif not as_.isdigit():
       an=len(cmap.get(p,[]))
       if oab is not None: oab.setdefault(p,0)
     rows.append((an,dn,p))
   for up in utr:
+    if _is_media_bloat_file(up):
+      rows.append((0,0,up))
+      cmap[up]=[]
+      if orc is not None: orc[up]=[]
+      if oab is not None: oab[up]=_read_git_blob_size(up)
+      wmap[up]=wdmap[up]=0
+      continue
     ut=_rt(ROOT / up)
     ul=_ll(ut)
     if up.endswith(".svg"):
@@ -1291,7 +1321,7 @@ def analyze(commits=5,diff_ref=None,head_ref="HEAD",strict_trailers=False,strict
   rlm,abm,rsm,su={},{},{},[]
   numstats,clm,nwm,wdm,rbase=_working_stats(diff_ref,head_ref,staged=staged,working_tree=working_tree,out_raw_changed=rlm,out_added_bytes=abm,out_raw_svg_added=rsm,out_svg_unsafe=su)
   tc,cf,pbf,pnb={_T1: 0,_T2: 0,_TL: 0},[],[],[]
-  st=dict.fromkeys("book_added book_deleted total_prose_churn net_prose_delta net_added_words positive_prose_lines positive_prose_words gross_word_diff_added svg_added_bytes svg_unsafe_files governance_added governance_deleted governance_churn governance_word_diff_added governance_added_bytes code_added code_deleted code_churn code_word_diff_added code_added_bytes review_added review_word_diff_added review_added_bytes".split(),0)
+  st=dict.fromkeys("book_added book_deleted total_prose_churn net_prose_delta net_added_words positive_prose_lines positive_prose_words gross_word_diff_added svg_added_bytes svg_unsafe_files media_added_bytes governance_added governance_deleted governance_churn governance_word_diff_added governance_added_bytes code_added code_deleted code_churn code_word_diff_added code_added_bytes review_added review_word_diff_added review_added_bytes".split(),0)
   st["svg_unsafe_files"]=su
   rhm=_reviews_history_mutations(_rev_stat(staged=True) if staged else _rev_stat(_diff_target_args(diff_ref,head_ref,working_tree=working_tree)[0]))
   nb={"code": (PER_FILE_CODE_ADDED_LINE_THRESHOLD,PER_FILE_CODE_WORD_DIFF_THRESHOLD,PER_FILE_CODE_ADDED_BYTES_THRESHOLD),"review": (PER_FILE_REVIEW_ADDED_LINE_THRESHOLD,PER_FILE_REVIEW_WORD_DIFF_THRESHOLD,PER_FILE_REVIEW_ADDED_BYTES_THRESHOLD),"governance": (PER_FILE_GOVERNANCE_ADDED_LINE_THRESHOLD,PER_FILE_GOVERNANCE_WORD_DIFF_THRESHOLD,PER_FILE_GOVERNANCE_ADDED_BYTES_THRESHOLD)}
@@ -1308,6 +1338,9 @@ def analyze(commits=5,diff_ref=None,head_ref="HEAD",strict_trailers=False,strict
         st["svg_added_bytes"]+=ab
         if ab>PER_FILE_SVG_ADDED_BYTES_THRESHOLD or rsm.get(path,0)>PER_FILE_SVG_RAW_ADDED_LINES_THRESHOLD: pbf.append(path)
       if (nl>PER_FILE_BLOAT_LINE_THRESHOLD or nw>PER_FILE_BLOAT_WORD_THRESHOLD or an>PER_FILE_GROSS_ADDED_LINE_THRESHOLD or wda>PER_FILE_GROSS_WORD_DIFF_THRESHOLD) and path not in pbf: pbf.append(path)
+    elif _is_media_bloat_file(path):
+      st["media_added_bytes"]+=ab
+      if ab>PER_FILE_MEDIA_BYTES_THRESHOLD: pnb.append(path)
     else:
       pfx="code" if _is_code_bloat_file(path) else ("review" if _is_review_bloat_file(path) else "governance")
       st[f"{pfx}_added"]+=an
@@ -1319,7 +1352,7 @@ def analyze(commits=5,diff_ref=None,head_ref="HEAD",strict_trailers=False,strict
   st["governance_churn"],st["code_churn"]=st["governance_added"]+st["governance_deleted"],st["code_added"]+st["code_deleted"]
   bloat_alert=bool(pbf or pnb) or any(st[k]>t for k,t in (
     ("positive_prose_lines",PROSE_BLOAT_LINE_THRESHOLD),("positive_prose_words",PROSE_BLOAT_WORD_THRESHOLD),("book_added",GROSS_PROSE_ADDED_LINE_THRESHOLD),
-    ("total_prose_churn",TOTAL_PROSE_LINE_CHURN_THRESHOLD),("gross_word_diff_added",GROSS_WORD_DIFF_THRESHOLD),("svg_added_bytes",SVG_TOTAL_ADDED_BYTES_THRESHOLD),
+    ("total_prose_churn",TOTAL_PROSE_LINE_CHURN_THRESHOLD),("gross_word_diff_added",GROSS_WORD_DIFF_THRESHOLD),("svg_added_bytes",SVG_TOTAL_ADDED_BYTES_THRESHOLD),("media_added_bytes",MEDIA_TOTAL_BYTES_THRESHOLD),
     ("governance_added",GOVERNANCE_ADDED_LINE_THRESHOLD),("governance_churn",GOVERNANCE_CHURN_LINE_THRESHOLD),("governance_word_diff_added",GOVERNANCE_WORD_DIFF_THRESHOLD),
     ("governance_added_bytes",GOVERNANCE_ADDED_BYTES_THRESHOLD),("code_added",CODE_ADDED_LINE_THRESHOLD),("code_churn",CODE_CHURN_LINE_THRESHOLD),
     ("code_word_diff_added",CODE_WORD_DIFF_THRESHOLD),("code_added_bytes",CODE_ADDED_BYTES_THRESHOLD),("review_added",REVIEW_TOTAL_ADDED_LINE_THRESHOLD),
@@ -1337,7 +1370,7 @@ def format_markdown(report):
   s,tc=report["summary"],report["summary"]["tier_counts"]
   ls=[
     "## Custody Tier & Git Vintage Provenance (`.agents/scripts/check_custody_provenance.py`)","",
-    f"- **Status:** `{s['verdict']}` | **Tiers:** `tier1={tc[_T1]}`, `tier2={tc[_T2]}`, `tooling={tc[_TL]}` | **Prose:** `+{s['book_added']}/-{s['book_deleted']}` (churn `{s['total_prose_churn']}L`, net `{s['net_prose_delta']:+d}L/{s['net_added_words']:+d}w`, pos `+{s['positive_prose_lines']}L/+{s['positive_prose_words']}w`, wd `+{s['gross_word_diff_added']}w`) | **Non-prose:** gov `+{s['governance_added']}` (`{s['governance_churn']}L`, wd `+{s['governance_word_diff_added']}w`, `{s['governance_added_bytes']}B`), code `+{s['code_added']}` (`{s['code_churn']}L`, wd `+{s['code_word_diff_added']}w`, `{s['code_added_bytes']}B`), rev `+{s['review_added']}L` (wd `+{s['review_word_diff_added']}w`, `{s['review_added_bytes']}B`)",
+    f"- **Status:** `{s['verdict']}` | **Tiers:** `tier1={tc[_T1]}`, `tier2={tc[_T2]}`, `tooling={tc[_TL]}` | **Prose:** `+{s['book_added']}/-{s['book_deleted']}` (churn `{s['total_prose_churn']}L`, net `{s['net_prose_delta']:+d}L/{s['net_added_words']:+d}w`, pos `+{s['positive_prose_lines']}L/+{s['positive_prose_words']}w`, wd `+{s['gross_word_diff_added']}w`) | **Non-prose:** gov `+{s['governance_added']}` (`{s['governance_churn']}L`, wd `+{s['governance_word_diff_added']}w`, `{s['governance_added_bytes']}B`), code `+{s['code_added']}` (`{s['code_churn']}L`, wd `+{s['code_word_diff_added']}w`, `{s['code_added_bytes']}B`), rev `+{s['review_added']}L` (wd `+{s['review_word_diff_added']}w`, `{s['review_added_bytes']}B`), media `{s['media_added_bytes']}B`",
     f"- **Bloat Alert:** `{s['bloat_alert']}` | **Protected:** `{len(s['protected_touched'])}` | **Gov manifests:** `{len(s['governance_touched'])}`","",
   ]
   add=ls.append
