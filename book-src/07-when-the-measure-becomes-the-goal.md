@@ -149,7 +149,7 @@
   </svg>
 </figure>
 
-> Intuition-first account of Goodhart's Law and reactive feedback; formal apparatus belongs to [Institution, Incentive, Metric](40-institution-incentive-metric.md) and [Reactive Worlds: Causal Invariance, Performativity, and Goodhart's Law](48-reactive-worlds-performativity-goodhart.md).
+> Published scores reshape the world they monitor: why proxy targets break down and how decoupled diagnostics stay honest.
 
 ## By the end of this chapter you can
 
@@ -165,14 +165,14 @@ At that quiet diagnostic stage, the number in the **Archive** is an honest short
 
 The test paper did not change. What changed is that everyone now knows what is graded. Economist Charles Goodhart (1975) observed that any statistical pattern collapses once officials lean on it for control. Sociologist Donald Campbell (1979) warned that the heavier the stakes riding on a social indicator, the more it corrupts the very process it was meant to track. Anthropologist Marilyn Strathern (1997) distilled both laws into one sentence: **When a measure becomes a target, it ceases to be a good measure.**
 
-From the instant rewards or punishments hang on the score, the behavior that produces the score and the real goal pull apart, while the Archive records only the targeted proxy $M$, hiding the widening gap $M - G$. Georg Lukács (1923/1971) called that inversion *reification*: a human agreement about what to count turns into a rigid idol that stands over the classroom as if it were a law of nature, echoing Karl Marx's (1867) account of how social relations among producers disguise themselves as properties of things. Jean-Paul Sartre (1960) added why such scoreboards linger even when everyone sees the damage: past rules harden into institutional routines that trap the people feeding them. We see the same shift in everyday conversation ([the Prologue](00-preface.md)): raise surveillance over how every phrase lands, and candid speech shrinks into impression management.
+From the instant rewards or punishments hang on the score, the behavior that produces the score and the real goal pull apart, while the Archive records only the targeted proxy $M$, hiding the widening gap $M - G$. Georg Lukács (1923/1971) called that inversion *reification*: a human agreement about what to count turns into a rigid idol that stands over the classroom as if it were a law of nature, echoing Karl Marx's (1867) account of how social relations among producers disguise themselves as properties of things. Jean-Paul Sartre (1960) added why such scoreboards linger even when everyone sees the damage: past rules harden into institutional routines that trap the people feeding them. The same shift appears in everyday conversation: raise surveillance over how every phrase lands, and candid speech shrinks into impression management.
 
 ## 2. Four ways the measure breaks
 
 Once high stakes press on a single score, breakdown takes **four distinct shapes** (Manheim & Garrabrant 2018):
 
 1. **Luck at the extremes (Regressional):** Every test mixes true skill $G$ with random day-of luck $\varepsilon$, giving $M = G + \varepsilon$. Picking only the highest scorers harvests lucky breaks along with skill, so next year's scores fall back toward earth even when nobody slacks off.
-2. **Pushing past the safe boundary (Extremal):** A shortcut works only inside normal limits. Squeezing hospital beds toward $100\unicode{x25}$ occupancy wipes out physical slack, the **vital margin**, until the queue multiplier $\rho/(1-\rho)$ from [Chapter 03](03-the-biggest-number-in-the-room.md) blows up waiting times, or a policy wanders outside historical records where error explodes.
+2. **Pushing past the safe boundary (Extremal):** A shortcut works only inside normal limits. Squeezing hospital beds toward $100\unicode{x25}$ occupancy wipes out physical slack, the **vital margin**, until the queue multiplier $\rho/(1-\rho)$ blows up waiting times, or a policy wanders outside historical records where error explodes.
 3. **Pulling a non-causal lever (Causal):** Big school libraries correlate with high reading scores, yet stacking books in an empty hallway without teaching reading leaves comprehension unchanged. Separating true causes from surface correlations (Peters et al. 2016) protects against mistaking correlation for control.
 4. **Gaming the scoreboard (Adversarial):** High-stakes indicators distort and corrupt the processes they are meant to monitor (Campbell 1979), from contractors coaching test-item answers and police downgrading complaints to contemporary clinics turning away high-risk surgical patients or schools reclassifying dropouts as "transfers."
 
@@ -180,7 +180,7 @@ Before tying stakes to any binary forecast score (measured by the **Brier score*
 
 $$\mathrm{BS} = \mathrm{REL} - \mathrm{RES} + \mathrm{UNC}$$
 
-Forecast error rises with miscalibration ($\mathrm{REL}$), drops with resolution ($\mathrm{RES}$), and rests on baseline unpredictability ($\mathrm{UNC}$). Predicting the overall average every day can yield $\mathrm{REL}$ at or near zero while losing all ability to tell dangerous days from safe ones ($\mathrm{RES}$ collapsing). Reproducible checks using **CORP-PAV** (*Consistent, Optimal, Reproducible, Pool-Adjacent-Violators* monotone recalibration, formalized in [Chapter 48](48-reactive-worlds-performativity-goodhart.md)) avoid arbitrary bins and verify out-of-sample usefulness (Dimitriadis, Gneiting, & Jordan 2021).
+Forecast error rises with miscalibration ($\mathrm{REL}$), drops with resolution ($\mathrm{RES}$), and rests on baseline unpredictability ($\mathrm{UNC}$). Predicting the overall average every day can yield $\mathrm{REL}$ at or near zero while losing all ability to tell dangerous days from safe ones ($\mathrm{RES}$ collapsing). Reproducible checks using **CORP-PAV** (*Consistent, Optimal, Reproducible, Pool-Adjacent-Violators* monotone recalibration) avoid arbitrary bins and verify out-of-sample usefulness (Dimitriadis, Gneiting, & Jordan 2021).
 
 ## 3. Performative prediction, Collapse 1, and Collapse 3
 
@@ -188,13 +188,13 @@ A weather map does not change tomorrow's clouds. A published risk score *does* c
 
 Machine learning researchers call this **performative prediction** (Perdomo et al. 2020), and economic sociologists call it **Barnesian performativity** (MacKenzie 2006): publishing a rule or rating shifts the very population distribution it tries to predict. An agency that treats the World as passive and keeps recalibrating onto shifting sands either gets stuck on a distorted feedback loop or chases a moving target into instability, or triggers **counterperformativity**, where following the model undermines the model's own premise (MacKenzie 2006).
 
-Watch how that blind spot feeds both **Collapse Proposition 1 (Blind Undersizing)** and **Collapse Proposition 3 (Cynical Capture and Pillaging)**. When a flood agency publishes low-risk ratings, builders pour concrete across the floodplain; sizing levees from old pre-map flood logs ignores how the rating itself reshaped settlement and future records, leaving reserves blind and undersized, while actors who actively exploit induced risk shifts under limited liability convert performativity into capture (Goodhart 1975; Campbell 1979; formalized in [Chapter 48](48-reactive-worlds-performativity-goodhart.md)).
+Watch how that blind spot feeds both **Collapse Proposition 1 (Blind Undersizing)** and **Collapse Proposition 3 (Cynical Capture and Pillaging)**. When a flood agency publishes low-risk ratings, builders pour concrete across the floodplain; sizing levees from old pre-map flood logs ignores how the rating itself reshaped settlement and future records, leaving reserves blind and undersized, while actors who actively exploit induced risk shifts under limited liability convert performativity into capture (Goodhart 1975; Campbell 1979).
 
 ### From performative drift to Collapse Proposition 3
 
-In [Who Is Missing From the Table](06-who-is-missing-from-the-table.md), the return arrow runs from **Institution** back into **World**, paired with accountability for anyone harmed downstream.
+Along the mediation circuit, the return arrow runs from **Institution** back into **World**, paired with accountability for anyone harmed downstream.
 
-When steep bonuses reward a measurable proxy while unmeasured care or drainage maintenance gets zero points, workers shift effort out of care into the proxy (Holmström & Milgrom 1991; Holmström 2016), or invest in cosmetic gaming over real quality (Kleinberg & Raghavan 2020). Worse, under **limited liability**, leaders pocket short-term gains while passing catastrophic tail damage onto public buffers and neighbors with no seat at the table (Innes 1990; Holmström 2016), just as paving natural wetlands hits housing targets on paper while flooding downstream neighborhoods, and dismiss frontline warnings. That drives **Collapse Proposition 3 (Cynical Capture and Pillaging)**, stripping shared buffers and exhausting the finite capacity of **external reception perimeters**, downstream communities and habitats bearing shifted harm (barred in [the Prologue](00-preface.md)).
+When steep bonuses reward a measurable proxy while unmeasured care or drainage maintenance gets zero points, workers shift effort out of care into the proxy (Holmström & Milgrom 1991; Holmström 2016), or invest in cosmetic gaming over real quality (Kleinberg & Raghavan 2020). Worse, under **limited liability**, leaders pocket short-term gains while passing catastrophic tail damage onto public buffers and neighbors with no seat at the table (Innes 1990; Holmström 2016), just as paving natural wetlands hits housing targets on paper while flooding downstream neighborhoods, and dismiss frontline warnings. That drives **Collapse Proposition 3 (Cynical Capture and Pillaging)**, stripping shared buffers and exhausting the finite capacity of **external reception perimeters**, downstream communities and habitats bearing shifted harm.
 
 ## 4. Why "just stop measuring" is not the answer
 
@@ -214,4 +214,4 @@ Optimizing a metric avoids corruption only when the indicator sits inside a stab
 
 ## Bridge
 
-[Institution, Incentive, Metric](40-institution-incentive-metric.md) and [Reactive Worlds: Causal Invariance, Performativity, and Goodhart's Law](48-reactive-worlds-performativity-goodhart.md) formalize limited liability, CORP-PAV calibration, causal invariance, and performative fixed points. [Three Things You Can't Trade](08-three-things-you-cant-trade.md) next gathers these three safeguards together and turns this chapter's warning back on the framework itself: its minimum stays strictly retrospective, never a live target.
+Once metrics become high-stakes targets, reactive feedback breaks passive measurement, shifting risk across populations and external reception perimeters unless diagnostics stay decoupled from incentives. Those protections do not stand in isolation: epistemic care, physical survival slack, and institutional accountability depend on one another without substitution. [Three Things You Can't Trade](08-three-things-you-cant-trade.md) gathers those three safeguards together and shows why even a joint safety audit must remain retrospective rather than becoming a live target.

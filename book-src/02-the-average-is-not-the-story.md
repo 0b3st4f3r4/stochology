@@ -137,7 +137,7 @@
   </svg>
 </figure>
 
-> Intuition-first analysis of dispersion and convexity; formal proofs sit in [Distribution and Moment](31-distribution-and-moment.md) and [Sample, Population, Archive](34-sample-population-archive.md).
+> Mean outcomes erase dispersion and upward-curving harm: why Jensen's gap separates average exposure from expected loss.
 
 ## By the end of this chapter you can
 
@@ -173,7 +173,7 @@ Read that arithmetic aloud: $99$ ones plus one $1{,}001$ makes $1{,}100$ in tota
 
 Now notice why averages betray plans even faster when real damage bends upward. Imagine a power grid or hospital ward: running slightly below capacity causes minor delay, whereas running well above capacity triggers blackouts or jammed hallways. When each extra step of overload hurts *more* than the previous step (so the penalty curve bends upward like a bowl), we call the penalty **convex**.
 
-Check a two-day toy example with quadratic harm $\phi(x) = x^2$. Suppose over two steady days your overload is $2$ and $2$: the average overload is $2$, the harm each day is $2^2 = 4$, and the average harm is $4$. Now suppose over two bumpy days your overload is $0$ and $4$: the average overload is *still* $(0 + 4)/2 = 2$, yet the harms are $0^2 = 0$ and $4^2 = 16$, making the average harm $(0 + 16)/2 = 8$, twice as high. Harm evaluated at the average ($2^2 = 4$) understates the true average harm ($8$). Evaluating [Chapter 01](01-deciding-without-knowing.md)'s loss $L$ at an average severity repeats the exact same trap whenever real harm curves upward.
+Check a two-day toy example with quadratic harm $\phi(x) = x^2$. Suppose over two steady days your overload is $2$ and $2$: the average overload is $2$, the harm each day is $2^2 = 4$, and the average harm is $4$. Now suppose over two bumpy days your overload is $0$ and $4$: the average overload is *still* $(0 + 4)/2 = 2$, yet the harms are $0^2 = 0$ and $4^2 = 16$, making the average harm $(0 + 16)/2 = 8$, twice as high. Harm evaluated at the average ($2^2 = 4$) understates the true average harm ($8$). Evaluating a decision's loss $L$ at an average severity repeats the exact same trap whenever real harm curves upward.
 
 Johan Jensen proved this general rule in 1906 (Jensen 1906). Write $X$ for a random outcome with finite mean ($\mathbb{E}[|X|] < \infty$), $\mathbb{E}$ for expectation, and $\phi$ for any strictly upward-curving (strictly convex) finite-valued harm function across outcomes that actually vary:
 
@@ -186,7 +186,7 @@ On our ninety-nine ones and single $1{,}001$ under quadratic harm $\phi(x) = x^2
 Two simple boundaries govern that gap:
 
 1. **Flat marginal costs or zero wobble ($\Delta\_J = 0$):** If costs climb along a straight line (constant marginal cost per unit of overload, $\phi(x) = a + bx$) or every day looks identical, there is no convexity gap (while concave costs bend downward and make harm at the average an upper bound rather than an understatement).
-2. **Exploding extreme shocks:** When huge outliers dominate so severely that expected curved damage diverges (or the underlying mean or variance itself fails to exist), sample averages jump unpredictably from one shock to the next. Instead of trusting a sample average, analysts inspect how fast extreme values thin out across high cutoffs (Hill 1975; taken up in [Chapter 03](03-the-biggest-number-in-the-room.md) and [Chapter 31](31-distribution-and-moment.md), with formal boundaries in [Chapter 10](10-numbers-order-bounds.md)).
+2. **Exploding extreme shocks:** When huge outliers dominate so severely that expected curved damage diverges (or the underlying mean or variance itself fails to exist), sample averages jump unpredictably from one shock to the next. Instead of trusting a sample average, analysts inspect how fast extreme values thin out across high cutoffs (Hill 1975) and verify whether finite moments exist at all.
 
 ## 3. Spread and shape
 
@@ -208,7 +208,7 @@ Read that fraction aloud: add up the $k$ biggest values in the sorted list, and 
 
 Planning around an average bets that the unusual day will not arrive while the plan runs. A hospital staffed for average arrivals jams during a flu surge; a bridge built for average wind snaps in a gale, reflecting Georges Canguilhem's (1943/1966) observation that living health depends on flexible margins rather than clinging to a static norm.
 
-Piling up huge amounts of data does not fix a blind average either. If an app survey misses older residents or a program follow-up tracks only graduates who stayed in touch ([Who Is Missing From the Table](06-who-is-missing-from-the-table.md)), Xiao-Li Meng (2018) proved with the **Big Data Paradox** that adding a million more rows through the same skewed intake door shrinks error bars around the wrong center instead of curing bias.
+Piling up huge amounts of data does not fix a blind average either. If an app survey misses older residents or a program follow-up tracks only graduates who stayed in touch, Xiao-Li Meng (2018) proved with the **Big Data Paradox** that adding a million more rows through the same skewed intake door shrinks error bars around the wrong center instead of curing bias.
 
 When stakes are high, analysts therefore look beyond the mean to upper percentiles and to the average loss inside the worst slice of outcomes, a coherent tail measure analyzed by Carlo Acerbi and Dirk Tasche (Acerbi & Tasche 2002), while keeping simple structural floors in reserve, because simple rules often beat fragile models fitted to short or shifting records (Neth & Gigerenzer 2015; Haldane & Madouros 2012).
 
@@ -216,7 +216,7 @@ When stakes are high, analysts therefore look beyond the mean to upper percentil
 
 An archive often exposes its own mean: when the mean sits far above the median, skewness and extreme cases are already pulling the ledger apart. Nor can an arithmetic average combine incompatible units or ordered grades as if they were interchangeable money or meters.
 
-Nor does a contractual ceiling or payout cap make the average safe. Suppose an insurer caps non-negative claims $X \ge 0$ at some limit $K > 0$ (distinct from the top-$k$ count $k$ in Section 3, so no payout on its books exceeds $\min(X, K)$). That cap truncates the *payer's bill*, never the real physical fire or flood damage. Curved harm below $K$ still leaves average curved damage at or above harm at the capped average ($\mathbb{E}[\phi(\min(X, K))] \ge \phi(\mathbb{E}[\min(X, K)])$, strictly above whenever capped values vary under strictly convex $\phi$, while on right-skewed losses a high cap can still leave the capped mean above the median whereas a cap below the median piles all upper outcomes onto the ceiling), and every dollar of damage above $K$ spills silently onto uninsured households and neighbors absent from the insurer's ledger ([Who Is Missing From the Table](06-who-is-missing-from-the-table.md); [Chapter 31](31-distribution-and-moment.md)). Extreme-value specialists therefore inspect how tail estimates behave across multiple high cutoffs, together with their uncertainty bands, rather than trusting a single average or a single threshold (McNeil 1997; Embrechts, Klüppelberg & Mikosch 1997).
+Nor does a contractual ceiling or payout cap make the average safe. Suppose an insurer caps non-negative claims $X \ge 0$ at some limit $K > 0$ (distinct from the top-$k$ count $k$ above, so no payout on its books exceeds $\min(X, K)$). That cap truncates the *payer's bill*, never the real physical fire or flood damage. Curved harm below $K$ still leaves average curved damage at or above harm at the capped average ($\mathbb{E}[\phi(\min(X, K))] \ge \phi(\mathbb{E}[\min(X, K)])$, strictly above whenever capped values vary under strictly convex $\phi$, while on right-skewed losses a high cap can still leave the capped mean above the median whereas a cap below the median piles all upper outcomes onto the ceiling), and every dollar of damage above $K$ spills silently onto uninsured households and neighbors absent from the insurer's ledger. Extreme-value specialists therefore inspect how tail estimates behave across multiple high cutoffs, together with their uncertainty bands, rather than trusting a single average or a single threshold (McNeil 1997; Embrechts, Klüppelberg & Mikosch 1997).
 
 ### When the average is the right instrument
 
@@ -225,10 +225,10 @@ Planning by the average works safely against shortfall when four conditions hold
 - Harms do not curve upward (straight-line or concave costs), so there is no positive convexity gap understating average damage.
 - Losses are genuinely bounded or light-tailed enough to pool without a cap dumping overflow onto outsiders.
 - Many small, independent events pool smoothly with sufficient reserves so no single catastrophic shock wipes out the buffer.
-- The collection door is unbiased and watched long enough to catch rare extremes ([Chapter 03](03-the-biggest-number-in-the-room.md)).
+- The collection door is unbiased and watched long enough to catch rare extremes.
 
 When short or unstable histories break estimation, simple structural safety floors govern instead; otherwise, inspect percentiles, worst-slice tail averages, and stability checks across high cutoffs.
 
 ## Bridge
 
-[Distribution and Moment](31-distribution-and-moment.md) formalizes moment regimes, the convexity gap $\Delta\_J$, tail-index intervals, and capped liabilities, while [Integrals and Accumulation](13-integrals-and-accumulation.md) and [Sample, Population, Archive](34-sample-population-archive.md) supply coherent shortfall and effective sample audits. [The Biggest Number in the Room](03-the-biggest-number-in-the-room.md) turns next to the extreme shocks that decide physical survival.
+Dispersion and convex harm show why planning around an average understates damage even when every extreme event stays finite. When shocks arrive from heavy-tailed distributions whose variance or mean breaks down altogether, a single extreme draw can dominate the entire ledger and exhaust reserves overnight. [The Biggest Number in the Room](03-the-biggest-number-in-the-room.md) turns to those extreme shocks and the survival buffers required to withstand them.

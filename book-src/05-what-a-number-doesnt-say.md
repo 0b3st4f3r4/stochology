@@ -147,7 +147,7 @@
   </svg>
 </figure>
 
-> Intuition-first audit of base rates and uncertainty intervals; full metrology sits in [Measuring and Erring](33-measuring-and-erring.md) and [Probability as Language](30-probability-as-language.md).
+> Digits are not accuracy: how calibration offsets, rare base rates, and thin evidential weight mislead bare numbers.
 
 ## By the end of this chapter you can
 
@@ -200,7 +200,7 @@ A bare number also hides how wide its plausible margin is, how much independent 
 
 Suppose a school reports that average reading scores edged up by two points over a $70$ benchmark. First look for the **uncertainty interval**, the range of plausible wobble caused by ordinary sampling luck. A single score like "$72$" sounds solid; "$72$, give or take $5$ points" immediately tells you the two-point bump could easily be noise, and even wider if that earlier $70$ baseline was itself estimated from a noisy sample rather than fixed. Yet remember what an uncertainty interval leaves out: it measures only random scatter *inside the declared rulebook*. It stays completely silent if the test was poorly calibrated or if struggling students stayed absent on exam day.
 
-Second, ask about the **weight of evidence** behind the number. John Maynard Keynes, in *A Treatise on Probability*, separated a claim's probability $p$ from its **weight of evidence** $V$, how much relevant evidence stands behind it compared to relevant ignorance (Keynes 1921). Five coin flips with $4$ heads ($80\unicode{x25}$) and $500$ independent coin flips with $400$ heads ($80\unicode{x25}$) yield the exact same percentage, yet carry vastly different evidential weight $V$. Repeating the exact same skewed classroom ten times adds rows to the spreadsheet without adding real independent weight, while artificially shrinking naive standard-error bars ($\propto 1/\sqrt{n}$) around the biased estimate (developed formally in [Measuring and Erring](33-measuring-and-erring.md) and [Appendix A](appendix-a-mathematics.md)). Publishing a point percentage with no uncertainty interval and no sense of evidential weight pretends to certainty it never earned and erodes the **epistemic margin** of honest inquiry.
+Second, ask about the **weight of evidence** behind the number. John Maynard Keynes, in *A Treatise on Probability*, separated a claim's probability $p$ from its **weight of evidence** $V$, how much relevant evidence stands behind it compared to relevant ignorance (Keynes 1921). Five coin flips with $4$ heads ($80\unicode{x25}$) and $500$ independent coin flips with $400$ heads ($80\unicode{x25}$) yield the exact same percentage, yet carry vastly different evidential weight $V$. Repeating the exact same skewed classroom ten times adds rows to the spreadsheet without adding real independent weight, while artificially shrinking naive standard-error bars ($\propto 1/\sqrt{n}$) around the biased estimate. Publishing a point percentage with no uncertainty interval and no sense of evidential weight pretends to certainty it never earned and erodes the **epistemic margin** of honest inquiry.
 
 ## 4. What to ask
 
@@ -218,4 +218,4 @@ Measuring ever more finely stops paying once the cost (equipment, money, and fat
 
 ## Bridge
 
-[Measuring and Erring](33-measuring-and-erring.md) turns calibration, scale invariance, and evidential weight $V$ into a formal metrological audit alongside [Probability as Language](30-probability-as-language.md) and [Decision, Loss, Threshold](36-decision-loss-threshold.md). [Who Is Missing From the Table](06-who-is-missing-from-the-table.md) next examines archives whose intake doors omit entire populations before counting begins.
+Calibration, natural-frequency denominators, and evidential weight show why a reported number never stands on its own digits. Even a well-calibrated percentage still measures only what walked through the archive's intake door, leaving uncounted absences silent. [Who Is Missing From the Table](06-who-is-missing-from-the-table.md) examines how selection filters and missingness shape the records before counting even begins.
