@@ -1,17 +1,12 @@
 # Stratum II — The Instrument and Its Commitment
 
-*An opening page for Stratum II, stated once at the level its five chapters share. It names where each
-instance is argued and does not restate them.*
+Stratum II covers five formal and methodological orders: Formal Logic, Computability & Linear Resource-Type (`L06`), Probability, Credence and Measurement (`L07`), Metrological & Information-Geometric (`L08`), Experimental Design, Complex Survey Sampling & Causal Methodology (`L09`), and Cryptographic Protocols, Zero-Knowledge Proofs & Adversarial Verification (`L10`).
 
----
-
-Stratum II covers five formal and methodological orders: [Layer 06: Formal Logic, Computability & Linear Resource-Type Order](56-layer-formal-computable-type-order.md), [Layer 07: Probability, Credence and Measurement Order](57-layer-probability-credence-measurement-order.md), [Layer 08: Metrological & Information-Geometric Order](58-layer-metrological-information-geometric-order.md), [Layer 09: Experimental Design, Complex Survey Sampling & Causal Methodology Order](59-layer-experimental-sampling-causal-order.md), and [Layer 10: Cryptographic Protocols, Zero-Knowledge Proofs & Adversarial Verification Order](60-layer-cryptographic-zero-knowledge-adversarial-order.md).
-
-Together, these five chapters state one shared rule at the formal scale: **every empirical claim passes through an instrument that has already decided what can be asked, recorded, or proved before any data arrives.**
+Together, these five orders state one shared rule at the formal scale: **every empirical claim passes through an instrument that has already decided what can be asked, recorded, or proved before any data arrives.**
 
 ## What the five orders share
 
-These chapters look like the most technical section of the book, and they carry the highest leverage. Before a single measurement lands on a spreadsheet, an instrument has already locked in its rules. A logic decides which checks finish in time; a scale decides which averages are legal; a calibration geometry decides how drift and uncertainty combine; a sampling frame decides who gets erased; a protocol decides what a clever adversary can fake.
+Technical instruments carry the highest leverage because before a single measurement lands on a spreadsheet, an instrument has already locked in its rules. A logic decides which checks finish in time; a scale decides which averages are legal; a calibration geometry decides how drift and uncertainty combine; a sampling frame decides who gets erased; a protocol decides what a clever adversary can fake.
 
 Across Stratum II, those pre-evidential commitments step up from simple rules of syntax to full adversarial proof:
 
@@ -33,8 +28,8 @@ Anchored to `T1Framing` as its designated stratum site, Stratum II turns the usu
 | [Layer 09 (Ch. 59)](59-layer-experimental-sampling-causal-order.md) | `T2*`, `{T1, T2, T3}` `(3, 0, 0)` | Multiverse screening, partial identification, complex survey design effects, and hierarchical shrinkage. |
 | [Layer 10 (Ch. 60)](60-layer-cryptographic-zero-knowledge-adversarial-order.md) | `T7*`, `{T2, T6, T7}` `(1, 0, 2)` | Adversarial secrecy, sequential soundness *e*-processes, timing/silicon side channels, and post-seal custody. |
 
-## What this stratum does not settle
+## Unsettled boundaries
 
-Stratum II does not declare any single formal tool as the foundation of all the others. These five orders state one shared constraint in five different tongues, not a ladder of prestige. Logic does not replace calibration, calibration does not replace random sampling, and random sampling does not stop an adversary.
+No single formal tool stands as the foundation of all the others. These five orders state one shared constraint in five different tongues, not a ladder of prestige. Logic does not replace calibration, calibration does not replace random sampling, and random sampling does not stop an adversary.
 
-Nor can you trade one formal guarantee for another. A clean type check, a tight probability interval, a geometric distance, an unbiased experiment, and a cryptographic seal measure completely different things. What binds all five chapters is one simple promise: an instrument fixes the rules of evidence *before* the evidence arrives, and it cannot silently rewrite those rules *post hoc* once the outcome is known without an explicit, attested reopening.
+Nor can you trade one formal guarantee for another. A clean type check, a tight probability interval, a geometric distance, an unbiased experiment, and a cryptographic seal measure completely different things. What binds all five is one promise: an instrument fixes the rules of evidence *before* the evidence arrives, and it cannot silently rewrite those rules *post hoc* once the outcome is known without an explicit, attested reopening.

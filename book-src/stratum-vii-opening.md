@@ -1,24 +1,20 @@
 # Stratum VII — The Irreversible Decision
 
-*An opening page for Stratum VII, stated once at the level its five chapters share. It names where each instance is argued and does not restate them.*
-
----
-
-Stratum VII gathers the last five orders of Part V, carrying the book's heaviest institutional stakes. Earlier strata already encountered irreversible physical thresholds and reactive metrics; Stratum VII concentrates on decisions whose institutional execution (a criminal conviction, toxic spill, crashed cluster, failed dam, or collapsed ecosystem) cannot be refunded by sharper arithmetic later.
+Stratum VII concentrates on decisions carrying the heaviest institutional stakes, where execution (a criminal conviction, toxic spill, crashed cluster, failed dam, or collapsed ecosystem) cannot be refunded by sharper arithmetic later.
 
 Five orders carry those irreversible stakes across legal tribunals, cyber-physical infrastructure, and planetary ecosystems:
 
-- **Criminal proof and forensic custody (`L31`, [Chapter 81](81-layer-criminal-proof-forensic-epistemology-order.md)):** Courts weigh wrongful conviction far more heavily than acquittal, yet fallacious forensics, tainted laboratories, and overloaded pretrial dockets invert that balance.
-- **Civil evidence, tort, and constitutional bounds (`L32`, [Chapter 82](82-layer-evidentiary-tort-constitutional-legal-order.md)):** Tribunals must distinguish individual causation from naked group averages, price convex tail harm against limited solvency, and guard enfranchised minorities via bounded supermajority vetoes paired with sunsets and attested reopening for unrepresented outsiders across external reception perimeters.
-- **Distributed consensus and site reliability (`L33`, [Chapter 83](83-layer-distributed-consensus-sre-order.md)):** Fleets race partition ambiguities and self-amplifying retry storms, requiring consensus-independent, out-of-band halts isolated from shared power or software faults.
-- **High-hazard nuclear and hydraulic safety (`L34`, [Chapter 84](84-layer-infrastructure-nuclear-hydraulic-safety-order.md)):** Dams and reactors rely on redundant barriers and survival clocks that collapse together when shared assumptions or alarm floods outpace human diagnosis.
-- **Polycentric commons and biospheric limits (`L35`, [Chapter 85](85-layer-polycentric-commons-urban-biospheric-order.md)):** Fisheries, cities, and watersheds endure only when local self-governance respects physical carrying capacities, checks targeted-sampling bias, protects custodial consent against unconsented archival enclosure, and refuses to dump ruin onto neighboring external reception perimeters.
+- **Criminal proof and forensic custody (`L31`):** Courts weigh wrongful conviction far more heavily than acquittal, yet fallacious forensics, tainted laboratories, and overloaded pretrial dockets invert that balance.
+- **Civil evidence, tort, and constitutional bounds (`L32`):** Tribunals must distinguish individual causation from naked group averages, price convex tail harm against limited solvency, and guard enfranchised minorities via bounded supermajority vetoes paired with sunsets and attested reopening for unrepresented outsiders across external reception perimeters.
+- **Distributed consensus and site reliability (`L33`):** Fleets race partition ambiguities and self-amplifying retry storms, requiring consensus-independent, out-of-band halts isolated from shared power or software faults.
+- **High-hazard nuclear and hydraulic safety (`L34`):** Dams and reactors rely on redundant barriers and survival clocks that collapse together when shared assumptions or alarm floods outpace human diagnosis.
+- **Polycentric commons and biospheric limits (`L35`):** Fisheries, cities, and watersheds endure only when local self-governance respects physical carrying capacities, checks targeted-sampling bias, protects custodial consent against unconsented archival enclosure, and refuses to dump ruin onto neighboring external reception perimeters.
 
 Read separately, these look like five distant professions. Read together, they anchor Stratum VII by a designation recorded rather than derived at `T7Liability` around one rule: **when an outcome cannot be undone, ask who bears the ruin if the estimate fails, and what hard stop fires before impact.**
 
 ## Where each instance is argued
 
-In the table below, the $(E, V, G)$ signature counts how many of each chapter's three local guards sit on the Epistemic, Vital, and Governance axes. Along $\mathcal{G}\_1$, `L31 -> L32 -> {L34, L35}` meets `L33 -> L34 -> L35` (`L33` omits `T3Archive` across its ancestor cone), converging on `L35`'s twenty-eight-order cone beside four parallel sinks, while Stratum VII carries two `(1, 1, 1)` keystones (`L32`, `L35`).
+In the table below, the $(E, V, G)$ signature counts how many of each order's three local guards sit on the Epistemic, Vital, and Governance axes. Along $\mathcal{G}\_1$, `L31 -> L32 -> {L34, L35}` meets `L33 -> L34 -> L35` (`L33` omits `T3Archive` across its ancestor cone), converging on `L35`'s twenty-eight-order cone beside four parallel sinks, while Stratum VII carries two `(1, 1, 1)` keystones (`L32`, `L35`).
 
 | Order | Chapter | Guard Triple & Signature | Specific Instance Argued |
 | :--- | :--- | :--- | :--- |
@@ -30,8 +26,8 @@ In the table below, the $(E, V, G)$ signature counts how many of each chapter's 
 
 Irreversibility fixes safety margins *ex ante*: because post-hoc updates cannot erase ruin, calibration must sit inside asymmetric burdens, shielded out-of-band halts, decoupled barriers, and survival reserves.
 
-## What this stratum does not settle
+## Unsettled boundaries
 
-This page decides no individual trial or engineering dispute; the five chapters establish what proof standards, quorums, physical freeboard, and shared commons require.
+No general framing settles an individual trial or engineering dispute; proof standards, quorums, physical freeboard, and shared commons each impose domain-specific requirements.
 
 Nor can irreversibility always be engineered away. Where decisions cannot be reversed, safeguards must outlast confidence, because durable physical reserves, out-of-band halts, and accountable institutional rules are what remain when the estimate fails.
