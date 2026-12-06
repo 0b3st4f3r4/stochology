@@ -51,6 +51,8 @@ impl ReserveDynamics {
 }
 
 /// Second-order volatility drag of a multiplicative reserve: `sigma^2 / (2 * UNIT)`.
+///
+/// Assumes finite variance of incremental shocks (heavy-tail exponent `alpha > 2`, Cap. 47).
 pub fn volatility_drag(tail_scale: i64) -> Result<i64, OperatorError> {
     if tail_scale < 0 {
         return Err(OperatorError::OutOfRange("negative tail scale"));
@@ -61,6 +63,8 @@ pub fn volatility_drag(tail_scale: i64) -> Result<i64, OperatorError> {
 }
 
 /// Time-average growth rate of a single trajectory: `drift - volatility_drag`.
+///
+/// Valid in the finite-variance regime (`alpha > 2`, Cap. 47).
 pub fn time_growth(drift: i64, tail_scale: i64) -> Result<i64, OperatorError> {
     drift
         .checked_sub(volatility_drag(tail_scale)?)
@@ -102,13 +106,14 @@ pub fn reserve_after_tail(
     narrow_op(i128::from(reserve) - shock)
 }
 
-/// Returns `true` iff a tail draw of `sigmas` drives the reserve below zero.
+/// Returns `true` iff a tail draw of `sigmas` drives the reserve to or below the
+/// absorbing zero boundary (`R <= 0`, Caps. 42 & 47).
 pub fn ruined_by_tail(
     dynamics: ReserveDynamics,
     reserve: i64,
     sigmas: i64,
 ) -> Result<bool, OperatorError> {
-    Ok(reserve_after_tail(dynamics, reserve, sigmas)? < 0)
+    Ok(reserve_after_tail(dynamics, reserve, sigmas)? <= 0)
 }
 
 /// Least period `t <= horizon` with `reserve_at(dynamics, initial, t) >= target`,
@@ -141,9 +146,9 @@ pub fn recovery_time(
     Ok(Some(low))
 }
 
-/// Survival comparison `tts_survival >= ttr_recovery`.
+/// Survival comparison `tts_survival >= 0 && ttr_recovery >= 0 && tts_survival >= ttr_recovery`.
 pub const fn survival_condition(tts_survival: i64, ttr_recovery: i64) -> bool {
-    tts_survival >= ttr_recovery
+    tts_survival >= 0 && ttr_recovery >= 0 && tts_survival >= ttr_recovery
 }
 
 /// Three mutually exclusive survival outcomes.

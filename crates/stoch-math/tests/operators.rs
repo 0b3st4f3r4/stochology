@@ -163,7 +163,10 @@ fn volatility_drag_and_recovery_time_hold() {
     let dynamics = vital::ReserveDynamics::new(1200, 1000, 2 * UNIT).unwrap();
     assert_eq!(vital::reserve_after_tail(dynamics, 3 * UNIT, 2).unwrap(), -UNIT);
     assert!(vital::ruined_by_tail(dynamics, 3 * UNIT, 2).unwrap());
+    assert!(vital::ruined_by_tail(dynamics, 2 * UNIT, 1).unwrap());
     assert!(!vital::ruined_by_tail(dynamics, 3 * UNIT, 1).unwrap());
+    assert!(!vital::survival_condition(-1, 0));
+    assert!(!vital::survival_condition(5, -1));
 
     let recovery_dyn = vital::ReserveDynamics::new(120, 100, 0).unwrap();
     assert_eq!(vital::recovery_time(recovery_dyn, 0, 100, 10).unwrap(), Some(5));
@@ -209,9 +212,26 @@ fn governance_fixes_the_sign_and_is_not_a_third_reading() {
 
     let readings = governance::Bitemporal::new(900_000, 400_000, 700_000).unwrap();
     assert_eq!(readings.responsibility(), 400_000);
+    assert_eq!(readings.binding_phase(), Some(governance::BitemporalPhase::Kairos));
     assert_eq!(readings.ex_ante(), 900_000);
     assert_eq!(readings.kairos(), 400_000);
     assert_eq!(readings.ex_post(), 700_000);
+    assert_eq!(
+        governance::Bitemporal::new(100_000, 400_000, 700_000).unwrap().binding_phase(),
+        Some(governance::BitemporalPhase::ExAnte)
+    );
+    assert_eq!(
+        governance::Bitemporal::new(900_000, 400_000, 200_000).unwrap().binding_phase(),
+        Some(governance::BitemporalPhase::ExPost)
+    );
+    assert_eq!(
+        governance::Bitemporal::new(400_000, 400_000, 700_000).unwrap().binding_phase(),
+        None
+    );
+    assert_eq!(
+        governance::Bitemporal::new(500_000, 500_000, 500_000).unwrap().binding_phase(),
+        None
+    );
 
     let over = governance::Integrity::new(10, 12).unwrap();
     assert_eq!(over.ratio().unwrap(), 1_200_000);

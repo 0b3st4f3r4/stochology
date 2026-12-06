@@ -219,6 +219,7 @@ The six strands of argument do not map one-to-one onto the seven parts; the tabl
 - **Bentham, J.** (1789 [1780]). *An Introduction to the Principles of Morals and Legislation*. T. Payne and Son, London. [Open modernized edition based on 1823 text, *Early Modern Texts*: <https://www.earlymoderntexts.com/authors/bentham>.]
 - **Berger, R. L.** (1982). Multiparameter hypothesis testing and acceptance sampling. *Technometrics*, 24(4), 295–300.
 - **Bergmann, S., Sandler, O., Sberro, H., Shnider, S., Schejter, E., Shilo, B.-Z., & Barkai, N.** (2007). Pre-steady-state decoding of the Bicoid morphogen gradient. *PLoS Biology*, 5(2), e46. <https://doi.org/10.1371/journal.pbio.0050046>
+- **Berkson, J.** (1946). Limitations of the application of fourfold table analysis to hospital data. *Biometrics Bulletin*, 2(3), 47–53.
 - **Berle, A. A., & Means, G. C.** (1932). *The Modern Corporation and Private Property*. Macmillan.
 - **Bernard, C.** (1878). *Leçons sur les phénomènes de la vie communs aux animaux et aux végétaux*. J.-B. Baillière, Paris.
 - **Bernoulli, J.** (1713). *Ars Conjectandi*. Thurneysen Brothers, Basel.
@@ -229,6 +230,7 @@ The six strands of argument do not map one-to-one onto the seven parts; the tabl
 - **BIPM, IEC, IFCC, ILAC, ISO, IUPAC, IUPAP, & OIML** (2008/2012). *Evaluation of Measurement Data: Guide to the Expression of Uncertainty in Measurement* (JCGM 100:2008, GUM); and *International Vocabulary of Metrology, Basic and General Concepts and Associated Terms* (JCGM 200:2012, VIM, 3rd ed.). Bureau International des Poids et Mesures.
 - **Birch, J.** (2017). Animal sentience and the precautionary principle. *Animal Sentience*, 2(16), 1–15.
 - **Björkegren, D., Blumenstock, J. E., & Knight, S.** (2020). Manipulation-proof machine learning. Working paper arXiv:2004.03865v1 (9 April 2020). <https://arxiv.org/pdf/2004.03865> [Published version: Manipulation-Robust Prediction. *American Economic Review*, 116(9), 3263–3293, 2026. <https://doi.org/10.1257/aer.20241087>].
+- **Black, F., & Scholes, M.** (1973). The pricing of options and corporate liabilities. *Journal of Political Economy*, 81(3), 637–654.
 - **Black, J.** (2008). Constructing and contesting legitimacy and accountability in polycentric regulatory regimes. *Regulation & Governance*, 2(2), 137–164.
 - **Blackstone, W.** (1765–1769). *Commentaries on the Laws of England* (4 vols.). Clarendon Press, Oxford.
 - **Blair, H. A., & Subrahmanian, V. S.** (1989). Paraconsistent logic programming. *Theoretical Computer Science*, 68(2), 135–154.
@@ -237,6 +239,7 @@ The six strands of argument do not map one-to-one onto the seven parts; the tabl
 - **Boettiger, C., & Hastings, A.** (2012). Early warning signals and the prosecutor's fallacy. *Proceedings of the Royal Society B: Biological Sciences*, 279(1748), 4734–4740.
 - **Boffetta, G., Giuliani, P., Paladin, G., & Vulpiani, A.** (1998). An extension of the Lyapunov analysis for the predictability problem. *Journal of the Atmospheric Sciences*, 55(23), 3409–3413 (preprint arXiv:chao-dyn/9801030v1). <https://arxiv.org/abs/chao-dyn/9801030>
 - **Boltzmann, L.** (1877). Über die Beziehung zwischen dem zweiten Hauptsatze der mechanischen Wärmetheorie und der Wahrscheinlichkeitsrechnung. *Wiener Berichte*, 76, 373–435.
+- **Bonferroni, C. E.** (1936). Teoria statistica delle classi e calcolo delle probabilità. *Pubblicazioni del R Istituto Superiore di Scienze Economiche e Commerciali di Firenze*, 8, 3–62.
 - **Bonjean Stanton, M. C., & Roelich, K.** (2021). Decision making under deep uncertainties: A review of the applicability of methods in practice. *Technological Forecasting and Social Change*, 171, 120939. <https://doi.org/10.1016/j.techfore.2021.120939>
 - **Bornemann-Cimenti, H., Szilagyi, I. S., Klivinyi, C., Lang-Illievich, K., & Hammer, S.** (2026). Moral injury beyond burnout: A scientometric review of clinician distress and its blind spots in critical care. *Healthcare*, 14(18), 3075. <https://doi.org/10.3390/healthcare14183075>
 - **Bottéro, J.** (1992 [1987]). *Mesopotamia: Writing, Reasoning, and the Gods*. University of Chicago Press, Chicago.
@@ -296,6 +299,7 @@ The six strands of argument do not map one-to-one onto the seven parts; the tabl
 - **Chevallard, Y.** (1985). *La transposition didactique: du savoir savant au savoir enseigné*. La Pensée Sauvage.
 - **Cho, G. J.** (2003). *The Discovery of Musical Equal Temperament in China and Europe in the Sixteenth Century*. Edwin Mellen Press, Lewiston, NY.
 - **Chouldechova, A.** (2017). Fair prediction with disparate impact: A study of bias in recidivism prediction instruments. *Big Data*, 5(2), 153–163.
+- **Chow, G. C.** (1960). Tests of equality between sets of coefficients in two linear regressions. *Econometrica*, 28(3), 591–605.
 - **Christianson, M. K., Sutcliffe, K. M., Miller, M. A., & Iwashyna, T. J.** (2011). Becoming a high reliability organization. *Critical Care*, 15(6), 314.
 - **Christie, J.** (2020). The Post Office Horizon IT scandal and the presumption of the dependability of computer evidence. *Digital Evidence and Electronic Signature Law Review*, 17, 49–70.
 - **Cicero, M. T.** (45 BCE). *De Finibus Bonorum et Malorum* (III.22; III.51–52, on the *ultimum bonorum*, the spear-or-arrow analogy, and Stoic selection; H. Rackham, Trans., Loeb Classical Library 40, William Heinemann / Harvard University Press, 1914).
@@ -546,8 +550,10 @@ The six strands of argument do not map one-to-one onto the seven parts; the tabl
 - **Kakouris, A. F., Murphy, D., Greenberg, N., & McClintock, R.** (2026). Evaluating the association between potentially morally injurious events (PMIEs) and types of psychological distress: A systematic review. *European Journal of Psychotraumatology*, 17(1), 2705628. <https://doi.org/10.1080/20008066.2026.2705628>
 - **Kant, I.** (1790). *Kritik der Urteilskraft*. Lagarde und Friederich, Berlin. [English ed.: *Critique of the Power of Judgment* (P. Guyer & E. Matthews, Trans.). Cambridge University Press, 2000.]
 - **Kant, I.** (1996 [1785]). *Groundwork of the Metaphysics of Morals*. Cambridge University Press. [Portuguese ed.: *Fundamentação da metafísica dos costumes*. Edições 70, 2007.]
+- **Kaplan, E. L., & Meier, P.** (1958). Nonparametric estimation from incomplete observations. *Journal of the American Statistical Association*, 53(282), 457–481.
 - **Kaplan, J., & DeMaria, M.** (2003). Large-scale characteristics of rapidly intensifying tropical cyclones in the North Atlantic basin. *Weather and Forecasting*, 18(6), 1093–1108.
 - **Karpukhin, V., Oğuz, B., Min, S., Lewis, P., Wu, L., Edunov, S., Chen, D., & Yih, W.-t.** (2020). Dense passage retrieval for open-domain question answering. *Proceedings of the 2020 Conference on Empirical Methods in Natural Language Processing (EMNLP)*, 6769–6781 (preprint arXiv:2004.04906v3). <https://doi.org/10.18653/v1/2020.emnlp-main.550>
+- **Karush, W.** (1939). *Minima of functions of several variables with inequalities as side constraints* (Master's thesis). Department of Mathematics, University of Chicago.
 - **Kaufmann, E., Cappé, O., & Garivier, A.** (2016). On the complexity of best-arm identification in multi-armed bandit models. *Journal of Machine Learning Research*, 17(1), 1–42.
 - **Ke, G., Meng, Q., Finley, T., Wang, T., Chen, W., Ma, W., Ye, Q., & Liu, T.-Y.** (2017). LightGBM: A highly efficient gradient boosting decision tree. *Advances in Neural Information Processing Systems (NeurIPS)*, 30, 3146–3154.
 - **Kelly, J. L., Jr.** (1956). A new interpretation of information rate. *Bell System Technical Journal*, 35(4), 917–926.
@@ -592,6 +598,7 @@ The six strands of argument do not map one-to-one onto the seven parts; the tabl
 - **Krantz, D. H., Luce, R. D., Suppes, P., & Tversky, A.** (1971). *Foundations of Measurement* (Vol. 1: Additive and Polynomial Representations). Academic Press.
 - **Krawczyk, H., Bellare, M., & Canetti, R.** (1997). *HMAC: Keyed-Hashing for Message Authentication* (RFC 2104). Internet Engineering Task Force (IETF).
 - **Kropotkin, P.** (1902). *Mutual Aid: A Factor of Evolution*. William Heinemann.
+- **Kuhn, H. W., & Tucker, A. W.** (1951). Nonlinear programming. In J. Neyman (Ed.), *Proceedings of the Second Berkeley Symposium on Mathematical Statistics and Probability* (pp. 481–492). University of California Press.
 - **Kuhn, T. S.** (1962). *The Structure of Scientific Revolutions*. University of Chicago Press. [2nd enlarged ed., 1970.]
 - **Kulesza, A., & Taskar, B.** (2012). Determinantal Point Processes for Machine Learning. *Foundations and Trends in Machine Learning*, 5(2–3), 123–286. <https://doi.org/10.1561/2200000044>
 - **Kullback, S., & Leibler, R. A.** (1951). On information and sufficiency. *The Annals of Mathematical Statistics*, 22(1), 79–86. <https://doi.org/10.1214/aoms/1177729694>
@@ -753,6 +760,7 @@ The six strands of argument do not map one-to-one onto the seven parts; the tabl
 - **Nuseibeh, B., & Easterbrook, S.** (2000). Requirements engineering: A roadmap. *Proceedings of the Conference on The Future of Software Engineering (ICSE '00)*, 35–46. <https://doi.org/10.1145/336512.336523> [Open author copy: <https://www.cs.toronto.edu/~sme/papers/2000/ICSE2000.pdf>.]
 - **Nygard, M. T.** (2007). *Release It! Design and Deploy Production-Ready Software*. Pragmatic Bookshelf.
 - **Obermeyer, Z., Powers, B., Vogeli, C., & Mullainathan, S.** (2019). Dissecting racial bias in an algorithm used to manage the health of populations. *Science*, 366(6464), 447–453. <https://doi.org/10.1126/science.aax2342>
+- **Ockham, W. (William of Occam)** (c. 1323/1974). *Summa Logicae* (P. Boehner, G. Gál, & S. Brown, Eds., *Opera Philosophica*, Vol. I). Franciscan Institute, St. Bonaventure, NY.
 - **Ódor, G., & Hartmann, B.** (2020). Power-law distributions of dynamic cascade failures in power-grid models. *Entropy*, 22(6), 666 (PMCID PMC7517205; preprint arXiv:2005.03458v3). <https://doi.org/10.3390/e22060666>
 - **Odlyzko, A. M.** (1987). On the distribution of spacings between zeros of the zeta function. *Mathematics of Computation*, 48(177), 273–308.
 - **Office of Qualifications and Examinations Regulation (Ofqual)** (2020). *Awarding GCSE, AS, A level, advanced extension awards and extended project qualifications in summer 2020: interim report* (`Ofqual/20/6656/1`, 13 August 2020) and *Statement from Roger Taylor, Chair, Ofqual* (17 August 2020). GOV.UK / Ofqual.
@@ -837,6 +845,7 @@ The six strands of argument do not map one-to-one onto the seven parts; the tabl
 - **Rosenblatt, F.** (1958). The perceptron: A probabilistic model for information storage and organization in the brain. *Psychological Review*, 65(6), 386–408.
 - **Rosenthal, F.** (1958). *Ibn Khaldūn: The Muqaddimah — An Introduction to History* (3 vols., Bollingen Series XLIII, Trans.). Pantheon Books, New York.
 - **Rosenthal, R.** (1979). The file drawer problem and tolerance for null results. *Psychological Bulletin*, 86(3), 638–641.
+- **Roy, A. D.** (1951). Some thoughts on the distribution of earnings. *Oxford Economic Papers*, 3(2), 135–146.
 - **Roy, A. D.** (1952). Safety first and the holding of assets. *Econometrica*, 20(3), 431–449.
 - **Roy, O., & Vetterli, M.** (2007). The effective rank: A measure of effective dimensionality. In *Proceedings of the European Signal Processing Conference (EUSIPCO 2007)*, Poznań, Poland, 606–610.
 - **Royal Statistical Society** (2001). *Royal Statistical Society concerned by issues raised in Sally Clark case*. Statement, 23 October 2001.
@@ -861,6 +870,7 @@ The six strands of argument do not map one-to-one onto the seven parts; the tabl
 - **Santos, M.** (2021 [1996]). *The Nature of Space* (B. Baletti, Trans.). Duke University Press, Durham, NC.
 - **Saouter, Y., Trudgian, T., & Demichel, P.** (2015). A still sharper region where $\pi(x) - \mathrm{li}(x)$ is positive. *Mathematics of Computation*, 84(295), 2433–2446. <https://doi.org/10.1090/S0025-5718-2015-02930-5>
 - **Sartre, J.-P.** (1960). *Critique de la raison dialectique*. Gallimard.
+- **Satterthwaite, F. E.** (1946). An approximate distribution of estimates of variance components. *Biometrics Bulletin*, 2(6), 110–114.
 - **Saunders, T. E., & Howard, M.** (2009). When it pays to rush: Interpreting morphogen gradients prior to steady-state. *Physical Biology*, 6(4), 046020 (preprint arXiv:0911.5315v1). <https://doi.org/10.1088/1478-3975/6/4/046020>
 - **Savage, L. J.** (1954). *The Foundations of Statistics*. John Wiley & Sons.
 - **Scanlon, T. M.** (1998). *What We Owe to Each Other*. Harvard University Press.
