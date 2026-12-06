@@ -14,8 +14,8 @@ path = "src/main.rs"
 [dependencies]
 blake3 = "1"
 sha2 = "0.10"
-wasmtime = { version = "48.0.10", default-features = false, features = ["cranelift", "parallel-compilation", "all-arch"] }
+wasmtime = { version = "48.0.11", default-features = false, features = ["cranelift", "parallel-compilation", "all-arch"] }
 
 [dev-dependencies]
 stoch-core = { path = "../../stoch-core" }
-wasmtime = { version = "48.0.10", default-features = false, features = ["cranelift", "runtime"] }
+wasmtime = { version = "48.0.11", default-features = false, features = ["cranelift", "runtime"] }

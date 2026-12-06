@@ -331,12 +331,12 @@ jobs:
       - name: address sanitizer over HSM FFI seam (stoch-host)
         working-directory: crates/host-workspace
         env:
-          RUSTFLAGS: "-Z sanitizer=address"
+          RUSTFLAGS: '-Z sanitizer=address --cfg curve25519_dalek_backend="serial"'
         run: cargo +nightly test --offline --locked --target x86_64-unknown-linux-gnu -p stoch-host --features simulated-hsm-ffi --test host_integration hsm_ffi
 
       - name: thread sanitizer over HSM FFI seam (stoch-host)
         env:
-          RUSTFLAGS: "-Z sanitizer=thread"
+          RUSTFLAGS: '-Z sanitizer=thread --cfg curve25519_dalek_backend="serial"'
         run: cargo +nightly test -Z build-std --locked --manifest-path crates/host-workspace/Cargo.toml --target-dir target/host-workspace-tsan --target x86_64-unknown-linux-gnu -p stoch-host --features simulated-hsm-ffi --test host_integration hsm_ffi
 
       - name: miri over pointer ABI boundary (stoch-abi)

@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Style & citation oracle."""
 from __future__ import annotations
-import argparse,json,os,re,subprocess,sys,unicodedata as _ud,urllib.error as _ue,urllib.parse as _up,urllib.request as _ur,xml.etree.ElementTree as ET
+import argparse,json,os,re,subprocess,sys,time,unicodedata as _ud,urllib.error as _ue,urllib.parse as _up,urllib.request as _ur,xml.etree.ElementTree as ET
 from dataclasses import asdict,dataclass
 from pathlib import Path
 ROOT=Path(os.environ.get("STOCHOLOGY_REPO_ROOT") or Path(__file__).resolve().parents[2]).resolve()
@@ -429,9 +429,17 @@ def scan_text_file(path:Path)->list[Finding]:
  for flg,k,ol,lb in ((au,"code-fence",ay,"markdown code fence"),(ad,"svg-block",ao,"<svg> tag"),(aa,"html-comment",aq,"HTML comment")):
   if flg:_ai(_B,f"unclosed-{k}",ol,f"Unclosed {lb} hides downstream file content from style inspection.")
  return fs
-def _hr(u,*,method="GET",headers=None,limit=None,opener=None):
- with (opener or _ur.urlopen)(_ur.Request(u,method=method,headers={**_UA,**(headers or {})}),timeout=6) as r:
-  return r.status,b"" if method=="HEAD" else ((r.read() if limit is None else r.read(limit)) or b"")
+def _hr(u,*,method="GET",headers=None,limit=None,opener=None,timeout=10,retries=2):
+ req=_ur.Request(u,method=method,headers={**_UA,**(headers or {})})
+ fn=opener or _ur.urlopen
+ for at in range(retries+1):
+  try:
+   with fn(req,timeout=timeout) as r:
+    return r.status,b"" if method=="HEAD" else ((r.read() if limit is None else r.read(limit)) or b"")
+  except _ue.HTTPError as e:
+   if opener is not None or e.code not in (429,503) or at>=retries:raise
+   ra=(e.headers.get("Retry-After","") if e.headers else "").strip()
+   time.sleep(min(10.0,max(0.0,float(ra))) if ra.isdigit() else 2.0*(at+1))
 _dq,_dc=lambda s,sf="":_up.quote(s,safe=sf),lambda b,e="replace":b.decode(_U8,e)
 def _em(x,pfx=""):return f"{pfx}HTTP {x.code}" if isinstance(x,_ue.HTTPError) else f"{pfx}{type(x).__name__}: {x}"
 def _cu(u,*,opener=None):
@@ -448,6 +456,7 @@ def _cu(u,*,opener=None):
   return False,f"HTTP {e.code}"
  except Exception as x:return False,_em(x)
 def _vd(doi,*,opener=None):
+ doi=_up.unquote(doi)
  dl=doi.lower()
  try:
   _,b=_hr(f"https://api.crossref.org/works/{_dq(doi)}",headers={"Accept":"application/json"},opener=opener)
@@ -474,6 +483,31 @@ def _va(ax,*,opener=None):
    if bid in eid and ttl and ttl.lower()!="error":return True,"arXiv API 200"
   return False,"arXiv API missing matching entry/title"
  except Exception as x:return False,_em(x,"arXiv API ")
+def _vab(ids,*,opener=None,chunk_size=25):
+ ns={"a":"http://www.w3.org/2005/Atom"}
+ bids,res=[],{}
+ for ax in ids:
+  b=_ru(r"v\d+$","",ax,flags=_I).lower()
+  if b not in res:
+   res[b]=None
+   bids.append(b)
+ for i in range(0,len(bids),chunk_size):
+  if i and opener is None:time.sleep(3)
+  ch=bids[i:i+chunk_size]
+  try:
+   _,b=_hr(f"https://export.arxiv.org/api/query?max_results={max(50,len(ch))}&id_list={_dq(','.join(ch),',')}",limit=None,timeout=20,opener=opener)
+   found=set()
+   for e in ET.fromstring(_dc(b)).findall("a:entry",ns):
+    eid,ttl=(e.findtext("a:id","",ns) or "").strip().lower(),(e.findtext("a:title","",ns) or "").strip()
+    if ttl and ttl.lower()!="error":
+     eb=_ru(r"v\d+$","",eid.split("/abs/")[-1],flags=_I) if "/abs/" in eid else eid
+     for bid in ch:
+      if eb==bid or ("/abs/" not in eid and bid in eid):found.add(bid)
+   for bid in ch:res[bid]=(True,"arXiv API 200") if bid in found else (False,"arXiv API missing matching entry/title")
+  except Exception as x:
+   st=_em(x,"arXiv API ")
+   for bid in ch:res[bid]=(False,st)
+ return res
 def _ac(raw):
  out=raw.strip()
  while True:
@@ -512,6 +546,8 @@ def scan_appendix_c_citations(verify_online:bool=False,strict_online:bool=False,
  if not _AC.exists():return [Finding(_B,"missing-appendix-c","book-src/appendix-c-sources.md",1,"Missing Appendix C.")],{"doi_count":0,"arxiv_count":0}
  dd,da=diff_sets if diff_sets is not None else (_af(cfd)[:2] if cfd else (None,None))
  rel,fs,sd,cd,ca,dc,ac,sev=str(_AC.relative_to(ROOT)),[],{},set(),set(),0,0,_B if strict_online else _A
+ doi_cache:dict[str,tuple[bool,str]]={}
+ ax_pending:list[tuple[int,str]]=[]
  for lno,ln in enumerate(_AC.read_text(_U8).splitlines(),1):
   _f2=lambda k,d:fs.append(Finding(_B,k,rel,lno,d))
   for rd in _AJ.findall(ln):
@@ -522,13 +558,20 @@ def scan_appendix_c_citations(verify_online:bool=False,strict_online:bool=False,
    else:sd[nm]=lno
    if vo and (dd is None or nm in dd):
     cd.add(nm)
-    _ae(fs,sev,"doi-online-check",rel,lno,"DOI",_vd,doi)
+    if nm not in doi_cache:doi_cache[nm]=_vd(doi)
+    ok,st=doi_cache[nm]
+    if not ok:fs.append(Finding(sev,"doi-online-check",rel,lno,f"DOI {doi} online check returned {st}"))
   for ra in _AO.findall(ln):
    ax,ac=_ac(ra),ac+1
    if not _A6.match(ax):_f2("invalid-arxiv-syntax",f"Malformed arXiv ID: {ax!r}")
    elif vo and (da is None or ax.lower() in da):
     ca.add(ax.lower())
-    _ae(fs,sev,"arxiv-online-check",rel,lno,"arXiv",_va,ax)
+    ax_pending.append((lno,ax))
+ if vo and ax_pending:
+  ax_res=_vab([ax for _,ax in ax_pending])
+  for lno,ax in ax_pending:
+   ok,st=ax_res[_ru(r"v\d+$","",ax,flags=_I).lower()]
+   if not ok:fs.append(Finding(sev,"arxiv-online-check",rel,lno,f"arXiv {ax} online check returned {st}"))
  return fs,{"doi_count":dc,"arxiv_count":ac,"checked_dois":cd,"checked_arxivs":ca}
 def analyze(files:list[Path]|None=None,verify_online:bool=False,strict_online:bool=False,citations_from_diff:str|None=None)->dict:
  vo,so,cfd=verify_online,strict_online,citations_from_diff

@@ -1,5 +1,6 @@
 [build]
 target-dir = "../../target/host-workspace"
+rustflags = ["--cfg", 'curve25519_dalek_backend="serial"']
 
 [source.crates-io]
 replace-with = "vendored-sources"
