@@ -1,0 +1,296 @@
+{
+  "lang": "zh-CN",
+  "dir": "ltr",
+  "title": "矢的学：不确定性下的瞄准理论与伦理学",
+  "main_title": "矢的学",
+  "subtitle": "不确定性下的瞄准理论与伦理学",
+  "author": "Silvano Neto",
+  "rights": "CC BY 4.0",
+  "running": {
+    "book_short": "矢的学",
+    "subtitle_short": "瞄准理论与伦理学",
+    "footer_left": "矢的学 · SILVANO NETO",
+    "toc_header": "目录",
+    "toc_footer": "不确定性下的瞄准理论与伦理学",
+    "presentation_header": "Ø · 导引呈现"
+  },
+  "cover": {
+    "aria_label": "封面",
+    "top_left": "STÓKHOS · LÓGOS",
+    "top_right": "00—99 · 七卷 · 三十五秩序",
+    "triad_heading": "核心三元组",
+    "epi_label": "认知裕度",
+    "vital_label": "生存裕度",
+    "gov_label": "制度治理",
+    "vertex_archive": "档案",
+    "vertex_world": "世界",
+    "vertex_institution": "制度",
+    "plinth_kicker": "瞄准理论与伦理学",
+    "edition_line": "开放专著 · ∞、Ø、00–99 与附录 A–G"
+  },
+  "title_page": {
+    "aria_label": "扉页",
+    "emblem_aria": "核心三元组徽章",
+    "eyebrow": "STÓKHOS · LÓGOS · 开放专著",
+    "emblem_kicker": "完整中介回路 · 世界 · 档案 · 制度",
+    "emblem_sub": "三项规范算子 · 七个护卫位点 (<i>T</i><sub>1</sub>–<i>T</i><sub>7</sub>) · 三十五重知识秩序",
+    "colophon_scope": "∞ 题辞 · Ø 导引 · 序言 (00) · 第一至七部分 (01–99) · 附录 A–G",
+    "colophon_license": "开源手稿 · 依据以下许可协议发布：",
+    "colophon_format": "印刷版 · 160 × 230 mm"
+  },
+  "epigraph": {
+    "aria_label": "题辞",
+    "mark_aria": "无穷符号题辞徽记",
+    "kicker": "∞ · 题辞",
+    "tag": "十重先祖视域",
+    "foot_left": "∞ 开放视域 · 阈值 Ø 之前",
+    "foot_right": "STÓKHOS · LÓGOS",
+    "quote_open": "“",
+    "quote_close": "”",
+    "entries": [
+      {
+        "region": "尼罗河谷 · 古非洲 · 约公元前 1900 年",
+        "quote": "技艺之境永无止境，任何工匠的本领皆非完美；善言比绿玉更隐微，却能在磨石旁的婢女口中寻得。",
+        "attrib": "普塔霍特普，《普塔霍特普教谕》箴言一（据 M. Lichtheim 英译本，1973）"
+      },
+      {
+        "region": "撒哈拉以南非洲及其流散社群 · 阿坎",
+        "quote": "回头去取回你所遗忘之物，并非禁忌。",
+        "attrib": "阿坎谚语 · <em>Sankofa</em>（契维语口传传统）"
+      },
+      {
+        "region": "东亚 · 汉字文化圈 · 约公元前 5 世纪",
+        "quote": "昔之善战者，先为不可胜，以待敌之可胜。不可胜在己，可胜在敌。",
+        "attrib": "孙子，《孙子兵法》形篇第四（参 S. B. Griffith 英译本，1963）"
+      },
+      {
+        "region": "南亚 · 梵语 · 约公元前 5—前 2 世纪",
+        "quote": "汝唯于行动有其权，而永无权于其果实……",
+        "attrib": "《薄伽梵歌》II.47（据 S. Radhakrishnan 英译本，1948）"
+      },
+      {
+        "region": "东南亚 · 巴利三藏",
+        "quote": "莫因口传之教、师承世系、传闻或经典汇编而轻信……",
+        "attrib": "《迦罗摩经》（《增支部》3.65；据 Bhikkhu Bodhi 英译本）"
+      },
+      {
+        "region": "中东与北非及伊斯兰世界 · 阿拉伯语 · 约公元 1028 年",
+        "quote": "求真者并非顺从天性而笃信前贤典籍之人，而是怀疑自己对前贤之轻信、审问从中所获并唯独服从论证与实证之人……",
+        "attrib": "伊本·海赛姆，《对托勒密的怀疑》（<em>Al-Shukūk ʿalā Baṭlamyūs</em>，据 A. I. Sabra 英译本，2003；参 Sabra &amp; Shehaby，1971）"
+      },
+      {
+        "region": "地中海与欧洲 · 古希腊语 · 约公元前 400 年",
+        "quote": "生命短暂，技艺绵长，<em>时机</em>（kairós）转瞬即逝，经验凶险，判断维艰。",
+        "attrib": "希波克拉底，《箴言集》I.1（参 W. H. S. Jones 译，LCL 150）"
+      },
+      {
+        "region": "中美洲 · 纳瓦特尔语",
+        "quote": "大地之上湿滑难行，履步维危。",
+        "attrib": "《长老训言》（<em>Huehuetlahtolli</em>）·《佛罗伦萨手抄本》卷六（Anderson &amp; Dibble 译）"
+      },
+      {
+        "region": "安第斯山脉 · 南美洲 · 艾马拉语",
+        "quote": "眼望眼前之过去，背负身后之未来，让我们前行。",
+        "attrib": "艾马拉箴言 · <em>Qhipnayra</em>（Núñez &amp; Sweetser，2006；Rivera Cusicanqui，2012）"
+      },
+      {
+        "region": "大洋洲 · 太平洋 · 毛利语",
+        "quote": "我双目凝视着过去，倒退着步入未来。",
+        "attrib": "毛利谚语 <em>Whakataukī</em>（参 L. Rameka，2016）"
+      }
+    ]
+  },
+  "toc": {
+    "aria_label": "目录",
+    "eyebrow": "矢的学 · 著作架构",
+    "title": "目录",
+    "front_title": "卷首与序言",
+    "epigraph_label": "题辞",
+    "presentation_label": "导引呈现",
+    "part_badge_fmt": "第 {roman} 部分",
+    "appendices_badge": "A–G"
+  },
+  "presentation": {
+    "aria_label": "导引呈现",
+    "kicker": "Ø · 导引呈现",
+    "badge": "阈值 Ø",
+    "heading": "Ø — 导引呈现",
+    "lead": "在 00 步入言说、01 承诺度量之前，Ø 标示出空阈值：能动者由此准备瞄准的未框定基底——既不伪造确定性，也不耗竭生存储备或转嫁毁灭。",
+    "para1_html": "<strong>矢的学（Stochology）</strong>（源自古希腊语 <em>stókhos</em>，意为瞄准或猜度，及 <em>lógos</em>，意为理性论述）研究当行动无法等待确定性时的判断。虽其希腊词源汇通柏拉图《斐莱布篇》、希波克拉底的<em>时机</em>（<em>kairós</em>）、斯多亚派射艺与伯努利《猜度术》，其所形式化的不变量却独立收敛于非洲、亚洲、伊斯兰世界、阿比亚亚拉（Abya Yala）与大洋洲，并经由婆罗摩笈多、刘徽、伊本·海赛姆、马哈拉诺比斯与拉奥，进入<strong>世界</strong>、<strong>档案</strong>与<strong>制度</strong>的共同托管。",
+    "para2_html": "矢的学不将推断、物理缓冲与制度治理割裂为互不相关的学科，而是通过列昂惕夫核心三元组 <i>M</i><sub>Leontief</sub> = min(<i>S</i><sub>epi</sub>, <i>S</i><sub>vital</sub>, <i>S</i><sub>gov</sub>) 将其联结，并在事后审计中与承接盆域折叠项 Θ<sub>basin</sub> 配对。该最小值并非加权和：再高的精度也无法偿付耗竭的生理缓冲，充裕的物理冗余也不能掩饰对证言的贬斥或未披露的下游危害。该协同诊断对严格仅作事后诊断之用，评估已完结的轨迹，绝不充当自动控制律。",
+    "cards": [
+      {
+        "tag": "轴 I · 档案",
+        "title": "认知裕度 (<i>S</i><sub>epi</sub>)",
+        "body": "部分识别界、非随机缺失 (ρ<sub><i>R,Y</i></sub> ≠ 0) 与可加设计效应，摒弃虚假的点估计确定性。"
+      },
+      {
+        "tag": "轴 II · 世界",
+        "title": "生存裕度 (<i>S</i><sub>vital</sub>)",
+        "body": "物理缓冲、凸损失敏感度、非遍历路径，以及在毁灭壁垒前超越恢复时间的生存视域。"
+      },
+      {
+        "tag": "轴 III · 制度",
+        "title": "制度治理 (<i>S</i><sub>gov</sub>)",
+        "body": "未被操纵的前提、事前封缄的准则、痛觉警报通道，以及拒绝将伤害转嫁至外部承接盆域。"
+      }
+    ],
+    "paths_heading": "全书架构与阅读路径",
+    "paths_intro_html": "全书依次展开为随笔体<a href=\"#doc-00-preface\">序言 (00)</a>、分属七个部分的九十九章正文章节，以及七篇技术参考附录：",
+    "paths_items_html": [
+      "<strong>直觉与基础（<a href=\"#doc-part-i-introduction\">第一部分</a>与<a href=\"#doc-part-ii-introduction\">第二部分</a>）：</strong>由不可逆时间下的日常决策切入（<a href=\"#doc-08-three-things-you-cant-trade\">第 01–08 章</a>），继而构建数学、认识论与自然科学基底（<a href=\"#doc-appendix-a-mathematics\">第 09–26 章与附录 A</a>）。",
+      "<strong>基础原理与实例回路（<a href=\"#doc-part-iii-introduction\">第三部分</a>与<a href=\"#doc-part-iv-introduction\">第四部分</a>）：</strong>确立三重平面回路（<a href=\"#doc-29-aim-and-the-three-planes\">第 29 章</a>）与三元组最小值（<a href=\"#doc-41-the-triad-and-the-minimum\">第 41 章</a>），并追踪贯穿三个过滤器的单一运行案例，直至<a href=\"#doc-50-methodological-families-reflexivity\">第 50 章</a>的反身性制动与证伪器。",
+      "<strong>多层图谱与护卫轨迹（<a href=\"#doc-part-v-introduction\">第五部分</a>至<a href=\"#doc-part-vii-introduction\">第七部分</a>）：</strong>跨越七个层域映射三十五重知识秩序（<a href=\"#doc-appendix-b-architecture-verification\">附录 B</a>），沿单一发射轨迹按时间先后隔离护卫位点 <i>T</i><sub>1</sub>–<i>T</i><sub>7</sub>（第 86–92 章），并对同时叠加态与具证重启进行压力测试（第 93–99 章）。",
+      "<strong>参考装置（<a href=\"#doc-appendix-c-sources\">附录 C</a>–<a href=\"#doc-appendix-g-glossary\">G</a>）：</strong>汇集原始文献（<a href=\"#doc-appendix-c-sources\">附录 C</a>）、定量命题台账（<a href=\"#doc-appendix-d-claim-ledger\">附录 D</a>）、护卫词汇表（<a href=\"#doc-appendix-e-lexicon\">附录 E</a>）、章节提要（<a href=\"#doc-appendix-f-manuscript-audit\">附录 F</a>）与字母序符号索引（<a href=\"#doc-appendix-g-glossary\">附录 G</a>）。"
+    ],
+    "note_label": "编纂与溯源标准",
+    "note_body_html": "权威严格由正文流向附录：凡摘要表与正文章节出现分歧，均以正文章节为准。全书所有定量陈述均仅依托就地申明的两种依据之一——或按原始精度逐字引述已发表数值，或在正文旁展示可复现的显式代数推导。本版按 <strong>160 × 230 mm</strong> 镜像装订边距排版，采用 <strong>CC BY 4.0</strong> 许可。"
+  },
+  "part_divider": {
+    "part_eyebrow_fmt": "第 {roman} 部分",
+    "appendices_eyebrow": "参考装置",
+    "sections_fmt": "{n} 节",
+    "parts": {
+      "front": {"short": "序言", "range": "序言 · 镜中之矢"},
+      "part-i": {"short": "第一部分 · 不确定性", "range": "第 01–08 章"},
+      "part-ii": {"short": "第二部分 · 基础", "range": "第 09–26 章"},
+      "part-iii": {"short": "第三部分 · 判断", "range": "第 27–41 章"},
+      "part-iv": {"short": "第四部分 · 框架", "range": "第 42–50 章"},
+      "part-v": {"short": "第五部分 · 多层架构", "range": "第 51–85 章 · 35 秩序"},
+      "part-vi": {"short": "第六部分 · 瞄准轨迹", "range": "第 86–92 章 · T1–T7"},
+      "part-vii": {"short": "第七部分 · 叠加之矢", "range": "第 93–99 章 · 干涉"},
+      "appendices": {"short": "附录", "range": "附录 A–G"}
+    }
+  },
+  "chapter_meta": {
+    "ch_abbrev": "章",
+    "app_abbrev": "附录",
+    "toc_intro_code": "导论",
+    "toc_concl_code": "结语",
+    "prologue_folio": "序言 · 00",
+    "prologue_pill": "序言",
+    "prologue_bottom_left": "STÓKHOS · LÓGOS · 档案 · 制度",
+    "part_intro_folio_fmt": "第 {roman} 部分 · 导论",
+    "part_intro_top_right_fmt": "第 {roman} 部分 · 导论",
+    "part_intro_bottom_left_fmt": "范围与架构 · 第 {roman} 部分",
+    "part_opening_pill": "部首",
+    "part_concl_folio_fmt": "第 {roman} 部分 · 结语",
+    "part_concl_top_right_fmt": "第 {roman} 部分 · 结语",
+    "part_concl_bottom_left_fmt": "综合与衔接 · 第 {roman} 部分",
+    "part_synthesis_pill": "部终综合",
+    "stratum_folio_fmt": "层域 {roman} · 开篇",
+    "stratum_bottom_left_fmt": "层域 {roman} · 秩序 {orders}",
+    "stratum_pill_fmt": "层域 {roman}",
+    "appendix_folio_fmt": "附录 {letter}",
+    "appendix_bottom_left_fmt": "参考装置 · 附录 {letter}",
+    "appendix_pill_fmt": "附录 {letter}",
+    "layer_folio_fmt": "秩序 L{order} · 第 {chapter} 章",
+    "sig_pill_fmt": "签名 ({sig})",
+    "station_folio_fmt": "第 {chapter} 章 · 哨站 {site}",
+    "station_bottom_left_fmt": "层流轨迹 · 护卫位点 {site}",
+    "laminar_pill": "层流",
+    "super_folio_fmt": "第 {chapter} 章 · 叠加态",
+    "super_bottom_left_fmt": "叠加之矢 · {expr}",
+    "superposed_pill": "叠加",
+    "chapter_folio_fmt": "第 {chapter} 章",
+    "track_math": "路径 I · 数学",
+    "track_phil": "路径 II · 哲学",
+    "track_natsci": "路径 III · 自然科学",
+    "foundations_pill": "基础",
+    "foundations_bottom_left": "判断的基础",
+    "filter_i": "过滤器 I · S_EPI",
+    "filter_ii": "过滤器 II · S_VITAL",
+    "filter_iii": "过滤器 III · S_GOV",
+    "filter_synth": "综合与反身性",
+    "filter_loop": "序列回路",
+    "part_i_pill": "第一部分",
+    "outcomes_headings": ["学完本章，您将能够", "学完本章，你可以", "在本章结束时，您可以"],
+    "bridge_headings": ["桥梁", "衔接", "过渡"]
+  },
+  "back_cover": {
+    "aria_label": "封底",
+    "top_left": "矢的学",
+    "top_right": "瞄准理论与伦理学",
+    "circuit_kicker": "中介回路",
+    "headline": "每当度量、生存储备与制度问责彼此割裂，不确定性下的判断便告失效。",
+    "para1": "汇通非洲、亚洲、伊斯兰世界、阿比亚亚拉与大洋洲的趋同传统，以及希腊猜度技艺与伯努利《猜度术》，矢的学将跨越世界、档案与制度的判断加以形式化。",
+    "para2": "全书贯穿随笔体序言、分七部分共九十九章、三十五重多层知识秩序与七篇附录，构建七个护卫位点 (T1–T7)、三大崩溃命题与预注册证伪器。",
+    "cards": [
+      {
+        "tag": "01 · 档案",
+        "title": "认知裕度",
+        "body": "部分识别界、缺失机制意识与可加设计效应。"
+      },
+      {
+        "tag": "02 · 世界",
+        "title": "生存裕度",
+        "body": "物理缓冲、凸损失防护、非遍历性与恢复冗余。"
+      },
+      {
+        "tag": "03 · 制度",
+        "title": "制度治理",
+        "body": "公正前提、事前封缄准则、痛觉通道与盆域完整性。"
+      }
+    ],
+    "orders_label": "35 重秩序",
+    "plinth_kicker": "开放专著 · 溯源",
+    "about_heading": "关于本专著",
+    "about_blurb": "这部开放专著融汇数学、认识论、统计推断、热力学、制度控制论与道德哲学——每一数值皆以文献原精度或显式推导为凭。",
+    "scope_kicker": "研究纲领范围",
+    "scope_lines": [
+      "部分识别 · 非遍历性",
+      "认知、生存与治理三重裕度",
+      "因果不变性 · 35 重知识秩序"
+    ],
+    "spec_rows": [
+      {"label": "篇幅", "value": "∞ · Ø · 00–99 · A–G"},
+      {"label": "结构", "value": "7 层域 · 35 秩序"},
+      {"label": "版式", "value": "160 × 230 mm"},
+      {"label": "依据", "value": "文献原值与推导"},
+      {"label": "许可", "value": "CC BY 4.0"}
+    ],
+    "colophon_left": "开放专著 · github.com/0b3st4f3r4/stochology"
+  },
+  "art_plates": {
+    "opening": {
+      "aria": "卷首插画——内终（Télos）",
+      "alt": "暖象牙色纸面手绘钢笔淡彩草图，描绘未刻度的黄铜星盘、沿金色绘图丝线对准的锻造青铜箭头、折射钴蓝与翠绿及绯红光线的透明三棱镜，以及纤细的点画沙漏。"
+    },
+    "presentation": {
+      "aria": "综合插画——矢的学全览",
+      "alt": "暖象牙色纸面建筑钢笔淡彩立面图，呈现通往明亮海岸地平线的石砌观象拱门、中央金轴旁置有青铜箭头的宁静翠绿反射池、环绕金色瞄准环将钴蓝棱镜与翠绿球体及绯红天平盘联结的拉丝黄铜三元浑仪，以及六对逐级上升的悬臂玻璃阶台。"
+    },
+    "closing": {
+      "aria": "卷尾插画——外靶（Skopós）",
+      "alt": "暖象牙色纸面建筑钢笔淡彩插画，展现面向微光海岸地平线与远方岬角的石质反射池、垂悬于同心水波纹上方的黄铜铅锤线，以及前景台缘上钴蓝、翠绿与宝石红三枚半透明水彩球体。"
+    },
+    "part-i": {
+      "aria": "第一部分插画——在不确定性中思考",
+      "alt": "暖象牙色纸面钢笔淡彩插画，描绘饱经风霜的石砌防波堤码头，旁置在暖琥珀赭色晕染中发光的黄铜防风灯笼与绕在铁系缆桩上的紧绷编织缆绳，远眺石板蓝海浪与破开金色天际光柱的风暴云层。"
+    },
+    "part-ii": {
+      "aria": "第二部分插画——基础",
+      "alt": "暖象牙色纸面钢笔淡彩插画，中心为内含半透明钴蓝扩散羽流的球形玻璃烧瓶，两侧环绕几何水晶二十面体、互锁赭彩黄铜浑仪环、鹦鹉螺剖面壳与透明石英晶体。"
+    },
+    "part-iii": {
+      "aria": "第三部分插画——判断的基础",
+      "alt": "暖象牙色纸面钢笔淡彩插画，描绘置于斜边玻璃罩内、配有钢制横梁与铜绿立柱的精密双盘天平，托盘盛有三枚点画河石砝码与一枚悬垂的大理石铅锤，衬以浅青绿水彩晕染。"
+    },
+    "part-iv": {
+      "aria": "第四部分插画——理论框架",
+      "alt": "暖象牙色纸面钢笔淡彩插画，描绘沿林木山坡逐级而下的阶梯式石质水力堰，三道拉丝青铜闸门将水流引入前景半透明翠绿储备池与平滑溢流道。"
+    },
+    "part-v": {
+      "aria": "第五部分插画——知识与应用的若干秩序",
+      "alt": "暖象牙色纸面建筑钢笔淡彩立面图，展现七层均匀叠置的水平半透明悬架，每层托有五枚矿物球体，在浅紫水晶水彩晕染下由五根细铅垂线纵向串联。"
+    },
+    "part-vi": {
+      "aria": "第六部分插画——瞄准的轨迹",
+      "alt": "暖象牙色纸面精密钢笔淡彩插画，展现一枝带排线羽翎的胡桃木镶黄铜箭矢沿虚线绘图轴线斜向飞越七道对齐的同心圆环，环带施以暖日赭色水彩晕染。"
+    },
+    "part-vii": {
+      "aria": "第七部分插画——叠加之矢",
+      "alt": "暖象牙色纸面俯视钢笔淡彩习作，描绘环绕相交同心水波干涉涟漪的拉丝精钢圆环、折射出宝石红与暖琥珀焦散光影的三枚碎裂水晶棱镜，以及一枚裂开的火漆黄铜圆印。"
+    }
+  }
+}

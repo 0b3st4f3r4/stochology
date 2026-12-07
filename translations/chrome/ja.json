@@ -1,0 +1,296 @@
+{
+  "lang": "ja",
+  "dir": "ltr",
+  "title": "ストコロジー：不確実性下における照準の理論と倫理学",
+  "main_title": "ストコロジー",
+  "subtitle": "不確実性下における照準の理論と倫理学",
+  "author": "Silvano Neto",
+  "rights": "CC BY 4.0",
+  "running": {
+    "book_short": "ストコロジー",
+    "subtitle_short": "照準の理論と倫理学",
+    "footer_left": "ストコロジー · SILVANO NETO",
+    "toc_header": "目次",
+    "toc_footer": "不確実性下における照準の理論と倫理学",
+    "presentation_header": "Ø · プレゼンテーション"
+  },
+  "cover": {
+    "aria_label": "表紙",
+    "top_left": "STÓKHOS · LÓGOS",
+    "top_right": "00—99 · VII 部 · XXXV 秩序",
+    "triad_heading": "中核三つ組",
+    "epi_label": "認識的",
+    "vital_label": "生存",
+    "gov_label": "統治",
+    "vertex_archive": "アーカイブ",
+    "vertex_world": "世界",
+    "vertex_institution": "制度",
+    "plinth_kicker": "照準の理論と倫理学",
+    "edition_line": "オープン論考 · ∞, Ø, 00–99 & 付録 A–G"
+  },
+  "title_page": {
+    "aria_label": "扉",
+    "emblem_aria": "中核三つ組エンブレム",
+    "eyebrow": "STÓKHOS · LÓGOS · オープン論考",
+    "emblem_kicker": "完全媒介回路 · 世界 · アーカイブ · 制度",
+    "emblem_sub": "三つの規範的演算子 · 七つのガードサイト (<i>T</i><sub>1</sub>–<i>T</i><sub>7</sub>) · 三十五の知識秩序",
+    "colophon_scope": "∞ 題辞 · Ø プレゼンテーション · プロローグ (00) · 第 I–VII 部 (01–99) · 付録 A–G",
+    "colophon_license": "オープンソース原稿 · ライセンス：",
+    "colophon_format": "印刷版 · 160 × 230 mm"
+  },
+  "epigraph": {
+    "aria_label": "題辞",
+    "mark_aria": "無限大題辞マーク",
+    "kicker": "∞ · 題辞",
+    "tag": "十の祖先の地平",
+    "foot_left": "∞ 開かれた地平 · 閾 Ø の前",
+    "foot_right": "STÓKHOS · LÓGOS",
+    "quote_open": "「",
+    "quote_close": "」",
+    "entries": [
+      {
+        "region": "ナイル渓谷 · 古代アフリカ · 紀元前1900年頃",
+        "quote": "技の限界には到達しえず、いかなる職人の技量も完全ではない。良き言葉は緑玉よりも深く隠されているが、石臼の傍らの女中たちのあいだにも見出される。",
+        "attrib": "プタハホテプ、『プタハホテプの教訓』格言1（M. Lichtheim 英訳、1973）"
+      },
+      {
+        "region": "サブサハラ・アフリカとディアスポラ · アカン",
+        "quote": "忘れてしまったものを振り返り取りに戻ることは禁忌ではない。",
+        "attrib": "アカンの諺 · <em>サンコファ</em>（トウィ語口承伝統）"
+      },
+      {
+        "region": "東アジア · 漢字圏 · 紀元前5世紀頃",
+        "quote": "昔の善く戦う者は、先ず勝つべからざるを為して、以て敵の勝つべきを待つ。勝つべからざるは己に在り、勝つべきは敵に在り。",
+        "attrib": "孫子、『孫子兵法』軍形篇 IV.1–2（S. B. Griffith 英訳、1963）"
+      },
+      {
+        "region": "南アジア · サンスクリット語 · 紀元前5–2世紀頃",
+        "quote": "汝には行為そのものに対する権利のみがあり、その果実に対する権利は決してない…",
+        "attrib": "『バガヴァッド・ギーター』II.47（S. Radhakrishnan 英訳、1948）"
+      },
+      {
+        "region": "東南アジア · パーリ仏典",
+        "quote": "口伝によっても、師資相承によっても、伝聞によっても、聖典の集成によっても従ってはならない…",
+        "attrib": "『カーラーマ経』（『増支部』3.65；Bhikkhu Bodhi 英訳）"
+      },
+      {
+        "region": "中東・北アフリカとイスラム世界 · アラビア語 · 1028年頃",
+        "quote": "真理の探究者とは、先人の書物を学び、自らの自然な性向に従って彼らを信じる者ではなく、むしろ彼らへの信頼を疑い、彼らから得たものを問い直し、論証と証明のみに従う者である…",
+        "attrib": "イブン・アル＝ハイサム、『プトレマイオスへの疑義』（<em>Al-Shukūk ʿalā Baṭlamyūs</em>；A. I. Sabra 訳、2003；cf. Sabra &amp; Shehaby、1971）"
+      },
+      {
+        "region": "地中海とヨーロッパ · 古典ギリシア語 · 紀元前400年頃",
+        "quote": "生は短く、術は長く、<em>好機</em>（kairós）は刹那にして、経験は危うく、判断は難し。",
+        "attrib": "ヒポクラテス、『箴言集』I.1（W. H. S. Jones 訳に依る、LCL 150）"
+      },
+      {
+        "region": "メソアメリカ · ナワトル語",
+        "quote": "地の上は滑りやすく、足元は危うい。",
+        "attrib": "『ウェウェトラトゥオリ』·『フィレンツェ絵文書』VI（Anderson &amp; Dibble）"
+      },
+      {
+        "region": "アンデス · 南米 · アイマラ語",
+        "quote": "目の前に過去を見据え、背後に未来を負いながら、歩み進もう。",
+        "attrib": "アイマラの格言 · <em>キプナイラ</em>（Núñez &amp; Sweetser、2006；Rivera Cusicanqui、2012）"
+      },
+      {
+        "region": "オセアニア · 太平洋 · マオリ語",
+        "quote": "私は過去を見つめながら、後ろ向きに未来へと歩む。",
+        "attrib": "マオリの格言 <em>Whakataukī</em>（cf. L. Rameka、2016）"
+      }
+    ]
+  },
+  "toc": {
+    "aria_label": "目次",
+    "eyebrow": "ストコロジー · 版構成",
+    "title": "目次",
+    "front_title": "前付およびプロローグ",
+    "epigraph_label": "題辞",
+    "presentation_label": "プレゼンテーション",
+    "part_badge_fmt": "第 {roman} 部",
+    "appendices_badge": "A–G"
+  },
+  "presentation": {
+    "aria_label": "プレゼンテーション",
+    "kicker": "Ø · プレゼンテーション",
+    "badge": "閾 Ø",
+    "heading": "Ø — プレゼンテーション",
+    "lead": "00 が語りに入り、01 が尺度を定める前に、Ø は空の閾を印す。それは確実性を偽造せず、生存の備蓄を枯渇させず、破滅を転嫁することもなく、行為者が照準を合わせる備えを整える未枠付けの基底である。",
+    "para1_html": "<strong>ストコロジー（Stochology）</strong>（古典ギリシア語の <em>stókhos</em>「照準・推量」および <em>lógos</em>「理性的説明」に由来）は、行為が確実性を待てないときの判断を研究する。そのギリシア語名はプラトンの『ピレボス』、ヒポクラテスの <em>kairós</em>、ストア派の弓術、ベルヌイの『推論術』に連なる一方、それが定式化する不変量はアフリカ、アジア、イスラム世界、アビャ・ヤラ、オセアニアへと収束し、ブラフマグプタ、劉徽、イブン・アル＝ハイサム、マハラノビス、ラオを経て、<strong>世界</strong>・<strong>アーカイブ</strong>・<strong>制度</strong>の共同管理へと連なる。",
+    "para2_html": "推論、物理的緩衝、制度的ガバナンスを別個の領域として扱うのではなく、ストコロジーはそれらをレオンチェフの中核三つ組 <i>M</i><sub>Leontief</sub> = min(<i>S</i><sub>epi</sub>, <i>S</i><sub>vital</sub>, <i>S</i><sub>gov</sub>) によって結合し、事後監査において受容盆地の畳み込み Θ<sub>basin</sub> と対にする。この最小値は加重和ではない。過剰な精度は枯渇した生理的緩衝を償えず、十分な物理的余裕も証言の軽視や未開示の下流危害を免責しない。厳格に診断的であるこの共診断ペアは、自動制御則として機能することなく、完了した軌跡を評価する。",
+    "cards": [
+      {
+        "tag": "軸 I · アーカイブ",
+        "title": "認識的マージン (<i>S</i><sub>epi</sub>)",
+        "body": "偽りの点確実性を排し、部分識別境界、非無作為欠測 (ρ<sub><i>R,Y</i></sub> ≠ 0)、加法的デザイン効果を扱う。"
+      },
+      {
+        "tag": "軸 II · 世界",
+        "title": "生存マージン (<i>S</i><sub>vital</sub>)",
+        "body": "物理的緩衝、凸損失感受性、非エルゴード経路、破滅障壁の手前で回復時間を上回る生存ホライズン。"
+      },
+      {
+        "tag": "軸 III · 制度",
+        "title": "制度的ガバナンス (<i>S</i><sub>gov</sub>)",
+        "body": "操作されない前提、事前封印された基準、アルゲドニック・チャネル、外部受容盆地への危害転嫁の拒絶。"
+      }
+    ],
+    "paths_heading": "全体構成と読書経路",
+    "paths_intro_html": "本書はエッセイ風の<a href=\"#doc-00-preface\">プロローグ (00)</a>から、七部に編成された九十九の番号付き章を経て、七つの技術的付録へと進む。",
+    "paths_items_html": [
+      "<strong>直観と基礎（<a href=\"#doc-part-i-introduction\">第 I 部</a>・<a href=\"#doc-part-ii-introduction\">第 II 部</a>）：</strong>不可逆時間下での日常的決断から入り（<a href=\"#doc-08-three-things-you-cant-trade\">第 01–08 章</a>）、数学・認識論・自然科学の基層を構築する（<a href=\"#doc-appendix-a-mathematics\">第 09–26 章および付録 A</a>）。",
+      "<strong>基礎理論と実践ループ（<a href=\"#doc-part-iii-introduction\">第 III 部</a>・<a href=\"#doc-part-iv-introduction\">第 IV 部</a>）：</strong>三平面回路（<a href=\"#doc-29-aim-and-the-three-planes\">第 29 章</a>）と三つ組の最小値（<a href=\"#doc-41-the-triad-and-the-minimum\">第 41 章</a>）を確定し、三つのフィルターすべてを通る単一事例を<a href=\"#doc-50-methodological-families-reflexivity\">第 50 章</a>の再帰的ブレーキと反証器まで追跡する。",
+      "<strong>多層グラフとガード軌跡（<a href=\"#doc-part-v-introduction\">第 V 部</a>–<a href=\"#doc-part-vii-introduction\">第 VII 部</a>）：</strong>七つの層域に 35 の知識秩序を配置し（<a href=\"#doc-appendix-b-architecture-verification\">付録 B</a>）、単一の射出に沿ってガードサイト <i>T</i><sub>1</sub>–<i>T</i><sub>7</sub> を時系列で分離し（第 86–92 章）、同時重ね合わせと証明付き再開を負荷検証する（第 93–99 章）。",
+      "<strong>参照装置（<a href=\"#doc-appendix-c-sources\">付録 C</a>–<a href=\"#doc-appendix-g-glossary\">G</a>）：</strong>一次文献（<a href=\"#doc-appendix-c-sources\">付録 C</a>）、定量主張台帳（<a href=\"#doc-appendix-d-claim-ledger\">付録 D</a>）、ガード語彙集（<a href=\"#doc-appendix-e-lexicon\">付録 E</a>）、各章要旨（<a href=\"#doc-appendix-f-manuscript-audit\">付録 F</a>）、アルファベット順記号索引（<a href=\"#doc-appendix-g-glossary\">付録 G</a>）を収録する。"
+    ],
+    "note_label": "編集・典拠基準",
+    "note_body_html": "権威は厳密に本文の章から付録へと流れる。要約表と章が食い違う場合はつねに章が優先される。本文中のすべての定量的記述は、その場に明記された二つの根拠のいずれか——出典精度のまま逐語引用された既刊値、または本文横に示された明示的な代数的導出——のみに基づく。本版は <strong>CC BY 4.0</strong> のもと、見開き綴じ余白を備えた <strong>160 × 230 mm</strong> で組版されている。"
+  },
+  "part_divider": {
+    "part_eyebrow_fmt": "第 {roman} 部",
+    "appendices_eyebrow": "参照装置",
+    "sections_fmt": "{n} 節",
+    "parts": {
+      "front": {"short": "プロローグ", "range": "プロローグ · 鏡の中の照準"},
+      "part-i": {"short": "第 I 部 · 不確実性", "range": "第 01–08 章"},
+      "part-ii": {"short": "第 II 部 · 基礎", "range": "第 09–26 章"},
+      "part-iii": {"short": "第 III 部 · 判断", "range": "第 27–41 章"},
+      "part-iv": {"short": "第 IV 部 · 枠組み", "range": "第 42–50 章"},
+      "part-v": {"short": "第 V 部 · 多層構造", "range": "第 51–85 章 · 35 秩序"},
+      "part-vi": {"short": "第 VI 部 · 照準の軌跡", "range": "第 86–92 章 · T1–T7"},
+      "part-vii": {"short": "第 VII 部 · 重ね合わせの照準", "range": "第 93–99 章 · 干渉"},
+      "appendices": {"short": "付録", "range": "付録 A–G"}
+    }
+  },
+  "chapter_meta": {
+    "ch_abbrev": "章",
+    "app_abbrev": "付録",
+    "toc_intro_code": "序論",
+    "toc_concl_code": "結論",
+    "prologue_folio": "プロローグ · 00",
+    "prologue_pill": "プロローグ",
+    "prologue_bottom_left": "STÓKHOS · LOGOS · アーカイブ · 制度",
+    "part_intro_folio_fmt": "第 {roman} 部 · 序論",
+    "part_intro_top_right_fmt": "第 {roman} 部 · 序論",
+    "part_intro_bottom_left_fmt": "射程と構成 · 第 {roman} 部",
+    "part_opening_pill": "部の導入",
+    "part_concl_folio_fmt": "第 {roman} 部 · 結論",
+    "part_concl_top_right_fmt": "第 {roman} 部 · 結論",
+    "part_concl_bottom_left_fmt": "統合と引継ぎ · 第 {roman} 部",
+    "part_synthesis_pill": "部の統合",
+    "stratum_folio_fmt": "層域 {roman} · 導入",
+    "stratum_bottom_left_fmt": "層域 {roman} · 秩序 {orders}",
+    "stratum_pill_fmt": "層域 {roman}",
+    "appendix_folio_fmt": "付録 {letter}",
+    "appendix_bottom_left_fmt": "参照装置 · 付録 {letter}",
+    "appendix_pill_fmt": "付録 {letter}",
+    "layer_folio_fmt": "秩序 L{order} · 第 {chapter} 章",
+    "sig_pill_fmt": "署名 ({sig})",
+    "station_folio_fmt": "第 {chapter} 章 · 観測点 {site}",
+    "station_bottom_left_fmt": "層流軌跡 · ガードサイト {site}",
+    "laminar_pill": "層流",
+    "super_folio_fmt": "第 {chapter} 章 · 重ね合わせ",
+    "super_bottom_left_fmt": "重ね合わせの照準 · {expr}",
+    "superposed_pill": "重ね合わせ",
+    "chapter_folio_fmt": "第 {chapter} 章",
+    "track_math": "系 I · 数学",
+    "track_phil": "系 II · 哲学",
+    "track_natsci": "系 III · 自然科学",
+    "foundations_pill": "基礎",
+    "foundations_bottom_left": "判断の基礎",
+    "filter_i": "フィルター I · S_EPI",
+    "filter_ii": "フィルター II · S_VITAL",
+    "filter_iii": "フィルター III · S_GOV",
+    "filter_synth": "統合と再帰性",
+    "filter_loop": "逐次ループ",
+    "part_i_pill": "第 I 部",
+    "outcomes_headings": ["この章を終えるとできること", "本章を終えるとできること", "本章の到達目標"],
+    "bridge_headings": ["架け橋", "橋渡し"]
+  },
+  "back_cover": {
+    "aria_label": "裏表紙",
+    "top_left": "ストコロジー",
+    "top_right": "照準の理論と倫理学",
+    "circuit_kicker": "媒介回路",
+    "headline": "測定、生存の備蓄、制度的説明責任が切り離されるとき、不確実性下の判断は必ず破綻する。",
+    "para1": "アフリカ、アジア、イスラム世界、アビャ・ヤラ、オセアニアの収束的伝統をギリシアの推量術およびベルヌイの『推論術』と結び、ストコロジーは世界・アーカイブ・制度を貫く判断を定式化する。",
+    "para2": "プロローグ、七部構成九十九章、三十五の多層知識秩序、七つの付録を通じて、七つのガードサイト (T1–T7)、三つの崩壊命題、事前登録反証器を提示する。",
+    "cards": [
+      {
+        "tag": "01 · アーカイブ",
+        "title": "認識的マージン",
+        "body": "部分識別境界、欠測機構への自覚、および加法的デザイン効果。"
+      },
+      {
+        "tag": "02 · 世界",
+        "title": "生存マージン",
+        "body": "物理的緩衝、凸損失防御、非エルゴード性、および回復余力。"
+      },
+      {
+        "tag": "03 · 制度",
+        "title": "統治",
+        "body": "操作されぬ前提、事前封印基準、アルゲドニック回路、盆地の健全性。"
+      }
+    ],
+    "orders_label": "35 秩序",
+    "plinth_kicker": "オープン論考 · 典拠",
+    "about_heading": "本論考について",
+    "about_blurb": "このオープン論考は数学、認識論、統計的推論、熱力学、制度的サイバネティクス、道徳哲学を統合し、あらゆる数値を出典精度または明示的導出によって裏付ける。",
+    "scope_kicker": "プログラム射程",
+    "scope_lines": [
+      "部分識別 · 非エルゴード性",
+      "認識的・生存的・統治的マージン",
+      "因果的不変性 · 35 知識秩序"
+    ],
+    "spec_rows": [
+      {"label": "構成", "value": "∞ · Ø · 00–99 · A–G"},
+      {"label": "構造", "value": "7 層域 · 35 秩序"},
+      {"label": "判型", "value": "160 × 230 mm"},
+      {"label": "根拠", "value": "出典と導出"},
+      {"label": "ライセンス", "value": "CC BY 4.0"}
+    ],
+    "colophon_left": "オープン論考 · github.com/0b3st4f3r4/stochology"
+  },
+  "art_plates": {
+    "opening": {
+      "aria": "巻頭図版 — テロス（Télos）",
+      "alt": "温かい象牙色の紙にペンとインクおよび水彩ウォッシュで手描きされた製図習作。刻みのない真鍮製アストロラーベ、黄金の製図糸に沿って整列した鍛造青銅の矢じり、コバルト・エメラルド・クリムゾンの光線を放つ透明な三角ガラスプリズム、そして細身の点描砂時計が描かれている。"
+    },
+    "presentation": {
+      "aria": "統合図版 — ストコロジーの全貌",
+      "alt": "温かい象牙色の紙にインクとウォッシュで手描きされた建築立面図。明るい海岸の地平線へと開く石造天文台のアーチ、中央の黄金軸に沿う青銅の矢じりを伴う静かなエメラルド色の反射池、黄金の照準環の周囲にコバルトのプリズム・エメラルドの球体・クリムゾンの天秤皿を結ぶ艶消し真鍮の三つ組渾天儀、および上昇する六対の片持ちガラス棚が描かれている。"
+    },
+    "closing": {
+      "aria": "巻末図版 — スコポス（Skopós）",
+      "alt": "温かい象牙色の紙にインクとウォッシュで手描きされた建築挿絵。淡い黎明の黄金色の海岸線と遠方の岬へと開く石の反射池、同心円状の水紋の上に真鍮の下げ振りを吊るす垂直の下げ振り糸、そして手前の台縁に置かれたコバルトブルー・エメラルドグリーン・ルビークリムゾンの三つの半透明水彩球が描かれている。"
+    },
+    "part-i": {
+      "aria": "第 I 部図版 — 不確実性のもとで考える",
+      "alt": "温かい象牙色の紙にペン・インクと水彩ウォッシュで手描きされた挿絵。鉄製ボラードに巻かれた張り詰めた編みロープの傍らで温かい琥珀黄土色に灯る真鍮の嵐用ランタンを備えた風化した石造防波堤と、黄金色の地平線へと裂ける嵐雲の下のスレートブルーの波浪が描かれている。"
+    },
+    "part-ii": {
+      "aria": "第 II 部図版 — 基礎",
+      "alt": "温かい象牙色の紙にペン・インクと水彩ウォッシュで手描きされた挿絵。中央に半透明のコバルト色の拡散流が渦巻く球形ガラスフラスコを据え、その両脇に幾何学的結晶の正二十面体、噛み合った黄土色真鍮の渾天儀環、オウムガイの断面殻、透明な水晶結晶が配されている。"
+    },
+    "part-iii": {
+      "aria": "第 III 部図版 — 判断の基礎",
+      "alt": "温かい象牙色の紙にペン・インクと水彩ウォッシュで手描きされた挿絵。面取りガラスケース内の鋼製天秤棒と緑青色の支柱を備えた精密両皿天秤が、淡いターコイズ色のウォッシュのもと、三つの点描河原石分銅と吊り下げられた大理石の下げ振り分銅を載せている。"
+    },
+    "part-iv": {
+      "aria": "第 IV 部図版 — 枠組み",
+      "alt": "温かい象牙色の紙にペン・インクと水彩ウォッシュで手描きされた挿絵。森の斜面を下る階段状の石造水理堰と、前景の半透明エメラルド色予備貯水池および滑らかな越流路へ水を導く三つの艶消し青銅製水門が描かれている。"
+    },
+    "part-v": {
+      "aria": "第 V 部図版 — 知識と応用の諸秩序",
+      "alt": "温かい象牙色の紙にインクとウォッシュで手描きされた建築立面図。均等に積まれた七段の水平な半透明吊り棚がそれぞれ五つの鉱物球を載せ、淡いアメジスト色のウォッシュの下で五本の細い下げ振り糸により垂直に結ばれている。"
+    },
+    "part-vi": {
+      "aria": "第 VI 部図版 — 照準の軌跡",
+      "alt": "温かい象牙色の紙にペン・インクと水彩ウォッシュで手描きされた精密挿絵。ハッチングされた羽根矢羽根をもつ細身のクルミ材と真鍮の矢が、点線の製図軸に沿って温かい太陽黄土色のウォッシュを帯びた七つの整列同心環を斜めに貫通して飛翔している。"
+    },
+    "part-vii": {
+      "aria": "第 VII 部図版 — 重ね合わせの照準",
+      "alt": "温かい象牙色の紙にインクとウォッシュで描かれた俯瞰習作。交差する同心円状の水波干渉縞を囲む艶消し鋼鉄の円環、ルビーレッドと温かい琥珀色のコースティクスを屈折させる三つの砕けた水晶プリズム、そしてひび割れた封蝋と真鍮の円形印章が描かれている。"
+    }
+  }
+}
