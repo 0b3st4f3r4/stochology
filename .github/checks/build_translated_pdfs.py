@@ -144,6 +144,16 @@ def _build_one_language(lang: str, out_dir: str, tmp_root: str, web_only: bool =
                 f"{os.path.isfile(os.path.join(tmp_src, 'SUMMARY.md'))})"
             )
 
+        # Overlay shared non-translated raster plates, webfonts, and site emblems from book-src/.
+        for asset_dir in ("plates", "fonts"):
+            src_asset_dir = os.path.join(ROOT, "book-src", asset_dir)
+            if os.path.isdir(src_asset_dir):
+                shutil.copytree(src_asset_dir, os.path.join(tmp_src, asset_dir), dirs_exist_ok=True)
+        for asset_file in ("logo.svg", "logo-solid.svg"):
+            src_asset_file = os.path.join(ROOT, "book-src", asset_file)
+            if os.path.isfile(src_asset_file):
+                shutil.copy2(src_asset_file, os.path.join(tmp_src, asset_file))
+
         env = os.environ.copy()
         env["MDBOOK_BOOK__SRC"] = tmp_src
         env["MDBOOK_BOOK__LANGUAGE"] = lang

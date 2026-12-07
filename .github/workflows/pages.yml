@@ -69,8 +69,11 @@ jobs:
             if [ -s "$1" ]; then echo "ok   $1"; else echo "FAIL $1"; fail=1; fi
           }
           check book/index.html
+          check book/fonts/noto-sans-devanagari.woff2
           for lang in pt-BR es zh-CN hi ru ar af fr it de ja; do
             check "book/${lang}/index.html"
+            check "book/${lang}/plates/opening-plate.jpg"
+            check "book/${lang}/fonts/noto-sans-devanagari.woff2"
             check "book/stochology-${lang}.pdf"
           done
           check book/mathjax.js

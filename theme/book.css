@@ -74,20 +74,26 @@
   );
 
   /* Type */
-  --font-sans: "Inter", "IBM Plex Sans", system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+  --font-sans: "Inter", "IBM Plex Sans", system-ui, -apple-system, "Segoe UI", Roboto,
+    "Noto Sans Devanagari", "Noto Sans Arabic", sans-serif;
   --font-serif: "Charter", "Bitstream Charter", "Sitka Text", "Iowan Old Style",
-    "Palatino Linotype", Palatino, Georgia, "Times New Roman", serif;
+    "Palatino Linotype", Palatino, Georgia, "Times New Roman",
+    "Noto Serif Devanagari", "Noto Naskh Arabic", serif;
   /* Four further reading faces, shipped with the book so the menu changes the page and not
      only the label. A stack of system families was tried first and measured: on this machine
      it resolved to the three faces already offered, so the options were labels over an
      unchanged page. These four are woff2 files under fonts/, one axis each, latin subset,
      and they load only when chosen. */
-  --font-literata: "Literata", "Charter", Georgia, serif;
-  --font-narrow: "Archivo Narrow", "Arial Narrow", "Helvetica Neue", sans-serif;
-  --font-slab: "Roboto Slab", "Rockwell", Georgia, serif;
-  --font-typewriter: "Courier Prime", "Courier New", Courier, monospace;
+  --font-literata: "Literata", "Charter", Georgia,
+    "Noto Serif Devanagari", "Noto Naskh Arabic", serif;
+  --font-narrow: "Archivo Narrow", "Arial Narrow", "Helvetica Neue",
+    "Noto Sans Devanagari", "Noto Sans Arabic", sans-serif;
+  --font-slab: "Roboto Slab", "Rockwell", Georgia,
+    "Noto Serif Devanagari", "Noto Naskh Arabic", serif;
+  --font-typewriter: "Courier Prime", "Courier New", Courier,
+    "Noto Sans Devanagari", "Noto Sans Arabic", monospace;
   --mono-font: "JetBrains Mono", "IBM Plex Mono", "Source Code Pro", ui-monospace,
-    "Cascadia Code", Menlo, Consolas, monospace;
+    "Cascadia Code", Menlo, Consolas, "Noto Sans Devanagari", "Noto Sans Arabic", monospace;
   --font-read: var(--font-sans);
   /* Every label, caption, metadata line and control is set in the machine face. */
   --font-label: var(--mono-font);
@@ -514,6 +520,40 @@
   font-weight: 400;
   font-display: swap;
   src: url("../fonts/typewriter-italic.woff2") format("woff2");
+}
+@font-face {
+  font-family: "Noto Sans Devanagari";
+  font-style: normal;
+  font-weight: 400 700;
+  font-stretch: 100%;
+  font-display: swap;
+  src: url("../fonts/noto-sans-devanagari.woff2") format("woff2");
+  unicode-range: U+0900-097F, U+1CD0-1CF4, U+1CF7-1CF9, U+200C-200D, U+20A8, U+20B9, U+20F0, U+25CC, U+A830-A839, U+A8E0-A8FF, U+11B00-11B0A;
+}
+@font-face {
+  font-family: "Noto Serif Devanagari";
+  font-style: normal;
+  font-weight: 400 700;
+  font-display: swap;
+  src: url("../fonts/noto-serif-devanagari.woff2") format("woff2");
+  unicode-range: U+0900-097F, U+1CD0-1CF4, U+1CF7-1CF9, U+200C-200D, U+20A8, U+20B9, U+20F0, U+25CC, U+A830-A839, U+A8E0-A8FF, U+11B00-11B0A;
+}
+@font-face {
+  font-family: "Noto Sans Arabic";
+  font-style: normal;
+  font-weight: 400 700;
+  font-stretch: 100%;
+  font-display: swap;
+  src: url("../fonts/noto-sans-arabic.woff2") format("woff2");
+  unicode-range: U+0600-06FF, U+0750-077F, U+0870-0891, U+0897-08E1, U+08E3-08FF, U+200C-200E, U+2010-2011, U+204F, U+2E41, U+FB50-FDFF, U+FE70-FE74, U+FE76-FEFC, U+102E0-102FB, U+10E60-10E7E, U+10EC2-10EC7, U+10EC9-10EEE, U+10EF0-10EFF, U+1EE00-1EE03, U+1EE05-1EE1F, U+1EE21-1EE22, U+1EE24, U+1EE27, U+1EE29-1EE32, U+1EE34-1EE37, U+1EE39, U+1EE3B, U+1EE42, U+1EE47, U+1EE49, U+1EE4B, U+1EE4D-1EE4F, U+1EE51-1EE52, U+1EE54, U+1EE57, U+1EE59, U+1EE5B, U+1EE5D, U+1EE5F, U+1EE61-1EE62, U+1EE64, U+1EE67-1EE6A, U+1EE6C-1EE72, U+1EE74-1EE77, U+1EE79-1EE7C, U+1EE7E, U+1EE80-1EE89, U+1EE8B-1EE9B, U+1EEA1-1EEA3, U+1EEA5-1EEA9, U+1EEAB-1EEBB, U+1EEF0-1EEF1;
+}
+@font-face {
+  font-family: "Noto Naskh Arabic";
+  font-style: normal;
+  font-weight: 400 700;
+  font-display: swap;
+  src: url("../fonts/noto-naskh-arabic.woff2") format("woff2");
+  unicode-range: U+0600-06FF, U+0750-077F, U+0870-0891, U+0897-08E1, U+08E3-08FF, U+200C-200E, U+2010-2011, U+204F, U+2E41, U+FB50-FDFF, U+FE70-FE74, U+FE76-FEFC, U+102E0-102FB, U+10E60-10E7E, U+10EC2-10EC7, U+10EC9-10EEE, U+10EF0-10EFF, U+1EE00-1EE03, U+1EE05-1EE1F, U+1EE21-1EE22, U+1EE24, U+1EE27, U+1EE29-1EE32, U+1EE34-1EE37, U+1EE39, U+1EE3B, U+1EE42, U+1EE47, U+1EE49, U+1EE4B, U+1EE4D-1EE4F, U+1EE51-1EE52, U+1EE54, U+1EE57, U+1EE59, U+1EE5B, U+1EE5D, U+1EE5F, U+1EE61-1EE62, U+1EE64, U+1EE67-1EE6A, U+1EE6C-1EE72, U+1EE74-1EE77, U+1EE79-1EE7C, U+1EE7E, U+1EE80-1EE89, U+1EE8B-1EE9B, U+1EEA1-1EEA3, U+1EEA5-1EEA9, U+1EEAB-1EEBB, U+1EEF0-1EEF1;
 }
 
 html {
@@ -2707,12 +2747,10 @@ dialog.stoch-svg-zoom-dialog::backdrop {
   }
 }
 
-.stoch-epigraph-track > :first-child {
-  order: clamp(0, var(--current) - (var(--children-count, sibling-count()) - 3), 1);
-}
-
-.stoch-epigraph-track > :last-child {
-  order: calc(-1 * clamp(0, 2 - var(--current), 1));
+.stoch-home-epigraph[data-epigraph-ready="1"] .stoch-epigraph-track {
+  display: block;
+  overflow: visible;
+  scroll-snap-type: none;
 }
 
 .stoch-epigraph-slide {
@@ -2720,7 +2758,6 @@ dialog.stoch-svg-zoom-dialog::backdrop {
   min-inline-size: 0;
   box-sizing: border-box;
   scroll-snap-align: center;
-  scroll-snap-stop: always;
   display: flex;
   flex-direction: column;
   justify-content: space-between;
@@ -2731,6 +2768,31 @@ dialog.stoch-svg-zoom-dialog::backdrop {
   border: var(--rule) solid var(--border);
   border-inline-start: var(--rule-heavy) solid var(--accent);
   border-radius: var(--radius-sm);
+}
+
+.stoch-home-epigraph[data-epigraph-ready="1"] .stoch-epigraph-slide {
+  display: none;
+}
+
+.stoch-home-epigraph[data-epigraph-ready="1"] .stoch-epigraph-slide[data-active="true"] {
+  display: flex;
+  animation: stoch-epigraph-fade 0.22s ease;
+}
+
+@keyframes stoch-epigraph-fade {
+  from {
+    opacity: 0;
+    transform: translateY(3px);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+
+[dir="rtl"] .stoch-carousel-btn span {
+  display: inline-block;
+  transform: scaleX(-1);
 }
 
 .content .stoch-home .stoch-home-epigraph-region {
@@ -3272,6 +3334,7 @@ dialog.stoch-svg-zoom-dialog::backdrop {
   }
 
   .stoch-epigraph-slide {
+    display: flex !important;
     break-inside: avoid;
     margin-block-end: calc(var(--u) * 3);
   }
@@ -3620,4 +3683,30 @@ dialog.stoch-svg-zoom-dialog::backdrop {
   [dir="rtl"] .table-wrapper table[data-responsive-stacked="true"] tbody td {
     padding-inline: 0 calc(var(--u) * 1);
   }
+}
+
+/* ==========================================================================
+   Shaped-script overrides (Devanagari & Arabic): zero letter-spacing
+   ========================================================================== */
+
+:is(html[lang="hi"], html[lang="ar"]) :is(
+  h1, h2, h3, h4, h5, h6,
+  .part-title,
+  .stoch-home-kicker,
+  .stoch-home-stat-label,
+  .stoch-home-epigraph-kicker,
+  .stoch-home-epigraph-region,
+  .stoch-home-epigraph-attrib,
+  .stoch-plate-kicker,
+  .stoch-plate-label,
+  .stoch-triad-filter-kicker,
+  .stoch-triad-filter-chapters,
+  .stoch-path-kicker,
+  .stoch-reading-paths-lead,
+  .chapter-summary-kicker,
+  button,
+  th
+),
+:is([lang="hi"], [lang="sa"], [lang="ar"]) {
+  letter-spacing: 0 !important;
 }

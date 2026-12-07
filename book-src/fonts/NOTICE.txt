@@ -22,3 +22,13 @@ They are loaded only when a reader selects the face in the "Aa" menu.
 
 The remaining faces in the menu (Sans, Serif, Mono) use the families the site already
 ships, plus the reader's system fonts.
+
+Multilingual script subsets (loaded automatically on demand via unicode-range):
+
+  noto-sans-devanagari.woff2, noto-serif-devanagari.woff2
+    Noto Sans Devanagari & Noto Serif Devanagari — Copyright Google LLC
+    SIL Open Font License 1.1 — https://fonts.google.com/noto
+
+  noto-sans-arabic.woff2, noto-naskh-arabic.woff2
+    Noto Sans Arabic & Noto Naskh Arabic — Copyright Google LLC
+    SIL Open Font License 1.1 — https://fonts.google.com/noto

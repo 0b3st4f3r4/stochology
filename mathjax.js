@@ -2322,18 +2322,6 @@
     var carousels = root.querySelectorAll(".stoch-home-epigraph");
     if (!carousels.length) return;
 
-    var prefersReducedMotion = function () {
-      return (
-        typeof window.matchMedia === "function" &&
-        window.matchMedia("(prefers-reduced-motion: reduce)").matches
-      );
-    };
-
-    var supportsSiblingCount =
-      typeof CSS !== "undefined" &&
-      typeof CSS.supports === "function" &&
-      CSS.supports("order: sibling-count()");
-
     for (var c = 0; c < carousels.length; c++) {
       (function (carousel) {
         if (carousel.getAttribute("data-epigraph-ready") === "1") return;
@@ -2348,26 +2336,52 @@
         if (!track) return;
 
         var slides = [].slice.call(track.querySelectorAll(".stoch-epigraph-slide"));
-        if (!slides.length) return;
+        var n = slides.length;
+        if (!n) return;
 
-        if (!supportsSiblingCount) {
-          track.style.setProperty("--children-count", String(slides.length));
+        var currentIdx = 0;
+        var markers = [];
+
+        function showSlide(index, announce) {
+          currentIdx = ((index % n) + n) % n;
+          for (var i = 0; i < n; i++) {
+            var active = i === currentIdx;
+            if (active) {
+              slides[i].setAttribute("data-active", "true");
+              slides[i].setAttribute("aria-hidden", "false");
+            } else {
+              slides[i].removeAttribute("data-active");
+              slides[i].setAttribute("aria-hidden", "true");
+            }
+          }
+          if (counterEl) {
+            counterEl.textContent = currentIdx + 1 + " / " + n;
+          }
+          for (var k = 0; k < markers.length; k++) {
+            if (k === currentIdx) {
+              markers[k].setAttribute("aria-current", "true");
+            } else {
+              markers[k].removeAttribute("aria-current");
+            }
+          }
+          if (announce && statusEl) {
+            statusEl.textContent = currentIdx + 1 + " / " + n;
+          }
         }
 
-        var markers = [];
         if (markersNav) {
           markersNav.innerHTML = "";
-          for (var i = 0; i < slides.length; i++) {
+          for (var i = 0; i < n; i++) {
             var btn = document.createElement("button");
             btn.type = "button";
             btn.className = "stoch-epigraph-marker";
             btn.setAttribute(
               "aria-label",
-              slides[i].getAttribute("data-marker-name") || "Go to epigraph " + (i + 1)
+              slides[i].getAttribute("data-marker-name") || String(i + 1)
             );
             (function (idx) {
               btn.addEventListener("click", function () {
-                goToSlide(idx);
+                showSlide(idx, true);
               });
             })(i);
             markersNav.appendChild(btn);
@@ -2375,208 +2389,67 @@
           }
         }
 
-        var canLoop = slides.length >= 3;
-        var activeUiSlide = null;
-        var lastSettledSlide = slides[0];
-        var pendingTarget = null;
-        var pendingExpectedStartLeft = null;
-        var queuedDirection = null;
-        var hasInteracted = false;
-        var rafScrollId = 0;
-        var fallbackSettleTimer = 0;
-
-        function centerOffset(slide) {
-          var tr = track.getBoundingClientRect();
-          var sr = slide.getBoundingClientRect();
-          return sr.left - tr.left + (sr.width - tr.width) / 2;
-        }
-
-        function nearestSlide() {
-          var best = slides[0];
-          var bestDist = Infinity;
-          for (var j = 0; j < slides.length; j++) {
-            var dist = Math.abs(centerOffset(slides[j]));
-            if (dist < bestDist) {
-              bestDist = dist;
-              best = slides[j];
-            }
-          }
-          return best;
-        }
-
-        function visualOrderSlides() {
-          return slides.slice().sort(function (a, b) {
-            return a.getBoundingClientRect().left - b.getBoundingClientRect().left;
-          });
-        }
-
-        function setActiveUI(slide) {
-          if (!slide || activeUiSlide === slide) return;
-          activeUiSlide = slide;
-          var domIdx = slides.indexOf(slide);
-          if (counterEl) {
-            counterEl.textContent = domIdx + 1 + " / " + slides.length;
-          }
-          for (var k = 0; k < markers.length; k++) {
-            if (k === domIdx) {
-              markers[k].setAttribute("aria-current", "true");
-            } else {
-              markers[k].removeAttribute("aria-current");
-            }
-          }
-        }
-
-        function updateOrderWithCompensation(anchorSlide, nextCurrent, lockOverflow) {
-          if (!canLoop) return;
-          var curVal = nextCurrent === null ? "" : String(nextCurrent);
-          if (track.style.getPropertyValue("--current") === curVal) return;
-
-          var beforeLeft = anchorSlide.getBoundingClientRect().left;
-          track.style.scrollSnapType = "none";
-          track.style.scrollBehavior = "auto";
-          if (lockOverflow) {
-            track.style.overflowX = "hidden";
-          }
-
-          if (nextCurrent === null) {
-            track.style.removeProperty("--current");
-          } else {
-            track.style.setProperty("--current", curVal);
-          }
-
-          var afterLeft = anchorSlide.getBoundingClientRect().left;
-          var shift = afterLeft - beforeLeft;
-          if (Math.abs(shift) > 0.5) {
-            track.scrollLeft += shift;
-          }
-
-          track.style.removeProperty("scroll-snap-type");
-          track.style.removeProperty("scroll-behavior");
-
-          if (lockOverflow) {
-            window.requestAnimationFrame(function () {
-              window.requestAnimationFrame(function () {
-                track.style.removeProperty("overflow-x");
-              });
-            });
-          }
-        }
-
-        function handleSettle() {
-          var settled = nearestSlide();
-          if (
-            pendingTarget &&
-            pendingExpectedStartLeft !== null &&
-            Math.abs(track.scrollLeft - pendingExpectedStartLeft) < 0.5 &&
-            settled !== pendingTarget
-          ) {
-            return;
-          }
-
-          pendingTarget = null;
-          pendingExpectedStartLeft = null;
-          var domIdx = slides.indexOf(settled);
-
-          setActiveUI(settled);
-          updateOrderWithCompensation(settled, domIdx, !queuedDirection);
-
-          if (hasInteracted && settled !== lastSettledSlide && statusEl) {
-            statusEl.textContent = "Epigraph " + (domIdx + 1) + " of " + slides.length;
-          }
-          lastSettledSlide = settled;
-
-          if (queuedDirection) {
-            var dir = queuedDirection;
-            queuedDirection = null;
-            navigateByDirection(dir);
-          }
-        }
-
-        function scrollToSlideTarget(targetSlide) {
-          var delta = centerOffset(targetSlide);
-          pendingTarget = targetSlide;
-          pendingExpectedStartLeft = track.scrollLeft;
-          setActiveUI(targetSlide);
-
-          if (Math.abs(delta) < 0.5) {
-            handleSettle();
-            return;
-          }
-          var instant = prefersReducedMotion();
-          track.scrollBy({
-            left: delta,
-            behavior: instant ? "auto" : "smooth"
-          });
-          if (instant) {
-            window.requestAnimationFrame(handleSettle);
-          }
-        }
-
-        function navigateByDirection(dir) {
-          if (canLoop && track.style.getPropertyValue("--current") === "") {
-            queuedDirection = dir;
-            return;
-          }
-          hasInteracted = true;
-          var base = pendingTarget || nearestSlide();
-          var vis = visualOrderSlides();
-          var vi = vis.indexOf(base);
-          var nextVi = dir === "next" ? vi + 1 : vi - 1;
-          if (nextVi < 0 || nextVi >= vis.length) return;
-          scrollToSlideTarget(vis[nextVi]);
-        }
-
-        function goToSlide(targetIdx) {
-          var targetSlide = slides[targetIdx];
-          if (!targetSlide) return;
-          var current = pendingTarget || nearestSlide();
-          if (targetSlide === current && !pendingTarget) return;
-
-          hasInteracted = true;
-          if (canLoop) {
-            updateOrderWithCompensation(nearestSlide(), null, false);
-          }
-          scrollToSlideTarget(targetSlide);
-        }
-
         if (prevBtn) {
           prevBtn.addEventListener("click", function () {
-            navigateByDirection("previous");
+            showSlide(currentIdx - 1, true);
           });
         }
         if (nextBtn) {
           nextBtn.addEventListener("click", function () {
-            navigateByDirection("next");
+            showSlide(currentIdx + 1, true);
           });
         }
 
-        var supportsScrollEnd = "onscrollend" in track || "onscrollend" in window;
+        track.addEventListener("keydown", function (event) {
+          var isRtl = document.documentElement.dir === "rtl";
+          if (event.key === "ArrowRight") {
+            event.preventDefault();
+            showSlide(currentIdx + (isRtl ? -1 : 1), true);
+          } else if (event.key === "ArrowLeft") {
+            event.preventDefault();
+            showSlide(currentIdx + (isRtl ? 1 : -1), true);
+          } else if (event.key === "Home") {
+            event.preventDefault();
+            showSlide(0, true);
+          } else if (event.key === "End") {
+            event.preventDefault();
+            showSlide(n - 1, true);
+          }
+        });
+
+        var touchStartX = null;
+        var touchStartY = null;
         track.addEventListener(
-          "scroll",
-          function () {
-            hasInteracted = true;
-            if (!pendingTarget) {
-              if (!rafScrollId) {
-                rafScrollId = window.requestAnimationFrame(function () {
-                  rafScrollId = 0;
-                  if (!pendingTarget) setActiveUI(nearestSlide());
-                });
-              }
+          "touchstart",
+          function (event) {
+            if (event.touches && event.touches.length === 1) {
+              touchStartX = event.touches[0].clientX;
+              touchStartY = event.touches[0].clientY;
+            } else {
+              touchStartX = null;
+              touchStartY = null;
             }
-            if (!supportsScrollEnd) {
-              window.clearTimeout(fallbackSettleTimer);
-              fallbackSettleTimer = window.setTimeout(handleSettle, 120);
+          },
+          { passive: true }
+        );
+        track.addEventListener(
+          "touchend",
+          function (event) {
+            if (touchStartX === null || !event.changedTouches || !event.changedTouches.length) return;
+            var dx = event.changedTouches[0].clientX - touchStartX;
+            var dy = event.changedTouches[0].clientY - touchStartY;
+            touchStartX = null;
+            touchStartY = null;
+            if (Math.abs(dx) >= 40 && Math.abs(dx) > Math.abs(dy)) {
+              var isRtl = document.documentElement.dir === "rtl";
+              var forward = isRtl ? dx > 0 : dx < 0;
+              showSlide(currentIdx + (forward ? 1 : -1), true);
             }
           },
           { passive: true }
         );
 
-        if (supportsScrollEnd) {
-          track.addEventListener("scrollend", handleSettle);
-        }
-
-        updateOrderWithCompensation(slides[0], 0, false);
-        setActiveUI(slides[0]);
+        showSlide(0, false);
       })(carousels[c]);
     }
   }
