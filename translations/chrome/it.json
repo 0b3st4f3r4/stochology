@@ -1,0 +1,342 @@
+{
+  "lang": "it",
+  "dir": "ltr",
+  "title": "Stocologia: Teoria ed Etica della Mira sotto Incertezza",
+  "main_title": "Stocologia",
+  "subtitle": "Teoria ed Etica della Mira sotto Incertezza",
+  "author": "Silvano Neto",
+  "rights": "CC BY 4.0",
+  "running": {
+    "book_short": "STOCOLOGIA",
+    "subtitle_short": "TEORIA ED ETICA DELLA MIRA",
+    "footer_left": "STOCOLOGIA · SILVANO NETO",
+    "toc_header": "INDICE GENERALE",
+    "toc_footer": "TEORIA ED ETICA DELLA MIRA",
+    "presentation_header": "Ø · PRESENTAZIONE"
+  },
+  "cover": {
+    "aria_label": "Copertina",
+    "top_left": "STÓKHOS · LÓGOS",
+    "top_right": "00—99 · VII PARTI · XXXV ORDINI",
+    "triad_heading": "TRIADE NUCLEARE",
+    "epi_label": "EPISTEMICO",
+    "vital_label": "VITALE",
+    "gov_label": "GOVERNANCE",
+    "vertex_archive": "ARCHIVIO",
+    "vertex_world": "MONDO",
+    "vertex_institution": "ISTITUZIONE",
+    "plinth_kicker": "TEORIA ED ETICA DELLA MIRA",
+    "edition_line": "Trattato Aperto · ∞, Ø, 00–99 e Appendici A–G"
+  },
+  "title_page": {
+    "aria_label": "Frontespizio",
+    "emblem_aria": "Emblema della Triade Nucleare",
+    "eyebrow": "STÓKHOS · LÓGOS · TRATTATO APERTO",
+    "emblem_kicker": "IL CIRCUITO PIENO DI MEDIAZIONE · MONDO · ARCHIVIO · ISTITUZIONE",
+    "emblem_sub": "Tre Operatori Canonici · Sette Siti di Guardia (T₁–T₇) · Trentacinque Ordini del Sapere",
+    "colophon_scope": "∞ EPIGRAFE · Ø PRESENTAZIONE · PROLOGO (00) · PARTI I–VII (01–99) · APPENDICI A–G",
+    "colophon_license": "Manoscritto Open-Source · Concesso in licenza sotto",
+    "colophon_format": "Edizione a Stampa · 160 × 230 mm"
+  },
+  "epigraph": {
+    "aria_label": "Epigrafe",
+    "mark_aria": "Simbolo d'infinito dell'epigrafe",
+    "kicker": "∞ · EPIGRAFE",
+    "tag": "DIECI ORIZZONTI ANCESTRALI",
+    "foot_left": "∞ ORIZZONTE APERTO · PRIMA DELLA SOGLIA Ø",
+    "foot_right": "STÓKHOS · LÓGOS",
+    "quote_open": "«",
+    "quote_close": "»",
+    "entries": [
+      {
+        "region": "Valle del Nilo · Africa Antica · c. 1900 a.C.",
+        "quote": "I limiti dell'arte non sono raggiunti, nessuna maestria d'artefice è perfetta; la buona parola è più nascosta della pietra verde, eppure la si trova tra le serve alle macine.",
+        "attrib": "Ptahhotep, <em>Insegnamento di Ptahhotep</em>, Massima 1 (trad. ingl. M. Lichtheim, 1973)"
+      },
+      {
+        "region": "Africa Subsahariana e Diaspora · Akan",
+        "quote": "Non è tabù tornare indietro e riprendere ciò che hai dimenticato.",
+        "attrib": "Proverbio Akan · <em>Sankofa</em> (tradizione orale Twi)"
+      },
+      {
+        "region": "Asia Orientale · Sinosfera · c. V sec. a.C.",
+        "quote": "Anticamente i guerrieri abili si rendevano dapprima invincibili e attendevano il momento di vulnerabilità del nemico. L'invincibilità dipende da sé stessi; la vulnerabilità del nemico dipende da lui.",
+        "attrib": "Sunzi, <em>L'Arte della Guerra</em> (<em>Sūnzǐ Bīngfǎ</em>) IV.1–2 (trad. ingl. S. B. Griffith, 1963)"
+      },
+      {
+        "region": "Asia Meridionale · Sanscrito · c. V–II sec. a.C.",
+        "quote": "Alla sola azione hai diritto, e mai in alcun modo ai suoi frutti…",
+        "attrib": "<em>Bhagavad Gītā</em> II.47 (trad. ingl. S. Radhakrishnan, 1948)"
+      },
+      {
+        "region": "Sud-est Asiatico · Canone Pāli",
+        "quote": "Non affidatevi alla tradizione orale, né al lignaggio d'insegnamento, né al sentito dire, né a una raccolta di scritture…",
+        "attrib": "<em>Kālāma Sutta</em> (<em>Aṅguttara Nikāya</em> 3.65; trad. ingl. Bhikkhu Bodhi)"
+      },
+      {
+        "region": "MENA e Mondo Islamico · Arabo · c. 1028 d.C.",
+        "quote": "Chi cerca la verità non è colui che studia gli scritti degli antichi e, seguendo la propria inclinazione naturale, ripone fiducia in essi, bensì colui che sospetta della propria fede in loro e interroga ciò che ne raccoglie, colui che si sottomette all'argomento e alla dimostrazione…",
+        "attrib": "Ibn al-Haytham, <em>Al-Shukūk ʿalā Baṭlamyūs</em> (trad. ingl. A. I. Sabra, 2003; cf. Sabra &amp; Shehaby, 1971)"
+      },
+      {
+        "region": "Mediterraneo ed Europa · Greco Classico · c. 400 a.C.",
+        "quote": "La vita è breve, l'arte è lunga, il <em>kairós</em> fugace, l'esperienza fallace, il giudizio difficile.",
+        "attrib": "Ippocrate, <em>Aforismi</em> I.1 (secondo W. H. S. Jones, LCL 150)"
+      },
+      {
+        "region": "Mesoamerica · Nahuatl",
+        "quote": "È scivolosa, è sdrucciolevole sulla terra.",
+        "attrib": "<em>Huehuetlahtolli</em> · <em>Codice Fiorentino</em> VI (Anderson &amp; Dibble)"
+      },
+      {
+        "region": "Ande · America del Sud · Aymara",
+        "quote": "Guardando al passato davanti ai nostri occhi e al futuro dietro di noi, camminiamo avanti.",
+        "attrib": "Massima Aymara · <em>Qhipnayra</em> (Núñez &amp; Sweetser, 2006; Rivera Cusicanqui, 2012)"
+      },
+      {
+        "region": "Oceania · Pacifico · Māori",
+        "quote": "Cammino all'indietro verso il futuro con gli occhi fissi sul mio passato.",
+        "attrib": "<em>Whakataukī</em> Māori (cf. L. Rameka, 2016)"
+      }
+    ]
+  },
+  "toc": {
+    "aria_label": "Indice generale",
+    "eyebrow": "STOCOLOGIA · ARCHITETTURA DELL'EDIZIONE",
+    "title": "Indice",
+    "front_title": "Preliminari e Prologo",
+    "epigraph_label": "Epigrafe",
+    "presentation_label": "Presentazione",
+    "part_badge_fmt": "PARTE {roman}",
+    "appendices_badge": "A–G"
+  },
+  "presentation": {
+    "aria_label": "Presentazione",
+    "kicker": "Ø · PRESENTAZIONE",
+    "badge": "SOGLIA Ø",
+    "heading": "Ø — Presentazione",
+    "lead": "Prima che 00 entri nel discorso e prima che 01 impegni una misura, Ø segna la soglia vuota: il terreno non inquadrato da cui un agente si prepara a mirare senza contraffare certezza, esaurire riserve di sopravvivenza né spostare la rovina.",
+    "para1_html": "<strong>La Stocologia</strong> (dal greco classico <em>stókhos</em>, bersaglio o congettura, e <em>lógos</em>, resoconto ragionato) studia il giudizio quando l'azione non può attendere la certezza. Sebbene il suo nome greco unisca il <em>Filebo</em> di Platone, il <em>kairós</em> ippocratico, l'arceria stoica e l'<em>Ars Conjectandi</em> di Bernoulli, l'invariante che formalizza converge attraverso Africa, Asia, mondo islamico, Abya Yala e Oceania — e si snoda da Brahmagupta, Liu Hui, Ibn al-Haytham, Mahalanobis e Rao fino alla custodia congiunta di <strong>Mondo</strong>, <strong>Archivio</strong> e <strong>Istituzione</strong>.",
+    "para2_html": "Anziché trattare inferenza, ammortizzazione fisica e governance istituzionale come discipline separate, la Stocologia le lega tramite una Triade Nucleare di Leontief, <i>M</i><sub>Leontief</sub> = min(<i>S</i><sub>epi</sub>, <i>S</i><sub>vital</sub>, <i>S</i><sub>gov</sub>), abbinata in audit retrospettivo alla piega del bacino di ricezione &Theta;<sub>basin</sub>. Il minimo non è una somma ponderata: una precisione abbondante non può compensare una riserva fisiologica esaurita, né un ampio margine fisico può scusare il rigetto testimoniale o un danno esportato a valle. Strettamente diagnostica, la coppia codiagnostica valuta traiettorie concluse senza operare come legge di controllo automatizzata.",
+    "cards": [
+      {
+        "tag": "ASSE I · ARCHIVIO",
+        "title": "Margine Epistemico (<i>S</i><sub>epi</sub>)",
+        "body": "Limiti di identificazione parziale, assenza non casuale (&rho;<sub><i>R,Y</i></sub> &ne; 0) ed effetti di disegno additivi senza falsa certezza puntuale."
+      },
+      {
+        "tag": "ASSE II · MONDO",
+        "title": "Margine Vitale (<i>S</i><sub>vital</sub>)",
+        "body": "Riserve fisiche, sensibilità alle perdite convesse, traiettorie non ergodiche e orizzonti di sopravvivenza superiori al tempo di recupero prima delle barriere di rovina."
+      },
+      {
+        "tag": "ASSE III · ISTITUZIONE",
+        "title": "Governance (<i>S</i><sub>gov</sub>)",
+        "body": "Premesse non truccate, criteri presigillati, canali algedonici di soccorso e rifiuto di spostare il danno verso bacini di ricezione esterni."
+      }
+    ],
+    "paths_heading": "Architettura e Percorsi di Lettura",
+    "paths_intro_html": "Il libro procede attraverso un <a href=\"#doc-00-preface\">Prologo (00)</a> saggistico, novantanove capitoli numerati organizzati in sette parti e sette appendici tecniche di riferimento:",
+    "paths_items_html": [
+      "<strong>Intuizione e Basi (<a href=\"#doc-part-i-introduction\">Parte I</a> e <a href=\"#doc-part-ii-introduction\">Parte II</a>):</strong> Entra attraverso decisioni quotidiane in tempo irreversibile (<a href=\"#doc-08-three-things-you-cant-trade\">Cap. 01–08</a>) e costruisce i substrati matematici, epistemologici e delle scienze naturali (<a href=\"#doc-appendix-a-mathematics\">Cap. 09–26 e App. A</a>).",
+      "<strong>Fondamenti e Ciclo Svolto (<a href=\"#doc-part-iii-introduction\">Parte III</a> e <a href=\"#doc-part-iv-introduction\">Parte IV</a>):</strong> Fissa il circuito a tre piani (<a href=\"#doc-29-aim-and-the-three-planes\">Cap. 29</a>), il minimo triadico (<a href=\"#doc-41-the-triad-and-the-minimum\">Cap. 41</a>) e segue un caso continuo attraverso tutti e tre i filtri fino ai freni riflessivi e falsificatori nel <a href=\"#doc-50-methodological-families-reflexivity\">Cap. 50</a>.",
+      "<strong>Grafo Multistrato e Traiettorie di Guardia (<a href=\"#doc-part-v-introduction\">Parti V</a>–<a href=\"#doc-part-vii-introduction\">VII</a>):</strong> Mappa 35 ordini della conoscenza su sette strati (<a href=\"#doc-appendix-b-architecture-verification\">App. B</a>), isola cronologicamente i siti di guardia <i>T</i><sub>1</sub>–<i>T</i><sub>7</sub> lungo un singolo tiro (Cap. 86–92) e mette alla prova la sovrapposizione simultanea e la riapertura attestata (Cap. 93–99).",
+      "<strong>Apparato di Riferimento (<a href=\"#doc-appendix-c-sources\">Appendici C</a>–<a href=\"#doc-appendix-g-glossary\">G</a>):</strong> Raccoglie le fonti primarie (<a href=\"#doc-appendix-c-sources\">App. C</a>), il registro quantitativo delle asserzioni (<a href=\"#doc-appendix-d-claim-ledger\">App. D</a>), il lessico dei siti (<a href=\"#doc-appendix-e-lexicon\">App. E</a>), le sinossi dei capitoli (<a href=\"#doc-appendix-f-manuscript-audit\">App. F</a>) e l'indice alfabetico dei simboli (<a href=\"#doc-appendix-g-glossary\">App. G</a>)."
+    ],
+    "note_label": "STANDARD EDITORIALE E DI PROVENIENZA",
+    "note_body_html": "L'autorità fluisce rigorosamente dai capitoli alle appendici: ovunque una tabella riassuntiva diverga da un capitolo, il capitolo prevale. Le affermazioni quantitative nel testo poggiano su esattamente due garanzie dichiarate sul posto — valori pubblicati citati alla lettera nella precisione della fonte o derivazioni algebriche esplicite esposte accanto alla prosa. Questa edizione è impaginata nel formato <strong>160 &times; 230 mm</strong> con margini speculari di rilegatura sotto <strong>CC BY 4.0</strong>."
+  },
+  "part_divider": {
+    "part_eyebrow_fmt": "PARTE {roman}",
+    "appendices_eyebrow": "APPARATO DI RIFERIMENTO",
+    "sections_fmt": "{n} SEZIONI",
+    "parts": {
+      "front": {
+        "short": "PROLOGO",
+        "range": "PROLOGO · LA MIRA TRA GLI SPECCHI"
+      },
+      "part-i": {
+        "short": "PARTE I · INCERTEZZA",
+        "range": "CAPITOLI 01–08"
+      },
+      "part-ii": {
+        "short": "PARTE II · LE BASI",
+        "range": "CAPITOLI 09–26"
+      },
+      "part-iii": {
+        "short": "PARTE III · GIUDIZIO",
+        "range": "CAPITOLI 27–41"
+      },
+      "part-iv": {
+        "short": "PARTE IV · IL QUADRO",
+        "range": "CAPITOLI 42–50"
+      },
+      "part-v": {
+        "short": "PARTE V · MULTISTRATO",
+        "range": "CAPITOLI 51–85 · 35 ORDINI"
+      },
+      "part-vi": {
+        "short": "PARTE VI · TRAIETTORIA",
+        "range": "CAPITOLI 86–92 · T1–T7"
+      },
+      "part-vii": {
+        "short": "PARTE VII · SOVRAPPOSIZIONE",
+        "range": "CAPITOLI 93–99 · INTERFERENZA"
+      },
+      "appendices": {
+        "short": "APPENDICI",
+        "range": "APPENDICI A–G"
+      }
+    }
+  },
+  "chapter_meta": {
+    "ch_abbrev": "CAP",
+    "app_abbrev": "APP",
+    "toc_intro_code": "INTRO",
+    "toc_concl_code": "CONCL",
+    "prologue_folio": "PROLOGO · 00",
+    "prologue_pill": "PROLOGO",
+    "prologue_bottom_left": "STÓKHOS · LÓGOS · ARCHIVIO · ISTITUZIONE",
+    "part_intro_folio_fmt": "PARTE {roman} · INTRODUZIONE",
+    "part_intro_top_right_fmt": "PARTE {roman} · INTRODUZIONE",
+    "part_intro_bottom_left_fmt": "PORTATA E ARCHITETTURA · PARTE {roman}",
+    "part_opening_pill": "APERTURA DI PARTE",
+    "part_concl_folio_fmt": "PARTE {roman} · CONCLUSIONE",
+    "part_concl_top_right_fmt": "PARTE {roman} · CONCLUSIONE",
+    "part_concl_bottom_left_fmt": "SINTESI E PASSAGGIO · PARTE {roman}",
+    "part_synthesis_pill": "SINTESI DI PARTE",
+    "stratum_folio_fmt": "STRATO {roman} · APERTURA",
+    "stratum_bottom_left_fmt": "STRATO {roman} · ORDINI {orders}",
+    "stratum_pill_fmt": "STRATO {roman}",
+    "appendix_folio_fmt": "APPENDICE {letter}",
+    "appendix_bottom_left_fmt": "APPARATO DI RIFERIMENTO · APPENDICE {letter}",
+    "appendix_pill_fmt": "APPENDICE {letter}",
+    "layer_folio_fmt": "ORDINE L{order} · CAPITOLO {chapter}",
+    "sig_pill_fmt": "FIRMA ({sig})",
+    "station_folio_fmt": "CAPITOLO {chapter} · STAZIONE {site}",
+    "station_bottom_left_fmt": "TRAIETTORIA LAMINARE · SITO {site}",
+    "laminar_pill": "LAMINARE",
+    "super_folio_fmt": "CAPITOLO {chapter} · SOVRAPPOSIZIONE",
+    "super_bottom_left_fmt": "MIRA SOVRAPPOSTA · {expr}",
+    "superposed_pill": "SOVRAPPOSIZIONE",
+    "chapter_folio_fmt": "CAPITOLO {chapter}",
+    "track_math": "PERCORSO I · MATEMATICA",
+    "track_phil": "PERCORSO II · FILOSOFIA",
+    "track_natsci": "PERCORSO III · SCIENZE NATURALI",
+    "foundations_pill": "FONDAMENTI",
+    "foundations_bottom_left": "FONDAMENTI DEL GIUDIZIO",
+    "filter_i": "FILTRO I · S_EPI",
+    "filter_ii": "FILTRO II · S_VITAL",
+    "filter_iii": "FILTRO III · S_GOV",
+    "filter_synth": "SINTESI E RIFLESSIVITÀ",
+    "filter_loop": "CICLO SEQUENZIALE",
+    "part_i_pill": "PARTE I",
+    "outcomes_headings": [
+      "Al termine di questo capitolo sarai in grado di"
+    ],
+    "bridge_headings": [
+      "Ponte"
+    ]
+  },
+  "back_cover": {
+    "aria_label": "Quarta di copertina",
+    "top_left": "STOCOLOGIA",
+    "top_right": "TEORIA ED ETICA DELLA MIRA",
+    "circuit_kicker": "IL CIRCUITO DI MEDIAZIONE",
+    "headline": "Il giudizio sotto incertezza fallisce ogni qualvolta misurazione, riserve vitali e responsabilità istituzionale sono separate.",
+    "para1": "Collegando tradizioni convergenti di Africa, Asia, mondo islamico, Abya Yala e Oceania con la stokhastikē tékhnē greca e l'Ars Conjectandi di Bernoulli, la Stocologia formalizza il giudizio tra Mondo, Archivio e Istituzione.",
+    "para2": "Attraverso un prologo saggistico, novantanove capitoli in sette parti, trentacinque ordini multistrato della conoscenza e sette appendici, formalizza sette siti di guardia (T1–T7), tre proposizioni di collasso e falsificatori preregistrati.",
+    "cards": [
+      {
+        "tag": "01 · ARCHIVIO",
+        "title": "Margine Epistemico",
+        "body": "Limiti di identificazione parziale, consapevolezza dell'omissione ed effetti di disegno additivi."
+      },
+      {
+        "tag": "02 · MONDO",
+        "title": "Margine Vitale",
+        "body": "Riserve fisiche, tutela dalle perdite convesse, non ergodicità e margine di recupero."
+      },
+      {
+        "tag": "03 · ISTITUZIONE",
+        "title": "Governance",
+        "body": "Premesse non alterate, criteri presigillati, canali algedonici e integrità del bacino."
+      }
+    ],
+    "orders_label": "35 ORDINI",
+    "plinth_kicker": "MONOGRAFIA APERTA · PROVENIENZA",
+    "about_heading": "Sul Trattato",
+    "about_blurb": "Questa monografia aperta unifica matematica, epistemologia, inferenza statistica, termodinamica, cibernetica istituzionale e filosofia morale — garantendo ogni dato per precisione della fonte o derivazione esplicita.",
+    "scope_kicker": "PORTATA DEL PROGRAMMA",
+    "scope_lines": [
+      "IDENTIFICAZIONE PARZIALE · NON ERGODICITÀ",
+      "MARGINI EPISTEMICO, VITALE E DI GOVERNANCE",
+      "INVARIANZA CAUSALE · 35 ORDINI DEL SAPERE"
+    ],
+    "spec_rows": [
+      {
+        "label": "PORTATA",
+        "value": "∞ · Ø · 00–99 · A–G"
+      },
+      {
+        "label": "STRUTTURA",
+        "value": "7 Strati · 35 Ordini"
+      },
+      {
+        "label": "FORMATO",
+        "value": "160 × 230 mm"
+      },
+      {
+        "label": "GARANZIA",
+        "value": "Fonte e Derivazione"
+      },
+      {
+        "label": "LICENZA",
+        "value": "CC BY 4.0"
+      }
+    ],
+    "colophon_left": "Trattato Aperto · github.com/0b3st4f3r4/stochology"
+  },
+  "art_plates": {
+    "opening": {
+      "aria": "Tavola artistica di apertura — Télos",
+      "alt": "Studio tecnico disegnato a mano a penna e acquerello su carta avorio raffigurante un astrolabio in ottone privo di iscrizioni, una punta di freccia in bronzo forgiato allineata a un filo d'oro, un prisma triangolare di vetro che proietta raggi cobalto, smeraldo e cremisi e una clessidra punteggiata."
+    },
+    "presentation": {
+      "aria": "Tavola artistica di sintesi — Stocologia dall'Inizio alla Fine",
+      "alt": "Prospetto architettonico a inchiostro e acquerello su carta avorio raffigurante un arco d'osservatorio in pietra aperto su un luminoso orizzonte costiero, una vasca di riflessione smeraldo con una punta di freccia in bronzo su un asse dorato, un'armilla triadica in ottone e sei coppie di mensole di vetro a sbalzo."
+    },
+    "closing": {
+      "aria": "Tavola artistica di chiusura — Skopós",
+      "alt": "Illustrazione architettonica a inchiostro e acquerello su carta avorio raffigurante una vasca di riflessione in pietra aperta su un orizzonte costiero dorato, un filo a piombo verticale con peso in ottone sopra onde concentriche d'inchiostro e tre sfere traslucide in blu cobalto, verde smeraldo e rosso rubino."
+    },
+    "part-i": {
+      "aria": "Tavola artistica della Parte I — Pensare sotto Incertezza",
+      "alt": "Illustrazione a penna e acquerello su carta avorio raffigurante un molo frangiflutti in pietra consumata con una lanterna d'ottone dalla luce ocra-ambra accanto a una cima intrecciata attorno a una bitta di ferro davanti a onde blu ardesia."
+    },
+    "part-ii": {
+      "aria": "Tavola artistica della Parte II — Le Basi",
+      "alt": "Illustrazione a penna e acquerello su carta avorio raffigurante un pallone sferico di vetro con volute di diffusione blu cobalto al centro, affiancato da un icosaedro cristallino, anelli armillari in ottone ocra, un nautilo sezionato e cristalli di quarzo."
+    },
+    "part-iii": {
+      "aria": "Tavola artistica della Parte III — Fondamenti del Giudizio",
+      "alt": "Illustrazione a penna e acquerello su carta avorio raffigurante una bilancia di precisione a due piatti con giogo d'acciaio e colonna verderame dentro una teca smussata, con tre pesi di ciottoli fluviali e un piombo di marmo."
+    },
+    "part-iv": {
+      "aria": "Tavola artistica della Parte IV — Il Quadro",
+      "alt": "Illustrazione a penna e acquerello su carta avorio raffigurante una briglia idraulica a gradoni in pietra lungo un pendio boscoso con tre paratoie in bronzo spazzolato che alimentano un bacino di riserva smeraldo traslucido."
+    },
+    "part-v": {
+      "aria": "Tavola artistica della Parte V — Alcuni Ordini della Conoscenza e Applicazione",
+      "alt": "Prospetto architettonico a inchiostro e acquerello su carta avorio raffigurante sette mensole orizzontali traslucide sospese regolarmente, ciascuna con cinque sfere minerali collegate verticalmente da cinque fili a piombo sotto una velatura ametista."
+    },
+    "part-vi": {
+      "aria": "Tavola artistica della Parte VI — La Traiettoria della Mira",
+      "alt": "Illustrazione tecnica a penna e acquerello su carta avorio raffigurante una sottile freccia in noce e ottone con impennaggio tratteggiato in volo diagonale lungo un asse punteggiato attraverso sette anelli concentrici allineati."
+    },
+    "part-vii": {
+      "aria": "Tavola artistica della Parte VII — La Mira Sovrapposta",
+      "alt": "Studio zenitale a inchiostro e acquerello su carta avorio raffigurante un anello circolare in acciaio spazzolato che racchiude onde concentriche di interferenza sull'acqua, tre prismi fratturati che rifrangono caustiche cremisi e ambra e un sigillo spezzato di cera e ottone."
+    }
+  }
+}

@@ -1,0 +1,342 @@
+{
+  "lang": "fr",
+  "dir": "ltr",
+  "title": "Stochologie : Théorie et Éthique de la Visée sous Incertitude",
+  "main_title": "Stochologie",
+  "subtitle": "Théorie et Éthique de la Visée sous Incertitude",
+  "author": "Silvano Neto",
+  "rights": "CC BY 4.0",
+  "running": {
+    "book_short": "STOCHOLOGIE",
+    "subtitle_short": "THÉORIE ET ÉTHIQUE DE LA VISÉE",
+    "footer_left": "STOCHOLOGIE · SILVANO NETO",
+    "toc_header": "SOMMAIRE",
+    "toc_footer": "THÉORIE ET ÉTHIQUE DE LA VISÉE",
+    "presentation_header": "Ø · PRÉSENTATION"
+  },
+  "cover": {
+    "aria_label": "Couverture",
+    "top_left": "STÓKHOS · LÓGOS",
+    "top_right": "00—99 · VII PARTIES · XXXV ORDRES",
+    "triad_heading": "TRIADE NUCLÉAIRE",
+    "epi_label": "ÉPISTÉMIQUE",
+    "vital_label": "VITALE",
+    "gov_label": "GOUVERNANCE",
+    "vertex_archive": "ARCHIVE",
+    "vertex_world": "MONDE",
+    "vertex_institution": "INSTITUTION",
+    "plinth_kicker": "THÉORIE ET ÉTHIQUE DE LA VISÉE",
+    "edition_line": "Traité Ouvert · ∞, Ø, 00–99 & Annexes A–G"
+  },
+  "title_page": {
+    "aria_label": "Page de titre",
+    "emblem_aria": "Emblème de la Triade Nucléaire",
+    "eyebrow": "STÓKHOS · LÓGOS · TRAITÉ OUVERT",
+    "emblem_kicker": "LE CIRCUIT COMPLET DE MÉDIATION · MONDE · ARCHIVE · INSTITUTION",
+    "emblem_sub": "Trois Opérateurs Canoniques · Sept Sites de Garde (T₁–T₇) · Trente-Cinq Ordres de Savoir",
+    "colophon_scope": "∞ ÉPIGRAPHE · Ø PRÉSENTATION · PROLOGUE (00) · PARTIES I–VII (01–99) · ANNEXES A–G",
+    "colophon_license": "Manuscrit en Libre Accès · Sous licence",
+    "colophon_format": "Édition Imprimée · 160 × 230 mm"
+  },
+  "epigraph": {
+    "aria_label": "Épigraphe",
+    "mark_aria": "Symbole d'infini de l'épigraphe",
+    "kicker": "∞ · ÉPIGRAPHE",
+    "tag": "DIX HORIZONS ANCESTRAUX",
+    "foot_left": "∞ HORIZON OUVERT · AVANT LE SEUIL Ø",
+    "foot_right": "STÓKHOS · LÓGOS",
+    "quote_open": "« ",
+    "quote_close": " »",
+    "entries": [
+      {
+        "region": "Vallée du Nil · Afrique Antique · v. 1900 av. n. è.",
+        "quote": "Les limites de l'art ne sont pas atteintes, nulle habileté d'artisan n'est parfaite ; la bonne parole est plus cachée que la pierre verte, et pourtant on la trouve auprès des servantes aux meules.",
+        "attrib": "Ptahhotep, <em>Enseignement de Ptahhotep</em>, Maxime 1 (trad. angl. M. Lichtheim, 1973)"
+      },
+      {
+        "region": "Afrique Subsaharienne et Diaspora · Akan",
+        "quote": "Il n'est pas tabou de revenir sur ses pas et de reprendre ce que l'on a oublié.",
+        "attrib": "Proverbe Akan · <em>Sankofa</em> (tradition orale Twi)"
+      },
+      {
+        "region": "Asie de l'Est · Sinosphère · v. Ve s. av. n. è.",
+        "quote": "Jadis, les guerriers habiles se rendaient d'abord invincibles et attendaient le moment de vulnérabilité de l'ennemi. L'invincibilité dépend de soi ; la vulnérabilité de l'ennemi dépend de lui.",
+        "attrib": "Sunzi, <em>L'Art de la Guerre</em> (<em>Sūnzǐ Bīngfǎ</em>) IV.1–2 (trad. angl. S. B. Griffith, 1963)"
+      },
+      {
+        "region": "Asie du Sud · Sanskrit · v. Ve–IIe s. av. n. è.",
+        "quote": "À l'action seule tu as droit, et jamais à ses fruits…",
+        "attrib": "<em>Bhagavad Gītā</em> II.47 (trad. angl. S. Radhakrishnan, 1948)"
+      },
+      {
+        "region": "Asie du Sud-Est · Canon Pāli",
+        "quote": "Ne vous fiez ni à la tradition orale, ni à la lignée d'enseignement, ni aux ouï-dire, ni à un recueil d'écritures…",
+        "attrib": "<em>Kālāma Sutta</em> (<em>Aṅguttara Nikāya</em> 3.65 ; trad. angl. Bhikkhu Bodhi)"
+      },
+      {
+        "region": "MENA et Monde Islamique · Arabe · v. 1028 de n. è.",
+        "quote": "Celui qui cherche la vérité n'est pas celui qui étudie les écrits des Anciens et, suivant son penchant naturel, leur accorde sa confiance, mais celui qui soupçonne sa foi en eux et interroge ce qu'il en recueille, celui qui se soumet à l'argument et à la démonstration…",
+        "attrib": "Ibn al-Haytham, <em>Al-Shukūk ʿalā Baṭlamyūs</em> (trad. angl. A. I. Sabra, 2003 ; cf. Sabra &amp; Shehaby, 1971)"
+      },
+      {
+        "region": "Méditerranée et Europe · Grec Classique · v. 400 av. n. è.",
+        "quote": "La vie est brève, l'art est long, le <em>kairós</em> fugitif, l'expérience périlleuse, le jugement difficile.",
+        "attrib": "Hippocrate, <em>Aphorismes</em> I.1 (d'après W. H. S. Jones, LCL 150)"
+      },
+      {
+        "region": "Mésoamérique · Nahuatl",
+        "quote": "C'est glissant, c'est lisse sur la terre.",
+        "attrib": "<em>Huehuetlahtolli</em> · <em>Codex de Florence</em> VI (Anderson &amp; Dibble)"
+      },
+      {
+        "region": "Andes · Amérique du Sud · Aymara",
+        "quote": "En regardant le passé devant nos yeux et l'avenir derrière nous, marchons de l'avant.",
+        "attrib": "Maxime Aymara · <em>Qhipnayra</em> (Núñez &amp; Sweetser, 2006 ; Rivera Cusicanqui, 2012)"
+      },
+      {
+        "region": "Océanie · Pacifique · Māori",
+        "quote": "Je marche à reculons vers l'avenir, les yeux fixés sur mon passé.",
+        "attrib": "<em>Whakataukī</em> Māori (cf. L. Rameka, 2016)"
+      }
+    ]
+  },
+  "toc": {
+    "aria_label": "Sommaire",
+    "eyebrow": "STOCHOLOGIE · ARCHITECTURE DE L'ÉDITION",
+    "title": "Sommaire",
+    "front_title": "Pièces Liminaires et Prologue",
+    "epigraph_label": "Épigraphe",
+    "presentation_label": "Présentation",
+    "part_badge_fmt": "PARTIE {roman}",
+    "appendices_badge": "A–G"
+  },
+  "presentation": {
+    "aria_label": "Présentation",
+    "kicker": "Ø · PRÉSENTATION",
+    "badge": "SEUIL Ø",
+    "heading": "Ø — Présentation",
+    "lead": "Avant que 00 n'entre dans le discours et avant que 01 n'engage une mesure, Ø marque le seuil vide : le sol sans cadrage d'où un agent se prépare à viser sans contrefaire la certitude, épuiser les réserves de survie ni déplacer la ruine.",
+    "para1_html": "<strong>La Stochologie</strong> (du grec classique <em>stókhos</em>, cible ou conjecture, et <em>lógos</em>, compte rendu raisonné) étudie le jugement lorsque l'action ne peut attendre la certitude. Si son nom grec réunit le <em>Philèbe</em> de Platon, le <em>kairós</em> hippocratique, l'archerie stoïcienne et l'<em>Ars Conjectandi</em> de Bernoulli, l'invariant qu'elle formalise converge à travers l'Afrique, l'Asie, le monde islamique, Abya Yala et l'Océanie — et se relie par Brahmagupta, Liu Hui, Ibn al-Haytham, Mahalanobis et Rao à la garde conjointe du <strong>Monde</strong>, de l'<strong>Archive</strong> et de l'<strong>Institution</strong>.",
+    "para2_html": "Plutôt que de traiter l'inférence, l'amortissement physique et la gouvernance institutionnelle comme des disciplines séparées, la Stochologie les lie par une Triade Nucléaire de Leontief, <i>M</i><sub>Leontief</sub> = min(<i>S</i><sub>epi</sub>, <i>S</i><sub>vital</sub>, <i>S</i><sub>gov</sub>), appariée en audit rétrospectif au repli du bassin de réception &Theta;<sub>basin</sub>. Le minimum n'est pas une somme pondérée : une précision abondante ne saurait compenser une réserve physiologique épuisée, ni une large marge physique excuser le rejet testimonial ou un dommage exporté en aval. Strictement diagnostique, la paire codiagnostique évalue des trajectoires achevées sans jamais opérer comme loi de commande automatisée.",
+    "cards": [
+      {
+        "tag": "AXE I · ARCHIVE",
+        "title": "Marge Épistémique (<i>S</i><sub>epi</sub>)",
+        "body": "Bornes d'identification partielle, omission non aléatoire (&rho;<sub><i>R,Y</i></sub> &ne; 0) et effets de plan additifs sans fausse certitude ponctuelle."
+      },
+      {
+        "tag": "AXE II · MONDE",
+        "title": "Marge Vitale (<i>S</i><sub>vital</sub>)",
+        "body": "Tampons physiques, sensibilité aux pertes convexes, trajectoires non ergodiques et horizons de survie excédant le temps de rétablissement avant les barrières de ruine."
+      },
+      {
+        "tag": "AXE III · INSTITUTION",
+        "title": "Gouvernance (<i>S</i><sub>gov</sub>)",
+        "body": "Prémisses non truquées, critères pré-scellés, canaux algédoniques d'alerte et refus de déplacer le préjudice vers des bassins de réception externes."
+      }
+    ],
+    "paths_heading": "Architecture et Parcours de Lecture",
+    "paths_intro_html": "L'ouvrage progresse à travers un <a href=\"#doc-00-preface\">Prologue (00)</a> essayistique, quatre-vingt-dix-neuf chapitres numérotés organisés en sept parties et sept annexes techniques de référence :",
+    "paths_items_html": [
+      "<strong>Intuition et Bases (<a href=\"#doc-part-i-introduction\">Partie I</a> &amp; <a href=\"#doc-part-ii-introduction\">Partie II</a>) :</strong> Entre par des décisions quotidiennes en temps irréversible (<a href=\"#doc-08-three-things-you-cant-trade\">Ch. 01–08</a>), puis édifie les substrats mathématiques, épistémologiques et des sciences naturelles (<a href=\"#doc-appendix-a-mathematics\">Ch. 09–26 &amp; Ann. A</a>).",
+      "<strong>Fondements et Boucle Appliquée (<a href=\"#doc-part-iii-introduction\">Partie III</a> &amp; <a href=\"#doc-part-iv-introduction\">Partie IV</a>) :</strong> Fixe le circuit à trois plans (<a href=\"#doc-29-aim-and-the-three-planes\">Ch. 29</a>), le minimum triadique (<a href=\"#doc-41-the-triad-and-the-minimum\">Ch. 41</a>) et suit un cas continu à travers les trois filtres jusqu'aux freins réflexifs et falsificateurs du <a href=\"#doc-50-methodological-families-reflexivity\">Ch. 50</a>.",
+      "<strong>Graphe Multicouche et Trajectoires de Garde (<a href=\"#doc-part-v-introduction\">Parties V</a>–<a href=\"#doc-part-vii-introduction\">VII</a>) :</strong> Cartographie 35 ordres de connaissance sur sept strates (<a href=\"#doc-appendix-b-architecture-verification\">Ann. B</a>), isole chronologiquement les sites de garde <i>T</i><sub>1</sub>–<i>T</i><sub>7</sub> le long d'un tir unique (Ch. 86–92) et éprouve la superposition simultanée et la réouverture attestée (Ch. 93–99).",
+      "<strong>Appareil de Référence (<a href=\"#doc-appendix-c-sources\">Annexes C</a>–<a href=\"#doc-appendix-g-glossary\">G</a>) :</strong> Rassemble les sources primaires (<a href=\"#doc-appendix-c-sources\">Ann. C</a>), le registre quantitatif des assertions (<a href=\"#doc-appendix-d-claim-ledger\">Ann. D</a>), le lexique des gardes (<a href=\"#doc-appendix-e-lexicon\">Ann. E</a>), les synopses des chapitres (<a href=\"#doc-appendix-f-manuscript-audit\">Ann. F</a>) et l'index alphabétique des symboles (<a href=\"#doc-appendix-g-glossary\">Ann. G</a>)."
+    ],
+    "note_label": "NORME ÉDITORIALE ET DE PROVENANCE",
+    "note_body_html": "L'autorité procède strictement des chapitres vers les annexes : partout où un tableau récapitulatif diverge d'un chapitre, le chapitre fait foi. Les énoncés quantitatifs reposent sur exactement deux garanties déclarées sur place — valeurs publiées citées textuellement à la précision de la source ou dérivations algébriques explicites exposées en regard de la prose. Cette édition est composée au format <strong>160 &times; 230 mm</strong> avec marges de reliure en miroir sous <strong>CC BY 4.0</strong>."
+  },
+  "part_divider": {
+    "part_eyebrow_fmt": "PARTIE {roman}",
+    "appendices_eyebrow": "APPAREIL DE RÉFÉRENCE",
+    "sections_fmt": "{n} SECTIONS",
+    "parts": {
+      "front": {
+        "short": "PROLOGUE",
+        "range": "PROLOGUE · LA VISÉE PARMI LES MIROIRS"
+      },
+      "part-i": {
+        "short": "PARTIE I · INCERTITUDE",
+        "range": "CHAPITRES 01–08"
+      },
+      "part-ii": {
+        "short": "PARTIE II · LES BASES",
+        "range": "CHAPITRES 09–26"
+      },
+      "part-iii": {
+        "short": "PARTIE III · JUGEMENT",
+        "range": "CHAPITRES 27–41"
+      },
+      "part-iv": {
+        "short": "PARTIE IV · LE CADRE",
+        "range": "CHAPITRES 42–50"
+      },
+      "part-v": {
+        "short": "PARTIE V · MULTICOUCHE",
+        "range": "CHAPITRES 51–85 · 35 ORDRES"
+      },
+      "part-vi": {
+        "short": "PARTIE VI · TRAJECTOIRE",
+        "range": "CHAPITRES 86–92 · T1–T7"
+      },
+      "part-vii": {
+        "short": "PARTIE VII · SUPERPOSITION",
+        "range": "CHAPITRES 93–99 · INTERFÉRENCE"
+      },
+      "appendices": {
+        "short": "ANNEXES",
+        "range": "ANNEXES A–G"
+      }
+    }
+  },
+  "chapter_meta": {
+    "ch_abbrev": "CH",
+    "app_abbrev": "ANN",
+    "toc_intro_code": "INTRO",
+    "toc_concl_code": "CONCL",
+    "prologue_folio": "PROLOGUE · 00",
+    "prologue_pill": "PROLOGUE",
+    "prologue_bottom_left": "STÓKHOS · LÓGOS · ARCHIVE · INSTITUTION",
+    "part_intro_folio_fmt": "PARTIE {roman} · INTRODUCTION",
+    "part_intro_top_right_fmt": "PARTIE {roman} · INTRODUCTION",
+    "part_intro_bottom_left_fmt": "PORTÉE & ARCHITECTURE · PARTIE {roman}",
+    "part_opening_pill": "OUVERTURE DE PARTIE",
+    "part_concl_folio_fmt": "PARTIE {roman} · CONCLUSION",
+    "part_concl_top_right_fmt": "PARTIE {roman} · CONCLUSION",
+    "part_concl_bottom_left_fmt": "SYNTHÈSE & RELAIS · PARTIE {roman}",
+    "part_synthesis_pill": "SYNTHÈSE DE PARTIE",
+    "stratum_folio_fmt": "STRATE {roman} · OUVERTURE",
+    "stratum_bottom_left_fmt": "STRATE {roman} · ORDRES {orders}",
+    "stratum_pill_fmt": "STRATE {roman}",
+    "appendix_folio_fmt": "ANNEXE {letter}",
+    "appendix_bottom_left_fmt": "APPAREIL DE RÉFÉRENCE · ANNEXE {letter}",
+    "appendix_pill_fmt": "ANNEXE {letter}",
+    "layer_folio_fmt": "ORDRE L{order} · CHAPITRE {chapter}",
+    "sig_pill_fmt": "SIG ({sig})",
+    "station_folio_fmt": "CHAPITRE {chapter} · STATION {site}",
+    "station_bottom_left_fmt": "TRAJECTOIRE LAMINAIRE · SITE {site}",
+    "laminar_pill": "LAMINAIRE",
+    "super_folio_fmt": "CHAPITRE {chapter} · SUPERPOSITION",
+    "super_bottom_left_fmt": "VISÉE SUPERPOSÉE · {expr}",
+    "superposed_pill": "SUPERPOSÉE",
+    "chapter_folio_fmt": "CHAPITRE {chapter}",
+    "track_math": "VOIE I · MATHÉMATIQUES",
+    "track_phil": "VOIE II · PHILOSOPHIE",
+    "track_natsci": "VOIE III · SCIENCES NATURELLES",
+    "foundations_pill": "FONDEMENTS",
+    "foundations_bottom_left": "FONDEMENTS DU JUGEMENT",
+    "filter_i": "FILTRE I · S_EPI",
+    "filter_ii": "FILTRE II · S_VITAL",
+    "filter_iii": "FILTRE III · S_GOV",
+    "filter_synth": "SYNTHÈSE & RÉFLEXIVITÉ",
+    "filter_loop": "BOUCLE SÉQUENTIELLE",
+    "part_i_pill": "PARTIE I",
+    "outcomes_headings": [
+      "À l'issue de ce chapitre, vous pourrez"
+    ],
+    "bridge_headings": [
+      "Pont"
+    ]
+  },
+  "back_cover": {
+    "aria_label": "Quatrième de couverture",
+    "top_left": "STOCHOLOGIE",
+    "top_right": "THÉORIE ET ÉTHIQUE DE LA VISÉE",
+    "circuit_kicker": "LE CIRCUIT DE MÉDIATION",
+    "headline": "Le jugement sous incertitude échoue dès que mesure, réserves vitales et responsabilité institutionnelle sont dissociées.",
+    "para1": "Reliant des traditions convergentes d'Afrique, d'Asie, du monde islamique, d'Abya Yala et d'Océanie à la stokhastikē tékhnē grecque et à l'Ars Conjectandi de Bernoulli, la Stochologie formalise le jugement entre Monde, Archive et Institution.",
+    "para2": "À travers un prologue essayistique, quatre-vingt-dix-neuf chapitres en sept parties, trente-cinq ordres multicouches du savoir et sept annexes, elle formalise sept sites de garde (T1–T7), trois propositions d'effondrement et des falsificateurs préenregistrés.",
+    "cards": [
+      {
+        "tag": "01 · ARCHIVE",
+        "title": "Marge Épistémique",
+        "body": "Bornes d'identification partielle, conscience de l'omission et effets de plan additifs."
+      },
+      {
+        "tag": "02 · MONDE",
+        "title": "Marge Vitale",
+        "body": "Tampons physiques, protection contre les pertes convexes, non-ergodicité et marge de reprise."
+      },
+      {
+        "tag": "03 · INSTITUTION",
+        "title": "Gouvernance",
+        "body": "Prémisses non truquées, critères pré-scellés, canaux algédoniques et intégrité du bassin."
+      }
+    ],
+    "orders_label": "35 ORDRES",
+    "plinth_kicker": "MONOGRAPHIE OUVERTE · PROVENANCE",
+    "about_heading": "À propos du Traité",
+    "about_blurb": "Cette monographie ouverte unifie mathématiques, épistémologie, inférence statistique, thermodynamique, cybernétique institutionnelle et philosophie morale — en justifiant chaque valeur par source ou dérivation explicite.",
+    "scope_kicker": "PORTÉE DU PROGRAMME",
+    "scope_lines": [
+      "IDENTIFICATION PARTIELLE · NON-ERGODICITÉ",
+      "MARGES ÉPISTÉMIQUE, VITALE & GOUVERNANCE",
+      "INVARIANCE CAUSALE · 35 ORDRES DU SAVOIR"
+    ],
+    "spec_rows": [
+      {
+        "label": "PORTÉE",
+        "value": "∞ · Ø · 00–99 · A–G"
+      },
+      {
+        "label": "STRUCTURE",
+        "value": "7 Strates · 35 Ordres"
+      },
+      {
+        "label": "FORMAT",
+        "value": "160 × 230 mm"
+      },
+      {
+        "label": "GARANTIE",
+        "value": "Source & Dérivation"
+      },
+      {
+        "label": "LICENCE",
+        "value": "CC BY 4.0"
+      }
+    ],
+    "colophon_left": "Traité Ouvert · github.com/0b3st4f3r4/stochology"
+  },
+  "art_plates": {
+    "opening": {
+      "aria": "Planche artistique d'ouverture — Télos",
+      "alt": "Étude technique dessinée à la plume et à l'aquarelle sur papier ivoire montrant un astrolabe en laiton sans inscriptions, une pointe de flèche en bronze forgé alignée sur un fil d'or, un prisme triangulaire en verre projetant des rayons cobalt, émeraude et cramoisi, et un sablier pointillé."
+    },
+    "presentation": {
+      "aria": "Planche artistique de synthèse — La Stochologie de Bout en Bout",
+      "alt": "Élévation architecturale à l'encre et au lavis sur papier ivoire montrant une arche d'observatoire en pierre ouverte sur un horizon côtier lumineux, un bassin de réflexion émeraude avec une pointe de flèche en bronze sur un axe doré, une armille triadique en laiton et six paires de tablettes en verre en porte-à-faux."
+    },
+    "closing": {
+      "aria": "Planche artistique de clôture — Skopós",
+      "alt": "Illustration architecturale à l'encre et au lavis sur papier ivoire montrant un bassin de réflexion en pierre ouvert sur un horizon côtier doré, un fil à plomb vertical suspendant un plomb en laiton au-dessus d'ondes concentriques d'encre et trois sphères translucides bleu cobalt, vert émeraude et rouge rubis."
+    },
+    "part-i": {
+      "aria": "Planche artistique de la Partie I — Penser sous Incertitude",
+      "alt": "Illustration à la plume et à l'aquarelle sur papier ivoire montrant une jetée de pierre patinée avec un fanal de laiton à lueur ocre-ambre près d'un câble tressé enroulé autour d'un bollard de fer face aux vagues bleu ardoise."
+    },
+    "part-ii": {
+      "aria": "Planche artistique de la Partie II — Les Bases",
+      "alt": "Illustration à la plume et à l'aquarelle sur papier ivoire montrant un ballon de verre sphérique animé de panaches de diffusion bleu cobalt au centre, entouré d'un icosaèdre cristallin, d'anneaux armillaires en laiton ocre, d'un nautile scié et de cristaux de quartz."
+    },
+    "part-iii": {
+      "aria": "Planche artistique de la Partie III — Fondements du Jugement",
+      "alt": "Illustration à la plume et à l'aquarelle sur papier ivoire montrant une balance de précision à deux plateaux avec fléau d'acier et colonne vert-de-gris sous vitrine biseautée, portant trois poids de galets de rivière et un plomb de marbre."
+    },
+    "part-iv": {
+      "aria": "Planche artistique de la Partie IV — Le Cadre",
+      "alt": "Illustration à la plume et à l'aquarelle sur papier ivoire montrant un déversoir hydraulique en pierre en terrasses descendant un coteau boisé, muni de trois vannes en bronze brossé alimentant un bassin de réserve émeraude translucide."
+    },
+    "part-v": {
+      "aria": "Planche artistique de la Partie V — Quelques Ordres de Connaissance et d'Application",
+      "alt": "Élévation architecturale à l'encre et au lavis sur papier ivoire montrant sept étagères horizontales translucides suspendues régulièrement, chacune portant cinq sphères minérales reliées verticalement par cinq fils à plomb sous un lavis améthyste pâle."
+    },
+    "part-vi": {
+      "aria": "Planche artistique de la Partie VI — La Trajectoire de la Visée",
+      "alt": "Illustration technique à la plume et à l'aquarelle sur papier ivoire montrant une flèche élancée en noyer et laiton à empennage hachuré volant en diagonale le long d'un axe pointillé à travers sept anneaux concentriques alignés."
+    },
+    "part-vii": {
+      "aria": "Planche artistique de la Partie VII — La Visée Superposée",
+      "alt": "Étude zénithale à l'encre et au lavis sur papier ivoire montrant un anneau circulaire d'acier brossé enfermant des ondes concentriques d'interférence sur l'eau, trois prismes fracturés réfractant des caustiques cramoisi et ambre, et un sceau fendu de cire et de laiton."
+    }
+  }
+}

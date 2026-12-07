@@ -1,0 +1,342 @@
+{
+  "lang": "es",
+  "dir": "ltr",
+  "title": "Estocología: Teoría y Ética de la Puntería bajo Incertidumbre",
+  "main_title": "Estocología",
+  "subtitle": "Teoría y Ética de la Puntería bajo Incertidumbre",
+  "author": "Silvano Neto",
+  "rights": "CC BY 4.0",
+  "running": {
+    "book_short": "ESTOCOLOGÍA",
+    "subtitle_short": "TEORÍA Y ÉTICA DE LA PUNTERÍA",
+    "footer_left": "ESTOCOLOGÍA · SILVANO NETO",
+    "toc_header": "ÍNDICE GENERAL",
+    "toc_footer": "TEORÍA Y ÉTICA DE LA PUNTERÍA",
+    "presentation_header": "Ø · PRESENTACIÓN"
+  },
+  "cover": {
+    "aria_label": "Portada",
+    "top_left": "STÓKHOS · LÓGOS",
+    "top_right": "00—99 · VII PARTES · XXXV ÓRDENES",
+    "triad_heading": "TRÍADA NUCLEAR",
+    "epi_label": "EPISTÉMICO",
+    "vital_label": "VITAL",
+    "gov_label": "GOBERNANZA",
+    "vertex_archive": "ARCHIVO",
+    "vertex_world": "MUNDO",
+    "vertex_institution": "INSTITUCIÓN",
+    "plinth_kicker": "TEORÍA Y ÉTICA DE LA PUNTERÍA",
+    "edition_line": "Tratado Abierto · ∞, Ø, 00–99 y Apéndices A–G"
+  },
+  "title_page": {
+    "aria_label": "Portadilla",
+    "emblem_aria": "Emblema de la Tríada Nuclear",
+    "eyebrow": "STÓKHOS · LÓGOS · TRATADO ABIERTO",
+    "emblem_kicker": "EL CIRCUITO PLENO DE MEDIACIÓN · MUNDO · ARCHIVO · INSTITUCIÓN",
+    "emblem_sub": "Tres Operadores Canónicos · Siete Sitios de Guarda (T₁–T₇) · Treinta y Cinco Órdenes del Saber",
+    "colophon_scope": "∞ EPÍGRAFE · Ø PRESENTACIÓN · PRÓLOGO (00) · PARTES I–VII (01–99) · APÉNDICES A–G",
+    "colophon_license": "Manuscrito de Código Abierto · Licenciado bajo",
+    "colophon_format": "Edición Impresa · 160 × 230 mm"
+  },
+  "epigraph": {
+    "aria_label": "Epígrafe",
+    "mark_aria": "Marca de infinito del epígrafe",
+    "kicker": "∞ · EPÍGRAFE",
+    "tag": "DIEZ HORIZONTES ANCESTRALES",
+    "foot_left": "∞ HORIZONTE ABIERTO · ANTES DEL UMBRAL Ø",
+    "foot_right": "STÓKHOS · LÓGOS",
+    "quote_open": "«",
+    "quote_close": "»",
+    "entries": [
+      {
+        "region": "Valle del Nilo · África Antigua · c. 1900 AEC",
+        "quote": "Los límites del arte no se alcanzan, la destreza de ningún artífice es perfecta; la buena palabra está más oculta que la piedra verde, pero puede hallarse entre las sirvientas junto a los molinos.",
+        "attrib": "Ptahhotep, <em>Enseñanza de Ptahhotep</em>, Máxima 1 (trad. ingl. M. Lichtheim, 1973)"
+      },
+      {
+        "region": "África Subsahariana y Diáspora · Akan",
+        "quote": "No es tabú volver atrás y recoger lo que has olvidado.",
+        "attrib": "Proverbio Akan · <em>Sankofa</em> (tradición oral Twi)"
+      },
+      {
+        "region": "Asia Oriental · Sinosfera · c. siglo V AEC",
+        "quote": "Antiguamente, los guerreros hábiles primero se hacían invencibles y aguardaban el momento de vulnerabilidad del enemigo. La invencibilidad depende de uno mismo; la vulnerabilidad del enemigo, de él.",
+        "attrib": "Sunzi, <em>El Arte de la Guerra</em> (<em>Sūnzǐ Bīngfǎ</em>) IV.1–2 (trad. ingl. S. B. Griffith, 1963)"
+      },
+      {
+        "region": "Asia Meridional · Sánscrito · c. siglos V–II AEC",
+        "quote": "Solo a la acción tienes derecho, y nunca jamás a sus frutos…",
+        "attrib": "<em>Bhagavad Gītā</em> II.47 (trad. ingl. S. Radhakrishnan, 1948)"
+      },
+      {
+        "region": "Sudeste Asiático · Canon Pāli",
+        "quote": "No os guiéis por la tradición oral, por el linaje de enseñanza, por habladurías ni por una colección de escrituras…",
+        "attrib": "<em>Kālāma Sutta</em> (<em>Aṅguttara Nikāya</em> 3.65; trad. ingl. Bhikkhu Bodhi)"
+      },
+      {
+        "region": "MENA y Mundo Islámico · Árabe · c. 1028 EC",
+        "quote": "Quien busca la verdad no es quien estudia los escritos de los antiguos y, siguiendo su inclinación natural, confía en ellos, sino quien sospecha de su fe en ellos y cuestiona lo que de ellos recoge, quien se somete al argumento y a la demostración…",
+        "attrib": "Ibn al-Haytham, <em>Al-Shukūk ʿalā Baṭlamyūs</em> (trad. ingl. A. I. Sabra, 2003; cf. Sabra &amp; Shehaby, 1971)"
+      },
+      {
+        "region": "Mediterráneo y Europa · Griego Clásico · c. 400 AEC",
+        "quote": "La vida es breve, el arte largo, el <em>kairós</em> fugaz, la experiencia peligrosa, el juicio difícil.",
+        "attrib": "Hipócrates, <em>Aforismos</em> I.1 (según W. H. S. Jones, LCL 150)"
+      },
+      {
+        "region": "Mesoamérica · Náhuatl",
+        "quote": "Es resbaladizo, es liso sobre la tierra.",
+        "attrib": "<em>Huehuetlahtolli</em> · <em>Códice Florentino</em> VI (Anderson &amp; Dibble)"
+      },
+      {
+        "region": "Andes · América del Sur · Aimara",
+        "quote": "Mirando al pasado ante nuestros ojos y al futuro detrás, caminemos adelante.",
+        "attrib": "Máxima Aimara · <em>Qhipnayra</em> (Núñez &amp; Sweetser, 2006; Rivera Cusicanqui, 2012)"
+      },
+      {
+        "region": "Oceanía · Pacífico · Maorí",
+        "quote": "Camino de espaldas hacia el futuro con la mirada fija en mi pasado.",
+        "attrib": "<em>Whakataukī</em> Maorí (cf. L. Rameka, 2016)"
+      }
+    ]
+  },
+  "toc": {
+    "aria_label": "Índice general",
+    "eyebrow": "ESTOCOLOGÍA · ARQUITECTURA DE LA EDICIÓN",
+    "title": "Índice",
+    "front_title": "Preliminares y Prólogo",
+    "epigraph_label": "Epígrafe",
+    "presentation_label": "Presentación",
+    "part_badge_fmt": "PARTE {roman}",
+    "appendices_badge": "A–G"
+  },
+  "presentation": {
+    "aria_label": "Presentación",
+    "kicker": "Ø · PRESENTACIÓN",
+    "badge": "UMBRAL Ø",
+    "heading": "Ø — Presentación",
+    "lead": "Antes de que 00 entre en el discurso y antes de que 01 comprometa una medida, Ø señala el umbral vacío: el suelo sin encuadre desde el cual un agente se prepara para apuntar sin falsificar certeza, agotar reservas de supervivencia ni desplazar la ruina.",
+    "para1_html": "<strong>La Estocología</strong> (del griego clásico <em>stókhos</em>, blanco o conjetura, y <em>lógos</em>, razón fundada) estudia el juicio cuando la acción no puede esperar a la certeza. Aunque su nombre griego enlaza el <em>Filebo</em> de Platón, el <em>kairós</em> hipocrático, la arquería estoica y la <em>Ars Conjectandi</em> de Bernoulli, el invariante que formaliza converge a través de África, Asia, el mundo islámico, Abya Yala y Oceanía — y se traza por Brahmagupta, Liu Hui, Ibn al-Haytham, Mahalanobis y Rao hasta la custodia conjunta de <strong>Mundo</strong>, <strong>Archivo</strong> e <strong>Institución</strong>.",
+    "para2_html": "En lugar de tratar la inferencia, el amortiguamiento físico y la gobernanza institucional como disciplinas separadas, la Estocología los vincula mediante una Tríada Nuclear de Leontief, <i>M</i><sub>Leontief</sub> = min(<i>S</i><sub>epi</sub>, <i>S</i><sub>vital</sub>, <i>S</i><sub>gov</sub>), emparejada en auditoría retrospectiva con el pliegue de la cuenca de recepción &Theta;<sub>basin</sub>. El mínimo no es una suma ponderada: una precisión abundante no puede compensar una reserva fisiológica agotada, ni un amplio margen físico puede excusar el descarte testimonial o un daño exportado aguas abajo. Estrictamente diagnóstico, el par codiagnóstico evalúa trayectorias concluidas sin funcionar como ley de control automatizada.",
+    "cards": [
+      {
+        "tag": "EJE I · ARCHIVO",
+        "title": "Margen Epistémico (<i>S</i><sub>epi</sub>)",
+        "body": "Cotas de identificación parcial, ausencia no aleatoria (&rho;<sub><i>R,Y</i></sub> &ne; 0) y efectos de diseño aditivos sin falsa certeza puntual."
+      },
+      {
+        "tag": "EJE II · MUNDO",
+        "title": "Margen Vital (<i>S</i><sub>vital</sub>)",
+        "body": "Amortiguadores físicos, sensibilidad a pérdidas convexas, trayectorias no ergódicas y horizontes de supervivencia superiores al tiempo de recuperación ante barreras de ruina."
+      },
+      {
+        "tag": "EJE III · INSTITUCIÓN",
+        "title": "Gobernanza (<i>S</i><sub>gov</sub>)",
+        "body": "Premisas no manipuladas, criterios presellados, canales algedónicos de auxilio y rechazo a desplazar el daño hacia cuencas de recepción externas."
+      }
+    ],
+    "paths_heading": "Arquitectura y Rutas de Lectura",
+    "paths_intro_html": "El libro avanza por un <a href=\"#doc-00-preface\">Prólogo (00)</a> ensayístico, noventa y nueve capítulos numerados organizados en siete partes y siete apéndices técnicos de referencia:",
+    "paths_items_html": [
+      "<strong>Intuición y Bases (<a href=\"#doc-part-i-introduction\">Parte I</a> y <a href=\"#doc-part-ii-introduction\">Parte II</a>):</strong> Ingresa mediante decisiones cotidianas bajo tiempo irreversible (<a href=\"#doc-08-three-things-you-cant-trade\">Caps. 01–08</a>) y construye los sustratos matemáticos, epistemológicos y de las ciencias naturales (<a href=\"#doc-appendix-a-mathematics\">Caps. 09–26 y Ap. A</a>).",
+      "<strong>Fundamentos y Bucle Trabajado (<a href=\"#doc-part-iii-introduction\">Parte III</a> y <a href=\"#doc-part-iv-introduction\">Parte IV</a>):</strong> Fija el circuito de tres planos (<a href=\"#doc-29-aim-and-the-three-planes\">Cap. 29</a>), el mínimo triádico (<a href=\"#doc-41-the-triad-and-the-minimum\">Cap. 41</a>) y sigue un caso continuo a través de los tres filtros hasta los frenos reflexivos y falsadores en el <a href=\"#doc-50-methodological-families-reflexivity\">Cap. 50</a>.",
+      "<strong>Grafo Multicapa y Trayectorias de Guarda (<a href=\"#doc-part-v-introduction\">Partes V</a>–<a href=\"#doc-part-vii-introduction\">VII</a>):</strong> Cartografía 35 órdenes del conocimiento en siete estratos (<a href=\"#doc-appendix-b-architecture-verification\">Ap. B</a>), aísla los sitios de guarda <i>T</i><sub>1</sub>–<i>T</i><sub>7</sub> cronológicamente a lo largo de un disparo (Caps. 86–92) y somete a prueba la superposición simultánea y la reapertura atestiguada (Caps. 93–99).",
+      "<strong>Aparato de Referencia (<a href=\"#doc-appendix-c-sources\">Apéndices C</a>–<a href=\"#doc-appendix-g-glossary\">G</a>):</strong> Reúne fuentes primarias (<a href=\"#doc-appendix-c-sources\">Ap. C</a>), el registro cuantitativo de afirmaciones (<a href=\"#doc-appendix-d-claim-ledger\">Ap. D</a>), el léxico de guardas (<a href=\"#doc-appendix-e-lexicon\">Ap. E</a>), las sinopsis de los capítulos (<a href=\"#doc-appendix-f-manuscript-audit\">Ap. F</a>) y el índice alfabético de símbolos (<a href=\"#doc-appendix-g-glossary\">Ap. G</a>)."
+    ],
+    "note_label": "ESTÁNDAR EDITORIAL Y DE PROCEDENCIA",
+    "note_body_html": "La autoridad fluye estrictamente de los capítulos hacia los apéndices: siempre que una tabla resumen discrepe de un capítulo, el capítulo prevalece. Las afirmaciones cuantitativas del texto se sustentan en exactamente dos garantías declaradas en el lugar — valores publicados citados literalmente con la precisión de la fuente o derivaciones algebraicas explícitas mostradas junto a la prosa. Esta edición tiene formato de <strong>160 &times; 230 mm</strong> con márgenes especulares de encuadernación bajo <strong>CC BY 4.0</strong>."
+  },
+  "part_divider": {
+    "part_eyebrow_fmt": "PARTE {roman}",
+    "appendices_eyebrow": "APARATO DE REFERENCIA",
+    "sections_fmt": "{n} SECCIONES",
+    "parts": {
+      "front": {
+        "short": "PRÓLOGO",
+        "range": "PRÓLOGO · LA PUNTERÍA ENTRE ESPEJOS"
+      },
+      "part-i": {
+        "short": "PARTE I · INCERTIDUMBRE",
+        "range": "CAPÍTULOS 01–08"
+      },
+      "part-ii": {
+        "short": "PARTE II · LAS BASES",
+        "range": "CAPÍTULOS 09–26"
+      },
+      "part-iii": {
+        "short": "PARTE III · JUICIO",
+        "range": "CAPÍTULOS 27–41"
+      },
+      "part-iv": {
+        "short": "PARTE IV · EL MARCO",
+        "range": "CAPÍTULOS 42–50"
+      },
+      "part-v": {
+        "short": "PARTE V · MULTICAPA",
+        "range": "CAPÍTULOS 51–85 · 35 ÓRDENES"
+      },
+      "part-vi": {
+        "short": "PARTE VI · TRAYECTORIA",
+        "range": "CAPÍTULOS 86–92 · T1–T7"
+      },
+      "part-vii": {
+        "short": "PARTE VII · SUPERPOSICIÓN",
+        "range": "CAPÍTULOS 93–99 · INTERFERENCIA"
+      },
+      "appendices": {
+        "short": "APÉNDICES",
+        "range": "APÉNDICES A–G"
+      }
+    }
+  },
+  "chapter_meta": {
+    "ch_abbrev": "CAP",
+    "app_abbrev": "AP",
+    "toc_intro_code": "INTRO",
+    "toc_concl_code": "CONCL",
+    "prologue_folio": "PRÓLOGO · 00",
+    "prologue_pill": "PRÓLOGO",
+    "prologue_bottom_left": "STÓKHOS · LÓGOS · ARCHIVO · INSTITUCIÓN",
+    "part_intro_folio_fmt": "PARTE {roman} · INTRODUCCIÓN",
+    "part_intro_top_right_fmt": "PARTE {roman} · INTRODUCCIÓN",
+    "part_intro_bottom_left_fmt": "ALCANCE Y ARQUITECTURA · PARTE {roman}",
+    "part_opening_pill": "APERTURA DE PARTE",
+    "part_concl_folio_fmt": "PARTE {roman} · CONCLUSIÓN",
+    "part_concl_top_right_fmt": "PARTE {roman} · CONCLUSIÓN",
+    "part_concl_bottom_left_fmt": "SÍNTESIS Y TRANSICIÓN · PARTE {roman}",
+    "part_synthesis_pill": "SÍNTESIS DE PARTE",
+    "stratum_folio_fmt": "ESTRATO {roman} · APERTURA",
+    "stratum_bottom_left_fmt": "ESTRATO {roman} · ÓRDENES {orders}",
+    "stratum_pill_fmt": "ESTRATO {roman}",
+    "appendix_folio_fmt": "APÉNDICE {letter}",
+    "appendix_bottom_left_fmt": "APARATO DE REFERENCIA · APÉNDICE {letter}",
+    "appendix_pill_fmt": "APÉNDICE {letter}",
+    "layer_folio_fmt": "ORDEN L{order} · CAPÍTULO {chapter}",
+    "sig_pill_fmt": "FIRMA ({sig})",
+    "station_folio_fmt": "CAPÍTULO {chapter} · ESTACIÓN {site}",
+    "station_bottom_left_fmt": "TRAYECTORIA LAMINAR · SITIO {site}",
+    "laminar_pill": "LAMINAR",
+    "super_folio_fmt": "CAPÍTULO {chapter} · SUPERPOSICIÓN",
+    "super_bottom_left_fmt": "PUNTERÍA SUPERPUESTA · {expr}",
+    "superposed_pill": "SUPERPUESTA",
+    "chapter_folio_fmt": "CAPÍTULO {chapter}",
+    "track_math": "VÍA I · MATEMÁTICAS",
+    "track_phil": "VÍA II · FILOSOFÍA",
+    "track_natsci": "VÍA III · CIENCIAS NATURALES",
+    "foundations_pill": "FUNDAMENTOS",
+    "foundations_bottom_left": "FUNDAMENTOS DEL JUICIO",
+    "filter_i": "FILTRO I · S_EPI",
+    "filter_ii": "FILTRO II · S_VITAL",
+    "filter_iii": "FILTRO III · S_GOV",
+    "filter_synth": "SÍNTESIS Y REFLEXIVIDAD",
+    "filter_loop": "BUCLE SECUENCIAL",
+    "part_i_pill": "PARTE I",
+    "outcomes_headings": [
+      "Al finalizar este capítulo, usted podrá"
+    ],
+    "bridge_headings": [
+      "Puente"
+    ]
+  },
+  "back_cover": {
+    "aria_label": "Contraportada",
+    "top_left": "ESTOCOLOGÍA",
+    "top_right": "TEORÍA Y ÉTICA DE LA PUNTERÍA",
+    "circuit_kicker": "EL CIRCUITO DE MEDIACIÓN",
+    "headline": "El juicio bajo incertidumbre fracasa siempre que la medición, las reservas vitales y la responsabilidad institucional se escinden.",
+    "para1": "Enlazando tradiciones convergentes de África, Asia, el mundo islámico, Abya Yala y Oceanía con la stokhastikē tékhnē griega y la Ars Conjectandi de Bernoulli, la Estocología formaliza el juicio entre Mundo, Archivo e Institución.",
+    "para2": "A lo largo de un prólogo ensayístico, noventa y nueve capítulos en siete partes, treinta y cinco órdenes multicapa del saber y siete apéndices, formaliza siete sitios de guarda (T1–T7), tres proposiciones de colapso y falsadores prerregistrados.",
+    "cards": [
+      {
+        "tag": "01 · ARCHIVO",
+        "title": "Margen Epistémico",
+        "body": "Cotas de identificación parcial, conciencia de la omisión y efectos de diseño aditivos."
+      },
+      {
+        "tag": "02 · MUNDO",
+        "title": "Margen Vital",
+        "body": "Amortiguadores físicos, protección frente a pérdidas convexas, no ergodicidad y holgura."
+      },
+      {
+        "tag": "03 · INSTITUCIÓN",
+        "title": "Gobernanza",
+        "body": "Premisas sin sesgo, criterios presellados, canales algedónicos e integridad de cuenca."
+      }
+    ],
+    "orders_label": "35 ÓRDENES",
+    "plinth_kicker": "MONOGRAFÍA ABIERTA · PROCEDENCIA",
+    "about_heading": "Sobre el Tratado",
+    "about_blurb": "Esta monografía abierta unifica matemáticas, epistemología, inferencia estadística, termodinámica, cibernética institucional y filosofía moral — avalando cada cifra por precisión de fuente o derivación explícita.",
+    "scope_kicker": "ALCANCE DEL PROGRAMA",
+    "scope_lines": [
+      "IDENTIFICACIÓN PARCIAL · NO ERGODICIDAD",
+      "MÁRGENES EPISTÉMICO, VITAL Y DE GOBERNANZA",
+      "INVARIANCIA CAUSAL · 35 ÓRDENES DEL SABER"
+    ],
+    "spec_rows": [
+      {
+        "label": "ALCANCE",
+        "value": "∞ · Ø · 00–99 · A–G"
+      },
+      {
+        "label": "ESTRUCTURA",
+        "value": "7 Estratos · 35 Órdenes"
+      },
+      {
+        "label": "FORMATO",
+        "value": "160 × 230 mm"
+      },
+      {
+        "label": "GARANTÍA",
+        "value": "Fuente y Derivación"
+      },
+      {
+        "label": "LICENCIA",
+        "value": "CC BY 4.0"
+      }
+    ],
+    "colophon_left": "Tratado Abierto · github.com/0b3st4f3r4/stochology"
+  },
+  "art_plates": {
+    "opening": {
+      "aria": "Lámina artística de apertura — Télos",
+      "alt": "Estudio técnico dibujado a mano en pluma y acuarela sobre papel marfil que muestra un astrolabio de latón sin inscripciones, una punta de flecha de bronce forjado alineada con un hilo dorado, un prisma triangular de vidrio que proyecta rayos cobalto, esmeralda y carmesí, y un reloj de arena punteado."
+    },
+    "presentation": {
+      "aria": "Lámina artística de síntesis — Estocología de Principio a Fin",
+      "alt": "Alzado arquitectónico en tinta y aguada sobre papel marfil que muestra un arco de observatorio en piedra abierto hacia un horizonte costero luminoso, un estanque de reflejo esmeralda con una punta de flecha de bronce sobre un eje dorado, una armilar triádica de latón y seis pares de repisas de vidrio en voladizo."
+    },
+    "closing": {
+      "aria": "Lámina artística de cierre — Skopós",
+      "alt": "Ilustración arquitectónica en tinta y aguada sobre papel marfil que muestra un estanque de reflejo en piedra abierto hacia un horizonte costero dorado, una plomada vertical de latón suspendida sobre ondas concéntricas de tinta y tres esferas translúcidas en azul cobalto, verde esmeralda y rojo rubí."
+    },
+    "part-i": {
+      "aria": "Lámina artística de la Parte I — Pensar bajo Incertidumbre",
+      "alt": "Ilustración a pluma y acuarela sobre papel marfil que muestra un espigón de piedra desgastado con un farol de latón en tono ámbar ocre junto a un cabo trenzado enrollado en un bolardo de hierro frente a olas azul pizarra y un horizonte dorado."
+    },
+    "part-ii": {
+      "aria": "Lámina artística de la Parte II — Las Bases",
+      "alt": "Ilustración a pluma y acuarela sobre papel marfil que muestra un matraz esférico de vidrio con penachos translúcidos de difusión azul cobalto en el centro, flanqueado por un icosaedro de cristal, anillos armilares de latón ocre, un nautilo seccionado y cristales de cuarzo."
+    },
+    "part-iii": {
+      "aria": "Lámina artística de la Parte III — Fundamentos del Juicio",
+      "alt": "Ilustración a pluma y acuarela sobre papel marfil que muestra una balanza de precisión de doble platillo con brazo de acero y columna verde cardenillo dentro de una vitrina biselada, sosteniendo tres pesas de canto rodado y una plomada de mármol."
+    },
+    "part-iv": {
+      "aria": "Lámina artística de la Parte IV — El Marco",
+      "alt": "Ilustración a pluma y acuarela sobre papel marfil que muestra un azud hidráulico escalonado en piedra descendiendo una ladera boscosa con tres compuertas de bronce cepillado que alimentan una cuenca de reserva esmeralda translúcida."
+    },
+    "part-v": {
+      "aria": "Lámina artística de la Parte V — Algunos Órdenes del Conocimiento y Aplicación",
+      "alt": "Alzado arquitectónico en tinta y aguada sobre papel marfil que muestra siete estantes horizontales translúcidos suspendidos uniformemente, cada uno con cinco esferas minerales unidas verticalmente por cinco hilos de plomada bajo una aguada amatista pálida."
+    },
+    "part-vi": {
+      "aria": "Lámina artística de la Parte VI — La Trayectoria de la Puntería",
+      "alt": "Ilustración técnica a pluma y acuarela sobre papel marfil que muestra una flecha esbelta de nogal y latón con emplumado rayado volando en diagonal a lo largo de un eje punteado limpiamente a través de siete anillos concéntricos alineados."
+    },
+    "part-vii": {
+      "aria": "Lámina artística de la Parte VII — La Puntería Superpuesta",
+      "alt": "Estudio cenital en tinta y aguada sobre papel marfil que muestra un anillo circular de acero cepillado rodeando ondas concéntricas de interferencia en el agua, tres prismas fracturados que refractan cáusticas carmesí y ámbar, y un sello circular de lacre y latón agrietado."
+    }
+  }
+}

@@ -1,0 +1,342 @@
+{
+  "lang": "de",
+  "dir": "ltr",
+  "title": "Stochologie: Theorie und Ethik des Zielens unter Ungewissheit",
+  "main_title": "Stochologie",
+  "subtitle": "Theorie und Ethik des Zielens unter Ungewissheit",
+  "author": "Silvano Neto",
+  "rights": "CC BY 4.0",
+  "running": {
+    "book_short": "STOCHOLOGIE",
+    "subtitle_short": "THEORIE UND ETHIK DES ZIELENS",
+    "footer_left": "STOCHOLOGIE · SILVANO NETO",
+    "toc_header": "INHALTSVERZEICHNIS",
+    "toc_footer": "THEORIE UND ETHIK DES ZIELENS",
+    "presentation_header": "Ø · PRÄSENTATION"
+  },
+  "cover": {
+    "aria_label": "Umschlag",
+    "top_left": "STÓKHOS · LÓGOS",
+    "top_right": "00—99 · VII TEILE · XXXV ORDNUNGEN",
+    "triad_heading": "NUKLEARE TRIADE",
+    "epi_label": "EPISTEMISCH",
+    "vital_label": "VITAL",
+    "gov_label": "GOVERNANCE",
+    "vertex_archive": "ARCHIV",
+    "vertex_world": "WELT",
+    "vertex_institution": "INSTITUTION",
+    "plinth_kicker": "THEORIE UND ETHIK DES ZIELENS",
+    "edition_line": "Offene Abhandlung · ∞, Ø, 00–99 & Anhänge A–G"
+  },
+  "title_page": {
+    "aria_label": "Titelseite",
+    "emblem_aria": "Emblem der Nuklearen Triade",
+    "eyebrow": "STÓKHOS · LÓGOS · OFFENE ABHANDLUNG",
+    "emblem_kicker": "DER VOLLSTÄNDIGE VERMITTLUNGSKREISLAUF · WELT · ARCHIV · INSTITUTION",
+    "emblem_sub": "Drei Kanonische Operatoren · Sieben Schutzstellen (T₁–T₇) · Fünfunddreißig Wissensordnungen",
+    "colophon_scope": "∞ EPIGRAPH · Ø PRÄSENTATION · PROLOG (00) · TEILE I–VII (01–99) · ANHÄNGE A–G",
+    "colophon_license": "Quelloffenes Manuskript · Lizenziert unter",
+    "colophon_format": "Druckausgabe · 160 × 230 mm"
+  },
+  "epigraph": {
+    "aria_label": "Epigraph",
+    "mark_aria": "Unendlichkeitszeichen des Epigraphs",
+    "kicker": "∞ · EPIGRAPH",
+    "tag": "ZEHN AHNENHORIZONTE",
+    "foot_left": "∞ OFFENER HORIZONT · VOR SCHWELLE Ø",
+    "foot_right": "STÓKHOS · LÓGOS",
+    "quote_open": "„",
+    "quote_close": "“",
+    "entries": [
+      {
+        "region": "Niltal · Altes Afrika · ca. 1900 v. Chr.",
+        "quote": "Die Grenzen der Kunst werden nicht erreicht, keines Meisters Kunstfertigkeit ist vollkommen; das gute Wort ist verborgener als der grüne Stein, doch findet man es bei den Mägden an den Mahlsteinen.",
+        "attrib": "Ptahhotep, <em>Lehre des Ptahhotep</em>, Maxime 1 (engl. Übers. M. Lichtheim, 1973)"
+      },
+      {
+        "region": "Subsahara-Afrika & Diaspora · Akan",
+        "quote": "Es ist kein Tabu, umzukehren und zu holen, was man vergessen hat.",
+        "attrib": "Akan-Sprichwort · <em>Sankofa</em> (mündliche Twi-Überlieferung)"
+      },
+      {
+        "region": "Ostasien · Sinosphäre · ca. 5. Jh. v. Chr.",
+        "quote": "In alter Zeit machten sich die geschickten Krieger zuerst unbesiegbar und warteten auf den Augenblick der Verwundbarkeit des Feindes. Unbesiegbarkeit liegt bei einem selbst; die Verwundbarkeit des Feindes liegt bei ihm.",
+        "attrib": "Sunzi, <em>Die Kunst des Krieges</em> (<em>Sūnzǐ Bīngfǎ</em>) IV.1–2 (engl. Übers. S. B. Griffith, 1963)"
+      },
+      {
+        "region": "Südasien · Sanskrit · ca. 5.–2. Jh. v. Chr.",
+        "quote": "Allein auf das Handeln hast du ein Recht, und niemals auf dessen Früchte…",
+        "attrib": "<em>Bhagavad Gītā</em> II.47 (engl. Übers. S. Radhakrishnan, 1948)"
+      },
+      {
+        "region": "Südostasien · Pāli-Kanon",
+        "quote": "Verlasst euch nicht auf mündliche Überlieferung, nicht auf Lehrtradition, nicht auf Hörensagen, nicht auf eine Sammlung von Schriften…",
+        "attrib": "<em>Kālāma Sutta</em> (<em>Aṅguttara Nikāya</em> 3.65; engl. Übers. Bhikkhu Bodhi)"
+      },
+      {
+        "region": "MENA & Islamische Welt · Arabisch · ca. 1028 n. Chr.",
+        "quote": "Der Suchende nach der Wahrheit ist nicht derjenige, der die Schriften der Alten studiert und, seiner natürlichen Neigung folgend, ihnen Vertrauen schenkt, sondern derjenige, der seinem Glauben an sie misstraut und hinterfragt, was er von ihnen übernimmt, der sich dem Argument und dem Beweis unterwirft…",
+        "attrib": "Ibn al-Haytham, <em>Al-Shukūk ʿalā Baṭlamyūs</em> (engl. Übers. A. I. Sabra, 2003; vgl. Sabra &amp; Shehaby, 1971)"
+      },
+      {
+        "region": "Mittelmeerraum & Europa · Klassisches Griechisch · ca. 400 v. Chr.",
+        "quote": "Das Leben ist kurz, die Kunst ist lang, der <em>Kairós</em> flüchtig, die Erfahrung trügerisch, das Urteil schwer.",
+        "attrib": "Hippokrates, <em>Aphorismen</em> I.1 (nach W. H. S. Jones, LCL 150)"
+      },
+      {
+        "region": "Mesoamerika · Nahuatl",
+        "quote": "Es ist schlüpfrig, es ist glatt auf der Erde.",
+        "attrib": "<em>Huehuetlahtolli</em> · <em>Codex Florentinus</em> VI (Anderson &amp; Dibble)"
+      },
+      {
+        "region": "Anden · Südamerika · Aymara",
+        "quote": "Auf die Vergangenheit vor unseren Augen blickend und die Zukunft im Rücken, lasst uns voranschreiten.",
+        "attrib": "Aymara-Maxime · <em>Qhipnayra</em> (Núñez &amp; Sweetser, 2006; Rivera Cusicanqui, 2012)"
+      },
+      {
+        "region": "Ozeanien · Pazifik · Māori",
+        "quote": "Ich schreite rückwärts in die Zukunft, den Blick fest auf meine Vergangenheit gerichtet.",
+        "attrib": "Māori <em>Whakataukī</em> (vgl. L. Rameka, 2016)"
+      }
+    ]
+  },
+  "toc": {
+    "aria_label": "Inhaltsverzeichnis",
+    "eyebrow": "STOCHOLOGIE · ARCHITEKTUR DER AUSGABE",
+    "title": "Inhalt",
+    "front_title": "Vorspann & Prolog",
+    "epigraph_label": "Epigraph",
+    "presentation_label": "Präsentation",
+    "part_badge_fmt": "TEIL {roman}",
+    "appendices_badge": "A–G"
+  },
+  "presentation": {
+    "aria_label": "Präsentation",
+    "kicker": "Ø · PRÄSENTATION",
+    "badge": "SCHWELLE Ø",
+    "heading": "Ø — Präsentation",
+    "lead": "Bevor 00 in die Sprache eintritt und bevor 01 ein Maß festlegt, markiert Ø die leere Schwelle: den ungerahmten Grund, von dem aus sich ein Akteur zum Zielen bereitet, ohne Gewissheit vorzutäuschen, Überlebensreserven zu erschöpfen oder Ruin abzuwälzen.",
+    "para1_html": "<strong>Die Stochologie</strong> (von altgriechisch <em>stókhos</em>, Ziel oder Vermutung, und <em>lógos</em>, begründete Darlegung) untersucht das Urteilen, wenn das Handeln nicht auf Gewissheit warten kann. Während ihr griechischer Name Platons <em>Philebos</em>, den hippokratischen <em>Kairós</em>, das stoische Bogenschießen und Bernoullis <em>Ars Conjectandi</em> verbindet, konvergiert die formalisierte Invariante über Afrika, Asien, die islamische Welt, Abya Yala und Ozeanien — und führt über Brahmagupta, Liu Hui, Ibn al-Haytham, Mahalanobis und Rao zur gemeinsamen Obhut von <strong>Welt</strong>, <strong>Archiv</strong> und <strong>Institution</strong>.",
+    "para2_html": "Anstatt Inferenz, physische Pufferung und institutionelle Governance als getrennte Disziplinen zu behandeln, verknüpft die Stochologie sie durch eine Nukleare Triade nach Leontief, <i>M</i><sub>Leontief</sub> = min(<i>S</i><sub>epi</sub>, <i>S</i><sub>vital</sub>, <i>S</i><sub>gov</sub>), in der retrospektiven Prüfung gepaart mit dem Rezeptionsbecken-Faltwert &Theta;<sub>basin</sub>. Das Minimum ist keine gewichtete Summe: reichliche Präzision kann keinen erschöpften physiologischen Puffer aufwiegen, und reichlicher physischer Spielraum entschuldigt weder Zeugenabwertung noch ausgelagerte Spätschäden. Strikt diagnostisch bewertet das kodiagnostische Paar abgeschlossene Trajektorien, ohne als automatische Steuerungsregel zu wirken.",
+    "cards": [
+      {
+        "tag": "ACHSE I · ARCHIV",
+        "title": "Epistemische Marge (<i>S</i><sub>epi</sub>)",
+        "body": "Partielle Identifikationsschranken, nicht-zufällige Ausfälle (&rho;<sub><i>R,Y</i></sub> &ne; 0) und additive Designeffekte ohne falsche Punktgewissheit."
+      },
+      {
+        "tag": "ACHSE II · WELT",
+        "title": "Vitale Marge (<i>S</i><sub>vital</sub>)",
+        "body": "Physische Puffer, Empfindlichkeit gegen konvexe Verluste, nicht-ergodische Pfade und Überlebenshorizonte jenseits der Erholungszeit vor Ruinbarrieren."
+      },
+      {
+        "tag": "ACHSE III · INSTITUTION",
+        "title": "Governance (<i>S</i><sub>gov</sub>)",
+        "body": "Unmanipulierte Prämissen, vorversiegelte Kriterien, algedonische Notkanäle und Verzicht auf Schadensverlagerung in äußere Rezeptionsbecken."
+      }
+    ],
+    "paths_heading": "Architektur & Lesepfade",
+    "paths_intro_html": "Das Werk schreitet durch einen essayistischen <a href=\"#doc-00-preface\">Prolog (00)</a>, neunundneunzig nummerierte Kapitel in sieben Teilen und sieben technische Referenzanhänge fort:",
+    "paths_items_html": [
+      "<strong>Intuition &amp; Grundlagen (<a href=\"#doc-part-i-introduction\">Teil I</a> &amp; <a href=\"#doc-part-ii-introduction\">Teil II</a>):</strong> Beginnt bei Alltagsentscheidungen in irreversibler Zeit (<a href=\"#doc-08-three-things-you-cant-trade\">Kap. 01–08</a>) und legt danach die mathematischen, erkenntnistheoretischen und naturwissenschaftlichen Substrate (<a href=\"#doc-appendix-a-mathematics\">Kap. 09–26 &amp; Anh. A</a>).",
+      "<strong>Fundamente &amp; Durchgeführte Schleife (<a href=\"#doc-part-iii-introduction\">Teil III</a> &amp; <a href=\"#doc-part-iv-introduction\">Teil IV</a>):</strong> Bestimmt den Drei-Ebenen-Kreislauf (<a href=\"#doc-29-aim-and-the-three-planes\">Kap. 29</a>), das triadische Minimum (<a href=\"#doc-41-the-triad-and-the-minimum\">Kap. 41</a>) und verfolgt einen laufenden Fall durch alle drei Filter bis zu den reflexiven Bremsen und Falsifikatoren in <a href=\"#doc-50-methodological-families-reflexivity\">Kap. 50</a>.",
+      "<strong>Mehrschichtgraph &amp; Schutztrajektorien (<a href=\"#doc-part-v-introduction\">Teile V</a>–<a href=\"#doc-part-vii-introduction\">VII</a>):</strong> Kartiert 35 Wissensordnungen über sieben Strata (<a href=\"#doc-appendix-b-architecture-verification\">Anh. B</a>), isoliert die Schutzstellen <i>T</i><sub>1</sub>–<i>T</i><sub>7</sub> chronologisch entlang eines einzelnen Schusses (Kap. 86–92) und prüft simultane Überlagerung sowie testierte Wiedereröffnung (Kap. 93–99).",
+      "<strong>Referenzapparat (<a href=\"#doc-appendix-c-sources\">Anhänge C</a>–<a href=\"#doc-appendix-g-glossary\">G</a>):</strong> Versammelt Primärquellen (<a href=\"#doc-appendix-c-sources\">Anh. C</a>), das quantitative Behauptungsregister (<a href=\"#doc-appendix-d-claim-ledger\">Anh. D</a>), das Schutzstellen-Lexikon (<a href=\"#doc-appendix-e-lexicon\">Anh. E</a>), die Kapitelsynopsen (<a href=\"#doc-appendix-f-manuscript-audit\">Anh. F</a>) und das alphabetische Symbolverzeichnis (<a href=\"#doc-appendix-g-glossary\">Anh. G</a>)."
+    ],
+    "note_label": "REDAKTIONS- & HERKUNFTSSTANDARD",
+    "note_body_html": "Die Autorität fließt strikt von den Kapiteln zu den Anhängen: wo immer eine Übersichtstabelle von einem Kapitel abweicht, gilt das Kapitel. Quantitative Aussagen im Text stützen sich auf genau zwei vor Ort benannte Belege — wörtlich in Quellenpräzision zitierte Literaturwerte oder explizite algebraische Herleitungen neben der Prosa. Diese Ausgabe ist im Format <strong>160 &times; 230 mm</strong> mit gespiegelten Bundstegen unter <strong>CC BY 4.0</strong> gesetzt."
+  },
+  "part_divider": {
+    "part_eyebrow_fmt": "TEIL {roman}",
+    "appendices_eyebrow": "REFERENZAPPARAT",
+    "sections_fmt": "{n} ABSCHNITTE",
+    "parts": {
+      "front": {
+        "short": "PROLOG",
+        "range": "PROLOG · DAS ZIELEN ZWISCHEN SPIEGELN"
+      },
+      "part-i": {
+        "short": "TEIL I · UNGEWISSHEIT",
+        "range": "KAPITEL 01–08"
+      },
+      "part-ii": {
+        "short": "TEIL II · GRUNDLAGEN",
+        "range": "KAPITEL 09–26"
+      },
+      "part-iii": {
+        "short": "TEIL III · URTEILEN",
+        "range": "KAPITEL 27–41"
+      },
+      "part-iv": {
+        "short": "TEIL IV · DER RAHMEN",
+        "range": "KAPITEL 42–50"
+      },
+      "part-v": {
+        "short": "TEIL V · MEHRSCHICHTIG",
+        "range": "KAPITEL 51–85 · 35 ORDNUNGEN"
+      },
+      "part-vi": {
+        "short": "TEIL VI · FLUGBAHN",
+        "range": "KAPITEL 86–92 · T1–T7"
+      },
+      "part-vii": {
+        "short": "TEIL VII · ÜBERLAGERUNG",
+        "range": "KAPITEL 93–99 · INTERFERENZ"
+      },
+      "appendices": {
+        "short": "ANHÄNGE",
+        "range": "ANHÄNGE A–G"
+      }
+    }
+  },
+  "chapter_meta": {
+    "ch_abbrev": "KAP",
+    "app_abbrev": "ANH",
+    "toc_intro_code": "EINF",
+    "toc_concl_code": "SCHL",
+    "prologue_folio": "PROLOG · 00",
+    "prologue_pill": "PROLOG",
+    "prologue_bottom_left": "STÓKHOS · LÓGOS · ARCHIV · INSTITUTION",
+    "part_intro_folio_fmt": "TEIL {roman} · EINFÜHRUNG",
+    "part_intro_top_right_fmt": "TEIL {roman} · EINFÜHRUNG",
+    "part_intro_bottom_left_fmt": "UMFANG & ARCHITEKTUR · TEIL {roman}",
+    "part_opening_pill": "TEILERÖFFNUNG",
+    "part_concl_folio_fmt": "TEIL {roman} · SCHLUSSFOLGERUNG",
+    "part_concl_top_right_fmt": "TEIL {roman} · SCHLUSSFOLGERUNG",
+    "part_concl_bottom_left_fmt": "SYNTHESE & ÜBERGABE · TEIL {roman}",
+    "part_synthesis_pill": "TEILSYNTHESE",
+    "stratum_folio_fmt": "STRATUM {roman} · ERÖFFNUNG",
+    "stratum_bottom_left_fmt": "STRATUM {roman} · ORDNUNGEN {orders}",
+    "stratum_pill_fmt": "STRATUM {roman}",
+    "appendix_folio_fmt": "ANHANG {letter}",
+    "appendix_bottom_left_fmt": "REFERENZAPPARAT · ANHANG {letter}",
+    "appendix_pill_fmt": "ANHANG {letter}",
+    "layer_folio_fmt": "ORDNUNG L{order} · KAPITEL {chapter}",
+    "sig_pill_fmt": "SIG ({sig})",
+    "station_folio_fmt": "KAPITEL {chapter} · STATION {site}",
+    "station_bottom_left_fmt": "LAMINARE BAHN · SCHUTZSTELLE {site}",
+    "laminar_pill": "LAMINAR",
+    "super_folio_fmt": "KAPITEL {chapter} · ÜBERLAGERUNG",
+    "super_bottom_left_fmt": "ÜBERLAGERTES ZIELEN · {expr}",
+    "superposed_pill": "ÜBERLAGERT",
+    "chapter_folio_fmt": "KAPITEL {chapter}",
+    "track_math": "STRANG I · MATHEMATIK",
+    "track_phil": "STRANG II · PHILOSOPHIE",
+    "track_natsci": "STRANG III · NATURWISSENSCHAFT",
+    "foundations_pill": "FUNDAMENTE",
+    "foundations_bottom_left": "FUNDAMENTE DES URTEILENS",
+    "filter_i": "FILTER I · S_EPI",
+    "filter_ii": "FILTER II · S_VITAL",
+    "filter_iii": "FILTER III · S_GOV",
+    "filter_synth": "SYNTHESE & REFLEXIVITÄT",
+    "filter_loop": "SEQUENZIELLE SCHLEIFE",
+    "part_i_pill": "TEIL I",
+    "outcomes_headings": [
+      "Am Ende dieses Kapitels können Sie"
+    ],
+    "bridge_headings": [
+      "Brücke"
+    ]
+  },
+  "back_cover": {
+    "aria_label": "Rückseite",
+    "top_left": "STOCHOLOGIE",
+    "top_right": "THEORIE UND ETHIK DES ZIELENS",
+    "circuit_kicker": "DER VERMITTLUNGSKREISLAUF",
+    "headline": "Urteilen unter Ungewissheit scheitert stets, wenn Messung, Überlebensreserven und institutionelle Rechenschaft getrennt werden.",
+    "para1": "Konvergente Traditionen Afrikas, Asiens, der islamischen Welt, Abya Yalas und Ozeaniens mit griechischer stokhastikē tékhnē und Bernoullis Ars Conjectandi verbindend, formalisiert die Stochologie das Urteilen über Welt, Archiv und Institution.",
+    "para2": "Über einen essayistischen Prolog, neunundneunzig Kapitel in sieben Teilen, fünfunddreißig mehrschichtige Wissensordnungen und sieben Anhänge formalisiert sie sieben Schutzstellen (T1–T7), drei Kollapspropositionen und vorregistrierte Falsifikatoren.",
+    "cards": [
+      {
+        "tag": "01 · ARCHIV",
+        "title": "Epistemische Marge",
+        "body": "Partielle Identifikationsschranken, Ausfallbewusstsein und additive Designeffekte."
+      },
+      {
+        "tag": "02 · WELT",
+        "title": "Vitale Marge",
+        "body": "Physische Puffer, Schutz vor konvexen Verlusten, Nicht-Ergodizität und Erholungsreserve."
+      },
+      {
+        "tag": "03 · INSTITUTION",
+        "title": "Governance",
+        "body": "Unmanipulierte Prämissen, vorversiegelte Kriterien, algedonische Kanäle und Beckenintegrität."
+      }
+    ],
+    "orders_label": "35 ORDNUNGEN",
+    "plinth_kicker": "OFFENE MONOGRAPHIE · HERKUNFT",
+    "about_heading": "Über die Abhandlung",
+    "about_blurb": "Diese offene Monographie vereint Mathematik, Epistemologie, statistische Inferenz, Thermodynamik, institutionelle Kybernetik und Moralphilosophie — jede Zahl durch Quellenpräzision oder explizite Herleitung belegt.",
+    "scope_kicker": "PROGRAMMUMFANG",
+    "scope_lines": [
+      "PARTIELLE IDENTIFIKATION · NICHT-ERGODIZITÄT",
+      "EPISTEMISCHE, VITALE & GOVERNANCE-MARGEN",
+      "KAUSALE INVARIANZ · 35 WISSENSORDNUNGEN"
+    ],
+    "spec_rows": [
+      {
+        "label": "UMFANG",
+        "value": "∞ · Ø · 00–99 · A–G"
+      },
+      {
+        "label": "STRUKTUR",
+        "value": "7 Strata · 35 Ordnungen"
+      },
+      {
+        "label": "FORMAT",
+        "value": "160 × 230 mm"
+      },
+      {
+        "label": "BELEG",
+        "value": "Quelle & Herleitung"
+      },
+      {
+        "label": "LIZENZ",
+        "value": "CC BY 4.0"
+      }
+    ],
+    "colophon_left": "Offene Abhandlung · github.com/0b3st4f3r4/stochology"
+  },
+  "art_plates": {
+    "opening": {
+      "aria": "Eröffnungstafel — Télos",
+      "alt": "Handgezeichnete Feder-und-Aquarell-Studie auf elfenbeinfarbenem Papier mit einem unbeschrifteten Messing-Astrolabium, einer geschmiedeten Bronzepfeilspitze entlang eines goldenen Konstruktionsfadens, einem klaren Glasprisma mit kobaltblauen, smaragdgrünen und karmesinroten Strahlen sowie einer gepunkteten Sanduhr."
+    },
+    "presentation": {
+      "aria": "Synthesetafel — Stochologie von Anfang bis Ende",
+      "alt": "Architektonischer Tusche-und-Aquarell-Aufriss auf elfenbeinfarbenem Papier mit einem steinernen Observatoriumsbogen zu einem hellen Küstenhorizont, einem smaragdgrünen Reflexionsbecken mit Bronzepfeilspitze auf goldener Achse, einer Messing-Triaden-Armillarsphäre und sechs Paar auskragenden Glasablagen."
+    },
+    "closing": {
+      "aria": "Schlusstafel — Skopós",
+      "alt": "Architektonische Tusche-und-Aquarell-Illustration auf elfenbeinfarbenem Papier mit einem steinernen Reflexionsbecken vor einem morgengoldenen Küstenhorizont, einem vertikalen Messinglot über konzentrischen Tuschewellen und drei durchscheinenden Kugeln in Kobaltblau, Smaragdgrün und Rubinrot."
+    },
+    "part-i": {
+      "aria": "Kunsttafel Teil I — Denken unter Ungewissheit",
+      "alt": "Feder-und-Aquarell-Illustration auf elfenbeinfarbenem Papier mit einer verwitterten Steinmole samt bernsteinleuchtender Messing-Sturmlaterne neben einem geflochtenen Tau um einen Eisenpoller vor schieferblauen Wellen."
+    },
+    "part-ii": {
+      "aria": "Kunsttafel Teil II — Die Grundlagen",
+      "alt": "Feder-und-Aquarell-Illustration auf elfenbeinfarbenem Papier mit einem kugelförmigen Glaskolben voller kobaltblauer Diffusionsfahnen in der Mitte, flankiert von einem Kristall-Ikosaeder, ockerfarbenen Messing-Armillarringen, einer geschnittenen Nautilusschale und Quarzkristallen."
+    },
+    "part-iii": {
+      "aria": "Kunsttafel Teil III — Grundlagen des Urteilens",
+      "alt": "Feder-und-Aquarell-Illustration auf elfenbeinfarbenem Papier mit einer Präzisions-Balkenwaage aus Stahl und Grünspan-Säule in einem geschliffenen Glasgehäuse, die drei Flusskieselgewichte und ein Marmorlot trägt."
+    },
+    "part-iv": {
+      "aria": "Kunsttafel Teil IV — Der Rahmen",
+      "alt": "Feder-und-Aquarell-Illustration auf elfenbeinfarbenem Papier mit einem abgestuften steinernen Wasserwehr an einem bewaldeten Hang mit drei gebürsteten Bronzeschützen, die ein durchscheinend smaragdgrünes Reservebecken speisen."
+    },
+    "part-v": {
+      "aria": "Kunsttafel Teil V — Einige Ordnungen des Wissens und der Anwendung",
+      "alt": "Architektonischer Tusche-und-Aquarell-Aufriss auf elfenbeinfarbenem Papier mit sieben gleichmäßig aufgehängten durchscheinenden Horizontalböden, die jeweils fünf Mineralkugeln tragen, vertikal verbunden durch fünf Lotfäden unter blasser Amethyst-Lavierung."
+    },
+    "part-vi": {
+      "aria": "Kunsttafel Teil VI — Die Flugbahn des Zielens",
+      "alt": "Technische Feder-und-Aquarell-Illustration auf elfenbeinfarbenem Papier mit einem schlanken Nussbaum-und-Messing-Pfeil samt schraffierter Befiederung im Diagonalflug entlang einer punktierten Achse durch sieben konzentrische Ringe."
+    },
+    "part-vii": {
+      "aria": "Kunsttafel Teil VII — Das Überlagerte Zielen",
+      "alt": "Draufsicht in Tusche und Aquarell auf elfenbeinfarbenem Papier mit einem gebürsteten Stahlring um sich schneidende konzentrische Wasserwellen, drei gebrochenen Kristallprismen mit karmesin- und bernsteinfarbenen Kaustiken sowie einem gesprungenen Wachs-und-Messing-Siegel."
+    }
+  }
+}

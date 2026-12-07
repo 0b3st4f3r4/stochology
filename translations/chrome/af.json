@@ -1,0 +1,342 @@
+{
+  "lang": "af",
+  "dir": "ltr",
+  "title": "Stogologie: Teorie en Etiek van Mik onder Onsekerheid",
+  "main_title": "Stogologie",
+  "subtitle": "Teorie en Etiek van Mik onder Onsekerheid",
+  "author": "Silvano Neto",
+  "rights": "CC BY 4.0",
+  "running": {
+    "book_short": "STOGOLOGIE",
+    "subtitle_short": "TEORIE EN ETIEK VAN MIK",
+    "footer_left": "STOGOLOGIE · SILVANO NETO",
+    "toc_header": "INHOUDSOPGAWE",
+    "toc_footer": "TEORIE EN ETIEK VAN MIK",
+    "presentation_header": "Ø · AANBIEDING"
+  },
+  "cover": {
+    "aria_label": "Buiteblad",
+    "top_left": "STÓKHOS · LÓGOS",
+    "top_right": "00—99 · VII DELE · XXXV ORDES",
+    "triad_heading": "KERNTRIADE",
+    "epi_label": "EPISTEMIES",
+    "vital_label": "VITAAL",
+    "gov_label": "BESTUUR",
+    "vertex_archive": "ARGIEF",
+    "vertex_world": "WÊRELD",
+    "vertex_institution": "INSTELLING",
+    "plinth_kicker": "TEORIE EN ETIEK VAN MIK",
+    "edition_line": "Oop Verhandeling · ∞, Ø, 00–99 & Bylaes A–G"
+  },
+  "title_page": {
+    "aria_label": "Titelblad",
+    "emblem_aria": "Embleem van die Kerntriade",
+    "eyebrow": "STÓKHOS · LÓGOS · OOP VERHANDELING",
+    "emblem_kicker": "DIE VOLLEDIGE BEMIDDELINGSKRING · WÊRELD · ARGIEF · INSTELLING",
+    "emblem_sub": "Drie Kanoniese Operatore · Sewe Wagsites (T₁–T₇) · Vyf-en-dertig Kennisordes",
+    "colophon_scope": "∞ EPIGRAAF · Ø AANBIEDING · PROLOOG (00) · DELE I–VII (01–99) · BYLAES A–G",
+    "colophon_license": "Oopbron-Manuskrip · Gelisensieer onder",
+    "colophon_format": "Drukuitgawe · 160 × 230 mm"
+  },
+  "epigraph": {
+    "aria_label": "Epigraaf",
+    "mark_aria": "Oneindigheidsteken van epigraaf",
+    "kicker": "∞ · EPIGRAAF",
+    "tag": "TIEN VOORVADERLIKE HORISONTE",
+    "foot_left": "∞ OOP HORISON · VOOR DRUMPEL Ø",
+    "foot_right": "STÓKHOS · LÓGOS",
+    "quote_open": "“",
+    "quote_close": "”",
+    "entries": [
+      {
+        "region": "Nylvallei · Antieke Afrika · c. 1900 v.C.",
+        "quote": "Die grense van die kuns word nie bereik nie, geen kunstenaar se vaardigheid is volmaak nie; goeie spraak is meer verborge as groensteen, maar kan gevind word onder diensmeisies by die maalstene.",
+        "attrib": "Ptahhotep, <em>Onderwysing van Ptahhotep</em>, Maksim 1 (Eng. vert. M. Lichtheim, 1973)"
+      },
+      {
+        "region": "Sub-Sahara Afrika & Diaspora · Akan",
+        "quote": "Dit is nie taboe om terug te gaan en te gaan haal wat jy vergeet het nie.",
+        "attrib": "Akan-spreekwoord · <em>Sankofa</em> (Twi-mondelinge tradisie)"
+      },
+      {
+        "region": "Oos-Asië · Sinosfeer · c. 5de eeu v.C.",
+        "quote": "Ouds het die vaardige krygers hulself eers onoorwinlik gemaak en gewag op die vyand se oomblik van kwesbaarheid. Onoorwinlikheid hang van jouself af; die vyand se kwesbaarheid van hom.",
+        "attrib": "Sunzi, <em>Die Kuns van Oorlog</em> (<em>Sūnzǐ Bīngfǎ</em>) IV.1–2 (Eng. vert. S. B. Griffith, 1963)"
+      },
+      {
+        "region": "Suid-Asië · Sanskrit · c. 5de–2de eeu v.C.",
+        "quote": "Tot handeling alleen het jy 'n reg, en nooit ooit tot die vrugte daarvan nie…",
+        "attrib": "<em>Bhagavad Gītā</em> II.47 (Eng. vert. S. Radhakrishnan, 1948)"
+      },
+      {
+        "region": "Suidoos-Asië · Pāli-Kanon",
+        "quote": "Moenie gaan volgens mondelinge oorlewering, volgens leerlyn, volgens hoorsê, of volgens 'n versameling geskrifte nie…",
+        "attrib": "<em>Kālāma Sutta</em> (<em>Aṅguttara Nikāya</em> 3.65; Eng. vert. Bhikkhu Bodhi)"
+      },
+      {
+        "region": "MENA & Islamitiese Wêreld · Arabies · c. 1028 n.C.",
+        "quote": "Die soeker na die waarheid is nie iemand wat die geskrifte van die oues bestudeer en volgens sy natuurlike geneigdheid sy vertroue daarin stel nie, maar eerder iemand wat sy geloof in hulle wantrou en bevraagteken wat hy by hulle insamel, iemand wat hom onderwerp aan argument en bewys…",
+        "attrib": "Ibn al-Haytham, <em>Al-Shukūk ʿalā Baṭlamyūs</em> (Eng. vert. A. I. Sabra, 2003; vgl. Sabra &amp; Shehaby, 1971)"
+      },
+      {
+        "region": "Mediterreense Wêreld & Europa · Klassieke Grieks · c. 400 v.C.",
+        "quote": "Die lewe is kort, die kuns lank, die <em>kairós</em> vlugtig, ervaring gevaarlik, oordeel moeilik.",
+        "attrib": "Hippokrates, <em>Aforismes</em> I.1 (volgens W. H. S. Jones, LCL 150)"
+      },
+      {
+        "region": "Meso-Amerika · Nahuatl",
+        "quote": "Dit is glyerig, dit is glad op die aarde.",
+        "attrib": "<em>Huehuetlahtolli</em> · <em>Florentynse Kodeks</em> VI (Anderson &amp; Dibble)"
+      },
+      {
+        "region": "Andes · Suid-Amerika · Aymara",
+        "quote": "Met die verlede voor ons oë en die toekoms agter ons, laat ons voortstap.",
+        "attrib": "Aymara-maksim · <em>Qhipnayra</em> (Núñez &amp; Sweetser, 2006; Rivera Cusicanqui, 2012)"
+      },
+      {
+        "region": "Oseanië · Stille Oseaan · Māori",
+        "quote": "Ek stap agteruit die toekoms binne met my oë gevestig op my verlede.",
+        "attrib": "Māori <em>Whakataukī</em> (vgl. L. Rameka, 2016)"
+      }
+    ]
+  },
+  "toc": {
+    "aria_label": "Inhoudsopgawe",
+    "eyebrow": "STOGOLOGIE · UITGAWE-ARGITEKTUUR",
+    "title": "Inhoud",
+    "front_title": "Voorwerk & Proloog",
+    "epigraph_label": "Epigraaf",
+    "presentation_label": "Aanbieding",
+    "part_badge_fmt": "DEEL {roman}",
+    "appendices_badge": "A–G"
+  },
+  "presentation": {
+    "aria_label": "Aanbieding",
+    "kicker": "Ø · AANBIEDING",
+    "badge": "DRUMPEL Ø",
+    "heading": "Ø — Aanbieding",
+    "lead": "Voordat 00 spraak betree en voordat 01 'n maatstaf vaslê, merk Ø die leë drumpel: die onraamde grond waarvandaan 'n agent voorberei om te mik sonder om sekerheid na te maak, oorlewingsreserwes uit te put of ondergang te verskuif.",
+    "para1_html": "<strong>Stogologie</strong> (van Klassieke Grieks <em>stókhos</em>, teiken of gissing, en <em>lógos</em>, beredeneerde rekenskap) bestudeer oordeel wanneer optrede nie vir sekerheid kan wag nie. Terwyl die Griekse naam Plato se <em>Philebus</em>, Hippokratiese <em>kairós</em>, Stoïsynse boogskiet en Bernoulli se <em>Ars Conjectandi</em> verbind, konvergeer die invariant wat dit formaliseer oor Afrika, Asië, die Islamitiese wêreld, Abya Yala en Oseanië — en loop deur Brahmagupta, Liu Hui, Ibn al-Haytham, Mahalanobis en Rao tot die gesamentlike bewaring van <strong>Wêreld</strong>, <strong>Argief</strong> en <strong>Instelling</strong>.",
+    "para2_html": "Eerder as om afleiding, fisiese buffering en institusionele bestuur as aparte dissiplines te behandel, verbind Stogologie hulle deur 'n Leontief-kerntriade, <i>M</i><sub>Leontief</sub> = min(<i>S</i><sub>epi</sub>, <i>S</i><sub>vital</sub>, <i>S</i><sub>gov</sub>), in retrospektiewe oudit gepaar met die ontvangsbekken-vou &Theta;<sub>basin</sub>. Die minimum is nie 'n geweegde som nie: oorvloedige presisie kan nie 'n uitgeputte fisiologiese buffer vergoed nie, en ruim fisiese speling verskoon nóg getuie-afwysing nóg stroomaf uitgevoerde skade. Streng diagnosties evalueer die kodiagnostiese paar voltooide trajekte sonder om as 'n outomatiese beheerwet te funksioneer.",
+    "cards": [
+      {
+        "tag": "AS I · ARGIEF",
+        "title": "Epistemiese Marge (<i>S</i><sub>epi</sub>)",
+        "body": "Gedeeltelike identifikasiegrense, nie-lukrake weglating (&rho;<sub><i>R,Y</i></sub> &ne; 0) en additiewe ontwerpeffekte sonder valse puntsekerheid."
+      },
+      {
+        "tag": "AS II · WÊRELD",
+        "title": "Vitale Marge (<i>S</i><sub>vital</sub>)",
+        "body": "Fisiese buffers, konvekse verliessensitiwiteit, nie-ergodiese paaie en oorlewingshorisonte wat hersteltyd voor ondergangsgrense oorskry."
+      },
+      {
+        "tag": "AS III · INSTELLING",
+        "title": "Bestuur (<i>S</i><sub>gov</sub>)",
+        "body": "Ongemanipuleerde premisses, voorverseëlde kriteria, algedoniese noodkanale en weiering om skade na eksterne ontvangsbekkens te verskuif."
+      }
+    ],
+    "paths_heading": "Argitektuur & Leespaaie",
+    "paths_intro_html": "Die boek vorder deur 'n essayistiese <a href=\"#doc-00-preface\">Proloog (00)</a>, nege-en-negentig genommerde hoofstukke in sewe dele, en sewe tegniese verwysingsbylaes:",
+    "paths_items_html": [
+      "<strong>Intuïsie &amp; Grondslae (<a href=\"#doc-part-i-introduction\">Deel I</a> &amp; <a href=\"#doc-part-ii-introduction\">Deel II</a>):</strong> Betree deur alledaagse besluite onder onomkeerbare tyd (<a href=\"#doc-08-three-things-you-cant-trade\">Hfs. 01–08</a>) en bou dan die wiskundige, epistemologiese en natuurwetenskaplike substrate (<a href=\"#doc-appendix-a-mathematics\">Hfs. 09–26 &amp; Byl. A</a>).",
+      "<strong>Grondslae &amp; Uitgewerkte Lus (<a href=\"#doc-part-iii-introduction\">Deel III</a> &amp; <a href=\"#doc-part-iv-introduction\">Deel IV</a>):</strong> Lê die drievlakkring (<a href=\"#doc-29-aim-and-the-three-planes\">Hfs. 29</a>) en die triadiese minimum (<a href=\"#doc-41-the-triad-and-the-minimum\">Hfs. 41</a>) vas, en volg een deurlopende geval deur al drie filters tot by die refleksiewe remme en falsifieerders in <a href=\"#doc-50-methodological-families-reflexivity\">Hfs. 50</a>.",
+      "<strong>Meerlaaggrafiek &amp; Wagtrajekte (<a href=\"#doc-part-v-introduction\">Dele V</a>–<a href=\"#doc-part-vii-introduction\">VII</a>):</strong> Karteer 35 kennisordes oor sewe strata (<a href=\"#doc-appendix-b-architecture-verification\">Byl. B</a>), isoleer wagsites <i>T</i><sub>1</sub>–<i>T</i><sub>7</sub> chronologies langs 'n enkele skoot (Hfs. 86–92) en strestoets gelyktydige superposisie en geattesteerde heropening (Hfs. 93–99).",
+      "<strong>Verwysingsapparaat (<a href=\"#doc-appendix-c-sources\">Bylaes C</a>–<a href=\"#doc-appendix-g-glossary\">G</a>):</strong> Versamel primêre bronne (<a href=\"#doc-appendix-c-sources\">Byl. C</a>), die kwantitatiewe aanspraakregister (<a href=\"#doc-appendix-d-claim-ledger\">Byl. D</a>), wagleksikon (<a href=\"#doc-appendix-e-lexicon\">Byl. E</a>), hoofstukopsommings (<a href=\"#doc-appendix-f-manuscript-audit\">Byl. F</a>) en alfabetiese simboolindeks (<a href=\"#doc-appendix-g-glossary\">Byl. G</a>)."
+    ],
+    "note_label": "REDAKSIONELE & HERKOMSSTANDAARD",
+    "note_body_html": "Gesag vloei streng van hoofstukke na bylaes: waar enige opsommingstabel van 'n hoofstuk verskil, geld die hoofstuk. Kwantitatiewe stellings dwarsdeur die teks rus op presies twee ter plaatse vermelde gronde — gepubliseerde waardes woordeliks in bronpresisie aangehaal of eksplisiete algebraïese afleidings langs die prosa getoon. Hierdie uitgawe is geformateer op <strong>160 &times; 230 mm</strong> met gespieëlde bindmarges onder <strong>CC BY 4.0</strong>."
+  },
+  "part_divider": {
+    "part_eyebrow_fmt": "DEEL {roman}",
+    "appendices_eyebrow": "VERWYSINGSAPPARAAT",
+    "sections_fmt": "{n} AFDELINGS",
+    "parts": {
+      "front": {
+        "short": "PROLOOG",
+        "range": "PROLOOG · MIK TUSSEN SPIEËLS"
+      },
+      "part-i": {
+        "short": "DEEL I · ONSEKERHEID",
+        "range": "HOOFSTUKKE 01–08"
+      },
+      "part-ii": {
+        "short": "DEEL II · DIE GRONDSLAE",
+        "range": "HOOFSTUKKE 09–26"
+      },
+      "part-iii": {
+        "short": "DEEL III · OORDEEL",
+        "range": "HOOFSTUKKE 27–41"
+      },
+      "part-iv": {
+        "short": "DEEL IV · DIE RAAMWERK",
+        "range": "HOOFSTUKKE 42–50"
+      },
+      "part-v": {
+        "short": "DEEL V · MEERLAAG",
+        "range": "HOOFSTUKKE 51–85 · 35 ORDES"
+      },
+      "part-vi": {
+        "short": "DEEL VI · TRAJEK VAN MIK",
+        "range": "HOOFSTUKKE 86–92 · T1–T7"
+      },
+      "part-vii": {
+        "short": "DEEL VII · SUPERPOSISIE",
+        "range": "HOOFSTUKKE 93–99 · INMENGING"
+      },
+      "appendices": {
+        "short": "BYLAES",
+        "range": "BYLAES A–G"
+      }
+    }
+  },
+  "chapter_meta": {
+    "ch_abbrev": "HFS",
+    "app_abbrev": "BYL",
+    "toc_intro_code": "INL",
+    "toc_concl_code": "GEV",
+    "prologue_folio": "PROLOOG · 00",
+    "prologue_pill": "PROLOOG",
+    "prologue_bottom_left": "STÓKHOS · LÓGOS · ARGIEF · INSTELLING",
+    "part_intro_folio_fmt": "DEEL {roman} · INLEIDING",
+    "part_intro_top_right_fmt": "DEEL {roman} · INLEIDING",
+    "part_intro_bottom_left_fmt": "OMVANG & ARGITEKTUUR · DEEL {roman}",
+    "part_opening_pill": "DEELOPENING",
+    "part_concl_folio_fmt": "DEEL {roman} · GEVOLGTREKKING",
+    "part_concl_top_right_fmt": "DEEL {roman} · GEVOLGTREKKING",
+    "part_concl_bottom_left_fmt": "SINTESE & OORGANG · DEEL {roman}",
+    "part_synthesis_pill": "DEELSINTESE",
+    "stratum_folio_fmt": "STRATUM {roman} · OPENING",
+    "stratum_bottom_left_fmt": "STRATUM {roman} · ORDES {orders}",
+    "stratum_pill_fmt": "STRATUM {roman}",
+    "appendix_folio_fmt": "BYLAE {letter}",
+    "appendix_bottom_left_fmt": "VERWYSINGSAPPARAAT · BYLAE {letter}",
+    "appendix_pill_fmt": "BYLAE {letter}",
+    "layer_folio_fmt": "ORDE L{order} · HOOFSTUK {chapter}",
+    "sig_pill_fmt": "HANDT. ({sig})",
+    "station_folio_fmt": "HOOFSTUK {chapter} · STASIE {site}",
+    "station_bottom_left_fmt": "LAMINÊRE TRAJEK · WAGSITE {site}",
+    "laminar_pill": "LAMINÊR",
+    "super_folio_fmt": "HOOFSTUK {chapter} · SUPERPOSISIE",
+    "super_bottom_left_fmt": "GESUPERPONEERDE MIK · {expr}",
+    "superposed_pill": "GESUPERPONEER",
+    "chapter_folio_fmt": "HOOFSTUK {chapter}",
+    "track_math": "BAAN I · WISKUNDE",
+    "track_phil": "BAAN II · FILOSOFIE",
+    "track_natsci": "BAAN III · NATUURWETENSKAP",
+    "foundations_pill": "GRONDSLAE",
+    "foundations_bottom_left": "GRONDSLAE VAN OORDEEL",
+    "filter_i": "FILTER I · S_EPI",
+    "filter_ii": "FILTER II · S_VITAL",
+    "filter_iii": "FILTER III · S_GOV",
+    "filter_synth": "SINTESE & REFLEKSIWITEIT",
+    "filter_loop": "OPEENVOLGENDE LUS",
+    "part_i_pill": "DEEL I",
+    "outcomes_headings": [
+      "Teen die einde van hierdie hoofstuk kan jy"
+    ],
+    "bridge_headings": [
+      "Brug"
+    ]
+  },
+  "back_cover": {
+    "aria_label": "Agterblad",
+    "top_left": "STOGOLOGIE",
+    "top_right": "TEORIE EN ETIEK VAN MIK",
+    "circuit_kicker": "DIE BEMIDDELINGSKRING",
+    "headline": "Oordeel onder onsekerheid faal wanneer meting, oorlewingsreserwes en institusionele aanspreeklikheid geskei word.",
+    "para1": "Deur konvergente tradisies oor Afrika, Asië, die Islamitiese wêreld, Abya Yala en Oseanië met Griekse stokhastikē tékhnē en Bernoulli se Ars Conjectandi te verbind, formaliseer Stogologie oordeel oor Wêreld, Argief en Instelling.",
+    "para2": "Oor 'n essayistiese proloog, nege-en-negentig hoofstukke in sewe dele, vyf-en-dertig meerlaag-kennisordes en sewe bylaes formaliseer dit sewe wagsites (T1–T7), drie ineenstortingsproposisies en voorgeregistreerde falsifieerders.",
+    "cards": [
+      {
+        "tag": "01 · ARGIEF",
+        "title": "Epistemiese Marge",
+        "body": "Gedeeltelike identifikasiegrense, weglatingsbewustheid en additiewe ontwerpeffekte."
+      },
+      {
+        "tag": "02 · WÊRELD",
+        "title": "Vitale Marge",
+        "body": "Fisiese buffers, konvekse verliesbeskerming, nie-ergodisiteit en herstelspeling."
+      },
+      {
+        "tag": "03 · INSTELLING",
+        "title": "Bestuur",
+        "body": "Ongemanipuleerde premisses, voorverseëlde kriteria, algedoniese kanale en bekkenintegriteit."
+      }
+    ],
+    "orders_label": "35 ORDES",
+    "plinth_kicker": "OOP MONOGRAFIE · HERKOMS",
+    "about_heading": "Oor die Verhandeling",
+    "about_blurb": "Hierdie oop monografie verenig wiskunde, epistemologie, statistiese afleiding, termodinamika, institusionele kubernetika en morele filosofie — met elke syfer gewaarborg deur bronpresisie of eksplisiete afleiding.",
+    "scope_kicker": "PROGRAMOMVANG",
+    "scope_lines": [
+      "GEDEELTELIKE IDENTIFIKASIE · NIE-ERGODISITEIT",
+      "EPISTEMIESE, VITALE & BESTUURSMARGES",
+      "KOUSALE INVARIANSIE · 35 KENNISORDES"
+    ],
+    "spec_rows": [
+      {
+        "label": "OMVANG",
+        "value": "∞ · Ø · 00–99 · A–G"
+      },
+      {
+        "label": "STRUKTUUR",
+        "value": "7 Strata · 35 Ordes"
+      },
+      {
+        "label": "FORMAAT",
+        "value": "160 × 230 mm"
+      },
+      {
+        "label": "WAARBORG",
+        "value": "Bron & Afleiding"
+      },
+      {
+        "label": "LISENSIE",
+        "value": "CC BY 4.0"
+      }
+    ],
+    "colophon_left": "Oop Verhandeling · github.com/0b3st4f3r4/stochology"
+  },
+  "art_plates": {
+    "opening": {
+      "aria": "Openingskunswerk — Télos",
+      "alt": "Handgetekende pen-en-ink- en waterverfstudie op warm ivoorpapier wat 'n ongeskrewe koper-astrolabium, 'n gesmede bronspylpunt langs 'n goue tekendraad, 'n helder driehoekige glasprisma met kobalt-, smarag- en karmynstrale, en 'n gestippelde uurglas toon."
+    },
+    "presentation": {
+      "aria": "Sintesekunswerk — Stogologie van Begin tot Einde",
+      "alt": "Argitektoniese ink-en-waterverf-aansig op warm ivoorpapier met 'n klip-observatoriumboog na 'n helder kushorison, 'n kalm smarag-refleksiebekken met 'n bronspylpunt op 'n goue as, 'n koper-triadiese armillaar en ses pare vrydraende glasrakke."
+    },
+    "closing": {
+      "aria": "Sluitingskunswerk — Skopós",
+      "alt": "Argitektoniese ink-en-waterverf-illustrasie op warm ivoorpapier met 'n klip-refleksiebekken wat oopmaak na 'n goue kushorison, 'n vertikale koper-skietlood bo konsentriese inkriffels en drie deurskynende sfere in kobaltblou, smaraggroen en robynrooi."
+    },
+    "part-i": {
+      "aria": "Deel I-kunswerk — Dink onder Onsekerheid",
+      "alt": "Pen-en-ink- en waterverf-illustrasie op warm ivoorpapier wat 'n verweerde klipbreekwater met 'n amberkleurige koper-stormlantern langs 'n gevlegte tou om 'n ysterbolder voor leiblou branders toon."
+    },
+    "part-ii": {
+      "aria": "Deel II-kunswerk — Die Grondslae",
+      "alt": "Pen-en-ink- en waterverf-illustrasie op warm ivoorpapier wat 'n sferiese glasfles met kobaltblou diffusiepluime in die middel toon, geflankeer deur 'n kristal-ikosaëder, okertint koper-armillaarringe, 'n oopgesnyde nautilus-skulp en kwartskristalle."
+    },
+    "part-iii": {
+      "aria": "Deel III-kunswerk — Grondslae van Oordeel",
+      "alt": "Pen-en-ink- en waterverf-illustrasie op warm ivoorpapier wat 'n presisie-dubbelpanweegskaal met staalbalk en kopergroen pilaar binne 'n geslypte glaskas toon, met drie rivierklipgewigte en 'n marmer-skietlood."
+    },
+    "part-iv": {
+      "aria": "Deel IV-kunswerk — Die Raamwerk",
+      "alt": "Pen-en-ink- en waterverf-illustrasie op warm ivoorpapier wat 'n getrapte klip-hidrouliese stuwal teen 'n beboste hang toon met drie geborselde bronssluise wat 'n deurskynende smarag-reserwebekken voed."
+    },
+    "part-v": {
+      "aria": "Deel V-kunswerk — Enkele Ordes van Kennis en Toepassing",
+      "alt": "Argitektoniese ink-en-waterverf-aansig op warm ivoorpapier wat sewe egalig opgehangde horisontale deurskynende rakke toon, elk met vyf mineraalsfere vertikaal verbind deur vyf dun skietlooddrade onder 'n ligte ametiswas."
+    },
+    "part-vi": {
+      "aria": "Deel VI-kunswerk — Die Trajek van Mik",
+      "alt": "Tegniese pen-en-ink- en waterverf-illustrasie op warm ivoorpapier wat 'n slanke okkerneut-en-koperpyl met gearseerde vere skuins langs 'n stippelas skoon deur sewe belynde konsentriese ringe toon."
+    },
+    "part-vii": {
+      "aria": "Deel VII-kunswerk — Die Gesuperponeerde Mik",
+      "alt": "Bo-aansig in ink en waterverf op warm ivoorpapier wat 'n ronde geborselde staalring om snydende konsentriese waterinterferensieriffels, drie gebarste kristalprismas wat karmyn en amber breek, en 'n gekraakte was-en-koperseël toon."
+    }
+  }
+}
