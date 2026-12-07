@@ -607,4 +607,16 @@ fn leases_contestation_allostatic_care_and_correlated_brownout_regime_iiib() {
         metrics.fleet_brownout_ratio_millionths.load(Ordering::Relaxed),
         750_000
     );
+
+    // Invalid wake_threshold <= floor_threshold must fail cleanly.
+    assert!(matches!(
+        care.record_rest_recovery(20, 30, 30),
+        Err(HostError::InvalidConfiguration(_))
+    ));
+    // Partial rest brings s_vital_care from 25 -> 45 (above floor 30, below wake 60): stays latched.
+    assert!(care.record_rest_recovery(20, 30, 60).expect("partial rest"));
+    assert!(care.vital_floor_breached(30));
+    // Further rest brings s_vital_care to 65 >= wake 60: clears hysteresis latch.
+    assert!(!care.record_rest_recovery(20, 30, 60).expect("full recovery"));
+    assert!(!care.vital_floor_breached(30));
 }

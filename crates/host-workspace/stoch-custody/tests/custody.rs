@@ -175,6 +175,73 @@ fn counter_inductive_reopen_requires_positive_escrow_and_intact_prior_seal() {
 }
 
 #[test]
+fn counter_inductive_reopen_enforces_rationale_causality_and_per_seal_anti_churn() {
+    let tmp = TempDb::new("reopen_guards");
+    let ledger = CustodyLedger::open_with_key(&tmp.db_path, [0x5B_u8; 32]).expect("open");
+    let c1 = ledger.append_control(50, 60, b"seal-1").expect("c1");
+    let c2 = ledger.append_control(70, 80, b"seal-2").expect("c2");
+
+    assert_eq!(
+        ledger.append_counter_inductive_reopen(55, 65, 1, c1.seq, b""),
+        Err(CustodyError::EmptyRationale)
+    );
+    assert_eq!(
+        ledger.append_counter_inductive_reopen(55, 65, 1, c1.seq, b" \t\n "),
+        Err(CustodyError::EmptyRationale)
+    );
+    assert_eq!(
+        ledger.append_counter_inductive_reopen(49, 65, 1, c1.seq, b"pre-valid"),
+        Err(CustodyError::ReopenPrecedesPriorSeal {
+            valid_ts: 49,
+            tx_ts: 65,
+            prior_valid_ts: 50,
+            prior_tx_ts: 60,
+        })
+    );
+    assert_eq!(
+        ledger.append_counter_inductive_reopen(55, 59, 1, c1.seq, b"pre-tx"),
+        Err(CustodyError::ReopenPrecedesPriorSeal {
+            valid_ts: 55,
+            tx_ts: 59,
+            prior_valid_ts: 50,
+            prior_tx_ts: 60,
+        })
+    );
+
+    // 1st reopen of c1 requires escrow >= 1; 2nd requires >= 2; 3rd requires >= 4.
+    ledger
+        .append_counter_inductive_reopen(55, 65, 1, c1.seq, b"first reopen")
+        .expect("reopen 1");
+    assert_eq!(
+        ledger.append_counter_inductive_reopen(56, 66, 1, c1.seq, b"second reopen too cheap"),
+        Err(CustodyError::InsufficientReopenEscrow {
+            required: 2,
+            provided: 1,
+        })
+    );
+    ledger
+        .append_counter_inductive_reopen(56, 66, 2, c1.seq, b"second reopen")
+        .expect("reopen 2");
+    assert_eq!(
+        ledger.append_counter_inductive_reopen(57, 67, 3, c1.seq, b"third reopen too cheap"),
+        Err(CustodyError::InsufficientReopenEscrow {
+            required: 4,
+            provided: 3,
+        })
+    );
+    ledger
+        .append_counter_inductive_reopen(57, 67, 4, c1.seq, b"third reopen")
+        .expect("reopen 3");
+
+    // Distinct control seal c2 starts fresh at floor 1.
+    ledger
+        .append_counter_inductive_reopen(75, 85, 1, c2.seq, b"first reopen on c2")
+        .expect("c2 reopen 1");
+    let heads = ledger.verify_full_chain().expect("full chain verified");
+    assert_eq!(heads.reopen_total, 4);
+}
+
+#[test]
 fn hot_unrefuse_and_monotonic_delegation_seq_survive_reopen_and_rollback() {
     let tmp = TempDb::new("deleg_unrefuse");
     let target = [0x42_u8; 32];

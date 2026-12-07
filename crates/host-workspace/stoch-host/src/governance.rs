@@ -150,13 +150,15 @@ impl ContestationRecord {
 
 /// Discrete caregiver allostatic load carrier `W_allostatic,t` (`Ch. 42 §1.1.1`).
 ///
-/// Monotonically accumulates emergency strain `psi_t >= 0` (`W_{t+1} = W_t + psi_t`) so online
+/// Accumulates emergency strain `psi_t >= 0` (`W_{t+1} = W_t + psi_t`) and supports bounded rest
+/// recovery under asymmetric Schmitt hysteresis (`Ch. 47`, `Ch. 95 §4`) so online
 /// `Params.vital_floor_breached` fires before human operators cross exhaustion even while
 /// physical equipment reserves look intact.
 #[derive(Clone, Copy, PartialEq, Eq, Debug)]
 pub struct AllostaticCareLedger {
     r0_care: u64,
     w_allostatic: u64,
+    breached_latch: bool,
 }
 
 impl AllostaticCareLedger {
@@ -166,6 +168,7 @@ impl AllostaticCareLedger {
         Self {
             r0_care,
             w_allostatic: 0,
+            breached_latch: false,
         }
     }
 
@@ -186,11 +189,37 @@ impl AllostaticCareLedger {
         self.r0_care.saturating_sub(self.w_allostatic)
     }
 
-    /// Returns `true` when remaining care endurance falls below `floor_threshold`, signalling
-    /// `stoch_core::Params.vital_floor_breached`.
+    /// Returns `true` when remaining care endurance falls below `floor_threshold` or Schmitt
+    /// recovery hysteresis has not yet cleared, signalling `stoch_core::Params.vital_floor_breached`.
     #[must_use]
     pub const fn vital_floor_breached(&self, floor_threshold: u64) -> bool {
-        self.s_vital_care() < floor_threshold
+        self.breached_latch || self.s_vital_care() < floor_threshold
+    }
+
+    /// Applies bounded caregiver rest/recovery (`W_{t+1} = max(0, W_t - recovery_units)`)
+    /// under asymmetric Schmitt hysteresis (`wake_threshold > floor_threshold`, Cap. 47/95).
+    pub fn record_rest_recovery(
+        &mut self,
+        recovery_units: u64,
+        floor_threshold: u64,
+        wake_threshold: u64,
+    ) -> Result<bool, HostError> {
+        if wake_threshold <= floor_threshold {
+            return Err(HostError::InvalidConfiguration(
+                "wake_threshold must exceed floor_threshold",
+            ));
+        }
+        let was_breached = self.breached_latch || self.s_vital_care() < floor_threshold;
+        self.w_allostatic = self.w_allostatic.saturating_sub(recovery_units);
+        let s_vital_care = self.s_vital_care();
+        self.breached_latch = if s_vital_care < floor_threshold {
+            true
+        } else if was_breached {
+            s_vital_care < wake_threshold
+        } else {
+            false
+        };
+        Ok(self.vital_floor_breached(floor_threshold))
     }
 }
 

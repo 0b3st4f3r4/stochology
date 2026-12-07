@@ -506,7 +506,8 @@ impl CustodyLedger {
     }
 
     /// Appends an attested counter-inductive reopening strictly downstream of sealed history,
-    /// requiring `escrow_deposit > 0`, `valid_ts <= tx_ts`, and an intact prior control seal.
+    /// requiring `escrow_deposit > 0`, non-empty rationale, `valid_ts <= tx_ts`, causal ordering
+    /// after `prior_control`, and exponentially escalating anti-churn escrow per reopened seal.
     pub fn append_counter_inductive_reopen(
         &self,
         valid_ts: u64,
@@ -518,6 +519,9 @@ impl CustodyLedger {
         ensure_bitemporal(valid_ts, tx_ts)?;
         if escrow_deposit == 0 {
             return Err(CustodyError::ZeroEscrow);
+        }
+        if rationale.iter().all(u8::is_ascii_whitespace) {
+            return Err(CustodyError::EmptyRationale);
         }
         let tx = self.begin_durable_write()?;
         let rec = {
@@ -542,8 +546,36 @@ impl CustodyLedger {
                 .ok_or(CustodyError::MissingRecord("prior control seal absent"))?;
             let prior_control =
                 decode_tape_record(&self.mac_key, DOMAIN_CONTROL, prior_control_seq, prior_raw.value())?;
+            if valid_ts < prior_control.valid_ts || tx_ts < prior_control.tx_ts {
+                return Err(CustodyError::ReopenPrecedesPriorSeal {
+                    valid_ts,
+                    tx_ts,
+                    prior_valid_ts: prior_control.valid_ts,
+                    prior_tx_ts: prior_control.tx_ts,
+                });
+            }
 
             let mut reopen_log = tx.open_table(REOPEN_LOG).map_err(map_storage)?;
+            let mut r_same_seal = 0_u64;
+            for seq in 1..=heads.reopen_total {
+                let raw_entry = reopen_log
+                    .get(seq)
+                    .map_err(map_storage)?
+                    .ok_or(CustodyError::IntegrityCorruption("prior reopen entry absent"))?;
+                let existing = decode_reopen_record(&self.mac_key, seq, raw_entry.value())?;
+                if existing.prior_control_seq == prior_control_seq {
+                    r_same_seal = r_same_seal.checked_add(1).ok_or(CustodyError::Overflow)?;
+                }
+            }
+            let shift = u32::try_from(r_same_seal.min(20)).unwrap_or(20);
+            let min_escrow = 1_u64 << shift;
+            if escrow_deposit < min_escrow {
+                return Err(CustodyError::InsufficientReopenEscrow {
+                    required: min_escrow,
+                    provided: escrow_deposit,
+                });
+            }
+
             let prev_seq = heads.reopen_total;
             let prev_hash = if prev_seq == 0 {
                 [0_u8; 32]
