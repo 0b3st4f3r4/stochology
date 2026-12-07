@@ -187,6 +187,8 @@ SVG_TOTAL_ADDED_BYTES_THRESHOLD=80000
 PER_FILE_SVG_RAW_ADDED_LINES_THRESHOLD=400
 PER_FILE_MEDIA_BYTES_THRESHOLD=512000
 MEDIA_TOTAL_BYTES_THRESHOLD=4194304
+PER_FILE_TRANSLATION_ARCHIVE_BYTES_THRESHOLD=1572864
+TRANSLATION_ARCHIVE_TOTAL_BYTES_THRESHOLD=16777216
 _RASTER_PLATE_EXTS=(".jpg",".jpeg",".png",".webp")
 _SVG_CTL_RE=_rc(r"[\x00-\x1f]+")
 _CSS_COMMENT_RE=_rc(r"/\*[^*]*\*+(?:[^/*][^*]*\*+)*/")
@@ -328,11 +330,13 @@ class CommitAudit:
 def _is_prose_file(rel_path):
   return (rel_path.startswith("book-src/") and (rel_path.endswith(".md") or (rel_path.startswith("book-src/figures/") and rel_path.endswith(".svg")))) or rel_path in ("README.md","CONTRIBUTING.md")
 def _is_code_bloat_file(rel_path):
-  return rel_path.startswith((".agents/scripts/",".github/checks/","crates/","adapters/","consumers/","theme/")) or rel_path=="mathjax.js" or rel_path.endswith(("Cargo.toml","Cargo.lock"))
+  return rel_path.startswith((".agents/scripts/",".github/checks/","crates/","adapters/","consumers/","theme/","tools/","translations/chrome/","translations/glossaries/")) or rel_path=="mathjax.js" or rel_path.endswith(("Cargo.toml","Cargo.lock"))
 def _is_review_bloat_file(rel_path):
   return rel_path.startswith("reviews/")
 def _is_media_bloat_file(rel_path):
   return rel_path.startswith("book-src/plates/") and rel_path.lower().endswith(_RASTER_PLATE_EXTS)
+def _is_translation_archive_file(rel_path):
+  return rel_path.startswith("translations/editions/") and rel_path.lower().endswith(".tar.xz")
 def _iter_line_windows(lines):
   windows=list(lines)
   for width in (2,3):
@@ -698,7 +702,7 @@ def _working_stats(diff_ref,head_ref="HEAD",*,staged=False,working_tree=False,ou
         wdmap[p]=wc
         if oab is not None: oab[p]=len(nmd.encode("utf-8"))
       if _md_has_unsafe_inline_svg(nmd): _mu(p)
-    elif _is_media_bloat_file(p):
+    elif _is_media_bloat_file(p) or _is_translation_archive_file(p):
       an=dn=0
       cmap[p]=[]
       if orc is not None: orc[p]=[]
@@ -710,7 +714,7 @@ def _working_stats(diff_ref,head_ref="HEAD",*,staged=False,working_tree=False,ou
       if oab is not None: oab.setdefault(p,0)
     rows.append((an,dn,p))
   for up in utr:
-    if _is_media_bloat_file(up):
+    if _is_media_bloat_file(up) or _is_translation_archive_file(up):
       rows.append((0,0,up))
       cmap[up]=[]
       if orc is not None: orc[up]=[]
@@ -1321,7 +1325,7 @@ def analyze(commits=5,diff_ref=None,head_ref="HEAD",strict_trailers=False,strict
   rlm,abm,rsm,su={},{},{},[]
   numstats,clm,nwm,wdm,rbase=_working_stats(diff_ref,head_ref,staged=staged,working_tree=working_tree,out_raw_changed=rlm,out_added_bytes=abm,out_raw_svg_added=rsm,out_svg_unsafe=su)
   tc,cf,pbf,pnb={_T1: 0,_T2: 0,_TL: 0},[],[],[]
-  st=dict.fromkeys("book_added book_deleted total_prose_churn net_prose_delta net_added_words positive_prose_lines positive_prose_words gross_word_diff_added svg_added_bytes svg_unsafe_files media_added_bytes governance_added governance_deleted governance_churn governance_word_diff_added governance_added_bytes code_added code_deleted code_churn code_word_diff_added code_added_bytes review_added review_word_diff_added review_added_bytes".split(),0)
+  st=dict.fromkeys("book_added book_deleted total_prose_churn net_prose_delta net_added_words positive_prose_lines positive_prose_words gross_word_diff_added svg_added_bytes svg_unsafe_files media_added_bytes translation_archive_bytes governance_added governance_deleted governance_churn governance_word_diff_added governance_added_bytes code_added code_deleted code_churn code_word_diff_added code_added_bytes review_added review_word_diff_added review_added_bytes".split(),0)
   st["svg_unsafe_files"]=su
   rhm=_reviews_history_mutations(_rev_stat(staged=True) if staged else _rev_stat(_diff_target_args(diff_ref,head_ref,working_tree=working_tree)[0]))
   nb={"code": (PER_FILE_CODE_ADDED_LINE_THRESHOLD,PER_FILE_CODE_WORD_DIFF_THRESHOLD,PER_FILE_CODE_ADDED_BYTES_THRESHOLD),"review": (PER_FILE_REVIEW_ADDED_LINE_THRESHOLD,PER_FILE_REVIEW_WORD_DIFF_THRESHOLD,PER_FILE_REVIEW_ADDED_BYTES_THRESHOLD),"governance": (PER_FILE_GOVERNANCE_ADDED_LINE_THRESHOLD,PER_FILE_GOVERNANCE_WORD_DIFF_THRESHOLD,PER_FILE_GOVERNANCE_ADDED_BYTES_THRESHOLD)}
@@ -1341,6 +1345,9 @@ def analyze(commits=5,diff_ref=None,head_ref="HEAD",strict_trailers=False,strict
     elif _is_media_bloat_file(path):
       st["media_added_bytes"]+=ab
       if ab>PER_FILE_MEDIA_BYTES_THRESHOLD: pnb.append(path)
+    elif _is_translation_archive_file(path):
+      st["translation_archive_bytes"]+=ab
+      if ab>PER_FILE_TRANSLATION_ARCHIVE_BYTES_THRESHOLD: pnb.append(path)
     else:
       pfx="code" if _is_code_bloat_file(path) else ("review" if _is_review_bloat_file(path) else "governance")
       st[f"{pfx}_added"]+=an
@@ -1352,7 +1359,7 @@ def analyze(commits=5,diff_ref=None,head_ref="HEAD",strict_trailers=False,strict
   st["governance_churn"],st["code_churn"]=st["governance_added"]+st["governance_deleted"],st["code_added"]+st["code_deleted"]
   bloat_alert=bool(pbf or pnb) or any(st[k]>t for k,t in (
     ("positive_prose_lines",PROSE_BLOAT_LINE_THRESHOLD),("positive_prose_words",PROSE_BLOAT_WORD_THRESHOLD),("book_added",GROSS_PROSE_ADDED_LINE_THRESHOLD),
-    ("total_prose_churn",TOTAL_PROSE_LINE_CHURN_THRESHOLD),("gross_word_diff_added",GROSS_WORD_DIFF_THRESHOLD),("svg_added_bytes",SVG_TOTAL_ADDED_BYTES_THRESHOLD),("media_added_bytes",MEDIA_TOTAL_BYTES_THRESHOLD),
+    ("total_prose_churn",TOTAL_PROSE_LINE_CHURN_THRESHOLD),("gross_word_diff_added",GROSS_WORD_DIFF_THRESHOLD),("svg_added_bytes",SVG_TOTAL_ADDED_BYTES_THRESHOLD),("media_added_bytes",MEDIA_TOTAL_BYTES_THRESHOLD),("translation_archive_bytes",TRANSLATION_ARCHIVE_TOTAL_BYTES_THRESHOLD),
     ("governance_added",GOVERNANCE_ADDED_LINE_THRESHOLD),("governance_churn",GOVERNANCE_CHURN_LINE_THRESHOLD),("governance_word_diff_added",GOVERNANCE_WORD_DIFF_THRESHOLD),
     ("governance_added_bytes",GOVERNANCE_ADDED_BYTES_THRESHOLD),("code_added",CODE_ADDED_LINE_THRESHOLD),("code_churn",CODE_CHURN_LINE_THRESHOLD),
     ("code_word_diff_added",CODE_WORD_DIFF_THRESHOLD),("code_added_bytes",CODE_ADDED_BYTES_THRESHOLD),("review_added",REVIEW_TOTAL_ADDED_LINE_THRESHOLD),
@@ -1370,7 +1377,7 @@ def format_markdown(report):
   s,tc=report["summary"],report["summary"]["tier_counts"]
   ls=[
     "## Custody Tier & Git Vintage Provenance (`.agents/scripts/check_custody_provenance.py`)","",
-    f"- **Status:** `{s['verdict']}` | **Tiers:** `tier1={tc[_T1]}`, `tier2={tc[_T2]}`, `tooling={tc[_TL]}` | **Prose:** `+{s['book_added']}/-{s['book_deleted']}` (churn `{s['total_prose_churn']}L`, net `{s['net_prose_delta']:+d}L/{s['net_added_words']:+d}w`, pos `+{s['positive_prose_lines']}L/+{s['positive_prose_words']}w`, wd `+{s['gross_word_diff_added']}w`) | **Non-prose:** gov `+{s['governance_added']}` (`{s['governance_churn']}L`, wd `+{s['governance_word_diff_added']}w`, `{s['governance_added_bytes']}B`), code `+{s['code_added']}` (`{s['code_churn']}L`, wd `+{s['code_word_diff_added']}w`, `{s['code_added_bytes']}B`), rev `+{s['review_added']}L` (wd `+{s['review_word_diff_added']}w`, `{s['review_added_bytes']}B`), media `{s['media_added_bytes']}B`",
+    f"- **Status:** `{s['verdict']}` | **Tiers:** `tier1={tc[_T1]}`, `tier2={tc[_T2]}`, `tooling={tc[_TL]}` | **Prose:** `+{s['book_added']}/-{s['book_deleted']}` (churn `{s['total_prose_churn']}L`, net `{s['net_prose_delta']:+d}L/{s['net_added_words']:+d}w`, pos `+{s['positive_prose_lines']}L/+{s['positive_prose_words']}w`, wd `+{s['gross_word_diff_added']}w`) | **Non-prose:** gov `+{s['governance_added']}` (`{s['governance_churn']}L`, wd `+{s['governance_word_diff_added']}w`, `{s['governance_added_bytes']}B`), code `+{s['code_added']}` (`{s['code_churn']}L`, wd `+{s['code_word_diff_added']}w`, `{s['code_added_bytes']}B`), rev `+{s['review_added']}L` (wd `+{s['review_word_diff_added']}w`, `{s['review_added_bytes']}B`), media `{s['media_added_bytes']}B`, l10n `{s['translation_archive_bytes']}B`",
     f"- **Bloat Alert:** `{s['bloat_alert']}` | **Protected:** `{len(s['protected_touched'])}` | **Gov manifests:** `{len(s['governance_touched'])}`","",
   ]
   add=ls.append
