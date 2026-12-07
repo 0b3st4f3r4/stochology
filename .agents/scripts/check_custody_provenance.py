@@ -334,7 +334,7 @@ def _is_code_bloat_file(rel_path):
 def _is_review_bloat_file(rel_path):
   return rel_path.startswith("reviews/")
 def _is_media_bloat_file(rel_path):
-  return rel_path.startswith("book-src/plates/") and rel_path.lower().endswith(_RASTER_PLATE_EXTS)
+  return (rel_path.startswith("book-src/plates/") and rel_path.lower().endswith(_RASTER_PLATE_EXTS)) or (rel_path.startswith("book-src/fonts/") and rel_path.lower().endswith(".woff2"))
 def _is_translation_archive_file(rel_path):
   return rel_path.startswith("translations/editions/") and rel_path.lower().endswith(".tar.xz")
 def _iter_line_windows(lines):
