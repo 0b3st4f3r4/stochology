@@ -13,6 +13,49 @@
     return "";
   }
 
+  var TRANSLATED_LANGS = ["pt-BR", "es", "zh-CN", "hi", "ru", "ar", "af", "fr", "it", "de", "ja"];
+
+  function matchTranslatedLang(candidate) {
+    if (!candidate) return null;
+    var norm = String(candidate).trim().toLowerCase();
+    for (var i = 0; i < TRANSLATED_LANGS.length; i++) {
+      if (TRANSLATED_LANGS[i].toLowerCase() === norm) return TRANSLATED_LANGS[i];
+    }
+    return null;
+  }
+
+  function getCurrentLang() {
+    if (typeof document !== "undefined" && document.documentElement) {
+      var htmlLang = matchTranslatedLang(document.documentElement.getAttribute("lang"));
+      if (htmlLang) return htmlLang;
+    }
+    if (typeof window !== "undefined" && window.location && typeof window.location.pathname === "string") {
+      var parts = window.location.pathname.split("/");
+      var dirs = parts.slice(0, -1);
+      for (var i = dirs.length - 1; i >= 0; i--) {
+        var hit = matchTranslatedLang(dirs[i]);
+        if (hit) return hit;
+      }
+    }
+    return "en";
+  }
+
+  function getSiteRoot() {
+    var root = getPathToRoot();
+    return getCurrentLang() === "en" ? root : root + "../";
+  }
+
+  function getCurrentPageFile() {
+    if (typeof window === "undefined" || !window.location || typeof window.location.pathname !== "string") {
+      return "index.html";
+    }
+    var path = window.location.pathname;
+    if (!path || path.charAt(path.length - 1) === "/") return "index.html";
+    var seg = path.slice(path.lastIndexOf("/") + 1);
+    if (!seg || matchTranslatedLang(seg)) return "index.html";
+    return seg;
+  }
+
   var MATH_SEGMENT_RE = /\\[\s\S]|(\$\$(?:\\[\s\S]|[^\\$]|\$(?!\$))*\$\$|\$(?:\\[\s\S]|[^\\$])+\$)/g;
 
   function normalizeMathText(text) {
@@ -202,18 +245,179 @@
     }
   }
 
+  var PDF_EDITIONS = [
+    { code: "pt-BR", label: "Português (Brasil)" },
+    { code: "es", label: "Español" },
+    { code: "zh-CN", label: "中文（简体）" },
+    { code: "hi", label: "हिन्दी" },
+    { code: "ru", label: "Русский" },
+    { code: "ar", label: "العربية", rtl: true },
+    { code: "af", label: "Afrikaans" },
+    { code: "fr", label: "Français" },
+    { code: "it", label: "Italiano" },
+    { code: "de", label: "Deutsch" },
+    { code: "ja", label: "日本語" }
+  ];
+
+  var SITE_LANGUAGES = [{ code: "en", label: "English" }].concat(PDF_EDITIONS);
+
+  function buildEditionLabel(edition) {
+    var labelSpan = document.createElement("span");
+    if (edition.rtl) {
+      var bdi = document.createElement("bdi");
+      bdi.setAttribute("dir", "rtl");
+      bdi.textContent = edition.label;
+      labelSpan.appendChild(bdi);
+    } else {
+      labelSpan.textContent = edition.label;
+    }
+    return labelSpan;
+  }
+
+  function wireActionMenu(toggle, list, optionSelector, onBeforeOpen, getDefaultFocusIndex) {
+    function getOptions() {
+      return list.querySelectorAll(optionSelector);
+    }
+
+    function focusOption(index) {
+      var options = getOptions();
+      if (!options.length) return;
+      var wrapped = ((index % options.length) + options.length) % options.length;
+      options[wrapped].focus();
+    }
+
+    var pendingFocusIndex = null;
+    function onOpen() {
+      if (onBeforeOpen) onBeforeOpen();
+      if (pendingFocusIndex !== null) {
+        focusOption(pendingFocusIndex);
+        pendingFocusIndex = null;
+        return;
+      }
+      var idx = getDefaultFocusIndex ? getDefaultFocusIndex(getOptions()) : 0;
+      focusOption(idx >= 0 ? idx : 0);
+    }
+
+    var useNative = setupNativeMenu(toggle, list, onOpen);
+    var closeFallback = null;
+    var openFallback = null;
+
+    if (!useNative) {
+      list.style.display = "none";
+
+      closeFallback = function () {
+        hideMenu(list);
+        toggle.setAttribute("aria-expanded", "false");
+      };
+
+      openFallback = function () {
+        showMenu(list);
+        pinMenuUnderButton(toggle, list);
+        toggle.setAttribute("aria-expanded", "true");
+        onOpen();
+      };
+
+      toggle.addEventListener("click", function (event) {
+        event.preventDefault();
+        if (isMenuOpen(list)) {
+          closeFallback();
+          toggle.focus();
+        } else {
+          openFallback();
+        }
+      });
+
+      document.addEventListener("click", function (event) {
+        if (!isMenuOpen(list)) return;
+        if (toggle.contains(event.target) || list.contains(event.target)) return;
+        closeFallback();
+      });
+
+      document.addEventListener(
+        "keydown",
+        function (event) {
+          if (event.key !== "Escape" || !isMenuOpen(list)) return;
+          event.preventDefault();
+          event.stopPropagation();
+          closeFallback();
+          toggle.focus();
+        },
+        true
+      );
+
+      window.addEventListener("resize", function () {
+        pinMenuUnderButton(toggle, list);
+      });
+    }
+
+    toggle.addEventListener("keydown", function (event) {
+      if (event.key === "ArrowDown" || event.key === "Home") {
+        event.preventDefault();
+        pendingFocusIndex = 0;
+        if (isMenuOpen(list)) focusOption(0);
+        else if (useNative) showMenu(list);
+        else if (openFallback) openFallback();
+      } else if (event.key === "ArrowUp" || event.key === "End") {
+        event.preventDefault();
+        pendingFocusIndex = -1;
+        if (isMenuOpen(list)) focusOption(-1);
+        else if (useNative) showMenu(list);
+        else if (openFallback) openFallback();
+      }
+    });
+
+    list.addEventListener("keydown", function (event) {
+      var options = getOptions();
+      if (!options.length) return;
+      var active = document.activeElement && document.activeElement.closest
+        ? document.activeElement.closest(optionSelector)
+        : null;
+      var idx = -1;
+      for (var k = 0; k < options.length; k++) {
+        if (options[k] === active) {
+          idx = k;
+          break;
+        }
+      }
+      if (event.key === "ArrowDown") {
+        event.preventDefault();
+        focusOption(idx < 0 ? 0 : idx + 1);
+      } else if (event.key === "ArrowUp") {
+        event.preventDefault();
+        focusOption(idx < 0 ? options.length - 1 : idx - 1);
+      } else if (event.key === "Home") {
+        event.preventDefault();
+        focusOption(0);
+      } else if (event.key === "End") {
+        event.preventDefault();
+        focusOption(options.length - 1);
+      }
+    });
+
+    list.addEventListener("click", function (event) {
+      var option = event.target.closest(optionSelector);
+      if (!option) return;
+      if (useNative) hideMenu(list);
+      else if (closeFallback) closeFallback();
+      toggle.focus();
+    });
+  }
+
   function injectPdfDownloadButton() {
     if (typeof document === "undefined" || document.getElementById("stoch-pdf-download")) return;
     var rightButtons = document.querySelector("#mdbook-menu-bar .right-buttons");
     if (!rightButtons) return;
 
-    var link = document.createElement("a");
-    link.id = "stoch-pdf-download";
-    link.className = "stoch-pdf-download";
-    link.href = getPathToRoot() + "stochology.pdf";
-    link.setAttribute("download", "stochology.pdf");
-    link.setAttribute("aria-label", "Download PDF");
-    link.innerHTML =
+    var toggle = document.createElement("button");
+    toggle.type = "button";
+    toggle.id = "stoch-pdf-download";
+    toggle.className = "icon-button stoch-pdf-download";
+    toggle.title = "Download PDF editions";
+    toggle.setAttribute("aria-label", "Download PDF editions");
+    toggle.setAttribute("aria-haspopup", "true");
+    toggle.setAttribute("aria-expanded", "false");
+    toggle.setAttribute("aria-controls", "stoch-pdf-list");
+    toggle.innerHTML =
       '<span class="fa-svg">' +
       '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" aria-hidden="true" focusable="false">' +
       '<path d="M232 48C232 34.7 242.7 24 256 24C269.3 24 280 34.7 280 48L280 262.1L359 183C368.4 173.6 383.6 173.6 393 183C402.4 192.4 402.4 207.6 393 217L273 337C263.6 346.4 248.4 346.4 239 337L119 217C109.6 207.6 109.6 192.4 119 183C128.4 173.6 143.6 173.6 153 183L232 262.1L232 48Z"/>' +
@@ -221,8 +425,131 @@
       "</svg>" +
       "</span>";
 
+    var siteRoot = getSiteRoot();
+    var list = document.createElement("ul");
+    list.id = "stoch-pdf-list";
+    list.className = "theme-popup stoch-pdf-popup";
+    list.setAttribute("role", "menu");
+    list.setAttribute("aria-label", "Download PDF editions");
+
+    for (var i = 0; i < PDF_EDITIONS.length; i++) {
+      var edition = PDF_EDITIONS[i];
+      var item = document.createElement("li");
+      item.setAttribute("role", "none");
+
+      var option = document.createElement("a");
+      option.className = "theme stoch-pdf-option";
+      option.setAttribute("role", "menuitem");
+      option.href = siteRoot + "stochology-" + edition.code + ".pdf";
+      option.setAttribute("download", "stochology-" + edition.code + ".pdf");
+      option.setAttribute("lang", edition.code);
+
+      var labelSpan = buildEditionLabel(edition);
+      labelSpan.className = "stoch-pdf-label";
+
+      var codeSpan = document.createElement("span");
+      codeSpan.className = "stoch-pdf-code";
+      codeSpan.textContent = edition.code;
+
+      option.appendChild(labelSpan);
+      option.appendChild(codeSpan);
+      item.appendChild(option);
+      list.appendChild(item);
+    }
+
     var gitLink = rightButtons.querySelector('a[href*="github.com"]');
-    rightButtons.insertBefore(link, gitLink || rightButtons.firstChild);
+    var anchor = gitLink || rightButtons.firstChild;
+    rightButtons.insertBefore(toggle, anchor);
+    rightButtons.insertBefore(list, anchor);
+
+    wireActionMenu(toggle, list, ".stoch-pdf-option");
+  }
+
+  function injectLanguageSwitcher() {
+    if (typeof document === "undefined" || document.getElementById("stoch-lang-toggle")) return;
+    var rightButtons = document.querySelector("#mdbook-menu-bar .right-buttons");
+    if (!rightButtons) return;
+
+    var toggle = document.createElement("button");
+    toggle.type = "button";
+    toggle.id = "stoch-lang-toggle";
+    toggle.className = "icon-button stoch-lang-toggle";
+    toggle.title = "Switch language";
+    toggle.setAttribute("aria-label", "Switch language");
+    toggle.setAttribute("aria-haspopup", "true");
+    toggle.setAttribute("aria-expanded", "false");
+    toggle.setAttribute("aria-controls", "stoch-lang-list");
+    toggle.innerHTML =
+      '<span class="fa-svg">' +
+      '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" aria-hidden="true" focusable="false">' +
+      '<circle cx="12" cy="12" r="9.25" fill="none" stroke="currentColor" stroke-width="1.8"/>' +
+      '<ellipse cx="12" cy="12" rx="4.2" ry="9.25" fill="none" stroke="currentColor" stroke-width="1.6"/>' +
+      '<path d="M3.2 9.2h17.6M3.2 14.8h17.6" fill="none" stroke="currentColor" stroke-width="1.6"/>' +
+      "</svg>" +
+      "</span>";
+
+    var list = document.createElement("ul");
+    list.id = "stoch-lang-list";
+    list.className = "theme-popup stoch-lang-popup";
+    list.setAttribute("role", "menu");
+    list.setAttribute("aria-label", "Site language");
+
+    for (var i = 0; i < SITE_LANGUAGES.length; i++) {
+      var lang = SITE_LANGUAGES[i];
+      var item = document.createElement("li");
+      item.setAttribute("role", "none");
+
+      var option = document.createElement("a");
+      option.className = "theme stoch-lang-option";
+      option.setAttribute("role", "menuitemradio");
+      option.setAttribute("aria-checked", "false");
+      option.setAttribute("data-lang", lang.code);
+      option.setAttribute("lang", lang.code);
+
+      var labelSpan = buildEditionLabel(lang);
+      labelSpan.className = "stoch-lang-label";
+
+      var codeSpan = document.createElement("span");
+      codeSpan.className = "stoch-lang-code";
+      codeSpan.textContent = lang.code;
+
+      option.appendChild(labelSpan);
+      option.appendChild(codeSpan);
+      item.appendChild(option);
+      list.appendChild(item);
+    }
+
+    function syncLanguageOptions() {
+      var activeLang = getCurrentLang();
+      var siteRoot = getSiteRoot();
+      var pageFile = getCurrentPageFile();
+      var hash = typeof window !== "undefined" && window.location && window.location.hash ? window.location.hash : "";
+      var options = list.querySelectorAll(".stoch-lang-option");
+      for (var j = 0; j < options.length; j++) {
+        var opt = options[j];
+        var code = opt.getAttribute("data-lang");
+        var isSelected = code === activeLang;
+        opt.href = (code === "en" ? siteRoot : siteRoot + code + "/") + pageFile + hash;
+        opt.classList.toggle("theme-selected", isSelected);
+        opt.setAttribute("aria-checked", isSelected ? "true" : "false");
+      }
+    }
+
+    syncLanguageOptions();
+
+    var anchor =
+      document.getElementById("stoch-font-toggle") ||
+      document.getElementById("stoch-pdf-download") ||
+      rightButtons.firstChild;
+    rightButtons.insertBefore(toggle, anchor);
+    rightButtons.insertBefore(list, anchor);
+
+    wireActionMenu(toggle, list, ".stoch-lang-option", syncLanguageOptions, function (options) {
+      for (var idx = 0; idx < options.length; idx++) {
+        if (options[idx].classList.contains("theme-selected")) return idx;
+      }
+      return 0;
+    });
   }
 
   function dismissPageLoader() {
@@ -855,6 +1182,10 @@
   function pinMenuUnderButton(button, menu) {
     if (!button || !menu || !isMenuOpen(menu)) return;
     var rect = button.getBoundingClientRect();
+    var rtl =
+      document.documentElement &&
+      typeof getComputedStyle === "function" &&
+      getComputedStyle(document.documentElement).direction === "rtl";
     // The menu bar carries a backdrop-filter, so it — not the viewport — is the
     // containing block of the fixed menu. Measure that origin instead of assuming it.
     menu.style.left = "0px";
@@ -862,8 +1193,9 @@
     var width = menu.offsetWidth || 150;
     // Align the menu's inline-end with the toggle's inline-end, the same edge the anchor
     // positioning block uses, so the fallback lands in the same place as the native path.
-    var left = Math.min(rect.right - origin - width, window.innerWidth - origin - width - 8);
-    menu.style.left = Math.max(0, left) + "px";
+    var rawLeft = rtl ? rect.left - origin : rect.right - origin - width;
+    var left = Math.min(rawLeft, window.innerWidth - origin - width - 8);
+    menu.style.left = Math.max(rtl ? 8 - origin : 0, left) + "px";
     menu.style.right = "auto";
   }
 
@@ -1909,6 +2241,7 @@
       injectPdfDownloadButton();
       initThemeLabels();
       injectTypefacePicker();
+      injectLanguageSwitcher();
 
       var root = document.querySelector("main") || document.body;
       if (!root) return;
@@ -2524,7 +2857,7 @@
   // depend on a third party answering at read time. The CDN stays only as a fallback for a
   // partial deploy, where the theme directory was published without its payload.
   var s = document.createElement("script");
-  s.src = (typeof getPathToRoot === "function" ? getPathToRoot() : "") + "mathjax/tex-chtml.js";
+  s.src = getSiteRoot() + "mathjax/tex-chtml.js";
   s.async = true;
   s.onerror = function () {
     var fallback = document.createElement("script");

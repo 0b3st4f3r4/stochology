@@ -13,15 +13,19 @@ Usage:
 
 from __future__ import annotations
 
+import argparse
 import base64
+import copy
 import datetime
 import html
+import json
 import math
 import os
 import re
 import shutil
 import subprocess
 import sys
+import unicodedata
 import urllib.parse
 import xml.etree.ElementTree as ET
 from dataclasses import dataclass, field
@@ -1109,10 +1113,14 @@ def _et_to_svg_node(elem: ET.Element) -> Node:
     return Node(tag=tag, attrs=attrs, children=children, is_svg=True)
 
 
-def load_figure_svg_node(rel_src: str, alt_text: str, svg_seq: list[int]) -> Node | None:
-    """Load `book-src/figures/<basename>.svg` as an inline scoped `<svg>` Node."""
+def load_figure_svg_node(
+    rel_src: str, alt_text: str, svg_seq: list[int], src_dir: str = BOOK_SRC
+) -> Node | None:
+    """Load `<src_dir>/figures/<basename>.svg` (with fallback to `book-src/figures/`) as an inline scoped `<svg>` Node."""
     fname = os.path.basename(urllib.parse.unquote(rel_src))
-    fig_path = os.path.join(BOOK_SRC, "figures", fname)
+    fig_path = os.path.join(src_dir, "figures", fname)
+    if not os.path.isfile(fig_path):
+        fig_path = os.path.join(BOOK_SRC, "figures", fname)
     if not os.path.isfile(fig_path):
         return None
     root = ET.fromstring(open(fig_path, encoding="utf-8").read())
@@ -1143,10 +1151,11 @@ def _rewrite_pdf_href(href: str, current_slug: str) -> str:
 class MainHTMLParser(HTMLParser):
     """Parse an mdBook `<main>` fragment into HTML5 + MathML + scoped inline SVGs."""
 
-    def __init__(self, chapter_slug: str, svg_seq: list[int]) -> None:
+    def __init__(self, chapter_slug: str, svg_seq: list[int], src_dir: str = BOOK_SRC) -> None:
         super().__init__(convert_charrefs=True)
         self.chapter_slug = chapter_slug
         self.svg_seq = svg_seq
+        self.src_dir = src_dir
         self.root = Node("article", [("class", "pdf-chapter"), ("id", f"doc-{chapter_slug}")])
         self.stack: list[Node] = [self.root]
         self.skip_depth = 0
@@ -1196,7 +1205,7 @@ class MainHTMLParser(HTMLParser):
         if "figures/" not in src or not src.endswith(".svg"):
             return
         alt_text = attr_map.get("alt", "").strip()
-        svg_node = load_figure_svg_node(src, alt_text, self.svg_seq)
+        svg_node = load_figure_svg_node(src, alt_text, self.svg_seq, src_dir=self.src_dir)
         p_node.tag = "figure"
         p_node.attrs = [("class", "stoch-figure")]
         children: list[Node | str] = [svg_node if svg_node is not None else img_node]
@@ -1306,7 +1315,27 @@ class TocPart:
     groups: list[TocSubgroup] = field(default_factory=list)
 
 
-def _classify_part_key(part_title: str) -> str:
+def _classify_part_key(part_title: str, slugs: list[str] | None = None, pos_idx: int | None = None) -> str:
+    if slugs:
+        for slug in slugs:
+            if m := re.match(r"^part-([ivx]+)-(?:introduction|conclusion)$", slug):
+                return f"part-{m.group(1)}"
+            if re.match(r"^appendix-[a-g]-", slug):
+                return "appendices"
+            if re.match(r"^stratum-[ivx]+-opening$", slug) or re.match(r"^(?:5[1-9]|[67]\d|8[0-5])-", slug):
+                return "part-v"
+            if re.match(r"^0[1-8]-", slug):
+                return "part-i"
+            if re.match(r"^(?:09|1\d|2[0-6])-", slug):
+                return "part-ii"
+            if re.match(r"^(?:2[7-9]|3\d|4[01])-", slug):
+                return "part-iii"
+            if re.match(r"^(?:4[2-9]|50)-", slug):
+                return "part-iv"
+            if re.match(r"^(?:8[6-9]|9[0-2])-", slug):
+                return "part-vi"
+            if re.match(r"^9[3-9]-", slug):
+                return "part-vii"
     low = part_title.strip().lower()
     if low.startswith("front"):
         return "front"
@@ -1315,11 +1344,14 @@ def _classify_part_key(part_title: str) -> str:
     m = re.match(r"^part\s+(vii|vi|iv|v|iii|ii|i)\b", low)
     if m:
         return f"part-{m.group(1)}"
+    positional = ["part-i", "part-ii", "part-iii", "part-iv", "part-v", "part-vi", "part-vii", "appendices"]
+    if pos_idx is not None and 0 <= pos_idx < len(positional):
+        return positional[pos_idx]
     return "front"
 
 
 def parse_summary(summary_path: str) -> tuple[list[TocPart], list[TocEntry]]:
-    """Parse book-src/SUMMARY.md into a hierarchical TOC tree and flat ordered spine."""
+    """Parse SUMMARY.md into a hierarchical TOC tree and flat ordered spine (language-independent)."""
     parts: list[TocPart] = []
     spine: list[TocEntry] = []
     front_part = TocPart(title="Front Matter", key="front", groups=[TocSubgroup(title=None)])
@@ -1335,7 +1367,7 @@ def parse_summary(summary_path: str) -> tuple[list[TocPart], list[TocEntry]]:
                 continue
             if line.startswith("# "):
                 ptitle = clean_heading_tex(line[2:])
-                current_part = TocPart(title=ptitle, key=_classify_part_key(ptitle), groups=[])
+                current_part = TocPart(title=ptitle, key="front", groups=[])
                 current_group = None
                 parts.append(current_part)
                 continue
@@ -1346,7 +1378,7 @@ def parse_summary(summary_path: str) -> tuple[list[TocPart], list[TocEntry]]:
                 current_group = TocSubgroup(title=clean_heading_tex(line[3:]))
                 current_part.groups.append(current_group)
                 continue
-            m = re.match(r"^(?:-\s+)?\[([^\]]+)\]\(([^)]+)\)$", line)
+            m = re.match(r"^(?:[-*]\s+)?\[([^\]]+)\]\(([^)]+)\)$", line)
             if m:
                 label = clean_heading_tex(m.group(1))
                 md_href = urllib.parse.unquote(m.group(2))
@@ -1382,6 +1414,13 @@ def parse_summary(summary_path: str) -> tuple[list[TocPart], list[TocEntry]]:
                     spine.append(entry)
                     current_group.entries.append(entry)
 
+    for idx, part in enumerate(parts):
+        slugs = [e.slug for g in part.groups for e in g.entries]
+        part.key = _classify_part_key(part.title, slugs=slugs, pos_idx=idx)
+        for g in part.groups:
+            for e in g.entries:
+                e.part_key = part.key
+
     all_parts: list[TocPart] = []
     if front_part.groups[0].entries:
         all_parts.append(front_part)
@@ -1389,11 +1428,384 @@ def parse_summary(summary_path: str) -> tuple[list[TocPart], list[TocEntry]]:
     return all_parts, spine
 
 
-def load_metadata() -> dict[str, str]:
+DEFAULT_CHROME_EN: dict[str, object] = {
+    "lang": "en",
+    "dir": "ltr",
+    "title": "Stochology: The Theory and Ethics of Aim under Uncertainty",
+    "main_title": "Stochology",
+    "subtitle": "The Theory and Ethics of Aim under Uncertainty",
+    "author": "Silvano Neto",
+    "rights": "CC BY 4.0",
+    "running": {
+        "book_short": "STOCHOLOGY",
+        "subtitle_short": "THEORY & ETHICS OF AIM",
+        "footer_left": "STOCHOLOGY · SILVANO NETO",
+        "toc_header": "TABLE OF CONTENTS",
+        "toc_footer": "THE THEORY AND ETHICS OF AIM",
+        "presentation_header": "Ø · PRESENTATION",
+    },
+    "cover": {
+        "aria_label": "Cover",
+        "top_left": "STÓKHOS · LÓGOS",
+        "top_right": "00—99 · VII PARTS · XXXV ORDERS",
+        "triad_heading": "NUCLEAR TRIAD",
+        "epi_label": "EPISTEMIC",
+        "vital_label": "VITAL",
+        "gov_label": "GOVERNANCE",
+        "vertex_archive": "ARCHIVE",
+        "vertex_world": "WORLD",
+        "vertex_institution": "INSTITUTION",
+        "plinth_kicker": "THEORY & ETHICS OF AIM",
+        "edition_line": "Open Treatise · ∞, Ø, 00–99 & Appendices A–G",
+    },
+    "title_page": {
+        "aria_label": "Title page",
+        "emblem_aria": "Nuclear Triad emblem",
+        "eyebrow": "STÓKHOS · LÓGOS · OPEN TREATISE",
+        "emblem_kicker": "THE FULL MEDIATION CIRCUIT · WORLD · ARCHIVE · INSTITUTION",
+        "emblem_sub": "Three Canonical Operators · Seven Guard Sites (<i>T</i><sub>1</sub>–<i>T</i><sub>7</sub>) · Thirty-Five Knowledge Orders",
+        "colophon_scope": "∞ EPIGRAPH · Ø PRESENTATION · PROLOGUE (00) · PARTS I–VII (01–99) · APPENDICES A–G",
+        "colophon_license": "Open-Source Manuscript · Licensed under",
+        "colophon_format": "Print Edition · 160 × 230 mm",
+    },
+    "epigraph": {
+        "aria_label": "Epigraph",
+        "mark_aria": "Infinity epigraph mark",
+        "kicker": "∞ · EPIGRAPH",
+        "tag": "TEN ANCESTRAL HORIZONS",
+        "foot_left": "∞ OPEN HORIZON · BEFORE THRESHOLD Ø",
+        "foot_right": "STÓKHOS · LÓGOS",
+        "quote_open": "“",
+        "quote_close": "”",
+        "entries": [
+            {
+                "region": "Nile Valley · Ancient Africa · c. 1900 BCE",
+                "quote": "The limits of art are not reached, no artist’s skills are perfect; good speech is more hidden than greenstone, yet may be found among maids at the grindstones.",
+                "attrib": "Ptahhotep, <em>Instruction of Ptahhotep</em>, Maxim 1 (trans. M. Lichtheim, 1973)",
+            },
+            {
+                "region": "Sub-Saharan Africa & Diaspora · Akan",
+                "quote": "It is not taboo to go back and fetch what you have forgotten.",
+                "attrib": "Akan Proverb · <em>Sankofa</em> (Twi oral tradition)",
+            },
+            {
+                "region": "East Asia · Sinosphere · c. 5th c. BCE",
+                "quote": "Anciently the skilful warriors first made themselves invincible and awaited the enemy’s moment of vulnerability. Invincibility depends on one’s self; the enemy’s vulnerability on him.",
+                "attrib": "Sunzi, <em>The Art of War</em> (<em>Sūnzǐ Bīngfǎ</em>) IV.1–2 (trans. S. B. Griffith, 1963)",
+            },
+            {
+                "region": "South Asia · Sanskrit · c. 5th–2nd c. BCE",
+                "quote": "To action alone hast thou a right and never at all to its fruits…",
+                "attrib": "<em>Bhagavad Gītā</em> II.47 (trans. S. Radhakrishnan, 1948)",
+            },
+            {
+                "region": "Southeast Asia · Pāli Canon",
+                "quote": "Do not go by oral tradition, by lineage of teaching, by hearsay, by a collection of scriptures…",
+                "attrib": "<em>Kālāma Sutta</em> (<em>Aṅguttara Nikāya</em> 3.65; trans. Bhikkhu Bodhi)",
+            },
+            {
+                "region": "MENA & Islamic World · Arabic · c. 1028 CE",
+                "quote": "The seeker after the truth is not one who studies the writings of the ancients and, following his natural disposition, puts his trust in them, but rather the one who suspects his faith in them and questions what he gathers from them, the one who submits to argument and demonstration…",
+                "attrib": "Ibn al-Haytham, <em>Al-Shukūk ʿalā Baṭlamyūs</em> (trans. A. I. Sabra, 2003; cf. Sabra & Shehaby, 1971)",
+            },
+            {
+                "region": "Mediterranean & Europe · Classical Greek · c. 400 BCE",
+                "quote": "Life is short, the art long, <em>kairós</em> fleeting, experience perilous, judgment difficult.",
+                "attrib": "Hippocrates, <em>Aphorisms</em> I.1 (after W. H. S. Jones, LCL 150)",
+            },
+            {
+                "region": "Mesoamerica · Nahuatl",
+                "quote": "It is slippery, it is slick on the earth.",
+                "attrib": "<em>Huehuetlahtolli</em> · <em>Florentine Codex</em> VI (Anderson & Dibble)",
+            },
+            {
+                "region": "Andes · South America · Aymara",
+                "quote": "Looking to the past before our eyes and the future behind, let us walk on.",
+                "attrib": "Aymara Maxim · <em>Qhipnayra</em> (Núñez & Sweetser, 2006; Rivera Cusicanqui, 2012)",
+            },
+            {
+                "region": "Oceania · Pacific · Māori",
+                "quote": "I walk backwards into the future with my eyes fixed on my past.",
+                "attrib": "Māori <em>Whakataukī</em> (cf. L. Rameka, 2016)",
+            },
+        ],
+    },
+    "toc": {
+        "aria_label": "Table of contents",
+        "eyebrow": "STOCHOLOGY · EDITION ARCHITECTURE",
+        "title": "Contents",
+        "front_title": "Front Matter & Prologue",
+        "epigraph_label": "Epigraph",
+        "presentation_label": "Presentation",
+        "part_badge_fmt": "PART {roman}",
+        "appendices_badge": "A–G",
+    },
+    "presentation": {
+        "aria_label": "Presentation",
+        "kicker": "Ø · PRESENTATION",
+        "badge": "THRESHOLD Ø",
+        "heading": "Ø — Presentation",
+        "lead": "Before 00 enters speech and before 01 commits a measure, Ø marks the empty threshold: the unframed ground from which an agent prepares to aim without counterfeiting certainty, exhausting survival reserves, or displacing ruin.",
+        "para1_html": "<strong>Stochology</strong> (from Classical Greek <em>stókhos</em>, aim or conjecture, and <em>lógos</em>, reasoned account) studies judgment when action cannot wait for certainty. While its Greek name joins Plato’s <em>Philebus</em>, Hippocratic <em>kairós</em>, Stoic archery, and Bernoulli’s <em>Ars Conjectandi</em>, the invariant it formalizes converges across Africa, Asia, the Islamic world, Abya Yala, and Oceania—and traces through Brahmagupta, Liu Hui, Ibn al-Haytham, Mahalanobis, and Rao into the joint custody of <strong>World</strong>, <strong>Archive</strong>, and <strong>Institution</strong>.",
+        "para2_html": "Rather than treating inference, physical buffering, and institutional governance as separate disciplines, Stochology binds them through a Leontief Nuclear Triad, <i>M</i><sub>Leontief</sub> = min(<i>S</i><sub>epi</sub>, <i>S</i><sub>vital</sub>, <i>S</i><sub>gov</sub>), paired in retrospective audit with the reception-basin fold Θ<sub>basin</sub>. The minimum is not a weighted sum: abundant precision cannot pay off an exhausted physiological buffer, nor can ample physical slack excuse testimonial dismissal or undisclosed downstream hazard. Strictly diagnostic, the co-diagnostic pair evaluates finished trajectories without functioning as an automated control rule.",
+        "cards": [
+            {
+                "tag": "AXIS I · ARCHIVE",
+                "title": "Epistemic Margin (<i>S</i><sub>epi</sub>)",
+                "body": "Partial-identification bounds, non-random missingness (ρ<sub><i>R,Y</i></sub> ≠ 0), and additive design effects without false point certainty.",
+            },
+            {
+                "tag": "AXIS II · WORLD",
+                "title": "Vital Margin (<i>S</i><sub>vital</sub>)",
+                "body": "Physical buffers, convex loss sensitivity, non-ergodic paths, and survival horizons exceeding recovery time before ruin barriers.",
+            },
+            {
+                "tag": "AXIS III · INSTITUTION",
+                "title": "Governance (<i>S</i><sub>gov</sub>)",
+                "body": "Unrigged premises, pre-sealed criteria, algedonic distress channels, and refusal to displace harm onto external reception basins.",
+            },
+        ],
+        "paths_heading": "Architecture & Reading Paths",
+        "paths_intro_html": 'The book progresses through an essayistic <a href="#doc-00-preface">Prologue (00)</a>, ninety-nine numbered chapters organized in seven parts, and seven technical reference appendices:',
+        "paths_items_html": [
+            '<strong>Intuition &amp; Bases (<a href="#doc-part-i-introduction">Part I</a> &amp; <a href="#doc-part-ii-introduction">Part II</a>):</strong> Enters through everyday decisions under irreversible time (<a href="#doc-08-three-things-you-cant-trade">Ch. 01–08</a>), then builds the mathematical, epistemological, and natural-science substrates (<a href="#doc-appendix-a-mathematics">Ch. 09–26 &amp; App. A</a>).',
+            '<strong>Foundations &amp; Worked Loop (<a href="#doc-part-iii-introduction">Part III</a> &amp; <a href="#doc-part-iv-introduction">Part IV</a>):</strong> Fixes the three-plane circuit (<a href="#doc-29-aim-and-the-three-planes">Ch. 29</a>), the triadic minimum (<a href="#doc-41-the-triad-and-the-minimum">Ch. 41</a>), and follows one running case across all three filters through the reflexive brakes and falsifiers in <a href="#doc-50-methodological-families-reflexivity">Ch. 50</a>.',
+            '<strong>Multilayer Graph &amp; Guard Trajectories (<a href="#doc-part-v-introduction">Parts V</a>–<a href="#doc-part-vii-introduction">VII</a>):</strong> Maps 35 orders of knowledge across seven strata (<a href="#doc-appendix-b-architecture-verification">App. B</a>), isolates guard sites <i>T</i><sub>1</sub>–<i>T</i><sub>7</sub> chronologically along a single shot (Ch. 86–92), and stress-tests simultaneous superposition and attested reopening (Ch. 93–99).',
+            '<strong>Reference Apparatus (<a href="#doc-appendix-c-sources">Appendices C</a>–<a href="#doc-appendix-g-glossary">G</a>):</strong> Collects primary sources (<a href="#doc-appendix-c-sources">App. C</a>), the quantitative claim ledger (<a href="#doc-appendix-d-claim-ledger">App. D</a>), guard lexicon (<a href="#doc-appendix-e-lexicon">App. E</a>), chapter synopses (<a href="#doc-appendix-f-manuscript-audit">App. F</a>), and alphabetical symbol index (<a href="#doc-appendix-g-glossary">App. G</a>).',
+        ],
+        "note_label": "EDITORIAL & PROVENANCE STANDARD",
+        "note_body_html": "Authority flows strictly from chapters to appendices: wherever a summary table diverges from a chapter, the chapter governs. Quantitative statements throughout the text rest on exactly two warrants stated in place—either published values cited verbatim at their source precision or explicit algebraic derivations displayed beside the prose. This edition is formatted at <strong>160 × 230 mm</strong> with mirrored binding margins under <strong>CC BY 4.0</strong>.",
+    },
+    "part_divider": {
+        "part_eyebrow_fmt": "PART {roman}",
+        "appendices_eyebrow": "REFERENCE APPARATUS",
+        "sections_fmt": "{n} SECTIONS",
+        "parts": {
+            "front": {"short": "PROLOGUE", "range": "PROLOGUE · AIM AMONG MIRRORS"},
+            "part-i": {"short": "PART I · UNCERTAINTY", "range": "CHAPTERS 01–08"},
+            "part-ii": {"short": "PART II · THE BASES", "range": "CHAPTERS 09–26"},
+            "part-iii": {"short": "PART III · JUDGMENT", "range": "CHAPTERS 27–41"},
+            "part-iv": {"short": "PART IV · THE FRAMEWORK", "range": "CHAPTERS 42–50"},
+            "part-v": {"short": "PART V · MULTILAYER", "range": "CHAPTERS 51–85 · 35 ORDERS"},
+            "part-vi": {"short": "PART VI · TRAJECTORY OF AIM", "range": "CHAPTERS 86–92 · T1–T7"},
+            "part-vii": {"short": "PART VII · SUPERPOSED AIM", "range": "CHAPTERS 93–99 · INTERFERENCE"},
+            "appendices": {"short": "APPENDICES", "range": "APPENDICES A–G"},
+        },
+    },
+    "chapter_meta": {
+        "ch_abbrev": "CH",
+        "app_abbrev": "APP",
+        "toc_intro_code": "INTRO",
+        "toc_concl_code": "CONCL",
+        "prologue_folio": "PROLOGUE · 00",
+        "prologue_pill": "PROLOGUE",
+        "prologue_bottom_left": "STÓKHOS · LOGOS · ARCHIVE · INSTITUTION",
+        "part_intro_folio_fmt": "PART {roman} · INTRODUCTION",
+        "part_intro_top_right_fmt": "PART {roman} · INTRODUCTION",
+        "part_intro_bottom_left_fmt": "SCOPE & ARCHITECTURE · PART {roman}",
+        "part_opening_pill": "PART OPENING",
+        "part_concl_folio_fmt": "PART {roman} · CONCLUSION",
+        "part_concl_top_right_fmt": "PART {roman} · CONCLUSION",
+        "part_concl_bottom_left_fmt": "SYNTHESIS & HANDOFF · PART {roman}",
+        "part_synthesis_pill": "PART SYNTHESIS",
+        "stratum_folio_fmt": "STRATUM {roman} · OPENING",
+        "stratum_bottom_left_fmt": "STRATUM {roman} · ORDERS {orders}",
+        "stratum_pill_fmt": "STRATUM {roman}",
+        "appendix_folio_fmt": "APPENDIX {letter}",
+        "appendix_bottom_left_fmt": "REFERENCE APPARATUS · APPENDIX {letter}",
+        "appendix_pill_fmt": "APPENDIX {letter}",
+        "layer_folio_fmt": "ORDER L{order} · CHAPTER {chapter}",
+        "sig_pill_fmt": "SIG ({sig})",
+        "station_folio_fmt": "CHAPTER {chapter} · STATION {site}",
+        "station_bottom_left_fmt": "LAMINAR TRAJECTORY · GUARD SITE {site}",
+        "laminar_pill": "LAMINAR",
+        "super_folio_fmt": "CHAPTER {chapter} · SUPERPOSITION",
+        "super_bottom_left_fmt": "SUPERPOSED AIM · {expr}",
+        "superposed_pill": "SUPERPOSED",
+        "chapter_folio_fmt": "CHAPTER {chapter}",
+        "track_math": "TRACK I · MATHEMATICS",
+        "track_phil": "TRACK II · PHILOSOPHY",
+        "track_natsci": "TRACK III · NATURAL SCIENCE",
+        "foundations_pill": "FOUNDATIONS",
+        "foundations_bottom_left": "FOUNDATIONS OF JUDGMENT",
+        "filter_i": "FILTER I · S_EPI",
+        "filter_ii": "FILTER II · S_VITAL",
+        "filter_iii": "FILTER III · S_GOV",
+        "filter_synth": "SYNTHESIS & REFLEXIVITY",
+        "filter_loop": "SEQUENTIAL LOOP",
+        "part_i_pill": "PART I",
+        "outcomes_headings": ["By the end of this chapter you can"],
+        "bridge_headings": ["Bridge"],
+    },
+    "back_cover": {
+        "aria_label": "Back cover",
+        "top_left": "STOCHOLOGY",
+        "top_right": "THE THEORY AND ETHICS OF AIM",
+        "circuit_kicker": "THE MEDIATION CIRCUIT",
+        "headline": "Judgment under uncertainty fails whenever measurement, survival reserves, and institutional accountability are split apart.",
+        "para1": "Linking convergent traditions across Africa, Asia, the Islamic world, Abya Yala, and Oceania with Greek stokhastikē tékhnē and Bernoulli's Ars Conjectandi, Stochology formalizes judgment across World, Archive, and Institution.",
+        "para2": "Across an essayistic prologue, ninety-nine chapters in seven parts, thirty-five multilayer orders of knowledge, and seven appendices, it formalizes seven guard sites (T1–T7), three collapse propositions, and pre-registered falsifiers.",
+        "cards": [
+            {
+                "tag": "01 · ARCHIVE",
+                "title": "Epistemic Margin",
+                "body": "Partial-identification bounds, missingness awareness, and additive design effects.",
+            },
+            {
+                "tag": "02 · WORLD",
+                "title": "Vital Margin",
+                "body": "Physical buffers, convex loss protection, non-ergodicity, and recovery slack.",
+            },
+            {
+                "tag": "03 · INSTITUTION",
+                "title": "Governance",
+                "body": "Unrigged premises, pre-sealed criteria, algedonic channels, and basin integrity.",
+            },
+        ],
+        "orders_label": "35 ORDERS",
+        "plinth_kicker": "OPEN MONOGRAPH · PROVENANCE",
+        "about_heading": "About the Treatise",
+        "about_blurb": "This open monograph unifies mathematics, epistemology, statistical inference, thermodynamics, institutional cybernetics, and moral philosophy—warranting every figure by source precision or explicit derivation.",
+        "scope_kicker": "PROGRAM SCOPE",
+        "scope_lines": [
+            "PARTIAL IDENTIFICATION · NON-ERGODICITY",
+            "EPISTEMIC, VITAL & GOVERNANCE MARGINS",
+            "CAUSAL INVARIANCE · 35 KNOWLEDGE ORDERS",
+        ],
+        "spec_rows": [
+            {"label": "SCOPE", "value": "∞ · Ø · 00–99 · A–G"},
+            {"label": "STRUCTURE", "value": "7 Strata · 35 Orders"},
+            {"label": "FORMAT", "value": "160 × 230 mm"},
+            {"label": "WARRANT", "value": "Source & Derivation"},
+            {"label": "LICENSE", "value": "CC BY 4.0"},
+        ],
+        "colophon_left": "Open Treatise · github.com/0b3st4f3r4/stochology",
+    },
+    "art_plates": {
+        "opening": {
+            "aria": "Opening artistic plate — Télos",
+            "alt": "Hand-drawn pen-and-ink and watercolor wash drafting study on warm ivory paper showing an uninscribed brass astrolabe, a forged bronze arrowhead aligned along a golden drafting thread, a clear triangular glass prism casting cobalt, emerald, and crimson rays, and a slender stippled hourglass.",
+        },
+        "presentation": {
+            "aria": "Synthesis artistic plate — Stochology End to End",
+            "alt": "Hand-drawn architectural ink-and-wash elevation on warm ivory paper showing a stone observatory archway opening onto a bright coastal horizon, a calm emerald reflection basin with a bronze arrowhead along a central golden axis, a brushed-brass triadic armillary uniting a cobalt crystal prism, emerald sphere, and crimson balance pan around a golden sighting ring, and six pairs of ascending cantilevered glass ledges.",
+        },
+        "closing": {
+            "aria": "Closing artistic plate — Skopós",
+            "alt": "Hand-drawn architectural ink-and-wash illustration on warm ivory paper showing a stone reflection basin opening onto a pale dawn-gold coastal horizon and distant headlands, a vertical plumb-line suspending a brass plumb-bob above concentric ink ripples, and three translucent watercolor spheres in cobalt blue, emerald green, and ruby crimson on the foreground ledge.",
+        },
+        "part-i": {
+            "aria": "Part I artistic plate — Thinking Under Uncertainty",
+            "alt": "Hand-drawn pen-and-ink and watercolor wash illustration on warm ivory paper showing a weathered stone breakwater pier with a brass storm-lantern glowing in warm amber-ochre wash beside a taut braided mooring rope coiled around an iron bollard, overlooking slate-blue waves and storm clouds breaking into a golden horizon shaft.",
+        },
+        "part-ii": {
+            "aria": "Part II artistic plate — The Bases",
+            "alt": "Hand-drawn pen-and-ink and watercolor wash illustration on warm ivory paper showing a spherical glass flask with swirling translucent cobalt diffusion plumes at center, flanked by a geometric crystal icosahedron, interlocked ochre-washed brass armillary rings, a cross-sectioned chambered nautilus shell, and clear quartz crystals.",
+        },
+        "part-iii": {
+            "aria": "Part III artistic plate — Foundations of Judgment",
+            "alt": "Hand-drawn pen-and-ink and watercolor wash illustration on warm ivory paper showing a precision double-pan balance scale with a steel beam and verdigris-teal column inside a beveled glass case, holding three stippled river-stone weights and a suspended marble plumb-weight under a pale turquoise wash.",
+        },
+        "part-iv": {
+            "aria": "Part IV artistic plate — The Framework",
+            "alt": "Hand-drawn pen-and-ink and watercolor wash illustration on warm ivory paper showing a terraced stone hydraulic weir stepped down a wooded slope with three brushed-bronze sluice gates feeding a translucent emerald foreground reserve basin and smooth overflow spillway.",
+        },
+        "part-v": {
+            "aria": "Part V artistic plate — Some Orders of Knowledge and Application",
+            "alt": "Hand-drawn architectural ink-and-wash elevation on warm ivory paper showing seven horizontal suspended translucent shelves stacked evenly, each holding five mineral spheres linked vertically by five thin plumb threads beneath a pale amethyst wash.",
+        },
+        "part-vi": {
+            "aria": "Part VI artistic plate — The Trajectory of Aim",
+            "alt": "Hand-drawn technical pen-and-ink and watercolor wash illustration on warm ivory paper showing a slender walnut-and-brass arrow with hatched feather fletching flying diagonally along a dotted drafting axis cleanly through seven aligned concentric rings tinted with warm solar-ochre wash.",
+        },
+        "part-vii": {
+            "aria": "Part VII artistic plate — The Superposed Aim",
+            "alt": "Hand-drawn overhead ink-and-wash study on warm ivory paper showing a circular brushed-steel ring enclosing intersecting concentric water-wave interference ripples, three fractured crystal prisms refracting ruby-crimson and warm amber caustics, and a cracked wax-and-brass circular seal.",
+        },
+    },
+}
+
+
+def _deep_merge(base: dict, override: dict) -> dict:
+    out = copy.deepcopy(base)
+    for k, v in override.items():
+        if isinstance(v, dict) and isinstance(out.get(k), dict):
+            out[k] = _deep_merge(out[k], v)
+        else:
+            out[k] = copy.deepcopy(v)
+    return out
+
+
+def _load_chrome(chrome_json: str | None, lang: str | None) -> dict:
+    chrome = copy.deepcopy(DEFAULT_CHROME_EN)
+    if chrome_json:
+        with open(chrome_json, encoding="utf-8") as handle:
+            data = json.load(handle)
+        if not isinstance(data, dict):
+            raise ValueError(f"Expected JSON object in {chrome_json}")
+        chrome = _deep_merge(chrome, data)
+    if lang:
+        chrome["lang"] = lang
+    eff_lang = str(chrome.get("lang") or "en")
+    if "dir" not in chrome or (lang == "ar" and chrome.get("dir") != "rtl"):
+        chrome["dir"] = "rtl" if eff_lang == "ar" else "ltr"
+    if eff_lang == "ar":
+        chrome["dir"] = "rtl"
+    return chrome
+
+
+def _font_stacks(lang: str) -> tuple[str, str, str]:
+    """Return (sans_stack, serif_stack, mono_stack) tailored for the edition script."""
+    if lang == "zh-CN":
+        return (
+            "'Noto Sans CJK SC', 'Open Sans', 'Inter', 'DejaVu Sans', system-ui, sans-serif",
+            "'Noto Serif CJK SC', 'Literata', 'DejaVu Serif', Georgia, serif",
+            "'Source Code Pro', 'Noto Sans Mono CJK SC', 'Noto Sans CJK SC', 'DejaVu Sans Mono', ui-monospace, monospace",
+        )
+    if lang == "ja":
+        return (
+            "'Noto Sans CJK JP', 'Open Sans', 'Inter', 'DejaVu Sans', system-ui, sans-serif",
+            "'Noto Serif CJK JP', 'Literata', 'DejaVu Serif', Georgia, serif",
+            "'Source Code Pro', 'Noto Sans Mono CJK JP', 'Noto Sans CJK JP', 'DejaVu Sans Mono', ui-monospace, monospace",
+        )
+    if lang == "hi":
+        return (
+            "'Noto Sans Devanagari', 'Open Sans', 'Inter', 'DejaVu Sans', system-ui, sans-serif",
+            "'Noto Serif Devanagari', 'Noto Sans Devanagari', 'Literata', Georgia, serif",
+            "'Source Code Pro', 'Noto Sans Devanagari', 'DejaVu Sans Mono', ui-monospace, monospace",
+        )
+    if lang == "ar":
+        return (
+            "'Noto Sans Arabic', 'Noto Naskh Arabic', 'Open Sans', 'Inter', system-ui, sans-serif",
+            "'Noto Naskh Arabic', 'Noto Sans Arabic', 'Literata', Georgia, serif",
+            "'Source Code Pro', 'Noto Sans Arabic', 'Noto Naskh Arabic', ui-monospace, monospace",
+        )
+    if lang == "ru":
+        return (
+            "'Open Sans', 'Inter', 'DejaVu Sans', 'Liberation Sans', system-ui, sans-serif",
+            "'DejaVu Serif', 'Noto Serif', Georgia, serif",
+            "'Source Code Pro', 'DejaVu Sans Mono', 'Liberation Mono', ui-monospace, monospace",
+        )
+    return (
+        "'Open Sans', 'Inter', 'Liberation Sans', 'DejaVu Sans', system-ui, sans-serif",
+        "'Literata', 'Charter', Georgia, serif",
+        "'Source Code Pro', 'JetBrains Mono', 'Liberation Mono', ui-monospace, monospace",
+    )
+
+
+def _is_tight_script(lang: str) -> bool:
+    """Scripts where positive or negative letter-spacing breaks shaping or crowds wide glyphs."""
+    return lang in {"ar", "hi", "zh-CN", "ja"}
+
+
+def load_metadata(chrome: dict | None = None) -> dict[str, str]:
     meta = {
         "title": "Stochology: The Theory and Ethics of Aim under Uncertainty",
+        "main_title": "Stochology",
+        "subtitle": "The Theory and Ethics of Aim under Uncertainty",
         "author": "Silvano Neto",
         "language": "en",
+        "dir": "ltr",
         "url": "https://stochology.org/",
         "rights": "CC BY 4.0",
         "description": (
@@ -1417,6 +1829,13 @@ def load_metadata() -> dict[str, str]:
             meta["title"] = m.group(1)
         if m := re.search(r'^license:\s*(\S+)', cff, re.M):
             meta["rights"] = m.group(1).replace("-", " ")
+
+    if chrome:
+        for key in ("title", "main_title", "subtitle", "author", "rights", "dir"):
+            if val := chrome.get(key):
+                meta[key] = str(val)
+        if lang_val := chrome.get("lang"):
+            meta["language"] = str(lang_val)
 
     epoch = os.environ.get("SOURCE_DATE_EPOCH")
     if not epoch:
@@ -1883,19 +2302,19 @@ html, body {
 .pdf-cover .cov-mono,
 .pdf-part-divider .cov-mono,
 .pdf-back-cover .cov-mono {
-  font-family: "Source Code Pro", "JetBrains Mono", "Liberation Mono", ui-monospace, monospace;
+  font-family: var(--mono-font);
 }
 
 .pdf-cover .cov-sans,
 .pdf-part-divider .cov-sans,
 .pdf-back-cover .cov-sans {
-  font-family: "Open Sans", "Inter", "Liberation Sans", system-ui, sans-serif;
+  font-family: var(--font-sans);
 }
 
 .pdf-cover .cov-serif,
 .pdf-part-divider .cov-serif,
 .pdf-back-cover .cov-serif {
-  font-family: "Literata", "Charter", Georgia, serif;
+  font-family: var(--font-serif);
 }
 
 /* Title Page (Folha de Rosto) */
@@ -1962,7 +2381,7 @@ html, body {
 }
 
 .pdf-title-page .tp-subtitle {
-  font-family: "Literata", "Charter", Georgia, serif;
+  font-family: var(--font-serif);
   font-size: 13pt;
   font-weight: 400;
   line-height: 1.40;
@@ -2149,7 +2568,7 @@ html, body {
 }
 
 .pdf-epigraph .ep-quote {
-  font-family: "Literata", "Charter", Georgia, serif;
+  font-family: var(--font-serif);
   font-style: italic;
   font-size: 7.2pt;
   line-height: 1.36;
@@ -3155,19 +3574,84 @@ hr {
 """
 
 
+_CJK_NO_START = frozenset("。、，．・：；！？）」』】》〉〕％…—–ーぁぃぅぇぉっゃゅょゎァィゥェォッャュョヮヵヶ")
+_CJK_NO_END = frozenset("（「『【《〈〔")
+
+
+def _char_visual_width(ch: str) -> float:
+    cat = unicodedata.category(ch)
+    if cat == "Mn":
+        return 0.0
+    if cat == "Mc":
+        return 0.45
+    eaw = unicodedata.east_asian_width(ch)
+    if eaw in ("W", "F"):
+        return 1.9
+    return 1.0
+
+
+def _visual_width(text: str) -> float:
+    return sum(_char_visual_width(ch) for ch in text)
+
+
+def _tokenize_for_wrap(text: str) -> list[tuple[str, bool]]:
+    """Split text into (token, space_before) units, breaking CJK runs at character boundaries."""
+    tokens: list[tuple[str, bool]] = []
+    for word_idx, word in enumerate(text.split()):
+        space_before = word_idx > 0
+        buf = ""
+        first_in_word = True
+        i = 0
+        n = len(word)
+        while i < n:
+            ch = word[i]
+            is_wide = unicodedata.east_asian_width(ch) in ("W", "F")
+            if is_wide:
+                if buf:
+                    if ch in _CJK_NO_START:
+                        buf += ch
+                        i += 1
+                        continue
+                    tokens.append((buf, space_before and first_in_word))
+                    buf = ""
+                    first_in_word = False
+                if ch in _CJK_NO_END:
+                    buf = ch
+                    i += 1
+                    continue
+                unit = ch
+                i += 1
+                while i < n and word[i] in _CJK_NO_START:
+                    unit += word[i]
+                    i += 1
+                tokens.append((unit, space_before and first_in_word))
+                first_in_word = False
+            else:
+                buf += ch
+                i += 1
+        if buf:
+            tokens.append((buf, space_before and first_in_word))
+    return tokens
+
+
 def _wrap_cover_lines(text: str, max_chars: int = 34) -> list[str]:
-    """Wrap a cover subtitle cleanly on word boundaries."""
-    words = text.split()
-    if not words:
+    """Wrap cover/divider text cleanly on word boundaries and CJK visual widths."""
+    tokens = _tokenize_for_wrap(text)
+    if not tokens:
         return []
     lines: list[str] = []
-    current = words[0]
-    for word in words[1:]:
-        if len(current) + 1 + len(word) <= max_chars:
-            current = f"{current} {word}"
+    current = tokens[0][0]
+    current_w = _visual_width(current)
+    for tok, space_before in tokens[1:]:
+        sep = " " if space_before else ""
+        tok_w = _visual_width(tok) + (1.0 if space_before else 0.0)
+        if current_w + tok_w <= max_chars:
+            current = f"{current}{sep}{tok}"
+            current_w += tok_w
         else:
             lines.append(current)
-            current = word
+            current = tok
+            current_w = _visual_width(tok)
     lines.append(current)
     return lines
 
@@ -3229,19 +3713,60 @@ def build_cover_font_head(abs_build: str) -> str:
     return "\n".join(parts)
 
 
-def build_cover_svg(meta: dict[str, str]) -> str:
+_SAFE_INLINE_TAG_RE = re.compile(r"&lt;(/?(?:em|i|strong|b|sub|sup))&gt;")
+
+
+def _render_safe_inline_html(text: str) -> str:
+    """Escape text for HTML/XML while restoring whitelisted inline formatting tags (em/i/strong/b/sub/sup)."""
+    return _SAFE_INLINE_TAG_RE.sub(r"<\1>", xml_escape_text(text))
+
+
+def _svg_text_attrs(
+    is_rtl: bool,
+    tight: bool,
+    x_ltr: float,
+    x_rtl: float,
+    anchor_ltr: str = "start",
+    anchor_rtl: str = "start",
+    letter_spacing: str = "",
+    rtl_dir: bool = True,
+) -> str:
+    x_val = x_rtl if is_rtl else x_ltr
+    anchor = anchor_rtl if is_rtl else anchor_ltr
+    parts = [f'x="{x_val:.1f}"' if isinstance(x_val, float) else f'x="{x_val}"']
+    if anchor != "start":
+        parts.append(f'text-anchor="{anchor}"')
+    if is_rtl:
+        parts.append('direction="rtl" unicode-bidi="embed"' if rtl_dir else 'direction="ltr" unicode-bidi="embed"')
+    if letter_spacing and not tight:
+        parts.append(f'letter-spacing="{letter_spacing}"')
+    return " ".join(parts)
+
+
+def build_cover_svg(meta: dict[str, str], chrome: dict | None = None) -> str:
     """Render a full-bleed A4 Swiss Editorial / Instrumentalist vector cover."""
+    ch = chrome or DEFAULT_CHROME_EN
+    cov = ch.get("cover", DEFAULT_CHROME_EN["cover"])
+    lang = meta.get("language", "en")
+    is_rtl = meta.get("dir", "ltr") == "rtl"
+    tight = _is_tight_script(lang)
+
     raw_title = meta.get("title", "Stochology: The Theory and Ethics of Aim under Uncertainty")
-    if ":" in raw_title:
-        main_title, subtitle_raw = (part.strip() for part in raw_title.split(":", 1))
+    if meta.get("main_title") and meta.get("subtitle"):
+        main_title = str(meta["main_title"]).strip()
+        subtitle_raw = str(meta["subtitle"]).strip()
+    elif ":" in raw_title or "：" in raw_title:
+        sep = "：" if "：" in raw_title and (":" not in raw_title or raw_title.index("：") < raw_title.index(":")) else ":"
+        main_title, subtitle_raw = (part.strip() for part in raw_title.split(sep, 1))
     else:
         main_title, subtitle_raw = raw_title.strip(), ""
-    subtitle_lines = _wrap_cover_lines(subtitle_raw, max_chars=30)[:3] if subtitle_raw else []
+
+    subtitle_lines = _wrap_cover_lines(subtitle_raw, max_chars=30)[:4] if subtitle_raw else []
+    sub_fs = 70 if len(subtitle_lines) <= 3 else 58
+    sub_step = 88 if len(subtitle_lines) <= 3 else 74
     url_display = re.sub(r"^https?://", "", meta.get("url", "stochology.org")).rstrip("/")
 
-    mono_stack = "'Source Code Pro', 'JetBrains Mono', ui-monospace, monospace"
-    sans_stack = "'Open Sans', 'Inter', 'Liberation Sans', system-ui, sans-serif"
-    serif_stack = "'Literata', 'Charter', Georgia, serif"
+    sans_stack, serif_stack, mono_stack = _font_stacks(lang)
 
     # 1. Calibrated astrolabe ticks (cx=1260, cy=940, r=620)
     cx, cy = 1260.0, 940.0
@@ -3400,13 +3925,73 @@ def build_cover_svg(meta: dict[str, str]) -> str:
         f'font-family="{mono_stack}" font-size="24" font-weight="500">T<tspan dy="5" font-size="17">7</tspan></text>'
     )
 
+    main_w = max(1.0, _visual_width(main_title))
+    main_fs = 252 if main_w <= 10.5 else max(118, int(252 * 10.5 / main_w))
+    main_ls = "" if tight else f' letter-spacing="{-9 if main_fs >= 200 else -4}"'
+    main_x = "1970" if is_rtl else "130"
+    main_anchor = ' direction="rtl" unicode-bidi="embed"' if is_rtl else ""
+    sub_x = "1960" if is_rtl else "140"
+    sub_anchor = ' direction="rtl" unicode-bidi="embed"' if is_rtl else ""
+
     subtitle_svg = "\n".join(
-        f'  <text class="cov-serif" x="140" y="{2248 + idx * 88}" fill="#3d352c" font-family="{serif_stack}" '
-        f'font-size="70" font-weight="400">{xml_escape_text(line)}</text>'
+        f'  <text class="cov-serif" x="{sub_x}" y="{2248 + idx * sub_step}"{sub_anchor} fill="#3d352c" font-family="{serif_stack}" '
+        f'font-size="{sub_fs}" font-weight="400">{xml_escape_text(line)}</text>'
         for idx, line in enumerate(subtitle_lines)
     )
 
-    return f"""<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 2100 3019" preserveAspectRatio="xMidYMid slice" role="img" aria-label="{xml_escape_attr(meta["title"])} cover">
+    top_left_txt = str(cov.get("top_left", "STÓKHOS · LÓGOS"))
+    top_right_txt = str(cov.get("top_right", "00—99 · VII PARTS · XXXV ORDERS"))
+    triad_hdg = str(cov.get("triad_heading", "NUCLEAR TRIAD"))
+    epi_lbl = str(cov.get("epi_label", "EPISTEMIC"))
+    vital_lbl = str(cov.get("vital_label", "VITAL"))
+    gov_lbl = str(cov.get("gov_label", "GOVERNANCE"))
+    v_arch_lbl = str(cov.get("vertex_archive", "ARCHIVE"))
+    v_world_lbl = str(cov.get("vertex_world", "WORLD"))
+    v_inst_lbl = str(cov.get("vertex_institution", "INSTITUTION"))
+    plinth_kicker = str(cov.get("plinth_kicker", "THEORY & ETHICS OF AIM"))
+    edition_line = str(cov.get("edition_line", "Open Treatise · ∞, Ø, 00–99 & Appendices A–G"))
+    cover_aria = f'{meta["title"]} — {cov.get("aria_label", "cover")}'
+    author_disp = meta["author"].upper() if not tight else meta["author"]
+
+    top_l_attrs = _svg_text_attrs(is_rtl, tight, 140, 1960, "start", "start", "4.2", rtl_dir=True)
+    top_r_attrs = _svg_text_attrs(is_rtl, tight, 1960, 140, "end", "end", "2.5", rtl_dir=True)
+    plinth_attrs = _svg_text_attrs(is_rtl, tight, 140, 1960, "start", "start", "4.2", rtl_dir=True)
+    auth_attrs = _svg_text_attrs(is_rtl, tight, 140, 1960, "start", "start", "4", rtl_dir=True)
+    ed_attrs = _svg_text_attrs(is_rtl, tight, 140, 1960, "start", "start", rtl_dir=True)
+    url_attrs = _svg_text_attrs(is_rtl, False, 1960, 140, "end", "start", rtl_dir=False)
+
+    if is_rtl:
+        spec_block = f"""    <g>
+      <text class="cov-mono" x="610" y="264" direction="rtl" unicode-bidi="embed" fill="#9d9386" font-family="{mono_stack}" font-size="26" font-weight="500">{xml_escape_text(triad_hdg)}</text>
+      <rect x="592" y="300" width="18" height="18" fill="#5ca8ff"/>
+      <text class="cov-mono" x="574" y="316" direction="rtl" unicode-bidi="embed" fill="#e5dfd2" font-family="{mono_stack}" font-size="28" font-weight="500">{xml_escape_text(epi_lbl)} · S<tspan dy="6" font-size="19">epi</tspan></text>
+      <rect x="592" y="354" width="18" height="18" fill="#36cf97"/>
+      <text class="cov-mono" x="574" y="370" direction="rtl" unicode-bidi="embed" fill="#e5dfd2" font-family="{mono_stack}" font-size="28" font-weight="500">{xml_escape_text(vital_lbl)} · S<tspan dy="6" font-size="19">vital</tspan></text>
+      <rect x="592" y="408" width="18" height="18" fill="#ef4b5b"/>
+      <text class="cov-mono" x="574" y="424" direction="rtl" unicode-bidi="embed" fill="#e5dfd2" font-family="{mono_stack}" font-size="28" font-weight="500">{xml_escape_text(gov_lbl)} · S<tspan dy="6" font-size="19">gov</tspan></text>
+      <line x1="140" y1="468" x2="610" y2="468" stroke="#2c2721" stroke-width="1.5"/>
+      <text class="cov-mono" x="140" y="516" direction="ltr" unicode-bidi="embed" fill="#a89e90" font-family="{mono_stack}" font-size="26" font-weight="500">M = min(S<tspan dy="5" font-size="18">epi</tspan><tspan dy="-5">, S</tspan><tspan dy="5" font-size="18">vital</tspan><tspan dy="-5">, S</tspan><tspan dy="5" font-size="18">gov</tspan><tspan dy="-5">)</tspan></text>
+      <text class="cov-mono" x="140" y="564" direction="ltr" unicode-bidi="embed" fill="#a89e90" font-family="{mono_stack}" font-size="26" font-weight="500">D = (M, Θ<tspan dy="5" font-size="18">basin</tspan><tspan dy="-5">) · T</tspan><tspan dy="5" font-size="18">1</tspan><tspan dy="-5">—T</tspan><tspan dy="5" font-size="18">7</tspan></text>
+    </g>"""
+    else:
+        spec_ls = "" if tight else ' letter-spacing="3.2"'
+        spec_block = f"""    <g>
+      <text class="cov-mono" x="140" y="264" fill="#9d9386" font-family="{mono_stack}" font-size="26" font-weight="500"{spec_ls}>{xml_escape_text(triad_hdg)}</text>
+      <rect x="140" y="300" width="18" height="18" fill="#5ca8ff"/>
+      <text class="cov-mono" x="176" y="316" fill="#e5dfd2" font-family="{mono_stack}" font-size="28" font-weight="500">S<tspan dy="6" font-size="19">epi</tspan><tspan dy="-6"> · {xml_escape_text(epi_lbl)}</tspan></text>
+      <rect x="140" y="354" width="18" height="18" fill="#36cf97"/>
+      <text class="cov-mono" x="176" y="370" fill="#e5dfd2" font-family="{mono_stack}" font-size="28" font-weight="500">S<tspan dy="6" font-size="19">vital</tspan><tspan dy="-6"> · {xml_escape_text(vital_lbl)}</tspan></text>
+      <rect x="140" y="408" width="18" height="18" fill="#ef4b5b"/>
+      <text class="cov-mono" x="176" y="424" fill="#e5dfd2" font-family="{mono_stack}" font-size="28" font-weight="500">S<tspan dy="6" font-size="19">gov</tspan><tspan dy="-6"> · {xml_escape_text(gov_lbl)}</tspan></text>
+      <line x1="140" y1="468" x2="610" y2="468" stroke="#2c2721" stroke-width="1.5"/>
+      <text class="cov-mono" x="140" y="516" fill="#a89e90" font-family="{mono_stack}" font-size="26" font-weight="500">M = min(S<tspan dy="5" font-size="18">epi</tspan><tspan dy="-5">, S</tspan><tspan dy="5" font-size="18">vital</tspan><tspan dy="-5">, S</tspan><tspan dy="5" font-size="18">gov</tspan><tspan dy="-5">)</tspan></text>
+      <text class="cov-mono" x="140" y="564" fill="#a89e90" font-family="{mono_stack}" font-size="26" font-weight="500">D = (M, Θ<tspan dy="5" font-size="18">basin</tspan><tspan dy="-5">) · T</tspan><tspan dy="5" font-size="18">1</tspan><tspan dy="-5">—T</tspan><tspan dy="5" font-size="18">7</tspan></text>
+    </g>"""
+
+    v_ls = "" if tight else ' letter-spacing="1.4"'
+    v_dir = ' direction="rtl"' if is_rtl else ""
+
+    return f"""<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 2100 3019" preserveAspectRatio="xMidYMid slice" direction="ltr" role="img" aria-label="{xml_escape_attr(cover_aria)}">
   <defs>
     <clipPath id="cov-chamber-clip">
       <rect x="0" y="0" width="2100" height="1756"/>
@@ -3428,8 +4013,8 @@ def build_cover_svg(meta: dict[str, str]) -> str:
     </g>
 
     <!-- Running top technical header -->
-    <text class="cov-mono" x="140" y="116" fill="#f4efe4" font-family="{mono_stack}" font-size="32" font-weight="500" letter-spacing="4.2">STÓKHOS · LÓGOS</text>
-    <text class="cov-mono" x="1960" y="116" text-anchor="end" fill="#b4aa9c" font-family="{mono_stack}" font-size="28" font-weight="500" letter-spacing="2.5">00—99 · VII PARTS · XXXV ORDERS</text>
+    <text class="cov-mono" {top_l_attrs} y="116" fill="#f4efe4" font-family="{mono_stack}" font-size="32" font-weight="500">{xml_escape_text(top_left_txt)}</text>
+    <text class="cov-mono" {top_r_attrs} y="116" fill="#b4aa9c" font-family="{mono_stack}" font-size="28" font-weight="500">{xml_escape_text(top_right_txt)}</text>
     <line x1="140" y1="164" x2="1960" y2="164" stroke="#2c2721" stroke-width="1.5"/>
     <g stroke="#4a4238" stroke-width="1.5">
       <line x1="140" y1="158" x2="140" y2="170"/>
@@ -3438,19 +4023,8 @@ def build_cover_svg(meta: dict[str, str]) -> str:
       <line x1="1960" y1="158" x2="1960" y2="170"/>
     </g>
 
-    <!-- Minimalist upper-left Nuclear Triad diagnostic spec block -->
-    <g>
-      <text class="cov-mono" x="140" y="264" fill="#9d9386" font-family="{mono_stack}" font-size="26" font-weight="500" letter-spacing="3.2">NUCLEAR TRIAD</text>
-      <rect x="140" y="300" width="18" height="18" fill="#5ca8ff"/>
-      <text class="cov-mono" x="176" y="316" fill="#e5dfd2" font-family="{mono_stack}" font-size="28" font-weight="500">S<tspan dy="6" font-size="19">epi</tspan><tspan dy="-6"> · EPISTEMIC</tspan></text>
-      <rect x="140" y="354" width="18" height="18" fill="#36cf97"/>
-      <text class="cov-mono" x="176" y="370" fill="#e5dfd2" font-family="{mono_stack}" font-size="28" font-weight="500">S<tspan dy="6" font-size="19">vital</tspan><tspan dy="-6"> · VITAL</tspan></text>
-      <rect x="140" y="408" width="18" height="18" fill="#ef4b5b"/>
-      <text class="cov-mono" x="176" y="424" fill="#e5dfd2" font-family="{mono_stack}" font-size="28" font-weight="500">S<tspan dy="6" font-size="19">gov</tspan><tspan dy="-6"> · GOVERNANCE</tspan></text>
-      <line x1="140" y1="468" x2="610" y2="468" stroke="#2c2721" stroke-width="1.5"/>
-      <text class="cov-mono" x="140" y="516" fill="#a89e90" font-family="{mono_stack}" font-size="26" font-weight="500">M = min(S<tspan dy="5" font-size="18">epi</tspan><tspan dy="-5">, S</tspan><tspan dy="5" font-size="18">vital</tspan><tspan dy="-5">, S</tspan><tspan dy="5" font-size="18">gov</tspan><tspan dy="-5">)</tspan></text>
-      <text class="cov-mono" x="140" y="564" fill="#a89e90" font-family="{mono_stack}" font-size="26" font-weight="500">D = (M, Θ<tspan dy="5" font-size="18">basin</tspan><tspan dy="-5">) · T</tspan><tspan dy="5" font-size="18">1</tspan><tspan dy="-5">—T</tspan><tspan dy="5" font-size="18">7</tspan></text>
-    </g>
+    <!-- Minimalist Nuclear Triad diagnostic spec block -->
+{spec_block}
 
     <!-- Generative heavy-tailed Pareto density wave (alpha < 2) -->
     <g>
@@ -3479,13 +4053,13 @@ def build_cover_svg(meta: dict[str, str]) -> str:
 {principal_path}
       <circle cx="180" cy="1490" r="10" fill="#12100e" stroke="#f4efe4" stroke-width="2.6"/>
       <circle cx="180" cy="1490" r="3.2" fill="#f0ad38"/>
-      <text class="cov-serif" x="180" y="1538" text-anchor="middle" fill="#c6bdb0" font-family="{serif_stack}" font-size="30" font-style="italic">télos</text>
+      <text class="cov-serif" x="180" y="1538" text-anchor="middle" direction="ltr" unicode-bidi="embed" fill="#c6bdb0" font-family="'Literata', 'Charter', Georgia, serif" font-size="30" font-style="italic">télos</text>
     </g>
 
     <!-- Precision solar-ochre Stokhos reticle & threshold axes -->
     <g>
       <line x1="1355" y1="1061" x2="1355" y2="1756" stroke="#f0ad38" stroke-opacity="0.45" stroke-width="1.8" stroke-dasharray="6 7"/>
-      <text class="cov-mono" x="1374" y="1726" fill="#f0ad38" fill-opacity="0.92" paint-order="stroke" stroke="#12100e" stroke-width="7" stroke-linejoin="round" font-family="{mono_stack}" font-size="28" font-weight="500">p*</text>
+      <text class="cov-mono" x="1374" y="1726" direction="ltr" unicode-bidi="embed" fill="#f0ad38" fill-opacity="0.92" paint-order="stroke" stroke="#12100e" stroke-width="7" stroke-linejoin="round" font-family="{mono_stack}" font-size="28" font-weight="500">p*</text>
       <line x1="860" y1="1015" x2="1309" y2="1015" stroke="#f0ad38" stroke-opacity="0.35" stroke-width="1.6" stroke-dasharray="6 7"/>
       <line x1="1401" y1="1015" x2="1780" y2="1015" stroke="#f0ad38" stroke-opacity="0.35" stroke-width="1.6" stroke-dasharray="6 7"/>
       <circle cx="1355" cy="1015" r="46" fill="none" stroke="#f0ad38" stroke-opacity="0.58" stroke-width="1.6"/>
@@ -3503,19 +4077,19 @@ def build_cover_svg(meta: dict[str, str]) -> str:
       <circle cx="{v_epi[0]:.2f}" cy="{v_epi[1]:.2f}" r="34" fill="#12100e"/>
       <circle cx="{v_epi[0]:.2f}" cy="{v_epi[1]:.2f}" r="28" fill="#12100e" stroke="#5ca8ff" stroke-width="5"/>
       <circle cx="{v_epi[0]:.2f}" cy="{v_epi[1]:.2f}" r="10" fill="#5ca8ff"/>
-      <text class="cov-mono" x="{v_epi[0]:.1f}" y="{v_epi[1] - 78:.1f}" text-anchor="middle" fill="#e5dfd2" font-family="{mono_stack}" font-size="28" font-weight="500" letter-spacing="1.4">ARCHIVE · S<tspan dy="5" font-size="20">epi</tspan></text>
+      <text class="cov-mono" x="{v_epi[0]:.1f}" y="{v_epi[1] - 78:.1f}" text-anchor="middle"{v_dir} fill="#e5dfd2" font-family="{mono_stack}" font-size="28" font-weight="500"{v_ls}>{xml_escape_text(v_arch_lbl)} · S<tspan dy="5" font-size="20">epi</tspan></text>
 
       <!-- World / S_vital -->
       <circle cx="{v_vital[0]:.2f}" cy="{v_vital[1]:.2f}" r="34" fill="#12100e"/>
       <circle cx="{v_vital[0]:.2f}" cy="{v_vital[1]:.2f}" r="28" fill="#12100e" stroke="#36cf97" stroke-width="5"/>
       <circle cx="{v_vital[0]:.2f}" cy="{v_vital[1]:.2f}" r="10" fill="#36cf97"/>
-      <text class="cov-mono" x="{v_vital[0]:.1f}" y="{v_vital[1] + 88:.1f}" text-anchor="middle" fill="#e5dfd2" font-family="{mono_stack}" font-size="28" font-weight="500" letter-spacing="1.4">WORLD · S<tspan dy="5" font-size="20">vital</tspan></text>
+      <text class="cov-mono" x="{v_vital[0]:.1f}" y="{v_vital[1] + 88:.1f}" text-anchor="middle"{v_dir} fill="#e5dfd2" font-family="{mono_stack}" font-size="28" font-weight="500"{v_ls}>{xml_escape_text(v_world_lbl)} · S<tspan dy="5" font-size="20">vital</tspan></text>
 
       <!-- Institution / S_gov -->
       <circle cx="{v_gov[0]:.2f}" cy="{v_gov[1]:.2f}" r="34" fill="#12100e"/>
       <circle cx="{v_gov[0]:.2f}" cy="{v_gov[1]:.2f}" r="28" fill="#12100e" stroke="#ef4b5b" stroke-width="5"/>
       <circle cx="{v_gov[0]:.2f}" cy="{v_gov[1]:.2f}" r="10" fill="#ef4b5b"/>
-      <text class="cov-mono" x="{v_gov[0]:.1f}" y="{v_gov[1] + 88:.1f}" text-anchor="middle" fill="#e5dfd2" font-family="{mono_stack}" font-size="28" font-weight="500" letter-spacing="1.4">INSTITUTION · S<tspan dy="5" font-size="20">gov</tspan></text>
+      <text class="cov-mono" x="{v_gov[0]:.1f}" y="{v_gov[1] + 88:.1f}" text-anchor="middle"{v_dir} fill="#e5dfd2" font-family="{mono_stack}" font-size="28" font-weight="500"{v_ls}>{xml_escape_text(v_inst_lbl)} · S<tspan dy="5" font-size="20">gov</tspan></text>
     </g>
   </g>
 
@@ -3525,28 +4099,37 @@ def build_cover_svg(meta: dict[str, str]) -> str:
   <rect x="1400" y="1756" width="700" height="12" fill="#c82838"/>
 
   <!-- Lower warm archival paper plinth: Swiss typography & colophon -->
-  <text class="cov-mono" x="140" y="1866" fill="#8a3a06" font-family="{mono_stack}" font-size="32" font-weight="500" letter-spacing="4.2">THEORY &amp; ETHICS OF AIM</text>
-  <text class="cov-sans" x="130" y="2118" fill="#141210" font-family="{sans_stack}" font-size="252" font-weight="800" letter-spacing="-9">{xml_escape_text(main_title)}</text>
+  <text class="cov-mono" {plinth_attrs} y="1866" fill="#8a3a06" font-family="{mono_stack}" font-size="32" font-weight="500">{xml_escape_text(plinth_kicker)}</text>
+  <text class="cov-sans" x="{main_x}" y="2118"{main_anchor} fill="#141210" font-family="{sans_stack}" font-size="{main_fs}" font-weight="800"{main_ls}>{xml_escape_text(main_title)}</text>
 {subtitle_svg}
 
   <line x1="140" y1="2660" x2="1960" y2="2660" stroke="#141210" stroke-width="2.5"/>
-  <text class="cov-sans" x="140" y="2748" fill="#141210" font-family="{sans_stack}" font-size="48" font-weight="700" letter-spacing="4">{xml_escape_text(meta["author"].upper())}</text>
-  <text class="cov-mono" x="140" y="2816" fill="#584e43" font-family="{mono_stack}" font-size="28" font-weight="500">Open Treatise · ∞, Ø, 00–99 &amp; Appendices A–G</text>
-  <text class="cov-mono" x="1960" y="2748" text-anchor="end" fill="#141210" font-family="{mono_stack}" font-size="34" font-weight="500">{xml_escape_text(url_display)}</text>
-  <text class="cov-mono" x="1960" y="2816" text-anchor="end" fill="#584e43" font-family="{mono_stack}" font-size="28" font-weight="500">{xml_escape_text(meta["rights"])} · {xml_escape_text(meta["date"])}</text>
+  <text class="cov-sans" {auth_attrs} y="2748" fill="#141210" font-family="{sans_stack}" font-size="48" font-weight="700">{xml_escape_text(author_disp)}</text>
+  <text class="cov-mono" {ed_attrs} y="2816" fill="#584e43" font-family="{mono_stack}" font-size="28" font-weight="500">{xml_escape_text(edition_line)}</text>
+  <text class="cov-mono" {url_attrs} y="2748" fill="#141210" font-family="{mono_stack}" font-size="34" font-weight="500">{xml_escape_text(url_display)}</text>
+  <text class="cov-mono" {url_attrs} y="2816" fill="#584e43" font-family="{mono_stack}" font-size="28" font-weight="500">{xml_escape_text(meta["rights"])} · {xml_escape_text(meta["date"])}</text>
 </svg>"""
 
 
-def build_title_page_html(meta: dict[str, str]) -> str:
+def build_title_page_html(meta: dict[str, str], chrome: dict | None = None) -> str:
     """Render the formal interior Title Page (Folha de Rosto) preceding the TOC."""
+    ch = chrome or DEFAULT_CHROME_EN
+    tp = ch.get("title_page", DEFAULT_CHROME_EN["title_page"])
+    tight = _is_tight_script(meta.get("language", "en"))
+
     raw_title = meta.get("title", "Stochology: The Theory and Ethics of Aim under Uncertainty")
-    if ":" in raw_title:
-        main_title, subtitle = (part.strip() for part in raw_title.split(":", 1))
+    if meta.get("main_title") and meta.get("subtitle"):
+        main_title = str(meta["main_title"]).strip()
+        subtitle = str(meta["subtitle"]).strip()
+    elif ":" in raw_title or "：" in raw_title:
+        sep = "：" if "：" in raw_title and (":" not in raw_title or raw_title.index("：") < raw_title.index(":")) else ":"
+        main_title, subtitle = (part.strip() for part in raw_title.split(sep, 1))
     else:
         main_title, subtitle = raw_title.strip(), "The Theory and Ethics of Aim under Uncertainty"
     url_display = re.sub(r"^https?://", "", meta.get("url", "stochology.org")).rstrip("/")
+    author_disp = meta["author"].upper() if not tight else meta["author"]
 
-    emblem_svg = """<svg class="tp-emblem" viewBox="0 0 120 120" role="img" aria-label="Nuclear Triad emblem">
+    emblem_svg = f"""<svg class="tp-emblem" viewBox="0 0 120 120" role="img" aria-label="{xml_escape_attr(str(tp.get("emblem_aria", "Nuclear Triad emblem")))}">
   <circle cx="60" cy="60" r="52" fill="none" stroke="#d8cfc0" stroke-width="1.2" stroke-dasharray="3 3"/>
   <circle cx="60" cy="60" r="37" fill="none" stroke="#b4aa9c" stroke-width="1"/>
   <polygon points="60,21 94,80 26,80" fill="none" stroke="#141210" stroke-width="1.4" stroke-dasharray="4 3"/>
@@ -3559,45 +4142,66 @@ def build_title_page_html(meta: dict[str, str]) -> str:
   <circle cx="94" cy="80" r="6.5" fill="#ffffff" stroke="#c82838" stroke-width="2.5"/>
 </svg>"""
 
-    return f"""  <section class="pdf-title-page" aria-label="Title page">
+    return f"""  <section class="pdf-title-page" aria-label="{xml_escape_attr(str(tp.get("aria_label", "Title page")))}">
     <div class="tp-top">
-      <p class="tp-eyebrow">STÓKHOS · LÓGOS · OPEN TREATISE</p>
+      <p class="tp-eyebrow">{xml_escape_text(str(tp.get("eyebrow", "STÓKHOS · LÓGOS · OPEN TREATISE")))}</p>
       <div class="tp-triad-rule" aria-hidden="true"><span></span><span></span><span></span></div>
     </div>
 
     <div class="tp-center">
-      <p class="tp-author">{xml_escape_text(meta["author"].upper())}</p>
+      <p class="tp-author">{xml_escape_text(author_disp)}</p>
       <h1 class="tp-title">{xml_escape_text(main_title)}</h1>
       <p class="tp-subtitle">{xml_escape_text(subtitle)}</p>
 
       <div class="tp-emblem-wrap">
         {emblem_svg}
         <div class="tp-emblem-meta">
-          <p class="tp-emblem-kicker">THE FULL MEDIATION CIRCUIT · WORLD · ARCHIVE · INSTITUTION</p>
-          <p class="tp-emblem-eq"><i>M</i><sub>Leontief</sub> = min(<i>S</i><sub>epi</sub>, <i>S</i><sub>vital</sub>, <i>S</i><sub>gov</sub>) &nbsp;·&nbsp; <i>D</i><sub>diag</sub> = (<i>M</i><sub>Leontief</sub>, &Theta;<sub>basin</sub>)<br/>Three Canonical Operators &nbsp;·&nbsp; Seven Guard Sites (<i>T</i><sub>1</sub>–<i>T</i><sub>7</sub>) &nbsp;·&nbsp; Thirty-Five Knowledge Orders</p>
+          <p class="tp-emblem-kicker">{xml_escape_text(str(tp.get("emblem_kicker", "THE FULL MEDIATION CIRCUIT · WORLD · ARCHIVE · INSTITUTION")))}</p>
+          <p class="tp-emblem-eq"><span dir="ltr" style="unicode-bidi: isolate;"><i>M</i><sub>Leontief</sub> = min(<i>S</i><sub>epi</sub>, <i>S</i><sub>vital</sub>, <i>S</i><sub>gov</sub>) &nbsp;·&nbsp; <i>D</i><sub>diag</sub> = (<i>M</i><sub>Leontief</sub>, &Theta;<sub>basin</sub>)</span><br/>{str(tp.get("emblem_sub", "Three Canonical Operators · Seven Guard Sites (<i>T</i><sub>1</sub>–<i>T</i><sub>7</sub>) · Thirty-Five Knowledge Orders"))}</p>
         </div>
       </div>
     </div>
 
     <div class="tp-colophon">
       <div>
-        <strong>∞ EPIGRAPH · Ø PRESENTATION · PROLOGUE (00) · PARTS I–VII (01–99) · APPENDICES A–G</strong><br/>
-        Open-Source Manuscript · Licensed under {xml_escape_text(meta["rights"])}<br/>
-        github.com/0b3st4f3r4/stochology
+        <strong>{xml_escape_text(str(tp.get("colophon_scope", "∞ EPIGRAPH · Ø PRESENTATION · PROLOGUE (00) · PARTS I–VII (01–99) · APPENDICES A–G")))}</strong><br/>
+        {xml_escape_text(str(tp.get("colophon_license", "Open-Source Manuscript · Licensed under")))} {xml_escape_text(meta["rights"])}<br/>
+        <span dir="ltr">github.com/0b3st4f3r4/stochology</span>
       </div>
       <div class="tp-colophon-right">
         <strong>{xml_escape_text(url_display)}</strong><br/>
-        Print Edition · 160 &times; 230 mm<br/>
+        {xml_escape_text(str(tp.get("colophon_format", "Print Edition · 160 × 230 mm")))}<br/>
         {xml_escape_text(meta["date"])}
       </div>
     </div>
   </section>"""
 
 
-def build_epigraph_html(meta: dict[str, str]) -> str:
+# Classical-script original epigraph passages (kept verbatim across all editions)
+_EPIGRAPH_ORIGS: dict[int, tuple[str, str, str, str]] = {
+    1: ("ep-orig ep-serif-orig", "ak", "ltr", "«Sɛ wo were fi na wosankofa a yɛnkyi.»"),
+    2: ("ep-orig ep-cjk", "lzh", "ltr", "「昔之善戰者，先為不可勝，以待敵之可勝。不可勝在己，可勝在敵。」"),
+    3: ("ep-orig ep-deva", "sa", "ltr", "«कर्मण्येवाधिकारस्ते मा फलेषु कदाचन।»"),
+    4: ("ep-orig ep-serif-orig", "pi", "ltr", "«Mā anussavena, mā paramparāya, mā itikirāya, mā piṭakasampadānena…»"),
+    5: ("ep-orig ep-ar", "ar", "rtl", "«فطالب الحق ليس هو الناظر في كتب المتقدمين، المسترسل مع طبعه في حسن الظن بهم، بل طالب الحق هو المتهم لظنه فيهم، المتوقف فيما يفهمه عنهم، المتبع الحجة والبرهان…»"),
+    6: ("ep-orig ep-serif-orig", "grc", "ltr", "«Ὁ βίος βραχύς, ἡ δὲ τέχνη μακρή, ὁ δὲ καιρὸς ὀξύς, ἡ δὲ πεῖρα σφαλερή, ἡ δὲ κρίσις χαλεπή.»"),
+    7: ("ep-orig ep-serif-orig", "nci", "ltr", "«Tlaalahui, tlapetzcahui in tlalticpac.»"),
+    8: ("ep-orig ep-serif-orig", "ay", "ltr", "«Qhipnayr uñtasis sarnaqapxañani.»"),
+    9: ("ep-orig ep-serif-orig", "mi", "ltr", "«Kia whakatōmuri te haere whakamua.»"),
+}
+
+
+def build_epigraph_html(meta: dict[str, str], chrome: dict | None = None) -> str:
     """Render the dedicated 10-tradition Epigraph (∞) leaf between Title Page and Contents."""
     _ = meta
-    lemniscate_svg = """<svg class="ep-lemniscate" viewBox="0 0 88 36" role="img" aria-label="Infinity epigraph mark">
+    ch = chrome or DEFAULT_CHROME_EN
+    ep = ch.get("epigraph", DEFAULT_CHROME_EN["epigraph"])
+    default_entries = DEFAULT_CHROME_EN["epigraph"]["entries"]
+    entries = ep.get("entries") if isinstance(ep.get("entries"), list) and len(ep["entries"]) == 10 else default_entries
+    q_open = str(ep.get("quote_open", "“"))
+    q_close = str(ep.get("quote_close", "”"))
+
+    lemniscate_svg = f"""<svg class="ep-lemniscate" viewBox="0 0 88 36" role="img" aria-label="{xml_escape_attr(str(ep.get("mark_aria", "Infinity epigraph mark")))}">
       <line x1="2" y1="18" x2="7" y2="18" stroke="#cfc6b6" stroke-width="1"/>
       <line x1="81" y1="18" x2="86" y2="18" stroke="#cfc6b6" stroke-width="1"/>
       <path d="M 44 18 C 34 5, 10 5, 10 18 C 10 31, 34 31, 44 18 C 54 5, 78 5, 78 18 C 78 31, 54 31, 44 18 Z" fill="none" stroke="#8a3a06" stroke-width="2.1" stroke-linejoin="round"/>
@@ -3605,148 +4209,116 @@ def build_epigraph_html(meta: dict[str, str]) -> str:
       <circle cx="44" cy="18" r="2.1" fill="#1b52c4"/>
       <circle cx="66" cy="18" r="2.1" fill="#c82838"/>
     </svg>"""
-    return f"""  <section id="front-epigraph" class="pdf-epigraph" aria-label="Epigraph">
+
+    def render_entry(idx: int) -> str:
+        item = entries[idx] if isinstance(entries[idx], dict) else default_entries[idx]
+        region = xml_escape_text(str(item.get("region", default_entries[idx]["region"])))
+        raw_quote = str(item.get("quote", default_entries[idx]["quote"])).strip()
+        if raw_quote.startswith((q_open, "“", "\"", "«", "「")) and raw_quote.endswith((q_close, "”", "\"", "»", "」")):
+            quote_html = _render_safe_inline_html(raw_quote)
+        else:
+            quote_html = f"{xml_escape_text(q_open)}{_render_safe_inline_html(raw_quote)}{xml_escape_text(q_close)}"
+        attrib = str(item.get("attrib", default_entries[idx]["attrib"])).lstrip("—–- ").strip()
+        orig_html = ""
+        if idx in _EPIGRAPH_ORIGS:
+            cls, lang_attr, dir_attr, orig_txt = _EPIGRAPH_ORIGS[idx]
+            orig_html = f'\n          <p class="{cls}" lang="{lang_attr}" dir="{dir_attr}">{xml_escape_text(orig_txt)}</p>'
+        return (
+            '        <article class="ep-entry">\n'
+            f'          <p class="ep-region">{region}</p>'
+            f"{orig_html}\n"
+            f'          <p class="ep-quote">{quote_html}</p>\n'
+            f'          <p class="ep-attrib">&mdash; {attrib}</p>\n'
+            '        </article>'
+        )
+
+    col1 = "\n\n".join(render_entry(i) for i in range(5))
+    col2 = "\n\n".join(render_entry(i) for i in range(5, 10))
+
+    return f"""  <section id="front-epigraph" class="pdf-epigraph" aria-label="{xml_escape_attr(str(ep.get("aria_label", "Epigraph")))}">
     <div class="ep-top">
       <span class="ep-brand">
-        <span class="ep-kicker">&#8734; &middot; EPIGRAPH</span>
+        <span class="ep-kicker">{xml_escape_text(str(ep.get("kicker", "∞ · EPIGRAPH")))}</span>
         {lemniscate_svg}
       </span>
-      <span class="ep-tag">TEN ANCESTRAL HORIZONS</span>
+      <span class="ep-tag">{xml_escape_text(str(ep.get("tag", "TEN ANCESTRAL HORIZONS")))}</span>
     </div>
 
     <div class="ep-columns">
       <div class="ep-col">
-        <article class="ep-entry">
-          <p class="ep-region">Nile Valley &middot; Ancient Africa &middot; c. 1900 BCE</p>
-          <p class="ep-quote">&ldquo;The limits of art are not reached, no artist&rsquo;s skills are perfect; good speech is more hidden than greenstone, yet may be found among maids at the grindstones.&rdquo;</p>
-          <p class="ep-attrib">&mdash; Ptahhotep, <em>Instruction of Ptahhotep</em>, Maxim 1 (trans. M. Lichtheim, 1973)</p>
-        </article>
-
-        <article class="ep-entry">
-          <p class="ep-region">Sub-Saharan Africa &amp; Diaspora &middot; Akan</p>
-          <p class="ep-orig ep-serif-orig" lang="ak">&laquo;Sɛ wo were fi na wosankofa a yɛnkyi.&raquo;</p>
-          <p class="ep-quote">&ldquo;It is not taboo to go back and fetch what you have forgotten.&rdquo;</p>
-          <p class="ep-attrib">&mdash; Akan Proverb &middot; <em>Sankofa</em> (Twi oral tradition)</p>
-        </article>
-
-        <article class="ep-entry">
-          <p class="ep-region">East Asia &middot; Sinosphere &middot; c. 5th c. BCE</p>
-          <p class="ep-orig ep-cjk" lang="lzh">「昔之善戰者，先為不可勝，以待敵之可勝。不可勝在己，可勝在敵。」</p>
-          <p class="ep-quote">&ldquo;Anciently the skilful warriors first made themselves invincible and awaited the enemy&rsquo;s moment of vulnerability. Invincibility depends on one&rsquo;s self; the enemy&rsquo;s vulnerability on him.&rdquo;</p>
-          <p class="ep-attrib">&mdash; Sunzi, <em>The Art of War</em> (<em>Sūnzǐ Bīngfǎ</em>) IV.1&ndash;2 (trans. S. B. Griffith, 1963)</p>
-        </article>
-
-        <article class="ep-entry">
-          <p class="ep-region">South Asia &middot; Sanskrit &middot; c. 5th&ndash;2nd c. BCE</p>
-          <p class="ep-orig ep-deva" lang="sa">&laquo;कर्मण्येवाधिकारस्ते मा फलेषु कदाचन।&raquo;</p>
-          <p class="ep-quote">&ldquo;To action alone hast thou a right and never at all to its fruits&hellip;&rdquo;</p>
-          <p class="ep-attrib">&mdash; <em>Bhagavad Gītā</em> II.47 (trans. S. Radhakrishnan, 1948)</p>
-        </article>
-
-        <article class="ep-entry">
-          <p class="ep-region">Southeast Asia &middot; Pāli Canon</p>
-          <p class="ep-orig ep-serif-orig" lang="pi">&laquo;Mā anussavena, mā paramparāya, mā itikirāya, mā piṭakasampadānena&hellip;&raquo;</p>
-          <p class="ep-quote">&ldquo;Do not go by oral tradition, by lineage of teaching, by hearsay, by a collection of scriptures&hellip;&rdquo;</p>
-          <p class="ep-attrib">&mdash; <em>Kālāma Sutta</em> (<em>Aṅguttara Nikāya</em> 3.65; trans. Bhikkhu Bodhi)</p>
-        </article>
+{col1}
       </div>
 
       <div class="ep-col">
-        <article class="ep-entry">
-          <p class="ep-region">MENA &amp; Islamic World &middot; Arabic &middot; c. 1028 CE</p>
-          <p class="ep-orig ep-ar" lang="ar" dir="rtl">&laquo;فطالب الحق ليس هو الناظر في كتب المتقدمين، المسترسل مع طبعه في حسن الظن بهم، بل طالب الحق هو المتهم لظنه فيهم، المتوقف فيما يفهمه عنهم، المتبع الحجة والبرهان&hellip;&raquo;</p>
-          <p class="ep-quote">&ldquo;The seeker after the truth is not one who studies the writings of the ancients and, following his natural disposition, puts his trust in them, but rather the one who suspects his faith in them and questions what he gathers from them, the one who submits to argument and demonstration&hellip;&rdquo;</p>
-          <p class="ep-attrib">&mdash; Ibn al-Haytham, <em>Al-Shukūk ʿalā Baṭlamyūs</em> (trans. A. I. Sabra, 2003; cf. Sabra &amp; Shehaby, 1971)</p>
-        </article>
-
-        <article class="ep-entry">
-          <p class="ep-region">Mediterranean &amp; Europe &middot; Classical Greek &middot; c. 400 BCE</p>
-          <p class="ep-orig ep-serif-orig" lang="grc">&laquo;Ὁ βίος βραχύς, ἡ δὲ τέχνη μακρή, ὁ δὲ καιρὸς ὀξύς, ἡ δὲ πεῖρα σφαλερή, ἡ δὲ κρίσις χαλεπή.&raquo;</p>
-          <p class="ep-quote">&ldquo;Life is short, the art long, <em>kair&oacute;s</em> fleeting, experience perilous, judgment difficult.&rdquo;</p>
-          <p class="ep-attrib">&mdash; Hippocrates, <em>Aphorisms</em> I.1 (after W. H. S. Jones, LCL 150)</p>
-        </article>
-
-        <article class="ep-entry">
-          <p class="ep-region">Mesoamerica &middot; Nahuatl</p>
-          <p class="ep-orig ep-serif-orig" lang="nci">&laquo;Tlaalahui, tlapetzcahui in tlalticpac.&raquo;</p>
-          <p class="ep-quote">&ldquo;It is slippery, it is slick on the earth.&rdquo;</p>
-          <p class="ep-attrib">&mdash; <em>Huehuetlahtolli</em> &middot; <em>Florentine Codex</em> VI (Anderson &amp; Dibble)</p>
-        </article>
-
-        <article class="ep-entry">
-          <p class="ep-region">Andes &middot; South America &middot; Aymara</p>
-          <p class="ep-orig ep-serif-orig" lang="ay">&laquo;Qhipnayr uñtasis sarnaqapxañani.&raquo;</p>
-          <p class="ep-quote">&ldquo;Looking to the past before our eyes and the future behind, let us walk on.&rdquo;</p>
-          <p class="ep-attrib">&mdash; Aymara Maxim &middot; <em>Qhipnayra</em> (Núñez &amp; Sweetser, 2006; Rivera Cusicanqui, 2012)</p>
-        </article>
-
-        <article class="ep-entry">
-          <p class="ep-region">Oceania &middot; Pacific &middot; Māori</p>
-          <p class="ep-orig ep-serif-orig" lang="mi">&laquo;Kia whakatōmuri te haere whakamua.&raquo;</p>
-          <p class="ep-quote">&ldquo;I walk backwards into the future with my eyes fixed on my past.&rdquo;</p>
-          <p class="ep-attrib">&mdash; Māori <em>Whakataukī</em> (cf. L. Rameka, 2016)</p>
-        </article>
+{col2}
       </div>
     </div>
 
     <div class="ep-foot">
-      <span>&#8734; OPEN HORIZON &middot; BEFORE THRESHOLD &Oslash;</span>
-      <span>ST&Oacute;KHOS &middot; L&Oacute;GOS</span>
+      <span>{xml_escape_text(str(ep.get("foot_left", "∞ OPEN HORIZON · BEFORE THRESHOLD Ø")))}</span>
+      <span>{xml_escape_text(str(ep.get("foot_right", "STÓKHOS · LÓGOS")))}</span>
     </div>
   </section>"""
 
 
-def build_presentation_html(meta: dict[str, str]) -> str:
+def build_presentation_html(meta: dict[str, str], chrome: dict | None = None) -> str:
     """Render the Presentation (Ø) framing page immediately after Contents."""
     _ = meta
-    return """  <section id="front-presentation" class="pdf-presentation" style="--part-accent: #8a3a06; --part-tint: #fdf7ef; --ch-accent: #8a3a06; --ch-tint: #fdf7ef;" aria-label="Presentation">
+    ch = chrome or DEFAULT_CHROME_EN
+    pr = ch.get("presentation", DEFAULT_CHROME_EN["presentation"])
+    def_pr = DEFAULT_CHROME_EN["presentation"]
+
+    cards = pr.get("cards") if isinstance(pr.get("cards"), list) and len(pr["cards"]) == 3 else def_pr["cards"]
+    accents = ["#1b52c4", "#0d7d57", "#c82838"]
+    card_nodes: list[str] = []
+    for idx, card in enumerate(cards):
+        c = card if isinstance(card, dict) else def_pr["cards"][idx]
+        card_nodes.append(
+            f'      <div class="pres-triad-card" style="--card-accent: {accents[idx]};">\n'
+            f'        <p class="pres-card-tag">{xml_escape_text(str(c.get("tag", def_pr["cards"][idx]["tag"])))}</p>\n'
+            f'        <p class="pres-card-title">{str(c.get("title", def_pr["cards"][idx]["title"]))}</p>\n'
+            f'        <p class="pres-card-body">{str(c.get("body", def_pr["cards"][idx]["body"]))}</p>\n'
+            '      </div>'
+        )
+
+    path_items = (
+        pr.get("paths_items_html")
+        if isinstance(pr.get("paths_items_html"), list) and len(pr["paths_items_html"]) == 4
+        else def_pr["paths_items_html"]
+    )
+    paths_li = "\n".join(f"      <li>{item}</li>" for item in path_items)
+
+    return f"""  <section id="front-presentation" class="pdf-presentation" style="--part-accent: #8a3a06; --part-tint: #fdf7ef; --ch-accent: #8a3a06; --ch-tint: #fdf7ef;" aria-label="{xml_escape_attr(str(pr.get("aria_label", "Presentation")))}">
     <div class="pdf-ch-head">
-      <span class="pdf-ch-kicker">&Oslash; &middot; PRESENTATION</span>
+      <span class="pdf-ch-kicker">{xml_escape_text(str(pr.get("kicker", "Ø · PRESENTATION")))}</span>
       <div class="pdf-ch-badges">
-        <span class="pdf-badge pdf-badge-track">THRESHOLD &Oslash;</span>
+        <span class="pdf-badge pdf-badge-track">{xml_escape_text(str(pr.get("badge", "THRESHOLD Ø")))}</span>
       </div>
     </div>
 
-    <h1>&Oslash; &mdash; Presentation</h1>
+    <h1>{xml_escape_text(str(pr.get("heading", "Ø — Presentation")))}</h1>
 
-    <p class="pdf-lead">Before 00 enters speech and before 01 commits a measure, &Oslash; marks the empty threshold: the unframed ground from which an agent prepares to aim without counterfeiting certainty, exhausting survival reserves, or displacing ruin.</p>
+    <p class="pdf-lead">{xml_escape_text(str(pr.get("lead", def_pr["lead"])))}</p>
 
-    <p><strong>Stochology</strong> (from Classical Greek <em>st&oacute;khos</em>, aim or conjecture, and <em>l&oacute;gos</em>, reasoned account) studies judgment when action cannot wait for certainty. While its Greek name joins Plato&rsquo;s <em>Philebus</em>, Hippocratic <em>kair&oacute;s</em>, Stoic archery, and Bernoulli&rsquo;s <em>Ars Conjectandi</em>, the invariant it formalizes converges across Africa, Asia, the Islamic world, Abya Yala, and Oceania&mdash;and traces through Brahmagupta, Liu Hui, Ibn al-Haytham, Mahalanobis, and Rao into the joint custody of <strong>World</strong>, <strong>Archive</strong>, and <strong>Institution</strong>.</p>
+    <p>{str(pr.get("para1_html", def_pr["para1_html"]))}</p>
 
-    <p>Rather than treating inference, physical buffering, and institutional governance as separate disciplines, Stochology binds them through a Leontief Nuclear Triad, <i>M</i><sub>Leontief</sub> = min(<i>S</i><sub>epi</sub>, <i>S</i><sub>vital</sub>, <i>S</i><sub>gov</sub>), paired in retrospective audit with the reception-basin fold &Theta;<sub>basin</sub>. The minimum is not a weighted sum: abundant precision cannot pay off an exhausted physiological buffer, nor can ample physical slack excuse testimonial dismissal or undisclosed downstream hazard. Strictly diagnostic, the co-diagnostic pair evaluates finished trajectories without functioning as an automated control rule.</p>
+    <p>{str(pr.get("para2_html", def_pr["para2_html"]))}</p>
 
     <div class="pres-triad-grid">
-      <div class="pres-triad-card" style="--card-accent: #1b52c4;">
-        <p class="pres-card-tag">AXIS I &middot; ARCHIVE</p>
-        <p class="pres-card-title">Epistemic Margin (<i>S</i><sub>epi</sub>)</p>
-        <p class="pres-card-body">Partial-identification bounds, non-random missingness (&rho;<sub><i>R,Y</i></sub> &ne; 0), and additive design effects without false point certainty.</p>
-      </div>
-      <div class="pres-triad-card" style="--card-accent: #0d7d57;">
-        <p class="pres-card-tag">AXIS II &middot; WORLD</p>
-        <p class="pres-card-title">Vital Margin (<i>S</i><sub>vital</sub>)</p>
-        <p class="pres-card-body">Physical buffers, convex loss sensitivity, non-ergodic paths, and survival horizons exceeding recovery time before ruin barriers.</p>
-      </div>
-      <div class="pres-triad-card" style="--card-accent: #c82838;">
-        <p class="pres-card-tag">AXIS III &middot; INSTITUTION</p>
-        <p class="pres-card-title">Governance (<i>S</i><sub>gov</sub>)</p>
-        <p class="pres-card-body">Unrigged premises, pre-sealed criteria, algedonic distress channels, and refusal to displace harm onto external reception basins.</p>
-      </div>
+{chr(10).join(card_nodes)}
     </div>
 
-    <h2>Architecture &amp; Reading Paths</h2>
+    <h2>{xml_escape_text(str(pr.get("paths_heading", def_pr["paths_heading"])))}</h2>
 
-    <p>The book progresses through an essayistic <a href="#doc-00-preface">Prologue (00)</a>, ninety-nine numbered chapters organized in seven parts, and seven technical reference appendices:</p>
+    <p>{str(pr.get("paths_intro_html", def_pr["paths_intro_html"]))}</p>
 
     <ul class="pres-paths">
-      <li><strong>Intuition &amp; Bases (<a href="#doc-part-i-introduction">Part I</a> &amp; <a href="#doc-part-ii-introduction">Part II</a>):</strong> Enters through everyday decisions under irreversible time (<a href="#doc-08-three-things-you-cant-trade">Ch. 01&ndash;08</a>), then builds the mathematical, epistemological, and natural-science substrates (<a href="#doc-appendix-a-mathematics">Ch. 09&ndash;26 &amp; App. A</a>).</li>
-      <li><strong>Foundations &amp; Worked Loop (<a href="#doc-part-iii-introduction">Part III</a> &amp; <a href="#doc-part-iv-introduction">Part IV</a>):</strong> Fixes the three-plane circuit (<a href="#doc-29-aim-and-the-three-planes">Ch. 29</a>), the triadic minimum (<a href="#doc-41-the-triad-and-the-minimum">Ch. 41</a>), and follows one running case across all three filters through the reflexive brakes and falsifiers in <a href="#doc-50-methodological-families-reflexivity">Ch. 50</a>.</li>
-      <li><strong>Multilayer Graph &amp; Guard Trajectories (<a href="#doc-part-v-introduction">Parts V</a>&ndash;<a href="#doc-part-vii-introduction">VII</a>):</strong> Maps 35 orders of knowledge across seven strata (<a href="#doc-appendix-b-architecture-verification">App. B</a>), isolates guard sites <i>T</i><sub>1</sub>&ndash;<i>T</i><sub>7</sub> chronologically along a single shot (Ch. 86&ndash;92), and stress-tests simultaneous superposition and attested reopening (Ch. 93&ndash;99).</li>
-      <li><strong>Reference Apparatus (<a href="#doc-appendix-c-sources">Appendices C</a>&ndash;<a href="#doc-appendix-g-glossary">G</a>):</strong> Collects primary sources (<a href="#doc-appendix-c-sources">App. C</a>), the quantitative claim ledger (<a href="#doc-appendix-d-claim-ledger">App. D</a>), guard lexicon (<a href="#doc-appendix-e-lexicon">App. E</a>), chapter synopses (<a href="#doc-appendix-f-manuscript-audit">App. F</a>), and alphabetical symbol index (<a href="#doc-appendix-g-glossary">App. G</a>).</li>
+{paths_li}
     </ul>
 
     <div class="pres-note">
-      <span class="pres-note-label">EDITORIAL &amp; PROVENANCE STANDARD</span>
-      Authority flows strictly from chapters to appendices: wherever a summary table diverges from a chapter, the chapter governs. Quantitative statements throughout the text rest on exactly two warrants stated in place—either published values cited verbatim at their source precision or explicit algebraic derivations displayed beside the prose. This edition is formatted at <strong>160 &times; 230 mm</strong> with mirrored binding margins under <strong>CC BY 4.0</strong>.
+      <span class="pres-note-label">{xml_escape_text(str(pr.get("note_label", def_pr["note_label"])))}</span>
+      {str(pr.get("note_body_html", def_pr["note_body_html"]))}
     </div>
   </section>"""
 
@@ -3811,76 +4383,72 @@ PART_ART_PLATES: dict[str, tuple[str, str, str]] = {
 }
 
 
-def build_back_cover_svg(meta: dict[str, str]) -> str:
+def build_back_cover_svg(meta: dict[str, str], chrome: dict | None = None) -> str:
     """Render a full-bleed 160x230mm Swiss Editorial / Instrumentalist vector back cover."""
+    ch = chrome or DEFAULT_CHROME_EN
+    bc = ch.get("back_cover", DEFAULT_CHROME_EN["back_cover"])
+    def_bc = DEFAULT_CHROME_EN["back_cover"]
+    lang = meta.get("language", "en")
+    is_rtl = meta.get("dir", "ltr") == "rtl"
+    tight = _is_tight_script(lang)
     url_display = re.sub(r"^https?://", "", meta.get("url", "stochology.org")).rstrip("/")
-    mono_stack = "'Source Code Pro', 'JetBrains Mono', ui-monospace, monospace"
-    sans_stack = "'Open Sans', 'Inter', 'Liberation Sans', system-ui, sans-serif"
-    serif_stack = "'Literata', 'Charter', Georgia, serif"
+    sans_stack, serif_stack, mono_stack = _font_stacks(lang)
 
-    para1_lines = _wrap_cover_lines(
-        "Linking convergent traditions across Africa, Asia, the Islamic world, Abya Yala, and Oceania "
-        "with Greek stokhastikē tékhnē and Bernoulli's Ars Conjectandi, Stochology formalizes "
-        "judgment across World, Archive, and Institution.",
-        max_chars=66,
+    headline_raw = str(bc.get("headline", def_bc["headline"]))
+    headline_lines = _wrap_cover_lines(headline_raw, max_chars=44)[:3]
+    if len(_wrap_cover_lines(headline_raw, max_chars=44)) > 3:
+        headline_lines = _wrap_cover_lines(headline_raw, max_chars=52)[:4]
+    head_fs = 54 if len(headline_lines) <= 3 else 45
+    head_step = 72 if len(headline_lines) <= 3 else 60
+
+    para1_lines = _wrap_cover_lines(str(bc.get("para1", def_bc["para1"])), max_chars=66)[:4]
+    para2_lines = _wrap_cover_lines(str(bc.get("para2", def_bc["para2"])), max_chars=66)[:4]
+    author_blurb_lines = _wrap_cover_lines(str(bc.get("about_blurb", def_bc["about_blurb"])), max_chars=46)[:5]
+
+    tx_x = "1960" if is_rtl else "140"
+    tx_dir = ' direction="rtl" unicode-bidi="embed"' if is_rtl else ""
+
+    head_svg = "\n".join(
+        f'    <text class="cov-serif" x="{tx_x}" y="{324 + idx * head_step}"{tx_dir} fill="#f4efe4" font-family="{serif_stack}" '
+        f'font-size="{head_fs}" font-weight="400">{xml_escape_text(line)}</text>'
+        for idx, line in enumerate(headline_lines)
     )
-    para2_lines = _wrap_cover_lines(
-        "Across an essayistic prologue, ninety-nine chapters in seven parts, thirty-five multilayer "
-        "orders of knowledge, and seven appendices, it formalizes seven guard sites (T1–T7), "
-        "three collapse propositions, and pre-registered falsifiers.",
-        max_chars=66,
-    )
-    author_blurb_lines = _wrap_cover_lines(
-        "This open monograph unifies mathematics, epistemology, statistical inference, "
-        "thermodynamics, institutional cybernetics, and moral philosophy—warranting every figure "
-        "by source precision or explicit derivation.",
-        max_chars=46,
-    )
+    bar_y = 324 + max(2, len(headline_lines) - 1) * head_step + 40
+    bar_x = "1720" if is_rtl else "140"
 
     para1_svg = "\n".join(
-        f'    <text class="cov-sans" x="140" y="{572 + idx * 54}" fill="#e5dfd2" font-family="{sans_stack}" '
+        f'    <text class="cov-sans" x="{tx_x}" y="{572 + idx * 54}"{tx_dir} fill="#e5dfd2" font-family="{sans_stack}" '
         f'font-size="38" font-weight="400">{xml_escape_text(line)}</text>'
         for idx, line in enumerate(para1_lines)
     )
     para2_svg = "\n".join(
-        f'    <text class="cov-sans" x="140" y="{816 + idx * 54}" fill="#cfc6b6" font-family="{sans_stack}" '
+        f'    <text class="cov-sans" x="{tx_x}" y="{816 + idx * 54}"{tx_dir} fill="#cfc6b6" font-family="{sans_stack}" '
         f'font-size="38" font-weight="400">{xml_escape_text(line)}</text>'
         for idx, line in enumerate(para2_lines)
     )
     blurb_svg = "\n".join(
-        f'  <text class="cov-serif" x="140" y="{2016 + idx * 52}" fill="#2b2520" font-family="{serif_stack}" '
+        f'  <text class="cov-serif" x="{tx_x}" y="{2016 + idx * 52}"{tx_dir} fill="#2b2520" font-family="{serif_stack}" '
         f'font-size="35" font-weight="400">{xml_escape_text(line)}</text>'
         for idx, line in enumerate(author_blurb_lines)
     )
 
-    cards = [
-        (
-            140,
-            "#5ca8ff",
-            "01 · ARCHIVE",
-            "Epistemic Margin",
-            "Partial-identification bounds, missingness awareness, and additive design effects.",
-        ),
-        (
-            760,
-            "#36cf97",
-            "02 · WORLD",
-            "Vital Margin",
-            "Physical buffers, convex loss protection, non-ergodicity, and recovery slack.",
-        ),
-        (
-            1380,
-            "#ef4b5b",
-            "03 · INSTITUTION",
-            "Governance",
-            "Unrigged premises, pre-sealed criteria, algedonic channels, and basin integrity.",
-        ),
-    ]
+    bc_cards = bc.get("cards") if isinstance(bc.get("cards"), list) and len(bc["cards"]) == 3 else def_bc["cards"]
+    card_xs = [1380, 760, 140] if is_rtl else [140, 760, 1380]
+    card_accents = ["#5ca8ff", "#36cf97", "#ef4b5b"]
     cards_svg: list[str] = []
-    for cx, accent, tag, title, body in cards:
+    for idx in range(3):
+        cx = card_xs[idx]
+        accent = card_accents[idx]
+        c = bc_cards[idx] if isinstance(bc_cards[idx], dict) else def_bc["cards"][idx]
+        tag = str(c.get("tag", def_bc["cards"][idx]["tag"]))
+        title = str(c.get("title", def_bc["cards"][idx]["title"]))
+        body = str(c.get("body", def_bc["cards"][idx]["body"]))
         body_lines = _wrap_cover_lines(body, max_chars=26)[:4]
+        text_x = cx + 546 if is_rtl else cx + 34
+        c_dir = ' direction="rtl" unicode-bidi="embed"' if is_rtl else ""
+        tag_ls = "" if tight else ' letter-spacing="2.4"'
         body_nodes = "\n".join(
-            f'      <text class="cov-sans" x="{cx + 34}" y="{1286 + i * 44}" fill="#cfc6b6" '
+            f'      <text class="cov-sans" x="{text_x}" y="{1286 + i * 44}"{c_dir} fill="#cfc6b6" '
             f'font-family="{sans_stack}" font-size="31" font-weight="400">{xml_escape_text(ln)}</text>'
             for i, ln in enumerate(body_lines)
         )
@@ -3888,21 +4456,66 @@ def build_back_cover_svg(meta: dict[str, str]) -> str:
             f'    <g>\n'
             f'      <rect x="{cx}" y="1068" width="580" height="492" rx="4" fill="#191613" stroke="#2f2a24" stroke-width="1.5"/>\n'
             f'      <rect x="{cx}" y="1068" width="580" height="9" rx="2" fill="{accent}"/>\n'
-            f'      <text class="cov-mono" x="{cx + 34}" y="1132" fill="{accent}" font-family="{mono_stack}" font-size="25" font-weight="500" letter-spacing="2.4">{xml_escape_text(tag)}</text>\n'
-            f'      <text class="cov-sans" x="{cx + 34}" y="1192" fill="#f4efe4" font-family="{sans_stack}" font-size="38" font-weight="700">{xml_escape_text(title)}</text>\n'
+            f'      <text class="cov-mono" x="{text_x}" y="1132"{c_dir} fill="{accent}" font-family="{mono_stack}" font-size="25" font-weight="500"{tag_ls}>{xml_escape_text(tag)}</text>\n'
+            f'      <text class="cov-sans" x="{text_x}" y="1192"{c_dir} fill="#f4efe4" font-family="{sans_stack}" font-size="38" font-weight="700">{xml_escape_text(title)}</text>\n'
             f'      <line x1="{cx + 34}" y1="1226" x2="{cx + 546}" y2="1226" stroke="#2c2721" stroke-width="1.2"/>\n'
             f'{body_nodes}\n'
             f'    </g>'
         )
 
-    # Subtle decorative watermark arcs in upper-right obsidian field
-    wm_cx, wm_cy = 1820, 440
+    # Subtle decorative watermark arcs in upper obsidian corner
+    wm_cx, wm_cy = (280, 440) if is_rtl else (1820, 440)
     wm_arcs = "\n".join(
         f'      <circle cx="{wm_cx}" cy="{wm_cy}" r="{r}" fill="none" stroke="#f4efe4" stroke-opacity="0.065" stroke-width="1.4" stroke-dasharray="{6 + idx * 4} {8 + idx * 3}"/>'
         for idx, r in enumerate((190, 290, 400, 520))
     )
 
-    return f"""<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 2100 3019" preserveAspectRatio="xMidYMid slice" role="img" aria-label="{xml_escape_attr(meta["title"])} back cover">
+    top_l_attrs = _svg_text_attrs(is_rtl, tight, 140, 1960, "start", "start", "4.2", rtl_dir=True)
+    top_r_attrs = _svg_text_attrs(is_rtl, tight, 1960, 140, "end", "end", "2.5", rtl_dir=True)
+    ck_attrs = _svg_text_attrs(is_rtl, tight, 140, 1960, "start", "start", "3.5", rtl_dir=True)
+    pk_attrs = _svg_text_attrs(is_rtl, tight, 140, 1960, "start", "start", "3.5", rtl_dir=True)
+    ab_ls = "" if tight else ' letter-spacing="-0.8"'
+    sk_attrs = _svg_text_attrs(is_rtl, tight, 140, 1960, "start", "start", "2.8", rtl_dir=True)
+    auth_attrs = _svg_text_attrs(is_rtl, tight, 140, 1960, "start", "start", "4", rtl_dir=True)
+    col_attrs = _svg_text_attrs(is_rtl, tight, 140, 1960, "start", "start", rtl_dir=True)
+    url_attrs = _svg_text_attrs(is_rtl, False, 1960, 140, "end", "start", rtl_dir=False)
+    author_disp = meta["author"].upper() if not tight else meta["author"]
+
+    scope_lines = bc.get("scope_lines") if isinstance(bc.get("scope_lines"), list) and len(bc["scope_lines"]) == 3 else def_bc["scope_lines"]
+    scope_svg = "\n".join(
+        f'  <text class="cov-mono" x="{tx_x}" y="{2402 + i * 48}"{tx_dir} fill="#3d352c" font-family="{mono_stack}" font-size="25" font-weight="500">{xml_escape_text(str(ln))}</text>'
+        for i, ln in enumerate(scope_lines)
+    )
+    plinth_rule_x1, plinth_rule_x2 = (890, 1960) if is_rtl else (140, 1210)
+
+    # Specification card geometry (left in RTL, right in LTR)
+    card_x = 140 if is_rtl else 1270
+    emb_cx = card_x + 345
+    row_l_x = card_x + 646 if is_rtl else card_x + 44
+    row_r_x = card_x + 44 if is_rtl else card_x + 646
+    row_l_attr = ' direction="rtl" unicode-bidi="embed"' if is_rtl else ""
+    spec_rows = bc.get("spec_rows") if isinstance(bc.get("spec_rows"), list) and len(bc["spec_rows"]) == 5 else def_bc["spec_rows"]
+    spec_rows_svg: list[str] = []
+    for idx, row in enumerate(spec_rows):
+        r = row if isinstance(row, dict) else def_bc["spec_rows"][idx]
+        ry = 2194 + idx * 68
+        val_txt = meta["rights"] if idx == 4 and not r.get("value") else str(r.get("value", def_bc["spec_rows"][idx]["value"]))
+        val_col = "#8a3a06" if idx == 4 else "#141210"
+        has_rtl_chars = any("\u0600" <= c <= "\u06ff" or "\u0750" <= c <= "\u077f" for c in val_txt)
+        if is_rtl:
+            row_r_attr = ' text-anchor="end" direction="rtl" unicode-bidi="embed"' if has_rtl_chars else ' text-anchor="start" direction="ltr" unicode-bidi="embed"'
+        else:
+            row_r_attr = ' text-anchor="end"'
+        spec_rows_svg.append(
+            f'    <text class="cov-mono" x="{row_l_x}" y="{ry}"{row_l_attr} fill="#584e43" font-family="{mono_stack}" font-size="25" font-weight="500">{xml_escape_text(str(r.get("label", "")))}</text>\n'
+            f'    <text class="cov-mono" x="{row_r_x}" y="{ry}"{row_r_attr} fill="{val_col}" font-family="{mono_stack}" font-size="26" font-weight="500">{xml_escape_text(val_txt)}</text>'
+        )
+
+    orders_lbl = str(bc.get("orders_label", "35 ORDERS"))
+    eq_ls = "" if tight else ' letter-spacing="1.2"'
+    back_aria = f'{meta["title"]} — {bc.get("aria_label", "back cover")}'
+
+    return f"""<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 2100 3019" preserveAspectRatio="xMidYMid slice" direction="ltr" role="img" aria-label="{xml_escape_attr(back_aria)}">
   <defs>
     <clipPath id="back-cov-chamber-clip">
       <rect x="0" y="0" width="2100" height="1756"/>
@@ -3926,15 +4539,13 @@ def build_back_cover_svg(meta: dict[str, str]) -> str:
       <circle cx="{wm_cx}" cy="{wm_cy}" r="4" fill="#f0ad38" fill-opacity="0.45"/>
     </g>
 
-    <text class="cov-mono" x="140" y="116" fill="#f4efe4" font-family="{mono_stack}" font-size="32" font-weight="500" letter-spacing="4.2">STOCHOLOGY</text>
-    <text class="cov-mono" x="1960" y="116" text-anchor="end" fill="#b4aa9c" font-family="{mono_stack}" font-size="28" font-weight="500" letter-spacing="2.5">THE THEORY AND ETHICS OF AIM</text>
+    <text class="cov-mono" {top_l_attrs} y="116" fill="#f4efe4" font-family="{mono_stack}" font-size="32" font-weight="500">{xml_escape_text(str(bc.get("top_left", def_bc["top_left"])))}</text>
+    <text class="cov-mono" {top_r_attrs} y="116" fill="#b4aa9c" font-family="{mono_stack}" font-size="28" font-weight="500">{xml_escape_text(str(bc.get("top_right", def_bc["top_right"])))}</text>
     <line x1="140" y1="164" x2="1960" y2="164" stroke="#2c2721" stroke-width="1.5"/>
 
-    <text class="cov-mono" x="140" y="248" fill="#e08234" font-family="{mono_stack}" font-size="28" font-weight="500" letter-spacing="3.5">THE MEDIATION CIRCUIT</text>
-    <text class="cov-serif" x="140" y="324" fill="#f4efe4" font-family="{serif_stack}" font-size="54" font-weight="400">Judgment under uncertainty fails whenever</text>
-    <text class="cov-serif" x="140" y="396" fill="#f4efe4" font-family="{serif_stack}" font-size="54" font-weight="400">measurement, survival reserves, and</text>
-    <text class="cov-serif" x="140" y="468" fill="#f4efe4" font-family="{serif_stack}" font-size="54" font-weight="400">institutional accountability are split apart.</text>
-    <rect x="140" y="508" width="240" height="5" fill="#f0ad38"/>
+    <text class="cov-mono" {ck_attrs} y="248" fill="#e08234" font-family="{mono_stack}" font-size="28" font-weight="500">{xml_escape_text(str(bc.get("circuit_kicker", def_bc["circuit_kicker"])))}</text>
+{head_svg}
+    <rect x="{bar_x}" y="{bar_y}" width="240" height="5" fill="#f0ad38"/>
 
 {para1_svg}
 {para2_svg}
@@ -3942,7 +4553,7 @@ def build_back_cover_svg(meta: dict[str, str]) -> str:
 {chr(10).join(cards_svg)}
 
     <line x1="140" y1="1624" x2="1960" y2="1624" stroke="#2c2721" stroke-width="1.5"/>
-    <text class="cov-mono" x="140" y="1692" fill="#a89e90" font-family="{mono_stack}" font-size="26" font-weight="500" letter-spacing="1.2">M<tspan dy="5" font-size="19">Leontief</tspan><tspan dy="-5"> = min(S</tspan><tspan dy="5" font-size="19">epi</tspan><tspan dy="-5">, S</tspan><tspan dy="5" font-size="19">vital</tspan><tspan dy="-5">, S</tspan><tspan dy="5" font-size="19">gov</tspan><tspan dy="-5">) &nbsp;·&nbsp; T</tspan><tspan dy="5" font-size="19">1</tspan><tspan dy="-5">–T</tspan><tspan dy="5" font-size="19">7</tspan><tspan dy="-5"> &nbsp;·&nbsp; 35 ORDERS</tspan></text>
+    <text class="cov-mono" x="{tx_x}" y="1692"{' text-anchor="end"' if is_rtl else ''} direction="ltr" unicode-bidi="embed" fill="#a89e90" font-family="{mono_stack}" font-size="26" font-weight="500"{eq_ls}>M<tspan dy="5" font-size="19">Leontief</tspan><tspan dy="-5"> = min(S</tspan><tspan dy="5" font-size="19">epi</tspan><tspan dy="-5">, S</tspan><tspan dy="5" font-size="19">vital</tspan><tspan dy="-5">, S</tspan><tspan dy="5" font-size="19">gov</tspan><tspan dy="-5">)&#160;·&#160;T</tspan><tspan dy="5" font-size="19">1</tspan><tspan dy="-5">–T</tspan><tspan dy="5" font-size="19">7</tspan><tspan dy="-5">&#160;·&#160;{xml_escape_text(orders_lbl)}</tspan></text>
   </g>
 
   <!-- Mirrored three-plane horizon divider aligning across spine with front cover -->
@@ -3951,54 +4562,39 @@ def build_back_cover_svg(meta: dict[str, str]) -> str:
   <rect x="1400" y="1756" width="700" height="12" fill="#0d7d57"/>
 
   <!-- Lower archival paper plinth -->
-  <text class="cov-mono" x="140" y="1862" fill="#8a3a06" font-family="{mono_stack}" font-size="28" font-weight="500" letter-spacing="3.5">OPEN MONOGRAPH · PROVENANCE</text>
-  <text class="cov-sans" x="140" y="1938" fill="#141210" font-family="{sans_stack}" font-size="52" font-weight="700" letter-spacing="-0.8">About the Treatise</text>
+  <text class="cov-mono" {pk_attrs} y="1862" fill="#8a3a06" font-family="{mono_stack}" font-size="28" font-weight="500">{xml_escape_text(str(bc.get("plinth_kicker", def_bc["plinth_kicker"])))}</text>
+  <text class="cov-sans" x="{tx_x}" y="1938"{tx_dir} fill="#141210" font-family="{sans_stack}" font-size="52" font-weight="700"{ab_ls}>{xml_escape_text(str(bc.get("about_heading", def_bc["about_heading"])))}</text>
 {blurb_svg}
 
-  <line x1="140" y1="2292" x2="1210" y2="2292" stroke="#cfc6b6" stroke-width="1.5"/>
-  <text class="cov-mono" x="140" y="2348" fill="#6c6154" font-family="{mono_stack}" font-size="25" font-weight="500" letter-spacing="2.8">PROGRAM SCOPE</text>
-  <text class="cov-mono" x="140" y="2402" fill="#3d352c" font-family="{mono_stack}" font-size="25" font-weight="500">PARTIAL IDENTIFICATION · NON-ERGODICITY</text>
-  <text class="cov-mono" x="140" y="2450" fill="#3d352c" font-family="{mono_stack}" font-size="25" font-weight="500">EPISTEMIC, VITAL &amp; GOVERNANCE MARGINS</text>
-  <text class="cov-mono" x="140" y="2498" fill="#3d352c" font-family="{mono_stack}" font-size="25" font-weight="500">CAUSAL INVARIANCE · 35 KNOWLEDGE ORDERS</text>
+  <line x1="{plinth_rule_x1}" y1="2292" x2="{plinth_rule_x2}" y2="2292" stroke="#cfc6b6" stroke-width="1.5"/>
+  <text class="cov-mono" {sk_attrs} y="2348" fill="#6c6154" font-family="{mono_stack}" font-size="25" font-weight="500">{xml_escape_text(str(bc.get("scope_kicker", def_bc["scope_kicker"])))}</text>
+{scope_svg}
 
-  <!-- Right-hand Open Edition Specification Card -->
+  <!-- Open Edition Specification Card -->
   <g>
-    <rect x="1270" y="1840" width="690" height="736" rx="4" fill="#ede6d8" stroke="#cfc6b6" stroke-width="2"/>
-    <rect x="1270" y="1840" width="690" height="9" rx="2" fill="#12100e"/>
+    <rect x="{card_x}" y="1840" width="690" height="736" rx="4" fill="#ede6d8" stroke="#cfc6b6" stroke-width="2"/>
+    <rect x="{card_x}" y="1840" width="690" height="9" rx="2" fill="#12100e"/>
 
-    <circle cx="1615" cy="1988" r="86" fill="none" stroke="#b4aa9c" stroke-width="1.6" stroke-dasharray="6 5"/>
-    <circle cx="1615" cy="1988" r="61" fill="none" stroke="#8c8275" stroke-width="1.4"/>
-    <polygon points="1615,1924 1670,2020 1560,2020" fill="none" stroke="#141210" stroke-width="2.4" stroke-dasharray="6 5"/>
-    <circle cx="1615" cy="1988" r="13" fill="none" stroke="#8a3a06" stroke-width="2.4"/>
-    <line x1="1593" y1="1988" x2="1637" y2="1988" stroke="#8a3a06" stroke-width="2"/>
-    <line x1="1615" y1="1966" x2="1615" y2="2010" stroke="#8a3a06" stroke-width="2"/>
-    <circle cx="1615" cy="1924" r="10" fill="#f4efe4" stroke="#1b52c4" stroke-width="4.5"/>
-    <circle cx="1560" cy="2020" r="10" fill="#f4efe4" stroke="#0d7d57" stroke-width="4.5"/>
-    <circle cx="1670" cy="2020" r="10" fill="#f4efe4" stroke="#c82838" stroke-width="4.5"/>
+    <circle cx="{emb_cx}" cy="1988" r="86" fill="none" stroke="#b4aa9c" stroke-width="1.6" stroke-dasharray="6 5"/>
+    <circle cx="{emb_cx}" cy="1988" r="61" fill="none" stroke="#8c8275" stroke-width="1.4"/>
+    <polygon points="{emb_cx},1924 {emb_cx + 55},2020 {emb_cx - 55},2020" fill="none" stroke="#141210" stroke-width="2.4" stroke-dasharray="6 5"/>
+    <circle cx="{emb_cx}" cy="1988" r="13" fill="none" stroke="#8a3a06" stroke-width="2.4"/>
+    <line x1="{emb_cx - 22}" y1="1988" x2="{emb_cx + 22}" y2="1988" stroke="#8a3a06" stroke-width="2"/>
+    <line x1="{emb_cx}" y1="1966" x2="{emb_cx}" y2="2010" stroke="#8a3a06" stroke-width="2"/>
+    <circle cx="{emb_cx}" cy="1924" r="10" fill="#f4efe4" stroke="#1b52c4" stroke-width="4.5"/>
+    <circle cx="{emb_cx - 55}" cy="2020" r="10" fill="#f4efe4" stroke="#0d7d57" stroke-width="4.5"/>
+    <circle cx="{emb_cx + 55}" cy="2020" r="10" fill="#f4efe4" stroke="#c82838" stroke-width="4.5"/>
 
-    <line x1="1314" y1="2124" x2="1916" y2="2124" stroke="#cfc6b6" stroke-width="1.5"/>
+    <line x1="{card_x + 44}" y1="2124" x2="{card_x + 646}" y2="2124" stroke="#cfc6b6" stroke-width="1.5"/>
 
-    <text class="cov-mono" x="1314" y="2194" fill="#584e43" font-family="{mono_stack}" font-size="25" font-weight="500">SCOPE</text>
-    <text class="cov-mono" x="1916" y="2194" text-anchor="end" fill="#141210" font-family="{mono_stack}" font-size="26" font-weight="500">∞ · Ø · 00–99 · A–G</text>
-
-    <text class="cov-mono" x="1314" y="2262" fill="#584e43" font-family="{mono_stack}" font-size="25" font-weight="500">STRUCTURE</text>
-    <text class="cov-mono" x="1916" y="2262" text-anchor="end" fill="#141210" font-family="{mono_stack}" font-size="26" font-weight="500">7 Strata · 35 Orders</text>
-
-    <text class="cov-mono" x="1314" y="2330" fill="#584e43" font-family="{mono_stack}" font-size="25" font-weight="500">FORMAT</text>
-    <text class="cov-mono" x="1916" y="2330" text-anchor="end" fill="#141210" font-family="{mono_stack}" font-size="26" font-weight="500">160 × 230 mm</text>
-
-    <text class="cov-mono" x="1314" y="2398" fill="#584e43" font-family="{mono_stack}" font-size="25" font-weight="500">WARRANT</text>
-    <text class="cov-mono" x="1916" y="2398" text-anchor="end" fill="#141210" font-family="{mono_stack}" font-size="26" font-weight="500">Source &amp; Derivation</text>
-
-    <text class="cov-mono" x="1314" y="2466" fill="#584e43" font-family="{mono_stack}" font-size="25" font-weight="500">LICENSE</text>
-    <text class="cov-mono" x="1916" y="2466" text-anchor="end" fill="#8a3a06" font-family="{mono_stack}" font-size="26" font-weight="500">{xml_escape_text(meta["rights"])}</text>
+{chr(10).join(spec_rows_svg)}
   </g>
 
   <line x1="140" y1="2660" x2="1960" y2="2660" stroke="#141210" stroke-width="2.5"/>
-  <text class="cov-sans" x="140" y="2748" fill="#141210" font-family="{sans_stack}" font-size="48" font-weight="700" letter-spacing="4">{xml_escape_text(meta["author"].upper())}</text>
-  <text class="cov-mono" x="140" y="2816" fill="#584e43" font-family="{mono_stack}" font-size="26" font-weight="500">Open Treatise · github.com/0b3st4f3r4/stochology</text>
-  <text class="cov-mono" x="1960" y="2748" text-anchor="end" fill="#141210" font-family="{mono_stack}" font-size="34" font-weight="500">{xml_escape_text(url_display)}</text>
-  <text class="cov-mono" x="1960" y="2816" text-anchor="end" fill="#584e43" font-family="{mono_stack}" font-size="28" font-weight="500">{xml_escape_text(meta["rights"])} · {xml_escape_text(meta["date"])}</text>
+  <text class="cov-sans" {auth_attrs} y="2748" fill="#141210" font-family="{sans_stack}" font-size="48" font-weight="700">{xml_escape_text(author_disp)}</text>
+  <text class="cov-mono" {col_attrs} y="2816" fill="#584e43" font-family="{mono_stack}" font-size="26" font-weight="500">{xml_escape_text(str(bc.get("colophon_left", def_bc["colophon_left"])))}</text>
+  <text class="cov-mono" {url_attrs} y="2748" fill="#141210" font-family="{mono_stack}" font-size="34" font-weight="500">{xml_escape_text(url_display)}</text>
+  <text class="cov-mono" {url_attrs} y="2816" fill="#584e43" font-family="{mono_stack}" font-size="28" font-weight="500">{xml_escape_text(meta["rights"])} · {xml_escape_text(meta["date"])}</text>
 </svg>"""
 
 
@@ -4130,10 +4726,70 @@ class ChapterMeta:
 
 def _truncate_words(text: str, limit: int) -> str:
     clean = re.sub(r"\s+", " ", text).strip()
-    if len(clean) <= limit:
+    if _visual_width(clean) <= limit:
         return clean
-    cut = clean[: limit - 1].rsplit(" ", 1)[0].rstrip(" ,;:-·")
-    return (cut if cut else clean[: limit - 1]) + "…"
+    has_wide = any(unicodedata.east_asian_width(ch) in ("W", "F") for ch in clean)
+    budget = max(2.0, limit - 1.5)
+    acc = 0.0
+    end_idx = 0
+    for idx, ch in enumerate(clean):
+        w = _char_visual_width(ch)
+        if acc + w > budget and idx > 0 and unicodedata.category(ch) not in ("Mn", "Mc"):
+            break
+        acc += w
+        end_idx = idx + 1
+    prefix = clean[:end_idx]
+    if not has_wide and " " in prefix:
+        cut = prefix.rsplit(" ", 1)[0].rstrip(" ,;:-·")
+        if cut:
+            return cut + "…"
+    return prefix.rstrip(" ,;:-·、，") + "…"
+
+
+def _strip_part_prefix(part_title: str, part_key: str) -> str:
+    """Strip 'Part X — ' / 'Parte X — ' / '第一部分 —— ' prefix cleanly."""
+    if part_key in ("front", "appendices"):
+        return part_title.strip()
+    if "—" in part_title or "–" in part_title:
+        stripped = re.sub(r"^[^—–]+?\s*[—–]+\s*", "", part_title, count=1).lstrip("—–- \t").strip()
+        if stripped:
+            return stripped
+    stripped = re.sub(r"^Part\s+[IVX]+\s*[—–-]+\s*", "", part_title).lstrip("—–- \t").strip()
+    if stripped and stripped != part_title.strip():
+        return stripped
+    if ":" in part_title or "：" in part_title:
+        m = re.match(r"^([^:：]{1,28})[:：]\s*(.+)$", part_title)
+        if m:
+            return m.group(2).lstrip("—–- \t").strip()
+    return part_title.strip()
+
+
+def _strip_entry_prefix(title: str, slug: str, part_key: str) -> str:
+    """Strip 'Layer NN: ' or 'Appendix X — ' prefix across all 11 languages."""
+    if re.match(r"^(?:5[1-9]|[67]\d|8[0-5])-", slug):
+        s = re.sub(r"^Layer\s+\d+\s*[:：—–-]+\s*", "", title).lstrip("—–- \t").strip()
+        if s != title.strip():
+            return s
+        m = re.match(r"^[^:：]{1,45}[:：]\s*(.+)$", title)
+        if m:
+            return m.group(1).lstrip("—–- \t").strip()
+        m2 = re.match(r"^[^—–]{1,45}[—–]+\s*(.+)$", title)
+        if m2:
+            return m2.group(1).lstrip("—–- \t").strip()
+        return title
+    if part_key == "appendices" or re.match(r"^appendix-[a-g]-", slug):
+        s = re.sub(r"^Appendix\s+[A-G]\s*[—–-]+\s*", "", title).lstrip("—–- \t").strip()
+        if s != title.strip():
+            return s
+        if "—" in title or "–" in title:
+            m = re.match(r"^[^—–]+?\s*[—–]+\s*(.+)$", title)
+            if m:
+                return m.group(1).lstrip("—–- \t").strip()
+        m2 = re.match(r"^[^:：]{1,30}[:：]\s*(.+)$", title)
+        if m2:
+            return m2.group(1).lstrip("—–- \t").strip()
+        return title
+    return title
 
 
 def _css_str(text: str) -> str:
@@ -4219,24 +4875,52 @@ def _parse_active_sites(text: str) -> frozenset[str]:
     return frozenset(sites)
 
 
-def extract_chapter_meta(entry: TocEntry, root: Node) -> ChapterMeta:
+def _translated_keyword(kw: str, lang: str, ch_meta_cfg: dict) -> str:
+    """Return localized keyword if provided, keep for English, or drop untranslated English tags."""
+    if not kw:
+        return ""
+    kw_map = ch_meta_cfg.get("keywords")
+    if isinstance(kw_map, dict) and kw in kw_map:
+        return str(kw_map[kw])
+    if lang == "en":
+        return kw
+    if re.fullmatch(r"[T0-9⊕⊗.\[\]A-Z_]+", kw) and not re.fullmatch(r"[A-Z][A-Z ]+", kw):
+        return kw
+    return ""
+
+
+def extract_chapter_meta(entry: TocEntry, root: Node, chrome: dict | None = None) -> ChapterMeta:
+    ch = chrome or DEFAULT_CHROME_EN
+    lang = str(ch.get("lang", "en"))
+    pd_cfg = ch.get("part_divider", DEFAULT_CHROME_EN["part_divider"])
+    pd_parts = pd_cfg.get("parts", DEFAULT_CHROME_EN["part_divider"]["parts"])
+    cm_cfg = ch.get("chapter_meta", DEFAULT_CHROME_EN["chapter_meta"])
+    def_cm = DEFAULT_CHROME_EN["chapter_meta"]
+
     pstyle = PART_STYLES.get(entry.part_key, PART_STYLES["front"])
+    part_override = pd_parts.get(entry.part_key, {}) if isinstance(pd_parts, dict) else {}
     part_accent = pstyle["accent"]
     part_tint = pstyle["tint"]
-    part_short = pstyle["short"]
+    part_short = str(part_override.get("short", pstyle["short"]))
     accent, tint = part_accent, part_tint
+
+    ch_abbrev = str(cm_cfg.get("ch_abbrev", def_cm["ch_abbrev"]))
+    app_abbrev = str(cm_cfg.get("app_abbrev", def_cm["app_abbrev"]))
 
     slug = entry.slug
     page_name = "p-" + re.sub(r"[^a-z0-9-]+", "-", slug.lower()).strip("-")
     aria = _extract_emblem_aria(root)
     bq_text = _extract_opening_blockquote_text(root)
-    keyword = _parse_emblem_keyword(aria)
+    raw_keyword = _parse_emblem_keyword(aria)
+    keyword = _translated_keyword(raw_keyword, lang, cm_cfg)
 
     pills: list[tuple[str, bool]] = []
     station_mode = "none"
     active_sites: frozenset[str] = frozenset()
 
     if slug == "00-preface":
+        prol_title = _strip_part_prefix(entry.title, "part-i") if ("—" in entry.title or "–" in entry.title) else entry.title
+        top_r = f"00 · {prol_title}" if lang != "en" else "00 · AIM AMONG MIRRORS"
         return ChapterMeta(
             slug=slug,
             page_name=page_name,
@@ -4247,10 +4931,10 @@ def extract_chapter_meta(entry: TocEntry, root: Node) -> ChapterMeta:
             accent=accent,
             tint=tint,
             kind="prologue",
-            folio_label="PROLOGUE · 00",
-            top_right_text="00 · AIM AMONG MIRRORS",
-            bottom_left_text="STÓKHOS · LOGOS · ARCHIVE · INSTITUTION",
-            pills=[("PROLOGUE", False)],
+            folio_label=str(cm_cfg.get("prologue_folio", def_cm["prologue_folio"])),
+            top_right_text=_truncate_words(top_r, 34),
+            bottom_left_text=str(cm_cfg.get("prologue_bottom_left", def_cm["prologue_bottom_left"])),
+            pills=[(str(cm_cfg.get("prologue_pill", def_cm["prologue_pill"])), False)],
         )
 
     if m := re.match(r"^part-([ivx]+)-introduction$", slug):
@@ -4265,10 +4949,10 @@ def extract_chapter_meta(entry: TocEntry, root: Node) -> ChapterMeta:
             accent=accent,
             tint=tint,
             kind="part-intro",
-            folio_label=f"PART {roman} · INTRODUCTION",
-            top_right_text=f"PART {roman} · INTRODUCTION",
-            bottom_left_text=f"SCOPE & ARCHITECTURE · PART {roman}",
-            pills=[("PART OPENING", False)],
+            folio_label=str(cm_cfg.get("part_intro_folio_fmt", def_cm["part_intro_folio_fmt"])).format(roman=roman),
+            top_right_text=str(cm_cfg.get("part_intro_top_right_fmt", def_cm["part_intro_top_right_fmt"])).format(roman=roman),
+            bottom_left_text=str(cm_cfg.get("part_intro_bottom_left_fmt", def_cm["part_intro_bottom_left_fmt"])).format(roman=roman),
+            pills=[(str(cm_cfg.get("part_opening_pill", def_cm["part_opening_pill"])), False)],
         )
 
     if m := re.match(r"^part-([ivx]+)-conclusion$", slug):
@@ -4283,10 +4967,10 @@ def extract_chapter_meta(entry: TocEntry, root: Node) -> ChapterMeta:
             accent=accent,
             tint=tint,
             kind="part-conclusion",
-            folio_label=f"PART {roman} · CONCLUSION",
-            top_right_text=f"PART {roman} · CONCLUSION",
-            bottom_left_text=f"SYNTHESIS & HANDOFF · PART {roman}",
-            pills=[("PART SYNTHESIS", False)],
+            folio_label=str(cm_cfg.get("part_concl_folio_fmt", def_cm["part_concl_folio_fmt"])).format(roman=roman),
+            top_right_text=str(cm_cfg.get("part_concl_top_right_fmt", def_cm["part_concl_top_right_fmt"])).format(roman=roman),
+            bottom_left_text=str(cm_cfg.get("part_concl_bottom_left_fmt", def_cm["part_concl_bottom_left_fmt"])).format(roman=roman),
+            pills=[(str(cm_cfg.get("part_synthesis_pill", def_cm["part_synthesis_pill"])), False)],
         )
 
     if m := re.match(r"^stratum-([ivx]+)-opening$", slug):
@@ -4302,15 +4986,15 @@ def extract_chapter_meta(entry: TocEntry, root: Node) -> ChapterMeta:
             accent=accent,
             tint=tint,
             kind="stratum-opening",
-            folio_label=f"STRATUM {s_roman} · OPENING",
+            folio_label=str(cm_cfg.get("stratum_folio_fmt", def_cm["stratum_folio_fmt"])).format(roman=s_roman),
             top_right_text=_truncate_words(entry.title, 34),
-            bottom_left_text=f"STRATUM {s_roman} · ORDERS {orders_range}",
-            pills=[(f"STRATUM {s_roman}", False), (orders_range, True)],
+            bottom_left_text=str(cm_cfg.get("stratum_bottom_left_fmt", def_cm["stratum_bottom_left_fmt"])).format(roman=s_roman, orders=orders_range),
+            pills=[(str(cm_cfg.get("stratum_pill_fmt", def_cm["stratum_pill_fmt"])).format(roman=s_roman), False), (orders_range, True)],
         )
 
     if m := re.match(r"^appendix-([a-g])-", slug):
         letter = m.group(1).upper()
-        short_name = re.sub(r"^Appendix\s+[A-G]\s*[—-]\s*", "", entry.title)
+        short_name = _strip_entry_prefix(entry.title, slug, entry.part_key)
         return ChapterMeta(
             slug=slug,
             page_name=page_name,
@@ -4321,10 +5005,10 @@ def extract_chapter_meta(entry: TocEntry, root: Node) -> ChapterMeta:
             accent=accent,
             tint=tint,
             kind="appendix",
-            folio_label=f"APPENDIX {letter}",
-            top_right_text=_truncate_words(f"APP {letter} · {short_name}", 34),
-            bottom_left_text=f"REFERENCE APPARATUS · APPENDIX {letter}",
-            pills=[(f"APPENDIX {letter}", False)],
+            folio_label=str(cm_cfg.get("appendix_folio_fmt", def_cm["appendix_folio_fmt"])).format(letter=letter),
+            top_right_text=_truncate_words(f"{app_abbrev} {letter} · {short_name}", 34),
+            bottom_left_text=str(cm_cfg.get("appendix_bottom_left_fmt", def_cm["appendix_bottom_left_fmt"])).format(letter=letter),
+            pills=[(str(cm_cfg.get("appendix_pill_fmt", def_cm["appendix_pill_fmt"])).format(letter=letter), False)],
         )
 
     m_num = re.match(r"^(\d{2})-", slug)
@@ -4335,7 +5019,7 @@ def extract_chapter_meta(entry: TocEntry, root: Node) -> ChapterMeta:
         order_num = num - 50
         s_idx = (order_num - 1) // 5 + 1
         s_roman, _, accent, tint = STRATUM_STYLES[s_idx]
-        short_name = re.sub(r"^Layer\s+\d+:\s*", "", entry.title)
+        short_name = _strip_entry_prefix(entry.title, slug, entry.part_key)
 
         short_guards: list[str] = []
         if gm := re.search(r"\{([^}]+)\}", bq_text):
@@ -4350,19 +5034,23 @@ def extract_chapter_meta(entry: TocEntry, root: Node) -> ChapterMeta:
         sig = ""
         if sm := re.search(r"Signature\s*\((\d+\s*,\s*\d+\s*,\s*\d+)\)", bq_text):
             sig = re.sub(r"\s+", "", sm.group(1))
+        elif sm := re.search(r"\((\d+\s*,\s*\d+\s*,\s*\d+)\)", bq_text):
+            sig = re.sub(r"\s+", "", sm.group(1))
 
         triple_str = "{" + ", ".join(short_guards) + "}" if short_guards else ""
-        pills = [(f"STRATUM {s_roman}", False)]
+        stratum_pill = str(cm_cfg.get("stratum_pill_fmt", def_cm["stratum_pill_fmt"])).format(roman=s_roman)
+        sig_lbl = str(cm_cfg.get("sig_pill_fmt", def_cm["sig_pill_fmt"])).format(sig=sig) if sig else ""
+        pills = [(stratum_pill, False)]
         if triple_str:
             pills.append((triple_str, False))
-        if sig:
-            pills.append((f"SIG ({sig})", True))
+        if sig_lbl:
+            pills.append((sig_lbl, True))
 
-        bottom_parts = [f"STRATUM {s_roman}"]
+        bottom_parts = [stratum_pill]
         if short_guards:
             bottom_parts.append("{" + ",".join(short_guards) + "}")
-        if sig:
-            bottom_parts.append(f"SIG ({sig})")
+        if sig_lbl:
+            bottom_parts.append(sig_lbl)
 
         return ChapterMeta(
             slug=slug,
@@ -4374,8 +5062,8 @@ def extract_chapter_meta(entry: TocEntry, root: Node) -> ChapterMeta:
             accent=accent,
             tint=tint,
             kind="layer",
-            folio_label=f"ORDER L{order_num:02d} · CHAPTER {num:02d}",
-            top_right_text=_truncate_words(f"L{order_num:02d} · CH {num:02d} · {short_name}", 34),
+            folio_label=str(cm_cfg.get("layer_folio_fmt", def_cm["layer_folio_fmt"])).format(order=f"{order_num:02d}", chapter=f"{num:02d}"),
+            top_right_text=_truncate_words(f"L{order_num:02d} · {ch_abbrev} {num:02d} · {short_name}", 34),
             bottom_left_text=_truncate_words(" · ".join(bottom_parts), 44),
             pills=pills,
         )
@@ -4395,10 +5083,10 @@ def extract_chapter_meta(entry: TocEntry, root: Node) -> ChapterMeta:
             accent=accent,
             tint=tint,
             kind="station-laminar",
-            folio_label=f"CHAPTER {num:02d} · STATION {site_tok}",
-            top_right_text=_truncate_words(f"CH {num:02d} · {site_tok} · {entry.title}", 34),
-            bottom_left_text=f"LAMINAR TRAJECTORY · GUARD SITE {site_tok}",
-            pills=[("LAMINAR", False)],
+            folio_label=str(cm_cfg.get("station_folio_fmt", def_cm["station_folio_fmt"])).format(chapter=f"{num:02d}", site=site_tok),
+            top_right_text=_truncate_words(f"{ch_abbrev} {num:02d} · {site_tok} · {entry.title}", 34),
+            bottom_left_text=str(cm_cfg.get("station_bottom_left_fmt", def_cm["station_bottom_left_fmt"])).format(site=site_tok),
+            pills=[(str(cm_cfg.get("laminar_pill", def_cm["laminar_pill"])), False)],
             station_mode="laminar",
             active_sites=frozenset({site_tok}),
         )
@@ -4408,7 +5096,7 @@ def extract_chapter_meta(entry: TocEntry, root: Node) -> ChapterMeta:
         active_sites = _parse_active_sites(aria) or _parse_active_sites(bq_text)
         if not active_sites:
             active_sites = frozenset({f"T{k}" for k in range(1, 8)})
-        super_expr = keyword or "⊕".join(sorted(active_sites))
+        super_expr = raw_keyword or "⊕".join(sorted(active_sites))
         return ChapterMeta(
             slug=slug,
             page_name=page_name,
@@ -4419,66 +5107,65 @@ def extract_chapter_meta(entry: TocEntry, root: Node) -> ChapterMeta:
             accent=part_accent,
             tint=part_tint,
             kind="station-superposed",
-            folio_label=f"CHAPTER {num:02d} · SUPERPOSITION",
-            top_right_text=_truncate_words(f"CH {num:02d} · {entry.title}", 34),
-            bottom_left_text=_truncate_words(f"SUPERPOSED AIM · {super_expr}", 44),
-            pills=[("SUPERPOSED", False)],
+            folio_label=str(cm_cfg.get("super_folio_fmt", def_cm["super_folio_fmt"])).format(chapter=f"{num:02d}"),
+            top_right_text=_truncate_words(f"{ch_abbrev} {num:02d} · {entry.title}", 34),
+            bottom_left_text=_truncate_words(str(cm_cfg.get("super_bottom_left_fmt", def_cm["super_bottom_left_fmt"])).format(expr=super_expr), 44),
+            pills=[(str(cm_cfg.get("superposed_pill", def_cm["superposed_pill"])), False)],
             station_mode="superposed",
             active_sites=active_sites,
         )
 
     # Parts I-IV chapters (01-50)
-    bottom_left = f"CH {num:02d} · {keyword}" if keyword else part_short
+    bottom_left = f"{ch_abbrev} {num:02d} · {keyword}" if keyword else f"{ch_abbrev} {num:02d} · {part_short}"
     if entry.part_key == "part-ii":
-        grp = (entry.group_title or "").lower()
-        if "math" in grp:
+        if 9 <= num <= 15:
             accent, tint = "#1b4db8", "#edf2fb"
-            track_lbl = "TRACK I · MATHEMATICS"
-        elif "philosoph" in grp:
+            track_lbl = str(cm_cfg.get("track_math", def_cm["track_math"]))
+        elif 16 <= num <= 20:
             accent, tint = "#663399", "#f4eef9"
-            track_lbl = "TRACK II · PHILOSOPHY"
+            track_lbl = str(cm_cfg.get("track_phil", def_cm["track_phil"]))
         else:
             accent, tint = "#0d7d57", "#ebf6f1"
-            track_lbl = "TRACK III · NATURAL SCIENCE"
+            track_lbl = str(cm_cfg.get("track_natsci", def_cm["track_natsci"]))
         pills.append((track_lbl, False))
         if keyword:
             pills.append((keyword, True))
         bottom_left = f"{track_lbl} · {keyword}" if keyword else track_lbl
     elif entry.part_key == "part-iii":
-        kw_up = keyword.upper()
+        kw_up = raw_keyword.upper()
         if "EPI" in kw_up:
             accent, tint = "#1b52c4", "#edf2fb"
         elif "VITAL" in kw_up:
             accent, tint = "#0d7d57", "#ebf6f1"
         elif "GOV" in kw_up or "INST" in kw_up:
             accent, tint = "#c82838", "#fbeff2"
-        pills.append(("FOUNDATIONS", False))
+        pills.append((str(cm_cfg.get("foundations_pill", def_cm["foundations_pill"])), False))
         if keyword:
             pills.append((keyword, True))
-        bottom_left = f"FOUNDATIONS OF JUDGMENT · {keyword}" if keyword else "FOUNDATIONS OF JUDGMENT"
+        fbl = str(cm_cfg.get("foundations_bottom_left", def_cm["foundations_bottom_left"]))
+        bottom_left = f"{fbl} · {keyword}" if keyword else fbl
     elif entry.part_key == "part-iv":
-        grp = (entry.group_title or "").lower()
-        if "filter i " in grp or "s_epi" in grp:
+        if 43 <= num <= 45:
             accent, tint = "#1b52c4", "#edf2fb"
-            flt = "FILTER I · S_EPI"
-        elif "filter ii" in grp or "s_vital" in grp:
+            flt = str(cm_cfg.get("filter_i", def_cm["filter_i"]))
+        elif 46 <= num <= 47:
             accent, tint = "#0d7d57", "#ebf6f1"
-            flt = "FILTER II · S_VITAL"
-        elif "filter iii" in grp or "s_gov" in grp:
+            flt = str(cm_cfg.get("filter_ii", def_cm["filter_ii"]))
+        elif 48 <= num <= 49:
             accent, tint = "#c82838", "#fbeff2"
-            flt = "FILTER III · S_GOV"
-        elif "synthesis" in grp:
+            flt = str(cm_cfg.get("filter_iii", def_cm["filter_iii"]))
+        elif num == 50:
             accent, tint = "#9c5c04", "#faf3e4"
-            flt = "SYNTHESIS & REFLEXIVITY"
+            flt = str(cm_cfg.get("filter_synth", def_cm["filter_synth"]))
         else:
             accent, tint = "#8a3a06", "#f8f1e8"
-            flt = "SEQUENTIAL LOOP"
+            flt = str(cm_cfg.get("filter_loop", def_cm["filter_loop"]))
         pills.append((flt, False))
-        if keyword and keyword.upper() not in flt:
+        if keyword and keyword.upper() not in flt.upper():
             pills.append((keyword, True))
-        bottom_left = f"{flt} · {keyword}" if keyword and keyword.upper() not in flt else flt
+        bottom_left = f"{flt} · {keyword}" if keyword and keyword.upper() not in flt.upper() else flt
     else:
-        pills.append(("PART I", False))
+        pills.append((str(cm_cfg.get("part_i_pill", def_cm["part_i_pill"])), False))
         if keyword:
             pills.append((keyword, True))
 
@@ -4492,8 +5179,8 @@ def extract_chapter_meta(entry: TocEntry, root: Node) -> ChapterMeta:
         accent=accent,
         tint=tint,
         kind="chapter",
-        folio_label=f"CHAPTER {num:02d}",
-        top_right_text=_truncate_words(f"CH {num:02d} · {entry.title}", 34),
+        folio_label=str(cm_cfg.get("chapter_folio_fmt", def_cm["chapter_folio_fmt"])).format(chapter=f"{num:02d}"),
+        top_right_text=_truncate_words(f"{ch_abbrev} {num:02d} · {entry.title}", 34),
         bottom_left_text=_truncate_words(bottom_left, 44),
         pills=pills,
     )
@@ -4743,8 +5430,21 @@ def _tag_tables(node: Node) -> None:
                 _tag_tables(ch)
 
 
-def decorate_chapter_article(root: Node, meta: ChapterMeta) -> None:
+def decorate_chapter_article(root: Node, meta: ChapterMeta, chrome: dict | None = None) -> None:
     """Attach per-chapter theme variables and wrap common structural blocks."""
+    ch_cfg = (chrome or DEFAULT_CHROME_EN).get("chapter_meta", DEFAULT_CHROME_EN["chapter_meta"])
+    outcomes_set = {
+        re.sub(r"\s+", " ", str(h)).strip().lower()
+        for h in ch_cfg.get("outcomes_headings", ["By the end of this chapter you can"])
+        if str(h).strip()
+    }
+    bridge_set = {
+        re.sub(r"\s+", " ", str(h)).strip().lower()
+        for h in ch_cfg.get("bridge_headings", ["Bridge"])
+        if str(h).strip()
+    }
+    is_numbered_chapter = meta.kind in ("chapter", "layer", "station-laminar", "station-superposed")
+
     root.attrs.append(("data-part", meta.part_key))
     root.attrs.append(("data-kind", meta.kind))
     _set_style_attr(
@@ -4780,28 +5480,50 @@ def decorate_chapter_article(root: Node, meta: ChapterMeta) -> None:
                             _add_class(ch, "pdf-lead")
                         break
 
-    # 3. Wrap "By the end of this chapter you can" + <ol> into <aside class="pdf-outcomes">
+    # 3. Wrap "By the end of this chapter you can" (or localized equivalent) + <ol> into <aside class="pdf-outcomes">
+    outcomes_wrapped = False
     i = 0
     while i < len(root.children):
         ch = root.children[i]
         if isinstance(ch, Node) and ch.tag == "h2":
             heading_txt = re.sub(r"\s+", " ", _node_text(ch)).strip().lower()
-            if heading_txt == "by the end of this chapter you can":
+            if heading_txt in outcomes_set:
                 j = i + 1
                 while j < len(root.children) and isinstance(root.children[j], str) and not root.children[j].strip():
                     j += 1
                 if j < len(root.children) and isinstance(root.children[j], Node) and root.children[j].tag == "ol":
                     aside = Node("aside", [("class", "pdf-outcomes")], [ch, root.children[j]])
                     root.children[i : j + 1] = [aside]
+                    outcomes_wrapped = True
                     break
         i += 1
+    if not outcomes_wrapped and is_numbered_chapter:
+        for i, ch in enumerate(root.children):
+            if isinstance(ch, Node) and ch.tag == "h2":
+                heading_txt = re.sub(r"\s+", " ", _node_text(ch)).strip().lower()
+                if not re.match(r"^\d+[.\s、．]", heading_txt):
+                    j = i + 1
+                    while j < len(root.children) and isinstance(root.children[j], str) and not root.children[j].strip():
+                        j += 1
+                    if j < len(root.children) and isinstance(root.children[j], Node) and root.children[j].tag == "ol":
+                        li_cnt = sum(1 for c in root.children[j].children if isinstance(c, Node) and c.tag == "li")
+                        if li_cnt == 3:
+                            aside = Node("aside", [("class", "pdf-outcomes")], [ch, root.children[j]])
+                            root.children[i : j + 1] = [aside]
+                break
 
-    # 4. Wrap closing <h2>Bridge</h2> + trailing siblings into <footer class="pdf-bridge">
+    # 4. Wrap closing <h2>Bridge</h2> (or localized equivalent) + trailing siblings into <footer class="pdf-bridge">
     bridge_idx = None
+    last_h2_idx = None
     for idx, ch in enumerate(root.children):
         if isinstance(ch, Node) and ch.tag == "h2":
-            if re.sub(r"\s+", " ", _node_text(ch)).strip().lower() == "bridge":
+            last_h2_idx = idx
+            if re.sub(r"\s+", " ", _node_text(ch)).strip().lower() in bridge_set:
                 bridge_idx = idx
+    if bridge_idx is None and is_numbered_chapter and last_h2_idx is not None:
+        last_txt = re.sub(r"\s+", " ", _node_text(root.children[last_h2_idx])).strip()
+        if last_txt and not re.match(r"^\d+[.\s、．]", last_txt) and len(last_txt) <= 40:
+            bridge_idx = last_h2_idx
     if bridge_idx is not None:
         bridge_items = [c for c in root.children[bridge_idx:] if not (isinstance(c, str) and not c.strip())]
         footer = Node("footer", [("class", "pdf-bridge")], bridge_items)
@@ -4819,41 +5541,332 @@ def decorate_chapter_article(root: Node, meta: ChapterMeta) -> None:
     _tag_tables(root)
 
 
-def build_dynamic_page_css(chapter_metas: list[ChapterMeta]) -> str:
+def build_locale_css(lang: str, is_rtl: bool, chrome: dict) -> str:
+    """Emit script-specific font stacks, tracking adjustments, and full RTL mirroring CSS."""
+    _ = chrome
+    sans_stack, serif_stack, mono_stack = _font_stacks(lang)
+    tight = _is_tight_script(lang)
+    lines: list[str] = [
+        ":root {",
+        f"  --font-sans: {sans_stack};",
+        f"  --font-serif: {serif_stack};",
+        f"  --mono-font: {mono_stack};",
+        "}",
+    ]
+    if tight:
+        lines.append(
+            """
+html, body {
+  word-spacing: normal;
+  letter-spacing: 0;
+}
+.pdf-title-page .tp-eyebrow,
+.pdf-title-page .tp-author,
+.pdf-title-page .tp-title,
+.pdf-title-page .tp-emblem-kicker,
+.pdf-epigraph .ep-top,
+.pdf-epigraph .ep-region,
+.pdf-epigraph .ep-attrib,
+.pdf-epigraph .ep-foot,
+.pdf-presentation .pres-card-tag,
+.pdf-presentation .pres-note-label,
+.pdf-toc .toc-eyebrow,
+.pdf-toc .toc-title,
+.pdf-toc .toc-part-badge,
+.pdf-toc .toc-part-title,
+.pdf-toc .toc-group-title,
+.pdf-ch-folio,
+.pdf-ch-pill,
+.pdf-outcomes > h2,
+.pdf-bridge > h2,
+thead th,
+figcaption strong,
+h1, h2, h3, h4, h5, h6 {
+  letter-spacing: 0 !important;
+  text-transform: none;
+}
+"""
+        )
+    if lang in ("zh-CN", "ja"):
+        lines.append(
+            """
+html, body, p, li, td {
+  hyphens: none !important;
+  line-break: strict;
+}
+"""
+        )
+    if is_rtl:
+        lines.append(
+            """
+html[dir="rtl"],
+[dir="rtl"] body {
+  direction: rtl;
+  hyphens: none !important;
+  word-spacing: normal !important;
+}
+[dir="rtl"] math,
+[dir="rtl"] .math-display,
+[dir="rtl"] code,
+[dir="rtl"] pre,
+[dir="rtl"] svg {
+  direction: ltr;
+  unicode-bidi: isolate;
+}
+[dir="rtl"] .math-display {
+  text-align: center;
+}
+[dir="rtl"] pre {
+  border-left: 0.6pt solid var(--code-border);
+  border-right: 2pt solid #8a7f70;
+  text-align: left;
+}
+[dir="rtl"] article.pdf-chapter > p,
+[dir="rtl"] article.pdf-chapter section > p,
+[dir="rtl"] .pdf-presentation p {
+  text-align: justify;
+  text-align-last: right;
+  hyphens: none !important;
+}
+[dir="rtl"] article.pdf-chapter :is(ul, ol, li, blockquote),
+[dir="rtl"] .pdf-presentation .pres-card-tag,
+[dir="rtl"] .pdf-presentation .pres-card-title,
+[dir="rtl"] .pdf-presentation .pres-card-body,
+[dir="rtl"] .pdf-presentation .pres-paths li,
+[dir="rtl"] .pdf-presentation .pres-note,
+[dir="rtl"] .pdf-outcomes,
+[dir="rtl"] .pdf-outcomes > ol > li,
+[dir="rtl"] .pdf-bridge,
+[dir="rtl"] .pdf-bridge > p,
+[dir="rtl"] th,
+[dir="rtl"] td,
+[dir="rtl"] article.pdf-chapter :is(th, td, th p, td p) {
+  text-align: right;
+  text-align-last: right;
+  hyphens: none !important;
+}
+[dir="rtl"] ul,
+[dir="rtl"] ol {
+  padding-left: 0;
+  padding-right: 1.4em;
+}
+[dir="rtl"] .pdf-outcomes > ol {
+  padding-left: 0;
+  padding-right: 1.35em;
+}
+[dir="rtl"] .pdf-presentation .pres-paths li {
+  padding-left: 0;
+  padding-right: 9pt;
+}
+[dir="rtl"] .pdf-presentation .pres-paths li::before {
+  left: auto;
+  right: 0;
+}
+[dir="rtl"] h1,
+[dir="rtl"] h2 {
+  background-position: right bottom;
+}
+[dir="rtl"] .pdf-presentation h1::after {
+  left: auto;
+  right: 0;
+}
+[dir="rtl"] h3 {
+  padding-left: 0;
+  padding-right: 6.5pt;
+  border-left: 0;
+  border-right: 2pt solid var(--ch-accent);
+}
+[dir="rtl"] blockquote {
+  padding: 6.5pt 12pt 6.5pt 10pt;
+  background-position: right top, 0 0;
+  border-left: 0.5pt solid var(--hairline);
+  border-right: 0;
+  border-radius: 1.5pt 0 0 1.5pt;
+}
+[dir="rtl"] blockquote.pdf-chapter-note {
+  border-left: 0.6pt solid var(--border);
+  border-right: 3pt solid var(--ch-accent);
+  border-radius: 1.5pt 0 0 1.5pt;
+}
+[dir="rtl"] .pdf-lead {
+  padding: 4pt 10pt 4pt 0;
+  border-left: 0;
+  border-right: 2pt solid var(--ch-accent);
+  background: linear-gradient(to left, var(--ch-tint), transparent 85%);
+  text-align: right !important;
+}
+[dir="rtl"] .pdf-title-page .tp-emblem-wrap {
+  border-left: 0.6pt solid var(--border);
+  border-right: 2.5pt solid #8a3a06;
+}
+[dir="rtl"] .pdf-title-page .tp-colophon-right {
+  text-align: left;
+}
+[dir="rtl"] .pdf-presentation .pres-note {
+  border-left: 0;
+  border-right: 2.5pt solid #8a3a06;
+}
+[dir="rtl"] .pdf-epigraph .ep-entry {
+  padding-left: 0;
+  padding-right: 6pt;
+  border-left: 0;
+  border-right: 1.1pt solid #d8cfc0;
+  text-align: right;
+}
+[dir="rtl"] .pdf-epigraph .ep-quote,
+[dir="rtl"] .pdf-epigraph .ep-attrib {
+  text-align: right;
+}
+[dir="rtl"] .pdf-epigraph .ep-orig[dir="ltr"] {
+  direction: ltr;
+  unicode-bidi: isolate;
+  text-align: left;
+}
+[dir="rtl"] .pdf-toc .toc-part-page,
+[dir="rtl"] .pdf-toc .toc-page {
+  text-align: left;
+}
+"""
+        )
+    return "\n".join(lines)
+
+
+def build_dynamic_page_css(
+    chapter_metas: list[ChapterMeta],
+    lang: str = "en",
+    is_rtl: bool = False,
+    chrome: dict | None = None,
+) -> str:
     """Emit mirrored recto/verso @page rules carrying per-part and per-chapter headers/footers."""
+    ch = chrome or DEFAULT_CHROME_EN
+    run = ch.get("running", DEFAULT_CHROME_EN["running"])
+    def_run = DEFAULT_CHROME_EN["running"]
+    sans_stack, _, mono_stack = _font_stacks(lang)
+    tight = _is_tight_script(lang)
+    ls_rule = "letter-spacing: 0; text-transform: none;" if tight else "letter-spacing: 0.06em; text-transform: uppercase;"
+
+    mono_hdr_base = f"font-family: {mono_stack}; font-size: 6.2pt; font-weight: 500; {ls_rule}"
+    mono_footer = f"font-family: {mono_stack}; font-size: 6.0pt; font-weight: 500; {ls_rule} color: #7a7063;"
+    folio_footer = f"font-family: {sans_stack}; font-size: 7.5pt; font-weight: 700; color: #161310;"
+
+    book_short = _css_str(str(run.get("book_short", def_run["book_short"])))
+    sub_short = _css_str(str(run.get("subtitle_short", def_run["subtitle_short"])))
+    foot_left = _css_str(str(run.get("footer_left", def_run["footer_left"])))
+    toc_hdr = _css_str(str(run.get("toc_header", def_run["toc_header"])))
+    toc_foot = _css_str(str(run.get("toc_footer", def_run["toc_footer"])))
+    pres_hdr = _css_str(str(run.get("presentation_header", def_run["presentation_header"])))
+
     rules: list[str] = []
-    mono_footer = (
-        'font-family: "Source Code Pro", "Liberation Mono", ui-monospace, monospace; '
-        "font-size: 6.0pt; font-weight: 500; letter-spacing: 0.06em; text-transform: uppercase; color: #7a7063;"
-    )
-    folio_footer = (
-        'font-family: "Open Sans", "Inter", "Liberation Sans", sans-serif; '
-        "font-size: 7.5pt; font-weight: 700; color: #161310;"
-    )
+    if lang != "en" or is_rtl:
+        if is_rtl:
+            rules.append(
+                f"@page {{\n"
+                f'  @top-left {{ content: "{sub_short}"; {mono_hdr_base} color: #584e43; }}\n'
+                f'  @top-right {{ content: "{book_short}"; {mono_hdr_base} color: #8a3a06; }}\n'
+                f'  @bottom-left {{ content: counter(page); {folio_footer} }}\n'
+                f'  @bottom-right {{ content: "{foot_left}"; {mono_footer} }}\n'
+                "}\n"
+                "@page :left { margin: 18mm 15mm 19mm 22mm; }\n"
+                "@page :right { margin: 18mm 22mm 19mm 15mm; }\n"
+                f"@page pdf-toc:right {{\n"
+                f'  @top-left {{ content: "{toc_hdr}"; {mono_hdr_base} color: #3d352c; }}\n'
+                f'  @top-right {{ content: "{book_short}"; {mono_hdr_base} color: #8a3a06; }}\n'
+                f'  @bottom-left {{ content: counter(page); {folio_footer} }}\n'
+                f'  @bottom-right {{ content: "{toc_foot}"; {mono_footer} }}\n'
+                "}\n"
+                f"@page pdf-toc:left {{\n"
+                f'  @top-left {{ content: "{book_short}"; {mono_hdr_base} color: #8a3a06; }}\n'
+                f'  @top-right {{ content: "{toc_hdr}"; {mono_hdr_base} color: #3d352c; }}\n'
+                f'  @bottom-left {{ content: "{toc_foot}"; {mono_footer} }}\n'
+                f'  @bottom-right {{ content: counter(page); {folio_footer} }}\n'
+                "}\n"
+                f"@page pdf-presentation:right {{\n"
+                f'  @top-left {{ content: "{pres_hdr}"; {mono_hdr_base} color: #3d352c; }}\n'
+                f'  @top-right {{ content: "{book_short}"; {mono_hdr_base} color: #8a3a06; }}\n'
+                f'  @bottom-left {{ content: counter(page); {folio_footer} }}\n'
+                f'  @bottom-right {{ content: "{toc_foot}"; {mono_footer} }}\n'
+                "}\n"
+                f"@page pdf-presentation:left {{\n"
+                f'  @top-left {{ content: "{book_short}"; {mono_hdr_base} color: #8a3a06; }}\n'
+                f'  @top-right {{ content: "{pres_hdr}"; {mono_hdr_base} color: #3d352c; }}\n'
+                f'  @bottom-left {{ content: "{toc_foot}"; {mono_footer} }}\n'
+                f'  @bottom-right {{ content: counter(page); {folio_footer} }}\n'
+                "}"
+            )
+        else:
+            rules.append(
+                f"@page {{\n"
+                f'  @top-left {{ content: "{book_short}"; {mono_hdr_base} color: #8a3a06; }}\n'
+                f'  @top-right {{ content: "{sub_short}"; {mono_hdr_base} color: #584e43; }}\n'
+                f'  @bottom-left {{ content: "{foot_left}"; {mono_footer} }}\n'
+                f'  @bottom-right {{ content: counter(page); {folio_footer} }}\n'
+                "}\n"
+                f"@page pdf-toc:right {{\n"
+                f'  @top-left {{ content: "{book_short}"; {mono_hdr_base} color: #8a3a06; }}\n'
+                f'  @top-right {{ content: "{toc_hdr}"; {mono_hdr_base} color: #3d352c; }}\n'
+                f'  @bottom-left {{ content: "{toc_foot}"; {mono_footer} }}\n'
+                f'  @bottom-right {{ content: counter(page); {folio_footer} }}\n'
+                "}\n"
+                f"@page pdf-toc:left {{\n"
+                f'  @top-left {{ content: "{toc_hdr}"; {mono_hdr_base} color: #3d352c; }}\n'
+                f'  @top-right {{ content: "{book_short}"; {mono_hdr_base} color: #8a3a06; }}\n'
+                f'  @bottom-left {{ content: counter(page); {folio_footer} }}\n'
+                f'  @bottom-right {{ content: "{toc_foot}"; {mono_footer} }}\n'
+                "}\n"
+                f"@page pdf-presentation:right {{\n"
+                f'  @top-left {{ content: "{book_short}"; {mono_hdr_base} color: #8a3a06; }}\n'
+                f'  @top-right {{ content: "{pres_hdr}"; {mono_hdr_base} color: #3d352c; }}\n'
+                f'  @bottom-left {{ content: "{toc_foot}"; {mono_footer} }}\n'
+                f'  @bottom-right {{ content: counter(page); {folio_footer} }}\n'
+                "}\n"
+                f"@page pdf-presentation:left {{\n"
+                f'  @top-left {{ content: "{pres_hdr}"; {mono_hdr_base} color: #3d352c; }}\n'
+                f'  @top-right {{ content: "{book_short}"; {mono_hdr_base} color: #8a3a06; }}\n'
+                f'  @bottom-left {{ content: counter(page); {folio_footer} }}\n'
+                f'  @bottom-right {{ content: "{toc_foot}"; {mono_footer} }}\n'
+                "}"
+            )
+
     for m in chapter_metas:
         part_s = _css_str(m.part_short)
         top_r = _css_str(m.top_right_text)
         bot_l = _css_str(m.bottom_left_text)
-        rules.append(
-            f"@page {m.page_name}:right {{\n"
-            f'  @top-left {{ content: "{part_s}"; color: {m.part_accent}; }}\n'
-            f'  @top-right {{ content: "{top_r}"; color: #3d352c; }}\n'
-            f'  @bottom-left {{ content: "{bot_l}"; {mono_footer} }}\n'
-            f'  @bottom-right {{ content: counter(page); {folio_footer} }}\n'
-            "}\n"
-            f"@page {m.page_name}:left {{\n"
-            f'  @top-left {{ content: "{top_r}"; color: #3d352c; }}\n'
-            f'  @top-right {{ content: "{part_s}"; color: {m.part_accent}; }}\n'
-            f'  @bottom-left {{ content: counter(page); {folio_footer} }}\n'
-            f'  @bottom-right {{ content: "{bot_l}"; {mono_footer} }}\n'
-            "}"
-        )
+        if is_rtl:
+            rules.append(
+                f"@page {m.page_name}:right {{\n"
+                f'  @top-left {{ content: "{top_r}"; {mono_hdr_base} color: #3d352c; }}\n'
+                f'  @top-right {{ content: "{part_s}"; {mono_hdr_base} color: {m.part_accent}; }}\n'
+                f'  @bottom-left {{ content: counter(page); {folio_footer} }}\n'
+                f'  @bottom-right {{ content: "{bot_l}"; {mono_footer} }}\n'
+                "}\n"
+                f"@page {m.page_name}:left {{\n"
+                f'  @top-left {{ content: "{part_s}"; {mono_hdr_base} color: {m.part_accent}; }}\n'
+                f'  @top-right {{ content: "{top_r}"; {mono_hdr_base} color: #3d352c; }}\n'
+                f'  @bottom-left {{ content: "{bot_l}"; {mono_footer} }}\n'
+                f'  @bottom-right {{ content: counter(page); {folio_footer} }}\n'
+                "}"
+            )
+        else:
+            rules.append(
+                f"@page {m.page_name}:right {{\n"
+                f'  @top-left {{ content: "{part_s}"; {mono_hdr_base} color: {m.part_accent}; }}\n'
+                f'  @top-right {{ content: "{top_r}"; {mono_hdr_base} color: #3d352c; }}\n'
+                f'  @bottom-left {{ content: "{bot_l}"; {mono_footer} }}\n'
+                f'  @bottom-right {{ content: counter(page); {folio_footer} }}\n'
+                "}\n"
+                f"@page {m.page_name}:left {{\n"
+                f'  @top-left {{ content: "{top_r}"; {mono_hdr_base} color: #3d352c; }}\n'
+                f'  @top-right {{ content: "{part_s}"; {mono_hdr_base} color: {m.part_accent}; }}\n'
+                f'  @bottom-left {{ content: counter(page); {folio_footer} }}\n'
+                f'  @bottom-right {{ content: "{bot_l}"; {mono_footer} }}\n'
+                "}"
+            )
     return "\n".join(rules)
 
 
-def _build_part_motif_svg(part_key: str, bright: str, accent: str) -> str:
-    """Generate a bespoke architectural vector motif centered around (1400, 860)."""
-    cx, cy = 1400.0, 860.0
+def _build_part_motif_svg(part_key: str, bright: str, accent: str, cx: float = 1400.0) -> str:
+    """Generate a bespoke architectural vector motif centered around (cx, 860)."""
+    cy = 860.0
     elems: list[str] = [
         f'<circle cx="{cx:.0f}" cy="{cy:.0f}" r="430" fill="none" stroke="#ffffff" stroke-opacity="0.10" stroke-width="1.5"/>',
         f'<circle cx="{cx:.0f}" cy="{cy:.0f}" r="430" fill="none" stroke="{bright}" stroke-opacity="0.22" stroke-width="1.5" stroke-dasharray="4 14"/>',
@@ -4861,20 +5874,20 @@ def _build_part_motif_svg(part_key: str, bright: str, accent: str) -> str:
 
     if part_key == "part-i":
         # Crosswind ballistic arc sheaf aiming at a reticle
-        tx, ty = 1580.0, 740.0
-        ox, oy = 860.0, 1210.0
+        tx, ty = cx + 180.0, 740.0
+        ox, oy = cx - 540.0, 1210.0
         for k in range(-4, 5):
             if k == 0:
                 continue
             s = k / 4.0
             op = 0.14 + 0.14 * (1.0 - abs(s))
             elems.append(
-                f'<path d="M {ox:.0f} {oy:.0f} C {1080 + 20*s:.0f} {820 + 60*s:.0f}, '
-                f'{1340 + 25*s:.0f} {660 + 85*s:.0f}, {tx + 35*s:.0f} {ty + 110*s:.0f}" '
+                f'<path d="M {ox:.0f} {oy:.0f} C {cx - 320 + 20*s:.0f} {820 + 60*s:.0f}, '
+                f'{cx - 60 + 25*s:.0f} {660 + 85*s:.0f}, {tx + 35*s:.0f} {ty + 110*s:.0f}" '
                 f'fill="none" stroke="#f4efe4" stroke-opacity="{op:.2f}" stroke-width="1.6"/>'
             )
         elems.append(
-            f'<path d="M {ox:.0f} {oy:.0f} C 1080 820, 1340 660, {tx:.0f} {ty:.0f}" '
+            f'<path d="M {ox:.0f} {oy:.0f} C {cx - 320:.0f} 820, {cx - 60:.0f} 660, {tx:.0f} {ty:.0f}" '
             f'fill="none" stroke="{bright}" stroke-width="4.5" stroke-linecap="round"/>'
         )
         elems.append(f'<circle cx="{ox:.0f}" cy="{oy:.0f}" r="9" fill="#14100c" stroke="#f4efe4" stroke-width="2.5"/>')
@@ -5003,32 +6016,52 @@ def _build_part_motif_svg(part_key: str, bright: str, accent: str) -> str:
     return "\n      ".join(elems)
 
 
-def build_part_divider_html(part: TocPart) -> str:
+def build_part_divider_html(part: TocPart, meta: dict[str, str] | None = None, chrome: dict | None = None) -> str:
     """Render a full-bleed A4 architectural divider page opening a Part or Appendices."""
+    ch = chrome or DEFAULT_CHROME_EN
+    lang = (meta or {}).get("language", str(ch.get("lang", "en")))
+    is_rtl = (meta or {}).get("dir", str(ch.get("dir", "ltr"))) == "rtl"
+    tight = _is_tight_script(lang)
+    sans_stack, _, mono_stack = _font_stacks(lang)
+
+    pd_cfg = ch.get("part_divider", DEFAULT_CHROME_EN["part_divider"])
+    def_pd = DEFAULT_CHROME_EN["part_divider"]
+    run_cfg = ch.get("running", DEFAULT_CHROME_EN["running"])
+    pd_parts = pd_cfg.get("parts", def_pd["parts"])
+    part_over = pd_parts.get(part.key, {}) if isinstance(pd_parts, dict) else {}
+
     pstyle = PART_STYLES[part.key]
     roman = pstyle["roman"]
     accent = pstyle["accent"]
     dark = pstyle["dark"]
     bright = pstyle["bright"]
-    mono_stack = "'Source Code Pro', 'JetBrains Mono', ui-monospace, monospace"
-    sans_stack = "'Open Sans', 'Inter', 'Liberation Sans', system-ui, sans-serif"
+    range_txt = str(part_over.get("range", pstyle["range"]))
+    book_short = str(run_cfg.get("book_short", "STOCHOLOGY"))
 
-    # Strip "Part X — " prefix for clean monumental title on lower paper plinth
-    clean_title = re.sub(r"^Part\s+[IVX]+\s*[—-]\s*", "", part.title).strip() or part.title
-    if len(clean_title) <= 32:
+    # Strip "Part X — " prefix cleanly across all languages
+    clean_title = _strip_part_prefix(part.title, part.key) or part.title
+    clean_w = _visual_width(clean_title)
+    if clean_w <= 32:
         title_fs, line_h, wrap_cols = 104, 114, 24
-    elif len(clean_title) <= 58:
+    elif clean_w <= 58:
         title_fs, line_h, wrap_cols = 80, 92, 33
     else:
         title_fs, line_h, wrap_cols = 66, 76, 40
     title_lines = _wrap_cover_lines(clean_title, max_chars=wrap_cols)
 
     numeral_size = 380 if len(roman) == 1 else (310 if len(roman) == 2 else 230)
-    eyebrow = "REFERENCE APPARATUS" if part.key == "appendices" else f"PART {roman}"
+    if part.key == "appendices":
+        eyebrow = str(pd_cfg.get("appendices_eyebrow", def_pd["appendices_eyebrow"]))
+    else:
+        eyebrow = str(pd_cfg.get("part_eyebrow_fmt", def_pd["part_eyebrow_fmt"])).format(roman=roman)
+
+    t_x = "1965" if is_rtl else "135"
+    t_dir = ' direction="rtl" unicode-bidi="embed"' if is_rtl else ""
+    t_ls = "" if tight else f' letter-spacing="{-3 if title_fs >= 90 else -2}"'
 
     title_svg = "\n".join(
-        f'  <text class="cov-sans" x="135" y="{1895 + i * line_h}" fill="#141210" font-family="{sans_stack}" '
-        f'font-size="{title_fs}" font-weight="800" letter-spacing="{-3 if title_fs >= 90 else -2}">{xml_escape_text(line)}</text>'
+        f'  <text class="cov-sans" x="{t_x}" y="{1895 + i * line_h}"{t_dir} fill="#141210" font-family="{sans_stack}" '
+        f'font-size="{title_fs}" font-weight="800"{t_ls}>{xml_escape_text(line)}</text>'
         for i, line in enumerate(title_lines)
     )
     y_rule = 1895 + (len(title_lines) - 1) * line_h + 48
@@ -5037,26 +6070,42 @@ def build_part_divider_html(part: TocPart) -> str:
     # Build concise mini-contents index (subgroups if named, else entries across 1 or 2 columns)
     named_groups = [g for g in part.groups if g.title]
     index_nodes: list[str] = []
+    sections_fmt = str(pd_cfg.get("sections_fmt", def_pd["sections_fmt"]))
     if named_groups:
         row_h = 74 if len(named_groups) <= 6 else 66
         for idx, g in enumerate(named_groups[:8]):
             gy = y_list + idx * row_h
             ch_count = len(g.entries)
-            first_code = _entry_toc_code(g.entries[0]) if g.entries else ""
-            last_code = _entry_toc_code(g.entries[-1]) if g.entries else ""
+            first_code = _entry_toc_code(g.entries[0], chrome=ch) if g.entries else ""
+            last_code = _entry_toc_code(g.entries[-1], chrome=ch) if g.entries else ""
             span_lbl = f"{first_code}–{last_code}" if first_code != last_code else first_code
-            index_nodes.append(
-                f'  <text class="cov-mono" x="140" y="{gy}" fill="{accent}" font-family="{mono_stack}" '
-                f'font-size="29" font-weight="500">{xml_escape_text(span_lbl)}</text>'
-            )
-            index_nodes.append(
-                f'  <text class="cov-sans" x="340" y="{gy}" fill="#2b2520" font-family="{sans_stack}" '
-                f'font-size="33" font-weight="600">{xml_escape_text(_truncate_words(g.title or "", 58))}</text>'
-            )
-            index_nodes.append(
-                f'  <text class="cov-mono" x="1960" y="{gy}" text-anchor="end" fill="#584e43" font-family="{mono_stack}" '
-                f'font-size="26" font-weight="500">{ch_count} SECTIONS</text>'
-            )
+            sec_lbl = sections_fmt.format(n=ch_count)
+            if is_rtl:
+                index_nodes.append(
+                    f'  <text class="cov-mono" x="1960" y="{gy}" text-anchor="end" direction="ltr" unicode-bidi="embed" fill="{accent}" font-family="{mono_stack}" '
+                    f'font-size="29" font-weight="500">{xml_escape_text(span_lbl)}</text>'
+                )
+                index_nodes.append(
+                    f'  <text class="cov-sans" x="1760" y="{gy}" direction="rtl" unicode-bidi="embed" fill="#2b2520" font-family="{sans_stack}" '
+                    f'font-size="33" font-weight="600">{xml_escape_text(_truncate_words(g.title or "", 58))}</text>'
+                )
+                index_nodes.append(
+                    f'  <text class="cov-mono" x="140" y="{gy}" text-anchor="end" direction="rtl" unicode-bidi="embed" fill="#584e43" font-family="{mono_stack}" '
+                    f'font-size="26" font-weight="500">{xml_escape_text(sec_lbl)}</text>'
+                )
+            else:
+                index_nodes.append(
+                    f'  <text class="cov-mono" x="140" y="{gy}" fill="{accent}" font-family="{mono_stack}" '
+                    f'font-size="29" font-weight="500">{xml_escape_text(span_lbl)}</text>'
+                )
+                index_nodes.append(
+                    f'  <text class="cov-sans" x="340" y="{gy}" fill="#2b2520" font-family="{sans_stack}" '
+                    f'font-size="33" font-weight="600">{xml_escape_text(_truncate_words(g.title or "", 58))}</text>'
+                )
+                index_nodes.append(
+                    f'  <text class="cov-mono" x="1960" y="{gy}" text-anchor="end" fill="#584e43" font-family="{mono_stack}" '
+                    f'font-size="26" font-weight="500">{xml_escape_text(sec_lbl)}</text>'
+                )
     else:
         flat_entries = [e for g in part.groups for e in g.entries]
         use_two_cols = len(flat_entries) > 10
@@ -5065,26 +6114,46 @@ def build_part_divider_html(part: TocPart) -> str:
         for idx, entry in enumerate(flat_entries[:18]):
             col = 1 if (use_two_cols and idx >= half) else 0
             row = idx - half if col == 1 else idx
-            bx = 140 if col == 0 else 1090
             by = y_list + row * row_h
-            code = _entry_toc_code(entry)
-            label = re.sub(r"^Appendix\s+[A-G]\s*[—-]\s*", "", entry.title) if part.key == "appendices" else entry.title
+            code = _entry_toc_code(entry, chrome=ch)
+            label = _strip_entry_prefix(entry.title, entry.slug, part.key) if part.key == "appendices" else entry.title
             max_w = 32 if use_two_cols else 54
             code_fs = 27 if use_two_cols else 30
             lbl_fs = 30 if use_two_cols else 35
             lbl_off = 135 if use_two_cols else 160
-            index_nodes.append(
-                f'  <text class="cov-mono" x="{bx}" y="{by}" fill="{accent}" font-family="{mono_stack}" '
-                f'font-size="{code_fs}" font-weight="500">{xml_escape_text(code)}</text>'
-            )
-            index_nodes.append(
-                f'  <text class="cov-sans" x="{bx + lbl_off}" y="{by}" fill="#2b2520" font-family="{sans_stack}" '
-                f'font-size="{lbl_fs}" font-weight="500">{xml_escape_text(_truncate_words(label, max_w))}</text>'
-            )
+            if is_rtl:
+                bx = 1960 if col == 0 else 1010
+                index_nodes.append(
+                    f'  <text class="cov-mono" x="{bx}" y="{by}" text-anchor="end" direction="ltr" unicode-bidi="embed" fill="{accent}" font-family="{mono_stack}" '
+                    f'font-size="{code_fs}" font-weight="500">{xml_escape_text(code)}</text>'
+                )
+                index_nodes.append(
+                    f'  <text class="cov-sans" x="{bx - lbl_off}" y="{by}" direction="rtl" unicode-bidi="embed" fill="#2b2520" font-family="{sans_stack}" '
+                    f'font-size="{lbl_fs}" font-weight="500">{xml_escape_text(_truncate_words(label, max_w))}</text>'
+                )
+            else:
+                bx = 140 if col == 0 else 1090
+                index_nodes.append(
+                    f'  <text class="cov-mono" x="{bx}" y="{by}" fill="{accent}" font-family="{mono_stack}" '
+                    f'font-size="{code_fs}" font-weight="500">{xml_escape_text(code)}</text>'
+                )
+                index_nodes.append(
+                    f'  <text class="cov-sans" x="{bx + lbl_off}" y="{by}" fill="#2b2520" font-family="{sans_stack}" '
+                    f'font-size="{lbl_fs}" font-weight="500">{xml_escape_text(_truncate_words(label, max_w))}</text>'
+                )
 
     clip_id = f"pdiv-{part.key}-clip"
-    motif_svg = _build_part_motif_svg(part.key, bright, accent)
-    svg = f"""<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 2100 3019" preserveAspectRatio="xMidYMid slice" role="img" aria-label="{xml_escape_attr(part.title)}">
+    motif_cx = 700.0 if is_rtl else 1400.0
+    motif_svg = _build_part_motif_svg(part.key, bright, accent, cx=motif_cx)
+
+    top_l_attrs = _svg_text_attrs(is_rtl, tight, 140, 1960, "start", "start", "4.2", rtl_dir=True)
+    top_r_attrs = _svg_text_attrs(is_rtl, tight, 1960, 140, "end", "end", "2.5", rtl_dir=True)
+    eye_attrs = _svg_text_attrs(is_rtl, tight, 140, 1960, "start", "start", "4", rtl_dir=True)
+    num_x = "1970" if is_rtl else "130"
+    num_anchor = ' text-anchor="end" direction="ltr" unicode-bidi="embed"' if is_rtl else ""
+    num_rule_x1, num_rule_x2 = (1620, 1960) if is_rtl else (140, 480)
+
+    svg = f"""<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 2100 3019" preserveAspectRatio="xMidYMid slice" direction="ltr" role="img" aria-label="{xml_escape_attr(part.title)}">
   <defs>
     <clipPath id="{clip_id}">
       <rect x="0" y="0" width="2100" height="1660"/>
@@ -5099,20 +6168,20 @@ def build_part_divider_html(part: TocPart) -> str:
       <line x1="1353" y1="0" x2="1353" y2="1660"/>
       <line x1="1960" y1="0" x2="1960" y2="1660"/>
     </g>
-    <text class="cov-mono" x="140" y="116" fill="#f4efe4" font-family="{mono_stack}" font-size="32" font-weight="500" letter-spacing="4.2">STOCHOLOGY</text>
-    <text class="cov-mono" x="1960" y="116" text-anchor="end" fill="#f4efe4" fill-opacity="0.78" font-family="{mono_stack}" font-size="28" font-weight="500" letter-spacing="2.5">{xml_escape_text(pstyle["range"])}</text>
+    <text class="cov-mono" {top_l_attrs} y="116" fill="#f4efe4" font-family="{mono_stack}" font-size="32" font-weight="500">{xml_escape_text(book_short)}</text>
+    <text class="cov-mono" {top_r_attrs} y="116" fill="#f4efe4" fill-opacity="0.78" font-family="{mono_stack}" font-size="28" font-weight="500">{xml_escape_text(range_txt)}</text>
     <line x1="140" y1="164" x2="1960" y2="164" stroke="#ffffff" stroke-opacity="0.16" stroke-width="1.5"/>
 
-    <text class="cov-mono" x="140" y="408" fill="{bright}" font-family="{mono_stack}" font-size="32" font-weight="500" letter-spacing="4">{xml_escape_text(eyebrow)}</text>
-    <text class="cov-sans" x="130" y="755" fill="#f4efe4" font-family="{sans_stack}" font-size="{numeral_size}" font-weight="800" letter-spacing="-8">{xml_escape_text(roman)}</text>
-    <line x1="140" y1="815" x2="480" y2="815" stroke="{bright}" stroke-width="4"/>
+    <text class="cov-mono" {eye_attrs} y="408" fill="{bright}" font-family="{mono_stack}" font-size="32" font-weight="500">{xml_escape_text(eyebrow)}</text>
+    <text class="cov-sans" x="{num_x}" y="755"{num_anchor} fill="#f4efe4" font-family="{sans_stack}" font-size="{numeral_size}" font-weight="800" letter-spacing="-8">{xml_escape_text(roman)}</text>
+    <line x1="{num_rule_x1}" y1="815" x2="{num_rule_x2}" y2="815" stroke="{bright}" stroke-width="4"/>
 
     <g>
       {motif_svg}
     </g>
   </g>
   <rect x="0" y="1660" width="2100" height="10" fill="{accent}"/>
-  <text class="cov-mono" x="140" y="1765" fill="{accent}" font-family="{mono_stack}" font-size="32" font-weight="500" letter-spacing="4">{xml_escape_text(eyebrow)}</text>
+  <text class="cov-mono" {eye_attrs} y="1765" fill="{accent}" font-family="{mono_stack}" font-size="32" font-weight="500">{xml_escape_text(eyebrow)}</text>
 {title_svg}
   <line x1="140" y1="{y_rule}" x2="1960" y2="{y_rule}" stroke="#cfc6b6" stroke-width="2"/>
 {chr(10).join(index_nodes)}
@@ -5125,14 +6194,15 @@ def build_part_divider_html(part: TocPart) -> str:
     )
 
 
-def _entry_toc_code(entry: TocEntry) -> str:
+def _entry_toc_code(entry: TocEntry, chrome: dict | None = None) -> str:
+    cm = (chrome or DEFAULT_CHROME_EN).get("chapter_meta", DEFAULT_CHROME_EN["chapter_meta"])
     slug = entry.slug
     if slug == "00-preface":
         return "00"
     if re.match(r"^part-[ivx]+-introduction$", slug):
-        return "INTRO"
+        return str(cm.get("toc_intro_code", "INTRO"))
     if re.match(r"^part-[ivx]+-conclusion$", slug):
-        return "CONCL"
+        return str(cm.get("toc_concl_code", "CONCL"))
     if m := re.match(r"^stratum-([ivx]+)-opening$", slug):
         return f"S-{m.group(1).upper()}"
     if m := re.match(r"^appendix-([a-g])-", slug):
@@ -5146,14 +6216,16 @@ def _entry_toc_code(entry: TocEntry) -> str:
 
 
 def _entry_toc_label(entry: TocEntry) -> str:
-    if re.match(r"^(?:5[1-9]|[67]\d|8[0-5])-", entry.slug):
-        return re.sub(r"^Layer\s+\d+:\s*", "", entry.title)
-    if entry.part_key == "appendices":
-        return re.sub(r"^Appendix\s+[A-G]\s*[—-]\s*", "", entry.title)
-    return entry.title
+    return _strip_entry_prefix(entry.title, entry.slug, entry.part_key)
 
 
-def build_toc_html(parts: list[TocPart], page_numbers: dict[str, int] | None = None) -> str:
+def build_toc_html(
+    parts: list[TocPart], page_numbers: dict[str, int] | None = None, chrome: dict | None = None
+) -> str:
+    ch = chrome or DEFAULT_CHROME_EN
+    toc_cfg = ch.get("toc", DEFAULT_CHROME_EN["toc"])
+    def_toc = DEFAULT_CHROME_EN["toc"]
+
     def _toc_page_str(dest_id: str) -> str:
         if page_numbers is None:
             return "0000"
@@ -5170,20 +6242,20 @@ def build_toc_html(parts: list[TocPart], page_numbers: dict[str, int] | None = N
             epig_li = (
                 '          <li class="toc-entry"><a class="toc-link" href="#front-epigraph">'
                 '<span class="toc-code">∞</span>'
-                '<span class="toc-label">Epigraph</span>'
+                f'<span class="toc-label">{xml_escape_text(str(toc_cfg.get("epigraph_label", def_toc["epigraph_label"])))}</span>'
                 f'<span class="toc-page">{xml_escape_text(_toc_page_str("front-epigraph"))}</span>'
                 "</a></li>"
             )
             pres_li = (
                 '          <li class="toc-entry"><a class="toc-link" href="#front-presentation">'
                 '<span class="toc-code">Ø</span>'
-                '<span class="toc-label">Presentation</span>'
+                f'<span class="toc-label">{xml_escape_text(str(toc_cfg.get("presentation_label", def_toc["presentation_label"])))}</span>'
                 f'<span class="toc-page">{xml_escape_text(_toc_page_str("front-presentation"))}</span>'
                 "</a></li>"
             )
             chap_lis = "\n".join(
                 f'          <li class="toc-entry"><a class="toc-link" href="#doc-{xml_escape_attr(e.slug)}">'
-                f'<span class="toc-code">{_entry_toc_code(e)}</span>'
+                f'<span class="toc-code">{xml_escape_text(_entry_toc_code(e, chrome=ch))}</span>'
                 f'<span class="toc-label">{xml_escape_text(_entry_toc_label(e))}</span>'
                 f'<span class="toc-page">{xml_escape_text(_toc_page_str(f"doc-{e.slug}"))}</span>'
                 "</a></li>"
@@ -5198,7 +6270,7 @@ def build_toc_html(parts: list[TocPart], page_numbers: dict[str, int] | None = N
                 f'      <li class="toc-part" style="--toc-part-accent: {accent};">\n'
                 '        <div class="toc-part-head">\n'
                 '<span class="toc-part-badge">∞ · Ø–00</span>\n'
-                '          <span class="toc-part-title">Front Matter &amp; Prologue</span>\n'
+                f'          <span class="toc-part-title">{xml_escape_text(str(toc_cfg.get("front_title", def_toc["front_title"])))}</span>\n'
                 '        </div>\n'
                 f'        <ol class="toc-entries toc-entries--single">\n{lis}\n        </ol>\n'
                 '      </li>'
@@ -5212,7 +6284,7 @@ def build_toc_html(parts: list[TocPart], page_numbers: dict[str, int] | None = N
             grid_cls = "toc-entries toc-entries--single" if len(group.entries) == 1 else "toc-entries"
             entry_lis = "\n".join(
                 f'            <li class="toc-entry"><a class="toc-link" href="#doc-{xml_escape_attr(e.slug)}">'
-                f'<span class="toc-code">{_entry_toc_code(e)}</span>'
+                f'<span class="toc-code">{xml_escape_text(_entry_toc_code(e, chrome=ch))}</span>'
                 f'<span class="toc-label">{xml_escape_text(_entry_toc_label(e))}</span>'
                 f'<span class="toc-page">{xml_escape_text(_toc_page_str(f"doc-{e.slug}"))}</span>'
                 "</a></li>"
@@ -5228,7 +6300,10 @@ def build_toc_html(parts: list[TocPart], page_numbers: dict[str, int] | None = N
             else:
                 group_blocks.append(f'        <ol class="{grid_cls}">\n{entry_lis}\n        </ol>')
 
-        badge_lbl = roman if part.key == "appendices" else f"PART {roman}"
+        if part.key == "appendices":
+            badge_lbl = str(toc_cfg.get("appendices_badge", roman))
+        else:
+            badge_lbl = str(toc_cfg.get("part_badge_fmt", def_toc["part_badge_fmt"])).format(roman=roman)
         part_dest = f"part-{part.key}"
         part_page_str = _toc_page_str(part_dest)
         items.append(
@@ -5246,10 +6321,10 @@ def build_toc_html(parts: list[TocPart], page_numbers: dict[str, int] | None = N
 
     toc_body = "\n".join(items)
     return (
-        '  <nav class="pdf-toc" aria-label="Table of contents">\n'
+        f'  <nav class="pdf-toc" aria-label="{xml_escape_attr(str(toc_cfg.get("aria_label", def_toc["aria_label"])))}">\n'
         '    <header class="toc-header">\n'
-        '      <p class="toc-eyebrow">STOCHOLOGY · EDITION ARCHITECTURE</p>\n'
-        '      <h2 class="toc-title">Contents</h2>\n'
+        f'      <p class="toc-eyebrow">{xml_escape_text(str(toc_cfg.get("eyebrow", def_toc["eyebrow"])))}</p>\n'
+        f'      <h2 class="toc-title">{xml_escape_text(str(toc_cfg.get("title", def_toc["title"])))}</h2>\n'
         '      <div class="toc-triad-rule" aria-hidden="true"><span></span><span></span><span></span></div>\n'
         '    </header>\n'
         '    <ol>\n'
@@ -5260,18 +6335,22 @@ def build_toc_html(parts: list[TocPart], page_numbers: dict[str, int] | None = N
 
 
 def convert_html_chapter(
-    html_path: str, entry: TocEntry, svg_seq: list[int]
+    html_path: str,
+    entry: TocEntry,
+    svg_seq: list[int],
+    src_dir: str = BOOK_SRC,
+    chrome: dict | None = None,
 ) -> tuple[str, ChapterMeta]:
     raw = open(html_path, encoding="utf-8").read()
     m = re.search(r"<main>(.*?)</main>", raw, re.S)
     if not m:
         raise ValueError(f"Missing <main> in {html_path}")
 
-    parser = MainHTMLParser(chapter_slug=entry.slug, svg_seq=svg_seq)
+    parser = MainHTMLParser(chapter_slug=entry.slug, svg_seq=svg_seq, src_dir=src_dir)
     parser.feed(m.group(1))
     parser.close()
-    chapter_meta = extract_chapter_meta(entry, parser.root)
-    decorate_chapter_article(parser.root, chapter_meta)
+    chapter_meta = extract_chapter_meta(entry, parser.root, chrome=chrome)
+    decorate_chapter_article(parser.root, chapter_meta, chrome=chrome)
     return render_node(parser.root), chapter_meta
 
 
@@ -5743,15 +6822,95 @@ def _run_chromium_print(
         raise RuntimeError(f"Chromium failed (exit {res.returncode}): {tail}")
 
 
-def build_pdf(build_dir: str, output_pdf: str) -> int:
+def _compact_pdf_lossless(pdf_path: str) -> float:
+    """Losslessly pack PDF objects into PDF 1.5 object streams (ObjStm) to cut Chromium PDF bloat ~65%."""
+    orig_size = os.path.getsize(pdf_path)
+    tmp_opt = f"{pdf_path}.opt.tmp"
+    compacted = False
+    try:
+        mutool = shutil.which("mutool")
+        qpdf = shutil.which("qpdf")
+        if mutool:
+            res = subprocess.run(
+                [mutool, "clean", "-z", "-Z", pdf_path, tmp_opt],
+                capture_output=True,
+                text=True,
+                timeout=120,
+            )
+            compacted = res.returncode == 0 and os.path.isfile(tmp_opt)
+        elif qpdf:
+            res = subprocess.run(
+                [qpdf, "--object-streams=generate", "--compress-streams=y", pdf_path, tmp_opt],
+                capture_output=True,
+                text=True,
+                timeout=120,
+            )
+            compacted = res.returncode in (0, 3) and os.path.isfile(tmp_opt)
+        else:
+            try:
+                import pymupdf  # type: ignore
+
+                doc = pymupdf.open(pdf_path)
+                try:
+                    doc.save(tmp_opt, deflate=True, use_objstms=True, garbage=0)
+                finally:
+                    doc.close()
+                compacted = os.path.isfile(tmp_opt)
+            except Exception:
+                compacted = False
+
+        if compacted and os.path.isfile(tmp_opt):
+            new_size = os.path.getsize(tmp_opt)
+            if 200_000 <= new_size < orig_size:
+                with open(tmp_opt, "rb") as fh:
+                    head = fh.read(16)
+                    fh.seek(max(0, new_size - 1024))
+                    tail = fh.read(1024)
+                if head.startswith(b"%PDF-1.") and b"%%EOF" in tail:
+                    os.replace(tmp_opt, pdf_path)
+                    return new_size / 1024.0
+    finally:
+        if os.path.exists(tmp_opt):
+            os.remove(tmp_opt)
+    return orig_size / 1024.0
+
+
+def build_pdf(
+    build_dir: str,
+    output_pdf: str,
+    lang: str | None = None,
+    src_dir: str | None = None,
+    chrome_json: str | None = None,
+) -> int:
     abs_build = os.path.abspath(build_dir)
     if not os.path.isdir(abs_build):
         print(f"build_pdf: missing HTML build directory {build_dir!r}", file=sys.stderr)
         return 1
 
-    parts, spine = parse_summary(os.path.join(BOOK_SRC, "SUMMARY.md"))
+    eff_src = os.path.abspath(src_dir) if src_dir else BOOK_SRC
+    summary_path = os.path.join(eff_src, "SUMMARY.md")
+    if not os.path.isfile(summary_path):
+        print(f"build_pdf: missing SUMMARY.md at {summary_path}", file=sys.stderr)
+        return 1
+
+    chrome = _load_chrome(chrome_json, lang)
+    meta = load_metadata(chrome)
+    eff_lang = meta["language"]
+    is_rtl = meta["dir"] == "rtl"
+
+    plates_cfg = chrome.get("art_plates", DEFAULT_CHROME_EN["art_plates"])
+    def_plates = DEFAULT_CHROME_EN["art_plates"]
+
+    def _plate_labels(key: str, fallback_aria: str, fallback_alt: str) -> tuple[str, str]:
+        if isinstance(plates_cfg, dict) and isinstance(plates_cfg.get(key), dict):
+            entry_p = plates_cfg[key]
+            return str(entry_p.get("aria", fallback_aria)), str(entry_p.get("alt", fallback_alt))
+        if isinstance(def_plates, dict) and isinstance(def_plates.get(key), dict):
+            return str(def_plates[key]["aria"]), str(def_plates[key]["alt"])
+        return fallback_aria, fallback_alt
+
+    parts, spine = parse_summary(summary_path)
     parts_by_key = {p.key: p for p in parts}
-    meta = load_metadata()
     svg_seq = [0]
     body_blocks: list[str] = []
     chapter_metas: list[ChapterMeta] = []
@@ -5765,41 +6924,39 @@ def build_pdf(build_dir: str, output_pdf: str) -> int:
         if entry.part_key != "front" and entry.part_key not in seen_part_keys:
             seen_part_keys.add(entry.part_key)
             if entry.part_key in parts_by_key:
-                body_blocks.append(build_part_divider_html(parts_by_key[entry.part_key]))
+                body_blocks.append(build_part_divider_html(parts_by_key[entry.part_key], meta=meta, chrome=chrome))
         if entry.part_key in PART_ART_PLATES and entry.slug == f"{entry.part_key}-introduction":
-            plate_file, plate_aria, plate_alt = PART_ART_PLATES[entry.part_key]
+            plate_file, def_aria, def_alt = PART_ART_PLATES[entry.part_key]
+            plate_aria, plate_alt = _plate_labels(entry.part_key, def_aria, def_alt)
             body_blocks.append(
                 build_art_plate_html(plate_file, f"pdf-art-plate-{entry.part_key}", plate_aria, plate_alt)
             )
-        chapter_html, ch_meta = convert_html_chapter(html_path, entry, svg_seq)
+        chapter_html, ch_meta = convert_html_chapter(html_path, entry, svg_seq, src_dir=eff_src, chrome=chrome)
         chapter_metas.append(ch_meta)
         body_blocks.append(chapter_html)
 
     cover_fonts_head = build_cover_font_head(abs_build)
-    dynamic_page_css = build_dynamic_page_css(chapter_metas)
-    cover_svg = build_cover_svg(meta)
-    opening_plate_html = build_art_plate_html(
-        "opening-plate.jpg",
-        "pdf-art-plate-opening",
-        "Opening artistic plate — Télos",
-        "Hand-drawn pen-and-ink and watercolor wash drafting study on warm ivory paper showing an uninscribed brass astrolabe, a forged bronze arrowhead aligned along a golden drafting thread, a clear triangular glass prism casting cobalt, emerald, and crimson rays, and a slender stippled hourglass.",
-    )
-    title_page_html = build_title_page_html(meta)
-    epigraph_html = build_epigraph_html(meta)
+    locale_css = build_locale_css(eff_lang, is_rtl, chrome)
+    dynamic_page_css = build_dynamic_page_css(chapter_metas, lang=eff_lang, is_rtl=is_rtl, chrome=chrome)
+    cover_svg = build_cover_svg(meta, chrome=chrome)
+
+    op_aria, op_alt = _plate_labels("opening", def_plates["opening"]["aria"], def_plates["opening"]["alt"])
+    opening_plate_html = build_art_plate_html("opening-plate.jpg", "pdf-art-plate-opening", op_aria, op_alt)
+    title_page_html = build_title_page_html(meta, chrome=chrome)
+    epigraph_html = build_epigraph_html(meta, chrome=chrome)
+    pr_aria, pr_alt = _plate_labels("presentation", def_plates["presentation"]["aria"], def_plates["presentation"]["alt"])
     presentation_plate_html = build_art_plate_html(
-        "presentation-plate.jpg",
-        "pdf-art-plate-presentation",
-        "Synthesis artistic plate — Stochology End to End",
-        "Hand-drawn architectural ink-and-wash elevation on warm ivory paper showing a stone observatory archway opening onto a bright coastal horizon, a calm emerald reflection basin with a bronze arrowhead along a central golden axis, a brushed-brass triadic armillary uniting a cobalt crystal prism, emerald sphere, and crimson balance pan around a golden sighting ring, and six pairs of ascending cantilevered glass ledges.",
+        "presentation-plate.jpg", "pdf-art-plate-presentation", pr_aria, pr_alt
     )
-    presentation_html = build_presentation_html(meta)
-    closing_plate_html = build_art_plate_html(
-        "closing-plate.jpg",
-        "pdf-art-plate-closing",
-        "Closing artistic plate — Skopós",
-        "Hand-drawn architectural ink-and-wash illustration on warm ivory paper showing a stone reflection basin opening onto a pale dawn-gold coastal horizon and distant headlands, a vertical plumb-line suspending a brass plumb-bob above concentric ink ripples, and three translucent watercolor spheres in cobalt blue, emerald green, and ruby crimson on the foreground ledge.",
-    )
-    back_cover_svg = build_back_cover_svg(meta)
+    presentation_html = build_presentation_html(meta, chrome=chrome)
+    cl_aria, cl_alt = _plate_labels("closing", def_plates["closing"]["aria"], def_plates["closing"]["alt"])
+    closing_plate_html = build_art_plate_html("closing-plate.jpg", "pdf-art-plate-closing", cl_aria, cl_alt)
+    back_cover_svg = build_back_cover_svg(meta, chrome=chrome)
+
+    cov_aria = str(chrome.get("cover", {}).get("aria_label", "Cover"))
+    bc_aria = str(chrome.get("back_cover", {}).get("aria_label", "Back cover"))
+    dir_attr = f' dir="{xml_escape_attr(meta["dir"])}"' if is_rtl else ""
+
     joined_body = "\n".join(body_blocks)
     expected_dests = (
         ["front-epigraph", "front-presentation"]
@@ -5810,27 +6967,27 @@ def build_pdf(build_dir: str, output_pdf: str) -> int:
     def compose_doc(page_numbers: dict[str, int] | None) -> str:
         return (
             "<!DOCTYPE html>\n"
-            f'<html lang="{xml_escape_attr(meta["language"])}">\n'
+            f'<html lang="{xml_escape_attr(eff_lang)}"{dir_attr}>\n'
             "<head>\n"
             '  <meta charset="utf-8" />\n'
             f'  <title>{xml_escape_text(meta["title"])}</title>\n'
-            '  <meta name="author" content="Silvano Neto" />\n'
+            f'  <meta name="author" content="{xml_escape_attr(meta["author"])}" />\n'
             + (f"{cover_fonts_head}\n" if cover_fonts_head else "")
-            + f'  <style>\n{PDF_CSS}\n{dynamic_page_css}\n  </style>\n'
+            + f'  <style>\n{PDF_CSS}\n{locale_css}\n{dynamic_page_css}\n  </style>\n'
             "</head>\n"
             "<body>\n"
-            '  <section class="pdf-cover" aria-label="Cover">\n'
+            f'  <section class="pdf-cover" aria-label="{xml_escape_attr(cov_aria)}">\n'
             f'{cover_svg}\n'
             "  </section>\n"
             f'{opening_plate_html}\n'
             f'{title_page_html}\n'
             f'{epigraph_html}\n'
-            f'{build_toc_html(parts, page_numbers=page_numbers)}\n'
+            f'{build_toc_html(parts, page_numbers=page_numbers, chrome=chrome)}\n'
             f'{presentation_html}\n'
             f'{presentation_plate_html}\n'
             + joined_body
             + f"\n{closing_plate_html}"
-            + '\n  <section class="pdf-back-cover" aria-label="Back cover">\n'
+            + f'\n  <section class="pdf-back-cover" aria-label="{xml_escape_attr(bc_aria)}">\n'
             f'{back_cover_svg}\n'
             "  </section>\n"
             "</body>\n</html>\n"
@@ -5844,6 +7001,7 @@ def build_pdf(build_dir: str, output_pdf: str) -> int:
     tmp_pdf = os.path.join(abs_build, "_stochology.pdf.tmp")
 
     browser = find_chromium_binary()
+    shutil.rmtree(tmp_profile, ignore_errors=True)
     try:
         # Pass 1: print with 4-digit placeholders so TOC height is pre-reserved, then extract page map.
         _run_chromium_print(browser, compose_doc(None), tmp_html, tmp_profile, tmp_pdf)
@@ -5872,7 +7030,13 @@ def build_pdf(build_dir: str, output_pdf: str) -> int:
                 raise ValueError(f"TOC page numbers did not converge within 3 passes: {diffs[:8]}")
             dest_pages = verified
 
-        os.replace(tmp_pdf, abs_out)
+        try:
+            os.replace(tmp_pdf, abs_out)
+        except OSError as exc:
+            if exc.errno != 18:
+                raise
+            shutil.copy2(tmp_pdf, abs_out)
+            os.remove(tmp_pdf)
     finally:
         for artifact in (tmp_html, tmp_pdf):
             if os.path.exists(artifact):
@@ -5881,17 +7045,33 @@ def build_pdf(build_dir: str, output_pdf: str) -> int:
             shutil.rmtree(tmp_profile, ignore_errors=True)
 
     pages, size_kb = validate_pdf(abs_out, min_pages=len(spine))
+    size_kb = _compact_pdf_lossless(abs_out)
     print(
-        f"pdf: built {output_pdf} ({len(spine)} spine sections, {svg_seq[0]} scoped inline SVGs, "
+        f"pdf: built {output_pdf} ({eff_lang}, {len(spine)} spine sections, {svg_seq[0]} scoped inline SVGs, "
         f"{pages} pages, {size_kb:.1f} KiB)"
     )
     return 0
 
 
 def main(argv: list[str]) -> int:
-    build_dir = argv[1] if len(argv) > 1 else os.path.join(ROOT, "book")
-    output_pdf = argv[2] if len(argv) > 2 else os.path.join(build_dir, "stochology.pdf")
-    return build_pdf(build_dir, output_pdf)
+    parser = argparse.ArgumentParser(
+        description="Build a Stochology PDF edition from an mdBook HTML build directory."
+    )
+    parser.add_argument("build_dir", nargs="?", default=os.path.join(ROOT, "book"))
+    parser.add_argument("output_pdf", nargs="?", default=None)
+    parser.add_argument("--lang", default=None, help="Target language code (e.g. en, pt-BR, ar, zh-CN)")
+    parser.add_argument("--src-dir", default=None, help="Markdown source directory containing SUMMARY.md and figures/")
+    parser.add_argument("--chrome-json", default=None, help="Path to localized chrome JSON file")
+    args = parser.parse_args(argv[1:])
+
+    output_pdf = args.output_pdf if args.output_pdf else os.path.join(args.build_dir, "stochology.pdf")
+    return build_pdf(
+        args.build_dir,
+        output_pdf,
+        lang=args.lang,
+        src_dir=args.src_dir,
+        chrome_json=args.chrome_json,
+    )
 
 
 if __name__ == "__main__":

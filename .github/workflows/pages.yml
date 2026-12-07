@@ -9,7 +9,9 @@ on:
       - "CITATION.cff"
       - "mathjax.js"
       - "theme/**"
+      - "translations/**"
       - ".github/checks/build_pdf.py"
+      - ".github/checks/build_translated_pdfs.py"
       - ".github/workflows/pages.yml"
   workflow_dispatch:
 
@@ -24,9 +26,15 @@ jobs:
   build:
     name: build the book
     runs-on: ubuntu-latest
-    timeout-minutes: 15
+    timeout-minutes: 75
     steps:
       - uses: actions/checkout@v4
+
+      - name: install multilingual Noto fonts and PDF optimizer
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y --no-install-recommends fonts-noto-cjk fonts-noto-core fonts-noto-extra mupdf-tools
+          fc-cache -fv
 
       - uses: peaceiris/actions-mdbook@v2
         with:
@@ -34,9 +42,6 @@ jobs:
 
       - name: render
         run: mdbook build
-
-      - name: pdf edition
-        run: python3 .github/checks/build_pdf.py book book/stochology.pdf
 
       - name: legacy stable asset names
         run: |
@@ -53,6 +58,10 @@ jobs:
       - name: custom domain
         run: printf '%s\n' stochology.org > book/CNAME
 
+      - name: translated web and pdf editions
+        timeout-minutes: 60
+        run: python3 .github/checks/build_translated_pdfs.py --out-dir book --jobs 2
+
       - name: every source reaches a page
         run: |
           fail=0
@@ -60,7 +69,10 @@ jobs:
             if [ -s "$1" ]; then echo "ok   $1"; else echo "FAIL $1"; fail=1; fi
           }
           check book/index.html
-          check book/stochology.pdf
+          for lang in pt-BR es zh-CN hi ru ar af fr it de ja; do
+            check "book/${lang}/index.html"
+            check "book/stochology-${lang}.pdf"
+          done
           check book/mathjax.js
           check book/theme/book.css
           check book/CNAME

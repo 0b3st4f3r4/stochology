@@ -1457,6 +1457,86 @@ blockquote > p:last-child {
   min-inline-size: 9.5em;
 }
 
+.stoch-pdf-popup,
+.stoch-lang-popup {
+  min-inline-size: 14.5em;
+  max-block-size: min(70vh, 460px);
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  padding-block: var(--u);
+}
+
+:is(.stoch-pdf-popup, .stoch-lang-popup) :is(.stoch-pdf-option, .stoch-lang-option),
+:is(.stoch-pdf-popup, .stoch-lang-popup) :is(.stoch-pdf-option, .stoch-lang-option):link,
+:is(.stoch-pdf-popup, .stoch-lang-popup) :is(.stoch-pdf-option, .stoch-lang-option):visited {
+  box-sizing: border-box;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: calc(var(--u) * 2.5);
+  inline-size: 100%;
+  padding: calc(var(--u) * 1.25) calc(var(--u) * 3.5);
+  line-height: var(--leading-ui);
+  color: var(--ink);
+  text-decoration: none;
+  background-color: transparent;
+}
+
+:is(.stoch-pdf-popup, .stoch-lang-popup) :is(.stoch-pdf-option, .stoch-lang-option):hover,
+:is(.stoch-pdf-popup, .stoch-lang-popup) :is(.stoch-pdf-option, .stoch-lang-option):focus-visible {
+  background-color: var(--state-hover);
+  color: var(--ink);
+}
+
+:is(.stoch-pdf-popup, .stoch-lang-popup) :is(.stoch-pdf-option, .stoch-lang-option):focus-visible {
+  outline: var(--focus-ring);
+  outline-offset: calc(var(--rule-heavy) * -1);
+}
+
+.stoch-lang-popup .stoch-lang-option::before {
+  content: "";
+  display: inline-block;
+  flex: none;
+  inline-size: 1em;
+  text-align: center;
+}
+
+.stoch-lang-popup .stoch-lang-option.theme-selected::before {
+  content: "✓";
+  margin-inline-start: 0;
+  inline-size: 1em;
+  color: var(--accent);
+  font-weight: 700;
+}
+
+:is(.stoch-pdf-popup, .stoch-lang-popup) :is(.stoch-pdf-label, .stoch-lang-label) {
+  font-family: var(--font-sans);
+  color: inherit;
+  white-space: nowrap;
+}
+
+.stoch-lang-popup .stoch-lang-label {
+  margin-inline-end: auto;
+}
+
+:is(.stoch-pdf-popup, .stoch-lang-popup) :is(.stoch-pdf-code, .stoch-lang-code) {
+  font-family: var(--font-label);
+  font-size: 0.85em;
+  letter-spacing: 0.02em;
+  color: var(--muted);
+  border: var(--rule) solid var(--hairline);
+  border-radius: var(--radius-sm);
+  padding: 1px calc(var(--u) * 1.25);
+  background-color: var(--canvas);
+  white-space: nowrap;
+}
+
+:is(.stoch-pdf-popup, .stoch-lang-popup) :is(.stoch-pdf-option, .stoch-lang-option):hover :is(.stoch-pdf-code, .stoch-lang-code),
+:is(.stoch-pdf-popup, .stoch-lang-popup) :is(.stoch-pdf-option, .stoch-lang-option):focus-visible :is(.stoch-pdf-code, .stoch-lang-code) {
+  color: var(--accent);
+  border-color: var(--accent);
+}
+
 /* mdBook hides .theme-popup with `display: none`, which would also hide it while the
    element is a popover. The :popover-open state restores the box only while the popover is
    actually showing; the UA `[popover]:not(:popover-open)` rule still hides it otherwise. */
@@ -1477,7 +1557,7 @@ blockquote > p:last-child {
   /* A glyph in a row of glyphs, not a framed plate. Every other control in the bar is bare —
      no border, no radius, no fill — so a frame here read as a control of a different kind
      dropped into the middle of the row. Layout box sizing, grid centering and zero inline
-     padding are shared below by `#mdbook-menu-bar :is(.icon-button, #stoch-font-toggle, .right-buttons a)`.
+     padding are shared below by `#mdbook-menu-bar :is(.icon-button, #stoch-font-toggle, .right-buttons > a)`.
      The id in this selector is load-bearing. `#mdbook-menu-bar .icon-button` sets the leading
      to the whole bar height, and an id-qualified rule outbids a bare class no matter the source
      order: the label's line box was a bar tall, so its baseline dropped to the bottom of the
@@ -1509,8 +1589,16 @@ blockquote > p:last-child {
     anchor-name: --stoch-palette-toggle;
   }
 
+  #stoch-lang-toggle {
+    anchor-name: --stoch-lang-toggle;
+  }
+
   #stoch-font-toggle {
     anchor-name: --stoch-typeface-toggle;
+  }
+
+  #stoch-pdf-download {
+    anchor-name: --stoch-pdf-toggle;
   }
 
   .theme-popup {
@@ -1522,8 +1610,16 @@ blockquote > p:last-child {
     margin: 0;
   }
 
+  .stoch-lang-popup {
+    position-anchor: --stoch-lang-toggle;
+  }
+
   .stoch-font-popup {
     position-anchor: --stoch-typeface-toggle;
+  }
+
+  .stoch-pdf-popup {
+    position-anchor: --stoch-pdf-toggle;
   }
 
   @position-try --stoch-menu-inline-end {
@@ -1565,7 +1661,7 @@ blockquote > p:last-child {
   padding-inline: calc(var(--u) * 2);
 }
 
-#mdbook-menu-bar :is(.icon-button, #stoch-font-toggle, .right-buttons a) {
+#mdbook-menu-bar :is(.icon-button, #stoch-lang-toggle, #stoch-font-toggle, .right-buttons > a) {
   box-sizing: border-box;
   display: grid;
   place-items: center;
@@ -1600,20 +1696,21 @@ blockquote > p:last-child {
    the user agent's link colour, blue unvisited and lavender once visited, which is a third
    tone in a chrome that names none. Both the anchor and its span are therefore pinned here,
    and hover and focus are answered by the palette rather than by the browser. */
-#mdbook-menu-bar :is(.icon-button, .stoch-font-toggle, .right-buttons a, .right-buttons .fa-svg) {
+#mdbook-menu-bar :is(.icon-button, #stoch-lang-toggle, .stoch-font-toggle, .right-buttons > a, .right-buttons .fa-svg) {
   color: var(--ink) !important;
   color: color-mix(in oklab, var(--ink) 72%, var(--canvas)) !important;
 }
 
-#mdbook-menu-bar :is(.icon-button, .stoch-font-toggle, .right-buttons a, .right-buttons .fa-svg):hover,
-#mdbook-menu-bar .right-buttons a:hover .fa-svg {
+#mdbook-menu-bar :is(.icon-button, #stoch-lang-toggle, .stoch-font-toggle, .right-buttons > a, .right-buttons .fa-svg):hover,
+#mdbook-menu-bar .right-buttons > a:hover .fa-svg,
+#mdbook-menu-bar .right-buttons > .icon-button:hover .fa-svg {
   color: var(--accent) !important;
 }
 
 /* The bar had no focus style of its own, so `:focus-visible` fell back to the user agent's
    ring — a blue that belongs to no palette and is the loudest mark in a warm chrome. The ring
    is the one the rest of the document already uses. */
-#mdbook-menu-bar :is(.icon-button, .stoch-font-toggle, .right-buttons a):focus-visible {
+#mdbook-menu-bar :is(.icon-button, #stoch-lang-toggle, .stoch-font-toggle, .right-buttons > a):focus-visible {
   outline: var(--focus-ring);
   outline-offset: 2px;
 }
@@ -3485,5 +3582,42 @@ dialog.stoch-svg-zoom-dialog::backdrop {
   ::view-transition-old(*),
   ::view-transition-new(*) {
     animation: none !important;
+  }
+}
+
+/* ==========================================================================
+   RTL web edition overrides (e.g. Arabic edition under book/ar/)
+   ========================================================================== */
+
+[dir="rtl"] :is(mjx-container, pre, code, .hljs, math) {
+  direction: ltr;
+  unicode-bidi: isolate;
+}
+
+[dir="rtl"] pre {
+  text-align: left;
+}
+
+[dir="rtl"] blockquote {
+  border-radius: var(--radius-sm) 0 0 var(--radius-sm);
+}
+
+[dir="rtl"] .chapter-link-wrapper:has(> a.active) {
+  box-shadow: inset calc(var(--rule-heavy) * -1) 0 0 0 var(--accent);
+}
+
+[dir="rtl"] :is(.nav-chapters, .mobile-nav-chapters) .fa-svg svg {
+  transform: scaleX(-1);
+}
+
+@supports (animation-timeline: scroll()) {
+  [dir="rtl"] body::after {
+    transform-origin: 100% 50%;
+  }
+}
+
+@container (width < 640px) {
+  [dir="rtl"] .table-wrapper table[data-responsive-stacked="true"] tbody td {
+    padding-inline: 0 calc(var(--u) * 1);
   }
 }
