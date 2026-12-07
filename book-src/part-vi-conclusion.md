@@ -28,7 +28,7 @@ Laminar isolation leaves four limits that force simultaneous superposition:
 
 **2. Contention and pushforward.** Concurrent audits saturate human deliberate capacity near $10\text{ bits/s}$ (Zheng & Meister 2025; `Compliance DoS` collision). Yesterday's contingency $\mathbf{w}\_{t-1}$ pushes physically into reserves $R\_t$, archive $O\_t$, and external reception perimeters (audited ex post via $\Theta\_{\mathrm{basin}, t}$), while $\mathrm{LR} = 1$ ambiguity or binary lethal-omission impasses stall unilateral probes.
 
-**3. Downward causation and captured sunsets.** Contractual caps ($X \wedge K$) and financial leverage drive downward fold collapse alongside forced-sale recovery dilation $\mathrm{TTR}(A)$, and saturated buffer utilization ($\rho\_{\mathrm{buf}} \to 1^-$) threatens to freeze Brake 3 sunsets.
+**3. Downward causation and captured sunsets.** Contractual caps ($X \wedge K$) and financial leverage drive downward fold collapse alongside forced-sale recovery dilation $\mathrm{TTR}(A)$, and saturated queue utilization ($\rho\_{\mathrm{queue}} \to 1^-$) threatens to freeze Brake 3 sunsets.
 
 **4. Two-archer targeting and falsifiers $F\_1$–$F\_5$.** Single-archer performative law $\mathcal{D}(\theta)$ and circuit $[T\_1 \dots T\_7]$ omit cross-perimeter export ($[T\_1 \dots T\_7]\_A \otimes [T\_1 \dots T\_7]\_B$), while every claim remains exposed to empirical refutation across $F\_1$–$F\_5$.
 

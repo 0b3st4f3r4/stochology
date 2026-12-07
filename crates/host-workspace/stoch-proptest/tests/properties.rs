@@ -237,7 +237,14 @@ proptest! {
             true, vital_floor, gov_floor, gov_corrupt, false,
             Instrument::Incomplete(missing),
         ) {
-            prop_assert_eq!(step(&state), Ok(Regime::Quarantine { missing }));
+            let expected = if gov_corrupt {
+                Regime::AlgedonicHalt {
+                    cause: HaltCause::GovernanceChannel,
+                }
+            } else {
+                Regime::Quarantine { missing }
+            };
+            prop_assert_eq!(step(&state), Ok(expected));
         }
     }
 
