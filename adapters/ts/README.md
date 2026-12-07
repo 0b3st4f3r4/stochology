@@ -44,7 +44,7 @@ node --test adapters/ts/adapter.test.ts      # 16 tests, one per divergence poin
 | D6 | the view is rebuilt after `memory.grow` | `D6 — after memory grows the view is rebuilt…` |
 | D7 | the arena is the top of memory, above the module's store; a base below the floor is refused | `D7 — the arena sits at the top of memory…` |
 | D8 | a negative return throws with the core's code; it is never a tag | `D8 — a negative return throws…` |
-| D9 | survival latency pre-empts quarantine; quarantine pre-empts channel corruption | `D9 — survival latency pre-empts quarantine…` |
+| D9 | survival latency and channel corruption pre-empt quarantine; intact channel quarantines incomplete slot | `D9 — survival latency and channel corruption…` |
 | D10 | the band is half-open: `threshold + width` is interior | `D10 — the band is half-open…` |
 | D11 | zero imports, six exports, instantiation against `{}` | `D11 — the module declares no import…` |
 | D12 | the digest is compared with the fixture on disk | `D12 — the digest the module carries…` |

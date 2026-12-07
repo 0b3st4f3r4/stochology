@@ -182,15 +182,18 @@ test("D8 — negative return throws with core code; Ch. 41 boundaries answer tag
   );
 });
 
-test("D9 — survival latency pre-empts quarantine; quarantine pre-empts channel corruption", () => {
+test("D9 — survival latency and channel corruption pre-empt quarantine; intact channel quarantines incomplete slot", () => {
   const halt = core.step(state({ instrument: 1, missingSlot: 3, tts: 5n, ttrEff: 10n }));
   assert.equal(halt.tag, 4, "AlgedonicHalt pre-empts Quarantine");
   assert.equal(halt.cause, 0);
   const joint = core.step(state({ instrument: 1, missingSlot: 3, tts: 5n, ttrEff: 10n, govCorrupt: 1 }));
   assert.equal(joint.tag, 4);
   assert.equal(joint.cause, 3, "SurvivalAndGovernance co-reports both");
-  const quarantine = core.step(state({ instrument: 1, missingSlot: 3, tts: 10n, ttrEff: 10n, govCorrupt: 1 }));
-  assert.equal(quarantine.tag, 3, "Quarantine pre-empts standalone channel corruption");
+  const corrupt = core.step(state({ instrument: 1, missingSlot: 3, tts: 10n, ttrEff: 10n, govCorrupt: 1 }));
+  assert.equal(corrupt.tag, 4, "GovernanceChannel corruption pre-empts Quarantine");
+  assert.equal(corrupt.cause, 1);
+  const quarantine = core.step(state({ instrument: 1, missingSlot: 3, tts: 10n, ttrEff: 10n, govCorrupt: 0 }));
+  assert.equal(quarantine.tag, 3, "Intact channel quarantines incomplete instrument");
   assert.equal(quarantine.missing, 3);
 });
 
