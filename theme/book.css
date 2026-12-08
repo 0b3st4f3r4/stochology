@@ -348,7 +348,7 @@
   --logo-frame: var(--border); --logo-ticks: var(--muted);
   --logo-node-bg: var(--canvas); --logo-well-hi: var(--elevated);
 
-  /* Favicon and topbar emblem tokens */
+  /* Favicon and loader emblem tokens */
   --fav-ink: var(--ink);
   --fav-eyelid-mid: var(--accent);
   --fav-frame: var(--border);
@@ -1219,49 +1219,10 @@ blockquote > p:last-child {
 }
 
 .menu-title {
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  font-weight: 700;
-  font-size: 1.02em;
-  letter-spacing: -0.01em;
-  color: var(--ink);
-  cursor: pointer;
-  padding-inline: calc(var(--u) * 2);
-  line-height: normal;
-  text-decoration: none;
-}
-
-.menu-title .stoch-topbar-home-link {
-  display: inline-flex;
-  align-items: safe center;
-  justify-content: center;
-  min-inline-size: calc(var(--u) * 9);
-  min-block-size: calc(var(--u) * 9);
-  color: inherit;
-  text-decoration: none;
-  border-radius: var(--radius-sm);
-}
-
-.menu-title .stoch-topbar-home-link:focus-visible {
-  outline: var(--focus-ring);
-  outline-offset: 2px;
-}
-
-.menu-title .stoch-topbar-emblem {
-  display: block;
-  block-size: 32px;
-  inline-size: 32px;
-  max-block-size: calc(var(--menu-bar-height, 52px) - 16px);
-  max-inline-size: 100%;
-  border-radius: 50%;
-  transition: transform 0.2s cubic-bezier(0.16, 1, 0.3, 1);
-  user-select: none;
-}
-
-.menu-title:hover .stoch-topbar-emblem,
-.menu-title .stoch-topbar-home-link:focus-visible .stoch-topbar-emblem {
-  transform: scale(1.06);
+  flex: 1;
+  min-inline-size: 0;
+  padding-inline: 0;
+  cursor: default;
 }
 
 /* ==========================================================================
