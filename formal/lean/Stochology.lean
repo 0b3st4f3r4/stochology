@@ -60,3 +60,6 @@ import Stochology.AlgebraFilter3A
 import Stochology.AlgebraFilter3B
 import Stochology.AlgebraFilter3C
 import Stochology.AlgebraFilter3
+import Stochology.ConeFunctor
+import Stochology.MeasurementScale
+import Stochology.L01Disclosure
