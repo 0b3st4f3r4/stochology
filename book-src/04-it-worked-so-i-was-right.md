@@ -148,9 +148,9 @@
 
 ## By the end of this chapter you can
 
-1. Separate the quality of a decision before the outcome from the quality of the outcome afterward, using the fourfold competence–luck matrix.
-2. Explain why a room full of winners can hold almost no skill, and how survivorship bias manufactures methods that were never there.
-3. Apply the archer's distinction between aim (*télos*) and hit (*skopós*) to design accountability that rewards careful preparation instead of luck.
+1. **Recognize in the world:** Separate pre-release craft (*télos*) from post-release outcome luck (*skopós*) using the fourfold competence–luck matrix across stormy and calm years.
+2. **Audit the record:** Compute $\mathbb{P}(\text{Adroit}\mid\text{Success})$ to expose how survivorship filtering and quiet baselines populate a winners' room with lucky gamblers, and verify whether a sealed $t\_0$ log discriminates care from shortcuts.
+3. **Declare the institutional limit:** Identify how outcome-only scorecards and unequal baseline rates manufacture unfair blame under Holmström's Informativeness Principle and Chouldechova's impossibility, and state the narrow deterministic regime where judging by hits nearly holds.
 
 ## 1. Two things that are not the same
 
@@ -188,7 +188,7 @@ Now write that exact counting rule in symbols. Write $\pi \in (0, 1)$ for the st
 
 $$\mathbb{P}(\text{Adroit}\mid\text{Success}) = \frac{\pi\mkern3mu s\_h}{\pi\mkern3mu s\_h + (1 - \pi)\mkern3mu s\_l} = \frac{1}{1 + \frac{1 - \pi}{\pi}\frac{s\_l}{s\_h}}$$
 
-Read that fraction aloud: put the skilled survivors upstairs ($\pi s\_h$), and divide by all survivors, skilled plus lucky gamblers ($\pi s\_h + (1 - \pi)s\_l$). Every promotion room sits between two limits:
+In plain words, put the skilled survivors upstairs ($\pi s\_h$), and divide by all survivors, skilled plus lucky gamblers ($\pi s\_h + (1 - \pi)s\_l$). Every promotion room sits between two limits:
 
 1. **A quiet year ($s\_l = s\_h$):** When no storm arrives to test anyone, gamblers pass at the same rate as prudent stewards. The ratio $s\_l / s\_h = 1$ cancels out, leaving $\mathbb{P}(\text{Adroit}\mid\text{Success}) = \pi$. Outcomes add **zero information** about skill.
 2. **A test luck cannot pass ($s\_l \to 0^+$ with $s\_h > 0$):** As the chance of surviving by blind luck drops toward zero, the right-hand denominator shrinks to $1$ and $\mathbb{P}(\text{Adroit}\mid\text{Success}) \to 1$. Only when luck cannot pass the bar does winning signal real competence.
@@ -207,7 +207,7 @@ An institution that measures only outcomes teaches the following, without anyone
 
 That luck is skill. That someone who took a reckless gamble and got away with it deserves promotion. That someone who kept a careful **Vital Margin** and got hit by an unpreventable extreme shock deserves punishment. Remove accountability from an institution while keeping everything else intact, and the slide accelerates: high-powered chasing of short-term numbers and dismissal of frontline warnings drain common reserves until the system hits ruin.
 
-A similar distortion appears even without reckless gambling, simply through imperfect scoring. Take an imperfect yes-or-no screening tool (one that makes both false alarms and missed detections with interior precision $0 < \mathrm{PPV} < 1$) applied to groups with different baseline rates, the case Alexandra Chouldechova (2017) studied for risk scores. If the score demands equal accuracy among flagged individuals across groups with different underlying rates, it becomes mathematically impossible to equalize false-alarm rates and missed-case rates at the same time, so retrospective scorecards manufacture unequal blame out of unequal baselines.
+A similar distortion appears even without reckless gambling, simply through imperfect scoring. Take an imperfect yes-or-no screening tool (one that makes both false alarms and missed detections with interior precision $0 < \mathrm{PPV} < 1$) applied to groups with different baseline rates, the case Alexandra Chouldechova (2017) studied for risk scores. If the score demands equal accuracy among flagged individuals across groups with different underlying rates, it becomes mathematically impossible to equalize false-alarm rates and missed-case rates at the same time, so retrospective scorecards manufacture unequal blame out of unequal baselines. In plain words, once two populations start at different prevalence rates, no imperfect threshold score can equalize precision, false alarms, and missed detections simultaneously.
 
 The remedy is not to ignore outcomes, but to bind an institutional promise *before* the outcome arrives (Arendt 1958): write down at $t\_0$ what was known, which risks were flagged, and which reserves were held. For consequential choices affecting third parties, without burying routine work in defensive paperwork, sealing that pre-outcome log in a tamper-evident two-timestamp record ($t\_1 > t\_0$) lets auditors tell apt skill from lucky hits, and noble misfortune from neglect, provided the sealed record genuinely discriminates careful inquiry from reckless shortcuts rather than filing generic boilerplate (paired with archival bitemporal logs distinguishing event time from availability time). Still, sealing promises at $t\_0$ only stops *backward* rewriting; it leaves blind spots open to outside witnesses and must allow attested *forward* reopening, verified independently and logged as a new entry rather than an erasure, whenever real conditions shatter the original map (Canguilhem 1943/1966).
 
@@ -217,7 +217,9 @@ Look again at our room of promoted managers and ask what share is truly competen
 
 ### When judging by outcome is nearly correct
 
-Judging strictly by outcomes works safely only when the process is nearly deterministic on *both* sides: reckless shortcuts almost never succeed ($s\_l \to 0^+$) *and* careful work almost never loses to freak crosswinds ($s\_h \to 1^-$), with no misleading luck, proxy gaming, or shifting of unpaid harm onto outsiders. Even when reckless luck never wins ($s\_l \to 0^+$), if careful crews still lose to rare storms ($s\_h < 1$), outcome-only grading still punishes *Noble Misfortune*. Outside that narrow limit, apply the pre-outcome seals, outside witness checks, and attested forward reopening of Section 4.
+> **Where the model breaks in practice (Domain boundary):** Judging strictly by outcomes works safely only when the process is nearly deterministic on *both* sides: reckless shortcuts almost never succeed ($s\_l \to 0^+$) *and* careful work almost never loses to freak crosswinds ($s\_h \to 1^-$), with no misleading luck, proxy gaming, or shifting of unpaid harm onto outsiders. Even when reckless luck never wins ($s\_l \to 0^+$), if careful crews still lose to rare storms ($s\_h < 1$), outcome-only grading still punishes *Noble Misfortune*. Outside that narrow limit, apply the pre-outcome seals, outside witness checks, and attested forward reopening of Section 4.
+
+> **Practice audit (no answer key):** Think of the last project celebrated or penalized in your workplace after an uncertain season (**World**). What precautions and risk bounds were documented before the outcome landed, and did collapsed peers vanish from the comparison table (**Record**)? Does your promotion or blame process shield prudent crews hit by rare crosswinds without letting lucky gambles rewrite history (**Institution**)?
 
 ## Bridge
 

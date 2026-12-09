@@ -141,9 +141,9 @@
 
 ## By the end of this chapter you can
 
-1. Compute an average and identify the spread, extreme shocks, and selective omission it systematically leaves out.
-2. Give two sets of numbers with the same average and completely different behaviour under upward-curving penalties.
-3. Explain why planning with an average can be right about the number and wrong about the plan, and why huge selective datasets cannot cure bias.
+1. **Recognize in the world:** Spot situations where steady averages conceal wild swings and upward-curving damage, and construct two datasets with identical means but radically different tail risks.
+2. **Audit the record:** Compute the sample mean, median, standard deviation, top-$k$ concentration share $C\_k$, and Jensen's convexity gap $\Delta\_J$, and verify whether a huge spreadsheet merely repeats a skewed intake door.
+3. **Declare the institutional limit:** Explain why planning reserves around mean loss underfunds volatile or heavy-tailed systems, and name the four conditions required before an average becomes safe to use.
 
 ## 1. One number for many cases
 
@@ -160,7 +160,7 @@ Let us write that simple contrast down in symbols. For $n \ge 1$ observations $X
 
 $$\bar{X} = \frac{1}{n}\sum\_{i=1}^n X\_i$$
 
-Read that aloud: sum all $n$ observations indexed by $i$ from $1$ to $n$, and divide by $n$. Sort the same numbers from smallest $X\_{(1)}$ to largest $X\_{(n)}$, and the **median** $M$ sits at the middle position (or halfway between the two middle values $X\_{(n/2)}$ and $X\_{(n/2+1)}$ when $n$ is even). For $n \ge 3$, raise any observation whose rank sits strictly past the middle position(s), meaning past $X\_{((n+1)/2)}$ when $n$ is odd or past $X\_{(n/2+1)}$ when $n$ is even, and $\bar{X}$ climbs immediately while $M$ stays put. The mean tells you total divided by count, not a typical day. In a skewed ledger, **the median captures a typical single event while hiding the rare blowups that drive total damage, whereas the mean scales the total while hiding spread and volatility.**
+In plain words, sum all $n$ observations indexed by $i$ from $1$ to $n$, and share that total equally across all $n$ rows. Sort the same numbers from smallest $X\_{(1)}$ to largest $X\_{(n)}$, and the **median** $M$ sits at the middle position (or halfway between the two middle values $X\_{(n/2)}$ and $X\_{(n/2+1)}$ when $n$ is even). For $n \ge 3$, raise any observation whose rank sits strictly past the middle position(s), meaning past $X\_{((n+1)/2)}$ when $n$ is odd or past $X\_{(n/2+1)}$ when $n$ is even, and $\bar{X}$ climbs immediately while $M$ stays put. The mean tells you total divided by count, not a typical day. In a skewed ledger, **the median captures a typical single event while hiding the rare blowups that drive total damage, whereas the mean scales the total while hiding spread and volatility.**
 
 ## 2. A hundred numbers and the convexity trap
 
@@ -169,7 +169,7 @@ $1{,}001$, and the average is $11$:
 
 $$\bar{X} = \frac{99 \times 1 + 1 \times 1001}{100} = \frac{1100}{100} = 11$$
 
-Read that arithmetic aloud: $99$ ones plus one $1{,}001$ makes $1{,}100$ in total, which divided by $100$ items gives an average of $11$. Almost every value is $1$ and one is a thousand times bigger. Plan on $11$ and you are wrong ninety-nine times out of a hundred, and catastrophically wrong once. Since $n = 100$ is even, the median $M$ averages the fiftieth and fifty-first sorted entries, both equal to $1$, so $M = 1$.
+In plain words, $99$ ones plus one $1{,}001$ makes $1{,}100$ in total, which divided by $100$ items gives an average of $11$. Almost every value is $1$ and one is a thousand times bigger. Plan on $11$ and you are wrong ninety-nine times out of a hundred, and catastrophically wrong once. Since $n = 100$ is even, the median $M$ averages the fiftieth and fifty-first sorted entries, both equal to $1$, so $M = 1$.
 
 Now notice why averages betray plans even faster when real damage bends upward. Imagine a power grid or hospital ward: running slightly below capacity causes minor delay, whereas running well above capacity triggers blackouts or jammed hallways. When each extra step of overload hurts *more* than the previous step (so the penalty curve bends upward like a bowl), we call the penalty **convex**.
 
@@ -179,7 +179,7 @@ Johan Jensen proved this general rule in 1906 (Jensen 1906). Write $X$ for a ran
 
 $$\mathbb{E}[\phi(X)] > \phi(\mathbb{E}[X])$$
 
-Read that inequality aloud: **the average of a curved-upward harm is strictly greater than the harm of the average.** Whenever expected harm is also finite ($\mathbb{E}[|\phi(X)|] < \infty$), plugging an average forecast into a curved cost curve leaves your budget short by the finite **convexity gap** $\Delta\_J = \mathbb{E}[\phi(X)] - \phi(\mathbb{E}[X])$.
+In plain words, **the average of a curved-upward harm is strictly greater than the harm of the average.** Whenever expected harm is also finite ($\mathbb{E}[|\phi(X)|] < \infty$), plugging an average forecast into a curved cost curve leaves your budget short by the finite **convexity gap** $\Delta\_J = \mathbb{E}[\phi(X)] - \phi(\mathbb{E}[X])$.
 
 On our ninety-nine ones and single $1{,}001$ under quadratic harm $\phi(x) = x^2$, plugging in the average gives $\phi(\bar{X}) = 11^2 = 121$, while averaging the actual squared harms gives $\mathbb{E}[X^2] = \frac{99 \times 1^2 + 1 \times 1001^2}{100} = 10{,}021$. The hidden budget hole is $\Delta\_J = 10{,}021 - 121 = 9{,}900$, over eighty times the naive estimate.
 
@@ -196,13 +196,13 @@ Two classes average $70$ on the same test. One class scores $68, 69, 70, 71, 72$
 
 $$s = \sqrt{\frac{1}{n - 1}\sum\_{i=1}^n (X\_i - \bar{X})^2}$$
 
-Read that aloud: square each distance from the mean, average over $n - 1$, and take the square root. Check the two classes by hand: for $68, 69, 70, 71, 72$, the gaps are $-2, -1, 0, +1, +2$, their squares add to $4 + 1 + 0 + 1 + 4 = 10$, and $s = \sqrt{10/4} = \sqrt{2.5} \approx 1.58$. For $40, 55, 70, 85, 100$, the gaps are $-30, -15, 0, +15, +30$, their squares add to $900 + 225 + 0 + 225 + 900 = 2{,}250$, and $s = \sqrt{2250/4} = \sqrt{562.5} \approx 23.72$, fifteen times wider on the exact same average.
+In plain words, standard deviation squares each gap from the mean, averages over $n - 1$, and takes the square root to bring spread back to the original units. Check the two classes by hand: for $68, 69, 70, 71, 72$, the gaps are $-2, -1, 0, +1, +2$, their squares add to $4 + 1 + 0 + 1 + 4 = 10$, and $s = \sqrt{10/4} = \sqrt{2.5} \approx 1.58$. For $40, 55, 70, 85, 100$, the gaps are $-30, -15, 0, +15, +30$, their squares add to $900 + 225 + 0 + 225 + 900 = 2{,}250$, and $s = \sqrt{2250/4} = \sqrt{562.5} \approx 23.72$, fifteen times wider on the exact same average.
 
 Yet spread alone still treats upward and downward surprises symmetrically. When non-negative losses ($X\_i \ge 0$, summing to a positive total) lean heavily to one side, we also ask how much of the entire damage comes from just the worst $k$ cases out of $n$ (for $1 \le k \le n$). Using the sorted values $X\_{(1)}, \dots, X\_{(n)}$, the **top-$k$ concentration share** $C\_k$ is:
 
 $$C\_k = \frac{\sum\_{i=n-k+1}^{n} X\_{(i)}}{\sum\_{i=1}^{n} X\_i} \qquad \left(X\_i \ge 0,\mkern5mu \sum\_{i=1}^{n} X\_i > 0,\mkern5mu 1 \le k \le n\right)$$
 
-Read that fraction aloud: add up the $k$ biggest values in the sorted list, and divide by the sum of all $n$ values. Two quick checks bracket it. If everyone is identical, the top $k$ rows hold exactly $k/n$ of the total: the top $1\unicode{x25}$ holds $1\unicode{x25}$. In our ninety-nine ones plus one $1{,}001$, the single largest row ($k = 1$, just $1\unicode{x25}$ of rows) holds $C\_1 = 1001 / 1100 = 91.0\unicode{x25}$ of the entire sum. Real failures live in spread and concentration, not in the average.
+In plain words, add up the $k$ biggest values in the sorted list and divide by the sum of all $n$ values to see how much of the whole burden sits in the top slice. Two quick checks bracket it. If everyone is identical, the top $k$ rows hold exactly $k/n$ of the total: the top $1\unicode{x25}$ holds $1\unicode{x25}$. In our ninety-nine ones plus one $1{,}001$, the single largest row ($k = 1$, just $1\unicode{x25}$ of rows) holds $C\_1 = 1001 / 1100 = 91.0\unicode{x25}$ of the entire sum. Real failures live in spread and concentration, not in the average.
 
 ## 4. Why plans break: Big data and the illusion of certainty
 
@@ -227,7 +227,9 @@ Planning by the average works safely against shortfall when four conditions hold
 - Many small, independent events pool smoothly with sufficient reserves so no single catastrophic shock wipes out the buffer.
 - The collection door is unbiased and watched long enough to catch rare extremes.
 
-When short or unstable histories break estimation, simple structural safety floors govern instead; otherwise, inspect percentiles, worst-slice tail averages, and stability checks across high cutoffs.
+> **Where the model breaks in practice (Domain boundary):** Mean-based planning breaks whenever harms curve upward ($\Delta\_J > 0$), payout caps $K$ hide overflow spilled onto uninsured neighbors, heavy tails violate finite moments, or biased intake doors shrink real evidence regardless of row count (Meng 2018). When short or unstable histories break estimation, simple structural safety floors govern instead (Neth & Gigerenzer 2015; Haldane & Madouros 2012); otherwise, inspect upper percentiles, worst-slice tail averages (Acerbi & Tasche 2002), and stability checks across high cutoffs (McNeil 1997; Embrechts, Klüppelberg & Mikosch 1997).
+
+> **Practice audit (no answer key):** Pick one service queue, budget, or claim ledger that your organization staffs to the mean (**World**). How far apart sit its mean and median or top-$k$ share in the logbook, and how was its sample door filtered (**Record**)? When an extreme spike hits upward-curving overload costs, who absorbs the unbudgeted shortfall (**Institution**)?
 
 ## Bridge
 

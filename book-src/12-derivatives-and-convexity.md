@@ -136,10 +136,9 @@
 
 ## By the end of this chapter you can
 
-1. Read a derivative as local sensitivity and a second derivative as curvature, and say which a decision
-   needs.
-2. Identify convexity or concavity from chords, supporting lines, or second derivatives, and say what that implies for an average.
-3. Compute the convexity gap for a simple case and say why it is never negative for any convex function.
+1. **Recognize in practice (World):** Read first derivatives as local sensitivity and second derivatives or supporting lines as global curvature, and recognize where flat mid-week slopes hide convex congestion walls or kinked shortfalls.
+2. **Audit the record (Archive):** Compute the convexity gap $\Delta\_J(\phi, X)$ from supporting slopes, Taylor approximations $\frac{1}{2}\phi''(\mu)\sigma^2$, and Kingman's queue curvature $\phi(\rho) = \rho/(1-\rho)$, and check when skewness or diverging moments break quadratic estimates.
+3. **Declare the boundary (Institution):** Explain why planning on averages systematically underfunds globally convex harms and overstates concave weakest-link minima, and apply Artzner coherence alongside Canguilhem's physiological slack rather than chasing rigid linear setpoints.
 
 ## 1. The Derivative as Local Sensitivity
 
@@ -155,7 +154,7 @@ In general, for any real function $f$ at point $x$ and step $h \ne 0$, the **der
 
 $$f'(x) = \lim\_{h \to 0} \frac{f(x + h) - f(x)}{h}.$$
 
-Read that formula aloud: divide the output change $f(x + h) - f(x)$ by the tiny input nudge $h$, and watch what ratio remains as the nudge shrinks to zero. Geometrically, $f'(x)$ is the slope of the tangent line; operationally, it measures local marginal sensitivity.
+In plain words, divide the output change $f(x + h) - f(x)$ by the tiny input nudge $h$, and watch what ratio remains as the nudge shrinks to zero. Geometrically, $f'(x)$ is the slope of the tangent line; operationally, it measures local marginal sensitivity.
 
 A zero slope ($f'(x^\ast) = 0$) marks a flat point: either a valley, a peak, or a momentary pause. When $f$ is smooth and bowl-shaped (convex), $f'(x^\ast) = 0$ locates a global minimum, yet it still says nothing about stability against shocks. In a dynamical system $\dot{x} = F(x)$, at an equilibrium $F(x^\ast) = 0$, a negative slope $F'(x^\ast) < 0$ guarantees only local linear asymptotic stability inside an arbitrarily small neighborhood; it cannot detect narrow dynamical attraction-basin width or sudden jumps across a cliff.
 
@@ -167,7 +166,7 @@ To measure how fast the slope $f'(x)$ itself is changing at point $x$ over step 
 
 $$f''(x) = \lim\_{h \to 0} \frac{f'(x + h) - f'(x)}{h}.$$
 
-Read that aloud: the second derivative is the rate of change of the slope. For our parabola $f(x) = x^2$, the slope is $f'(x) = 2x$, which increases by $2$ every time $x$ moves right by $1$, so $f''(x) = 2 > 0$.
+In plain words, the second derivative is the rate at which the slope itself bends. For our parabola $f(x) = x^2$, the slope is $f'(x) = 2x$, which increases by $2$ every time $x$ moves right by $1$, so $f''(x) = 2 > 0$.
 
 Across an open interval $I$ where $f \in C^2(I)$ is twice continuously differentiable, the sign of $f''$ classifies the bend:
 
@@ -187,23 +186,23 @@ Formally, a function $\phi : I \to \mathbb{R}$ on an interval $I \subseteq \math
 
 $$\phi\bigl(w x + (1 - w) y\bigr) \le w \phi(x) + (1 - w) \phi(y).$$
 
-Read that aloud: evaluating $\phi$ at a weighted blend $wx + (1-w)y$ never exceeds the same weighted blend of $\phi(x)$ and $\phi(y)$. At any interior point $x\_0 \in \mathrm{int}(I)$ of a convex function, the left and right slopes $\phi'\_-(x\_0) \le \phi'\_+(x\_0)$ are finite. Any slope $g$ between them (written $g \in \partial\phi(x\_0) = [\phi'\_-(x\_0), \phi'\_+(x\_0)]$, the **subdifferential**) gives a **subgradient** supporting line touching the curve at $x\_0$ and staying on or below it everywhere across $I$:
+In plain words, evaluating $\phi$ at a weighted blend $wx + (1-w)y$ never exceeds the same weighted blend of $\phi(x)$ and $\phi(y)$. At any interior point $x\_0 \in \mathrm{int}(I)$ of a convex function, the left and right slopes $\phi'\_-(x\_0) \le \phi'\_+(x\_0)$ are finite. Any slope $g$ between them (written $g \in \partial\phi(x\_0) = [\phi'\_-(x\_0), \phi'\_+(x\_0)]$, the **subdifferential**) gives a **subgradient** supporting line touching the curve at $x\_0$ and staying on or below it everywhere across $I$:
 
 $$\phi(x) \ge \phi(x\_0) + g\mkern3mu (x - x\_0) \qquad \forall x \in I.$$
 
-Where $\phi$ is smooth, $g$ is simply the derivative $\phi'(x\_0)$. At a sharp kink like $x\_0 = c$ on $(x - c)\_+$, $g$ can be any slope in $[0, 1]$. For concave functions such as $\min\_j x\_j$, the supporting line sits *above* the curve ($\le$).
+In plain words, a straight supporting line drawn through $(x\_0, \phi(x\_0))$ with any slope between the left and right limits never rises above a convex bowl anywhere on $I$. Where $\phi$ is smooth, $g$ is simply the derivative $\phi'(x\_0)$. At a sharp kink like $x\_0 = c$ on $(x - c)\_+$, $g$ can be any slope in $[0, 1]$. For concave functions such as $\min\_j x\_j$, the supporting line sits *above* the curve ($\le$).
 
 Now let $\phi : I \to \mathbb{R}$ be convex and let $X$ be an integrable random variable ($\mathbb{E}[|X|] < \infty$) taking values in $I$ with mean $\mu = \mathbb{E}[X]$. If $X = \mu$ almost surely, equality is immediate. Otherwise $\mu$ lies strictly inside $I$, so picking a supporting slope $g \in \partial\phi(\mu)$ yields $\phi(X) \ge \phi(\mu) + g\mkern3mu (X - \mu)$ almost surely. Because $\mathbb{E}[|X|] < \infty$, the negative part of $\phi(X)$ stays integrable and $\mathbb{E}[\phi(X)] \in (-\infty, +\infty]$ is well-defined. Taking expectations kills the linear term $g\mkern3mu \mathbb{E}[X - \mu] = 0$, proving Johan Jensen's inequality (Jensen 1906), where $\Delta\_J(\phi, X)$ denotes the **Jensen gap**:
 
 $$\mathbb{E}\bigl[\phi(X)\bigr] \ge \phi\bigl(\mathbb{E}[X]\bigr), \qquad \Delta\_J(\phi, X) := \mathbb{E}\bigl[\phi(X)\bigr] - \phi\bigl(\mathbb{E}[X]\bigr) \ge 0.$$
 
-Read that aloud: for any convex cost $\phi$, expected cost $\mathbb{E}[\phi(X)]$ is never smaller than the cost at the expected input $\phi(\mathbb{E}[X])$, making the Jensen gap $\Delta\_J$ non-negative. Notice that our supporting-line proof never used a second derivative, so it holds just as cleanly at sharp kinks like $(x - c)\_+$. Extending the same supporting-hyperplane argument to the concave multivariate minimum $\min\_m x\_m$ (where $\min\_m \hat{\theta}\_m \le \hat{\theta}\_k$ for every integrable coordinate $k$) proves downward finite-sample bias in plug-in estimates: $\mathbb{E}[\min\_m \hat{\theta}\_m] \le \min\_m \mathbb{E}[\hat{\theta}\_m]$. Keep finiteness in mind: if $\mathbb{E}[\phi(X)] = +\infty$ (say $\phi(x) = x^2$ under a Pareto tail $1 < \alpha \le 2$), $X$ has a finite mean yet $\Delta\_J = +\infty$.
+In plain words, for any convex cost $\phi$, expected cost $\mathbb{E}[\phi(X)]$ is never smaller than the cost at the expected input $\phi(\mathbb{E}[X])$, making the Jensen gap $\Delta\_J$ non-negative. Notice that our supporting-line proof never used a second derivative, so it holds just as cleanly at sharp kinks like $(x - c)\_+$. Extending the same supporting-hyperplane argument to the concave multivariate minimum $\min\_m x\_m$ (where $\min\_m \hat{\theta}\_m \le \hat{\theta}\_k$ for every integrable coordinate $k$) proves downward finite-sample bias in plug-in estimates: $\mathbb{E}[\min\_m \hat{\theta}\_m] \le \min\_m \mathbb{E}[\hat{\theta}\_m]$. Keep finiteness in mind: if $\mathbb{E}[\phi(X)] = +\infty$ (say $\phi(x) = x^2$ under a Pareto tail $1 < \alpha \le 2$), $X$ has a finite mean yet $\Delta\_J = +\infty$.
 
 When $\phi$ has two smooth derivatives near $\mu$ and $X$ has finite variance $\sigma^2 = \mathrm{Var}(X) < \infty$, expanding $\phi(X) \approx \phi(\mu) + \phi'(\mu)(X - \mu) + \frac{1}{2}\phi''(\mu)(X - \mu)^2$ and taking expectations ($\mathbb{E}[X - \mu] = 0$, $\mathbb{E}[(X - \mu)^2] = \sigma^2$) estimates the gap:
 
 $$\Delta\_J(\phi, X) \approx \frac{1}{2} \phi''(\mu) \sigma^2.$$
 
-Test that formula on our opening toy example $\phi(x) = x^2$ with $X \in \lbrace 1, 3 \rbrace$ equiprobably: $\mu = 2$, $\sigma^2 = ((1-2)^2 + (3-2)^2)/2 = 1$, and $\phi''(2) = 2$, giving $\frac{1}{2}(2)(1) = 1$, matching $\Delta\_J = 5 - 4 = 1$ exactly.
+In plain words, under smooth curvature and finite variance, the hidden convexity tax grows with half the bowl's curvature times outcome variance. Test that formula on our opening toy example $\phi(x) = x^2$ with $X \in \lbrace 1, 3 \rbrace$ equiprobably: $\mu = 2$, $\sigma^2 = ((1-2)^2 + (3-2)^2)/2 = 1$, and $\phi''(2) = 2$, giving $\frac{1}{2}(2)(1) = 1$, matching $\Delta\_J = 5 - 4 = 1$ exactly.
 
 More broadly, for convex $\phi : I \to \mathbb{R}$ and $X \in I$ with both $\mathbb{E}[|X|]$ and $\mathbb{E}[|\phi(X)|]$ finite, $\Delta\_J(\phi, X) = 0$ holds **if and only if** either $X = \mu$ almost surely (covering boundary atoms such as $x = 0$ on $-\sqrt{x}$ where $\partial\phi(0) = \emptyset$), or $X$ is non-degenerate (forcing $\mu \in \mathrm{int}(I)$) and $\phi(X) = \phi(\mu) + g\mkern3mu (X - \mu)$ holds almost surely under $X$ for some supporting slope $g \in \partial\phi(\mu)$; equivalently, $\phi$ is affine across $\mathrm{int}(\mathrm{conv}(\mathrm{supp}(X)))$ and assigns zero $X$-probability to any upward jump at a boundary endpoint (which reduces to $\phi$ being affine across all of $\mathrm{conv}(\mathrm{supp}(X))$ whenever $\phi$ is continuous, and forces $X = \mu$ a.s. when $\phi$ is strictly convex). Watch for edge traps in the quadratic formula: $\frac{1}{2}\phi''(\mu)\sigma^2$ equals zero at $\mu = 0$ for $\phi(x) = x^4$ even though $\Delta\_J > 0$, and it stays finite for $\phi(x) = x^3$ under Pareto $\alpha = 2.5$ even though $\Delta\_J = +\infty$.
 
@@ -220,7 +219,7 @@ An emergency-room director pushes average bed utilization toward $100\%$ to elim
 
 $$\phi(\rho) = \frac{\rho}{1 - \rho}, \qquad \rho \in [0, 1), \qquad \phi'(\rho) = \frac{1}{(1 - \rho)^2}, \qquad \phi''(\rho) = \frac{2}{(1 - \rho)^3}.$$
 
-As utilization climbs from half capacity toward saturation, shrinking slack $s := 1 - \rho \in (0, 1)$ tenfold toward $\rho \to 1^-$ multiplies delay $\phi$ roughly tenfold while exploding curvature $\phi''$ by a factor of $1{,}000$, and for $\rho \in (0, 1)$, load elasticity $d\ln\phi / d\ln\rho = (1 - \rho)^{-1} = 1 + \phi(\rho)$ crosses $2$ right at $\rho = 1/2$, compounding arrival–service variability, deliberation delays, and soft-budget spillover onto external reception perimeters (outside communities and habitats; Kornai 1986).
+In plain words, pushing average load toward $100\%$ sends both waiting delay and its upward curvature exploding toward infinity. As utilization climbs from half capacity toward saturation, shrinking slack $s := 1 - \rho \in (0, 1)$ tenfold toward $\rho \to 1^-$ multiplies delay $\phi$ roughly tenfold while exploding curvature $\phi''$ by a factor of $1{,}000$, and for $\rho \in (0, 1)$, load elasticity $d\ln\phi / d\ln\rho = (1 - \rho)^{-1} = 1 + \phi(\rho)$ crosses $2$ right at $\rho = 1/2$, compounding arrival–service variability, deliberation delays, and soft-budget spillover onto external reception perimeters (outside communities and habitats; Kornai 1986).
 
 ## 5. What Curvature Decides
 
@@ -232,9 +231,13 @@ The quadratic estimate $\frac{1}{2}\phi''(\mu)\sigma^2$ is exact for quadratic $
 
 $$|\gamma\_1|\mkern2mu\sigma > \frac{3\mkern2mu|\phi''(\mu)|}{|\phi'''(\mu)|}.$$
 
-Read that threshold aloud: the quadratic estimate breaks whenever skewness times spread exceeds three times the ratio of second derivative to third derivative (and when $\gamma\_1 = 0$ with $\mathbb{E}[X^4] < \infty$, the fourth-order term $\frac{1}{24}|\phi^{(4)}(\mu)|\mathbb{E}[(X-\mu)^4]$ takes over). When variance diverges ($\sigma^2 = \infty$, i.e., $\alpha < 2$, or $\alpha = 2$ with $\int^\infty x^{-1}L(x)\,dx = \infty$), quadratic approximations collapse entirely: compare dispersions or compute $\mathbb{E}[\phi(X)]$ directly if finite, and recognize when power-law harm ($\beta > \alpha$, or $\beta = \alpha$ with $\int^\infty x^{-1}L(x)\,dx = \infty$) leaves no finite expectation at all.
+In plain words, the quadratic estimate breaks whenever skewness times spread exceeds three times the ratio of second derivative to third derivative (and when $\gamma\_1 = 0$ with $\mathbb{E}[X^4] < \infty$, the fourth-order term $\frac{1}{24}|\phi^{(4)}(\mu)|\mathbb{E}[(X-\mu)^4]$ takes over).
 
 Risk theory and living regulation share this exact curvature logic. *Coherent* risk measures (Artzner et al. 1999) combine subadditivity with positive homogeneity, rewarding diversification unlike Value-at-Risk; the same paper lists convexity of the acceptance set (Axiom 2.3) separately from the positively homogeneous cone (Axiom 2.4, called *"a less natural requirement"*) and handles illiquidity by folding liquidation effects into future net worth (Remark 1). Likewise, Georges Canguilhem (1943/1966) argued that living health amidst environmental inconstancy (*infidélité du milieu*) demands generous physiological slack rather than a fragile setpoint, the intuition behind the vital margin and the concave weakest-link minimum.
+
+> **Where the model breaks in practice (Domain boundary):** Local slopes and quadratic estimates $\frac{1}{2}\phi''(\mu)\sigma^2$ break across sharp kinks like $(x - c)\_+$, outside Taylor convergence, on $S$-shaped curves that flip curvature globally, and whenever variance diverges ($\sigma^2 = \infty$, i.e., $\alpha < 2$, or $\alpha = 2$ with $\int^\infty x^{-1}L(x)\,dx = \infty$) or power-law harm ($\beta > \alpha$, or $\beta = \alpha$ with $\int^\infty x^{-1}L(x)\,dx = \infty$) leaves no finite expectation at all. In those regimes, inspect global convexity across the full support and compute $\mathbb{E}[\phi(X)]$ directly if finite instead of relying on local curvature.
+
+> **Practice audit (no answer key):** Pick a hospital ward, power feeder, or budget cap staffed around typical daily demand (**World**). Does overload damage bend upward smoothly like $\rho/(1-\rho)$ or at a sharp threshold kink $(x - c)\_+$, and what does your archive's variance or skewness say about $\Delta\_J$ (**Record**)? Who pays the unbudgeted tail damage when fluctuating demand exceeds the mean forecast (**Institution**)?
 
 ## Bridge
 

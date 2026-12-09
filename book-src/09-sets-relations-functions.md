@@ -141,10 +141,9 @@
 
 ## By the end of this chapter you can
 
-1. Write a set, a relation and a function in correct notation, and say what each is *for*.
-2. Tell an equivalence relation from an order, with one example of each from data work.
-3. Say what injective, surjective and bijective mean, and why the distinction decides whether a
-   quantity can be recovered from a record.
+1. **Recognize in practice (World):** Express outcome universes $\Omega$, event inventories $\mathcal{F}$, equivalence partitions, partial orders, and mereological part-whole links in set-theoretic notation, and spot where an intake schema omits real hazards.
+2. **Audit the record (Archive):** Distinguish injective, surjective, and bijective recording maps, trace multi-element fibers $m^{-1}(y)$ that create partial identification, and verify why `part_of` relations must never be confused with taxonomic `is_a` kinds.
+3. **Declare the boundary (Institution):** Explain how frozen $\sigma$-algebras $\mathcal{F}$ conceal unlogged events until expanded ($\mathcal{F} \subsetneq \mathcal{F}'$), why ordinal scores forbid arithmetic averages, and when full finite-set enumeration makes heavy formalisation unnecessary.
 
 ## 1. Sets and Measurable Spaces
 
@@ -166,7 +165,7 @@ Suppose $A = \lbrace \text{traffic}, \text{fire} \rbrace$ lists the calls logged
 - **Complement** $A^c = \Omega \setminus A$ captures everything in $\Omega$ left out by $A$, giving $\lbrace \text{medical}, \text{chemical} \rbrace$.
 - **Cartesian product** $A \times B = \lbrace (a, b) : a \in A, b \in B \rbrace$ forms ordered pairs, such as pairing each day-shift type with a truck call: $A \times B$ has $2 \times 2 = 4$ pairs.
 
-Real archives work through a recording map $\phi : \Omega \to \mathcal{X}$ sending world states or entities $\omega \in \Omega$ to feature tuples inside $\mathcal{X} = X\_1 \times X\_2 \times \cdots \times X\_k$, where $k$ fields are drawn from sets $X\_1, X\_2, \dots, X\_k$. Observed sample units $S\_n = \lbrace \omega\_1, \dots, \omega\_n \rbrace \subseteq \Omega$ produce a realized $n$-row record $\bigl(\phi(\omega\_i)\bigr)\_{i=1}^n$ whose populated feature-cell image is $\mathcal{O}\_n = \phi(S\_n) \subseteq \mathcal{X}$ (distinct from the archive codomain $\mathcal{A}$ below, deduplicating units that share identical feature tuples whenever $\phi$ is non-injective), separating unrecorded units $\omega \in \Omega \setminus S\_n$ from unpopulated feature cells in $\mathcal{X} \setminus \mathcal{O}\_n$.
+Real archives work through a recording map $\phi : \Omega \to \mathcal{X}$ sending world states or entities $\omega \in \Omega$ to feature tuples inside $\mathcal{X} = X\_1 \times X\_2 \times \cdots \times X\_k$, where $k$ fields are drawn from sets $X\_1, X\_2, \dots, X\_k$. Observed sample units $S\_n = \lbrace \omega\_1, \dots, \omega\_n \rbrace \subseteq \Omega$ produce a realized $n$-row record $\bigl(\phi(\omega\_i)\bigr)\_{i=1}^n$ whose populated feature-cell image is $\mathcal{O}\_n = \phi(S\_n) \subseteq \mathcal{X}$ (distinct from the archive codomain $\mathcal{A}$ below, deduplicating units that share identical feature tuples whenever $\phi$ is non-injective), separating unrecorded units $\omega \in \Omega \setminus S\_n$ from unpopulated feature cells in $\mathcal{X} \setminus \mathcal{O}\_n$. In plain words, an archive table stores only the compressed feature image of recorded units, leaving both skipped individuals and unused feature slots visibly separate from impossible states.
 
 Empty cells in $\mathcal{X} \setminus \mathcal{O}\_n$ show unobserved combinations in $\mathcal{X}$ (or unseen units in $\Omega$), never proven impossibilities. Some cells stay empty because a finite sample missed a rare group, which capture–recapture methods bound using overlapping lists (Chao 1987, 1989; Chao & Colwell 2017). Others stay empty because the intake form excluded that category altogether, just like the derailment outside the six boxes.
 
@@ -174,7 +173,7 @@ Before defining probability, an analyst must declare which subsets of $\Omega$ c
 
 $$\mathcal{F} = \lbrace \emptyset,\; \lbrace 1 \rbrace,\; \lbrace 2, 3 \rbrace,\; \Omega \rbrace.$$
 
-Read that inventory aloud: you can ask if nothing happened ($\emptyset$), if $1$ happened ($\lbrace 1 \rbrace$), if $1$ did not happen ($\lbrace 2, 3 \rbrace$), or if something happened ($\Omega$). Because $\mathcal{F}$ does not contain $\lbrace 2 \rbrace$ by itself, no calculation inside $\mathcal{F}$ can separate $2$ from $3$.
+In plain words, that four-event inventory lets you ask if nothing happened ($\emptyset$), if $1$ happened ($\lbrace 1 \rbrace$), if $1$ did not happen ($\lbrace 2, 3 \rbrace$), or if something happened ($\Omega$). Because $\mathcal{F}$ does not contain $\lbrace 2 \rbrace$ by itself, no calculation inside $\mathcal{F}$ can separate $2$ from $3$.
 
 On finite sets like $\lbrace 1, 2, 3 \rbrace$, a clean record could list every subset in the power set $2^\Omega$ (all $2^3 = 8$ combinations). On an uncountably infinite line like the real numbers $\mathbb{R}$, trying to assign a consistent length to *every* wild subset breaks down. Using the axiom of choice, mathematicians construct **Vitali sets**, which are jagged, scattered point sets on $[0, 1)$ whose rational translates inside a bounded interval (such as shifts by $q \in \mathbb{Q} \cap [-1, 1]$ inside $[-1, 2]$, or modulo-$1$ circular shifts on $[0, 1)$) cannot carry translation-invariant countably additive lengths without summing to an impossible value. In three-dimensional space $\mathbb{R}^3$, the **Banach–Tarski paradox** goes further: a solid ball can be cut into finitely many non-measurable pieces and reassembled by rigid rotations and shifts into two balls of the original size.
 
@@ -240,11 +239,13 @@ How many three-element subsets can you pick from $n$ distinct items, written $\b
 
 $$\binom{7}{3} = \frac{7 \times 6 \times 5}{3 \times 2 \times 1} = 35.$$
 
-Read that aloud: thirty-five is also $7 \times 5$, allowing five distinct combinations to be grouped under each of seven primary anchors. Purely arithmetically, for any integer $n \ge 3$, setting $\binom{n}{3} = 5n$ yields $n^2 - 3n - 28 = 0$, whose unique positive integer root is $n = 7$ (since $n = -4 \notin \mathbb{N}$), and the ratio $b(n) = \binom{n}{3}/n = (n-1)(n-2)/6$ increases strictly by $b(n+1) - b(n) = (n-1)/3$ at every step, hitting $5$ only at $n = 7$; the count admits a $7 \times 5$ grouping whose stratum anchors are a designation recorded rather than derived. The seven sites themselves come solely from the three-plane circuit's transits, not from this combinatorial arithmetic.
+In plain words, thirty-five is also $7 \times 5$, allowing five distinct combinations to be grouped under each of seven primary anchors. Purely arithmetically, for any integer $n \ge 3$, setting $\binom{n}{3} = 5n$ yields $n^2 - 3n - 28 = 0$, whose unique positive integer root is $n = 7$ (since $n = -4 \notin \mathbb{N}$), and the ratio $b(n) = \binom{n}{3}/n = (n-1)(n-2)/6$ increases strictly by $b(n+1) - b(n) = (n-1)/3$ at every step, hitting $5$ only at $n = 7$; the count admits a $7 \times 5$ grouping whose stratum anchors are a designation recorded rather than derived. The seven sites themselves come solely from the three-plane circuit's transits, not from this combinatorial arithmetic.
 
 ### When formalisation does not pay
 
-Heavy set notation is unnecessary when $\Omega$ is finite, small, and already resolved down to single outcomes ($\mathcal{F} = 2^\Omega$ with no coarse buckets or omissions). Often, however, an intake form builds a coarse algebra $\mathcal{F} \subsetneq 2^\Omega$ or omits hazards outside preset boxes, as in the six-code dispatch screen above. Explicit set structure then keeps unlogged complements visible and leaves room for future expansion ($\mathcal{F} \subsetneq \mathcal{F}'$). Where $\mathcal{F} = 2^\Omega$ truly holds, measurability is automatic and attention belongs elsewhere.
+> **Where the model breaks in practice (Domain boundary):** Heavy set notation is unnecessary when $\Omega$ is finite, small, and already resolved down to single outcomes ($\mathcal{F} = 2^\Omega$ with no coarse buckets or omissions). Often, however, an intake form builds a coarse algebra $\mathcal{F} \subsetneq 2^\Omega$ or omits hazards outside preset boxes, as in the six-code dispatch screen above. Explicit set structure then keeps unlogged complements visible and leaves room for future expansion ($\mathcal{F} \subsetneq \mathcal{F}'$). Where $\mathcal{F} = 2^\Omega$ truly holds, measurability is automatic and attention belongs elsewhere.
+
+> **Practice audit (no answer key):** Inspect a drop-down menu, incident taxonomy, or intake table your team relies on (**World**). Which distinct real-world causes collapse into one shared fiber $m^{-1}(y)$ like `"other"`, and which fields mix ordinal ranks with arithmetic averages or `part_of` components with `is_a` categories (**Record**)? What formal trigger allows expanding $\mathcal{F} \subsetneq \mathcal{F}'$ when an unrepresented hazard appears (**Institution**)?
 
 ## Bridge
 

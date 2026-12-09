@@ -151,9 +151,9 @@
 
 ## By the end of this chapter you can
 
-1. Separate display resolution from precision across repeated readings and accuracy (low scatter plus calibration against reality).
-2. Compute why a diagnostic test with 95% sensitivity and a 5% false-positive rate still yields over 80% false alarms at 1-in-100 prevalence (base-rate neglect).
-3. Read what an uncertainty interval and evidential weight capture, and what bias, missing groups, and attention limits leave out.
+1. **Recognize in the world:** Separate display resolution, repeatability (precision), calibration accuracy, and vintage revision risk from false confidence in bare decimal places.
+2. **Audit the record:** Translate percentages into natural frequencies to compute positive predictive value ($\mathrm{PPV}$), and distinguish statistical sampling width from evidential weight $V$ and missing-group bias.
+3. **Declare the institutional limit:** Identify when low-prevalence false alarms overwhelm human $10\text{ bits/s}$ attention bandwidth through alert fatigue, and specify when stopping finer measurement is justified versus negligent.
 
 ## 1. Precise and correct
 
@@ -187,7 +187,7 @@ Now write that natural-count ratio in standard symbols. Call $\pi \in (0, 1)$ th
 
 $$\mathrm{PPV}(\pi, \mathrm{TPR}, \mathrm{FPR}) = \frac{\pi\mkern3mu\mathrm{TPR}}{\pi\mkern3mu\mathrm{TPR} + (1 - \pi)\mkern3mu\mathrm{FPR}}, \qquad \mathrm{PPV}(0.01, 0.95, 0.05) = \frac{95}{95 + 495} = \frac{95}{590} \approx 0.161\ (\text{or } 16.1\unicode{x25}).$$
 
-Read that fraction aloud: **true alarms sit upstairs; true alarms plus false alarms sit downstairs.** The numerator multiplies the test's hit rate by the small sick group ($\pi$), while the denominator adds false alarms from the huge healthy majority ($1 - \pi$). Two simple checks show why denominators matter:
+In plain words, **true alarms sit upstairs; true alarms plus false alarms sit downstairs.** The numerator multiplies the test's hit rate by the small sick group ($\pi$), while the denominator adds false alarms from the huge healthy majority ($1 - \pi$). Two simple checks show why denominators matter:
 
 - **When the condition is rare ($\pi$ near zero) at any fixed positive false-alarm rate ($\mathrm{FPR} > 0$):** The healthy majority $(1 - \pi)$ overwhelms true cases, pulling $\mathrm{PPV}$ down toward zero even if $\mathrm{TPR}$ approaches $100\unicode{x25}$ (only $\mathrm{FPR} = 0$ with $\mathrm{TPR} > 0$ escapes this collapse, and a positive alarm raises risk above baseline prevalence $\pi$ at all only when $\mathrm{TPR} > \mathrm{FPR}$).
 - **Only near-zero false alarms rescue a rare screen ($\mathrm{FPR}$ near zero):** Under low prevalence, cutting false alarms ($\mathrm{FPR}$) drives alert trustworthiness far more than pushing sensitivity from $95\unicode{x25}$ to $99\unicode{x25}$.
@@ -200,7 +200,7 @@ A bare number also hides how wide its plausible margin is, how much independent 
 
 Suppose a school reports that average reading scores edged up by two points over a $70$ benchmark. First look for the **uncertainty interval**, the range of plausible wobble caused by ordinary sampling luck. A single score like "$72$" sounds solid; "$72$, give or take $5$ points" immediately tells you the two-point bump could easily be noise, and even wider if that earlier $70$ baseline was itself estimated from a noisy sample rather than fixed. Yet remember what an uncertainty interval leaves out: it measures only random scatter *inside the declared rulebook*. It stays completely silent if the test was poorly calibrated or if struggling students stayed absent on exam day.
 
-Second, ask about the **weight of evidence** behind the number. John Maynard Keynes, in *A Treatise on Probability*, separated a claim's probability $p$ from its **weight of evidence** $V$, how much relevant evidence stands behind it compared to relevant ignorance (Keynes 1921). Five coin flips with $4$ heads ($80\unicode{x25}$) and $500$ independent coin flips with $400$ heads ($80\unicode{x25}$) yield the exact same percentage, yet carry vastly different evidential weight $V$. Repeating the exact same skewed classroom ten times adds rows to the spreadsheet without adding real independent weight, while artificially shrinking naive standard-error bars ($\propto 1/\sqrt{n}$) around the biased estimate. Publishing a point percentage with no uncertainty interval and no sense of evidential weight pretends to certainty it never earned and erodes the **epistemic margin** of honest inquiry.
+Second, ask about the **weight of evidence** behind the number. John Maynard Keynes, in *A Treatise on Probability*, separated a claim's probability $p$ from its **weight of evidence** $V$, how much relevant evidence stands behind it compared to relevant ignorance (Keynes 1921). In plain words, probability states which side the evidence leans toward, whereas evidential weight $V$ measures how much independent evidence backs that lean against remaining ignorance. Five coin flips with $4$ heads ($80\unicode{x25}$) and $500$ independent coin flips with $400$ heads ($80\unicode{x25}$) yield the exact same percentage, yet carry vastly different evidential weight $V$. Repeating the exact same skewed classroom ten times adds rows to the spreadsheet without adding real independent weight, while artificially shrinking naive standard-error bars ($\propto 1/\sqrt{n}$) around the biased estimate. Publishing a point percentage with no uncertainty interval and no sense of evidential weight pretends to certainty it never earned and erodes the **epistemic margin** of honest inquiry.
 
 ## 4. What to ask
 
@@ -214,7 +214,9 @@ Asking these three questions makes any report auditable in a way a bare percenta
 
 ### When finer precision stops being worth its price
 
-Measuring ever more finely stops paying once the cost (equipment, money, and fatal delay while waiting) exceeds the harm saved by shrinking uncertainty before acting, or hits the tool's calibration floor. Unlike simple quiz points, information buys nothing when one choice already clearly wins across every plausible value, and waiting for another decimal costs far more than extra precision can return when delay outruns physical survival time. Pre-checking calibration, missing groups, and denominators ahead of emergencies lets live shifts read verified ranges. When finer precision stops paying (and strictly if the choice is reversible, survival time holds, and unpaid harm is not pushed onto outsiders), act conservatively on the honest range and record the remaining ignorance openly. Under irreversible ruin, tight survival clocks, or split ledgers shifting losses onto neighbors, cost never excuses acting blind.
+> **Where the model breaks in practice (Domain boundary):** Measuring ever more finely stops paying once the cost (equipment, money, and fatal delay while waiting) exceeds the harm saved by shrinking uncertainty before acting, or hits the tool's calibration floor. Unlike simple quiz points, information buys nothing when one choice already clearly wins across every plausible value, and waiting for another decimal costs far more than extra precision can return when delay outruns physical survival time. Pre-checking calibration, missing groups, and denominators ahead of emergencies lets live shifts read verified ranges. When finer precision stops paying (and strictly if the choice is reversible, survival time holds, and unpaid harm is not pushed onto outsiders), act conservatively on the honest range and record the remaining ignorance openly. Under irreversible ruin, tight survival clocks, or split ledgers shifting losses onto neighbors, cost never excuses acting blind.
+
+> **Practice audit (no answer key):** Take one headline percentage or alert banner your team acts on regularly (**World**). When was its instrument last calibrated against reality, what is its denominator prevalence $\pi$, and how many independent observations back its evidential weight (**Record**)? If false alerts flood responders near their attention ceiling, who owns the threshold setting (**Institution**)?
 
 ## Bridge
 

@@ -160,9 +160,9 @@
 
 ## By the end of this chapter you can
 
-1. Name the three non-substitutable safeguards of the Nuclear Triad ($S\_{\mathrm{epi}}, S\_{\mathrm{vital}}, S\_{\mathrm{gov}}$) and say what structural failure each one prevents.
-2. Show why the three combine through the Leontief minimum $M\_{\mathrm{Leontief}} = \min(S\_{\mathrm{epi}}, S\_{\mathrm{vital}}, S\_{\mathrm{gov}})$ rather than through an arithmetic average, product, or geometric mean.
-3. Read an institutional disaster against the three Collapse Propositions and diagnose which safeguard sits lowest and which governance failure drove the sequence.
+1. **Recognize in the world:** Name the three non-substitutable safeguards ($S\_{\mathrm{epi}}, S\_{\mathrm{vital}}, S\_{\mathrm{gov}}$) across Archive, World, and Institution, and spot where surplus charts or nominal committees fail to substitute for missing physical slack.
+2. **Audit the record:** Contrast the Leontief minimum $M\_{\mathrm{Leontief}} = \min(S\_{\mathrm{epi}}, S\_{\mathrm{vital}}, S\_{\mathrm{gov}})$ against arithmetic and geometric means, evaluate overlapping joint confidence intervals without fake rankings, and read the three Collapse Propositions against historical failures.
+3. **Declare the institutional limit:** Explain why governance is not one reading among three, apply the four Goodhart brakes that keep the co-diagnostic pair $\mathcal{D}\_{\mathrm{diag}} = (M\_{\mathrm{Leontief}}, \Theta\_{\mathrm{basin}})$ strictly retrospective, and identify where soft bailouts or scale reversals defeat naive floors.
 
 ## 1. Three protections: The Nuclear Triad
 
@@ -191,13 +191,13 @@ Watch what happens when a post-shift dashboard averages the three scores ($S\_{\
 
 $$M\_{\mathrm{arith}} = \frac{1}{3}\bigl(S\_{\mathrm{epi}} + S\_{\mathrm{vital}} + S\_{\mathrm{gov}}\bigr)$$
 
-Read that formula aloud: **add all three safeguards together and divide by three.** On our overruled water plant's closed night log, with sharp sensors ($S\_{\mathrm{epi}} = 0.90$), nominal green stop-work light ($S\_{\mathrm{gov}} = 0.90$), and an empty chlorine tank ($S\_{\mathrm{vital}} = 0$), an averaged audit reports $M\_{\mathrm{arith}} = (0.90 + 0 + 0.90) / 3 = 0.60$, a comforting "$60\unicode{x25}$ safe" over contaminated water. The same failure hits a city that pairs top epidemiologists and democratic debate with zero emergency beds or oxygen: averaging treats incomparable foundations as interchangeable currency (Sen 1985).
+In plain words, **add all three safeguards together and divide by three.** On our overruled water plant's closed night log, with sharp sensors ($S\_{\mathrm{epi}} = 0.90$), nominal green stop-work light ($S\_{\mathrm{gov}} = 0.90$), and an empty chlorine tank ($S\_{\mathrm{vital}} = 0$), an averaged audit reports $M\_{\mathrm{arith}} = (0.90 + 0 + 0.90) / 3 = 0.60$, a comforting "$60\unicode{x25}$ safe" over contaminated water. The same failure hits a city that pairs top epidemiologists and democratic debate with zero emergency beds or oxygen: averaging treats incomparable foundations as interchangeable currency (Sen 1985).
 
 Inputs that cannot replace one another follow a fixed-proportion **Leontief minimum** (Leontief 1941), named after Wassily Leontief's fixed-coefficient input–output analysis. In the standard textbook illustration, two bicycle wheels and one frame make one bicycle, never two, and extra handlebars never replace a missing wheel. Write $M\_{\mathrm{Leontief}}$ for that retrospective bottleneck score:
 
 $$M\_{\mathrm{Leontief}} = \min(S\_{\mathrm{epi}}, S\_{\mathrm{vital}}, S\_{\mathrm{gov}})$$
 
-Read that equation aloud: **take whichever of the three safeguards sits lowest.** In a well-governed plant during a 2:00 a.m. tank drain, a non-overridable hardware interlock or protected night operator acts directly on Light 2 (the empty-tank alarm) and pulls the physical stop-work switch rather than consulting a composite index; whereas when a director overrides Light 2 to protect an averaged dashboard, the morning crisis follows and reading the finished shift log afterward yields $\min(0.90, 0, 0.90) = 0$, pinpointing the empty chlorine tank instead of letting green lights conceal it.
+In plain words, **take whichever of the three safeguards sits lowest.** In a well-governed plant during a 2:00 a.m. tank drain, a non-overridable hardware interlock or protected night operator acts directly on Light 2 (the empty-tank alarm) and pulls the physical stop-work switch rather than consulting a composite index; whereas when a director overrides Light 2 to protect an averaged dashboard, the morning crisis follows and reading the finished shift log afterward yields $\min(0.90, 0, 0.90) = 0$, pinpointing the empty chlorine tank instead of letting green lights conceal it.
 
 Two checks separate the minimum first from an average, then from a product:
 
@@ -229,7 +229,11 @@ Stripping one safeguard at a time tests non-substitutability (Leontief 1941); ev
 
 ### When the axes cannot be told apart
 
-What happens when we do not know each safeguard as one crisp number, only as an honest interval? Suppose a joint (simultaneous) confidence band places epistemic backing between $0.4$ and $0.7$, physical slack between $0.2$ and $0.5$, and governance between $0.6$ and $0.8$ (using simultaneous bands rather than unadjusted marginal intervals, so joint coverage of the minimum holds). The system's true minimum then falls between the lowest bottom edge ($0.2$) and the lowest top edge ($0.5$). Notice that here the ranges overlap ($0.4$ falls inside $0.2$ to $0.5$), so we cannot point cleanly to one single weakest score. In addition, those illustrative $0$-to-$1$ sketches are not yet calibrated on a shared cross-arena ruler, a comparability requirement Amartya Sen (1985) analyzed. When intervals overlap or cross-axis comparability fails, publish each safeguard's range openly, refuse a fake ranking, **still check each safeguard's lower edge independently against its own physical or archival breach floor**, and never turn a provisional band into an automatic sizing target.
+What happens when we do not know each safeguard as one crisp number, only as an honest interval? Suppose a joint (simultaneous) confidence band places epistemic backing between $0.4$ and $0.7$, physical slack between $0.2$ and $0.5$, and governance between $0.6$ and $0.8$ (using simultaneous bands rather than unadjusted marginal intervals, so joint coverage of the minimum holds). The system's true minimum then falls between the lowest bottom edge ($0.2$) and the lowest top edge ($0.5$). Notice that here the ranges overlap ($0.4$ falls inside $0.2$ to $0.5$), so we cannot point cleanly to one single weakest score.
+
+> **Where the model breaks in practice (Domain boundary):** Illustrative $0$-to-$1$ triad sketches break whenever axes lack a shared ordinal-level-comparable scale (Sen 1985), when simultaneous interval bands overlap across safeguards, or when estimation noise biases concave plug-in minima downward. Soft bailouts (Kornai 1986), spatially detached commons (Ostrom 2010; Dietz, Ostrom, & Stern 2003), and bank-size reversals (Haldane & Madouros 2012) likewise defeat one-size-fits-all floors. When intervals overlap or cross-axis comparability fails, publish each safeguard's range openly, refuse a fake ranking, **still check each safeguard's lower edge independently against its own physical or archival breach floor**, and never turn a provisional band or $\mathcal{D}\_{\mathrm{diag}}$ into a live steering target.
+
+> **Practice audit (no answer key):** Inspect a safety-critical operation your organization runs (**World**). Which single safeguard among record honesty, physical reserve slack, and frontline stop-work authority currently sits lowest, and what overlapping uncertainty or external perimeter cost stays hidden behind an averaged scorecard (**Record**)? Who could override a physical red light on shift, and what retrospective audit rule stops the triad from becoming another bonus checklist (**Institution**)?
 
 ## Bridge
 

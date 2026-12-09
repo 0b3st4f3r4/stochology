@@ -141,9 +141,9 @@
 
 ## By the end of this chapter you can
 
-1. Explain why any recorded dataset is an institutional selection, not an unmediated copy of reality.
-2. Show how non-random missingness ($\rho\_{R,Y} \ne 0$) drives the Big Data Paradox, where piling up more rows makes a wrong answer look more certain.
-3. Separate a measured zero from the three ways a field can be empty (unmeasured, schema-inapplicable, and unrepresentable), and trace how the three-arena loop connecting World, Archive, and Institution breaks when missing records go unchecked.
+1. **Recognize in the world:** Identify how every recorded table filters an unrecorded population through an intake door, and separate measured zeros from applicable missingness, schema-inapplicable fields, and unrepresentable exclusions.
+2. **Audit the record:** Compute the MSE-equivalent effective sample size $n\_{\mathrm{eff}}(\bar{\rho})$ from clustering $\mathrm{DEFF}$ and selection correlation $\rho\_{R,Y}$ to expose how big biased data shrinks real evidence, and check Wald survivorship equations.
+3. **Declare the institutional limit:** Trace how privacy mirrors, unguarded cross-arena crossings, and uncounted spillover corrupt decisions across World, Archive, and Institution, and name the closed-roster limit where selection bias stops biting.
 
 ## 1. The survey that only asks those present
 
@@ -174,7 +174,7 @@ An idealized two-wave algebraic sketch shows how missing counts invert when hit-
 
 $$\bar{S}\_{1,A}\mkern3mu\theta\_A + \bar{S}\_{1,B}\mkern3mu\theta\_B = M\_1, \qquad \bar{S}\_{2,A}\mkern3mu\theta\_A + \bar{S}\_{2,B}\mkern3mu\theta\_B = M\_2$$
 
-Read those two equations aloud: **expected returning survivors in zone $A$ times zone $A$'s missing-per-survivor ratio, plus expected returning survivors in zone $B$ times zone $B$'s ratio, equals the expected missing planes in each wave.** As long as the two waves had different hit mixes ($\bar{S}\_{1,A} \bar{S}\_{2,B} - \bar{S}\_{2,A} \bar{S}\_{1,B} \ne 0$) and yield positive ratios $\theta\_A, \theta\_B > 0$, high-school elimination solves directly for both $\theta\_A$ and $\theta\_B$ (noting that plugging noisy finite-sample counts $S\_{j,z}$ straight into the matrix can push raw estimates $\hat{\theta}\_z$ negative unless constrained to physical bounds). That puts armor where lethality ($q\_B > q\_A$), not visible hangar clutter, is highest.
+In plain words, **expected returning survivors in zone $A$ times zone $A$'s missing-per-survivor ratio, plus expected returning survivors in zone $B$ times zone $B$'s ratio, equals the expected missing planes in each wave.** As long as the two waves had different hit mixes ($\bar{S}\_{1,A} \bar{S}\_{2,B} - \bar{S}\_{2,A} \bar{S}\_{1,B} \ne 0$) and yield positive ratios $\theta\_A, \theta\_B > 0$, high-school elimination solves directly for both $\theta\_A$ and $\theta\_B$ (noting that plugging noisy finite-sample counts $S\_{j,z}$ straight into the matrix can push raw estimates $\hat{\theta}\_z$ negative unless constrained to physical bounds). That puts armor where lethality ($q\_B > q\_A$), not visible hangar clutter, is highest.
 
 ## 3. More rows do not fix a filter: The Big Data Paradox
 
@@ -189,7 +189,7 @@ Because $\rho\_{R,Y}$ depends on the unseen population outside the table (and be
 
 $$\frac{1}{n\_{\mathrm{eff}}(\bar{\rho})} = \frac{1}{n\_{\mathrm{eff}}^{\mathrm{var}}} + \left(\frac{1 - f}{f}\right)\bar{\rho}^2 = \frac{\mathrm{DEFF}}{n} + \left(\frac{1 - f}{f}\right)\bar{\rho}^2, \qquad f = \frac{n}{N} \in (0, 1], \quad \bar{\rho} \in [0, 1]$$
 
-Read that sum aloud: **one over the MSE-equivalent effective sample $n\_{\mathrm{eff}}(\bar{\rho})$ equals the clustering variance penalty ($\mathrm{DEFF}/n$) plus the worst-case selection-bias penalty ($\frac{1-f}{f}\bar{\rho}^2$).** Remember that these two terms play different roles: $n\_{\mathrm{eff}}^{\mathrm{var}} = n / \mathrm{DEFF}$ sets random standard-error widths, whereas selection bias shifts the estimate itself by a systematic location band ($\pm\Delta\_{\mathrm{sel}}(\bar{\rho})$). When there is no clustering ($\mathrm{DEFF} = 1$) and $f \in (0, 1)$, $n\_{\mathrm{eff}}(\bar{\rho}) = n / \bigl(1 + (N - n)\bar{\rho}^2\bigr)$. Check a hand-sized surprise: in a city of $N = 1{,}000{,}000$ people, a biased survey of $n = 100{,}000$ rows ($f = 0.1$) with even a tiny declared selection bound $\bar{\rho} = 0.05$ carries a worst-case MSE-equivalent sample of only $100{,}000 / (1 + 900{,}000 \times 0.0025) \approx 44$ unbiased random draws from a large population (an MSE equivalence rather than a symmetric confidence width centered on the truth, since $\rho\_{R,Y} \ne 0$ shifts the estimate directionally), while its naive error bars shrink as if $100{,}000$ independent voices spoke.
+In plain words, **one over the MSE-equivalent effective sample $n\_{\mathrm{eff}}(\bar{\rho})$ equals the clustering variance penalty ($\mathrm{DEFF}/n$) plus the worst-case selection-bias penalty ($\frac{1-f}{f}\bar{\rho}^2$).** Remember that these two terms play different roles: $n\_{\mathrm{eff}}^{\mathrm{var}} = n / \mathrm{DEFF}$ sets random standard-error widths, whereas selection bias shifts the estimate itself by a systematic location band ($\pm\Delta\_{\mathrm{sel}}(\bar{\rho})$). When there is no clustering ($\mathrm{DEFF} = 1$) and $f \in (0, 1)$, $n\_{\mathrm{eff}}(\bar{\rho}) = n / \bigl(1 + (N - n)\bar{\rho}^2\bigr)$. Check a hand-sized surprise: in a city of $N = 1{,}000{,}000$ people, a biased survey of $n = 100{,}000$ rows ($f = 0.1$) with even a tiny declared selection bound $\bar{\rho} = 0.05$ carries a worst-case MSE-equivalent sample of only $100{,}000 / (1 + 900{,}000 \times 0.0025) \approx 44$ unbiased random draws from a large population (an MSE equivalence rather than a symmetric confidence width centered on the truth, since $\rho\_{R,Y} \ne 0$ shifts the estimate directionally), while its naive error bars shrink as if $100{,}000$ independent voices spoke.
 
 Notice two clean extremes:
 
@@ -231,7 +231,9 @@ Confidential medical or income files cannot be published raw, requiring a **two-
 
 ### When there is no outside
 
-Selection bias stops biting only when you want a purely **descriptive** tally of a completely enumerated closed roster ($f = 1$ with equal weights), where the ledger defines the entire group by rule and nobody in that roster was skipped. Even then, an internal $100\unicode{x25}$ roster never generalizes outside its walls, covers people excluded from the form's categories, or excuses hidden harm dumped onto bystanders. Whenever the real universe exceeds the table, name your sources, estimate the unseen complement honestly, and warn readers when overlapping lists fall short.
+> **Where the model breaks in practice (Domain boundary):** Selection bias stops biting only when you want a purely **descriptive** tally of a completely enumerated closed roster ($f = 1$ with equal weights), where the ledger defines the entire group by rule and nobody in that roster was skipped. Even then, an internal $100\unicode{x25}$ roster never generalizes outside its walls, covers people excluded from the form's categories, or excuses hidden harm dumped onto bystanders. Whenever the real universe exceeds the table, name your sources, estimate the unseen complement honestly, and warn readers when overlapping lists fall short.
+
+> **Practice audit (no answer key):** Open an operational dashboard or survey your team treats as representative (**World**). Which empty cells mean "checked and found zero" versus "never reached the door" or "no box on the form," and how far would a small selection correlation $\bar{\rho}$ shrink its effective count $n\_{\mathrm{eff}}(\bar{\rho})$ (**Record**)? What cross-list audit or external witness channel prevents missing groups from disappearing before policy locks (**Institution**)?
 
 ## Bridge
 

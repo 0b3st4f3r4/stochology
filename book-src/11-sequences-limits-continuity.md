@@ -136,10 +136,9 @@
 
 ## By the end of this chapter you can
 
-1. Say what it means for a sequence to converge, without a circular appeal to "getting closer".
-2. Distinguish a limit from a value, and explain why a function can be continuous everywhere except
-   at the one point a decision depends on.
-3. Say what continuity is not, using a case where small causes have large effects.
+1. **Recognize in practice (World):** Distinguish pointwise convergence, Cauchy completeness, uniform continuity, and unstable fixed points, and spot where smooth local behavior masks capacity cliffs, deterministic chaos, or multiplicative ruin.
+2. **Audit the record (Archive):** Test sequence tails against finite-sample speed bounds and Pareto moment thresholds ($\alpha \le 2$ vs. $\alpha > 4$), and separate ensemble averages $\mathbb{E}[X\_t]$ from single-path log growth $g = \mu - \frac{1}{2}\sigma^2$.
+3. **Declare the boundary (Institution):** Explain why institutions live along one timeline rather than an ensemble across parallel worlds, and state when continuous rebalancing, finite-horizon Kelly scaling, and Brownian diffusion models fail.
 
 ## 1. Sequences and Cauchy Convergence
 
@@ -155,7 +154,7 @@ That third example explains why formal analysis never defines convergence as "ne
 
 $$|a\_n - L| < \epsilon.$$
 
-Read that condition as an adversarial challenge. A skeptic chooses the error budget $\epsilon$ first, and you must answer with a starting step $N(\epsilon)$ beyond which every single term $a\_n$ stays within $\epsilon$ of $L$. For $a\_n = 1/n$ and $\epsilon = 0.01$, choosing $N = 101$ works because $1/n < 0.01$ for every $n \ge 101$.
+In plain words, once a skeptic picks any error tolerance $\epsilon$, you can name a cutoff step beyond which every single term stays closer than $\epsilon$ to $L$. A skeptic chooses the error budget $\epsilon$ first, and you must answer with a starting step $N(\epsilon)$ beyond which every single term $a\_n$ stays within $\epsilon$ of $L$. For $a\_n = 1/n$ and $\epsilon = 0.01$, choosing $N = 101$ works because $1/n < 0.01$ for every $n \ge 101$.
 
 A **Cauchy sequence** demands something stronger than shrinking adjacent steps: for every $\epsilon > 0$, there exists $N$ such that *all* pairs $n, m \ge N$ satisfy $|a\_n - a\_m| < \epsilon$, not just neighbors $n$ and $n + 1$. On the gapless real line $\mathbb{R}$, Cauchy completeness guarantees that every Cauchy sequence converges to a real limit $L \in \mathbb{R}$. Well before modern European analysis, Mādhava of Sangamagrāma and the Kerala school built converging series expansions for trigonometric functions and $\pi/4$, pairing partial sums with remainder bounds to sharpen finite approximations (Plofker 2009).
 
@@ -190,7 +189,7 @@ Even an infinitely differentiable function can amplify small errors violently. T
 
 $$\frac{\delta f}{f} \approx k \frac{\delta x}{x}.$$
 
-Read that equation aloud: a tiny $1\%$ error in measuring $x$ becomes roughly a $k\%$ error in $x^k$. A similar instability hits the smooth rational pole $f(x) = x/(1 - x)$ on $[0, 1)$, which drives queue congestion under heavy load. Although $f$ is smooth everywhere on $[0, 1)$, it explodes as $x \to 1^-$, magnifying minor load fluctuations near saturation into huge delays.
+In plain words, a tiny $1\%$ error in measuring $x$ becomes roughly a $k\%$ error in $x^k$. A similar instability hits the smooth rational pole $f(x) = x/(1 - x)$ on $[0, 1)$, which drives queue congestion under heavy load. Although $f$ is smooth everywhere on $[0, 1)$, it explodes as $x \to 1^-$, magnifying minor load fluctuations near saturation into huge delays.
 
 Deterministic chaos teaches the same warning. Edward Lorenz's (1963) atmospheric equations are smooth everywhere, yet two nearby starting points separate locally at exponential rate $e^{\lambda t}$ inside the linearized regime when the maximal Lyapunov exponent $\lambda > 0$ is positive. Determinism never guarantees predictability, and continuity never guarantees robustness.
 
@@ -207,13 +206,13 @@ As the rounds repeat, almost every individual player drifts toward zero even whi
 
 $$\lim\_{T \to \infty} \frac{1}{T} \int\_0^T X\_t\mkern3mudt = \mathbb{E}[X\_0] \quad \text{almost surely}.$$
 
-Here $X\_t$ is the state at time $t$, $T$ is the averaging horizon, and $\mathbb{E}[X\_0]$ is the stationary expectation across all worlds.
+In plain words, a process is ergodic when watching one single timeline over time averages out to the exact same center as averaging across all parallel worlds at one instant. Here $X\_t$ is the state at time $t$, $T$ is the averaging horizon, and $\mathbb{E}[X\_0]$ is the stationary expectation across all worlds.
 
 Multiplicative growth breaks ergodicity systematically because wealth itself becomes non-stationary. Model continuous compounding via Geometric Brownian Motion with drift rate $\mu \in \mathbb{R}$, positive volatility $\sigma > 0$, standard Brownian motion $W\_t$, and positive starting stake $X\_0 > 0$ (with jump shocks considered below):
 
 $$dX\_t = \mu X\_t\mkern3mudt + \sigma X\_t\mkern3mudW\_t, \qquad X\_0 > 0.$$
 
-Read that aloud: each tiny instant $dt$ nudges wealth $X\_t$ proportionally by steady drift $\mu\,dt$ plus random noise $\sigma\,dW\_t$. Applying Itô's lemma (Itô 1951) gives the exact position along a single trajectory at time $t$:
+In plain words, each tiny instant $dt$ nudges wealth $X\_t$ proportionally by steady drift $\mu\,dt$ plus random noise $\sigma\,dW\_t$. Applying Itô's lemma (Itô 1951) gives the exact position along a single trajectory at time $t$:
 
 $$X\_t = X\_0 \exp\left( \left(\mu - \frac{\sigma^2}{2}\right) t + \sigma W\_t \right).$$
 
@@ -221,11 +220,11 @@ Average $X\_t$ across all possible worlds and the random noise cancels in expect
 
 $$\mathbb{E}[X\_t] = X\_0 e^{\mu t}.$$
 
-Because $X\_t$ is **non-stationary** (its ensemble expectation $\mathbb{E}[X\_t] = X\_0 e^{\mu t}$ grows or shrinks with $t$), $\frac{1}{T}\int\_0^T X\_t\,dt$ never converges to $\mathbb{E}[X\_t]$; instead, whenever $0 < \mu < \frac{1}{2}\sigma^2$, individual paths collapse to $X\_t \to 0$ (and $\frac{1}{T}\int\_0^T X\_t\,dt \to 0$) almost surely even while $\mathbb{E}[X\_t] \to +\infty$. Its **log-return increments** $d\ln X\_t$, by contrast, are stationary: since the strong law for Brownian increments guarantees $W\_t / t \to 0$ almost surely as $t \to \infty$, almost every individual path compounds at the lower log-growth rate $g$ (distinct from the fixed-point map $g$ above) rather than the ensemble-mean growth rate $\mu$:
+In plain words, averaging across parallel universes lets rare jackpot outcomes pull expected wealth upward at rate $\mu$, hiding what happens along a typical solo path. Because $X\_t$ is **non-stationary** (its ensemble expectation $\mathbb{E}[X\_t] = X\_0 e^{\mu t}$ grows or shrinks with $t$), $\frac{1}{T}\int\_0^T X\_t\,dt$ never converges to $\mathbb{E}[X\_t]$; instead, whenever $0 < \mu < \frac{1}{2}\sigma^2$, individual paths collapse to $X\_t \to 0$ (and $\frac{1}{T}\int\_0^T X\_t\,dt \to 0$) almost surely even while $\mathbb{E}[X\_t] \to +\infty$. Its **log-return increments** $d\ln X\_t$, by contrast, are stationary: since the strong law for Brownian increments guarantees $W\_t / t \to 0$ almost surely as $t \to \infty$, almost every individual path compounds at the lower log-growth rate $g$ (distinct from the fixed-point map $g$ above) rather than the ensemble-mean growth rate $\mu$:
 
 $$g = \lim\_{t \to \infty} \frac{1}{t} \ln\\!\left(\frac{X\_t}{X\_0}\right) = \mu - \frac{\sigma^2}{2} \quad \text{almost surely}.$$
 
-Read that formula aloud: your lived growth rate $g$ equals the ensemble drift $\mu$ **minus half the variance rate $\frac{1}{2}\sigma^2$**. That penalty $-\frac{1}{2}\sigma^2$ is the **Itô–Kelly variance drain**. Kiyosi Itô (1951) derived it in continuous time, John Kelly (1956) and Robert Merton (1969) built log-optimal betting and portfolio rules around it, and Ole Peters (2019) placed it at the center of non-ergodic critique.
+In plain words, your lived growth rate $g$ equals the ensemble drift $\mu$ **minus half the variance rate $\frac{1}{2}\sigma^2$**. That penalty $-\frac{1}{2}\sigma^2$ is the **Itô–Kelly variance drain**. Kiyosi Itô (1951) derived it in continuous time, John Kelly (1956) and Robert Merton (1969) built log-optimal betting and portfolio rules around it, and Ole Peters (2019) placed it at the center of non-ergodic critique.
 
 Notice the trap when $0 < \mu < \frac{1}{2}\sigma^2$: the ensemble expectation $\mathbb{E}[X\_t]$ rockets toward $+\infty$ while nearly every single trajectory decays toward zero. Rare jackpot paths lift the average across worlds while typical solo paths wipe out. Still, diagnosing variance drain does not make log-growth a universal rule of choice: finite horizons, risk aversion, and correlated returns can pull rational decisions away from asymptotic Kelly betting (Samuelson 1971; Ford & Kay 2023, 2024).
 
@@ -241,7 +240,9 @@ Institutions live along one timeline and cannot average losses across parallel w
 
 ### When the ensemble average fails to return
 
-Pooling fails whenever continuous rebalancing or independence breaks down. Heavy-tailed Paretian jumps ($\alpha < 2$) generate càdlàg Lévy trajectories (continuous at almost every fixed instant $t$, with countably many jumps) that break continuous Brownian diffusion and leap across stop-loss orders (Mandelbrot 1963), crisis correlations erase diversification, and operational delays stall rebalancing. Finite-horizon choice under non-linear utility, leverage, and spillover onto external reception perimeters (outside communities and habitats) departs sharply from asymptotic log-growth (Samuelson 1971; Ford & Kay 2023, 2024; Itô 1951; Kelly 1956; Merton 1969).
+> **Where the model breaks in practice (Domain boundary):** Pooling fails whenever continuous rebalancing or independence breaks down. Heavy-tailed Paretian jumps ($\alpha < 2$) generate càdlàg Lévy trajectories (continuous at almost every fixed instant $t$, with countably many jumps) that break continuous Brownian diffusion and leap across stop-loss orders (Mandelbrot 1963), crisis correlations erase diversification, and operational delays stall rebalancing. Finite-horizon choice under non-linear utility, leverage, and spillover onto external reception perimeters (outside communities and habitats) departs sharply from asymptotic log-growth (Samuelson 1971; Ford & Kay 2023, 2024; Itô 1951; Kelly 1956; Merton 1969).
+
+> **Practice audit (no answer key):** Identify a multi-year budget, reserve fund, or capacity forecast that cites a calm multi-month streak or historical average return (**World**). Could heavy-tailed service shocks ($\alpha \le 2$), near-saturation poles $x/(1-x)$, or multiplicative variance drain $-\frac{1}{2}\sigma^2$ separate a single timeline from that ensemble average (**Record**)? What operational stop-rule protects your institution along one realized timeline without relying on infinite-horizon pooling (**Institution**)?
 
 ## Bridge
 

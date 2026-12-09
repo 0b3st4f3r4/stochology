@@ -132,9 +132,9 @@
 
 ## By the end of this chapter you can
 
-1. Tell a question about *what is the case* from a question about *what to do*, and say why the second one cannot be answered by waiting for the first.
-2. Explain, with an ordinary example, why a decision costs something on both sides, acting and not acting, and compute the threshold $p^\ast = \min\bigl(1, C / (\eta L)\bigr)$ that sets the bar.
-3. State the core task of aiming under unresolved stakes in one sentence, without using the word *uncertainty*.
+1. **Recognize in the world:** Separate a factual question about what is true from a time-bound choice about what to do before a storm arrives, and state why waiting for certainty fails when delay seals irreversible harm.
+2. **Audit the record:** Price the costs of acting and waiting on both sides, compute the partial-protection threshold $p^\ast = \min\bigl(1, C / (\eta L)\bigr)$, and check whether hindsight is confusing outcome luck (*skopós*) with pre-release craft (*télos*).
+3. **Declare the institutional limit:** Pinpoint where split ledgers separate who pays precaution cost $C$ from who bears loss $L$, and state when all-or-nothing thresholds yield to reversible step-by-step tests.
 
 ## 1. Two kinds of question
 
@@ -163,11 +163,11 @@ Now turn that arithmetic into general symbols. Write $C$ for the fixed cost of a
 
 $$\mathbb{E}[\text{Cost}(\text{Act})] = C + (1 - \eta) p L, \qquad \mathbb{E}[\text{Cost}(\text{Wait})] = p L$$
 
-Read that pair aloud: acting costs $C$ up front plus the leftover unblocked share $(1 - \eta)$ whenever rain arrives with probability $p$; waiting costs nothing if it stays dry and the full loss $L$ whenever rain arrives. For positive action cost $C > 0$, positive inaction loss $L > 0$, and positive protection $\eta \in (0, 1]$ (so $\eta L > 0$), acting beats waiting whenever its expected cost is smaller:
+In plain words, acting costs $C$ up front plus the leftover unblocked share $(1 - \eta)$ whenever rain arrives with probability $p$; waiting costs nothing if it stays dry and the full loss $L$ whenever rain arrives. For positive action cost $C > 0$, positive inaction loss $L > 0$, and positive protection $\eta \in (0, 1]$ (so $\eta L > 0$), acting beats waiting whenever its expected cost is smaller:
 
 $$C + (1 - \eta) p L < p L \iff C < \eta p L \iff p > \frac{C}{\eta L}$$
 
-Since a probability $p$ cannot exceed $1$, the effective action cutoff is $p^\ast = \min\bigl(1, C / (\eta L)\bigr)$: act whenever your assessed chance of rain $p$ exceeds $p^\ast$ (which coincides with the raw cost–loss ratio $C / (\eta L)$ whenever $\eta L > C$). Read the fraction aloud: $C$ sits upstairs because you pay it every time you act, rain or shine; $\eta$ and $L$ sit downstairs because the umbrella only saves you the fraction $\eta$ of the soaking $L$.
+In plain words, taking shelter beats waiting whenever the expected damage your umbrella actually prevents ($\eta p L$) outweighs its certain carrying cost ($C$). Since a probability $p$ cannot exceed $1$, the effective action cutoff is $p^\ast = \min\bigl(1, C / (\eta L)\bigr)$: act whenever your assessed chance of rain $p$ exceeds $p^\ast$ (which coincides with the raw cost–loss ratio $C / (\eta L)$ whenever $\eta L > C$). Read the fraction aloud: $C$ sits upstairs because you pay it every time you act, rain or shine; $\eta$ and $L$ sit downstairs because the umbrella only saves you the fraction $\eta$ of the soaking $L$.
 
 Notice both ends of that ratio. If carrying cost $C$ shrinks toward zero, the cutoff $p^\ast$ drops toward zero too: even a tiny chance of rain justifies taking shelter. At the other extreme, suppose the harm prevented is only twice the carrying cost ($\eta L = 2C$); then $p^\ast = 1/2$, so you act only once rain is more likely than not. And if protection costs at least as much as the harm it prevents ($\eta L \le C$), the ratio $C / (\eta L)$ reaches or passes $1$, clamping $p^\ast = 1$ so acting never pays. You do not spend $10$ dollars on an umbrella to protect a $5$-dollar pair of shoes.
 
@@ -209,7 +209,7 @@ A city flood official and a floodplain resident read the exact same rain forecas
 
 $$p^\ast = \min\left(1,\mkern3mu \frac{C}{\eta\mkern3mu L}\right)$$
 
-Read that minimum aloud: the action cutoff is $C / (\eta L)$, capped at $1$ (meaning $100\unicode{x25}$) whenever protection costs more than the harm it prevents.
+In plain words, the action cutoff is $C / (\eta L)$, capped at $1$ (meaning $100\unicode{x25}$) whenever protection costs more than the harm it prevents.
 
 Try two simple numbers. Suppose setting up flood barriers costs $C = 1$ unit and prevents $100\unicode{x25}$ of damage ($\eta = 1$). The household faces a ruined home worth $L\_{\mathrm{affected}} = 10$ units, so its threshold is $p^\ast\_{\mathrm{affected}} = 1/10 = 10\unicode{x25}$. The city agency faces a capped political or budget loss of only $L\_{\mathrm{inst}} = 2$ units, so its threshold is $p^\ast\_{\mathrm{inst}} = 1/2 = 50\unicode{x25}$. Whenever the forecast sits anywhere between $10\unicode{x25}$ and $50\unicode{x25}$ (between $p^\ast\_{\mathrm{affected}}$ and $p^\ast\_{\mathrm{inst}}$), the resident begs for action while the agency waits. Even worse, if the agency's capped liability $L\_{\mathrm{inst}}$ sits at or below $C / \eta$, the ratio reaches or exceeds $1$, so its cutoff clamps at $p^\ast\_{\mathrm{inst}} = 1$ and it *never* acts at all.
 
@@ -217,7 +217,9 @@ That disagreement is not about the weather. Below $p^\ast\_{\mathrm{affected}}$ 
 
 ### When the thesis stops holding
 
-"You cannot wait" governs all-or-nothing, irreversible stakes. When a choice works like a refundable ticket (most of the cost comes back if the storm misses), because a false alarm wastes little, acting pays sooner and waiting makes sense only at lower probabilities than for a permanent bet. And when you can test the waters with a small, reversible step while uncertainty spans the threshold, taking a partial precaution beats both locking in everything and waiting passively. Conversely, when acting *itself* locks in irreversible harm or freezes a bad rule against incoming facts, holding back or revising the rule beats rushing ahead unless standing still guarantees ruin.
+> **Where the model breaks in practice (Domain boundary):** "You cannot wait" governs all-or-nothing, irreversible stakes. When a choice works like a refundable ticket (most of the cost comes back if the storm misses), because a false alarm wastes little, acting pays sooner and waiting makes sense only at lower probabilities than for a permanent bet. And when you can test the waters with a small, reversible step while uncertainty spans the threshold, taking a partial precaution beats both locking in everything and waiting passively. Conversely, when acting *itself* locks in irreversible harm or freezes a bad rule against incoming facts, holding back or revising the rule beats rushing ahead unless standing still guarantees ruin.
+
+> **Practice audit (no answer key):** Recall a recent time-sensitive precaution your team took or delayed before full facts arrived (**World**). What incomplete or delayed evidence shaped your assessed likelihood (**Record**), and did the person deciding whether to spend $C$ face the same exposure $L$ as the people downstream (**Institution**)?
 
 ## Bridge
 

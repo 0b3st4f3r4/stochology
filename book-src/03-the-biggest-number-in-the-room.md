@@ -120,9 +120,9 @@
 
 ## By the end of this chapter you can
 
-1. Say why a handful of extreme events carries the overwhelming share of the damage in a heavy-tailed system.
-2. Say why "it never happened before" is weak evidence, and how much the length of the record limits what can be inferred about tail risk.
-3. Explain why a physical reserve must keep the system alive longer than recovery takes, rather than matching an average day.
+1. **Recognize in the world:** Distinguish thin-tailed averages from heavy-tailed regimes where a handful of rare extremes carries nearly all cumulative damage, and compare physical survival time against recovery latency.
+2. **Audit the record:** Evaluate why quiet decades inside a finite observation window offer weak proof against rare hazards, compute $(1 - 1/T)^n$, and check whether survivorship or short logs hide the tail index $\alpha$.
+3. **Declare the institutional limit:** Apply the survival inequality $\mathrm{TTS}\_{\mathrm{survival}} \ge \mathrm{TTR}\_{\mathrm{recovery}}$ alongside Kingman's queue multiplier $\rho/(1-\rho)$ to explain how zero-slack efficiency precipitates collapse, and identify when quick repair beats warehousing.
 
 ## 1. Where the total comes from
 
@@ -151,7 +151,7 @@ of the **World**. Suppose a rare hazard has an average return period of $T > 1$ 
 
 $$\mathbb{P}(\text{0 events in } n\text{ years}) = \left(1 - \frac{1}{T}\right)^n$$
 
-Read that formula aloud: the probability of zero events in $n$ years equals the single-year calm chance $(1 - 1/T)$ multiplied by itself $n$ times. Plug in numbers by hand for a $100$-year flood ($T = 100$):
+In plain words, the probability of zero events in $n$ years equals the single-year calm chance $(1 - 1/T)$ multiplied by itself $n$ times. Plug in numbers by hand for a $100$-year flood ($T = 100$):
 
 - **A short window ($n = 20$ years):** $(0.99)^{20} \approx 0.82$. There is an $82\unicode{x25}$ chance of watching for two decades and seeing nothing at all. Silence is normal, not proof of safety.
 - **A full return period ($n = 100$ years):** Even when your archive spans the full $T = 100$ years ($n = T$), $(0.99)^{100} \approx 0.366$ (and $(1 - 1/T)^T$ exceeds $1/3$ for every $T \ge 6$). A full century still carries more than a one-in-three chance of missing a $100$-year flood completely.
@@ -174,17 +174,17 @@ In general notation, for an unencumbered reserve buffer $B > 0$ and crisis burn 
 
 $$\mathrm{TTS}\_{\mathrm{survival}} = \frac{B}{\dot{D}\_{\mathrm{crisis}}}$$
 
-Read that fraction aloud: **Time-to-Survival equals your usable buffer stock divided by how fast the crisis drains it.** And for recovery latency:
+In plain words, **Time-to-Survival equals your usable buffer stock divided by how fast the crisis drains it.** And for recovery latency:
 
 $$\mathrm{TTR}\_{\mathrm{recovery}} = \text{Detection Delay} + \text{Deliberation Delay} + \text{Logistical Lead Time}$$
 
-Read that sum aloud: **Time-to-Recovery adds the time to spot the trouble, the time to decide, and the time for physical help to arrive.** Improvising statistical debates or waiting for committee sign-offs mid-crisis pushes deliberation delay past survival, while forced emergency sell-offs lengthen recovery even further.
+In plain words, **Time-to-Recovery adds the time to spot the trouble, the time to decide, and the time for physical help to arrive.** Improvising statistical debates or waiting for committee sign-offs mid-crisis pushes deliberation delay past survival, while forced emergency sell-offs lengthen recovery even further.
 
 Physical survival (Simchi-Levi et al. 2014) therefore requires the **survival inequality**:
 
 $$\mathrm{TTS}\_{\mathrm{survival}} \ge \mathrm{TTR}\_{\mathrm{recovery}}$$
 
-Read that inequality aloud: **survival time must meet or exceed recovery time.** Strict safety slack ($\mathrm{TTS}\_{\mathrm{survival}} > \mathrm{TTR}\_{\mathrm{recovery}}$) leaves breathing room; equality sits on the razor's edge; falling below ($\mathrm{TTS}\_{\mathrm{survival}} < \mathrm{TTR}\_{\mathrm{recovery}}$) hits ruin before help arrives. When a system sits near the boundary of its stability basin (Holling 1973), heavy-tailed shocks ($\alpha < 2$) deliver abrupt jumps that cross that cliff without gradual warning. Still, clearing the test once grants no permanent immunity: a common-mode storm can spoil part of the reserve stock $B$ right when demand spikes, and a second failure can double recovery time.
+In plain words, **survival time must meet or exceed recovery time.** Strict safety slack ($\mathrm{TTS}\_{\mathrm{survival}} > \mathrm{TTR}\_{\mathrm{recovery}}$) leaves breathing room; equality sits on the razor's edge; falling below ($\mathrm{TTS}\_{\mathrm{survival}} < \mathrm{TTR}\_{\mathrm{recovery}}$) hits ruin before help arrives. When a system sits near the boundary of its stability basin (Holling 1973), heavy-tailed shocks ($\alpha < 2$) deliver abrupt jumps that cross that cliff without gradual warning. Still, clearing the test once grants no permanent immunity: a common-mode storm can spoil part of the reserve stock $B$ right when demand spikes, and a second failure can double recovery time.
 
 Separating the crisis window from calm stretches also clears up how long-run buffers behave. When supply halts during a crisis (arrival rate $\lambda > 0$ of shocks averaging size $\mu > 0$ gives average burn rate $\dot{D}\_{\mathrm{crisis}} = \lambda \mu$), the deterministic fluid survival time is $B/\dot{D}\_{\mathrm{crisis}}$, though random bursts of shocks can still exhaust $B$ sooner and shift the actual mean exhaustion time. Over long peaceful stretches where steady replenishment $c$ exceeds average drain ($c > \lambda \mu > 0$), exponentially bounded light-tailed independent shocks (meeting Cramér's condition) allow safety buffers to cut ruin odds exponentially fast (Lundberg 1903; Cramér 1930). Under power-law heavy-tailed shocks with a finite mean ($1 < \alpha < \infty$), by contrast, single extreme hits ruin even large buffers, so ruin odds shrink far more slowly, only algebraically in buffer size $B$ (Embrechts, Klüppelberg & Mikosch 1997). For $\alpha \le 1$, the expected shock size $\mu$ itself becomes infinite, so no finite replenishment rate $c$ can keep up.
 
@@ -212,11 +212,13 @@ John Kingman (1961, 1962) proved that for steady renewal queues with finite arri
 
 $$\frac{\rho}{1 - \rho} = \frac{1}{s} - 1$$
 
-Read that equation aloud: **utilization divided by remaining slack equals one over slack minus one.** As slack $s$ shrinks toward zero (utilization $\rho$ approaches $1$), waiting times shoot toward infinity, stretching $\mathrm{TTR}\_{\mathrm{recovery}}$ right when you need help fastest. Keeping utilization low cannot replace reserve endurance ($\mathrm{TTS}\_{\mathrm{survival}} \ge \mathrm{TTR}\_{\mathrm{recovery}}$). When service times carry infinite variance ($1 < \alpha \le 2$), expected waiting delays diverge at *any* positive utilization $\rho \in (0, 1)$ (and for $\alpha \le 1$, no steady utilization $\rho < 1$ exists at all), while correlated (non-renewal) arrivals fall outside Kingman's renewal bound: short-range correlated bursts inflate waits while keeping average waiting time finite at $\rho < 1$, whereas long-range dependent arrival streams can drive far heavier backlogs.
+In plain words, **utilization divided by remaining slack equals one over slack minus one.** As slack $s$ shrinks toward zero (utilization $\rho$ approaches $1$), waiting times shoot toward infinity, stretching $\mathrm{TTR}\_{\mathrm{recovery}}$ right when you need help fastest. Keeping utilization low cannot replace reserve endurance ($\mathrm{TTS}\_{\mathrm{survival}} \ge \mathrm{TTR}\_{\mathrm{recovery}}$). When service times carry infinite variance ($1 < \alpha \le 2$), expected waiting delays diverge at *any* positive utilization $\rho \in (0, 1)$ (and for $\alpha \le 1$, no steady utilization $\rho < 1$ exists at all), while correlated (non-renewal) arrivals fall outside Kingman's renewal bound: short-range correlated bursts inflate waits while keeping average waiting time finite at $\rho < 1$, whereas long-range dependent arrival streams can drive far heavier backlogs.
 
 ### When the buffer is the wrong answer
 
-Keeping a big reserve is not always right. Holding idle stocks loses its point when three conditions hold together: (i) the shock is genuinely reversible without hitting an unrecoverable cliff; (ii) damage grows in a straight line without convex spikes or queue pileups; and (iii) no capped ledger dumps unpaid damage onto uncounted neighbors or an assumed public bailout. When all three hold and quick repair costs less than warehousing reserves, repair rather than hoarding, remembering that rigid over-hoarding against mild hazards carries real opportunity cost (Harsanyi 1975). Otherwise, buffer the irreversible tail-coupled risk, and keep quick-repair plans only for the small, self-contained reversible slice.
+> **Where the model breaks in practice (Domain boundary):** Keeping a big reserve is not always right. Holding idle stocks loses its point when three conditions hold together: (i) the shock is genuinely reversible without hitting an unrecoverable cliff; (ii) damage grows in a straight line without convex spikes or queue pileups; and (iii) no capped ledger dumps unpaid damage onto uncounted neighbors or an assumed public bailout. When all three hold and quick repair costs less than warehousing reserves, repair rather than hoarding, remembering that rigid over-hoarding against mild hazards carries real opportunity cost (Harsanyi 1975). Otherwise, buffer the irreversible tail-coupled risk, and keep quick-repair plans only for the small, self-contained reversible slice.
+
+> **Practice audit (no answer key):** Name one critical supply chain, staffing pool, or infrastructure buffer your team depends on (**World**). How many years of unbroken history back the largest shock in its logbook, and could failed cohorts have disappeared from that file (**Record**)? If utilization climbs toward saturation, does your usable reserve outlast detection, deliberation, and dispatch combined (**Institution**)?
 
 ## Bridge
 

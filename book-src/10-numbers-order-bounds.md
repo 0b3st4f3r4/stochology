@@ -146,14 +146,13 @@
 
 ## By the end of this chapter you can
 
-1. Say why the real numbers need a completeness property that the rationals lack.
-2. Compute a supremum and an infimum, and explain why neither need be a member of the set.
-3. Read an interval $[L, U]$ as a guarantee rather than a summary, and say what changes when a
-   quantity is replaced by it.
+1. **Recognize in practice (World):** Explain why Dedekind completeness separates the gapless real line $\mathbb{R}$ from rational pinholes and finite floating-point grids (`FP64` through `FP8`), and recognize when heavy-tailed extremes break finite ceilings.
+2. **Audit the record (Archive):** Compute suprema, infima, and interval bounds under addition and subtraction, check IEEE-754 outward rounding and `FTZ`/`DAZ` subnormal traps, and derive Manski partial-identification intervals $[L\_1 - U\_0, U\_1 - L\_0]$.
+3. **Declare the boundary (Institution):** Separate severe empirical testing ($L > \tau$) from cost–loss action dominance ($L > C$) and straddling ambiguity ($L < C < U$), and specify the four regimes where static $[L, U]$ bounds fail to settle a decision.
 
 ## 1. The Tower and Dedekind Completeness
 
-An engineering safety program steps through rational test loads $q\_1, q\_2, \dots$ to find the exact stress where a pressure vessel fractures. Suppose the vessel actually ruptures at $\sqrt{2}$ units of load. If the number system lacks $\sqrt{2}$, rising stress can jump from safe ($q^2 < 2$) straight into failure ($q^2 > 2$) without ever touching a boundary value inside the system. **Completeness** fills every such pinhole on the number line so every bounded risk threshold sits at a genuine number.
+A boiler inspector raises hydraulic pressure in fixed fractional increments on a digital test gauge to locate the exact threshold where a steel vessel fractures. Every gauge step lands on a clean fraction, yet the vessel ruptures between two adjacent clicks: the true limit sits in a pinhole the dial's fractions cannot name. Formally, an engineering safety program stepping through rational test loads $q\_1, q\_2, \dots$ toward a fracture threshold at $\sqrt{2}$ units of load sees rising stress jump from safe ($q^2 < 2$) straight into failure ($q^2 > 2$) without ever touching a boundary value inside the rational system. **Completeness** fills every such pinhole on the number line so every bounded risk threshold sits at a genuine number.
 
 Number systems grow step by step to mend what earlier layers could not express:
 
@@ -175,7 +174,7 @@ The total order on the real line $\mathbb{R}$ defines **intervals** for any endp
 
 $$[a, b] = \lbrace x \in \mathbb{R} : a \le x \le b \rbrace, \qquad (a, b) = \lbrace x \in \mathbb{R} : a < x < b \rbrace.$$
 
-For instance, $[2, 5]$ contains both $2$ and $5$, whereas $(2, 5)$ contains $2.001$ and $4.999$ while excluding $2$ and $5$ themselves. Half-open intervals such as $[a, b)$ include $a$ and exclude $b$.
+In plain words, square brackets lock both boundary endpoints inside the interval, whereas parentheses exclude the exact endpoints. For instance, $[2, 5]$ contains both $2$ and $5$, whereas $(2, 5)$ contains $2.001$ and $4.999$ while excluding $2$ and $5$ themselves. Half-open intervals such as $[a, b)$ include $a$ and exclude $b$.
 
 Now contrast four boundary concepts that beginners often confuse: **maximum ($\max$)**, **minimum ($\min$)**, **supremum ($\sup$)**, and **infimum ($\inf$)**. Let $S \subset \mathbb{R}$ be a non-empty set of real numbers:
 
@@ -200,7 +199,7 @@ $$[L\_X, U\_X] + [L\_Y, U\_Y] = [L\_X + L\_Y,\mkern4mu U\_X + U\_Y],$$
 
 $$[L\_X, U\_X] - [L\_Y, U\_Y] = [L\_X - U\_Y,\mkern4mu U\_X - L\_Y].$$
 
-Read both equations aloud. Adding two intervals adds their lower bounds and adds their upper bounds. Subtracting two intervals subtracts the second interval's upper bound from your lower bound, and subtracts the second interval's lower bound from your upper bound, so uncertainty widens under subtraction instead of canceling out. These equations give the exact range when $X$ and $Y$ vary freely, and provide a conservative outer enclosure whenever $X$ and $Y$ are coupled (for example, $X - X = 0$ even when $[L\_X, U\_X]$ has positive width).
+In plain words, adding two intervals adds their lower bounds and adds their upper bounds, whereas subtracting two intervals crosses extremes by subtracting the second interval's upper bound from your lower bound and its lower bound from your upper bound, so uncertainty widens under subtraction instead of canceling out. These equations give the exact range when $X$ and $Y$ vary freely, and provide a conservative outer enclosure whenever $X$ and $Y$ are coupled (for example, $X - X = 0$ even when $[L\_X, U\_X]$ has positive width).
 
 Digital computers give a second, hardware-level reason to keep intervals explicit. Unlike the gapless real line $\mathbb{R}$, digital memory stores numbers on a finite grid. Standard binary IEEE-754 formats (`FP64`, `FP32`, `FP16`) and machine-learning formats (`BF16`, `FP8` `E5M2`/`E4M3`, where `E4M3` omits $\pm\infty$ and saturates or emits `NaN` beyond $\pm 448$) pack each number into $1$ sign bit, $w \ge 1$ biased exponent bits, and $m \ge 1$ explicit mantissa bits. The exponent bias is $\mathrm{bias} = 2^{w-1} - 1$, giving minimum normal exponent $e\_{\min} = 1 - \mathrm{bias}$ and smallest positive normal number $x\_{\min,\mathrm{norm}} = 2^{e\_{\min}}$. Together, the implicit leading bit and stored mantissa give effective precision $p = 1 + m$, with grid spacing $\mathrm{ulp}(z) = 2^{e-(p-1)}$ across $2^e \le |z| < 2^{e+1}$.
 
@@ -225,7 +224,7 @@ Charles Manski (1990) applied this exact interval subtraction to missing counter
 
 A property reinsurer prices catastrophe insurance assuming extreme storms decay rapidly like a bell curve, making one giant storm negligible. Under a **heavy-tailed** power law, however, a single extreme year can dwarf all earlier years combined and prevent averages from settling.
 
-Formally, for a magnitude $|X|$ (matching $X \ge 0$ for non-negative loss variables), a heavy power-law tail satisfies $\mathbb{P}(|X| > x) = L(x)x^{-\alpha}$ for tail index $\alpha > 0$ and slowly varying function $L(x)$ (Embrechts, Klüppelberg & Mikosch 1997). That probability decays far slower than any exponential curve $e^{-cx}$ ($c > 0$). Strictly inside $\alpha < 2$ (or for pure Pareto tails $L(x) \equiv c\_0 > 0$ at $\alpha \le 2$), variance diverges to infinity; strictly inside $\alpha < 1$ (or pure Pareto $\alpha \le 1$), absolute integrability $\mathbb{E}[|X|] < \infty$ fails (sending $\mathbb{E}[X]$ to $+\infty$ for non-negative losses or leaving it undefined under two-sided tails), so running averages jump wildly with every new record. Right at an integer threshold $\alpha = k \in \lbrace 1, 2 \rbrace$, $\mathbb{E}[|X|^k]$ stays finite only when $\int^\infty x^{-1} L(x)\,dx < \infty$ (such as $L(x) = (\ln x)^{-2}$), diverging otherwise.
+Formally, for a magnitude $|X|$ (matching $X \ge 0$ for non-negative loss variables), a heavy power-law tail satisfies $\mathbb{P}(|X| > x) = L(x)x^{-\alpha}$ for tail index $\alpha > 0$ and slowly varying function $L(x)$ (Embrechts, Klüppelberg & Mikosch 1997). That probability decays far slower than any exponential curve $e^{-cx}$ ($c > 0$). In plain words, power-law probabilities shrink so slowly that below $\alpha = 2$ variance explodes and below $\alpha = 1$ even the average fails to settle. Strictly inside $\alpha < 2$ (or for pure Pareto tails $L(x) \equiv c\_0 > 0$ at $\alpha \le 2$), variance diverges to infinity; strictly inside $\alpha < 1$ (or pure Pareto $\alpha \le 1$), absolute integrability $\mathbb{E}[|X|] < \infty$ fails (sending $\mathbb{E}[X]$ to $+\infty$ for non-negative losses or leaving it undefined under two-sided tails), so running averages jump wildly with every new record. Right at an integer threshold $\alpha = k \in \lbrace 1, 2 \rbrace$, $\mathbb{E}[|X|^k]$ stays finite only when $\int^\infty x^{-1} L(x)\,dx < \infty$ (such as $L(x) = (\ln x)^{-2}$), diverging otherwise.
 
 Studying cotton price records, Benoît B. Mandelbrot (1963) showed that real market returns follow infinite-variance stable laws. He warned analysts never to discard extreme jumps as "outliers," because removing the largest moves deletes the core physics of the series.
 
@@ -245,9 +244,11 @@ On the National Supported Work benchmark, publishing Manski's (1990) partial bou
 
 ### When the interval replaces the score
 
-Static $[L, U]$ intervals fail in four distinct regimes. First, on **unbounded support** ($U = +\infty$ or $L = -\infty$), worst-case bounds stretch to infinity and carry no information. Second, under **capped or truncated logs** ($X \wedge K$), an interval narrower than tolerance $\Delta\_{\mathrm{tol}}$ hides excess damage $(X - K)\_+$ spilled onto external reception perimeters (outside communities and habitats) or hidden inside non-randomly missing subgroups.
+> **Where the model breaks in practice (Domain boundary):** Static $[L, U]$ intervals fail in four distinct regimes. First, on **unbounded support** ($U = +\infty$ or $L = -\infty$), worst-case bounds stretch to infinity and carry no information. Second, under **capped or truncated logs** ($X \wedge K$), an interval narrower than tolerance $\Delta\_{\mathrm{tol}}$ hides excess damage $(X - K)\_+$ spilled onto external reception perimeters (outside communities and habitats) or hidden inside non-randomly missing subgroups.
+>
+> Third, **manufactured doubt** can deliberately stretch $[L, U]$ past $\Delta\_{\mathrm{tol}}$ to stall protective action (Proctor & Schiebinger 2008). Fourth, **regime shifts** may require institutions to revise thresholds openly instead of obeying outdated bounds. When a claim interval satisfies $L \le \tau < U$ (or an avoidable-loss interval satisfies $L < C < U$) with width $U - L > \Delta\_{\mathrm{tol}}$, the interval records that unresolved gap faithfully instead of faking a point estimate inside it.
 
-Third, **manufactured doubt** can deliberately stretch $[L, U]$ past $\Delta\_{\mathrm{tol}}$ to stall protective action (Proctor & Schiebinger 2008). Fourth, **regime shifts** may require institutions to revise thresholds openly instead of obeying outdated bounds. When a claim interval satisfies $L \le \tau < U$ (or an avoidable-loss interval satisfies $L < C < U$) with width $U - L > \Delta\_{\mathrm{tol}}$, the interval records that unresolved gap faithfully instead of faking a point estimate inside it.
+> **Practice audit (no answer key):** Locate a program evaluation or safety threshold in your field where missing follow-ups or reduced-precision arithmetic (`BF16`/`FP8` or `FTZ`) could hide boundary cases (**World**). When you subtract the worst-case missing-data bounds without imputing silent dropouts, does $[L, U]$ sit cleanly on one side of $\tau$ or $C$ or straddle across it (**Record**)? If it straddles, what rule stops actors from picking a convenient point inside the interval (**Institution**)?
 
 ## Bridge
 
