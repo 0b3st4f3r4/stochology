@@ -1,6 +1,10 @@
 module
 
 public import Mathlib.Analysis.Calculus.ContDiff.Basic
+public import StochologyMathlib.Spectral
+public import StochologyMathlib.Calculus
+public import StochologyMathlib.IsotonicProjection
+public import StochologyMathlib.Stochastic
 
 public section
 
