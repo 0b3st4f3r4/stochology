@@ -47,3 +47,4 @@ import Stochology.MathVitalRecovery
 import Stochology.MathVitalDelay
 import Stochology.MathVitalThm3
 import Stochology.MathVital
+import Stochology.RatAlgebra

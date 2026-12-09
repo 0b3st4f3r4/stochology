@@ -1,15 +1,13 @@
 import Stochology.Basic
+import Stochology.StepTypes
 
 namespace Stochology
 
 def UNIT : Int := 1000000
 def SIGMA_CAP : Int := 1000000000
-def i64Min : Int := -9223372036854775808
-def i64Max : Int := 9223372036854775807
 def i128Min : Int := -170141183460469231731687303715884105728
 def i128Max : Int := 170141183460469231731687303715884105727
 
-def inI64 (x : Int) : Bool := i64Min ≤ x && x ≤ i64Max
 def inI128 (x : Int) : Bool := i128Min ≤ x && x ≤ i128Max
 
 inductive MathError
