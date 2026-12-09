@@ -1,0 +1,219 @@
+import Stochology.Basic
+
+namespace Stochology
+
+/-- Domain, capacity, or quorum validation failure mirroring `stoch_crdt::CrdtError`. -/
+inductive CrdtError
+  | invalidDomain
+  | capacityFull
+  | quorumViolation
+  deriving DecidableEq, Repr
+
+/-- Grow-only set of consumed linear authorization identifiers (`stoch_crdt::SpentCapabilities`). -/
+structure SpentCapabilities where
+  spent : Nat → Bool
+
+namespace SpentCapabilities
+
+def empty : SpentCapabilities := ⟨fun _ => false⟩
+
+def isSpent (s : SpentCapabilities) (capId : Nat) : Bool := s.spent capId
+
+def consume (s : SpentCapabilities) (capId : Nat) : Bool × SpentCapabilities :=
+  (!s.spent capId, ⟨fun x => s.spent x || x == capId⟩)
+
+def join (a b : SpentCapabilities) : SpentCapabilities :=
+  ⟨fun x => a.spent x || b.spent x⟩
+
+@[ext]
+theorem ext {a b : SpentCapabilities} (h : ∀ x, a.spent x = b.spent x) : a = b := by
+  cases a; cases b; simp only [mk.injEq]; exact funext h
+
+theorem join_assoc (a b c : SpentCapabilities) :
+    join (join a b) c = join a (join b c) := by
+  ext x; simp [join, Bool.or_assoc]
+
+theorem join_comm (a b : SpentCapabilities) : join a b = join b a := by
+  ext x; simp [join, Bool.or_comm]
+
+theorem join_idem (a : SpentCapabilities) : join a a = a := by
+  ext x; simp [join]
+
+theorem consume_fresh (s : SpentCapabilities) (c : Nat) (h : s.isSpent c = false) :
+    (s.consume c).1 = true ∧ (s.consume c).2.isSpent c = true := by
+  dsimp [isSpent] at h
+  simp [consume, isSpent, h]
+
+theorem consume_replay (s : SpentCapabilities) (c : Nat) (h : s.isSpent c = true) :
+    (s.consume c).1 = false ∧ (s.consume c).2 = s := by
+  dsimp [isSpent] at h
+  refine ⟨by simp [consume, h], ?_⟩
+  ext x
+  by_cases hx : x == c
+  · have hxc : x = c := eq_of_beq hx
+    subst hxc; simp [consume, h]
+  · simp [consume, hx]
+
+theorem consume_twice (s : SpentCapabilities) (c : Nat) :
+    let s1 := (s.consume c).2
+    (s1.consume c).1 = false ∧ (s1.consume c).2 = s1 := by
+  intro s1
+  have hs1 : s1.isSpent c = true := by simp [s1, consume, isSpent]
+  exact consume_replay s1 c hs1
+
+theorem join_preserves_spent (a b : SpentCapabilities) (c : Nat) :
+    (join a b).isSpent c = true ↔ a.isSpent c = true ∨ b.isSpent c = true := by
+  simp [join, isSpent, Bool.or_eq_true]
+
+theorem consume_monotone (s : SpentCapabilities) (c x : Nat) (h : s.isSpent x = true) :
+    (s.consume c).2.isSpent x = true := by
+  dsimp [isSpent] at h
+  simp [consume, isSpent, h]
+
+end SpentCapabilities
+
+/-- Causal-conservative replicated epoch summary state (`stoch_crdt::LeontiefEpochState`). -/
+structure LeontiefEpochState where
+  epoch : Nat
+  minSEpi : Int
+  minSVital : Int
+  minSGov : Int
+  spentCapabilities : SpentCapabilities
+
+namespace LeontiefEpochState
+
+def mkFresh (epoch : Nat) (e v g : Int) : LeontiefEpochState :=
+  ⟨epoch, e, v, g, SpentCapabilities.empty⟩
+
+def leontiefFloor (s : LeontiefEpochState) : Int :=
+  min3 s.minSEpi s.minSVital s.minSGov
+
+def join (a b : LeontiefEpochState) : LeontiefEpochState :=
+  let caps := a.spentCapabilities.join b.spentCapabilities
+  if b.epoch > a.epoch then
+    { b with spentCapabilities := caps }
+  else if b.epoch == a.epoch then
+    { epoch := a.epoch
+      minSEpi := min a.minSEpi b.minSEpi
+      minSVital := min a.minSVital b.minSVital
+      minSGov := min a.minSGov b.minSGov
+      spentCapabilities := caps }
+  else
+    { a with spentCapabilities := caps }
+
+@[ext]
+theorem ext {a b : LeontiefEpochState}
+    (h1 : a.epoch = b.epoch) (h2 : a.minSEpi = b.minSEpi)
+    (h3 : a.minSVital = b.minSVital) (h4 : a.minSGov = b.minSGov)
+    (h5 : a.spentCapabilities = b.spentCapabilities) : a = b := by
+  cases a; cases b; simp_all
+
+theorem join_assoc (a b c : LeontiefEpochState) :
+    join (join a b) c = join a (join b c) := by
+  dsimp only [join]
+  repeat' split
+  all_goals try simp only [beq_iff_eq] at *
+  all_goals try (exfalso; omega)
+  all_goals
+    apply LeontiefEpochState.ext <;> dsimp only <;>
+      first | (simp only [Int.min_def]; omega) | omega | exact SpentCapabilities.join_assoc _ _ _
+
+theorem join_comm (a b : LeontiefEpochState) : join a b = join b a := by
+  dsimp only [join]
+  repeat' split
+  all_goals try simp only [beq_iff_eq] at *
+  all_goals try (exfalso; omega)
+  all_goals
+    apply LeontiefEpochState.ext <;> dsimp only <;>
+      first | (simp only [Int.min_def]; omega) | omega | exact SpentCapabilities.join_comm _ _
+
+theorem join_idem (a : LeontiefEpochState) : join a a = a := by
+  simp [join, Nat.lt_irrefl, SpentCapabilities.join_idem]
+
+theorem floor_same_epoch (a b : LeontiefEpochState) (h : a.epoch = b.epoch) :
+    (join a b).leontiefFloor = min a.leontiefFloor b.leontiefFloor := by
+  simp [join, leontiefFloor, h, min3]
+  omega
+
+end LeontiefEpochState
+
+/-- Clock-free monotonic rehabilitation phase (`stoch_crdt::ExilePhase`). -/
+inductive ExilePhase
+  | quarantined
+  | canary
+  | pharmacovigilance
+  | active
+  deriving DecidableEq, Repr
+
+namespace ExilePhase
+
+def toNat : ExilePhase → Nat
+  | .quarantined => 0
+  | .canary => 1
+  | .pharmacovigilance => 2
+  | .active => 3
+
+def hasWitnessPower : ExilePhase → Bool
+  | .active => true
+  | _ => false
+
+def conductanceCapMillionths : ExilePhase → Int
+  | .active => scale
+  | .pharmacovigilance => 350000
+  | .canary => 50000
+  | .quarantined => 0
+
+def witnessWeight (p : ExilePhase) (nominal : Nat) : Nat :=
+  if p.hasWitnessPower then nominal else 0
+
+theorem pharmacovigilance_zero_witness_weight (w : Nat) :
+    witnessWeight .pharmacovigilance w = 0 := rfl
+
+theorem probation_zero_witness_weight {p : ExilePhase} (hp : p ≠ .active) (w : Nat) :
+    witnessWeight p w = 0 := by
+  cases p <;> simp_all [witnessWeight, hasWitnessPower]
+
+theorem active_witness_weight (w : Nat) : witnessWeight .active w = w := rfl
+
+theorem conductanceCap_bounds (p : ExilePhase) :
+    0 ≤ p.conductanceCapMillionths ∧ p.conductanceCapMillionths ≤ scale := by
+  cases p <;> simp [conductanceCapMillionths, scale] <;> omega
+
+end ExilePhase
+
+/-- Asymmetric quorum and exponential-backoff policy (`stoch_crdt::RehabPolicy`). -/
+structure RehabPolicy where
+  qFraud : Nat
+  qRehab : Nat
+  tBase : Nat
+  deriving DecidableEq, Repr
+
+namespace RehabPolicy
+
+def valid (p : RehabPolicy) : Prop :=
+  0 < p.qFraud ∧ p.qFraud < p.qRehab ∧ 0 < p.tBase
+
+def byzantineValid (p : RehabPolicy) (f : Nat) : Prop :=
+  f + 1 ≤ p.qFraud ∧ p.qFraud < p.qRehab ∧ 0 < p.tBase
+
+def vigilDuration (p : RehabPolicy) : Nat → Nat
+  | 0 => 0
+  | g + 1 => p.tBase * 2 ^ g
+
+theorem vigilDuration_pos (p : RehabPolicy) (ht : 0 < p.tBase) {g : Nat} (hg : 0 < g) :
+    0 < p.vigilDuration g := by
+  cases g with
+  | zero => contradiction
+  | succ k => simp [vigilDuration]; exact Nat.mul_pos ht (Nat.pow_pos (by omega))
+
+theorem vigilDuration_double (p : RehabPolicy) {g : Nat} (hg : 0 < g) :
+    p.vigilDuration (g + 1) = 2 * p.vigilDuration g := by
+  cases g with
+  | zero => contradiction
+  | succ k =>
+    simp [vigilDuration, Nat.pow_succ]
+    rw [Nat.mul_comm (2 ^ k) 2, ← Nat.mul_assoc, Nat.mul_comm p.tBase 2, Nat.mul_assoc]
+
+end RehabPolicy
+
+end Stochology
