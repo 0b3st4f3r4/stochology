@@ -48,3 +48,15 @@ import Stochology.MathVitalDelay
 import Stochology.MathVitalThm3
 import Stochology.MathVital
 import Stochology.RatAlgebra
+import Stochology.AlgebraFilter1A
+import Stochology.AlgebraFilter1B
+import Stochology.AlgebraFilter1C
+import Stochology.AlgebraFilter1
+import Stochology.AlgebraFilter2A
+import Stochology.AlgebraFilter2B
+import Stochology.AlgebraFilter2C
+import Stochology.AlgebraFilter2
+import Stochology.AlgebraFilter3A
+import Stochology.AlgebraFilter3B
+import Stochology.AlgebraFilter3C
+import Stochology.AlgebraFilter3
