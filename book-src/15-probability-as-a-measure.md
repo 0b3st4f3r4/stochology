@@ -133,13 +133,15 @@
 
 ## By the end of this chapter you can
 
-1. State the three axioms, and separate finite betting coherence from countable additivity and imprecise credences.
-2. Define random variables as measurable maps, and state what independence buys and where it breaks.
-3. Trace how conditioning, filtrations under Ville's inequality, and strategic response reshape measures.
+1. **Recognize in practice (World):** Ground probability inside $(\Omega, \mathcal{F}, \mathbb{P})$, separate Kolmogorov's countable additivity from Dutch-book finite additivity and imprecise credal intervals, and identify measurable random variables.
+2. **Audit the record (Archive):** Compute Bayesian posteriors under Cromwell's interior prior clamp, apply Ville's anytime-valid inequality $\mathbb{P}(\sup\_t M\_t \ge 1/\alpha) \le \alpha$ and `e-BH` under continuous peeking, and catch unlogged events via $\mathcal{F}\_t \subsetneq \mathcal{F}'$.
+3. **Declare the boundary (Institution):** Explain why strategic classification and performative prediction bend passive measures once scores carry stakes, and identify when support mismatches or non-contractive feedback require quarantining logs and freezing adaptive rules.
 
 ## 1. The Measurable Structure: $(\Omega, \mathcal{F}, \mathbb{P})$
 
-After a regional brownout, an inquiry asks whether an unlogged manual switch threw the grid into cascade. Utility telemetry records megawatt load and temperature, yet includes no field for manual overrides. Building on sets, $\sigma$-algebras, and Lebesgue integrals, probability theory separates the universe of outcomes ($\Omega$), the closed inventory of answerable questions ($\mathcal{F} \subseteq 2^\Omega$, containing $\Omega$ and closed under complements and countable unions), and the probability measure ($\mathbb{P} : \mathcal{F} \to [0, 1]$) forming a **probability space** $(\Omega, \mathcal{F}, \mathbb{P})$.
+After a regional brownout, an inquiry asks whether an unlogged manual switch threw the grid into cascade. Utility telemetry records megawatt load and temperature every minute, yet the log schema includes no field for manual overrides. Because the switch is invisible to the spreadsheet, no post-mortem formula can assign it a probability from the logged rows alone.
+
+Building on sets, $\sigma$-algebras, and Lebesgue integrals, probability theory separates the universe of outcomes ($\Omega$), the closed inventory of answerable questions ($\mathcal{F} \subseteq 2^\Omega$, containing $\Omega$ and closed under complements and countable unions), and the probability measure ($\mathbb{P} : \mathcal{F} \to [0, 1]$) forming a **probability space** $(\Omega, \mathcal{F}, \mathbb{P})$.
 
 On a three-state transformer $\Omega = \lbrace \text{normal}, \text{overload}, \text{fault} \rbrace$, full resolution $2^\Omega$ holds $2^3 = 8$ events. Dividing $\Omega$ into $m$ non-overlapping atomic cells $\lbrace C\_1, \dots, C\_m \rbrace$ generates a finite algebra $\mathcal{F} = \sigma(\lbrace C\_1, \dots, C\_m \rbrace)$ of size $|\mathcal{F}| = 2^m$, such as a coarse fault-only sensor $\mathcal{F} = \lbrace \emptyset, \lbrace \text{fault} \rbrace, \lbrace \text{normal}, \text{overload} \rbrace, \Omega \rbrace$ ($m = 2$, $|\mathcal{F}| = 4$) between $\lbrace \emptyset, \Omega \rbrace$ and $2^\Omega$. On uncountable spaces like $\mathbb{R}$, restricting $\mathbb{P}$ to $\mathcal{F}$ avoids Vitali non-measurability.
 
@@ -155,7 +157,7 @@ In plain words, Andrey Kolmogorov's (1933) three axioms turn probability into a 
 
    $$\mathbb{P}\left(\bigcup\_{i=1}^\infty A\_i\right) = \sum\_{i=1}^\infty \mathbb{P}(A\_i).$$
 
-Check those rules on our three-state transformer: assigning $0.7$ to normal, $0.2$ to overload, and $0.1$ to fault satisfies non-negativity, sums to $0.7 + 0.2 + 0.1 = 1$, and assigns $\mathbb{P}(\lbrace \text{overload}, \text{fault} \rbrace) = 0.2 + 0.1 = 0.3$.
+In plain words, when events cannot overlap at all, the probability that at least one of them occurs equals the sum of their individual probabilities. Check those rules on our three-state transformer: assigning $0.7$ to normal, $0.2$ to overload, and $0.1$ to fault satisfies non-negativity, sums to $0.7 + 0.2 + 0.1 = 1$, and assigns $\mathbb{P}(\lbrace \text{overload}, \text{fault} \rbrace) = 0.2 + 0.1 = 0.3$.
 
 Two classic bridges connect these axioms to real-world counting. First, Jakob Bernoulli's *Ars Conjectandi* (Bernoulli 1713) introduced the term *stochastice* ("the conjectural art", from *stókhos*, aim; *ars conjectandi sive stochastice*) and proved the **Law of Large Numbers**. Across repeated independent trials with constant chance $p$, the observed share of successes converges toward $p$ as trials accumulate. Toss a fair coin $10$ times and $7$ heads is unremarkable; toss it thousands of times and the share settles near $0.5$. Still, Bernoulli's law speaks only to repeatable ensembles and stays silent on unrepeatable single events. That empirical frequency discipline also rests on older planetary roots. In ninth-century Baghdad, al-Kindī grounded cryptanalysis in stable empirical letter frequencies across long texts (Mrayati, Meer Alam & at-Tayyan 2003). Classical Jaina *syādvāda* likewise indexed modal truth claims to explicit standpoints without confusing qualified judgment with ignorance (Matilal 1981).
 
@@ -169,7 +171,7 @@ A **random variable** $X$ is not a vague, blurry number, but a clear determinist
 
 $$X^{-1}\bigl((-\infty, c]\bigr) = \lbrace \omega \in \Omega : X(\omega) \le c \rbrace \in \mathcal{F}, \qquad \forall c \in \mathbb{R}.$$
 
-Check a tiny concrete example on two coin flips, $\Omega = \lbrace HH, HT, TH, TT \rbrace$, where each outcome has probability $1/4$. Let $X(\omega)$ count the heads: $X(HH) = 2$, $X(HT) = X(TH) = 1$, and $X(TT) = 0$. Asking whether $X \le 1$ pulls back to the set $X^{-1}((-\infty, 1]) = \lbrace HT, TH, TT \rbrace \in \mathcal{F}$, confirming that $X$ is measurable.
+In plain words, a reading qualifies as a valid random variable only when every cutoff question "was $X \le c$?" maps back to an event inside your declared question inventory $\mathcal{F}$. Check a tiny concrete example on two coin flips, $\Omega = \lbrace HH, HT, TH, TT \rbrace$, where each outcome has probability $1/4$. Let $X(\omega)$ count the heads: $X(HH) = 2$, $X(HT) = X(TH) = 1$, and $X(TT) = 0$. Asking whether $X \le 1$ pulls back to the set $X^{-1}((-\infty, 1]) = \lbrace HT, TH, TT \rbrace \in \mathcal{F}$, confirming that $X$ is measurable.
 
 Read the mapping backward on real systems: world state $\omega \in \Omega$ happens first, measurement $X : \Omega \to \mathbb{R}$ assigns a numerical reading, and $X^{-1}((-\infty, c])$ checks whether that threshold belongs to the archive's algebra. In a storm file, wind speed maps each synoptic fix $\omega$ onto knots; in a reserve trajectory, ruin $\lbrace R\_t \le 0 \rbrace = R\_t^{-1}((-\infty, 0])$ is $\mathcal{F}\_t$-measurable because reserve $R\_t$ depends measurably on shocks up to step $t$.
 
@@ -187,7 +189,7 @@ Conditioning shrinks the sample space to what you just observed and rescales pro
 
 $$\mathbb{P}(A \mid B) = \frac{\mathbb{P}(A \cap B)}{\mathbb{P}(B)}.$$
 
-Read that formula aloud: divide the probability of both $A$ and $B$ happening together by the total probability of the observed world $B$.
+In plain words, divide the probability of both $A$ and $B$ happening together by the total probability of the observed world $B$.
 
 **Bayes' theorem** turns that formula around to update hypothesis probabilities when new evidence arrives. Walk through a simple step-by-step toy test before looking at symbols. Suppose $10\%$ of components in a bin are faulty ($\mathbb{P}(H\_1) = 0.1$) and $90\%$ are sound ($\mathbb{P}(H\_0) = 0.9$). A test flag $E$ catches $90\%$ of faulty parts ($\mathbb{P}(E \mid H\_1) = 0.9$) while falsely flagging $20\%$ of sound parts ($\mathbb{P}(E \mid H\_0) = 0.2$):
 
@@ -200,7 +202,7 @@ Even a fairly sharp screen leaves two-thirds of positive flags as false alarms b
 
 $$\mathbb{P}(H\_k \mid E) = \frac{\mathbb{P}(E \mid H\_k)\mathbb{P}(H\_k)}{\sum\_j \mathbb{P}(E \mid H\_j)\mathbb{P}(H\_j)}.$$
 
-Read Bayes' rule aloud: multiply prior belief $\mathbb{P}(H\_k)$ by the likelihood $\mathbb{P}(E \mid H\_k)$ of seeing evidence $E$ under $H\_k$, then divide by the total probability of seeing $E$ across all rival hypotheses. Notice Oliver Cromwell's rule (Lindley 1985) directly in our toy numbers. If you set prior $\mathbb{P}(H\_1) = 0$ (or $1$), the numerator multiplies by $0$, locking your posterior at $0$ (or $1$) permanently no matter how loud the test alarm sounds ($\mathbb{P}(H \mid E) = \mathbb{P}(H)$ whenever $\mathbb{P}(E) > 0$).
+In plain words, Bayes' rule multiplies prior belief $\mathbb{P}(H\_k)$ by the likelihood $\mathbb{P}(E \mid H\_k)$ of seeing evidence $E$ under $H\_k$, then divides by the total probability of seeing $E$ across all rival hypotheses. Notice Oliver Cromwell's rule (Lindley 1985) directly in our toy numbers. If you set prior $\mathbb{P}(H\_1) = 0$ (or $1$), the numerator multiplies by $0$, locking your posterior at $0$ (or $1$) permanently no matter how loud the test alarm sounds ($\mathbb{P}(H \mid E) = \mathbb{P}(H)$ whenever $\mathbb{P}(E) > 0$).
 
 Sequential monitoring adds a subtler trap: peeking until an alarm rings. Picture a trial board checking incoming data every Friday and planning to stop as soon as a standard fixed-sample test crosses false-alarm level $\alpha \in (0, 1)$. Across $n \ge 1$ independent looks, false-alarm chance already swells to $1 - (1 - \alpha)^n < 1$ (approaching $1$ as $n \to \infty$); on cumulative data, positive correlation between looks still inflates false rejections well above $\alpha$ (Howard et al. 2021). Safe sequential monitoring demands guarantees that hold across *every* possible stopping rule.
 
@@ -208,7 +210,7 @@ To build those guarantees over discrete steps $t \in \mathbb{N}\_0 = \lbrace 0, 
 
 $$\mathbb{P}\left(\sup\_{t \in \mathbb{N}\_0} M\_t \ge \frac{1}{\alpha}\right) \le \alpha, \qquad \forall \alpha \in (0, 1).$$
 
-Read Ville's inequality aloud: starting with $1$ unit in a non-negative fair-or-worse game, the chance that your wealth *ever* reaches or exceeds $1/\alpha$ units at any stopping moment is at most $\alpha$. For $\alpha = 0.05$, reaching $20$ units happens at most $5\%$ of the time; general starts scale by $\alpha\mkern2mu\mathbb{E}[M\_0]$, so starting at $2/\alpha$ breaks the bound trivially. For composite null families $\mathcal{P}\_0$, **e-processes** (adapted non-negative processes satisfying $\mathbb{E}\_P[E\_\tau] \le 1$ at every stopping time $\tau$ and every $P \in \mathcal{P}\_0$; Ramdas, Grünwald, Vovk & Shafer 2023, writing $E\_\tau, E\_t$ for *e*-process wealth, distinct from observed event $E$ above and below) preserve that exact $1/\alpha$ threshold regardless of when an analyst peeks.
+In plain words, starting with $1$ unit in a non-negative fair-or-worse game, the chance that your wealth *ever* reaches or exceeds $1/\alpha$ units at any stopping moment is at most $\alpha$. For $\alpha = 0.05$, reaching $20$ units happens at most $5\%$ of the time; general starts scale by $\alpha\mkern2mu\mathbb{E}[M\_0]$, so starting at $2/\alpha$ breaks the bound trivially. For composite null families $\mathcal{P}\_0$, **e-processes** (adapted non-negative processes satisfying $\mathbb{E}\_P[E\_\tau] \le 1$ at every stopping time $\tau$ and every $P \in \mathcal{P}\_0$; Ramdas, Grünwald, Vovk & Shafer 2023, writing $E\_\tau, E\_t$ for *e*-process wealth, distinct from observed event $E$ above and below) preserve that exact $1/\alpha$ threshold regardless of when an analyst peeks.
 
 Three practical safeguards turn these sequential tools into working discipline:
 
@@ -228,7 +230,9 @@ Sequential testing breaks whenever data step outside the reference measure's sup
 
 ### When the measure turns into a target
 
-A measure built for a passive world cannot govern a reactive one once high stakes bend behavior. Inside contractive feedback, myopic retraining settles short of the performative optimum; beyond contraction, retraining chases its own echo without converging, requiring frozen rules and explicit protections against spillover onto external reception perimeters, namely outside bystanders and habitats.
+> **Where the model breaks in practice (Domain boundary):** A measure built for a passive world cannot govern a reactive one once high stakes bend behavior, nor can likelihood ratios resolve events outside reference support ($\mathbb{P}\_0(E) = \mathbb{P}\_1(E) = 0$) or unlogged buckets outside $\mathcal{F}\_t$. Inside contractive feedback, myopic retraining settles short of the performative optimum; beyond contraction, retraining chases its own echo without converging, requiring frozen rules, forward algebra expansion ($\mathcal{F}\_t \subsetneq \mathcal{F}'$), and explicit protections against spillover onto external reception perimeters, namely outside bystanders and habitats.
+
+> **Practice audit (no answer key):** Inspect a live monitoring alert, Bayesian risk filter, or sequential A/B test used in your organization (**World**). Does your team peek repeatedly without anytime-valid Ville/`e-BH` protection, clamp priors to $0$ or $1$, or omit unlogged causes outside $\mathcal{F}\_t$ (**Record**)? When evaluated actors adapt around the published score, what rule quarantines support breaks and freezes retraining before harm spills outward (**Institution**)?
 
 ## Bridge
 

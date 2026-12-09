@@ -137,14 +137,13 @@
 
 ## By the end of this chapter you can
 
-1. Read a matrix as a map between spaces rather than as a table of numbers.
-2. Say what rank, kernel and image mean, and why a rank-deficient design cannot answer the question it
-   was built for.
-3. Explain what an eigenvector is and why directions that survive a map unchanged matter for stability.
+1. **Recognize in practice (World):** Read a matrix as a linear map between spaces rather than a raw table, and spot where redundant columns, high-dimensional shell concentration, or non-separable parity defeat flat hyperplanes.
+2. **Audit the record (Archive):** Connect rank-nullity $\dim(\ker(A)) + \mathrm{rank}(A) = n$, Gram conditioning $\kappa\_2(X)^2$, effective dimension $d\_{\mathrm{eff}}$, and additive vs. multiplicative design effects $\mathrm{DEFF}$ to distinguish true evidence from duplicated rows or columns.
+3. **Declare the boundary (Institution):** Explain how non-normal transient surges, non-associative floating-point drift, and projection null kernels $\ker(P)$ hide minority hazards, and identify where affine models must yield to nonlinear lifts $\Phi(X)$.
 
 ## 1. Vectors, Subspaces, and Dimension
 
-A credit-scoring team inherits a spreadsheet with $p$ columns and advertises a "$p$-dimensional risk model." An audit reveals that most columns are merely currency conversions, rolling sums, and blends of the first few columns. Storage bills count columns; real geometry counts independent directions.
+A credit-scoring team inherits a sprawling underwriting spreadsheet and advertises a high-dimensional risk model. An audit reveals that most columns are merely currency conversions, rolling sums, and weighted blends of the first few columns. Storage bills count columns, which we label $p$, while real geometry counts only independent directions.
 
 Start in two dimensions. A **2D vector** $\mathbf{x} = (x\_1, x\_2)^\top$ is a column list of two numbers, pictured as an arrow from the origin $(0, 0)^\top$ to coordinates $(x\_1, x\_2)$. Take two concrete vectors: $\mathbf{u} = (2, 1)^\top$ and $\mathbf{v} = (1, 3)^\top$. Two operations combine them:
 
@@ -165,7 +164,7 @@ A matrix is a machine that transforms input vectors $\mathbf{x}$ into output vec
 
 $$A = \left[\begin{matrix} 1 & 2 \\\\ 2 & 4 \end{matrix}\right], \qquad A\mathbf{x} = \left[\begin{matrix} 1(3) + 2(1) \\\\ 2(3) + 4(1) \end{matrix}\right] = \left[\begin{matrix} 5 \\\\ 10 \end{matrix}\right].$$
 
-Read that multiplication aloud: each entry of $A\mathbf{x}$ is the dot product of one row of $A$ with $\mathbf{x}$. Equivalently, $A\mathbf{x}$ equals $3$ times the first column $(1, 2)^\top$ plus $1$ times the second column $(2, 4)^\top$.
+In plain words, each entry of $A\mathbf{x}$ is the dot product of one row of $A$ with $\mathbf{x}$. Equivalently, $A\mathbf{x}$ equals $3$ times the first column $(1, 2)^\top$ plus $1$ times the second column $(2, 4)^\top$.
 
 Look closely at what $A$ can output and what it erases on that same $2 \times 2$ example:
 
@@ -179,7 +178,7 @@ Systematic elimination on rectangular tables has deep planetary roots. Chapter E
 
 $$\dim\bigl(\ker(A)\bigr) + \mathrm{rank}(A) = n.$$
 
-Read that aloud: the dimension erased into the kernel plus the dimension surviving in the image always equals the input dimension $n$.
+In plain words, the dimension erased into the kernel plus the dimension surviving in the image always equals the input dimension $n$.
 
 Apply this to a data table $X \in \mathbb{R}^{n \times p}$ multiplying parameter vector $\mathbf{\beta} \in \mathbb{R}^p$ to predict outcomes $\mathbf{y} \in \mathbb{R}^n$. If columns are linearly dependent, $\mathrm{rank}(X) < p$ forces $\dim(\ker(X)) > 0$. Any non-zero $\mathbf{\beta}\_0 \in \ker(X)$ satisfies $X(\mathbf{\beta} + \mathbf{\beta}\_0) = X\mathbf{\beta}$, leaving data utterly blind between $\mathbf{\beta}$ and $\mathbf{\beta} + \mathbf{\beta}\_0$. An algorithm claiming a unique estimate on a rank-deficient design is adding an unstated preference, not learning from records.
 
@@ -193,7 +192,7 @@ Suppose a data table $X \in \mathbb{R}^{n \times p}$ has $3$ rows and $2$ column
 
 $$G = X^\top X = \left[\begin{matrix} 1 & 1 & 0 \\\\ 0 & 1 & 1 \end{matrix}\right] \left[\begin{matrix} 1 & 0 \\\\ 1 & 1 \\\\ 0 & 1 \end{matrix}\right] = \left[\begin{matrix} 2 & 1 \\\\ 1 & 2 \end{matrix}\right].$$
 
-Read $G$ aloud: every entry $(j, k)$ of $G$ is simply the dot product between column $j$ and column $k$ of $X$. Diagonal entries measure each column's squared length ($2$ and $2$), while off-diagonal entries ($1$) measure how strongly columns overlap. When columns are linearly independent, $G$ is invertible and yields unique ordinary least squares weights $\hat{\mathbf{\beta}} = G^{-1} X^\top \mathbf{y}$. When columns nearly duplicate one another, $G$ nearly collapses and variance explodes.
+In plain words, every entry $(j, k)$ of $G$ is simply the dot product between column $j$ and column $k$ of $X$. Diagonal entries measure each column's squared length ($2$ and $2$), while off-diagonal entries ($1$) measure how strongly columns overlap. When columns are linearly independent, $G$ is invertible and yields unique ordinary least squares weights $\hat{\mathbf{\beta}} = G^{-1} X^\top \mathbf{y}$. When columns nearly duplicate one another, $G$ nearly collapses and variance explodes.
 
 Finite-precision computers amplify near-collinearity rapidly. In Nicholas Higham's (2002) conditioning analysis, solving invertible $A\mathbf{x} = \mathbf{b}$ ($\det A \ne 0$) magnifies relative input perturbations by the **condition number** $\kappa(A) = \Vert A\Vert \mkern2mu \Vert A^{-1}\Vert \ge 1$. On the $2 \times 2$ diagonal stretch $A = \left[\begin{matrix} 10 & 0 \\\\ 0 & 0.1 \end{matrix}\right]$, $\Vert A\Vert\_2 = 10$ and $\Vert A^{-1}\Vert\_2 = 10$ give $\kappa\_2(A) = 100$, whereas forming $G = A^\top A$ squares the stretches to $100$ and $0.01$, squaring the condition number to $\kappa\_2(A^\top A) = 10{,}000$.
 
@@ -205,7 +204,7 @@ How many *effective* independent dimensions does $G \ne 0$ really carry? Olivier
 
 $$d\_{\mathrm{eff}} = \frac{\bigl(\mathrm{tr}(G)\bigr)^2}{\Vert G\Vert\_F^2} = \frac{\left(\sum\_{i=1}^p \lambda\_i\right)^2}{\sum\_{i=1}^p \lambda\_i^2}.$$
 
-Read that ratio aloud: square the total trace and divide by the sum of squared entries (or squared eigenvalues). Check both extremes: if $p$ columns are perpendicular with equal length ($\lambda\_i = \lambda > 0$), $d\_{\mathrm{eff}} = p^2\lambda^2 / (p\lambda^2) = p$; if all columns collapse onto one line ($\lambda\_1 = \mathrm{tr}(G), \lambda\_{i>1} = 0$), $d\_{\mathrm{eff}} = 1$.
+In plain words, square the total trace and divide by the sum of squared entries (or squared eigenvalues) to count how many independent axes really carry weight. Check both extremes: if $p$ columns are perpendicular with equal length ($\lambda\_i = \lambda > 0$), $d\_{\mathrm{eff}} = p^2\lambda^2 / (p\lambda^2) = p$; if all columns collapse onto one line ($\lambda\_1 = \mathrm{tr}(G), \lambda\_{i>1} = 0$), $d\_{\mathrm{eff}} = 1$.
 
 Check a $2 \times 2$ correlation counterexample with $p = 2$ columns having correlation $r \in [-1, 1]$:
 
@@ -219,7 +218,7 @@ The exact same participation-ratio geometry operates along the *rows* of $X$ whe
 
   $$n\_{\mathrm{Kish}} = \frac{\bigl(\mathrm{tr}(W)\bigr)^2}{\Vert W\Vert\_F^2} = \frac{\left(\sum\_{i=1}^n w\_i\right)^2}{\sum\_{i=1}^n w\_i^2} = \frac{n}{\mathrm{DEFF}\_{\mathrm{Kish}}}.$$
 
-  Equal inclusion ($\pi\_i \equiv \pi\_0 > 0$) keeps $\mathrm{DEFF}\_{\mathrm{Kish}} = 1$, whereas unequal weights raise $\mathrm{DEFF}\_{\mathrm{Kish}} > 1$ and lower evidential weight (Keynes 1921).
+  In plain words, uneven survey weights concentrate variance on a few heavy rows and shrink effective headcount below the raw row count. Equal inclusion ($\pi\_i \equiv \pi\_0 > 0$) keeps $\mathrm{DEFF}\_{\mathrm{Kish}} = 1$, whereas unequal weights raise $\mathrm{DEFF}\_{\mathrm{Kish}} > 1$ and lower evidential weight (Keynes 1921).
 - **Clustered rows and additive design effects:** Across $C \ge 1$ clusters of equal size $m\_c \equiv \bar{m} \ge 1$ and intra-cluster correlation $\rho\_I \in [0, 1]$, Kish (1965) derived $\mathrm{DEFF}\_{\mathrm{cluster}} = 1 + (\bar{m} - 1)\rho\_I$; under varying cluster sizes ($\mathrm{CV}^2(m) > 0$), Brent Moulton's (1986) effective cluster size $\tilde{m} = \bar{m}\bigl(1 + \mathrm{CV}^2(m)\bigr) > \bar{m}$ gives $\mathrm{DEFF}\_{\mathrm{cluster}} = 1 + (\tilde{m} - 1)\rho\_I \ge 1$. Under unit-level weights independent inside clusters and of cluster membership, sizes $m\_c$, and random effects in the large-$C$ limit, the exact composition is additive, yielding $\mathrm{DEFF}\_{\mathrm{total}} = \mathrm{DEFF}\_{\mathrm{cluster}} + \mathrm{DEFF}\_{\mathrm{Kish}} - 1 \ge 1$. Under shock-independent cluster-constant weights with $m\_c \equiv \bar{m}$ or large-$C$ weights independent of $m\_c$ (or size-weighted second-moment orthogonal in $w\_c^2$), variance equals $\mathrm{DEFF}\_{\mathrm{cluster}} \cdot \mathrm{DEFF}\_{\mathrm{Kish}}$, exceeding the additive sum by a non-negative cross-term ($\rho\_I \ge 0$); under unequal size-dependent weights it can understate variance (requiring $\tilde{m}\_w$ or ceiling $\mathrm{DEFF}\_{\mathrm{Kish}}[1 + (m\_{\max} - 1)\rho\_I]$ with $m\_{\max} := \max\_c m\_c$ for shock-independent weights and $\rho\_I \ge 0$, or conditional shock-weighted variance if weights depend on shocks). Thus $n\_{\mathrm{eff}}^{\mathrm{var}} = n / \mathrm{DEFF}\_{\mathrm{total}}$ halves whenever $\mathrm{DEFF}\_{\mathrm{total}}$ doubles, while support exclusion remains an independent non-sampling error.
 
 ## 4. Orthogonal Projections and Least Squares
@@ -230,7 +229,7 @@ In general, given response vector $\mathbf{y} \in \mathbb{R}^n$ and full-column-
 
 $$\hat{\mathbf{y}} = P\_X \mathbf{y}, \qquad P\_X = X(X^\top X)^{-1} X^\top.$$
 
-Read that aloud: $P\_X$ maps any vector $\mathbf{y}$ onto its closest shadow $\hat{\mathbf{y}}$ inside the column span of $X$. By construction, $P\_X$ is symmetric ($P\_X^\top = P\_X$) and idempotent ($P\_X^2 = P\_X$, since projecting a shadow twice leaves it unchanged), placing residual $\mathbf{e} = (I\_n - P\_X)\mathbf{y}$ in the perpendicular complement $S^\perp$ ($X^\top \mathbf{e} = \mathbf{0}$). By Pythagoras, $\Vert\mathbf{y}\Vert\_2^2 = \Vert P\_X \mathbf{y}\Vert\_2^2 + \Vert\mathbf{y} - P\_X \mathbf{y}\Vert\_2^2$.
+In plain words, $P\_X$ maps any vector $\mathbf{y}$ onto its closest shadow $\hat{\mathbf{y}}$ inside the column span of $X$. By construction, $P\_X$ is symmetric ($P\_X^\top = P\_X$) and idempotent ($P\_X^2 = P\_X$, since projecting a shadow twice leaves it unchanged), placing residual $\mathbf{e} = (I\_n - P\_X)\mathbf{y}$ in the perpendicular complement $S^\perp$ ($X^\top \mathbf{e} = \mathbf{0}$). By Pythagoras, $\Vert\mathbf{y}\Vert\_2^2 = \Vert P\_X \mathbf{y}\Vert\_2^2 + \Vert\mathbf{y} - P\_X \mathbf{y}\Vert\_2^2$.
 
 Appending an extra column $\mathbf{x}\_{p+1}$ enlarges $S$ to $S' = \mathrm{im}([X\mkern5mu\mathbf{x}\_{p+1}]) \supseteq S$, so in-sample training error can never go up even while out-of-sample prediction error worsens. At $p = n$ linearly independent noise columns, $P\_X$ becomes $I\_n$: training error drops to zero while test error blows up. For overparameterized designs ($p > n$), choosing the minimum-norm solution $X^+\mathbf{y}$ orthogonal to $\ker(X)$ avoids the exact $p = n$ inversion singularity, though avoiding out-of-sample variance blowup still depends on benign signal-to-spectrum alignment rather than holding automatically.
 
@@ -246,13 +245,13 @@ Three geometric laws formalize this **concentration of measure**:
 
    $$k \ge \frac{4}{\epsilon^2/2 - \epsilon^3/3}\mkern3mu \ln N.$$
 
-   Read that aloud: required dimension $k$ grows only logarithmically with point count $N$ (roughly $8 \ln N / \epsilon^2$ for small $\epsilon$) and does not depend on ambient dimension $D$. There always exists a linear map into $\mathbb{R}^k$ preserving all pairwise squared, and hence unsquared, Euclidean distances within factor $1 \pm \epsilon$ (since $\sqrt{1-\epsilon} > 1-\epsilon$ and $\sqrt{1+\epsilon} < 1+\epsilon$).
+   In plain words, required dimension $k$ grows only logarithmically with point count $N$ (roughly $8 \ln N / \epsilon^2$ for small $\epsilon$) and does not depend on ambient dimension $D$. There always exists a linear map into $\mathbb{R}^k$ preserving all pairwise squared, and hence unsquared, Euclidean distances within factor $1 \pm \epsilon$ (since $\sqrt{1-\epsilon} > 1-\epsilon$ and $\sqrt{1+\epsilon} < 1+\epsilon$).
 
 A quick moment check confirms shell concentration directly. Let $\mathbf{x} = (x\_1, \dots, x\_d)^\top \in \mathbb{R}^d$ have independent coordinates of mean $0$, variance $1$, and fourth moment $\mathbb{E}[x\_i^4] = 3$. Then $\mathbb{E}[\Vert\mathbf{x}\Vert\_2^2] = d$ and $\mathrm{Var}(\Vert\mathbf{x}\Vert\_2^2) = 2d$. Expanding around $\sqrt{d}$ shows that relative spread $\mathrm{SD}(\Vert\mathbf{x}\Vert\_2)/\sqrt{d}$ vanishes as $d$ grows:
 
 $$\frac{\mathrm{SD}(\Vert\mathbf{x}\Vert\_2)}{\sqrt{d}} \approx \frac{\sqrt{2d}}{2d} = \frac{1}{\sqrt{2d}}.$$
 
-Read that aloud: random vectors cluster ever more tightly onto a sphere of radius $\sqrt{d}$, while extra uninformative coordinates blur nearest-neighbor distances without raising real rank.
+In plain words, random vectors cluster ever more tightly onto a sphere of radius $\sqrt{d}$, while extra uninformative coordinates blur nearest-neighbor distances without raising real rank.
 
 ## 6. Separability over the two-element field, and why parity is not affine
 
@@ -262,7 +261,7 @@ Over the two-element field $\mathbb{F}\_2 = \lbrace 0, 1\rbrace$ (addition modul
 
 $$\psi\_{\mathrm{PARITY}}(x) = \bigoplus\_{i=1}^{n} x\_i,$$
 
-whereas binary AND ($x\_1 x\_2$) and OR ($x\_1 \oplus x\_2 \oplus x\_1 x\_2$) are nonlinear products for $n \ge 2$. Embed the hypercube in real space $\lbrace 0, 1\rbrace^n \subset \mathbb{R}^n$ and ask for **affine separability** (a real vector $w \in \mathbb{R}^n$ and threshold $\theta \in \mathbb{R}$ with $w \cdot x \ge \theta$ on $1$-inputs and $w \cdot x < \theta$ on $0$-inputs), and the roles invert. Every AND ($\sum\_{i \in S} x\_i \ge |S|$) and every OR ($\sum\_{i \in S} x\_i \ge 1$) separates cleanly by one flat hyperplane, whereas $\psi\_{\mathrm{PARITY}}$ is impossible for any single linear threshold whenever $n \ge 2$: on any $2$-dimensional square face ($n - 2$ bits held at $0$), requiring odd corners $e\_1, e\_2$ above $\theta$ and even corners $\mathbf{0}, e\_1 + e\_2$ below $\theta$ yields the flat contradiction $2\theta \le w \cdot e\_1 + w \cdot e\_2 = w \cdot \mathbf{0} + w \cdot (e\_1 + e\_2) < 2\theta$.
+In plain words, parity checks whether an odd number of bits are turned on, flipping whenever any single bit flips, whereas binary AND ($x\_1 x\_2$) and OR ($x\_1 \oplus x\_2 \oplus x\_1 x\_2$) are nonlinear products for $n \ge 2$. Embed the hypercube in real space $\lbrace 0, 1\rbrace^n \subset \mathbb{R}^n$ and ask for **affine separability** (a real vector $w \in \mathbb{R}^n$ and threshold $\theta \in \mathbb{R}$ with $w \cdot x \ge \theta$ on $1$-inputs and $w \cdot x < \theta$ on $0$-inputs), and the roles invert. Every AND ($\sum\_{i \in S} x\_i \ge |S|$) and every OR ($\sum\_{i \in S} x\_i \ge 1$) separates cleanly by one flat hyperplane, whereas $\psi\_{\mathrm{PARITY}}$ is impossible for any single linear threshold whenever $n \ge 2$: on any $2$-dimensional square face ($n - 2$ bits held at $0$), requiring odd corners $e\_1, e\_2$ above $\theta$ and even corners $\mathbf{0}, e\_1 + e\_2$ below $\theta$ yields the flat contradiction $2\theta \le w \cdot e\_1 + w \cdot e\_2 = w \cdot \mathbf{0} + w \cdot (e\_1 + e\_2) < 2\theta$.
 
 Marvin Minsky and Seymour Papert (1969, Theorem 3.1.1) proved that $\psi\_{\mathrm{PARITY}}$ on $\lbrace 0, 1\rbrace^d$ has threshold order $|R| = d$ (where $R = \lbrace 1, \dots, d \rbrace$ denotes the $d$-bit input coordinate set, distinct from the hypersphere radius $R$ above): no linear threshold reading fewer than all $d$ bits can compute it. Under uniform inputs on $\lbrace 0, 1\rbrace^4$, any predicate $\varphi$ reading at most three bits has $\mathrm{Cov}(\varphi, \psi\_{\mathrm{PARITY}}) = 0$, because flipping an unread bit reverses parity while leaving $\varphi$ unchanged. Separately, Frank Rosenblatt's (1958) perceptron rule converges finitely on linearly separable AND/OR targets (Minsky & Papert 1969, Theorem 11.1), yet cycles indefinitely on parity (Section 11.9) until hidden layers trained by backpropagation supply a nonlinear representation lift $\Phi(x)$ (Rumelhart, Hinton & Williams 1986).
 
@@ -282,7 +281,7 @@ Symmetric and other **normal** matrices ($A^\top A = A A^\top$) obey $\Vert A^t\
 
 $$B = \left[\begin{matrix} \lambda & \gamma \\\\ 0 & \lambda \end{matrix}\right].$$
 
-Raising $B$ to step $t$ gives $B^t = \bigl[\begin{smallmatrix} \lambda^t & t\gamma\lambda^{t-1} \\\\ 0 & \lambda^t \end{smallmatrix}\bigr]$. Even though $\rho(B) = |\lambda| < 1$ guarantees $B^t \to 0$ eventually as $t \to \infty$, a large coupling $|\gamma|$ relative to $1 - |\lambda|$ drives a temporary surge ($\Vert B^t\Vert\_2 \gg 1$) before asymptotic decay finally wins. Spectral radius governs long-run convergence, never short-term safety ($\Vert A\Vert\_2 \le 1$) when directions skew non-normally.
+In plain words, even when every eigenvalue sits strictly below $1$ so trajectories shrink in the long run, skewed non-normal coupling $\gamma$ can cause a sharp temporary surge before decay wins. Raising $B$ to step $t$ gives $B^t = \bigl[\begin{smallmatrix} \lambda^t & t\gamma\lambda^{t-1} \\\\ 0 & \lambda^t \end{smallmatrix}\bigr]$. Even though $\rho(B) = |\lambda| < 1$ guarantees $B^t \to 0$ eventually as $t \to \infty$, a large coupling $|\gamma|$ relative to $1 - |\lambda|$ drives a temporary surge ($\Vert B^t\Vert\_2 \gg 1$) before asymptotic decay finally wins. Spectral radius governs long-run convergence, never short-term safety ($\Vert A\Vert\_2 \le 1$) when directions skew non-normally.
 
 ### Dimension is the rank of the design
 
@@ -290,7 +289,9 @@ Feature dimension is column rank, never raw row count, while row-space evidence 
 
 ### When the relation is not linear
 
-Because affine maps $\mathbf{x} \mapsto W\mathbf{x} + \mathbf{b}$ add features without cross-product terms ($\partial^2 f / \partial x\_i \partial x\_j = 0$), they miss interactions above order one. An explicit nonlinear lift $\Phi(X)$ breaks that linear ceiling yet risks $\kappa\_2^2$ conditioning, floating-point schedule drift, and oversight overload. When a model fails, inspect $\ker(P)$ (the null space of linear projection $P$) and linear additivity before blaming sample size.
+> **Where the model breaks in practice (Domain boundary):** Because affine maps $\mathbf{x} \mapsto W\mathbf{x} + \mathbf{b}$ add features without cross-product terms ($\partial^2 f / \partial x\_i \partial x\_j = 0$), they miss interactions above order one and fail altogether on non-separable tasks like parity ($\psi\_{\mathrm{PARITY}}$). An explicit nonlinear lift $\Phi(X)$ breaks that linear ceiling yet risks $\kappa\_2^2$ conditioning, floating-point schedule drift, and oversight overload. When a model fails, inspect $\ker(P)$ (the null space of linear projection $P$) and linear additivity before blaming sample size.
+
+> **Practice audit (no answer key):** Take a multi-column scoring model or dimensionality-reduced monitor used in your workplace (**World**). What is its effective dimension $d\_{\mathrm{eff}}$ versus raw column count, what effective sample size $n\_{\mathrm{eff}}^{\mathrm{var}}$ remains after clustering and weights, and which minority failures could fall inside $\ker(P)$ (**Record**)? If a model hides collinearity or cross-term failure behind high column counts, who owns auditing rank and nonlinear limits before deployment (**Institution**)?
 
 ## Bridge
 
