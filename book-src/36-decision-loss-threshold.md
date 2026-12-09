@@ -124,11 +124,13 @@
 
 ## By the end of this chapter you can
 
-1. Separate a loss matrix from state probabilities, distinguish cost–loss from expected-regret thresholds, and specify two-tier interface disclosure separating compact live triage cues from on-demand consequence, bound, and frequency cards.
-2. Partition interval and diagnostic decisions into three regimes, stating when minimax-regret probing or testing holds and when irreversibility or lethal omission bars them.
-3. Bound expected information value against live alert saturation (§5), performative feedback, and incommensurability limits where thresholds fail.
+1. **Recognize in practice ($P\_1$):** Separate state probabilities from the real-world loss matrix $\mathcal{L}(a, s)$, distinguish cost–loss from expected-regret thresholds, and map two-tier live triage cues against the ten-bit-per-second attention ceiling.
+2. **Audit the record ($P\_2$):** Partition diagnostic and interval decisions into three regimes, compute $\mathrm{EVPI}$, $\mathrm{PPV}$, and Pauker–Kassirer testing edges, and check when minimax-regret probing or DRO/Wasserstein radii apply.
+3. **Declare the boundary ($P\_3$):** Expose whose losses set the threshold ($L\_{\mathrm{inst}}$ vs. $L\_{\mathrm{affected}}$), enforce physical survival headroom and governance gates above probes, and refuse scalar cutoffs under incommensurability or unstabilized feedback.
 
 ## 1. Actions, states, and the loss matrix
+
+Imagine a port operations director reviewing a modest coastal-surge forecast hours before high tide. Closing the berths costs predictable overtime and delayed cargo, while leaving substations energized risks catastrophic flooding and stranded dock crews. Two advisors inspect the exact same forecast probability and recommend opposite orders. If both agree on the archive number, why do their decisions still collide?
 
 Every decision problem combines three distinct pieces: available actions $\mathcal{A}$, possible real-world states $\mathcal{S}$, and a loss function $\mathcal{L}(a, s)$ scoring what happens when action $a$ meets state $s$ (Raiffa 1968). Statistical archives supply probabilities $\mathbb{P}(s)$ or partial-identification intervals. Deciding which actions exist and how heavily each harm weighs remains an ethical and institutional choice.
 
@@ -142,13 +144,13 @@ The **cost–loss threshold** governs a preventive outlay $C > 0$ that prevents 
 
 $$p^\ast\_{\mathrm{CL}} = \frac{C}{\eta L} \in (0, 1),$$
 
-clamping at $\min(1, C/(\eta L)) = 1$ if $\eta L \le C$, where action costs more than the harm it could avert.
+clamping at $\min(1, C/(\eta L)) = 1$ if $\eta L \le C$, where action costs more than the harm it could avert. In plain words, act whenever the hazard probability exceeds the ratio of protective outlay to avoided loss.
 
 The **Pauker–Kassirer threshold** (Pauker & Kassirer 1975) instead compares expected regret across two classification errors: net false-positive cost $C\_{\mathrm{FP}} > 0$ when acting unnecessarily, and net false-negative loss $L\_{\mathrm{FN}} > 0$ when missing an event. Acting once expected missed-event regret exceeds expected false-alarm regret ($p\mkern3muL\_{\mathrm{FN}} > (1 - p)\mkern3muC\_{\mathrm{FP}}$) gives:
 
 $$p^\ast\_{\mathrm{PK}} = \frac{C\_{\mathrm{FP}}}{C\_{\mathrm{FP}} + L\_{\mathrm{FN}}} = \frac{1}{1 + L\_{\mathrm{FN}}/C\_{\mathrm{FP}}} \in (0, 1).$$
 
-Read aloud, equal error costs ($C\_{\mathrm{FP}} = L\_{\mathrm{FN}}$) put the cutoff at $1/2$, while severe missed-event harm ($L\_{\mathrm{FN}} \gg C\_{\mathrm{FP}}$) drives it toward zero. Both formulas assume **risk-neutral linear dollars** on **one shared ledger**. Under convex harm or heavy tails, pricing $p L$ at mean damage understates expected harm by Jensen's gap $\Delta\_J \ge 0$, and no cost ratio overrides non-reciprocal rights or physical survival margins.
+In plain words, equal error costs ($C\_{\mathrm{FP}} = L\_{\mathrm{FN}}$) put the cutoff at $1/2$, while severe missed-event harm ($L\_{\mathrm{FN}} \gg C\_{\mathrm{FP}}$) drives it toward zero. Both formulas assume **risk-neutral linear dollars** on **one shared ledger**. Under convex harm or heavy tails, pricing $p L$ at mean damage understates expected harm by Jensen's gap $\Delta\_J \ge 0$, and no cost ratio overrides non-reciprocal rights or physical survival margins.
 
 ### Two thresholds, two denominators
 
@@ -169,7 +171,7 @@ When an intermediate diagnostic test exists, costing $C\_{\mathrm{test}}$ with s
 
 $$\text{Withhold Action } (p < p^\ast\_{\mathrm{test}}) \mkern5mu\mid\mkern5mu \text{Order Diagnostic Test } (p^\ast\_{\mathrm{test}} \le p \le p^\ast\_{\mathrm{treat}}) \mkern5mu\mid\mkern5mu \text{Act Immediately } (p > p^\ast\_{\mathrm{treat}}).$$
 
-Below $p^\ast\_{\mathrm{test}}$, even a positive test leaves risk too small to act; above $p^\ast\_{\mathrm{treat}}$, delaying treatment for lab turnaround causes worse harm.
+In plain words, testing opens a middle band only where risk is high enough to justify test outlay yet not so urgent that waiting causes worse harm than acting directly. Below $p^\ast\_{\mathrm{test}}$, even a positive test leaves risk too small to act; above $p^\ast\_{\mathrm{treat}}$, delaying treatment for lab turnaround causes worse harm.
 
 Two practical lessons carry most decisions:
 
@@ -186,6 +188,7 @@ Legal systems translate consequence ratios into explicit proof standards:
 2. **Clear and convincing evidence:** Weighing false sanctions at $C\_{\mathrm{FP}} = k\mkern2mu L\_{\mathrm{FN}}$ ($1 < k < 10$) lifts $p^\ast\_{\mathrm{PK}} = k/(k + 1) \in (1/2, 10/11)$.
 3. **Beyond a reasonable doubt:** Blackstone's ratio (Blackstone 1765–1769), ten guilty freed rather than one innocent convicted ($C\_{\mathrm{FP}} = 10 L\_{\mathrm{FN}}$), fixes §2's bar at:
    $$p^\ast\_{\mathrm{PK}} = \frac{10}{10 + 1} = \frac{10}{11}.$$
+   In plain words, weighting one false conviction ten times heavier than one missed conviction pushes the proof threshold above ten-elevenths before sanctioning.
 4. **Learned Hand's negligence rule:** Judge Learned Hand (1947) defined negligence as skipping precautions whenever burden $B < PL$ (matching cost–loss with $C = B, \eta = 1$, or $P > B/L = p^\ast\_{\mathrm{CL}}$). Limited corporate liability truncates private loss to $L\_{\mathrm{private}} < L$, inflating private thresholds toward $1$ and hiding convex tail harm $\Delta\_J \ge 0$.
 
 What happens when probability $p\_t$ is only partially identified inside an interval $[p\_{L,t}, p\_{U,t}]$? Avoidable loss spans $[L\_t, U\_t] := [p\_{L,t}\mkern2mu\eta L,\mkern3mu p\_{U,t}\mkern2mu\eta L]$. If $C < L\_t$ (or boundary $L\_t = C < U\_t$, where acting yields zero regret and weakly dominates abstention), act fully; if $U\_t \le C$, hold off safely. When the threshold falls strictly *inside* the uncertainty band ($L\_t < C < U\_t$, or $p\_{L,t} < p^\ast\_{\mathrm{CL}} < p\_{U,t}$), neither extreme dominates. **Minimax Regret (MMR)** chooses the action that keeps your worst possible post-outcome regret as small as possible across all probabilities inside $[p\_{L,t}, p\_{U,t}]$ (Wald 1945; Savage 1954; Manski 2026; Montiel Olea, Qiu, & Stoye 2025; distinct from statewise regret over $\lbrace H, \neg H\rbrace$, which ignores $[p\_{L,t}, p\_{U,t}]$).
@@ -204,7 +207,7 @@ Before spending money or losing precious time collecting more data, ask how much
 
 $$\mathrm{EVPI} = \min\_{a} \mathbb{E}\_s\left[\mathcal{L}(a, s)\right] - \mathbb{E}\_s\left[\min\_{a} \mathcal{L}(a, s)\right] \ge 0,$$
 
-always non-negative by Jensen's inequality on the concave minimum. For the binary cost–loss problem with prior hazard probability $\pi\_0 \in [0, 1]$:
+always non-negative by Jensen's inequality on the concave minimum (in plain words, perfect foresight is worth the gap between your best blind decision and your average best move once the true state is known). For the binary cost–loss problem with prior hazard probability $\pi\_0 \in [0, 1]$:
 
 $$\mathrm{EVPI}(\pi\_0) = \max\bigl(0,\mkern3mu \min(C,\mkern3mu \pi\_0\eta L) - \pi\_0\min(C,\mkern3mu \eta L)\bigr).$$
 
@@ -222,7 +225,7 @@ Operators on live consoles never experience sensitivity ($\mathrm{TPR} := \mathr
 
 $$\mathrm{PPV} = \frac{\pi\mkern2mu\mathrm{Sens}}{\pi\mkern2mu\mathrm{Sens} + (1 - \pi)\mathrm{FPR}}, \qquad \frac{\mathrm{PPV}}{1 - \mathrm{PPV}} = \frac{\pi}{1 - \pi}\cdot\frac{\mathrm{Sens}}{\mathrm{FPR}}.$$
 
-Read aloud, when crises are rare ($\pi \ll \mathrm{FPR}/\mathrm{Sens}$), false alarms swamp real alerts. Hospital validation of the proprietary Epic Sepsis Model across 27,697 patients and 38,455 hospitalizations measured 33% sensitivity paired with just 12% $\mathrm{PPV}$, meaning $1 - \mathrm{PPV} = 88\\%$ of alerts were false alarms, causing severe **alert fatigue** (Wong et al. 2021).
+In plain words, when crises are rare ($\pi \ll \mathrm{FPR}/\mathrm{Sens}$), false alarms swamp real alerts. Hospital validation of the proprietary Epic Sepsis Model across 27,697 patients and 38,455 hospitalizations measured 33% sensitivity paired with just 12% $\mathrm{PPV}$, meaning $1 - \mathrm{PPV} = 88\\%$ of alerts were false alarms, causing severe **alert fatigue** (Wong et al. 2021).
 
 Human attention imposes a hard physical bottleneck on live screens. Conscious human behavioral throughput runs through a single serial channel capped near **ten bits per second** ($\sim 10\text{ bits/s}$) (Zheng & Meister 2025), a strict limit for **live time-pressured triage**, not calm off-shift study.
 
@@ -238,11 +241,11 @@ Recall the Edwin Smith Surgical Papyrus's three-way triage: treat directly, cont
 
 $$p^\ast\_{\mathrm{test}} = \frac{C\_{\mathrm{test}} + (1 - \mathrm{Spec})C\_{\mathrm{FP}}}{\mathrm{Sens}\mkern3muL\_{\mathrm{FN}} + (1 - \mathrm{Spec})C\_{\mathrm{FP}}}, \qquad p^\ast\_{\mathrm{treat}} = \frac{\mathrm{Spec}\mkern3muC\_{\mathrm{FP}} - C\_{\mathrm{test}}}{\mathrm{Spec}\mkern3muC\_{\mathrm{FP}} + (1 - \mathrm{Sens})L\_{\mathrm{FN}}}.$$
 
-Read both endpoints: a useless free test ($\mathrm{Sens} = \mathrm{Spec} = 1/2, C\_{\mathrm{test}} = 0$) collapses both edges to $p^\ast\_{\mathrm{PK}}$; a perfect free test ($\mathrm{Sens} = \mathrm{Spec} = 1, C\_{\mathrm{test}} = 0$) stretches testing across $(0, 1)$. For $C\_{\mathrm{FP}}, L\_{\mathrm{FN}} > 0$ and $\mathrm{Sens}, \mathrm{Spec} \in [0, 1]$, a real middle zone $0 \le p^\ast\_{\mathrm{test}} < p^\ast\_{\mathrm{PK}} < p^\ast\_{\mathrm{treat}} \le 1$ exists **if and only if** $\mathrm{Sens} + \mathrm{Spec} > 1$ and test outlay sits strictly below peak sample value at $p^\ast\_{\mathrm{PK}}$:
+In plain words, lower false-positive waste pulls the testing floor down, while cheaper, faster testing narrows the wait zone before immediate action. Read both endpoints: a useless free test ($\mathrm{Sens} = \mathrm{Spec} = 1/2, C\_{\mathrm{test}} = 0$) collapses both edges to $p^\ast\_{\mathrm{PK}}$; a perfect free test ($\mathrm{Sens} = \mathrm{Spec} = 1, C\_{\mathrm{test}} = 0$) stretches testing across $(0, 1)$. For $C\_{\mathrm{FP}}, L\_{\mathrm{FN}} > 0$ and $\mathrm{Sens}, \mathrm{Spec} \in [0, 1]$, a real middle zone $0 \le p^\ast\_{\mathrm{test}} < p^\ast\_{\mathrm{PK}} < p^\ast\_{\mathrm{treat}} \le 1$ exists **if and only if** $\mathrm{Sens} + \mathrm{Spec} > 1$ and test outlay sits strictly below peak sample value at $p^\ast\_{\mathrm{PK}}$:
 
 $$0 \le C\_{\mathrm{test}} < (\mathrm{Sens} + \mathrm{Spec} - 1)\frac{C\_{\mathrm{FP}} L\_{\mathrm{FN}}}{C\_{\mathrm{FP}} + L\_{\mathrm{FN}}} = \mathrm{EVSI}(p^\ast\_{\mathrm{PK}}).$$
 
-Whenever $C\_{\mathrm{test}} > 0$ or the test is imperfect ($\mathrm{Sens}, \mathrm{Spec} < 1$), both bounds sit strictly inside $(0, 1)$; above that cost cap, testing is never worth running. Notice $R\_{\mathrm{test}}$ ignores waiting harm $\Delta L\_{\mathrm{delay}} > 0$ during lab turnaround. When a patient deteriorates rapidly, delay pulls $p^\ast\_{\mathrm{treat}}$ sharply downward.
+In plain words, a diagnostic test earns a middle zone strictly when it outperforms a coin flip and costs less than its information gain at the indifference threshold. Whenever $C\_{\mathrm{test}} > 0$ or the test is imperfect ($\mathrm{Sens}, \mathrm{Spec} < 1$), both bounds sit strictly inside $(0, 1)$; above that cost cap, testing is never worth running. Notice $R\_{\mathrm{test}}$ ignores waiting harm $\Delta L\_{\mathrm{delay}} > 0$ during lab turnaround. When a patient deteriorates rapidly, delay pulls $p^\ast\_{\mathrm{treat}}$ sharply downward.
 
 ### The case where the crossed threshold was the wrong decision
 
@@ -258,7 +261,9 @@ Mervyn King (2010) captures why institutional feedback differs from physics: in 
 
 ### When the threshold should not be used
 
-Cost–loss formulas stop applying when loss cannot be priced in money, trading budgets against non-negotiable human rights, or when feedback refuses to stabilize. State the incommensurability openly, apply the protective constraint directly, and log why the threshold was withheld; even in medicine, weighing competing harms stays an ethical judgment, not a sensor reading (Pauker & Kassirer 1975).
+> **Where the model breaks in practice (Domain boundary):** Cost–loss formulas stop applying when loss cannot be priced in money, when rules trade budgets against non-negotiable human rights or irreversible ruin, or when endogenous feedback $p = \Psi(p^\ast)$ refuses to stabilize. State the incommensurability openly, apply the protective constraint directly, and log why the threshold was withheld; even in medicine, weighing competing harms stays an ethical judgment, not a sensor reading (Pauker & Kassirer 1975).
+
+> **Practice audit (no answer key):** Inspect one operational alert cutoff or dispatch threshold in your workplace. On the world plane ($P\_1$), does waiting for extra testing push recovery past survival time or omit side-effect costs of the intervention itself? On the archive plane ($P\_2$), do live consoles report natural-frequency $\mathrm{PPV}$ and uncertainty bands $[p\_{L,t}, p\_{U,t}]$ while respecting the ten-bit-per-second live attention limit? On the institutional plane ($P\_3$), whose losses ($L\_{\mathrm{inst}}$ vs. $L\_{\mathrm{affected}}$) fix the cutoff, and is the action divisible and reversible enough to license an MMR probe?
 
 ## Bridge
 

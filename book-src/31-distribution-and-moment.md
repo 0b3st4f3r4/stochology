@@ -122,12 +122,13 @@
 
 ## By the end of this chapter you can
 
-1. Describe a quantity by its distribution rather than by its average, and say what the average
-   discards.
-2. Read expectation, variance and covariance as summaries with different failure modes.
-3. Recognise a heavy tail from data, and say why it breaks the arithmetic you were taught first.
+1. **Recognize in practice ($P\_1$):** Describe a risk quantity by its full distribution $F(x)$ and tail behavior rather than its average, and diagnose how convex harm creates a positive Jensen gap above average exposure.
+2. **Audit the record ($P\_2$):** Read expectation, variance, covariance, Hill tail indices, and CRPS decompositions with their exact failure modes, and separate left-truncation floors or payout caps from ground-up physical tails.
+3. **Declare the boundary ($P\_3$):** Refuse finite-variance reserve formulas under heavy tails ($\alpha \le 2$), publish competing-risks bounds and pre-registered Hill $k$-grids, and prevent unpriced tail excess $(X - K)\_+$ from spilling onto outsiders.
 
 ## 1. From a number to a distribution
+
+Picture a municipal flood-control board sizing its annual emergency repair fund to the historical average flood payout across wet and dry seasons. Because quiet years dominate the table, the mean sits comfortably below the cost of a single levee breach. When an extreme regional deluge arrives, damage leaps multiples past the reserve. If an average looks solvent on paper, why does sizing physical buffers to the mean invite ruin?
 
 A random variable maps sample outcomes measurably to numbers, weighted by probability integrals. Its cumulative distribution $F(x)$ captures the entire law of that single variable (every typical day and every catastrophic tail jump), whereas nonlinear dependencies across multiple variables live in their joint law and cannot be reconstructed from single variables alone.
 
@@ -156,13 +157,13 @@ To model shocks above a high threshold $u$ without guessing the whole body of a 
 
 $$G(y; \xi, \beta) = 1 - \left(1 + \frac{\xi y}{\beta}\right)^{-1/\xi} \qquad \left(\beta > 0,\mkern5mu y > 0,\mkern5mu 1 + \frac{\xi y}{\beta} > 0,\mkern5mu \xi \ne 0\right).$$
 
-Read aloud, $\beta > 0$ sets the scale of typical excesses and $1 + \xi y/\beta > 0$ keeps the support well-defined (forcing $y < -\beta/\xi$ when $\xi < 0$, and approaching $1 - \exp(-y/\beta)$ as $\xi \to 0$). Heavy power-law tails correspond to $\xi = 1/\alpha > 0$.
+In plain words, $\beta > 0$ sets the scale of typical excesses and $1 + \xi y/\beta > 0$ keeps the support well-defined (forcing $y < -\beta/\xi$ when $\xi < 0$, and approaching $1 - \exp(-y/\beta)$ as $\xi \to 0$). Heavy power-law tails correspond to $\xi = 1/\alpha > 0$.
 
 When tails follow power laws, how do we estimate $\alpha$ from data? Sort the $n$ observations $X\_{(1)} \le \dots \le X\_{(n)}$, pick the largest $k$ points above cutoff $X\_{(n-k)} > 0$ ($1 \le k \le n - 1$), and measure how far those top observations stretch in logarithmic ratios above the cutoff. The **Hill estimator** (Hill 1975) computes the reciprocal of that average log-stretch:
 
 $$\hat{\alpha}\_k = \frac{k}{S\_k}, \qquad S\_k = \sum\_{i=1}^k \ln\\!\left(\frac{X\_{(n-i+1)}}{X\_{(n-k)}}\right) > 0.$$
 
-Requiring $X\_{(n-k)} > 0$ and $S\_k > 0$ prevents undefined logarithms and division-by-zero blow-up when top observations tie ($X\_{(n)} = X\_{(n-k)}$). Because $\hat{\alpha}\_k$ shifts as $k$ changes, Embrechts, Klüppelberg, and Mikosch (1997) warn against "Hill horror plots," where slowly varying factors $L(x)$ or log-normal shapes mimic fake plateaus. A pre-registered $k$-grid with uncertainty bands therefore serves only as an offline diagnostic, never crisis proof of finite moments.
+In plain words, Hill's estimator measures how steeply the top $k$ observations stretch above the cutoff on a log scale, so wider extreme jumps shrink $\hat{\alpha}\_k$ and signal a heavier tail. Requiring $X\_{(n-k)} > 0$ and $S\_k > 0$ prevents undefined logarithms and division-by-zero blow-up when top observations tie ($X\_{(n)} = X\_{(n-k)}$). Because $\hat{\alpha}\_k$ shifts as $k$ changes, Embrechts, Klüppelberg, and Mikosch (1997) warn against "Hill horror plots," where slowly varying factors $L(x)$ or log-normal shapes mimic fake plateaus. A pre-registered $k$-grid with uncertainty bands therefore serves only as an offline diagnostic, never crisis proof of finite moments.
 
 ### 3.1 Where the index comes from
 
@@ -190,14 +191,14 @@ With the raised anchor ($k \ge 2$), the last log-ratio equals $\ln 1 = 0$, so th
 
 $$\sum\_{i=1}^{k}\ln\frac{X\_{(n-i+1)}}{X\_{(n-k+1)}} \mkern5mu=\mkern5mu \sum\_{j=1}^{k-1} D\_j \mkern5mu=\mkern5mu S\_k - D\_k \mkern5mu=\mkern5mu \frac{k - 1}{\hat{\alpha}\_{k-1}} \qquad (k \ge 2).$$
 
-Their expectations stand in the ratio $(k-1)/k$ because $\mathbb{E}[S\_k] = k/\alpha$ while $\mathbb{E}[S\_k - D\_k] = (k-1)/\alpha$. Why doesn't moving the anchor shift the total $k$ times as much? Because the anchor enters $S\_k$ with weight $k$ and enters $D\_k$ with the exact same weight $k$, so both terms cancel in $S\_k - D\_k$.
+In plain words, moving the anchor up by one step drops one exponential spacing from the sum, shrinking it in expectation by $(k - 1)/k$. Their expectations stand in the ratio $(k-1)/k$ because $\mathbb{E}[S\_k] = k/\alpha$ while $\mathbb{E}[S\_k - D\_k] = (k-1)/\alpha$. Why doesn't moving the anchor shift the total $k$ times as much? Because the anchor enters $S\_k$ with weight $k$ and enters $D\_k$ with the exact same weight $k$, so both terms cancel in $S\_k - D\_k$.
 
 Even with the standard anchor, taking a reciprocal introduces systematic upward bias. Under exact Pareto tails, $\sum\_{j=1}^k D\_j$ follows a Gamma$(k, \alpha)$ law, and the expectation of its reciprocal sits above $\alpha$:
 
 $$\mathbb{E}[\hat{\alpha}\_k] = \alpha\mkern3mu\frac{k}{k-1}, \qquad
 \mathrm{Var}(\hat{\alpha}\_k) = \alpha^2\mkern3mu\frac{k^2}{(k-1)^2(k-2)} \quad (k > 1 \text{ for } \mathbb{E};\mkern5mu k > 2 \text{ for } \mathrm{Var}).$$
 
-Raising the anchor to $X\_{(n-k+1)}$ turns the sum into Gamma$(k - 1, \alpha)$, pushing expected index even higher to $\mathbb{E}[\hat{\alpha}'] = \alpha k/(k-2)$ for $k > 2$, inflating $\mathbb{E}[\hat{\alpha}\_k]$ by factor $(k-1)/(k-2)$, which differs from the inverse $k/(k-1)$ of the sum's $(k-1)/k$ factor by $\frac{1}{(k-1)(k-2)} = O(1/k^2)$ (and from $(k-1)/k$ itself by $\Theta(1/k)$) because the reciprocal of a mean never equals the mean of a reciprocal. Even standard $\hat{\alpha}\_k$ carries positive bias $\alpha/(k-1) = O(1/k)$; while that bias shrinks faster asymptotically than the $O(1/\sqrt{k})$ interval half-width as $k \to \infty$, at small tail counts (such as $k = 3$) it still slants estimates sharply upward toward comforting light tails unless corrected.
+In plain words, taking the reciprocal pushes the expected Hill estimate strictly above the true exponent $\alpha$, biasing small-$k$ estimates toward misleadingly light tails. Raising the anchor to $X\_{(n-k+1)}$ turns the sum into Gamma$(k - 1, \alpha)$, pushing expected index even higher to $\mathbb{E}[\hat{\alpha}'] = \alpha k/(k-2)$ for $k > 2$, inflating $\mathbb{E}[\hat{\alpha}\_k]$ by factor $(k-1)/(k-2)$, which differs from the inverse $k/(k-1)$ of the sum's $(k-1)/k$ factor by $\frac{1}{(k-1)(k-2)} = O(1/k^2)$ (and from $(k-1)/k$ itself by $\Theta(1/k)$) because the reciprocal of a mean never equals the mean of a reciprocal. Even standard $\hat{\alpha}\_k$ carries positive bias $\alpha/(k-1) = O(1/k)$; while that bias shrinks faster asymptotically than the $O(1/\sqrt{k})$ interval half-width as $k \to \infty$, at small tail counts (such as $k = 3$) it still slants estimates sharply upward toward comforting light tails unless corrected.
 
 ### 3.3 The cut-off trades bias for variance
 
@@ -205,7 +206,7 @@ When $L(x)$ varies slowly rather than staying constant, picking $k$ trades thres
 
 $$\frac{L(u e^y)}{L(u)} = 1 + c\mkern3mu u^{-\kappa}\bigl(e^{-\kappa y} - 1\bigr) + o(u^{-\kappa}).$$
 
-The correction vanishes at $y = 0$ and bends positive excesses ($y > 0$) by $e^{-\kappa y} - 1 < 0$. That tilt shifts $\mathbb{E}[\ln(X/u) \mid X > u]$ by $-\frac{c\kappa}{\alpha(\alpha+\kappa)}u^{-\kappa} + o(u^{-\kappa})$ (sign $-c$), biasing $\hat{\alpha}\_k$ in the direction of $+c$. Since exceedance probability scales as $k/n \sim C u^{-\alpha}$, the threshold behaves as $u \asymp (n/k)^{1/\alpha}$. Thus the bias grows with $k$ at rate $(k/n)^{\tilde{\beta}}$ (where $\tilde{\beta} = \kappa/\alpha = -\rho > 0$ marks the quantile-scale second-order exponent corresponding to Hall's (1982) $x$-scale exponent $\kappa$, distinct from queue utilization $\rho$ in §5), while estimation standard error shrinks as $\alpha/\sqrt{k}$. At the mean-squared-error optimum where bias matches standard error, unadjusted intervals around $\hat{\alpha}\_k$ miss nominal coverage unless we undersmooth ($k = o(k^\ast)$) or subtract bias. Under slow logarithmic decay, no flat Hill plateau exists at all (Embrechts, Klüppelberg & Mikosch 1997).
+In plain words, whenever the tail deviates from an exact power law, the slowly varying term tilts extreme excesses and forces a trade-off between threshold bias and sampling variance. The correction vanishes at $y = 0$ and bends positive excesses ($y > 0$) by $e^{-\kappa y} - 1 < 0$. That tilt shifts $\mathbb{E}[\ln(X/u) \mid X > u]$ by $-\frac{c\kappa}{\alpha(\alpha+\kappa)}u^{-\kappa} + o(u^{-\kappa})$ (sign $-c$), biasing $\hat{\alpha}\_k$ in the direction of $+c$. Since exceedance probability scales as $k/n \sim C u^{-\alpha}$, the threshold behaves as $u \asymp (n/k)^{1/\alpha}$. Thus the bias grows with $k$ at rate $(k/n)^{\tilde{\beta}}$ (where $\tilde{\beta} = \kappa/\alpha = -\rho > 0$ marks the quantile-scale second-order exponent corresponding to Hall's (1982) $x$-scale exponent $\kappa$, distinct from queue utilization $\rho$ in §5), while estimation standard error shrinks as $\alpha/\sqrt{k}$. At the mean-squared-error optimum where bias matches standard error, unadjusted intervals around $\hat{\alpha}\_k$ miss nominal coverage unless we undersmooth ($k = o(k^\ast)$) or subtract bias. Under slow logarithmic decay, no flat Hill plateau exists at all (Embrechts, Klüppelberg & Mikosch 1997).
 
 ### 3.4 When the mean stops representing risk
 
@@ -214,7 +215,7 @@ All four tail regimes read one integral across four cutoffs. For a pure Pareto t
 $$\mathbb{E}[X^p] = \int\_{x\_{\min}}^{\infty} x^p\mkern3mu \alpha x\_{\min}^{\alpha}x^{-\alpha-1}\mkern3mu dx
 = \frac{\alpha\mkern3mu x\_{\min}^{p}}{\alpha - p} \quad (p < \alpha),$$
 
-and diverges to infinity whenever $p \ge \alpha$ (unless a decaying factor $L(x)$ keeps $\int^\infty x^{p-1}L(x)x^{-\alpha}\mkern3mu dx < \infty$). Read by regime: for $1 < \alpha < 2$, the population mean exists, yet sample averages converge at the sluggish rate $n^{1/\alpha - 1}$ toward an $\alpha$-stable distribution rather than Gaussian $n^{-1/2}$ (Gnedenko & Kolmogorov 1954). Right at $\alpha = 2$, exact Pareto variance diverges so errors decay slowly as $\sqrt{\ln n / n}$. For $\alpha \le 1$, averages wander forever. Standard $\sqrt{n}$ confidence widths therefore require $\alpha > 2$ (and $\alpha > 4$ for stable sample variance). Because every finite-$k$ Hill index carries bias from §3.2–§3.3, the uncertainty band is part of the answer, not garnish.
+and diverges to infinity whenever $p \ge \alpha$ (unless a decaying factor $L(x)$ keeps $\int^\infty x^{p-1}L(x)x^{-\alpha}\mkern3mu dx < \infty$). In plain words, moments exist only below the tail exponent ($p < \alpha$), so for $\alpha \le 2$ theoretical variance is infinite even while every logged row stays finite. Read by regime: for $1 < \alpha < 2$, the population mean exists, yet sample averages converge at the sluggish rate $n^{1/\alpha - 1}$ toward an $\alpha$-stable distribution rather than Gaussian $n^{-1/2}$ (Gnedenko & Kolmogorov 1954). Right at $\alpha = 2$, exact Pareto variance diverges so errors decay slowly as $\sqrt{\ln n / n}$. For $\alpha \le 1$, averages wander forever. Standard $\sqrt{n}$ confidence widths therefore require $\alpha > 2$ (and $\alpha > 4$ for stable sample variance). Because every finite-$k$ Hill index carries bias from §3.2–§3.3, the uncertainty band is part of the answer, not garnish.
 
 ## 4. Proper scoring rules and CRPS decomposition
 
@@ -226,7 +227,7 @@ In plain words, CRPS integrates the squared gap between your predicted probabili
 
 $$\mathrm{CRPS} = \text{Reliability (Miscalibration)} - \text{Resolution} + \text{Uncertainty}.$$
 
-Outside calibrated ensembles, residual resolution can turn negative; good forecasters cut CRPS by sharpening resolution while driving miscalibration to zero.
+In plain words, better probabilistic forecasts cut CRPS by driving miscalibration toward zero while sharpening resolution across distinct outcomes. Outside calibrated ensembles, residual resolution can turn negative; good forecasters cut CRPS by sharpening resolution while driving miscalibration to zero.
 
 ## 5. Convexity, Jensen's inequality, and the Jensen gap
 
@@ -240,7 +241,7 @@ The **Jensen gap** is that unpriced excess deficit:
 
 $$\Delta\_J = \mathbb{E}\bigl[\phi(X)\bigr] - \phi\bigl(\mathbb{E}[X]\bigr) \ge 0.$$
 
-When harm grows as a power law $\phi(x) \propto x^p$ ($p \ge 1$) under pure Pareto shocks of exponent $\alpha$, both expectations stay finite only if $\alpha > p$. For $1 < \alpha \le p$, mean exposure $\phi(\mathbb{E}[X])$ looks comfortably finite while true expected harm $\mathbb{E}[\phi(X)]$ explodes to $+\infty$. Budgets sized at $\mathbb{E}[X]$ systematically underfund real damage, violating Georges Canguilhem's (1943/1966) vital tolerance latitude and triggering Collapse Proposition 2 (*Impotent Lucidity Before Ruin*).
+In plain words, whenever harm accelerates faster than input size, variability adds real expected damage above the damage at the average input. When harm grows as a power law $\phi(x) \propto x^p$ ($p \ge 1$) under pure Pareto shocks of exponent $\alpha$, both expectations stay finite only if $\alpha > p$. For $1 < \alpha \le p$, mean exposure $\phi(\mathbb{E}[X])$ looks comfortably finite while true expected harm $\mathbb{E}[\phi(X)]$ explodes to $+\infty$. Budgets sized at $\mathbb{E}[X]$ systematically underfund real damage, violating Georges Canguilhem's (1943/1966) vital tolerance latitude and triggering Collapse Proposition 2 (*Impotent Lucidity Before Ruin*).
 
 ## 6. Underdetermination and competing risks bounds
 
@@ -250,11 +251,11 @@ What the archive *cannot* identify without untestable assumptions is each cause'
 
 $$S\_T(t) \le S\_j(t) \le 1 - P\_j^\ast(t) \qquad (j \in \lbrace 1, 2 \rbrace).$$
 
-Conversely, given latent net curves $S\_1(t)$ and $S\_2(t)$ without pretending both hazards are independent ($S\_1(t) S\_2(t)$), Peterson (1976) applied the **Fréchet–Hoeffding copula inequalities** to bound overall survival $S\_T(t)$:
+In plain words, because one failure hides whether the competing cause would have struck later, observed survival traps each isolated cause's curve inside an interval rather than a single line. Conversely, given latent net curves $S\_1(t)$ and $S\_2(t)$ without pretending both hazards are independent ($S\_1(t) S\_2(t)$), Peterson (1976) applied the **Fréchet–Hoeffding copula inequalities** to bound overall survival $S\_T(t)$:
 
 $$\max\bigl(0,\mkern3mu S\_1(t) + S\_2(t) - 1\bigr) \le S\_T(t) \le \min\bigl(S\_1(t),\mkern3mu S\_2(t)\bigr).$$
 
-Multiplying $S\_1(t) S\_2(t)$ silently assumes independence where data yield only an interval. Worse, whenever a competing cause kills a positive share of units ($P\_k^\ast(\infty) > 0$ for $k \ne j$), Peterson's upper bound $1 - P\_j^\ast(t)$ never falls to zero as $t \to \infty$, leaving unidentified probability mass at infinity and making the sharp identified upper bound $\sup \mathbb{E}[T\_j^p] = +\infty$ ($p > 0$) infinite without extra dependence assumptions.
+In plain words, without proving both risks act independently, overall survival can lie anywhere between their worst-case overlap and the smaller individual survival rate. Multiplying $S\_1(t) S\_2(t)$ silently assumes independence where data yield only an interval. Worse, whenever a competing cause kills a positive share of units ($P\_k^\ast(\infty) > 0$ for $k \ne j$), Peterson's upper bound $1 - P\_j^\ast(t)$ never falls to zero as $t \to \infty$, leaving unidentified probability mass at infinity and making the sharp identified upper bound $\sup \mathbb{E}[T\_j^p] = +\infty$ ($p > 0$) infinite without extra dependence assumptions.
 
 ### Which moments exist
 
@@ -279,6 +280,10 @@ A contractual policy limit $K$ caps only the **payer's liability** $g(X) := X \w
 Recording thresholds create fake tail shifts when frames mix ground-up losses with deductible excesses. McNeil's (1997) Danish series records total event losses above 1 million DKK, not net payouts above a deductible. Under clean left-truncation ($X \mid X > \delta$ with $\mathbb{P}(X > \delta) > 0$), regular variation preserves $\alpha$ identically: for $x > \delta$, $\mathbb{P}(X > x \mid X > \delta) = \mathbb{P}(X > x)/\mathbb{P}(X > \delta) \sim c\_\delta L(x)x^{-\alpha}$ (with $c\_\delta = 1/\mathbb{P}(X > \delta)$), leaving $\hat{\alpha}\_k$ bit-for-bit identical whenever $X\_{(n-k)} > \delta$.
 
 Apparent shifts across treaties stem instead from three concrete artifacts: applying non-shift-invariant Hill ratios to net excesses $Y = X - r$ above deductible $r > 0$ rather than shift-stable GPD excess fits; shifting post-retention sample counts $n\_r$ (and quantile fraction $k/n\_r$) along pre-asymptotic $L(x)$ (§3.3); or right-capping losses under limits $X \wedge K$. Policy counts reflect exposure frequency, and caps censor right tails without fixing left-truncation; sound practice pre-registers floor $\delta$, cap $K$, and grid $k$ offline, fits ground-up losses or GPD excesses, and bans Hill comparisons across mismatched cuts.
+
+> **Where the model breaks in practice (Domain boundary):** Sample variances, Gaussian confidence bands, and quadratic Taylor budget adjustments break whenever tail exponents fall at or below $\alpha = 2$ (infinite variance) or $\alpha = 1$ (infinite mean), whenever left-truncation floors $\delta$ or payout caps $K$ are misread as ground-up tails, or whenever competing risks censor outcomes without verified dependence structure.
+
+> **Practice audit (no answer key):** Inspect one operational loss series or reserve table in your workplace. On the world plane ($P\_1$), does physical damage accelerate convexly with shock size, creating a Jensen gap $\Delta\_J > 0$ above average load? On the archive plane ($P\_2$), do reporting thresholds, deductibles, or competing exits truncate extremes before Hill or GPD estimates run? On the institutional plane ($P\_3$), who absorbs the uncapped tail $(X - K)\_+$ once internal budget limits are reached?
 
 ## Bridge
 

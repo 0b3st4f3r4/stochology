@@ -122,15 +122,13 @@
 
 ## By the end of this chapter you can
 
-1. State, for any inquiry, who commissioned it, who pays for the error, and which answer was
-   already preferred.
-2. Detect the four moves that narrow a question before any data is collected: scope, metric,
-   comparison, and silence.
-3. Write a pre-registration that would survive contact with a disappointing result.
+1. **Recognize in practice ($P\_1$):** Identify who commissioned an inquiry, who bears external spillover harm $D\_{\mathrm{spillover}}$, and which answer was preferred before observation began.
+2. **Audit the record ($P\_2$):** Detect the four pre-data narrowing moves (scope, metric, comparison, silence), inspect Kennedy–O'Hagan discrepancy $\delta(x)$, and compute the Premise Rigging Index ($\mathrm{PRI}$) and $e$-BH multiverse consistency.
+3. **Declare the boundary ($P\_3$):** Write a falsifiable pre-registration under Cromwell's rule, separate $p^\ast\_{\mathrm{inst}}$ from $p^\ast\_{\mathrm{affected}}$, and uphold attested reopening without scalar collapse.
 
 ## 1. Every question arrives framed
 
-A national labor ministry commissions an evaluation of an automated youth job-placement platform. Months before the first row is logged, the procurement tender defines "program success" as thirty-day software completion among trainees with residential broadband, measured over one fiscal quarter. Displaced youths lacking home internet never enter the denominator. Trainees whose short-term jobs vanish in month four sit beyond the measurement window. No statistician faked a number; the flattering outcome was built into the question before observation started.
+A national labor ministry commissions an evaluation of an automated youth job-placement platform. Months before the first row is logged, the procurement tender defines "program success" as thirty-day software completion among trainees with residential broadband, measured over one fiscal quarter. Displaced youths lacking home internet never enter the denominator. Trainees whose short-term jobs vanish in month four sit beyond the measurement window. No statistician faked a number; the flattering outcome was built into the question before observation started. When every row in the log is genuine, how can an evaluation still lock in its answer before data arrive?
 
 An empirical inquiry never opens an unmediated window onto nature. Every study arrives carrying an institutional sponsor, a budget, a deadline, and a preferred answer. Philosophical hermeneutics states an even stronger limit: Hans-Georg Gadamer argued that every question asks inside an inherited horizon, which is the very condition making any answer visible at all (Gadamer 1960). Because no view sits outside all horizons, auditing a frame means comparing one declared frame against a wider declared frame, comparing concealed width against disclosed width rather than claiming a view from nowhere.
 
@@ -140,13 +138,13 @@ Every distributional cutoff, floor, and cap rests on choices made at **Guard Sit
 
 $$\Delta U\_{\mathrm{global}} = \Delta U\_{\mathrm{focal}} - D\_{\mathrm{spillover}}.$$
 
-Allyn Kimball's **Type III error** (Kimball 1957), giving the right answer to the wrong question, strikes whenever narrow focal gains look positive ($\Delta U\_{\mathrm{focal}} > 0$) while unrecorded spillover turns net welfare negative ($\Delta U\_{\mathrm{global}} < 0$).
+In plain words, net social value equals the program's measured local gain minus any external harm exported beyond its borders. Allyn Kimball's **Type III error** (Kimball 1957), giving the right answer to the wrong question, strikes whenever narrow focal gains look positive ($\Delta U\_{\mathrm{focal}} > 0$) while unrecorded spillover turns net welfare negative ($\Delta U\_{\mathrm{global}} < 0$).
 
 To measure how sharply a study's frame shrinks reality before rows enter the table, draw on Herbert Simon's account of organizational **decision premises** (Simon 1997), without attributing a formula to Simon, to build the **Premise Rigging Index ($\mathrm{PRI}$)**. Compare two gaps: how much uncertainty width the study hides ($c\_{\mathrm{epi}} = 1 - w\_{\mathrm{disp}}/w\_{\mathrm{true}}$, for $0 \le w\_{\mathrm{disp}} \le w\_{\mathrm{true}}$ with $w\_{\mathrm{true}} > 0$) and how much spillover harm it hides ($c\_{\mathrm{spill}} = 0$ if $D\_{\mathrm{true}} = 0$, else $1 - D\_{\mathrm{disp}}/D\_{\mathrm{true}}$ for $0 \le D\_{\mathrm{disp}} \le D\_{\mathrm{true}}$ and $D\_{\mathrm{true}} > 0$). Taking the worst concealment defines:
 
 $$\mathrm{PRI} = \max\bigl(c\_{\mathrm{epi}},\mkern3mu c\_{\mathrm{spill}}\bigr) \in [0, 1], \qquad \text{reducing to } \max\left(1 - \frac{w\_{\mathrm{disp}}}{w\_{\mathrm{true}}},\mkern5mu 1 - \frac{D\_{\mathrm{disp}}}{D\_{\mathrm{true}}}\right) \text{ for } D\_{\mathrm{true}} > 0.$$
 
-Read aloud, $\mathrm{PRI}$ sits at $0$ when the study discloses true width and true spillover completely, and climbs toward $1$ whenever either uncertainty or external damage is cropped out of sight. An archive cannot certify its own omissions from inside an incomplete ledger, however; $\mathrm{PRI}$ must compare internal claims against external registers (`T3`) and frontline alerts (`T7`). To protect live shift attention, framing checks lock before dispatch so crews act under pre-declared cutoffs and rank-blind emergency overrides.
+In plain words, $\mathrm{PRI}$ sits at $0$ when the study discloses true width and true spillover completely, and climbs toward $1$ whenever either uncertainty or external damage is cropped out of sight. An archive cannot certify its own omissions from inside an incomplete ledger, however; $\mathrm{PRI}$ must compare internal claims against external registers (`T3`) and frontline alerts (`T7`). To protect live shift attention, framing checks lock before dispatch so crews act under pre-declared cutoffs and rank-blind emergency overrides.
 
 One rule holds across all empirical work: **an inquiry that cannot fail is not an inquiry; it is institutional theatre.** Whenever no observable dataset could force a commissioning body to reject its favorite plan, data collection is pure ornament.
 
@@ -174,7 +172,7 @@ Whenever all intermediate targets sit on one shared commensurable real scale (fa
 
 $$\tilde{\theta} - \theta^\ast = (\theta\_{\mathrm{scope}} - \theta^\ast) + (\theta\_{\mathrm{metric}} - \theta\_{\mathrm{scope}}) + (\theta\_{\mathrm{comp}} - \theta\_{\mathrm{metric}}) + (\tilde{\theta} - \theta\_{\mathrm{comp}}).$$
 
-Read aloud, collecting ten million extra rows shrinks sampling noise around $\tilde{\theta}$ toward zero while leaving the framing gap $|\tilde{\theta} - \theta^\ast|$ completely untouched.
+In plain words, collecting ten million extra rows shrinks sampling noise around $\tilde{\theta}$ toward zero while leaving the framing gap $|\tilde{\theta} - \theta^\ast|$ completely untouched.
 
 In philosophy of science, Imre Lakatos (1970) split **progressive** programmes, which predict novel facts as their protective belt grows, from **degenerating** programmes that tack on *ad hoc* excuses to survive failure. When institutions manufacture doubt or narrow frames to conceal hazards, they practice **agnotology** (Proctor & Schiebinger 2008). For anytime-valid *e*-processes ($\mathbb{E}\_{H\_0}[E\_T] \le 1$), pre-declaring a ceiling $K\_{\max}$ of protective variants penalizes opportunistic scope-shrinking ($\mathcal{F}\_{t+1} \subset \mathcal{F}\_t$) via divisor $K\_{\max} + 1$, while sparing **attested counter-inductive reopening** ($\mathcal{F}\_t \subsetneq \mathcal{F}\_{t+1}^\ast$; Feyerabend 1970) routed into provisional quarantine.
 
@@ -223,9 +221,9 @@ High multiverse consistency cannot fix a cropped frame either. Even $K - 1$ cons
 
 ### When the framing is imposed
 
-Two clear limits bound these framing rules. First, legal or contractual mandates locking a narrow question confirm the framing problem rather than refuting it. Analysts must state the imposed *skopós*, hold safety margins elsewhere, and publish $\mathrm{PRI}$ plus the $p^\ast\_{\mathrm{inst}}$–$p^\ast\_{\mathrm{affected}}$ gap against the broader public problem. An imposed mandate never licenses spilling harm past affected communities' capacity to absorb it, escalating immediately to institutional safeguards.
+> **Where the model breaks in practice (Domain boundary):** Multiverse ratios and scalar framing formulas break down whenever candidate specifications $K$ cannot be pre-enumerated, grow opportunistically after inspection, or involve harms incommensurable with money $C$, disabling $\tilde{\theta} - \theta^\ast$ and $p^\ast\_{\mathrm{CL}}$. Even when legal or contractual mandates force a narrow question, analysts must publish $\mathrm{PRI}$ and the $p^\ast\_{\mathrm{inst}}$–$p^\ast\_{\mathrm{affected}}$ gap, because an imposed *skopós* never licenses spilling harm past affected communities' capacity to absorb it.
 
-Second, multiverse tools stop working whenever $K$ cannot be pre-enumerated, grows opportunistically after inspection, or involves harms incommensurable with money $C$, disabling scalar $\tilde{\theta} - \theta^\ast$ and $p^\ast\_{\mathrm{CL}}$.
+> **Practice audit (no answer key):** Review one active evaluation or performance dashboard in your organization. On the world plane ($P\_1$), what unlogged spillover harm $D\_{\mathrm{spillover}}$ falls outside the project's official border? On the archive plane ($P\_2$), which of the four narrowing moves (scope, metric, comparison, silence) shaped the table before any row was analyzed? On the institutional plane ($P\_3$), whose cost–loss cutoff ($p^\ast\_{\mathrm{inst}}$ vs. $p^\ast\_{\mathrm{affected}}$) governs action, and what observable dataset would force the sponsor to reject its preferred plan?
 
 ## Bridge
 

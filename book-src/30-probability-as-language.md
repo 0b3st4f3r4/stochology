@@ -123,13 +123,13 @@
 
 ## By the end of this chapter you can
 
-1. Write down the axioms of probability, distinguish precise coherent odds from imprecise credal intervals, and say what each condition forbids.
-2. Update a belief with Bayes' rule inside a declared frame and read the result as conditional evidence rather than an intrinsic property of the world.
-3. Explain why an *anytime-valid* statement differs from a fixed-horizon statement, and where ordinal invariance and single-case probability stop.
+1. **Recognize in practice ($P\_1$):** Separate physical propensity, precise betting credence, and imprecise credal intervals from one-off unrepeatable world commitments, and guard boundary penumbras against forced binary cutoffs.
+2. **Audit the record ($P\_2$):** Update beliefs via Bayes' rule inside Cromwell-clamped frames, enforce measurement-scale invariance, and replace peeked fixed-horizon *p*-values with anytime-valid $e$-processes and evidential weight $V$.
+3. **Declare the boundary ($P\_3$):** Pre-register *ad hoc* scope patches ($K\_{\max}$), reject ungrounded point probabilities on singular commitments, and pass indivisible conflicts to explicit consequence and governance safeguards.
 
 ## 1. The axioms and what they exclude
 
-Imagine a quality-control laboratory assaying specimens every Friday to test whether a new filtration membrane reduces contaminant drift. Instead of locking a single sample horizon, the director checks a textbook $95\unicode{x25}$ confidence interval each week at nominal level $\alpha = 0.05$ and halts the moment it excludes zero. Repeated peeking with fixed-horizon intervals drives the true false-positive rate far above $\alpha$ (Howard et al. 2021; Ramdas et al. 2023). Only anytime-valid sequential bounds (nonnegative test supermartingales and, for composite nulls, $e$-processes) keep Type I error controlled under arbitrary unbounded optional stopping without a pre-fixed horizon (Ville 1939; Ramdas et al. 2023). The physical specimens ($P\_1$) were honest; the mistake sat inside the archive's temporal grammar ($P\_2$).
+Imagine a quality-control laboratory assaying specimens every Friday to test whether a new filtration membrane reduces contaminant drift. Instead of locking a single sample horizon, the director checks a textbook $95\unicode{x25}$ confidence interval each week at nominal level $\alpha = 0.05$ and halts the moment it excludes zero. Repeated peeking with fixed-horizon intervals drives the true false-positive rate far above $\alpha$ (Howard et al. 2021; Ramdas et al. 2023). Only anytime-valid sequential bounds (nonnegative test supermartingales and, for composite nulls, $e$-processes) keep Type I error controlled under arbitrary unbounded optional stopping without a pre-fixed horizon (Ville 1939; Ramdas et al. 2023). The physical specimens ($P\_1$) were honest; the mistake sat inside the archive's temporal grammar ($P\_2$). Why did textbook intervals fail an honest lab that never altered a single assay?
 
 Probability as a measure lives on a triple $(\Omega, \mathcal{F}, \mathbb{P})$, where $\Omega$ is the space of possible worlds and $\mathcal{F}$ is the collection of askable events. Andrey Kolmogorov (1933) anchors those conditions on a pre-registered $\sigma$-algebra $\mathcal{F} \subseteq 2^\Omega$ (fixed at framing lock `T1`). His three axioms act as consistency rules forbidding incoherent books of beliefs:
 
@@ -169,7 +169,7 @@ Notice how strongly the base rate $\pi = \mathbb{P}(H) \in (0, 1)$ governs any p
 
 $$\mathbb{P}(H \mid +) = \frac{\mathrm{Se}\mkern3mu\pi}{\mathrm{Se}\mkern3mu\pi + (1 - \mathrm{Sp})(1 - \pi)} = \left(1 + \frac{1 - \mathrm{Sp}}{\mathrm{Se}}\mkern3mu\frac{1 - \pi}{\pi}\right)^{-1}.$$
 
-Read aloud, false alarms outnumber true alerts ($\mathbb{P}(H \mid +) < 1/2$) whenever **prior odds** fall below the inverse likelihood ratio: $\frac{\pi}{1 - \pi} < \frac{1 - \mathrm{Sp}}{\mathrm{Se}}$. Notice it is prior odds against that likelihood ratio, not $\pi$ alone, that decides alert reliability. Alan Turing and I. J. Good measured the test's own evidential push in **decibans**, $W = 10\log\_{10}(\mathrm{TPR}/\mathrm{FPR})$ (Good 1950, 1979). Posterior log-odds in decibans equal prior log-odds $10\log\_{10}\bigl(\pi/(1 - \pi)\bigr)$ plus $W$, so even strong test weights cannot save an ultra-rare base rate. Translating conditional rates into natural counts restores human clarity (Gigerenzer & Hoffrage 1995), while at severe testing guard `T2`, Deborah Mayo (2018) argues from severe-testing criteria and John Ioannidis (2005) models via positive predictive value that nominal $p < 0.05$ without severe design or high pre-study odds routinely yields false positives (empirically borne out in Open Science Collaboration 2015).
+In plain words, false alarms outnumber true alerts ($\mathbb{P}(H \mid +) < 1/2$) whenever **prior odds** fall below the inverse likelihood ratio: $\frac{\pi}{1 - \pi} < \frac{1 - \mathrm{Sp}}{\mathrm{Se}}$. Notice it is prior odds against that likelihood ratio, not $\pi$ alone, that decides alert reliability. Alan Turing and I. J. Good measured the test's own evidential push in **decibans**, $W = 10\log\_{10}(\mathrm{TPR}/\mathrm{FPR})$ (Good 1950, 1979). Posterior log-odds in decibans equal prior log-odds $10\log\_{10}\bigl(\pi/(1 - \pi)\bigr)$ plus $W$, so even strong test weights cannot save an ultra-rare base rate. Translating conditional rates into natural counts restores human clarity (Gigerenzer & Hoffrage 1995), while at severe testing guard `T2`, Deborah Mayo (2018) argues from severe-testing criteria and John Ioannidis (2005) models via positive predictive value that nominal $p < 0.05$ without severe design or high pre-study odds routinely yields false positives (empirically borne out in Open Science Collaboration 2015).
 
 ## 4. Evidence that accumulates: e-processes and anytime validity
 
@@ -185,7 +185,7 @@ That anytime-valid guarantee carries an honest width cost compared to a single f
 
 $$r\_t(\alpha) = \sigma \sqrt{\frac{2(t\tau\_{\mathrm{mix}}^2 + 1)}{t^2\tau\_{\mathrm{mix}}^2}\mkern3mu\ln\\!\left(\frac{\sqrt{t\tau\_{\mathrm{mix}}^2 + 1}}{\alpha}\right)}.$$
 
-Read across time $t$, this radius stays $\sigma$-scale-invariant and behaves cleanly at every step:
+In plain words, the anytime-valid margin starts wide enough at $t = 1$ to block premature certainty, shrinks as data accumulate, and stays strictly wider than fixed-sample intervals to pay for arbitrary peeking. Read across time $t$, this radius stays $\sigma$-scale-invariant and behaves cleanly at every step:
 
 1. **At $t = 1$:** the mixture keeps $r\_1(\alpha)$ comparable to $\sigma$, avoiding fake single-point narrowness.
 2. **For every finite $t \ge 1$:** $r\_t(\alpha) > z\_{1-\alpha/2}\sigma/\sqrt{t}$ strictly; that gap is the exact price of allowing optional stopping.
@@ -207,7 +207,9 @@ Using fixed-sample confidence intervals under optional stopping secretly deletes
 
 ### When the event is single and not repeatable
 
-Frequentist probabilities, and two-sample empirical rank dominance $\hat{\Delta}\_{\mathrm{MW}}(X, Y)$ ($m, n \ge 1$), do not apply to a unique, unrepeatable indivisible commitment lacking any validated reference class. Unlike credal intervals $[\underline{P}, \overline{P}]$ that declare structural bounds without claiming repeatable frequency, inventing a point probability on a one-off leap exports unpriced tail risk onto affected external reception perimeters. Honest judgment names that refusal, states what bounds hold, and passes indivisible conflicts to decision thresholds and institutional safeguards.
+> **Where the model breaks in practice (Domain boundary):** Frequentist probabilities and two-sample empirical rank dominance $\hat{\Delta}\_{\mathrm{MW}}(X, Y)$ ($m, n \ge 1$) do not apply to a unique, unrepeatable indivisible commitment lacking any validated reference class. Unlike credal intervals $[\underline{P}, \overline{P}]$ that declare structural bounds without claiming repeatable frequency, inventing a point probability on a one-off leap exports unpriced tail risk onto affected external reception perimeters. Honest judgment names that refusal, states what bounds hold, and passes indivisible conflicts to decision thresholds and institutional safeguards.
+
+> **Practice audit (no answer key):** Inspect one probability score or sequential monitoring rule in your workplace. In the world ($P\_1$), does the event repeat under a stable physical mechanism, or sit on a boundary penumbra where binary labels distort reality? In the archive ($P\_2$), do weekly reviews peek at fixed-horizon *p*-values instead of using anytime-valid $e$-processes, and does low prevalence depress $\mathrm{PPV}$? In the institution ($P\_3$), are disputes over priors, evidential weight $V$, and consequence costs separated instead of masked behind one point number?
 
 ## Bridge
 

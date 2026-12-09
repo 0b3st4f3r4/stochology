@@ -121,11 +121,13 @@
 
 ## By the end of this chapter you can
 
-1. Distinguish an estimate, its interval, and the claim the interval supports.
-2. Say what a p-value is not, and what post-data severity or anytime-valid testing adds before a test probes a claim.
-3. Separate *is the effect nonzero* from *does the evidence clear a substantive boundary*, and distinguish both from what a decision requires.
+1. **Recognize in practice ($P\_1$):** Distinguish a point estimate, its interval width, and the physical harm boundary $\delta\_{\min}$ it claims to rule out, and separate group base rates from individualized proof.
+2. **Audit the record ($P\_2$):** Say what a *p*-value is not, replace peeked tests with post-data severity ($\mathrm{SEV}$) or anytime-valid $e$-processes, and compute sharp Manski, Lee, Imbens–Manski, and $E$-value sensitivity bounds.
+3. **Declare the boundary ($P\_3$):** Separate *is the effect nonzero* from *does evidence clear a substantive bar*, publish interval uncertainty alongside its decision regime, and refuse underpowered non-rejections as proof of safety.
 
 ## 1. Estimators and their procedural properties
+
+Picture a municipal environmental-health team testing runoff downstream of an industrial plant using a handful of grab samples from quiet weeks. A standard hypothesis test returns a non-significant *p*-value, and plant counsel cites that finding as proof that the discharge is safe. If an underpowered design would fail to catch even a hazardous leak, when does "no significant effect" become evidence of safety rather than an empty probe?
 
 Records passing world-to-archive collection at $T\_3$ still face severity lock $T\_2$ ($P\_2 \to P\_1$): testing inferential claims and intervals severely against real-world mechanisms so false point certainty cannot trigger **Collapse Proposition 1 (Blind Undersizing)**.
 
@@ -160,7 +162,7 @@ In a one-sided level-$\alpha$ Gaussian test of $H\_0: \delta \le 0$ against $\de
 
 $$\mathrm{Power}(\delta\_{\min}) = 1 - \Phi\left(z\_{1-\alpha} - \frac{\delta\_{\min}\sqrt{n\_{\mathrm{eff}}^{\mathrm{var}}}}{\sigma}\right) \in (0, 1), \qquad \mathrm{SEV}\bigl(\delta \le \delta\_{\min};\mkern3mu x\_0\bigr) = 1 - \Phi\left(T(x\_0) - \frac{\delta\_{\min}\sqrt{n\_{\mathrm{eff}}^{\mathrm{var}}}}{\sigma}\right) \in (0, 1).$$
 
-Read aloud, across non-rejections ($T(x\_0) \le z\_{1-\alpha}$) post-data severity satisfies $\mathrm{SEV}(\delta \le \delta\_{\min};\mkern3mu x\_0) \ge \mathrm{Power}(\delta\_{\min})$, matching pre-data power right at $T(x\_0) = z\_{1-\alpha}$. Whenever pre-data power against $\delta\_{\min}$ is low (so $\delta\_{\min}\sqrt{n\_{\mathrm{eff}}^{\mathrm{var}}}/\sigma$ is small or modest) and $T(x\_0)$ sits near or barely below $z\_{1-\alpha}$ (just as $\mathrm{SEV} \to 1/2$ at fixed $\hat{\delta}$ when $n\_{\mathrm{eff}}^{\mathrm{var}} \to 0^+$), severity $\mathrm{SEV}$ stays low, proving the non-rejection gave zero warrant for safety ($\delta \le \delta\_{\min}$).
+In plain words, across non-rejections ($T(x\_0) \le z\_{1-\alpha}$) post-data severity satisfies $\mathrm{SEV}(\delta \le \delta\_{\min};\mkern3mu x\_0) \ge \mathrm{Power}(\delta\_{\min})$, matching pre-data power right at $T(x\_0) = z\_{1-\alpha}$. Whenever pre-data power against $\delta\_{\min}$ is low (so $\delta\_{\min}\sqrt{n\_{\mathrm{eff}}^{\mathrm{var}}}/\sigma$ is small or modest) and $T(x\_0)$ sits near or barely below $z\_{1-\alpha}$ (just as $\mathrm{SEV} \to 1/2$ at fixed $\hat{\delta}$ when $n\_{\mathrm{eff}}^{\mathrm{var}} \to 0^+$), severity $\mathrm{SEV}$ stays low, proving the non-rejection gave zero warrant for safety ($\delta \le \delta\_{\min}$).
 
 High severity means a claim survived a probe likely to catch its specific flaws; low severity means almost any reality would pass. Severity grades methodological probing rather than Bayesian credence (Mayo 2018). Fixed-horizon *p*-values also collapse under optional stopping unless inference shifts to sequential betting.
 
@@ -184,7 +186,7 @@ Now combine partial identification with finite-sample noise. Why don't we need f
 
 $$\mathrm{CI}\_{1-\alpha}^{\theta\_0} = \left[\hat{\theta}\_L - c\_\alpha\frac{\hat{\sigma}\_L}{\sqrt{n\_{\mathrm{eff}}^{\mathrm{var}}}},\mkern5mu \hat{\theta}\_U + c\_\alpha\frac{\hat{\sigma}\_U}{\sqrt{n\_{\mathrm{eff}}^{\mathrm{var}}}}\right], \qquad \Phi\\!\left(c\_\alpha + \frac{\sqrt{n\_{\mathrm{eff}}^{\mathrm{var}}}\mkern2mu\hat{\Delta}}{\hat{\sigma}\_{\max}}\right) - \Phi(-c\_\alpha) = 1 - \alpha.$$
 
-Read across normalized width $r = \sqrt{n\_{\mathrm{eff}}^{\mathrm{var}}}\mkern2mu\hat{\Delta}/\hat{\sigma}\_{\max} \ge 0$: when the set collapses to a point ($r = 0$), $c\_\alpha$ matches two-sided $z\_{1-\alpha/2}$; as $r \to \infty$, $\Phi(c\_\alpha + r) \to 1$ lowers $c\_\alpha$ smoothly to one-sided $z\_{1-\alpha}$ within a few standard errors. Remember this distinction: $c\_\alpha$ gives uniform coverage $1 - \alpha$ for the **true parameter $\theta\_0$**, whereas covering the **entire set $[\theta\_L, \theta\_U]$** still requires $z\_{1-\alpha/2}$ (Imbens & Manski 2004). Valid adaptive inference near $\Delta = 0$ also requires ordered estimators $\hat{\theta}\_U \ge \hat{\theta}\_L$ by construction (satisfied by Manski and Lee bounds, or needing pre-testing via Stoye (2009) and Stoye (2021)). Similarly, competing-risk survival tables yield sharp partial-identification bounds rather than point curves (Peterson 1976).
+In plain words, because the true parameter cannot sit near both ends of a wide identification interval simultaneously, valid coverage needs smaller sampling margins at each edge than a single-point interval. Read across normalized width $r = \sqrt{n\_{\mathrm{eff}}^{\mathrm{var}}}\mkern2mu\hat{\Delta}/\hat{\sigma}\_{\max} \ge 0$: when the set collapses to a point ($r = 0$), $c\_\alpha$ matches two-sided $z\_{1-\alpha/2}$; as $r \to \infty$, $\Phi(c\_\alpha + r) \to 1$ lowers $c\_\alpha$ smoothly to one-sided $z\_{1-\alpha}$ within a few standard errors. Remember this distinction: $c\_\alpha$ gives uniform coverage $1 - \alpha$ for the **true parameter $\theta\_0$**, whereas covering the **entire set $[\theta\_L, \theta\_U]$** still requires $z\_{1-\alpha/2}$ (Imbens & Manski 2004). Valid adaptive inference near $\Delta = 0$ also requires ordered estimators $\hat{\theta}\_U \ge \hat{\theta}\_L$ by construction (satisfied by Manski and Lee bounds, or needing pre-testing via Stoye (2009) and Stoye (2021)). Similarly, competing-risk survival tables yield sharp partial-identification bounds rather than point curves (Peterson 1976).
 
 ## 5. Epigraphy and legal standards of proof
 
@@ -208,7 +210,9 @@ Scientific proof also differs from vital precaution. Waiting until a lower Imben
 
 ### When the region is honest and the decision is empty
 
-Whenever evidence supports an interval, that interval is the scientific finding, even when an avoidable-loss band $[L\_t, U\_t]$ straddles intervention cost $C > 0$ ($L\_t < C < U\_t$). Rather than defaulting to rigid worst-case maximin, critiqued by Harsanyi (1975), action follows a three-regime partition once survival headroom and sealed channels hold: strict dominance picks full action or safe inaction, while straddling bounds enter minimax-regret probing strictly for reversible acts. Publishing both the identification interval and its decision regime stops institutions from hiding ambiguity behind fake precision that harms unconsenting external reception perimeters.
+> **Where the model breaks in practice (Domain boundary):** Whenever evidence supports an identification interval $[L\_t, U\_t]$ straddling intervention cost $C$ ($L\_t < C < U\_t$), that interval is the scientific finding, and confounding $E$-values probe only single-channel bias without curing differential measurement error or `Not askable` exclusions ($\pi\_i = 0$). Rather than defaulting to rigid maximin (Harsanyi 1975) or faking point precision, action follows the three-regime partition once survival headroom holds: strict dominance picks full action or safe inaction, while straddling bounds enter minimax-regret probing strictly for reversible acts without exporting harm onto unconsenting external reception perimeters.
+
+> **Practice audit (no answer key):** Examine one statistical test ("no significant difference," "verified effect," or "robust to confounding") used to approve an operational policy. On the world plane ($P\_1$), what concrete physical harm threshold $\delta\_{\min}$ matters regardless of statistical significance? On the archive plane ($P\_2$), did the test achieve high post-data severity $\mathrm{SEV}$ or anytime-valid $e$-process control, and how wide do Manski worst-case bounds stretch? On the institutional plane ($P\_3$), does individual action rely on case-specific weight $V(x, q) > 0$ rather than bare group rates, and how does the rule behave when intervals straddle cost?
 
 ## Bridge
 

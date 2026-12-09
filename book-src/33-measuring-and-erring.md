@@ -122,16 +122,13 @@
 
 ## By the end of this chapter you can
 
-1. Distinguish resolution, precision, and accuracy under GUM/VIM rules, and name when finer
-   precision worsens a decision.
-2. Identify the measurement scale of a variable (nominal, ordinal, interval, ratio) and say which
-   operations it permits.
-3. Refuse uncalibrated scale-breaking summaries, and state when a pre-registered outcome threshold
-   licenses a fixed scoring sum.
+1. **Recognize in practice ($P\_1$):** Distinguish resolution, precision, and accuracy under GUM/VIM rules, and name when sharp display digits mask unshrinkable physical drift or Type B definitional floors.
+2. **Audit the record ($P\_2$):** Identify a variable's measurement scale (nominal, ordinal, interval, ratio), preserve Codd's `A-marks` and `I-marks` alongside Belnap–Dunn gluts (`FDE`), and replace raw row counts with evidential weight $V\bigl(n\_{\mathrm{eff}}(\bar{\rho}), n\_0\bigr)$.
+3. **Declare the boundary ($P\_3$):** Refuse uncalibrated scale-breaking averages via the invariance test, state when a pre-registered clinical threshold licenses a fixed sum, and halt measurement once marginal cost exceeds decision value.
 
 ## 1. Precision, accuracy, units, and metrological traceability
 
-Picture an intensive-care monitor flashing a patient's mean arterial blood pressure to fine decimal places every second. The reading $x\_{\mathrm{obs}}$ sits comfortably above a danger threshold $\tau\_{\mathrm{crit}}$. Yet the catheter transducer's zero-point has drifted upward by $+b > 0$ from uncalibrated heating. Staff trust the sharp digits and withhold medicine while the patient's real pressure $x\_{\mathrm{obs}} - b < \tau\_{\mathrm{crit}}$ drops into shock. Fine display resolution hid a fatal bias inside the sensor.
+Picture an intensive-care monitor flashing a patient's mean arterial blood pressure to fine decimal places every second. The reading $x\_{\mathrm{obs}}$ sits comfortably above a danger threshold $\tau\_{\mathrm{crit}}$. Yet the catheter transducer's zero-point has drifted upward by $+b > 0$ from uncalibrated heating. Staff trust the sharp digits and withhold medicine while the patient's real pressure $x\_{\mathrm{obs}} - b < \tau\_{\mathrm{crit}}$ drops into shock. Fine display resolution hid a fatal bias inside the sensor. How can sharper digits on a calibrated screen still mislead clinicians into missing physical shock?
 
 Measurement maps real-world states onto records. Physical metrology (`BIPM/JCGM VIM`, BIPM/JCGM 2012) separates three distinct properties of that mapping: **resolution** (`VIM 4.14`), the smallest change the display can register; **precision** (`VIM 2.15`), how tightly repeated readings cluster together; and **accuracy** (`VIM 2.13`), closeness to the true value, which requires both low scatter and zero bias. A crisp digital gauge can be tightly precise yet wildly wrong, whereas a coarse gauge stays unbiased up to its step width.
 
@@ -152,7 +149,7 @@ When human judges score dossiers instead of instruments, Type A variation splits
 
 $$\sigma\_{\mathrm{eval}}^2 = \sigma\_{\mathrm{inter}}^2 + \sigma\_{\mathrm{intra}}^2, \qquad \sigma\_{\mathrm{mean}}^2(K, m) = \frac{\sigma\_{\mathrm{inter}}^2}{K} + \frac{\sigma\_{\mathrm{intra}}^2}{K m}.$$
 
-Read aloud, testing one judge repeatedly ($K = 1, m \to \infty$) shrinks $\sigma\_{\mathrm{intra}}^2/m \to 0$ while leaving between-rater disagreement $\sigma\_{\mathrm{inter}}^2$ intact. Pooling $K$ independent raters cuts both variance components, yet still leaves shared systemic bias $b$ untouched. Worse, feeding symmetric judge noise into a weakest-link minimum pushes reported scores downward via concavity.
+In plain words, testing one judge repeatedly ($K = 1, m \to \infty$) shrinks $\sigma\_{\mathrm{intra}}^2/m \to 0$ while leaving between-rater disagreement $\sigma\_{\mathrm{inter}}^2$ intact. Pooling $K$ independent raters cuts both variance components, yet still leaves shared systemic bias $b$ untouched. Worse, feeding symmetric judge noise into a weakest-link minimum pushes reported scores downward via concavity.
 
 Under **metrological traceability** (`VIM 2.41`–`2.42`, BIPM/JCGM 2012), calibration chains combine uncorrelated standard uncertainties in quadrature (`GUM`, BIPM/JCGM 2008; correlated systematic components add linearly) instead of multiplying expanded margins (`VIM 2.35`). No downstream measurement can claim tighter standard error than its upstream anchor. Yet even an unbroken calibration certificate misses a flawed reference inside its own loop. The Hubble Space Telescope's $2.4\text{ m}$ mirror passed its paper certification yet suffered a $0.4\text{-wave rms}$ error at $632.8\text{ nm}$, ten times tolerance, because a lens in its primary null corrector sat $1.3\text{ mm}$ out of place while two independent optical checks flagging the flaw were dismissed (NASA 1990). §4 bounds when further measurement must stop.
 
@@ -175,7 +172,7 @@ Two daily errors break these rules:
 
    $$\overline{\psi(X)}\_A - \overline{\psi(X)}\_B = \sum\_{k=1}^{K-1} \bigl(F\_B(r\_k) - F\_A(r\_k)\bigr)\bigl(\psi(r\_{k+1}) - \psi(r\_k)\bigr).$$
 
-   Read aloud, whenever neither ward uniformly beats the other across all thresholds (so $F\_B(r\_k) - F\_A(r\_k)$ switches sign), re-weighting the positive steps $\psi(r\_{k+1}) - \psi(r\_k) > 0$ flips which ward looks worse without changing a single patient's pain.
+   In plain words, whenever neither ward uniformly beats the other across all thresholds (so $F\_B(r\_k) - F\_A(r\_k)$ switches sign), re-weighting the positive steps $\psi(r\_{k+1}) - \psi(r\_k) > 0$ flips which ward looks worse without changing a single patient's pain.
 2. **Ratios of interval readings:** Calling one Celsius or Fahrenheit reading "twice as warm" as another is meaningless. Under an affine temperature shift $f(\theta) = a\theta + b$ ($a > 0$, $b \neq 0$), for any distinct thermometer readings $\theta\_1 \neq \theta\_2$ ($\theta\_1 \neq 0$ and $f(\theta\_1) \neq 0$; distinct from guard sites `T1`–`T7`), the ratio $\theta\_2/\theta\_1$ shifts by $(a\theta\_2 + b)/(a\theta\_1 + b) - \theta\_2/\theta\_1 = b(\theta\_1 - \theta\_2)/\bigl(\theta\_1(a\theta\_1 + b)\bigr) \neq 0$. By contrast, ratios of *differences* $\bigl(f(\theta\_3) - f(\theta\_2)\bigr)/\bigl(f(\theta\_2) - f(\theta\_1)\bigr) = (\theta\_3 - \theta\_2)/(\theta\_2 - \theta\_1)$ stay invariant because $a$ and $b$ cancel. Raw ratios require a true zero ($b = 0$), such as temperature in kelvins ($\text{K}$).
 
 ## 3. The invariance test and non-parametric dominance
@@ -238,7 +235,9 @@ Weight is not probability. Writing $V\bigl(n\_{\mathrm{eff}}(\bar{\rho}), n\_0\b
 
 ### When precision should stop
 
-Measuring further must stop once marginal measurement cost $\Delta C\_{\mathrm{meas}}$ (combining instrumentation outlay and deliberation delay $\Delta\tau\_{\mathrm{cog}}$) exceeds expected decision improvement or hits the Type B floor. Under the live attention ceiling, `VIM`/`NASA` calibration trees, `T4` scale proofs, and `3VL`/`4VL` null-lineage audits run off-shift so crisis crews inspect only sealed intervals and explicit `Not observed` flags.
+> **Where the model breaks in practice (Domain boundary):** Measuring further breaks down once marginal measurement cost $\Delta C\_{\mathrm{meas}}$ (combining instrumentation outlay and deliberation delay $\Delta\tau\_{\mathrm{cog}}$) exceeds expected decision improvement or hits the unshrinkable Type B floor, and evidential weight $V \to 1$ signals false fullness whenever unregistered groups stay **Not askable** ($\pi\_i \equiv 0$) at `T1`. Under the live attention ceiling, `VIM`/`NASA` calibration trees, `T4` scale proofs, and `3VL`/`4VL` null-lineage audits run off-shift so crisis crews inspect only sealed intervals and explicit `Not observed` flags.
+
+> **Practice audit (no answer key):** Inspect one operational metric or sensor table used by your team. On the world plane ($P\_1$), what physical drift, calibration anchor, or Type B definitional limit prevents extra observations from shrinking error? On the archive plane ($P\_2$), are blank fields (`A-marks`), inapplicable columns (`I-marks`), and ordinal grades handled properly rather than coerced to zero or averaged? On the institutional plane ($P\_3$), does the substantive ranking hold under any admissible rescaling of its measurement scale?
 
 ## Bridge
 
