@@ -1,0 +1,68 @@
+{
+  "id": "./",
+  "name": "Stochology — Theory & Ethics of Aim Under Uncertainty",
+  "short_name": "Stochology",
+  "description": "Integrative framework and transversal research program for judgment and decision-making under structural uncertainty.",
+  "lang": "en",
+  "dir": "ltr",
+  "start_url": "./?source=pwa",
+  "scope": "./",
+  "display": "standalone",
+  "display_override": ["window-controls-overlay", "standalone", "minimal-ui"],
+  "orientation": "any",
+  "background_color": "#f4efe4",
+  "theme_color": "#aa752a",
+  "categories": ["books", "education", "reference"],
+  "icons": [
+    {
+      "src": "icons/icon-192.png",
+      "sizes": "192x192",
+      "type": "image/png",
+      "purpose": "any"
+    },
+    {
+      "src": "icons/icon-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "any"
+    },
+    {
+      "src": "icons/icon-maskable-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "maskable"
+    },
+    {
+      "src": "favicon.svg",
+      "sizes": "any",
+      "type": "image/svg+xml",
+      "purpose": "any"
+    }
+  ],
+  "shortcuts": [
+    {
+      "name": "Prologue — Aim Among Mirrors",
+      "short_name": "Prologue",
+      "url": "./00-preface.html",
+      "icons": [{ "src": "icons/icon-192.png", "sizes": "192x192", "type": "image/png" }]
+    },
+    {
+      "name": "Part I — Thinking Under Uncertainty",
+      "short_name": "Part I",
+      "url": "./part-i-introduction.html",
+      "icons": [{ "src": "icons/icon-192.png", "sizes": "192x192", "type": "image/png" }]
+    },
+    {
+      "name": "Chapter 41 — The Triad and the Minimum",
+      "short_name": "Ch. 41",
+      "url": "./41-the-triad-and-the-minimum.html",
+      "icons": [{ "src": "icons/icon-192.png", "sizes": "192x192", "type": "image/png" }]
+    },
+    {
+      "name": "Appendix G — Glossary",
+      "short_name": "Glossary",
+      "url": "./appendix-g-glossary.html",
+      "icons": [{ "src": "icons/icon-192.png", "sizes": "192x192", "type": "image/png" }]
+    }
+  ]
+}

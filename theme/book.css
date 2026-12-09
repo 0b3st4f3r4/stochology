@@ -4166,7 +4166,7 @@ dialog.stoch-svg-zoom-dialog::backdrop {
 
 .stoch-font-popup.stoch-reading-popup {
   inline-size: min(320px, calc(100vw - 24px));
-  max-block-size: min(78vh, 660px);
+  max-block-size: min(82vh, 740px);
   overflow-y: auto;
   overscroll-behavior: contain;
   padding: calc(var(--u) * 3);
@@ -4716,5 +4716,217 @@ dialog#stoch-help-dialog.stoch-help-dialog::backdrop {
 }
 
 @media print {
-  dialog#stoch-help-dialog.stoch-help-dialog { display: none !important; }
+  dialog#stoch-help-dialog.stoch-help-dialog,
+  .stoch-pwa-toast,
+  .stoch-pwa-offline-pill,
+  .stoch-studio-pwa-section { display: none !important; }
+}
+
+/* ==========================================================================
+   PWA: Reading Studio offline/install controls, toast, offline pill, safe-area
+   ========================================================================== */
+
+.stoch-studio-pwa-section {
+  display: flex;
+  flex-direction: column;
+  gap: calc(var(--u) * 1.5);
+}
+
+.stoch-studio-pwa-status {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: calc(var(--u) * 2);
+  font-family: var(--font-label);
+  font-size: 0.78em;
+  color: var(--muted);
+  line-height: 1.35;
+}
+
+.stoch-studio-pwa-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: calc(var(--u) * 1.5);
+}
+
+.stoch-studio-pwa-btn {
+  flex: 1 1 auto;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-block-size: 34px;
+  padding: calc(var(--u) * 1) calc(var(--u) * 2.5);
+  border: var(--rule) solid var(--border);
+  border-radius: var(--radius-sm);
+  background-color: var(--canvas);
+  color: var(--ink);
+  font-family: var(--font-label);
+  font-size: 0.78em;
+  font-weight: 600;
+  cursor: pointer;
+  transition: border-color 0.15s ease, color 0.15s ease, background-color 0.15s ease;
+}
+
+.stoch-studio-pwa-btn:hover:not(:disabled),
+.stoch-studio-pwa-btn:focus-visible:not(:disabled) {
+  background-color: var(--state-hover);
+  border-color: var(--accent);
+  color: var(--accent);
+}
+
+.stoch-studio-pwa-btn:disabled {
+  opacity: 0.5;
+  cursor: default;
+}
+
+.stoch-studio-pwa-btn[hidden] {
+  display: none !important;
+}
+
+.stoch-studio-pwa-progress {
+  inline-size: 100%;
+  block-size: 4px;
+  border-radius: var(--radius-pill);
+  background-color: var(--elevated);
+  overflow: hidden;
+  appearance: none;
+  border: 0;
+}
+
+.stoch-studio-pwa-progress[hidden] {
+  display: none !important;
+}
+
+.stoch-studio-pwa-progress::-webkit-progress-bar {
+  background-color: var(--elevated);
+}
+
+.stoch-studio-pwa-progress::-webkit-progress-value {
+  background-color: var(--accent);
+}
+
+.stoch-studio-pwa-progress::-moz-progress-bar {
+  background-color: var(--accent);
+}
+
+.stoch-studio-pwa-progress-bar {
+  display: block;
+  block-size: 100%;
+  inline-size: var(--progress, 0%);
+  background-color: var(--accent);
+  transition: inline-size 0.15s ease;
+}
+
+.stoch-studio-pwa-hint {
+  margin: 0;
+  font-size: 0.78em;
+  line-height: 1.4;
+  color: var(--muted);
+}
+
+.stoch-studio-pwa-hint[hidden] {
+  display: none !important;
+}
+
+.stoch-pwa-offline-pill {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: calc(var(--u) * 1.25);
+  inline-size: fit-content;
+  margin: calc(var(--u) * 2) auto 0;
+  padding: 2px calc(var(--u) * 2.5);
+  border: var(--rule) solid color-mix(in oklab, var(--amber) 55%, var(--border));
+  border-radius: var(--radius-pill);
+  background-color: var(--amber-bg);
+  color: var(--amber);
+  font-family: var(--font-label);
+  font-size: 0.72em;
+  font-weight: 700;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  white-space: nowrap;
+}
+
+.stoch-pwa-offline-pill[hidden] {
+  display: none !important;
+}
+
+.stoch-pwa-toast {
+  position: fixed;
+  inset-block-end: calc(var(--u) * 4);
+  inset-inline-end: calc(var(--u) * 4);
+  z-index: 9990;
+  display: flex;
+  align-items: center;
+  gap: calc(var(--u) * 2.5);
+  max-inline-size: min(380px, calc(100vw - 24px));
+  padding: calc(var(--u) * 2.5) calc(var(--u) * 3.5);
+  border: var(--rule) solid var(--border);
+  border-inline-start: var(--rule-heavy) solid var(--accent);
+  border-radius: var(--radius-sm);
+  background-color: var(--surface);
+  color: var(--ink);
+  box-shadow: var(--shadow-lift);
+  font-family: var(--font-sans);
+  font-size: 0.88em;
+  line-height: 1.4;
+  box-sizing: border-box;
+}
+
+.stoch-pwa-toast[hidden] {
+  display: none !important;
+}
+
+.stoch-pwa-toast-btn,
+.stoch-pwa-toast-dismiss {
+  flex: 0 0 auto;
+  min-block-size: 32px;
+  padding: calc(var(--u) * 1) calc(var(--u) * 2.25);
+  border-radius: var(--radius-sm);
+  font-family: var(--font-label);
+  font-size: 0.82em;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.stoch-pwa-toast-btn {
+  border: var(--rule) solid var(--accent);
+  background-color: var(--accent);
+  color: var(--on-accent);
+}
+
+.stoch-pwa-toast-dismiss {
+  border: var(--rule) solid var(--border);
+  background: transparent;
+  color: var(--muted);
+}
+
+.stoch-pwa-toast-btn:focus-visible,
+.stoch-pwa-toast-dismiss:focus-visible {
+  outline: var(--focus-ring);
+  outline-offset: 2px;
+}
+
+@media (max-width: 640px) {
+  .stoch-pwa-toast {
+    inset-inline: 8px;
+    inset-block-end: 10px;
+    max-inline-size: calc(100vw - 16px);
+  }
+}
+
+@media (display-mode: standalone) {
+  #mdbook-menu-bar {
+    padding-block-start: env(safe-area-inset-top, 0px);
+    block-size: calc(var(--menu-bar-height) + env(safe-area-inset-top, 0px));
+    min-block-size: calc(var(--menu-bar-height) + env(safe-area-inset-top, 0px));
+    padding-inline-start: max(calc(var(--u) * 2), env(safe-area-inset-left, 0px));
+    padding-inline-end: max(calc(var(--u) * 2), env(safe-area-inset-right, 0px));
+  }
+
+  .page {
+    padding-inline-start: max(var(--page-padding), env(safe-area-inset-left, 0px));
+    padding-inline-end: max(var(--page-padding), env(safe-area-inset-right, 0px));
+  }
 }

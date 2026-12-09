@@ -134,7 +134,21 @@
     helpShortcutSearch: ["Toggle search bar", "Abrir ou fechar busca"],
     helpShortcutHelp: ["Toggle this reader guide", "Abrir ou fechar este guia"],
     helpShortcutFocus: ["Toggle Focus Mode", "Alternar Modo Foco"],
-    helpShortcutEsc: ["Close active dialog, menu, or search", "Fechar diálogo, menu ou busca"]
+    helpShortcutEsc: ["Close active dialog, menu, or search", "Fechar diálogo, menu ou busca"],
+    pwaOfflineSection: ["Offline & App", "Offline e App"],
+    pwaOnline: ["Online", "Online"],
+    pwaOffline: ["Offline", "Offline"],
+    pwaCachedPages: ["{v} cached pages", "{v} páginas em cache"],
+    pwaSaveOffline: ["Save book offline", "Salvar livro offline"],
+    pwaCachingProgress: ["Saving {v}…", "Salvando {v}…"],
+    pwaSavedDone: ["Saved {v} pages for offline reading", "{v} páginas salvas para leitura offline"],
+    pwaInstallApp: ["Install app", "Instalar app"],
+    pwaInstallDone: ["Stochology installed as app", "Stochology instalado como app"],
+    pwaIosHint: ["iOS Safari: Share → Add to Home Screen", "iOS Safari: Compartilhar → Tela de Início"],
+    pwaUpdateMsg: ["A new edition of Stochology is ready.", "Uma nova edição de Stochology está pronta."],
+    pwaReload: ["Reload", "Recarregar"],
+    pwaDismiss: ["Dismiss update notice", "Dispensar aviso"],
+    pwaOfflinePill: ["Offline — cached copy", "Offline — cópia em cache"]
   };
 
   function t(key, value) {
@@ -1499,6 +1513,24 @@
     secSwitches.appendChild(contrastSwitch);
     panel.appendChild(secSwitches);
 
+    var secPwa = addSection("pwaOfflineSection");
+    secPwa.className = "stoch-studio-section stoch-studio-pwa-section";
+    var pwaStatus = makeEl("div", "stoch-studio-pwa-status", { id: "stoch-pwa-status" });
+    var pwaProgress = makeEl("progress", "stoch-studio-pwa-progress", { id: "stoch-pwa-progress", max: "100", value: "0", hidden: "hidden" });
+    pwaProgress.style.display = "none";
+    var pwaActions = makeEl("div", "stoch-studio-pwa-actions");
+    var pwaCacheBtn = makeEl("button", "stoch-studio-pwa-btn", { type: "button", id: "stoch-pwa-cache-btn" }, t("pwaSaveOffline"));
+    var pwaInstallBtn = makeEl("button", "stoch-studio-pwa-btn", { type: "button", id: "stoch-pwa-install-btn", hidden: "hidden" }, t("pwaInstallApp"));
+    pwaInstallBtn.style.display = "none";
+    pwaActions.appendChild(pwaCacheBtn);
+    pwaActions.appendChild(pwaInstallBtn);
+    secPwa.appendChild(pwaStatus);
+    secPwa.appendChild(pwaProgress);
+    secPwa.appendChild(pwaActions);
+    if (isIosSafariNonStandalone()) {
+      secPwa.appendChild(makeEl("p", "stoch-studio-pwa-hint", null, t("pwaIosHint")));
+    }
+
     var secReset = addSection();
     var resetBtn = makeEl("button", "stoch-studio-reset", { type: "button" }, t("resetDefaults"));
     secReset.appendChild(resetBtn);
@@ -1596,9 +1628,19 @@
 
     function onStudioOpen() {
       syncUI();
+      refreshPwaStudioUI();
+      requestOfflineStatus();
       var firstBtn = panel.querySelector("button:not(:disabled)");
       if (firstBtn) firstBtn.focus();
     }
+
+    pwaCacheBtn.addEventListener("click", function () {
+      startOfflineBookCache();
+    });
+    pwaInstallBtn.addEventListener("click", function () {
+      triggerPwaInstall();
+    });
+    refreshPwaStudioUI();
 
     if (setupNativeMenu(toggle, panel, onStudioOpen)) return;
 
@@ -2185,6 +2227,10 @@
         var repoItem = createMoreItem("a", "↗", t("moreRepo"), null);
         repoItem.href = repoLink.getAttribute("href");
       }
+      if (deferredInstallPrompt) {
+        var installItem = createMoreItem("button", "⬇", t("pwaInstallApp"), null);
+        installItem.setAttribute("data-more-action", "install");
+      }
     }
 
     populateMoreMenu();
@@ -2197,6 +2243,10 @@
         event.stopPropagation();
         hideMenu(list);
         toggle.setAttribute("aria-expanded", "false");
+        if (action === "install") {
+          triggerPwaInstall();
+          return true;
+        }
 
         var map = {
           outline: ["stoch-outline-toggle", "stoch-outline-list"],
@@ -3179,6 +3229,7 @@
       injectHelpButton();
       injectMoreMenu();
       setupBarTitle();
+      initPwaController();
 
       var sidebar = document.getElementById("mdbook-sidebar");
       if (sidebar && sidebar !== root && !root.contains(sidebar)) {
@@ -3636,9 +3687,266 @@
     document.head.appendChild(mScript);
   }
 
+  var deferredInstallPrompt = null;
+  var pwaState = { cachedPages: 0, caching: false, done: 0, total: 0, swReady: false };
+
+  function isIosSafariNonStandalone() {
+    if (typeof navigator === "undefined" || typeof window === "undefined") return false;
+    var ua = navigator.userAgent || "";
+    var isIos = /iPad|iPhone|iPod/.test(ua) || (navigator.platform === "MacIntel" && navigator.maxTouchPoints > 1);
+    var isStandalone =
+      (window.matchMedia && window.matchMedia("(display-mode: standalone)").matches) ||
+      navigator.standalone === true;
+    return isIos && !isStandalone && /Safari/.test(ua) && !/CriOS|FxiOS|EdgiOS/.test(ua);
+  }
+
+  function rewritePwaLinks() {
+    if (typeof document === "undefined" || getCurrentLang() === "en") return;
+    var siteRoot = getSiteRoot();
+    var manifestLink = document.querySelector('link[rel="manifest"]');
+    if (manifestLink) manifestLink.setAttribute("href", siteRoot + "manifest.webmanifest");
+    var appleLink = document.querySelector('link[rel="apple-touch-icon"]');
+    if (appleLink) appleLink.setAttribute("href", siteRoot + "icons/apple-touch-icon.png");
+  }
+
+  function getActiveSwTarget() {
+    if (typeof navigator === "undefined" || !("serviceWorker" in navigator)) return Promise.resolve(null);
+    if (navigator.serviceWorker.controller) return Promise.resolve(navigator.serviceWorker.controller);
+    return navigator.serviceWorker.ready
+      .then(function (reg) {
+        return navigator.serviceWorker.controller || (reg && reg.active) || null;
+      })
+      .catch(function () { return null; });
+  }
+
+  function requestOfflineStatus() {
+    getActiveSwTarget().then(function (sw) {
+      if (sw) sw.postMessage({ type: "GET_OFFLINE_STATUS" });
+    });
+  }
+
+  function refreshPwaStudioUI() {
+    var statusEl = document.getElementById("stoch-pwa-status");
+    var progressEl = document.getElementById("stoch-pwa-progress");
+    var cacheBtn = document.getElementById("stoch-pwa-cache-btn");
+    var installBtn = document.getElementById("stoch-pwa-install-btn");
+    var online = typeof navigator === "undefined" || navigator.onLine !== false;
+
+    if (statusEl) {
+      if (pwaState.caching && pwaState.total > 0) {
+        statusEl.textContent = t("pwaCachingProgress", pwaState.done + "/" + pwaState.total);
+      } else {
+        var netLabel = t(online ? "pwaOnline" : "pwaOffline");
+        statusEl.textContent = netLabel + " · " + t("pwaCachedPages", pwaState.cachedPages);
+      }
+    }
+    if (progressEl) {
+      if (pwaState.caching && pwaState.total > 0) {
+        var pct = Math.min(100, Math.round((pwaState.done / pwaState.total) * 100));
+        progressEl.hidden = false;
+        progressEl.style.display = "";
+        progressEl.value = pct;
+        progressEl.style.setProperty("--pwa-progress", pct + "%");
+      } else {
+        progressEl.hidden = true;
+        progressEl.style.display = "none";
+      }
+    }
+    if (cacheBtn) {
+      cacheBtn.disabled = !online || pwaState.caching;
+    }
+    if (installBtn) {
+      var showInstall = !!deferredInstallPrompt;
+      installBtn.hidden = !showInstall;
+      installBtn.style.display = showInstall ? "" : "none";
+    }
+  }
+
+  function triggerPwaInstall() {
+    if (!deferredInstallPrompt) return;
+    var promptEvent = deferredInstallPrompt;
+    deferredInstallPrompt = null;
+    refreshPwaStudioUI();
+    try {
+      promptEvent.prompt();
+      if (promptEvent.userChoice && typeof promptEvent.userChoice.then === "function") {
+        promptEvent.userChoice.then(function () {
+          refreshPwaStudioUI();
+        }).catch(function () {});
+      }
+    } catch (e) {}
+  }
+
+  function collectBookUrlsForOffline() {
+    var seen = {};
+    var urls = [];
+    function addUrl(raw) {
+      if (!raw) return;
+      try {
+        var u = new URL(raw, window.location.href);
+        if (u.origin !== window.location.origin) return;
+        if (u.pathname.toLowerCase().endsWith(".pdf")) return;
+        u.hash = "";
+        if (!seen[u.href]) {
+          seen[u.href] = true;
+          urls.push(u.href);
+        }
+      } catch (e) {}
+    }
+    addUrl(window.location.href);
+    var links = document.querySelectorAll("#mdbook-sidebar a[href]");
+    for (var i = 0; i < links.length; i++) {
+      addUrl(links[i].getAttribute("href"));
+    }
+    return urls;
+  }
+
+  function startOfflineBookCache() {
+    if (pwaState.caching) return;
+    var urls = collectBookUrlsForOffline();
+    if (!urls.length) return;
+    getActiveSwTarget().then(function (sw) {
+      if (!sw) return;
+      pwaState.caching = true;
+      pwaState.done = 0;
+      pwaState.total = urls.length;
+      refreshPwaStudioUI();
+      sw.postMessage({ type: "CACHE_URLS", urls: urls });
+    });
+  }
+
+  function showPwaUpdateToast(waitingWorker) {
+    if (!waitingWorker || typeof document === "undefined" || !document.body) return;
+    var existing = document.querySelector(".stoch-pwa-toast");
+    if (existing && existing.parentNode) existing.parentNode.removeChild(existing);
+
+    var toast = makeEl("div", "stoch-pwa-toast", { role: "status", "aria-live": "polite" });
+    toast.appendChild(makeEl("span", "stoch-pwa-toast-msg", null, t("pwaUpdateMsg")));
+    var reloadBtn = makeEl("button", "stoch-pwa-toast-btn", { type: "button" }, t("pwaReload"));
+    var dismissBtn = makeEl("button", "stoch-pwa-toast-dismiss", { type: "button", "aria-label": t("pwaDismiss") }, "✕");
+    toast.appendChild(reloadBtn);
+    toast.appendChild(dismissBtn);
+    document.body.appendChild(toast);
+
+    var reloading = false;
+    reloadBtn.addEventListener("click", function () {
+      if (reloading) return;
+      reloading = true;
+      navigator.serviceWorker.addEventListener("controllerchange", function () {
+        window.location.reload();
+      });
+      waitingWorker.postMessage({ type: "SKIP_WAITING" });
+    });
+    dismissBtn.addEventListener("click", function () {
+      if (toast.parentNode) toast.parentNode.removeChild(toast);
+    });
+  }
+
+  function syncOfflinePill(announceChange) {
+    if (typeof document === "undefined") return;
+    var online = typeof navigator === "undefined" || navigator.onLine !== false;
+    var pill = document.getElementById("stoch-pwa-offline-pill");
+    if (!pill) {
+      var bar = document.getElementById("mdbook-menu-bar");
+      pill = makeEl("div", "stoch-pwa-offline-pill", { id: "stoch-pwa-offline-pill", role: "status" }, t("pwaOfflinePill"));
+      if (bar && bar.parentNode) {
+        bar.parentNode.insertBefore(pill, bar.nextSibling);
+      } else if (document.body) {
+        document.body.appendChild(pill);
+      } else {
+        return;
+      }
+    }
+    pill.hidden = online;
+    pill.style.display = online ? "none" : "";
+    refreshPwaStudioUI();
+    if (announceChange) {
+      announceStatus(t(online ? "pwaOnline" : "pwaOfflinePill"));
+    }
+  }
+
+  var pwaInitialized = false;
+  function initPwaController() {
+    if (pwaInitialized || typeof window === "undefined") return;
+    pwaInitialized = true;
+    rewritePwaLinks();
+    syncOfflinePill(false);
+
+    window.addEventListener("online", function () { syncOfflinePill(true); });
+    window.addEventListener("offline", function () { syncOfflinePill(true); });
+
+    window.addEventListener("beforeinstallprompt", function (event) {
+      event.preventDefault();
+      deferredInstallPrompt = event;
+      refreshPwaStudioUI();
+    });
+    window.addEventListener("appinstalled", function () {
+      deferredInstallPrompt = null;
+      refreshPwaStudioUI();
+      announceStatus(t("pwaInstallDone"));
+    });
+
+    if (
+      !("serviceWorker" in navigator) ||
+      !window.location ||
+      (window.location.protocol !== "http:" && window.location.protocol !== "https:")
+    ) {
+      return;
+    }
+
+    navigator.serviceWorker.addEventListener("message", function (event) {
+      var data = event.data;
+      if (!data || typeof data.type !== "string") return;
+      if (data.type === "OFFLINE_STATUS") {
+        pwaState.cachedPages = data.cachedPages || 0;
+        refreshPwaStudioUI();
+      } else if (data.type === "CACHE_PROGRESS") {
+        pwaState.caching = true;
+        pwaState.done = data.done || 0;
+        pwaState.total = data.total || pwaState.total;
+        refreshPwaStudioUI();
+      } else if (data.type === "CACHE_COMPLETE") {
+        pwaState.caching = false;
+        pwaState.cachedPages = data.cachedPages || pwaState.cachedPages;
+        refreshPwaStudioUI();
+        announceStatus(t("pwaSavedDone", pwaState.cachedPages));
+      }
+    });
+
+    function registerSw() {
+      var swScope = getSiteRoot() || "./";
+      navigator.serviceWorker
+        .register(swScope + "sw.js", { scope: swScope })
+        .then(function (reg) {
+          pwaState.swReady = true;
+          if (reg.waiting && navigator.serviceWorker.controller) {
+            showPwaUpdateToast(reg.waiting);
+          }
+          reg.addEventListener("updatefound", function () {
+            var nw = reg.installing;
+            if (!nw) return;
+            nw.addEventListener("statechange", function () {
+              if (nw.state === "installed" && navigator.serviceWorker.controller) {
+                showPwaUpdateToast(nw);
+              }
+            });
+          });
+          requestOfflineStatus();
+        })
+        .catch(function () {});
+    }
+
+    if (document.readyState === "complete") {
+      registerSw();
+    } else {
+      window.addEventListener("load", registerSw);
+    }
+  }
+
   // Paint with saved reading studio settings before controls are wired up.
   document.documentElement.classList.add("stoch-help-ready");
   applyReadingStudioState(readReadingStudioState());
+  rewritePwaLinks();
   injectPdfDownloadButton();
 
   if (document.readyState === "loading") {

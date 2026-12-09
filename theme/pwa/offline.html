@@ -1,0 +1,322 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="color-scheme" content="light dark">
+  <title>Offline — Stochology</title>
+  <script>
+    (function () {
+      try {
+        var darkPalettes = { malachite: 1, lapis: 1, carmine: 1, kyanite: 1, porphyry: 1, ember: 1 };
+        var lightPalettes = { verdigris: 1, porcelain: 1, claret: 1, celadon: 1, amethyst: 1, sienna: 1 };
+        var saved = localStorage.getItem("mdbook-theme");
+        if (saved && saved.charAt(0) === '"' && saved.charAt(saved.length - 1) === '"') {
+          saved = saved.slice(1, -1);
+        }
+        var dark = darkPalettes[saved]
+          ? true
+          : lightPalettes[saved]
+          ? false
+          : !!(window.matchMedia && window.matchMedia("(prefers-color-scheme: dark)").matches);
+        document.documentElement.setAttribute("data-theme", dark ? "dark" : "light");
+      } catch (e) {}
+    })();
+  </script>
+  <style>
+    :root {
+      --bg: #f4efe4;
+      --surface: #fbf7ee;
+      --ink: #16120d;
+      --muted: #584c3e;
+      --border: #cdbfa6;
+      --hairline: #e3d9c7;
+      --accent: #aa752a;
+      --on-accent: #ffffff;
+      --fav-ink: #16120d;
+      --fav-node-bg: #fbf7ee;
+      --fav-blue: #1d4ed8;
+      --fav-green: #0f6236;
+      --fav-crimson: #a81238;
+      --fav-gold: #aa752a;
+    }
+    html[data-theme="dark"] {
+      --bg: #14110c;
+      --surface: #1c1811;
+      --ink: #f0e7d6;
+      --muted: #b6a992;
+      --border: #3d3427;
+      --hairline: #2a2318;
+      --accent: #e9a13b;
+      --on-accent: #1a1108;
+      --fav-ink: #f0e7d6;
+      --fav-node-bg: #1c1811;
+      --fav-blue: #7fb2ff;
+      --fav-green: #5fd6a4;
+      --fav-crimson: #ff8fa1;
+      --fav-gold: #e9a13b;
+    }
+    @media (prefers-color-scheme: dark) {
+      html:not([data-theme="light"]) {
+        --bg: #14110c;
+        --surface: #1c1811;
+        --ink: #f0e7d6;
+        --muted: #b6a992;
+        --border: #3d3427;
+        --hairline: #2a2318;
+        --accent: #e9a13b;
+        --on-accent: #1a1108;
+        --fav-ink: #f0e7d6;
+        --fav-node-bg: #1c1811;
+        --fav-blue: #7fb2ff;
+        --fav-green: #5fd6a4;
+        --fav-crimson: #ff8fa1;
+        --fav-gold: #e9a13b;
+      }
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      min-height: 100dvh;
+      padding: 24px 16px;
+      background-color: var(--bg);
+      color: var(--ink);
+      font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+      line-height: 1.6;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+    main {
+      width: 100%;
+      max-width: 620px;
+      background-color: var(--surface);
+      border: 1px solid var(--border);
+      border-top: 4px solid var(--accent);
+      border-radius: 4px;
+      padding: 28px 24px;
+    }
+    .head {
+      display: flex;
+      align-items: center;
+      gap: 16px;
+      margin-bottom: 16px;
+    }
+    .emblem {
+      width: 56px;
+      height: 56px;
+      flex: 0 0 auto;
+    }
+    .kicker {
+      font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+      font-size: 12px;
+      font-weight: 700;
+      letter-spacing: 0.1em;
+      text-transform: uppercase;
+      color: var(--accent);
+      margin: 0 0 4px;
+    }
+    h1 {
+      margin: 0;
+      font-size: 1.45rem;
+      line-height: 1.25;
+    }
+    p.lead {
+      margin: 0 0 20px;
+      color: var(--muted);
+      font-size: 0.96rem;
+    }
+    .actions {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 10px;
+      margin-bottom: 24px;
+    }
+    .btn {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      min-height: 40px;
+      padding: 8px 16px;
+      border-radius: 3px;
+      border: 1px solid var(--border);
+      background: transparent;
+      color: var(--ink);
+      font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+      font-size: 0.85rem;
+      font-weight: 600;
+      text-decoration: none;
+      cursor: pointer;
+    }
+    .btn-primary {
+      background-color: var(--accent);
+      border-color: var(--accent);
+      color: var(--on-accent);
+    }
+    .btn:hover,
+    .btn:focus-visible {
+      border-color: var(--accent);
+      outline: 2px solid var(--accent);
+      outline-offset: 2px;
+    }
+    section {
+      border-top: 1px solid var(--hairline);
+      padding-top: 16px;
+    }
+    h2 {
+      margin: 0 0 10px;
+      font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+      font-size: 0.78rem;
+      font-weight: 700;
+      letter-spacing: 0.08em;
+      text-transform: uppercase;
+      color: var(--muted);
+    }
+    ul#cached-list {
+      list-style: none;
+      margin: 0;
+      padding: 0;
+      max-height: 42vh;
+      overflow-y: auto;
+      display: grid;
+      gap: 6px;
+    }
+    ul#cached-list a {
+      display: block;
+      padding: 8px 10px;
+      border: 1px solid var(--hairline);
+      border-radius: 3px;
+      background-color: var(--bg);
+      color: var(--ink);
+      text-decoration: none;
+      font-size: 0.9rem;
+    }
+    ul#cached-list a:hover,
+    ul#cached-list a:focus-visible {
+      border-color: var(--accent);
+      color: var(--accent);
+      outline: none;
+    }
+    .empty {
+      margin: 0;
+      color: var(--muted);
+      font-size: 0.88rem;
+    }
+  </style>
+</head>
+<body>
+  <main>
+    <div class="head">
+      <svg class="emblem" viewBox="0 0 128 128" fill="none" aria-hidden="true">
+        <path d="M 22.77 74.01 A 42 42 0 0 1 50.60 26.19" stroke="var(--fav-green)" stroke-width="4.4" stroke-linecap="round"/>
+        <path d="M 46.92 32.93 L 51.02 26.06 L 43.36 23.74" stroke="var(--fav-green)" stroke-width="4.0" stroke-linecap="round" stroke-linejoin="round"/>
+        <path d="M 77.67 26.29 A 42 42 0 0 1 105.17 74.30" stroke="var(--fav-blue)" stroke-width="4.4" stroke-linecap="round"/>
+        <path d="M 101.18 67.75 L 105.08 74.73 L 110.91 69.26" stroke="var(--fav-blue)" stroke-width="4.0" stroke-linecap="round" stroke-linejoin="round"/>
+        <path d="M 91.55 97.70 A 42 42 0 0 1 36.22 97.50" stroke="var(--fav-crimson)" stroke-width="4.4" stroke-linecap="round"/>
+        <path d="M 43.90 97.32 L 35.90 97.21 L 37.72 105.00" stroke="var(--fav-crimson)" stroke-width="4.0" stroke-linecap="round" stroke-linejoin="round"/>
+        <polygon points="64,24 100.37,87 27.63,87" stroke="#64748b" stroke-width="2.4" stroke-dasharray="3.64 3.64" stroke-linejoin="round" opacity="0.7"/>
+        <path d="M 31 85 C 40 85, 45 46, 54 46 C 63 46, 68 74, 96 84" stroke="var(--fav-ink)" stroke-width="2.6" stroke-linecap="round"/>
+        <circle cx="72" cy="66.65" r="6.4" fill="var(--fav-node-bg)" stroke="var(--fav-gold)" stroke-width="2.4"/>
+        <circle cx="72" cy="66.65" r="2.2" fill="var(--fav-gold)"/>
+        <circle cx="64" cy="24" r="9.2" fill="var(--fav-node-bg)" stroke="var(--fav-blue)" stroke-width="3.4"/>
+        <circle cx="64" cy="24" r="4.0" fill="var(--fav-blue)"/>
+        <circle cx="27.63" cy="87" r="9.2" fill="var(--fav-node-bg)" stroke="var(--fav-green)" stroke-width="3.4"/>
+        <circle cx="27.63" cy="87" r="4.0" fill="var(--fav-green)"/>
+        <circle cx="100.37" cy="87" r="9.2" fill="var(--fav-node-bg)" stroke="var(--fav-crimson)" stroke-width="3.4"/>
+        <circle cx="100.37" cy="87" r="4.0" fill="var(--fav-crimson)"/>
+      </svg>
+      <div>
+        <p class="kicker" id="off-kicker">Stochology · Offline</p>
+        <h1 id="off-title">You are currently offline</h1>
+      </div>
+    </div>
+    <p class="lead" id="off-lead">This page has not been saved for offline reading yet. You can retry the connection, return home, or open any chapter already stored on this device.</p>
+    <div class="actions">
+      <button type="button" class="btn btn-primary" id="off-retry">Retry</button>
+      <a class="btn" id="off-home" href="./index.html">Home</a>
+    </div>
+    <section>
+      <h2 id="off-cached-title">Cached chapters on this device</h2>
+      <ul id="cached-list"></ul>
+      <p class="empty" id="off-empty" hidden>No cached chapters found yet. Open chapters while online or use "Save book offline" in Reading Settings.</p>
+    </section>
+  </main>
+  <script>
+    (function () {
+      var isPt = /^pt/i.test(navigator.language || "") || /\/pt-BR(\/|$)/i.test(location.pathname || "");
+      if (isPt) {
+        document.documentElement.lang = "pt-BR";
+        document.title = "Offline — Estocologia";
+        document.getElementById("off-kicker").textContent = "Estocologia · Sem conexão";
+        document.getElementById("off-title").textContent = "Você está offline no momento";
+        document.getElementById("off-lead").textContent = "Esta página ainda não foi salva para leitura offline. Você pode tentar novamente, voltar ao início ou abrir um capítulo já armazenado neste dispositivo.";
+        document.getElementById("off-retry").textContent = "Tentar novamente";
+        document.getElementById("off-home").textContent = "Início";
+        document.getElementById("off-cached-title").textContent = "Capítulos salvos neste dispositivo";
+        document.getElementById("off-empty").textContent = "Nenhum capítulo em cache ainda. Abra capítulos online ou use \"Salvar livro offline\" no menu de leitura.";
+      }
+
+      document.getElementById("off-retry").addEventListener("click", function () {
+        location.reload();
+      });
+
+      function formatLabel(url) {
+        try {
+          var u = new URL(url);
+          var seg = u.pathname.replace(/^\/+/, "");
+          if (!seg || seg === "index.html") return isPt ? "Início (index)" : "Home (index)";
+          return seg.replace(/\.html$/, "").replace(/-/g, " ");
+        } catch (e) {
+          return url;
+        }
+      }
+
+      function renderCached(urls) {
+        var list = document.getElementById("cached-list");
+        var empty = document.getElementById("off-empty");
+        if (!urls.length) {
+          empty.hidden = false;
+          return;
+        }
+        empty.hidden = true;
+        urls.sort();
+        for (var i = 0; i < urls.length; i++) {
+          var li = document.createElement("li");
+          var a = document.createElement("a");
+          a.href = urls[i];
+          a.textContent = formatLabel(urls[i]);
+          li.appendChild(a);
+          list.appendChild(li);
+        }
+      }
+
+      if (typeof caches !== "undefined" && caches.keys) {
+        caches.keys().then(function (keys) {
+          var pageKeys = keys.filter(function (k) {
+            return /^stochology-pwa-.*-pages$/.test(k);
+          });
+          return Promise.all(pageKeys.map(function (k) {
+            return caches.open(k).then(function (c) { return c.keys(); });
+          }));
+        }).then(function (groups) {
+          var seen = {};
+          var urls = [];
+          for (var g = 0; g < groups.length; g++) {
+            for (var r = 0; r < groups[g].length; r++) {
+              var u = groups[g][r].url;
+              if (!u || /offline\.html(?:$|\?)/.test(u) || seen[u]) continue;
+              seen[u] = true;
+              urls.push(u);
+            }
+          }
+          renderCached(urls);
+        }).catch(function () {
+          document.getElementById("off-empty").hidden = false;
+        });
+      } else {
+        document.getElementById("off-empty").hidden = false;
+      }
+    })();
+  </script>
+</body>
+</html>

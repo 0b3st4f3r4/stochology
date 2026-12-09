@@ -55,6 +55,9 @@ jobs:
       - name: vendored typesetting payload
         run: cp -r theme/mathjax book/mathjax
 
+      - name: pwa assets
+        run: cp -r theme/pwa/. book/
+
       - name: custom domain
         run: printf '%s\n' stochology.org > book/CNAME
 
@@ -78,6 +81,13 @@ jobs:
           done
           check book/mathjax.js
           check book/theme/book.css
+          check book/manifest.webmanifest
+          check book/sw.js
+          check book/offline.html
+          check book/icons/icon-192.png
+          check book/icons/icon-512.png
+          check book/icons/icon-maskable-512.png
+          check book/icons/apple-touch-icon.png
           check book/CNAME
           check book/figures/fig-41-three-regimes.svg
           check book/appendix-e-lexicon.html
