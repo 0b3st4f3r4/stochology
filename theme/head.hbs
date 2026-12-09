@@ -2,6 +2,39 @@
 <meta name="color-scheme" content="light dark">
 <!-- Opt this page into OS-level dynamic type and accessibility text scaling -->
 <meta name="text-scale" content="scale">
+<script>
+  (function () {
+    try {
+      var root = document.documentElement;
+      var s = window.localStorage;
+      if (!s) return;
+      var font = s.getItem("stoch-typeface");
+      if (font && /^(?:sans|literata|narrow|serif|slab|mono|typewriter)$/.test(font)) {
+        root.setAttribute("data-stoch-font", font);
+      }
+      var scale = s.getItem("stoch-font-scale");
+      if (scale && /^(?:85|95|100|110|120|130)$/.test(scale)) {
+        root.setAttribute("data-stoch-scale", scale);
+      }
+      var leading = s.getItem("stoch-leading");
+      if (leading && /^(?:compact|standard|relaxed)$/.test(leading)) {
+        root.setAttribute("data-stoch-leading", leading);
+      }
+      var align = s.getItem("stoch-align");
+      if (align && /^(?:auto|left|justify)$/.test(align)) {
+        root.setAttribute("data-stoch-align", align);
+      }
+      var focus = s.getItem("stoch-focus");
+      if (focus && /^(?:off|on)$/.test(focus)) {
+        root.setAttribute("data-stoch-focus", focus);
+      }
+      var contrast = s.getItem("stoch-contrast");
+      if (contrast && /^(?:standard|high)$/.test(contrast)) {
+        root.setAttribute("data-stoch-contrast", contrast);
+      }
+    } catch (e) {}
+  })();
+</script>
 <style id="stoch-critical-loader">
   #stoch-page-loader {
     position: fixed;
@@ -10,47 +43,59 @@
     display: flex;
     align-items: center;
     justify-content: center;
-    background-color: #f3f5f8;
-    color: #0a1020;
+    background-color: var(--canvas, #f3f5f8);
+    color: var(--ink, #0a1020);
     opacity: 1;
     visibility: visible;
   }
-  :is(html.malachite, html.lapis, html.carmine, html.ember) #stoch-page-loader {
-    background-color: #050a13;
-    color: #dee9f6;
+  :where(html.malachite) #stoch-page-loader {
+    background-color: var(--canvas, #070a0f);
+    color: var(--ink, #e7eef6);
   }
-  html.kyanite #stoch-page-loader {
-    background-color: #060f10;
-    color: #e2f2f0;
+  :where(html.lapis) #stoch-page-loader {
+    background-color: var(--canvas, #04080f);
+    color: var(--ink, #e2ecf8);
   }
-  html.porphyry #stoch-page-loader {
-    background-color: #0f0a14;
-    color: #efe6f8;
+  :where(html.carmine) #stoch-page-loader {
+    background-color: var(--canvas, #0a0c11);
+    color: var(--ink, #ece8dc);
   }
-  html.sienna #stoch-page-loader {
-    background-color: #f4efe4;
-    color: #16120d;
+  :where(html.ember) #stoch-page-loader {
+    background-color: var(--canvas, #14110c);
+    color: var(--ink, #f0e7d6);
   }
-  html.verdigris #stoch-page-loader {
-    background-color: #eef1f4;
-    color: #0b1118;
+  :where(html.kyanite) #stoch-page-loader {
+    background-color: var(--canvas, #060f10);
+    color: var(--ink, #dff4f1);
   }
-  html.claret #stoch-page-loader {
-    background-color: #f7f4f1;
-    color: #14161b;
+  :where(html.porphyry) #stoch-page-loader {
+    background-color: var(--canvas, #0f0a14);
+    color: var(--ink, #efe6f8);
   }
-  html.celadon #stoch-page-loader {
-    background-color: #eef3f2;
-    color: #0a1616;
+  :where(html.sienna) #stoch-page-loader {
+    background-color: var(--canvas, #f4efe4);
+    color: var(--ink, #16120d);
   }
-  html.amethyst #stoch-page-loader {
-    background-color: #f5f1f8;
-    color: #150f1e;
+  :where(html.verdigris) #stoch-page-loader {
+    background-color: var(--canvas, #eef1f4);
+    color: var(--ink, #0b1118);
+  }
+  :where(html.claret) #stoch-page-loader {
+    background-color: var(--canvas, #f7f4f1);
+    color: var(--ink, #14161b);
+  }
+  :where(html.celadon) #stoch-page-loader {
+    background-color: var(--canvas, #eef3f2);
+    color: var(--ink, #07191a);
+  }
+  :where(html.amethyst) #stoch-page-loader {
+    background-color: var(--canvas, #f5f1f8);
+    color: var(--ink, #150f1e);
   }
   @media (prefers-color-scheme: dark) {
-    html:not(.porcelain):not(.sienna):not(.verdigris):not(.claret):not(.celadon):not(.amethyst) #stoch-page-loader {
-      background-color: #050a13;
-      color: #dee9f6;
+    :where(html:not(.porcelain):not(.sienna):not(.verdigris):not(.claret):not(.celadon):not(.amethyst)) #stoch-page-loader {
+      background-color: var(--canvas, #14110c);
+      color: var(--ink, #f0e7d6);
     }
   }
   #stoch-page-loader.stoch-loader-hidden {

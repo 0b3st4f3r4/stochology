@@ -172,7 +172,7 @@
                         {{/if}}
                     </div>
 
-                    <div class="menu-title" aria-hidden="true"></div>
+                    <div class="menu-title"><button type="button" id="stoch-bar-title" class="stoch-bar-title" aria-label="Scroll to top"></button></div>
 
                     <div class="right-buttons">
                         {{#if print_enable}}
@@ -181,7 +181,7 @@
                         </a>
                         {{/if}}
                         {{#if git_repository_url}}
-                        <a href="{{git_repository_url}}" title="Git repository" aria-label="Git repository">
+                        <a href="{{git_repository_url}}" class="stoch-repo-link stoch-bar-overflow-item" title="Git repository" aria-label="Git repository">
                             {{fa git_repository_icon_class git_repository_icon}}
                         </a>
                         {{/if}}
