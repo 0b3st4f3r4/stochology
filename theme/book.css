@@ -4073,17 +4073,20 @@ dialog.stoch-svg-zoom-dialog::backdrop {
   #stoch-outline-toggle { anchor-name: --stoch-outline-toggle; }
   #stoch-more-toggle { anchor-name: --stoch-more-toggle; }
 
-  :is(.stoch-reading-popup, .stoch-outline-popup, .stoch-more-popup) {
+  :is(.theme-popup, .stoch-reading-popup, .stoch-outline-popup, .stoch-more-popup, .stoch-lang-popup, .stoch-pdf-popup) {
     position-area: block-end span-inline-start;
     position-try-fallbacks: --stoch-menu-inline-end, --stoch-menu-block-start;
     justify-self: end;
     inset: auto;
     margin: 0;
+    margin-block-start: var(--u);
   }
 
   .stoch-reading-popup { position-anchor: --stoch-typeface-toggle; }
   .stoch-outline-popup { position-anchor: --stoch-outline-toggle; }
   .stoch-more-popup { position-anchor: --stoch-more-toggle; }
+  .stoch-lang-popup { position-anchor: --stoch-lang-toggle; }
+  .stoch-pdf-popup { position-anchor: --stoch-pdf-toggle; }
 }
 
 #mdbook-theme-list {
