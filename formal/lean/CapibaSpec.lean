@@ -5,3 +5,7 @@ import CapibaSpec.ConstitutionalCap
 import CapibaSpec.FrostAndFederation
 import CapibaSpec.CustodyAndMerkle
 import CapibaSpec.LegalAndAuditCourts
+import CapibaSpec.BitemporalAndCurrency
+import CapibaSpec.StatisticalAndAccounting
+import CapibaSpec.TerritoryAndHealth
+import CapibaSpec.ParticipatoryAndEvidential
