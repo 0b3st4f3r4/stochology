@@ -44,4 +44,4 @@ Each inquiry stays faithful to its own science while establishing clear physical
 
 ## Reading across the three substrates
 
-Every domain opens with intuition and small examples verifiable by hand before introducing heavier tools. Skipping philosophy or science leaves the later synthesis incomplete: ask no single tool to do work it was not built for, since a bound is not a warrant, a mechanism is not a justification, and mathematical stability is not institutional legitimacy.
+Every chapter opens in an enactive workplace dilemma before introducing formal symbols, states three learning outcomes spanning world ($P\_1$), archive ($P\_2$), and institution ($P\_3$), translates dense equations into plain-words bridges, highlights where the model breaks in practice, and closes with an ungraded practice audit ahead of its Bridge. Skipping philosophy or science leaves the later synthesis incomplete: ask no single tool to do work it was not built for, since a bound is not a warrant, a mechanism is not a justification, and mathematical stability is not institutional legitimacy.

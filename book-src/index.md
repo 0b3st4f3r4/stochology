@@ -411,6 +411,50 @@
   </ol>
 </section>
 
+<section aria-labelledby="practice-doors-heading" class="stoch-doors-section">
+  <h2 id="practice-doors-heading">How to Read This Book From Your Practice</h2>
+  <p class="stoch-home-section-intro">Every reader arrives from a working room where deadlines, missing ledgers, or skewed targets already press on judgment. Each door below mirrors <a href="appendix-f-manuscript-audit.html#f8-disciplinary-entry-doors-spiral-depth-and-scope-boundaries">Appendix F (§F.8)</a> as a short Brunerian spiral: start with concrete intuition, anchor the three-plane circuit, and step straight into two domain chapters before widening out.</p>
+
+  <div class="stoch-doors-grid">
+    <article class="stoch-door-card">
+      <span class="stoch-door-kicker">Door 1 · Orders L06–L10, L25, L33</span>
+      <h3>Computing, Data &amp; Mathematical Systems</h3>
+      <p>Separates finite-state decidability from full-program limits, selection bias, zero-knowledge custody, retrieval feedback, and Byzantine/SRE quorums.</p>
+      <div class="stoch-door-track"><strong>Short spiral:</strong> <a href="00-preface.html">Prologue</a> → <a href="part-i-introduction.html">Part I (01–08)</a> → <a href="29-aim-and-the-three-planes.html">Ch. 29</a> &amp; <a href="41-the-triad-and-the-minimum.html">Ch. 41</a> → <a href="56-layer-formal-computable-type-order.html">Ch. 56 (L06)</a> &amp; <a href="83-layer-distributed-consensus-sre-order.html">Ch. 83 (L33)</a> · Full span: 09–15, 56–60, 75, 83</div>
+    </article>
+
+    <article class="stoch-door-card">
+      <span class="stoch-door-kicker">Door 2 · Orders L01–L05, L34–L35</span>
+      <h3>Physical-Chemical &amp; High-Hazard Engineering</h3>
+      <p>Couples reaction and recovery clocks, queues, continuum turbulence, structural fracture, hydraulic freeboard, and urban watershed bounds inside Θ<sub>basin</sub>.</p>
+      <div class="stoch-door-track"><strong>Short spiral:</strong> <a href="00-preface.html">Prologue</a> → <a href="part-i-introduction.html">Part I (01–08)</a> → <a href="29-aim-and-the-three-planes.html">Ch. 29</a> &amp; <a href="41-the-triad-and-the-minimum.html">Ch. 41</a> → <a href="51-layer-micro-kinetic-sensorimotor-order.html">Ch. 51 (L01)</a> &amp; <a href="84-layer-infrastructure-nuclear-hydraulic-safety-order.html">Ch. 84 (L34)</a> · Full span: 21–23, 51–55, 84–85</div>
+    </article>
+
+    <article class="stoch-door-card">
+      <span class="stoch-door-kicker">Door 3 · Orders L11–L18 (linking L19)</span>
+      <h3>Health, Clinical Judgment &amp; Biosciences</h3>
+      <p>Follows biological proofreading, morphogenesis, immunity, diagnostics, outbreak lag, and pharmacovigilance while guarding confidential listening under Ethical Refusal <i>R</i><sub>1</sub> (<a href="27-what-judging-is.html">Ch. 27</a>, <a href="40-institution-incentive-metric.html">Ch. 40</a>) without forced biometric surveillance.</p>
+      <div class="stoch-door-track"><strong>Short spiral:</strong> <a href="00-preface.html">Prologue</a> → <a href="part-i-introduction.html">Part I (01–08)</a> → <a href="36-decision-loss-threshold.html">Ch. 36</a> &amp; <a href="45-world-to-archive-big-data-paradox.html">Ch. 45</a> → <a href="66-layer-pharmacological-clinical-diagnostic-order.html">Ch. 66 (L16)</a> &amp; <a href="68-layer-pharmacovigilance-regulatory-toxicology-order.html">Ch. 68 (L18)</a> · Full span: 05–06, 24–26, 61–68</div>
+    </article>
+
+    <article class="stoch-door-card">
+      <span class="stoch-door-kicker">Door 4 · Orders L20–L25 (linking L14–L15, L19)</span>
+      <h3>Humanities, Philology, Archives &amp; Pedagogy</h3>
+      <p>Connects didactic transposition, obligatory evidentiality, stemmatic philology, taphonomy, and transitional-justice custody with expressive autonomy (<a href="70-layer-acoustic-aesthetic-tragic-pedagogical-order.html">Ch. 70</a>) and community data sovereignty (<code>CARE</code> / <code>FPIC</code>, <a href="71-layer-linguistic-evidential-pragmatic-order.html">Ch. 71</a>).</p>
+      <div class="stoch-door-track"><strong>Short spiral:</strong> <a href="00-preface.html">Prologue</a> → <a href="part-i-introduction.html">Part I (01–08)</a> → <a href="27-what-judging-is.html">Ch. 27</a> &amp; <a href="40-institution-incentive-metric.html">Ch. 40</a> → <a href="70-layer-acoustic-aesthetic-tragic-pedagogical-order.html">Ch. 70 (L20)</a> &amp; <a href="74-layer-critical-archival-transitional-justice-order.html">Ch. 74 (L24)</a> · Full span: 00, 16–20, 70–75</div>
+    </article>
+
+    <article class="stoch-door-card">
+      <span class="stoch-door-kicker">Door 5 · Orders L26–L32, L35</span>
+      <h3>Economics, Accounting, Governance &amp; Law</h3>
+      <p>Examines bandits, strategic selection, actuarial ruin, double-entry physical satellite ledgers, corporate liability, criminal proof, civil tort, and polycentric commons.</p>
+      <div class="stoch-door-track"><strong>Short spiral:</strong> <a href="00-preface.html">Prologue</a> → <a href="part-i-introduction.html">Part I (01–08)</a> → <a href="48-reactive-worlds-performativity-goodhart.html">Ch. 48</a> &amp; <a href="41-the-triad-and-the-minimum.html">Ch. 41</a> → <a href="78-layer-macro-finance-econometrics-actuarial-order.html">Ch. 78 (L28)</a> &amp; <a href="82-layer-evidentiary-tort-constitutional-legal-order.html">Ch. 82 (L32)</a> · Full span: 27–50, 76–82, 85</div>
+    </article>
+  </div>
+
+  <p class="stoch-spiral-note"><strong>Reflexive Brake 4 &amp; Dialogical Praxis:</strong> These entry doors are situated reading paths, never a mandatory syllabus, compliance rubric, or accreditation checklist. Exercises are deliberately retired from the main manuscript pending an interactive companion designed for collective <em>anagnórisis</em> and real-indicator autopsies rather than mechanical answer keys.</p>
+</section>
+
 <section aria-labelledby="map-heading">
   <h2 id="map-heading">Architecture of the Book</h2>
   <p class="stoch-home-section-intro">Opening from the Prologue (Chapter 00), the argument unfolds continuously across seven parts, seven knowledge strata inside Part V, and seven reference appendices.</p>

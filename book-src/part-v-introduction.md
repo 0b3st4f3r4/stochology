@@ -74,7 +74,7 @@ The thirty-five orders group into seven thematic **Strata** (`S1`–`S7`) of fiv
 
 Every chapter from `51` to `85` follows the same four-part rhythm:
 
-1. **The identity card:** A short opening blockquote and badge naming the order (`Lnn`), stratum, guard triple, signature `(E, V, G)`, and $\mathcal{G}\_1$ parents (or basal root status $\mathrm{Anc}^\ast(L\_{01}) = \lbrace{}L\_{01}\rbrace$ at `L01`).
-2. **Three outcomes:** Clear goals stating what the domain analysis equips you to explain.
-3. **Domain story to formal rule:** Each chapter starts with a concrete situation in its domain and walks through its three guard sites one by one. It then reads its signature, showing which collapse proposition fires when an axis drops to zero, or how a `(1, 1, 1)` keystone operates inside $\mathrm{Cone}(L\_i)$ while the co-diagnostic pair $\mathcal{D}\_{\mathrm{diag}}$ audits finished runs *ex post*.
-4. **The bridge:** A handoff to the next chapter in sequence, which need not follow a $\mathcal{G}\_1$ edge.
+1. **The identity card and circuit mini-map:** A short opening blockquote, emblem badge, and recurring mediation-circuit mini-map naming the order (`Lnn`), stratum, guard triple, signature `(E, V, G)`, local zero-axis exposures ($k\_a = 0$), and $\mathcal{G}\_1$ parents (or basal root status $\mathrm{Anc}^\ast(L\_{01}) = \lbrace{}L\_{01}\rbrace$ at `L01`).
+2. **Three situated outcomes:** Three goals spanning practice in the world ($P\_1$), archival audit ($P\_2$), and institutional boundary declaration ($P\_3$).
+3. **Domain story to formal rule:** Each chapter starts with a concrete situation in its domain, walks through its three guard sites one by one with plain-words bridges beside dense displays, highlights where the model breaks in practice, and reads its signature to show which collapse proposition fires when an axis drops to zero, while the co-diagnostic pair $\mathcal{D}\_{\mathrm{diag}}$ audits finished runs *ex post*.
+4. **Practice audit and bridge:** An ungraded self-audit question anchored in $P\_1$, $P\_2$, and $P\_3$, followed by a handoff to the next chapter in sequence, which need not follow a $\mathcal{G}\_1$ edge.

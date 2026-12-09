@@ -53,3 +53,7 @@ First, the three safeguards appear on simple illustrative scales rather than cal
 Second, formal axioms, measure-theoretic probability spaces, and coupled system equations are withheld here on purpose: handing out formulas before the circuit is clear turns tools into thoughtless recipes, and turning a number into a rule of thumb is the very trap of proxy capture.
 
 Third, no final policy rule is settled yet. Clearing away false assumptions and marking the minimum safeguards to protect comes before grounding what records, living bodies, and institutions can actually bear.
+
+## Reading from your practice
+
+Readers arriving from clinical, engineering, archival, data, or legal work can follow the five short spiral entry paths mirrored on the [book portal](index.md) and in [Appendix F (§F.8)](appendix-f-manuscript-audit.md#f8-disciplinary-entry-doors-spiral-depth-and-scope-boundaries). Under Reflexive Brake 4, those paths are situated invitations rather than a mandatory curriculum or evaluation rubric, and chapter exercises remain retired from the text pending an interactive companion built around collective *anagnórisis* and real-indicator autopsies rather than answer-key drills.
