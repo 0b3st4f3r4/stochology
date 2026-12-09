@@ -121,11 +121,11 @@
 
 ## By the end of this chapter you can
 
-1. Derive Meng's identity from the finite-population covariance, and read $n\_{\mathrm{eff}}(\bar{\rho})$ as the harmonic combination of design-variance inflation ($\mathrm{DEFF}\_{\mathrm{total}}/n$) and a declared selection-defect penalty ($((1-f)/f)\bar{\rho}^2$).
-2. Separate unit-level additive from cluster-constant design effects, Horvitz–Thompson or Hájek weighting (and weighted Meng scarcity $f\_w$), and multi-list *Not observed* bounds ($\hat{n}\_{00}$) from scheme-level *Not askable* exclusions ($\pi\_i \equiv 0$).
-3. Audit bitemporal vintages ($t\_{\mathrm{ev}} \le t\_{\mathrm{disp}}$), MNAR quantile envelopes, and institutional label substitution at Guard Site $T\_3$ across *The Community and the Reserve*, and delimit which outputs leave Filter I.
+1. **Recognize in practice ($P\_1$):** Diagnose how selection correlation ($\rho\_{R,Y} \ne 0$), cluster echoes, *Not askable* exclusions ($\pi\_i \equiv 0$), right-truncated vintages ($t\_{\mathrm{ev}} \le \tau < t\_{\mathrm{disp}}$), and proxy label substitution break archive reliability in *The Community and the Reserve*.
+2. **Audit the record ($P\_2$):** Derive Meng's identity and selection-penalized count $n\_{\mathrm{eff}}(\bar{\rho})$, separate Kish–Moulton variance inflation ($\mathrm{DEFF}\_{\mathrm{total}}$ in $n\_{\mathrm{eff}}^{\mathrm{var}}$) from weighted Meng scarcity ($f\_w$) and `Chao2` *Not observed* bounds ($\hat{n}\_{00}$), and audit MNAR quantiles $[q\_L(p), q\_U(p)]$ and differential-privacy attenuation ($\rho\_{R,Y+Z}$).
+3. **Declare the boundary ($P\_3$):** Lock urgent operational decisions onto the worst admissible sealed prior vintage, hold contradictory streams in pre-decisional quarantine without overwriting originals, and escalate to Regime III whenever denominator shifts or unbounded tails invalidate Filter I.
 
-A comforting myth travels with large administrative databases and telemetry streams: *"With millions of records, sampling error is practically zero."*
+A comforting myth travels with large administrative databases and telemetry streams: *"With millions of records, sampling error is practically zero."* Yet in *The Community and the Reserve* ($P\_1$), intake tables can swell to millions of rows while peripheral households drop out during blackouts, low-voltage cutoffs silence crisis sensors, and delayed reports leave recent shifts invisible. Why can a massive archive mislead more sharply than a small random survey, and how does Guard Site $T\_3$ separate raw row count from genuine evidential weight?
 
 That myth fails at **Guard Site $T\_3$** (*Observation and Transduction*, World $P\_1 \to$ Archive $P\_2$, **Tension 3**), where **Mediating Filter I · Axis 1 ($S\_{\mathrm{epi}}$: Epistemic Margin)** closes. Guard Site $T\_3$ enforces **Collapse Proposition 1 (*Blind Undersizing*)**: reserves get sized against phantom certainty whenever an institution ignores non-random missingness ($\rho\_{R,Y} \ne 0$, correlation between recording status and true need), clustering, uneven survey weights, excluded groups, or unsealed data revisions.
 
@@ -262,7 +262,7 @@ Confidentiality rules raise a subtle tension when clinical, welfare, or transiti
 
 $$\Pr[\mathcal{K}(x) \in E] \le e^\varepsilon \Pr[\mathcal{K}(x') \in E] + \delta.$$
 
-Pure $\varepsilon$-DP sets $\delta = 0$; approximate $\delta > 0$ permits tail leakage up to $\delta$, requiring $\delta \ll 1/n$ because $\delta \sim 1/n$ exposes rare vulnerable individuals across external reception perimeters ($\Theta\_{\mathrm{basin}}$).
+In plain words, pure $\varepsilon$-DP sets $\delta = 0$, whereas approximate $\delta > 0$ permits tail leakage up to $\delta$, requiring $\delta \ll 1/n$ because $\delta \sim 1/n$ exposes rare vulnerable individuals across external reception perimeters ($\Theta\_{\mathrm{basin}}$).
 
 Notice a critical non-commutation when auditing noisy mirrors. Perturbing individual records via $\mathcal{K}$ *before* computing a nonlinear statistic $\hat{\theta}$ does not match perturbing the statistic afterward:
 
@@ -330,6 +330,10 @@ A single harmonic effective count presupposes a fixed community $N$, design-know
 4. Revisions shift $N$ while leaving $t\_{\mathrm{ev}} \approx \tau$ right-truncated.
 
 Paired with $\mathrm{PRI}$ at $T\_1$, archives must be read vintage by vintage without mixing denominators, auditing shifts in $N$ externally. Urgent choices lock onto the worst admissible sealed prior vintage while escalating to Regime III under vital strain, keeping finished-run accounting strictly in the retrospective co-diagnostic pair $\mathcal{D}\_{\mathrm{diag}} = \bigl(M\_{\mathrm{Leontief}}, \Theta\_{\mathrm{basin}}\bigr)$.
+
+> **Where the model breaks in practice (Domain boundary):** Harmonic effective counts $n\_{\mathrm{eff}}(\bar{\rho})$ break down whenever the community denominator $N$ shifts across unsealed revisions, whenever *Not askable* groups ($\pi\_i \equiv 0$) vanish from every list (blinding both $V$ and `Chao2`), whenever $M\_t$/$M\_{th}$ heterogeneity or post-treatment mediators ($Z \not\perp Y \mid X$) defeat capture-recapture and causal fusion, or whenever convenience labels substitute spending for physical need.
+
+> **Practice audit (no answer key):** Inspect one high-volume operational database ($P\_1$): estimate its cluster-adjusted $n\_{\mathrm{eff}}^{\mathrm{var}}$ alongside a non-zero $\bar{\rho}$ sensitivity check for $n\_{\mathrm{eff}}(\bar{\rho})$ and test whether the target column measures true physical need or a convenience proxy ($P\_2$), then verify whether late-arriving revisions ($t\_{\mathrm{ev}} \le \tau < t\_{\mathrm{disp}}$) or unlinked groups ($\pi\_i \equiv 0$) require locking onto a sealed prior vintage ($P\_3$).
 
 ## Bridge
 

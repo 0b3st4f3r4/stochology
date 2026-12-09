@@ -122,11 +122,11 @@
 
 ## By the end of this chapter you can
 
-1. Compute the Itô drain and the two leverage boundaries from a return series, and say which average a plan is actually using.
-2. Evaluate the survival inequality at an operating point and at a stressed point, with the buffer-impairment term included.
-3. Decide whether a recovery time is exogenous or a function of the position that needs it, and report which case obtained.
+1. **Recognize in practice ($P\_1$):** Separate ensemble expectation from single-path compounding under Itô variance drain ($\frac{1}{2}f^2\sigma^2$), allostatic basin shrinkage ($D\_t/D\_0$), and Kingman utilization walls ($\rho \to 1^-$) in *The Community and the Reserve*.
+2. **Audit the record ($P\_2$):** Evaluate epistemic Kelly shrinkage ($k(n\_{\mathrm{eff}}^{\mathrm{var}})$), Wald survivorship odds ($\theta\_z$), Lundberg defect-discounted ruin bounds ($\bar{R}(-\bar{\rho})$ and breakdown correlation $\rho^\star\_{R,Y}$), and the survival race $\mathrm{TTS}\_{\mathrm{survival}} \ge \mathrm{TTR}\_{\mathrm{eff}}(\mathcal{I}\_t)$ including common-mode impairment $c\_{\mathrm{imp}}$ and endogenous liquidation $\mathrm{TTR}(B)$.
+3. **Declare the boundary ($P\_3$):** Constrain leverage to $(0, f^\ast]$, bound Wald Maximin strictly inside Filter I's admissible set rather than uninspected Info-Gap radii, trigger Step 1 / Regime III-B halt whenever $\mathrm{TTS}\_{\mathrm{survival}} < \mathrm{TTR}\_{\mathrm{eff}}(\mathcal{I}\_t)$ or variance diverges ($\alpha \le 2$), and keep Reflexive Brake 2 ($R^\ast$) strictly ex post.
 
-An agent can solve every epistemic puzzle of **Filter I** and account for heavy tails and convex harm. Suppose its interval $[L\_t, U\_t]$ covers true demand on every shift, and *The Community and the Reserve* tracks reserve stock $R\_t$, carrying drain $h$, and operating buffer $B\_t$ with full clarity. Can it still suffer catastrophic ruin?
+An agent can solve every epistemic puzzle of **Filter I** and account for heavy tails and convex harm. Suppose its interval $[L\_t, U\_t]$ covers true demand on every shift, and *The Community and the Reserve* ($P\_1$) tracks reserve stock $R\_t$, carrying drain $h$, and operating buffer $B\_t$ with full clarity. Can it still suffer catastrophic ruin?
 
 **Yes.** That is **Collapse Proposition 2** (*impotent lucidity before ruin*): the uncertainty bounds are known to the decimal, yet the system runs near full utilization or excess leverage with no physical slack. When time-to-survival falls below effective time-to-recovery ($\mathrm{TTS}\_{\mathrm{survival}} < \mathrm{TTR}\_{\mathrm{eff}}(\mathcal{I}\_t)$), the reserve hits the absorbing barrier $R\_{t+1} \le 0$. External bailouts do not erase that loss either. As János Kornai (1986) showed for soft budget constraints, rescuing an over-extended unit without restoring slack merely hides a broken boundary by spilling the deficit across surrounding reception perimeters ($\Theta\_{\mathrm{basin}}$).
 
@@ -177,7 +177,7 @@ Under relentless emergency mobilization, Bruce McEwen's (1998) **allostatic load
 
 Lean efficiency targets routinely break hospital emergency wards, power grids, and reserve supply chains. Take a single-server $GI/G/1$ renewal queue with mutually independent i.i.d. interarrival times (mean $1/\lambda > 0$) and i.i.d. service times (mean $\tau = 1/\mu\_s > 0$, $\mu\_s > \lambda > 0$), utilization $\rho = \lambda/\mu\_s \in (0, 1)$ (distinct from Meng's $\rho\_{R,Y}$), and finite squared coefficients of variation $0 \le c\_a^2, c\_s^2 < \infty$ with $c\_a^2 + c\_s^2 > 0$ ($\alpha > 2$). John F. C. Kingman's (1962) distribution-free bound establishes the global upper ceiling:
 $$\mathbb{E}[W\_q] \le \frac{c\_a^2/\rho^2 + c\_s^2}{2}\cdot\frac{\rho}{1 - \rho}\cdot\tau,$$
-whose $c\_a^2/\rho^2$ term diverges as $\rho \to 0^+$ when $c\_a^2 > 0$. In heavy traffic ($\rho \to 1^-$), Kingman's (1961) heavy-traffic approximation and the exact Pollaczek–Khinchine $M/G/1$ identity ($c\_a^2 = 1$) tighten that upper ceiling to the heavy-traffic scaling $\mathbb{E}[W\_q] \approx \frac{c\_a^2 + c\_s^2}{2}\cdot\frac{\rho}{1 - \rho}\cdot\tau$.
+whose $c\_a^2/\rho^2$ term diverges as $\rho \to 0^+$ when $c\_a^2 > 0$. In plain words, average queue delay stays bounded only while spare capacity keeps utilization below saturation, exploding like $(1 - \rho)^{-1}$ as arrival demand approaches service capacity. In heavy traffic ($\rho \to 1^-$), Kingman's (1961) heavy-traffic approximation and the exact Pollaczek–Khinchine $M/G/1$ identity ($c\_a^2 = 1$) tighten that upper ceiling to the heavy-traffic scaling $\mathbb{E}[W\_q] \approx \frac{c\_a^2 + c\_s^2}{2}\cdot\frac{\rho}{1 - \rho}\cdot\tau$.
 
 Three boundary conditions separate physical queues from naive formulas:
 
@@ -211,7 +211,7 @@ $$\lambda\bigl(M\_X(R) - 1\bigr) = cR,$$
 so $R$ measures the exponential safety margin of replenishment rate $c$ over light-tailed bursts, bounding infinite-horizon ruin probability $\psi(B)$ by:
 $$\psi(B) \le e^{-RB}.$$
 
-Under heavy-tailed shocks without exponential moments ($\alpha < \infty$, such as Pareto claims where $M\_X(r) = +\infty$ for every $r > 0$), Cramér's condition fails and $R$ collapses to zero. When light-tailed moments exist, keeping ruin below $\varepsilon \in (0, 1)$ requires $B \ge \ln(1/\varepsilon)/R$, and expanding $M\_X(r) = 1 + \mu r + \frac{1}{2}\mathbb{E}[X^2]r^2 + O(r^3)$ gives the small-margin approximation:
+In plain words, every extra unit of light-tailed buffer cuts infinite-horizon ruin probability exponentially at rate $R$, until heavy tails or vanishing net slack send $R \to 0^+$. Under heavy-tailed shocks without exponential moments ($\alpha < \infty$, such as Pareto claims where $M\_X(r) = +\infty$ for every $r > 0$), Cramér's condition fails and $R$ collapses to zero. When light-tailed moments exist, keeping ruin below $\varepsilon \in (0, 1)$ requires $B \ge \ln(1/\varepsilon)/R$, and expanding $M\_X(r) = 1 + \mu r + \frac{1}{2}\mathbb{E}[X^2]r^2 + O(r^3)$ gives the small-margin approximation:
 $$R = \frac{2(c - \lambda\mu)}{\lambda\mkern3mu\mathbb{E}[X^2]} + O\bigl((c - \lambda\mu)^2\bigr).$$
 
 Thus $R$ shrinks linearly as net slack $(c - \lambda\mu) \to 0^+$, so required buffer $1/R$ diverges just like Kingman's multiplier $1/(1-\rho)$: eliminating slack blows up both queues and required reserves. The survival inequality marks the $R = 0$ cliff where fluid ruin is guaranteed, whereas Lundberg's $R$ measures how fast risk fades at $c > \lambda\mu$.
@@ -223,12 +223,12 @@ Everything so far assumed exact buffer $B$ and shock distribution $X$. In realit
 **First, the reserve interval.** Since $e^{-RB}$ shrinks in $B$, across $B \in [B\_L, B\_U]$ ($B\_L \ge 0$, width $w\_B = B\_U - B\_L$) worst-case ruin probability obeys:
 $$\psi \mkern5mu\le\mkern5mu \sup\_{B \in [B\_L,\mkern3mu B\_U]} e^{-RB} \mkern5mu=\mkern5mu e^{-RB\_L}.$$
 
-Unverified reserves add zero protection, inflating the worst-case bound by $e^{Rw\_B}$: unbooked width costs steeply far from the cliff ($R$ large) and less near the cliff ($R$ tiny) where slack is already thin.
+In plain words, unverified reserves add zero protection, inflating the worst-case bound by $e^{Rw\_B}$: unbooked width costs steeply far from the cliff ($R$ large) and less near the cliff ($R$ tiny) where slack is already thin.
 
 **Second, the severity interval.** Let $f \in (0, 1)$ denote the recorded shock share, $I\_{\mathrm{rec}} \sim \mathrm{Bernoulli}(f)$ the recording indicator (written $R$ in Meng's notation $\rho\_{R,Y}$, distinct from Lundberg $R$ and stock $R\_t$), and $Y$ shock severity ($\sigma\_Y > 0$). Dividing Meng's covariance identity $\mathrm{Cov}(I\_{\mathrm{rec}},Y) = f(1-f)\bigl(\bar{Y}\_{\mathrm{obs}} - \bar{Y}\_{\mathrm{mis}}\bigr)$ by $\sigma\_{I\_{\mathrm{rec}}}\sigma\_Y$ gives the Data Defect identity on severity:
 $$\bar{Y}\_{\mathrm{obs}} - \bar{Y}\_{\mathrm{mis}} \mkern5mu=\mkern5mu \frac{\rho\_{R,Y}\mkern3mu\sigma\_Y}{\sqrt{f(1-f)}}.$$
 
-When $\rho\_{R,Y} < 0$, the archive drops the worst shocks, raising unseen mean severity $\bar{Y}\_{\mathrm{mis}}$ at rate $\sigma\_Y/\sqrt{f(1-f)}$.
+In plain words, when $\rho\_{R,Y} < 0$, the archive drops the worst shocks, raising unseen mean severity $\bar{Y}\_{\mathrm{mis}}$ at rate $\sigma\_Y/\sqrt{f(1-f)}$.
 
 With bounded shock support $X \in [0, x\_{\max}]$ ($x\_{\max} > 0$), convexity of $x \mapsto e^{Rx}$ maximizes expectation over all laws sharing mean $m$ by placing mass $m/x\_{\max}$ at $x\_{\max}$ and the rest at zero:
 $$M\_X(R) \mkern5mu\le\mkern5mu 1 + \frac{m}{x\_{\max}}\bigl(e^{Rx\_{\max}} - 1\bigr).$$
@@ -248,7 +248,7 @@ Evaluating the adverse boundary $\rho\_{R,Y} = -\bar\rho < 0$ yields ceiling mea
 
 $$\rho^\star\_{R,Y} = \min\\!\left(1,\mkern4mu \frac{(c - \lambda\bar Y\_{\mathrm{obs}})\_+}{\lambda\sigma\_Y}\sqrt{\frac{f}{1 - f}}\right).$$
 
-Whenever declared defect $\bar\rho \ge \rho^\star\_{R,Y}$, $\bar R(-\bar\rho)$ vanishes and required buffer $\ln(1/\varepsilon)/\bar R(-\bar\rho) + w\_B$ diverges, reversing apparent solvency $c > \lambda\bar Y\_{\mathrm{obs}}$ (while physical support $[0, x\_{\max}]$ caps the adverse missingness edge $\bar Y\_{\mathrm{mis}} \le x\_{\max}$ at $\rho\_{R,Y} = -\bar\rho \le 0$ via $\bar\rho\_{\mathrm{supp}} = \min\bigl(1,\mkern3mu \frac{x\_{\max} - \bar Y\_{\mathrm{obs}}}{\sigma\_Y}\sqrt{f(1-f)}\bigr)$).
+In plain words, whenever declared defect meets or exceeds $\rho^\star\_{R,Y}$, $\bar R(-\bar\rho)$ vanishes and required buffer $\ln(1/\varepsilon)/\bar R(-\bar\rho) + w\_B$ diverges, reversing apparent solvency $c > \lambda\bar Y\_{\mathrm{obs}}$ (while physical support $[0, x\_{\max}]$ caps the adverse missingness edge $\bar Y\_{\mathrm{mis}} \le x\_{\max}$ at $\rho\_{R,Y} = -\bar\rho \le 0$ via $\bar\rho\_{\mathrm{supp}} = \min\bigl(1,\mkern3mu \frac{x\_{\max} - \bar Y\_{\mathrm{obs}}}{\sigma\_Y}\sqrt{f(1-f)}\bigr)$).
 
 **Fourth, the combined certificate.** Declare $\bar\rho \ge |\rho\_{R,Y}|$ and size upper reserve $B\_U$ using lower reserve $B\_L$ and discounted exponent $\bar R(-\bar\rho)$:
 $$\psi \mkern5mu\le\mkern5mu \exp\bigl(-\bar R(-\bar\rho)\mkern3muB\_L\bigr), \qquad
@@ -282,7 +282,7 @@ $$\begin{pmatrix} S\_{1, A} & S\_{1, B} \\\\ S\_{2, A} & S\_{2, B} \end{pmatrix}
 matching missing counts to survivor hits weighted by each zone's lethality. Solving requires $\Delta = S\_{1, A}S\_{2, B} - S\_{1, B}S\_{2, A} \ne 0$ and **positive-cone admissibility**, $\mathbf{M} \in \mathrm{cone}(S\_{\cdot, A}, S\_{\cdot, B})$, forcing non-negative odds $\theta\_A, \theta\_B \ge 0$ so $q\_z = \theta\_z / (1 + \theta\_z) \in [0, 1)$ stays valid:
 $$\begin{pmatrix} \theta\_A \\\\ \theta\_B \end{pmatrix} = \frac{1}{\Delta} \begin{pmatrix} S\_{2, B} & -S\_{1, B} \\\\ -S\_{2, A} & S\_{1, A} \end{pmatrix} \begin{pmatrix} M\_1 \\\\ M\_2 \end{pmatrix}, \qquad \Delta \ne 0, \quad \theta\_A, \theta\_B \ge 0.$$
 
-Checking $\Delta \ne 0$ alone fails whenever noise yields invalid negative odds ($\theta\_z < 0$); when survivors record **zero** hits in zone $B$ ($S\_{1, B} = S\_{2, B} = 0$), $\Delta = 0$ and Wald's bound assigns maximum missingness mass straight to the silent blind spot (Wald 1943).
+In plain words, matrix inversion recovers valid lethality odds only when the determinant is non-zero and every implied zone odds remains non-negative. Checking $\Delta \ne 0$ alone fails whenever noise yields invalid negative odds ($\theta\_z < 0$); when survivors record **zero** hits in zone $B$ ($S\_{1, B} = S\_{2, B} = 0$), $\Delta = 0$ and Wald's bound assigns maximum missingness mass straight to the silent blind spot (Wald 1943).
 
 ### 6.4.2 Info-Gap Robustness Guarded by Moshe Sniedovich's Global Wald Maximin
 
@@ -337,7 +337,7 @@ Energetic and human reserves also show **recovery hysteresis**. Once deep deplet
 Even deeper than common-mode impairment is endogeneity: recovery time $\mathrm{TTR}(B)$ grows with the reserve exposure $B \ge 0$ being unwound (Danielsson & Shin 2003). Stabilizing a stressed position from baseline clock $\mathrm{TTR}\_0 > 0$ by liquidating coupled assets $A(B) \ge 0$ into a market with stress- and congestion-dependent absorption $M(B, \mathrm{TTS}) > 0$ (which degrades under fire-sale crowding in $B$ or collapses under system-wide illiquidity) and price-impact sensitivity $\kappa > 0$ stretches recovery to:
 $$\mathrm{TTR}(B) = \mathrm{TTR}\_0\left(1 + \frac{\kappa\mkern3mu A(B)}{M(B, \mathrm{TTS})}\right).$$
 
-Comparing impaired survival time $(1 - c\_{\mathrm{imp}})B/\dot{D}\_{\mathrm{crisis}}$ against endogenous $\mathrm{TTR}(B)$ sets up a fixed-point race with three outcomes:
+In plain words, unwinding a larger reserve position into a thin or crowded market stretches recovery time with $B$, turning recovery into an endogenous race. Comparing impaired survival time $(1 - c\_{\mathrm{imp}})B/\dot{D}\_{\mathrm{crisis}}$ against endogenous $\mathrm{TTR}(B)$ sets up a fixed-point race with three outcomes:
 
 1. **Interior crossing:** a feasible crossing sits inside holding limit $B\_{\max}$ when $\mathrm{TTS}$ rises faster in $B$ than liquidation drag.
 2. **No crossing:** $\mathrm{TTS}(B) < \mathrm{TTR}(B)$ across all $B \in (0, B\_{\max}]$, occurring whenever marginal liquidation drag $\frac{d}{dB}\mathrm{TTR}(B)$ stays at or above survival slope $(1 - c\_{\mathrm{imp}})/\dot{D}\_{\mathrm{crisis}}$ (such as superlinear $A(B)$, or steep linear slope $\mathrm{TTR}\_0 \kappa c\_A / M \ge (1 - c\_{\mathrm{imp}})/\dot{D}\_{\mathrm{crisis}}$), or when correlated fire-sale contagion drives market absorption $M(B, \mathrm{TTS}) \to 0^+$, forcing immediate ex-ante leverage cuts.
@@ -371,6 +371,10 @@ A clean split between **live step control** and **ex-post retrospective diagnosi
 
 - **Online per-step control (Canonical Operator II):** Acting in *The Community and the Reserve* proceeds step by step across lexicographic Regimes I–III, immediately pre-empted by Step 1 survival halt / **Regime III-B (Algedonic Halt)** whenever $\mathrm{TTS}\_{\mathrm{survival}} < \mathrm{TTR}\_{\mathrm{eff}}(\mathcal{I}\_t)$ (including queue-overloaded triage delays) or alarm channels fail. When no feasible buffer clears the survival race inside $B\_{\max}$ or midcourse learning closes (Nordhaus 2011, p. 255), Canonical Operator II cuts exposure, fires armed fallbacks, or halts drain before impact, refusing Kornai's (1986) soft-budget disguise of exporting deficits outside the perimeter.
 - **Strictly ex-post trajectory audit ($\mathcal{D}\_{\mathrm{diag}}$ and Reflexive Brake 2):** After a trajectory ends, co-diagnostic $\mathcal{D}\_{\mathrm{diag}} = (M\_{\mathrm{Leontief}}, \Theta\_{\mathrm{basin}})$ identifies which margin or external reception perimeter failed, while **Reflexive Brake 2** checks the strictly **ex-post** hoarding ceiling $R^\ast$ via pre-anchored $(\kappa\_{\mathrm{prec}}, c\_{\mathrm{urgent}})$, auditing chronic starvation without rationing online slack while $\mathrm{TTS}\_{\mathrm{survival}} < \mathrm{TTR}\_{\mathrm{eff}}(\mathcal{I}\_t)$ demands protection.
+
+> **Where the model breaks in practice (Domain boundary):** Finite-variance Itô and Kingman formulas break once variance diverges ($\alpha \le 2$) or utilization hits saturation ($\rho \to 1^-$), Cramér–Lundberg exponential safety vanishes under heavy tails ($R = 0$) or common-mode impairment ($c\_{\mathrm{imp}} \to 1$), Scheffer slowing-down warnings miss sudden Lévy jumps ($|\Delta X\_t| > D\_t$), and treating recovery time $\mathrm{TTR}$ as an exogenous constant fails once fire-sale crowding makes $\mathrm{TTR}(B)$ grow with position size.
+
+> **Practice audit (no answer key):** For a live operational buffer or reserve you manage ($P\_1$), list the three physical clocks in $\mathrm{TTR}\_{\mathrm{eff}}(\mathcal{I}\_t)$ alongside current crisis drain $\dot{D}\_{\mathrm{crisis}}$ and common-mode impairment $c\_{\mathrm{imp}}$ ($P\_2$), then check whether cutting utilization $\rho$ or pre-authorizing an immediate fallback is required to keep $\mathrm{TTS}\_{\mathrm{survival}} \ge \mathrm{TTR}\_{\mathrm{eff}}(\mathcal{I}\_t)$ before committee review ($P\_3$).
 
 ## Bridge
 

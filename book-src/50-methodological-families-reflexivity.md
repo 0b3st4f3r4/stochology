@@ -131,17 +131,17 @@
 
 ## By the end of this chapter you can
 
-1. Audit an evidential argument for the independence its deciban sum assumes, and price the double count when the clues are nested.
-2. Say whether a falsifier's verdict survives its own design parameters, and publish the band in which it flips.
-3. Place a claim in one of the five methodological families and say what that placement forbids the claim from showing.
+1. **Recognize in practice ($P\_1$):** Classify any claim in *The Community and the Reserve* or across disciplines into one of the five methodological families and state what that placement forbids the claim from establishing.
+2. **Audit the record ($P\_2$):** Weigh qualitative clues via Van Evera's process-tracing tests (Hoop, Smoking gun, Doubly decisive) and Turing–Good decibans ($W$), deduplicate nested or echoed evidence inside Keynes's evidential weight $V = K/(K + I\_0)$, and test Leontief box coherence against compensatory collapse.
+3. **Declare the boundary ($P\_3$):** Enforce the four Reflexive Brakes without turning $\mathcal{D}\_{\mathrm{diag}}$ into a live target, evaluate pre-registered falsifiers ($F\_1$–$F\_5$) under Mayo's severity inversion and $F\_2$'s unilateral shock-exposure gate, and publish the selection-adjusted inversion band where changing $\delta\_{\min}$ flips the verdict.
 
-Over *The Community and the Reserve*, the sequential agent unites the Three Canonical Operators of the Nuclear Triad:
+Over *The Community and the Reserve* ($P\_1$), the sequential agent unites the Three Canonical Operators of the Nuclear Triad:
 
 1. **Canonical Operator I, Epistemic Margin ($S\_{\mathrm{epi}}$):** guarding open framing, partial identification, and archive selection;
 2. **Canonical Operator II, Vital Margin ($S\_{\mathrm{vital}}$):** guarding scale invariance, convex heavy-tail harm, and the survival clock race;
 3. **Canonical Operator III, Institutional Governance ($S\_{\mathrm{gov}}$):** guarding reactive performativity, undiscounted frontline alarms, and ex-post commitment vaults.
 
-Two closing questions remain:
+Yet a steward still faces two moments where numbers alone stall: reconstructing why a single shift failed from scattered qualitative clues, and keeping the triad's own safety scores from becoming bureaucratic targets. Two closing questions remain:
 
 1. **Methodological Generality:** How does the mediation circuit govern not only quantitative models and archives, but also **qualitative, historical, archival, legal, and clinical inquiry** (*Process Tracing*)?
 2. **Reflexive Self-Application:** What stops the diagnostic apparatus itself from rotting under Goodhart's Law once its checks become bureaucratic metrics, and what concrete evidence would **refute** its core claims?
@@ -218,7 +218,7 @@ $$W\_{\mathrm{total}} = \sum\_{j=1}^m W(E\_j; H : \neg H) = 10 \log\_{10} \prod\
 Starting from prior odds $\mathrm{Odds}\_0$, Bayes' Rule turns decibans into posterior odds $\mathrm{Odds}\_{\mathrm{post}}$ and posterior probability $\mathbb{P}(H \mid E\_{1..m})$:
 $$\mathrm{Odds}\_{\mathrm{post}} = \mathrm{Odds}\_0 \times 10^{W\_{\mathrm{total}} / 10}, \qquad \mathbb{P}(H \mid E\_{1..m}) = \frac{\mathrm{Odds}\_{\mathrm{post}}}{1 + \mathrm{Odds}\_{\mathrm{post}}}$$
 
-Adding $+10\mkern2mu\mathrm{db}$ multiplies the odds of $H$ tenfold, while $-10\mkern2mu\mathrm{db}$ shrinks them tenfold.
+In plain words, independent clues add their log-likelihood weights linearly, so adding $+10\mkern2mu\mathrm{db}$ multiplies the odds of $H$ tenfold, while $-10\mkern2mu\mathrm{db}$ shrinks them tenfold.
 
 ### 9.2.4 John Maynard Keynes's Evidential Weight $V$
 
@@ -228,7 +228,7 @@ $$V = \frac{K}{K + I\_0}$$
 Starting from initial knowledge $K\_0$, non-redundancy is enforced by **provenance-graph deduplication**: nested logical implications, repeated echoes of one primary record, or mechanically derived consequences add $\Delta K\_j = 0$, whereas each genuinely independent primary clue $j \in \lbrace 1, \dots, m \rbrace$ contributes knowledge increment $\Delta K\_j > 0$ to posterior weight $V\_{\mathrm{post}}$:
 $$V\_{\mathrm{post}} = \frac{K\_0 + \sum\_{j=1}^m \Delta K\_j}{K\_0 + \sum\_{j=1}^m \Delta K\_j + I\_0}$$
 
-That formula holds $I\_0$ fixed only under a closed-frame idealization; whenever attested `T1` reopening (§9.3.3, §9.7.3) reveals brand-new ignorance or *Not askable* mechanisms ($\Delta I > 0$), $I\_0$ updates upward ($I\_0 \mapsto I\_0 + \Delta I$), pulling $V\_{\mathrm{post}}$ downward until inquiry covers the expanded frame. Probability reports which way evidence leans; weight $V$ reports how deeply the record was checked, separating fragile high-odds hunches from well-tested conclusions.
+That formula holds $I\_0$ fixed only under a closed-frame idealization; whenever attested `T1` reopening (§9.3.3, §9.7.3) reveals brand-new ignorance or *Not askable* mechanisms ($\Delta I > 0$), $I\_0$ updates upward ($I\_0 \mapsto I\_0 + \Delta I$), pulling $V\_{\mathrm{post}}$ downward until inquiry covers the expanded frame. In plain words, probability reports which way evidence leans, whereas weight $V$ reports how deeply the record was checked, separating fragile high-odds hunches from well-tested conclusions.
 
 ### 9.2.5 The Same Inference in Symbols
 
@@ -245,7 +245,7 @@ Qualitative case reconstruction is epistemically valid only under three rules:
 Because modeling fallible empirical signs inside $(0, 1)$ forbids $p\_H = 1$ or $p\_{\neg H} = 0$, together with positive diagnosticity ($p\_H > p\_{\neg H}$), a missing empirical hoop clue leaves a finite likelihood factor $\mathrm{LR}^- \in (0, 1)$ ($W^- > -\infty$):
 $$\mathrm{LR}^- = \frac{1 - p\_H}{1 - p\_{\neg H}} \in (0, 1) \qquad (W^- > -\infty),$$
 
-so flattering clues could numerically swamp a missing necessity test under naive Bayes alone. Yet treating a single noisy miss ($p\_H < 1$) as an automatic irreversible elimination would incur uncalibrated Type I false-refutation risk: under conditional independence of the $m$ empirical hoops given $H$, that error is $1 - \prod\_{j=1}^m p\_{H,j}$, and under arbitrary dependence it is bounded above by the Bonferroni sum $\sum\_{j=1}^m (1 - p\_{H,j})$, contradicting Popper's (1959, ch. VIII) and Mayo's (2018) severe-error discipline if left unconstrained. Severity discipline therefore separates **definitional impossibility hoops** ($p\_H = 1$ logically under the model's hard core, whose failure refutes $H$ deductively outside Cromwell's prior rule) from **fallible empirical hoops** ($p\_H \in (0, 1)$): failing a pre-registered fallible hoop updates odds via $\mathrm{LR}^-$ and fires a **non-compensatory falsification audit and suspension**, blocking positive decibans elsewhere from clearing $H$, subject to a pre-registered family-wise false-refutation budget $1 - \prod\_{j=1}^m p\_{H,j} \le \alpha\_{\mathrm{hoop}}$ under conditional independence given $H$ (or Bonferroni $\sum\_{j=1}^m (1 - p\_{H,j}) \le \alpha\_{\mathrm{hoop}}$ when hoops may be dependent).
+so flattering clues could numerically swamp a missing necessity test under naive Bayes alone. In plain words, because fallible empirical clues sit strictly inside $(0, 1)$, missing a necessity sign shrinks odds by a finite factor rather than triggering an automatic zero. Yet treating a single noisy miss ($p\_H < 1$) as an automatic irreversible elimination would incur uncalibrated Type I false-refutation risk: under conditional independence of the $m$ empirical hoops given $H$, that error is $1 - \prod\_{j=1}^m p\_{H,j}$, and under arbitrary dependence it is bounded above by the Bonferroni sum $\sum\_{j=1}^m (1 - p\_{H,j})$, contradicting Popper's (1959, ch. VIII) and Mayo's (2018) severe-error discipline if left unconstrained. Severity discipline therefore separates **definitional impossibility hoops** ($p\_H = 1$ logically under the model's hard core, whose failure refutes $H$ deductively outside Cromwell's prior rule) from **fallible empirical hoops** ($p\_H \in (0, 1)$): failing a pre-registered fallible hoop updates odds via $\mathrm{LR}^-$ and fires a **non-compensatory falsification audit and suspension**, blocking positive decibans elsewhere from clearing $H$, subject to a pre-registered family-wise false-refutation budget $1 - \prod\_{j=1}^m p\_{H,j} \le \alpha\_{\mathrm{hoop}}$ under conditional independence given $H$ (or Bonferroni $\sum\_{j=1}^m (1 - p\_{H,j}) \le \alpha\_{\mathrm{hoop}}$ when hoops may be dependent).
 
 ---
 
@@ -318,7 +318,7 @@ Notice the strict role of analogy here. Gilboa and Schmeidler's (1986) Maxmin Ex
 A familiar methodological trick sets the null hypothesis to "zero difference" ($H\_0: \Delta = 0$) and boasts that a rule is "validated" whenever a noisy test fails to reject $H\_0$. Inverting that burden of proof (Mayo 2018), the falsification test compares observed harm reduction $\Delta\_{\mathrm{harm}}$ against substantive harm threshold $\delta\_{\min}$ under null $H\_0^{\mathrm{fals}}$ and falsifying alternative $H\_1^{\mathrm{fals}}$:
 $$H\_0^{\mathrm{fals}}: \Delta\_{\mathrm{harm}} \ge \delta\_{\min} \quad \text{vs.} \quad H\_1^{\mathrm{fals}}: \Delta\_{\mathrm{harm}} < \delta\_{\min}$$
 
-Refuting a safeguard thus cannot rest on noisy silence: data must demonstrate with post-data severity that omitting it loses less than $\delta\_{\min}$.
+In plain words, refuting a safeguard cannot rest on noisy silence: data must demonstrate with post-data severity that omitting it loses less than $\delta\_{\min}$.
 
 ### 9.5.2 Pre-Registered Design Formula
 
@@ -328,7 +328,7 @@ Fix one-sided $\alpha\_{\mathrm{test}} \in (0, 0.5)$ ($\ne$ Pareto $\alpha$; $z\
 $$n\_{\mathrm{eff}}^{\mathrm{req}} = \left\lceil \left( \frac{(z\_{1-\alpha\_{\mathrm{test}}} + z\_{1-\beta})\sigma\_d}{\delta\_{\min}} \right)^2 \right\rceil, \qquad \mathrm{SE}\_{\mathrm{plan}} = \frac{\sigma\_d}{\sqrt{n\_{\mathrm{eff}}^{\mathrm{req}}}},$$
 $$d\_{\mathrm{crit}}^{\mathrm{plan}} = \delta\_{\min} - z\_{1-\alpha\_{\mathrm{test}}}\mathrm{SE}\_{\mathrm{plan}}, \qquad d\_{\mathrm{corrob}}^{\mathrm{plan}} = \delta\_{\min} + z\_{1-\alpha\_{\mathrm{test}}}\mathrm{SE}\_{\mathrm{plan}}.$$
 
-Given observed mean $\bar{d}\_{\mathrm{obs}}$ at realized effective count $n\_{\mathrm{eff}} > 0$ and pre-declared systematic selection bound $\Delta\_{\mathrm{sel}}(\bar{\rho}) \ge 0$ ($\Delta\_{\mathrm{sel}} = 0$ under randomized or unselected arms; §9.5.3), realized cutoffs follow symmetrically:
+In plain words, these four pre-sealed numbers fix the required effective sample size and exact refutation versus corroboration cutoffs before a single outcome is observed. Given observed mean $\bar{d}\_{\mathrm{obs}}$ at realized effective count $n\_{\mathrm{eff}} > 0$ and pre-declared systematic selection bound $\Delta\_{\mathrm{sel}}(\bar{\rho}) \ge 0$ ($\Delta\_{\mathrm{sel}} = 0$ under randomized or unselected arms; §9.5.3), realized cutoffs follow symmetrically:
 $$\mathrm{SE}\_{\mathrm{obs}} = \frac{\sigma\_d}{\sqrt{n\_{\mathrm{eff}}}}, \qquad d\_{\mathrm{crit}}^{\mathrm{obs}} = \delta\_{\min} - z\_{1-\alpha\_{\mathrm{test}}}\mathrm{SE}\_{\mathrm{obs}}, \qquad d\_{\mathrm{corrob}}^{\mathrm{obs}} = \delta\_{\min} + z\_{1-\alpha\_{\mathrm{test}}}\mathrm{SE}\_{\mathrm{obs}}.$$
 
 Since $\Phi$ increases strictly with $\Phi(z\_{1-\alpha\_{\mathrm{test}}}) = 1 - \alpha\_{\mathrm{test}}$, worst-case selection-adjusted post-data severity evaluates refutation at the upper selection endpoint $\bar{d}\_{\mathrm{obs}} + \Delta\_{\mathrm{sel}}(\bar{\rho})$ and corroboration at the lower endpoint $\bar{d}\_{\mathrm{obs}} - \Delta\_{\mathrm{sel}}(\bar{\rho})$:
@@ -336,7 +336,7 @@ $$\mathrm{SEV}\_{\mathrm{fals}}^{\mathrm{worst}}(\bar{d}\_{\mathrm{obs}}) = \Phi
 $$\mathrm{SEV}\_{\mathrm{corrob}}^{\mathrm{worst}}(\bar{d}\_{\mathrm{obs}}) = \Phi\\!\left(\frac{\bigl(\bar{d}\_{\mathrm{obs}} - \Delta\_{\mathrm{sel}}(\bar{\rho})\bigr) - \delta\_{\min}}{\mathrm{SE}\_{\mathrm{obs}}}\right) \ge 1 - \alpha\_{\mathrm{test}} \iff \bar{d}\_{\mathrm{obs}} - \Delta\_{\mathrm{sel}}(\bar{\rho}) \ge d\_{\mathrm{corrob}}^{\mathrm{obs}}$$
 (substituting $F\_\nu$ and $t\_{\nu, 1-\alpha\_{\mathrm{test}}}$ when $\sigma\_d$ is estimated).
 
-Observations must clear $z\_{1-\alpha\_{\mathrm{test}}}\mathrm{SE}\_{\mathrm{obs}} + \Delta\_{\mathrm{sel}}(\bar{\rho})$ below $\delta\_{\min}$ to refute or above $\delta\_{\min}$ to corroborate, leaving the gap honestly inconclusive and matching planned cutoffs when $\Delta\_{\mathrm{sel}}(\bar{\rho}) = 0$ and $n\_{\mathrm{eff}} = n\_{\mathrm{eff}}^{\mathrm{req}}$.
+In plain words, observations must clear $z\_{1-\alpha\_{\mathrm{test}}}\mathrm{SE}\_{\mathrm{obs}} + \Delta\_{\mathrm{sel}}(\bar{\rho})$ below $\delta\_{\min}$ to refute or above $\delta\_{\min}$ to corroborate, leaving the gap honestly inconclusive and matching planned cutoffs when $\Delta\_{\mathrm{sel}}(\bar{\rho}) = 0$ and $n\_{\mathrm{eff}} = n\_{\mathrm{eff}}^{\mathrm{req}}$.
 
 Before trusting either severity score, the statistical model must pass **statistical adequacy** via rigorous misspecification checks (Spanos 2021). As Spanos proves, violated distributional, independence, or homogeneity assumptions distort nominal Type I error probabilities, turning both cutoffs and severity values into model artifacts rather than genuine evidence against $H\_0^{\mathrm{fals}}$.
 
@@ -447,6 +447,10 @@ Crossing one boundary shifts a decisive verdict into the inconclusive zone; cros
 Self-application fails if design cutoffs move after data arrive, and even cryptographic sealing fails if pre-sealed constants bake in framing bias ($\mathrm{PRI}$). The programme couples `T1` parameter anchoring to independent `T3` multi-list audits and non-captured affected-party panels *before* sealing every design parameter upfront: $\delta\_{\min}$, $\sigma\_d$, $\alpha\_{\mathrm{test}}$, $1-\beta$, $n\_{\mathrm{eff}}^{\mathrm{req}}$, $\mathrm{SE}\_{\mathrm{plan}}$, $d\_{\mathrm{crit}}^{\mathrm{plan}}$, $d\_{\mathrm{corrob}}^{\mathrm{plan}}$, $F\_2$'s $\alpha\_{\mathrm{win}}$ over $(T, n\_{\mathrm{eff}}^{\mathrm{shock}})$, the pairing rule, hoop bounds $(\epsilon\_{\mathrm{hoop}}, \alpha\_{\mathrm{hoop}})$, and Brake 2's $(\kappa\_{\mathrm{prec}}, c\_{\mathrm{urgent}}, R\_{\mathrm{ref}}, R\_{\mathrm{floor}})$. It anchors $\delta\_{\min}$ externally to survival and harm thresholds, gates `T1` reopening on Bovensian audit ($\Omega\_{\mathrm{unspec}}$ exempt from $H\_0$ rejection), strict expansion ($\mathcal{F}\_t \subsetneq \mathcal{F}\_{t+1}^\ast$), disjoint post-reopening *e*-processes ($s > t$; $\prod\_{m=1}^M E^{(m)}$ or pre-committed weights/$\alpha\_{\mathrm{test}}$-spending for $M > 1$, never post-hoc $1/M$ sums), `FROST`/external co-attestation ($\delta\_{\mathrm{status}} = 0$), and reopening escrow $W\_{\mathrm{reopen}} > 0$ (funding per-round fee $\tau\_{\mathrm{reopen}}(r) > 0$; zero witness tolls), and prints the selection-adjusted inversion band beside every verdict.
 
 A falsifier paired with its selection-adjusted inversion band tells readers whether a verdict reflects physical evidence or a tuned cutoff. The closing thesis, that a programme specifying what refutes it earns authority to guide decisions, holds in a leaner, honest form: it earns that authority only when pre-committed thresholds are externally anchored and sealed before execution.
+
+> **Where the model breaks in practice (Domain boundary):** The deciban ledger fails whenever dependent or nested clues are summed as independent evidence (inflating odds while $V$ stays flat), process tracing cannot establish population prevalence or average treatment effects, and pre-registered falsifiers ($F\_1$–$F\_5$) lose authority whenever $\delta\_{\min}$ is tuned after data arrive, when runs skip $F\_2$'s unilateral shock-exposure gate, or when pre-seal framing bias ($\mathrm{PRI}$) escapes external `T3` and affected-party anchoring.
+
+> **Practice audit (no answer key):** Take one high-stakes claim or safeguard in your own domain ($P\_1$): assign it to one of the five methodological families, list one pre-registered empirical hoop test whose failure would suspend the claim alongside its false-refutation budget $\alpha\_{\mathrm{hoop}}$ ($P\_2$), and specify the selection-adjusted inversion band on $\delta\_{\min}$ plus the external anti-capture anchor that keeps the diagnostic from becoming a target ($P\_3$).
 
 ## Bridge
 

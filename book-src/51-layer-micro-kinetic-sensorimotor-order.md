@@ -8,13 +8,13 @@
 
 ## By the end of this chapter you can
 
-1. Separate the issued command tape (*télos*) from the environmental response tape (*skopós*) in a sensorimotor loop whose period is shorter than conscious deliberation.
-2. Compare time-to-survival against effective recovery time, distinguishing concurrent rate balance from finite-latency kinetic excursions, and explain why temporal clearance is necessary rather than sufficient without framing (`T1`) and liability (`T7`).
-3. Show why optimising a scalar longitudinal utilisation ratio $u$ drives remaining lateral authority along the friction circle to zero, and why admissibility requires vector guard bounds rather than a single score.
+1. **Recognize in practice ($P\_1$):** Identify when a sensorimotor loop acts faster than conscious deliberation ($\approx 10\text{ bits/s}$) and why optimising a scalar longitudinal utilisation ratio $u$ drives remaining lateral authority $a\_{\mathrm{lat}}(u)$ along the friction circle to zero.
+2. **Audit the record ($P\_2$):** Separate the issued command tape (*télos*) from the environmental response tape (*skopós*), and verify $\mathrm{TTS}\_{\mathrm{survival}} \ge \mathrm{TTR}\_{\mathrm{eff}}(\mathcal{I}\_t)$ across both concurrent rate balance ($c > r$) and finite-latency excursions ($s \ge c(\tau\_0 + D/r)$) alongside joint vector guard bounds.
+3. **Declare the boundary ($P\_3$):** State why `L01`'s basal `(1, 1, 1)` keystone (`{T1Framing, T5Temporal, T7Liability}`) requires non-truncated liability and framing before actuation, while leaving `T2Severity`, `T3Archive`, `T4Formalization`, and `T6Performative` absent until downstream strata.
 
 ## 1. T5Temporal: two times, one inequality
 
-Imagine riding a bicycle down a damp street when a parked car door swings open ahead. Your eyes spot the door, your nerves fire, and your tires grip wet asphalt, all before you could finish forming a deliberate sentence.
+Imagine riding a bicycle down a damp street when a parked car door swings open ahead. Your eyes spot the door, your nerves fire, and your tires grip wet asphalt, all before you could finish forming a deliberate sentence. Before any sensor logs a coordinate or an engineer sets a threshold, which part of that maneuver must already hold so the rider does not run out of road or steering grip?
 
 That split-second stop is the everyday world of micro-kinetic control. Here, $T\_5$ (`T5Temporal`) protects the live race between how fast physical headroom disappears and how quickly perception, command, and braking act. Because the physical state moves faster than conscious planning, a late correction cannot rescue a wheel or limb once it crosses an irreversible boundary.
 
@@ -34,7 +34,7 @@ Distance alone still misses the core contest: `T5Temporal` compares two clocks r
 
 $$\mathrm{TTS}\_{\mathrm{survival}} = \frac{s}{c}.$$
 
-Read aloud, time-to-survival is simply how long you can keep going before hitting the boundary if nothing intervenes.
+In plain words, time-to-survival is simply how long you can keep going before hitting the boundary if nothing intervenes.
 
 Restoring control is rarely instantaneous. Remaining headroom $s > 0$ can differ from the excursion deficit $D \ge 0$, and hardware pays pre-restoration delay $\tau\_0 = \tau\_{\mathrm{detect}} + \tau\_{\mathrm{delib}}(\mathcal{I}\_t) + \tau\_{\mathrm{switch}} \ge 0$ (where $\tau\_{\mathrm{switch}} \ge 0$ is switching lag before restoration starts) before restoring at rate $r > 0$. Grouping switching lag and restoration drain into post-authorization actuation $\tau\_{\mathrm{actuate}} := \tau\_{\mathrm{switch}} + D/r$ yields effective recovery time $\mathrm{TTR}\_{\mathrm{eff}}(\mathcal{I}\_t) = \tau\_{\mathrm{detect}} + \tau\_{\mathrm{delib}}(\mathcal{I}\_t) + \tau\_{\mathrm{actuate}} = \tau\_0 + D/r$, splitting physical admissibility into two clock regimes:
 
@@ -42,13 +42,13 @@ Restoring control is rarely instantaneous. Remaining headroom $s > 0$ can differ
 
 $$\frac{s}{c} < \frac{s}{r} \quad\Longleftrightarrow\quad c > r.$$
 
-   If demand outpaces restoration ($c > r$), a larger initial buffer buys warning time ($s/c$ or $s/(c - r)$) without curing the steady-state deficit.
+   In plain words, if demand outpaces restoration ($c > r$), a larger initial buffer buys warning time ($s/c$ or $s/(c - r)$) without curing the steady-state deficit.
 
 2. *Finite-latency or excursion-limited recovery ($\tau\_0 > 0$ or $D \ne s$):* Under positive sensing-to-actuation delay $\tau\_0 > 0$ or $D \ne s$ (as in braking across clear sight distance), $\mathrm{TTS}\_{\mathrm{survival}} \ge \mathrm{TTR}\_{\mathrm{eff}}$ becomes
 
 $$s \ge c\left(\tau\_0 + \frac{D}{r}\right).$$
 
-   Required physical slack grows directly with command speed $c$ times total recovery duration: extra space genuinely buys admissibility for finite stops.
+   In plain words, required physical slack grows directly with command speed $c$ times total recovery duration, so extra space genuinely buys admissibility for finite stops.
 
 Any clearance table omitting which regime applies cannot be verified, and $\mathrm{TTS}\_{\mathrm{survival}} \ge \mathrm{TTR}\_{\mathrm{eff}}$ certifies only the survival clock (`T5Temporal`), never admissibility without framing (`T1`) and liability (`T7`).
 
@@ -78,7 +78,7 @@ Geometry shows why pushing a single performance score erases steering reserve. D
 
 $$a\_{\mathrm{lat}}(u) = \mu g\sqrt{1 - u^{2}}, \qquad \frac{da\_{\mathrm{lat}}}{du} = -\frac{\mu g u}{\sqrt{1 - u^{2}}} < 0 \quad \bigl(u \in (0, 1)\bigr).$$
 
-As braking approaches full grip ($u \to 1^{-}$), remaining steering authority drops toward zero and plunges vertically along the circle. Under symmetric bang-bang lateral kinematics ($\Delta y = 2 \cdot \frac{1}{2} a\_{\mathrm{lat}}^{\mathrm{req}}(\Delta t/2)^{2}$) over preview time $\Delta t = d/v > 0$ at sight distance $d > 0$ and speed $v > 0$, clearing offset $\Delta y > 0$ demands $a\_{\mathrm{lat}}^{\mathrm{req}} = 4\Delta y/\Delta t^{2} = 4\Delta y\mkern2mu v^{2}/d^{2}$ (or $2\Delta y/\Delta t^{2}$ under one-way acceleration). Admissibility must therefore reject any command whose smallest directional margin falls below demand.
+In plain words, as braking approaches full grip ($u \to 1^{-}$), remaining steering authority drops toward zero and plunges vertically along the circle. Under symmetric bang-bang lateral kinematics ($\Delta y = 2 \cdot \frac{1}{2} a\_{\mathrm{lat}}^{\mathrm{req}}(\Delta t/2)^{2}$) over preview time $\Delta t = d/v > 0$ at sight distance $d > 0$ and speed $v > 0$, clearing offset $\Delta y > 0$ demands $a\_{\mathrm{lat}}^{\mathrm{req}} = 4\Delta y/\Delta t^{2} = 4\Delta y\mkern2mu v^{2}/d^{2}$ (or $2\Delta y/\Delta t^{2}$ under one-way acceleration). Admissibility must therefore reject any command whose smallest directional margin falls below demand.
 
 Human handoff speed also slows with familiarity: across $n = 652$ pooled system failures excluding perception time, alert-to-takeover latency averaged 0.84 s (SD 0.82 s) without significant differences by road type or trigger, yet drifted upward with cumulative miles for both Mercedes-Benz ($0.122, p = 0.007; n = 487$) and Google ($0.161, p = 0.029; n = 165$) (Dixit, Chand, & Nair 2016). Viability under longitudinal utilization $u$ therefore demands that both the survival inequality $\mathrm{TTS}\_{\mathrm{survival}} \ge \mathrm{TTR}\_{\mathrm{eff}}(\mathcal{I}\_t)$ (with rising takeover delay inside $\tau\_{\mathrm{react}}$ and $\tau\_{\mathrm{detect}}$) and the lateral-authority margin $a\_{\mathrm{lat}}(u) = \mu g\sqrt{1 - u^{2}} \ge a\_{\mathrm{lat}}^{\mathrm{req}}$ hold jointly, requiring teams to measure upper-tail takeover latency and publish its interval beside the response curve.
 
@@ -104,7 +104,9 @@ At $\mathcal{G}\_1$'s root ($\mathrm{Anc}^\ast(L\_{01}) = \lbrace{}L\_{01}\rbrac
 - **Collapse Proposition 2 (`T5Temporal`):** Accurate braking geometry fails whenever recovery latency exceeds survival headroom, $\mathrm{TTS}\_{\mathrm{survival}} < \mathrm{TTR}\_{\mathrm{eff}}$ (*falsified if* overdue recovery clears the barrier unaided).
 - **Collapse Proposition 3 (`T7Liability`):** Truncated-liability operators shift crash harm across external reception perimeters ($\Theta\_{\mathrm{basin}}$) via self-certified rules (*falsified if* capped operators preserve reserves through shocks without risk-bearer standing or alarms).
 
-Two hard boundaries bracket this order. First, when $\mathrm{TTS}\_{\mathrm{survival}}$ falls below irreducible sensing-to-actuation delay, only passive compliance or physical separation stabilizes control. Second, in wholly reversible low-energy motions with $\mathrm{TTS}\_{\mathrm{survival}} \gg \mathrm{TTR}\_{\mathrm{eff}}$, no reachable ruin barrier, and no export across external reception perimeters ($\Theta\_{\mathrm{basin}}$), deliberate checking can safely replace pre-allocated physical reserves.
+> **Where the model breaks in practice (Domain boundary):** Two hard boundaries bracket this order. First, when $\mathrm{TTS}\_{\mathrm{survival}}$ falls below irreducible sensing-to-actuation delay, only passive compliance or physical separation stabilizes control. Second, in wholly reversible low-energy motions with $\mathrm{TTS}\_{\mathrm{survival}} \gg \mathrm{TTR}\_{\mathrm{eff}}$, no reachable ruin barrier, and no export across external reception perimeters ($\Theta\_{\mathrm{basin}}$), deliberate checking can safely replace pre-allocated physical reserves.
+
+> **Practice audit (no answer key):** Take a live assistive-braking or lane-keeping loop you operate or rely on. ($P\_1$) Where does physical speed consume stopping distance or lateral grip faster than a $10\text{ bits/s}$ operator can intervene? ($P\_2$) On its logs, can you reconstruct the pre-actuation *télos* declaration ($\tau\_0$, $s$, $c$, $r$, and upper-tail takeover latency) independently of whether a crash occurred on *skopós*? ($P\_3$) Because `L01` carries `(1, 1, 1)` locally while leaving `T2Severity`, `T3Archive`, `T4Formalization`, and `T6Performative` absent across $\mathrm{Cone}(L\_{01})$, who bears the harm across $\Theta\_{\mathrm{basin}}$ if sub-cell slip or cross-register gaps go unlogged under truncated liability?
 
 ## Bridge
 

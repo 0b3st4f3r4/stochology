@@ -122,9 +122,11 @@
 
 ## By the end of this chapter you can
 
-1. Classify an archive into power-law moment regimes using Hill's index, its stability plateau, and Generalized Pareto threshold bounds, and state which summaries and coherent tail measures that regime licenses.
-2. Bound the Jensen convexity gap for smooth or piecewise-linear convex harm, apply the Continuous Ranked Probability Score inside its valid moment domain, and enforce Fréchet–Hoeffding bounds on composite functionals.
-3. Apply Stevens's scale-invariance test across Guard Site $T\_4$ (separating invariant from equivariant summaries, penumbra mass, and pre-registered ordinal rules) across *The Community and the Reserve* without turning diagnostic folds into control rules.
+1. **Recognize in practice ($P\_1$):** Identify how hard eligibility cutoffs (penumbra mass $\mathbb{P}(c\_L \le X < c\_U)$), forbidden ordinal averages, convex shortfall curves ($\Delta\_J$), and heavy-tailed surges ($\alpha \le 2$) break mean-based provisioning in *The Community and the Reserve*.
+2. **Audit the record ($P\_2$):** Classify archives into Pareto moment regimes via Hill's index ($\hat{\alpha}\_{k,n}$), stability plateaus, and GPD thresholds, apply $\mathrm{CRPS}$ and $\mathrm{CVaR}\_p$ inside their valid moment domains ($\alpha > 1$), compute debiased rupture risk $\hat{R}\_{\mathrm{deb}}$, and enforce Stevens scale invariance ($\Delta\_{\mathrm{MW}}$).
+3. **Declare the boundary ($P\_3$):** Separate contractual payout caps ($X \wedge K$) from physical substrate ceilings ($\xi < 0$), bound composite ratios or sums across Fréchet–Hoeffding extremes, and keep Guard Site $T\_4$ diagnostics strictly descriptive rather than rationing live slack above $R^\ast$ or steering steps via $\mathcal{D}\_{\mathrm{diag}}$.
+
+Suppose *The Community and the Reserve* ($P\_1$) clears Filter I with an audited household ledger, yet triage staff average ordinal vulnerability grades across wards and provision relief stock to match average daily demand. Why does a reserve sized to the mean still break catastrophically during power-law surges ($\alpha \le 2$), and how does Guard Site $T\_4$ stop ordinal averaging and convex blind spots before capacity is committed?
 
 Even an archive that passes **Canonical Operator I** hands downstream bounded-support estimates (variance-adjusted counts $n\_{\mathrm{eff}}^{\mathrm{var}}$, evidential weight $V$, and MNAR quantile envelopes) that still collapse when measurement scales are ordinal, losses bend upward convexly, or tails are unbounded. Estimation and physical exposure are distinct steps: archival audits establish what was recorded, whereas formalization tests what mathematical summaries that record can bear before decisions commit physical capacity.
 
@@ -258,6 +260,10 @@ Consider a simple concrete comparison. Let $X$ and $Y$ share identical Type I Pa
 - **Countermonotonic:** When $Y$ hits bottom exactly when $X$ spikes, $\mathbb{E}[X/Y]$ rises strictly above both comonotonicity and independence.
 
 Whenever a composite function enters $T\_4$, declare the whole functional first and **bound it across dependence extremes instead of extrapolating from marginals**. By the Fréchet–Hoeffding inequalities, bivariate dependence extremes are **comonotonicity** and **countermonotonicity**, never independence, which sits inside the interior (and for quantiles $\mathrm{VaR}\_p(X+Y)$ of sums, even comonotonicity fails to maximize risk). Publish the copula-bounded interval, name the dependence rule at both ends, and treat ratios and sums as distinct regular-variation objects (Embrechts et al. 1997).
+
+> **Where the model breaks in practice (Domain boundary):** Hill's index fails when data sit below a bounded ceiling ($\xi < 0$), when contractual caps ($X \wedge K$) truncate the upper tail, or when $k = 1$ yields infinite expectation; meanwhile, population $\mathrm{CRPS}$ propriety and $\mathrm{CVaR}\_p$ break down at $\alpha \le 1$, the Jensen gap $\Delta\_J$ diverges once harm power $p \ge \alpha$, and marginal tail indices alone never fix composite ratios or sums ($X/Y$, $X+Y$) without Fréchet–Hoeffding dependence bounds.
+
+> **Practice audit (no answer key):** Take one resource-allocation metric or risk score in active use ($P\_1$): check whether it averages ordinal grades or clips cases around a hard cutoff ($P\_2$), plot its Hill index across $k$ (checking for any censoring or contract cap $X \wedge K$) and compare $\phi(\mathbb{E}[X])$ against $\mathbb{E}[\phi(X)]$, then state what dependence assumption or moment limit blocks point estimation ($P\_3$).
 
 ## Bridge
 
