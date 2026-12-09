@@ -12,9 +12,9 @@
 
 ## By the end of this chapter you can
 
-1. Reconcile single-step syntactic invariance in the acceptance predicate with multi-step pushforward dependence on prior contingencies.
-2. Prove how an opening step embeds an anticipated target horizon inside cost–loss, partial-identification, and convexity parameters.
-3. Construct the adversarial anti-Gettier support-censoring trap and show why out-of-support counterfactual shocks defeat over-leveraged calibration.
+1. **Recognize in practice ($P\_1$):** Spot when yesterday's unlogged shocks, depleted reserves, and clogged sensors leave today's model looking calm on paper right before physical ruin.
+2. **Audit the record ($P\_2$):** Reconcile single-step predicate invariance with multi-step pushforwards $(R\_t, O\_t, Q\_t, \Theta\_{\mathrm{basin}, t})$ and quantify upward drift and downward variance illusions under right-truncation.
+3. **Declare the boundary ($P\_3$):** Compile bounded out-of-support counterfactual shocks offline onto $\mathbf{u}\_t$ under physical support limits $[y\_0, y\_{\max}]$, `Regime III` escalation, and ex-post Brake 4 diagnosis.
 
 A coastal flood syndicate calibrates statistical tests and leverage on harbor tide-gauge records ($T\_3$). Every check passes at $T\_2$: sequential martingales stay quiet and thin reserves look adequate. Yet the gauge intake clogs and datum caps silently dropped surges above ceiling $y\_{\mathrm{cens}}$, leaving outer wards uncounted.
 
@@ -30,7 +30,7 @@ Judging step $t - 1$ solely on pre-impact commitments prevents hindsight bias, y
 
 $$R\_t = R\_{t-1} + \Delta R(\mathbf{u}\_{t-1}, \mathbf{w}\_{t-1}), \quad O\_t = \Phi\_{\mathrm{archive}}(O\_{t-1}, \mathbf{u}\_{t-1}, \mathbf{w}\_{t-1}), \quad Q\_t = \Phi\_{\mathrm{queue}}(Q\_{t-1}, \mathbf{w}\_{t-1}), \quad \Theta\_{\mathrm{basin}, t} = \mathrm{clamp}\\!\left(\frac{\tau\_{\mathrm{tol}} - (d\_t + \omega s\_t)}{\tau\_{\mathrm{tol}}},\mkern3mu 0,\mkern3mu 1\right).$$
 
-Luck never alters yesterday's verdict, yet yesterday's weather sets today's starting reserve, archive, backlog, caregiver endurance, and external perimeter slack before release.
+In plain words, luck never alters yesterday's step verdict, yet yesterday's storm physically alters today's starting reserve, archive, repair backlog, caregiver fatigue, and outer-perimeter slack before the next arrow leaves the string.
 
 Strictly increasing chart $\varphi\_{\mathrm{vital}}$ folds reserve $R\_t \ge 0$, clock headroom $\mathrm{TTS}\_{\mathrm{survival}, t} / \mathrm{TTR}\_{\mathrm{eff}, t}(Q\_{t-1})$ at $T\_5$ (carrying residual backlog $Q\_{t-1}$), and caregiver endurance $R\_0^{\mathrm{care}} - W\_{\mathrm{allostatic}, t}$ into vital margin $m\_{\mathrm{vital}, t} = \min\bigl(\varphi\_{\mathrm{vital}}(R\_t),\mkern2mu \varphi\_{\mathrm{clock}}(\mathrm{TTS}\_{\mathrm{survival}, t} - \mathrm{TTR}\_{\mathrm{eff}, t}),\mkern2mu \varphi\_{\mathrm{care}}(R\_0^{\mathrm{care}} - W\_{\mathrm{allostatic}, t})\bigr)$ so rolled liquidity never hides exhausted queues or staff. Meanwhile, $\Phi\_{\mathrm{archive}}$ updates $O\_t \mapsto m\_{\mathrm{epi}, t}$ at $T\_3/T\_2$ before $\mathbf{u}\_t$ seals.
 
@@ -90,7 +90,7 @@ $$\frac{\mu\_{\mathrm{cens}} - r}{\mu\_{\mathrm{true}} - r}\mkern3mu\frac{\sigma
 
 push $f^\ast\_{\mathrm{epistemic}}$ strictly past $2f^\ast\_{\mathrm{true}}$ (where diffusion growth drops below safe yield $r$, and turns non-positive once $f \ge f\_0 \ge 2f^\ast\_{\mathrm{true}}$). Crossing zero-growth $f\_0$ requires the stronger ratio $\left(1 + 1/n\_{\mathrm{eff}}^{\mathrm{var}}\right)\!\left(1 + \sqrt{1 + 2r\sigma\_{\mathrm{true}}^2/(\mu\_{\mathrm{true}} - r)^2}\right)$, and breaching discrete solvency $f\_{\mathrm{solv}}$ requires $(\mu\_{\mathrm{cens}} - r)/\sigma\_{\mathrm{cens}}^2 \ge \left(1 + 1/n\_{\mathrm{eff}}^{\mathrm{var}}\right) f\_{\mathrm{solv}}$. Tighter truncation ceilings ($y\_{\mathrm{cens}} \to y\_0^+$) drive $\sigma\_{\mathrm{cens}}^2 \to 0$ and $f^\ast\_{\mathrm{epistemic}} \to +\infty$, pushing leverage past $2f^\ast\_{\mathrm{true}}$, $f\_0$, and every finite solvency ceiling $f\_{\mathrm{solv}}$ while exporting ruin onto external reception perimeters (audited ex post via $\Theta\_{\mathrm{basin}}$).
 
-Hiding losses above $y\_{\mathrm{cens}}$ drives shrunk Kelly recommendations straight past zero-growth into insolvency.
+In plain words, hiding extreme losses above $y\_{\mathrm{cens}}$ inflates apparent profit while shrinking apparent volatility, driving even conservative Kelly formulas straight past zero-growth into insolvency.
 
 ## 4. Synthetic Out-of-Support Counterfactual Winds and Limits
 
@@ -102,9 +102,9 @@ $$\mu\_{\mathrm{cf}} = (1 - \varepsilon\_{\mathrm{cf}})\mu\_{\mathrm{cens}} + \v
 
 Injecting storm weight $\varepsilon\_{\mathrm{cf}}$ lowers drift and increases variance ($\sigma\_{\mathrm{cf}}^2 > \sigma\_{\mathrm{cens}}^2$) whenever $(1 - \varepsilon\_{\mathrm{cf}})(\mu\_{\mathrm{cens}} - x\_{\mathrm{cf}})^2 > \sigma\_{\mathrm{cens}}^2$, which alone does not suffice to guarantee discrete solvency whenever $f^\ast\_{\mathrm{epistemic}} > f\_{\mathrm{solv}}$. Dropping counterfactual Kelly leverage $f^\ast\_{\mathrm{cf}} = k(n\_{\mathrm{eff}}^{\mathrm{var}})(\mu\_{\mathrm{cf}} - r)/\sigma\_{\mathrm{cf}}^2$ below discrete solvency $f\_{\mathrm{solv}} = (1 + r)/(y\_{\max} - g\_{\mathrm{gross}} + r)$ requires a non-token storm weight $\varepsilon\_{\mathrm{cf}} \ge \varepsilon\_{\mathrm{solv}}$ anchored externally via $T\_3$ overflow-gauge or multi-list censoring bounds ($\varepsilon\_{\mathrm{cf}} \ge 1 - \hat{p}\_{\mathrm{vis}}$) such that $k(n\_{\mathrm{eff}}^{\mathrm{var}})(\mu\_{\mathrm{cf}} - r)/\sigma\_{\mathrm{cf}}^2 < f\_{\mathrm{solv}}$, enforced alongside the hard physical solvency cap $f \le \min(f^\ast\_{\mathrm{cf}}, f\_{\mathrm{solv}})$. Once $\mu\_{\mathrm{cf}} \le r$, continuous Kelly leverage collapses ($f^\ast\_{\mathrm{cf}} \le 0$) and unverified-hazard branches route to **`Regime III`** quarantine or refusal (keeping `Regime I (Safe Abstention)` strictly for sealed, verified cost–loss bounds $U\_t \le C$).
 
-Two constitutional boundaries fence this remedy via the four internal reflexivity brakes. Answering Harsanyi (1975) and ambiguity limits (Klibanoff, Marinacci, & Mukerji 2005; Montiel Olea, Qiu, & Stoye 2025), bounding shocks at physical ceiling $y\_{\mathrm{cf}} \le y\_{\max}$ blocks $p^\ast\_{\mathrm{CL}} \to 0$ paralysis; **Brake 1** (`CORP`) bars vacuous inflation, **Brake 2** ($R^\ast$; Scarf 1960; Samuelson 1971) audits hoarding, and **Brake 3** (Elster 1979) enforces non-self-extending sunsets.
+> **Where the model breaks in practice (Domain boundary):** Two constitutional boundaries fence synthetic counterfactual injection via the four internal reflexivity brakes. First, answering Harsanyi (1975) and ambiguity limits (Klibanoff, Marinacci, & Mukerji 2005; Montiel Olea, Qiu, & Stoye 2025), bounding shocks at physical ceiling $y\_{\mathrm{cf}} \le y\_{\max}$ blocks $p^\ast\_{\mathrm{CL}} \to 0$ precautionary paralysis; **Brake 1** (`CORP`) bars vacuous inflation, **Brake 2** ($R^\ast$; Scarf 1960; Samuelson 1971) audits hoarding, and **Brake 3** (Elster 1979) enforces non-self-extending sunsets. Second, counterfactual shocks, multiverse specs, and multi-list checks compile **offline** into control tape $\mathbf{u}\_t$, keeping $\bigoplus\_{j=1}^7 T\_j$ inside human oversight capacity while coupling stays inside three planes and seven sites and $\mathcal{D}\_{\mathrm{diag}}$ folds strictly **ex post** under **Brake 4**.
 
-Second, counterfactual shocks, multiverse specs, and multi-list checks compile **offline** into control tape $\mathbf{u}\_t$, keeping $\bigoplus\_{j=1}^7 T\_j$ inside human oversight capacity. Coupling stays inside three planes and seven sites, while $\mathcal{D}\_{\mathrm{diag}}$ folds strictly **ex post** under **Brake 4**.
+> **Practice audit (no answer key):** Where in your operational archive could sensor saturation or reporting caps truncate extreme shocks ($P\_1$)? How much does your risk sizing shift when you inject one bounded out-of-support storm at ceiling $y\_{\max}$ ($P\_2$), and how do you compile that check offline so it never stalls live response ($P\_3$)?
 
 ## Bridge
 

@@ -50,9 +50,11 @@
 
 ## By the end of this chapter you can
 
-1. Separate ordinal comparisons from calibrated thresholds and bound the Jensen gap and CRPS moment domain under heavy tails.
-2. Classify power-law archives across the four Hill regimes and replace Value-at-Risk with coherent Expected Shortfall ($\mathrm{CVaR}\_p$, $\alpha > 1$).
-3. Prove viable-box invariance under independent monotone $\psi\_a$, $\mathrm{argmin}$ and product inversion under asymmetric charts, volume scaling by $\det J\_\psi$, and strictly ex-post $\mathcal{D}\_{\mathrm{diag}}$.
+1. **Recognize in practice ($P\_1$):** Spot when ordinal rubrics, mean-only budgets, or dashboard product scores mask curved catastrophe costs and penumbra cases near a binary cutoff.
+2. **Audit the record ($P\_2$):** Replace uncalibrated averages and $\mathrm{VaR}$ with Jensen convexity gaps $\Delta\_J$, strictly proper $\mathrm{CRPS}$ on $\mathcal{P}\_1$, Hill tail classification, coherent $\mathrm{CVaR}\_p$, and scale-invariant box checks.
+3. **Declare the boundary ($P\_3$):** Separate unit-cube bottleneck inversion from Ordinal Level Comparability ($\mathrm{OLC}$) and isolate contractual caps $X \wedge K$ that export excess loss onto external reception perimeters.
+
+A clinic collapses three triage notes into a single average score while a flood agency quotes only "average annual damage" to size a levee. When losses curve steeply upward and a single score hides the gap between mild and catastrophic days, which physical threshold did the arithmetic erase?
 
 Once $T\_1$–$T\_3$ close $S\_{\mathrm{epi}}$ and pass records $O\_t$, carrying MNAR bounds or $\mathrm{CVaR}\_{p,U} = +\infty$ saturation, the shot enters Filter II. On **Vital Margin ($S\_{\mathrm{vital}}$)**, it guards against **Collapse Proposition 2 (*Impotent Lucidity Before Ruin*)** through non-substitutable vital buffers, convexity bounds, and heavy-tail diagnostics. Crossing from Archive ($P\_2$) to Institution ($P\_3$), $T\_4$ writes vital-tail margin $m\_{4,t}$ of $\mathbf{m}\_t$ onto $\sigma\_t = (\mathbf{u}\_t, \mathbf{w}\_t, \mathbf{m}\_t)$. Uncalibrated means bend flight downward before release, compounding door bias at framing and missing-data distortion at testing.
 
@@ -110,9 +112,9 @@ Multiplying safety margins lets arbitrary dial curves invert rankings and discar
 
 ## 4. The Laminar Boundary of T4
 
-Two limits bound laminar $T\_4$. First, pure left-truncation ($X \mid X > \delta\_{\mathrm{trunc}}$ for floor $\delta\_{\mathrm{trunc}} > 0$ with $\mathbb{P}(X > \delta\_{\mathrm{trunc}}) > 0$, distinct from frontier band $\delta\_{\mathrm{band}}$) preserves tail index $\alpha$, whereas net ceded excesses ($X - r$ given $X > r$ for retention $r > 0$) break Hill shift-invariance. Likewise, contractual liability caps $X \wedge K$ (with contract cap $K$ distinct from Hill threshold order $k$) tie top claims and flatten Hill slopes (Embrechts, Klüppelberg, & Mikosch 1997). That preserves physical $\alpha$ while exporting $(X - K)\_+$ onto third-party external reception perimeters (audited ex post via $\Theta\_{\mathrm{basin}}$).
+> **Where the model breaks in practice (Domain boundary):** Two limits bound laminar $T\_4$. First, pure left-truncation ($X \mid X > \delta\_{\mathrm{trunc}}$ for floor $\delta\_{\mathrm{trunc}} > 0$ with $\mathbb{P}(X > \delta\_{\mathrm{trunc}}) > 0$, distinct from frontier band $\delta\_{\mathrm{band}}$) preserves tail index $\alpha$, whereas net ceded excesses ($X - r$ given $X > r$ for retention $r > 0$) break Hill shift-invariance. Likewise, contractual liability caps $X \wedge K$ (with contract cap $K$ distinct from Hill threshold order $k$) tie top claims and flatten Hill slopes (Embrechts, Klüppelberg, & Mikosch 1997), preserving physical $\alpha$ while exporting $(X - K)\_+$ onto third-party external reception perimeters (audited ex post via $\Theta\_{\mathrm{basin}}$). Second, $T\_4$ remains a **single-period acyclic geometry** over $O\_t$: it tracks neither multi-period depletion ($T\_5$) nor cyclic downward causation feeding $\Delta\_J$ into phase-locked collapse without decoupling breakers.
 
-Second, $T\_4$ remains a **single-period acyclic geometry** over $O\_t$. It tracks neither multi-period depletion ($T\_5$) nor cyclic downward causation feeding $\Delta\_J$ into phase-locked collapse without decoupling breakers.
+> **Practice audit (no answer key):** Look at a composite score, severity rubric, or insurance cap used in your field ($P\_1$). Does rescaling one axis flip which bottleneck ranks worst without moving any real buffer ($P\_2$), and who absorbs the truncated excess $(X - K)\_+$ above the formal ceiling ($P\_3$)?
 
 ## Bridge
 

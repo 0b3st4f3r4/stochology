@@ -64,9 +64,11 @@
 
 ## By the end of this chapter you can
 
-1. Separate in-sample CORP-PAV miscalibration from discriminative resolution, block-CV debiasing from exact identities, and verify Invariant Causal Prediction preconditions.
-2. Distinguish performative stability $\theta\_{\mathrm{PS}}$ from optimality $\theta\_{\mathrm{PO}}$ via $\beta\_{\mathrm{joint}}$ versus $L\_y$, and classify non-contraction and Goodhart channels.
-3. Prove why offline Wasserstein and $\phi$-divergence DRO balls around $\hat{P}\_n$ or $\mathcal{D}(\theta\_0)$ fail under shift $\mathcal{D}(\theta)$, keeping ex-post $\mathcal{D}\_{\mathrm{diag}}$ strictly diagnostic.
+1. **Recognize in practice ($P\_1$):** Spot when publishing a scoring rule, diagnostic cutoff, or performance target reorganizes human behavior and turns passive measurements into Goodhart gaming.
+2. **Audit the record ($P\_2$):** Screen rules offline with block-debiased `CORP-PAV` calibration, Invariant Causal Prediction preconditions, anchored discrepancy bounds, and exact performative contraction thresholds ($\beta\_{\mathrm{joint}}$ vs. $L\_y$).
+3. **Declare the boundary ($P\_3$):** Separate legitimate subordinated rule freezes and low-powered probes from coercive control over listeners ($R\_1$, $R\_3$) and cross-perimeter burden shifting ($\Theta\_{\mathrm{basin}}$).
+
+A city publishes the exact checklist used to grade school safety and ambulance response times, and within one quarter every team learns to hit the checklist numbers while quiet emergencies wait off the clock. Once the target reads your rulebook, how do you stop feedback from turning your safeguard into a game?
 
 After $T\_5$ prices survival clocks against recovery latency, `write <Scope>` crosses from Institution ($P\_3$) to World ($P\_1$) at $T\_6$ (**Filter III**, $S\_{\mathrm{gov}}$). **Gate 1** ($g\_{\text{ex-ante}, t}$) runs **offline** between shifts so live execution keeps only compact intra-shift stop-triggers: sequential *e*-process residuals and out-of-band subgroup-drift breakers at sub-critical cognitive utilization ($\rho\_{\mathrm{cog}} < 1/2$, preventing live alert overload). That offline screen audits external perimeter spillover hazards before human reactions reshape tomorrow's archive, while step perimeter slack $\Theta\_{\mathrm{basin}, t}$ folds strictly ex post in $\mathcal{D}\_{\mathrm{diag}}$.
 
@@ -144,7 +146,9 @@ Even Stackelberg-optimal $\theta\_{\mathrm{PO}}$ fails normatively when private 
 
 ## 5. The Laminar Boundary of T6
 
-Calibrated, invariant rules break once disclosed thresholds become targets, defeating any illusion of an ungameable proxy. Laminar $T\_6$ assumes two idealizations that fail under multi-site superposition. First, it assumes rule freezes obey Brake 3 sunsets rather than mutating into permanent decrees under queue utilization saturation ($\rho\_{\mathrm{queue}} = \lambda/\mu\_s \to 1^-$, arrival/service rates distinct from §3's $(\mu\_0, \lambda)$) and compliance overload. Second, it assumes targets adapt around one archer's $\mathcal{D}(\theta)$ instead of drawing a second autonomous bow across shared boundaries, a regime whose cross-perimeter claim answers to the fifth falsifier $F\_5$. Reactive restraint therefore requires pre-outcome cryptographic locks on $\mathbf{u}\_t$ and undiscounted alarms ($\delta\_{\mathrm{status}} = 0$) at $T\_7$.
+> **Where the model breaks in practice (Domain boundary):** Calibrated, invariant rules break once disclosed thresholds become targets, defeating any illusion of an ungameable proxy. Laminar $T\_6$ assumes two idealizations that fail under multi-site superposition: first, that rule freezes obey Brake 3 sunsets rather than mutating into permanent decrees under queue utilization saturation ($\rho\_{\mathrm{queue}} = \lambda/\mu\_s \to 1^-$, arrival/service rates distinct from §3's $(\mu\_0, \lambda)$) and compliance overload; second, that targets adapt around one archer's $\mathcal{D}(\theta)$ instead of drawing a second autonomous bow across shared boundaries, a regime whose cross-perimeter claim answers to the fifth falsifier $F\_5$. Reactive restraint therefore requires pre-outcome cryptographic locks on $\mathbf{u}\_t$ and undiscounted alarms ($\delta\_{\mathrm{status}} = 0$) at $T\_7$.
+
+> **Practice audit (no answer key):** Identify a published metric or automated decision rule in your workplace ($P\_1$). How has staff or public behavior already shifted the data distribution away from the training baseline ($P\_2$), and what Brake 3 sunset or low-powered probe prevents retraining loops from amplifying gaming ($P\_3$)?
 
 ## Bridge
 

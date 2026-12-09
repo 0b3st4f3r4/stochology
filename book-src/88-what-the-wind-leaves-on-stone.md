@@ -59,9 +59,11 @@
 
 ## By the end of this chapter you can
 
-1. Diagnose how administrative selection, cluster correlation, weight dispersion, and target-label proxies collapse nominal big-data volume into small Keynesian evidential weight.
-2. Compute unseen-population lower bounds via capture–recapture and protect archives against look-ahead leakage using bitemporal vintage separation.
-3. Derive sharp distribution-free MNAR bounds for upper quantiles and Expected Shortfall ($\mathrm{CVaR}\_p$), identifying the exact regime where upper tail bounds saturate at support ceilings regardless of sample size.
+1. **Recognize in practice ($P\_1$):** Identify when a huge administrative database still misses unlogged failures, repeats clustered entries, or substitutes billing proxies for real harm.
+2. **Audit the record ($P\_2$):** Collapse nominal sample counts into $n\_{\mathrm{eff}}^{\mathrm{var}}$, $n\_{\mathrm{eff}}(\bar{\rho})$, Keynesian weight $V$, `Chao2` unseen floors, sealed bitemporal vintages, and sharp MNAR quantile and $\mathrm{CVaR}\_p$ bounds.
+3. **Declare the boundary ($P\_3$):** State the exact threshold ($p \ge f$) where upper-tail estimates saturate at support ceilings and where offline `T3` reconciliation must stay outside live `Compliance DoS` queues.
+
+A regional hospital network celebrates a million-row incident dashboard showing almost no patient falls on night shifts, yet night nurses know that agency staff rarely have login permissions to file incident reports. When a dashboard claims safety from millions of rows, who stayed invisible outside the table?
 
 Every test at `T2` consumes what `T3` writes down when crossing from World ($P\_1$) to Archive ($P\_2$). In the trajectory grammar and five-stage predicate, `T3` executes `count`, fixing the interval, design-effect adjustments (`deff`), and bitemporal `vintages`, writing the `T3` epistemic reading of $\mathbf{m}\_t$ and passing selective records $O\_{t+1}$ forward. Sensors mark stone only where they sit; what misses the tablet persists in reality yet vanishes from counts.
 
@@ -113,9 +115,9 @@ At $p = 0.90 > f = 0.80$, however, the unobserved mass $0.20$ exceeds the upper 
 
 ## 6.3.5 Laminar Boundary of `T3`
 
-Exact point recovery at `T3` holds only for strictly descriptive summaries of exhaustively enumerated closed frames ($f = 1$, uniform weights, zero unrecorded revisions or label distortion). Even $f = 1$ with uniform weights leaves $\rho\_{R,Y}$ undefined (whereas non-uniform weights keep Meng's weighted bias $\rho\_{w,Y}\mkern2mu\mathrm{CV}(w)\mkern2mu\sigma\_Y$) without curing label substitution (Obermeyer et al. 2019) or superpopulation transport. Statutory rules declaring living strata *Not askable* also clash with vital normativity (Canguilhem 1943/1966) and displace uncounted harm onto external reception perimeters (audited ex post via $\Theta\_{\mathrm{basin}}$).
+> **Where the model breaks in practice (Domain boundary):** Exact point recovery at `T3` holds only for strictly descriptive summaries of exhaustively enumerated closed frames ($f = 1$, uniform weights, zero unrecorded revisions or label distortion). Even $f = 1$ with uniform weights leaves $\rho\_{R,Y}$ undefined (whereas non-uniform weights keep Meng's weighted bias $\rho\_{w,Y}\mkern2mu\mathrm{CV}(w)\mkern2mu\sigma\_Y$) without curing label substitution (Obermeyer et al. 2019) or superpopulation transport. Statutory rules declaring living strata *Not askable* also clash with vital normativity (Canguilhem 1943/1966) and displace uncounted harm onto external reception perimeters (audited ex post via $\Theta\_{\mathrm{basin}}$). Elsewhere, `T3` exports $n\_{\mathrm{eff}}^{\mathrm{var}}$, $n\_{\mathrm{eff}}(|\rho\_{R,Y}|)$, Keynesian weight $V$ under Brake 1, *Not observed* floor $\hat{n}\_{00}$ separated from *Not askable* strata, worst sealed vintage ($t\_{\mathrm{disp}} \le t\_{\mathrm{cut}}$), and sharp $[q\_L(p), q\_U(p)]$ and $[\mathrm{CVaR}\_{p, L}, \mathrm{CVaR}\_{p, U}]$; yet laminar framing assumes reconciliation ends offline, whereas under concurrent seven-site collision unpruned `T3` audits trigger `Compliance DoS` and scalarizing valid intervals exposes `T4`.
 
-Elsewhere, `T3` exports $n\_{\mathrm{eff}}^{\mathrm{var}}$, $n\_{\mathrm{eff}}(|\rho\_{R,Y}|)$, Keynesian weight $V$ under Brake 1, *Not observed* floor $\hat{n}\_{00}$ separated from *Not askable* strata, worst sealed vintage ($t\_{\mathrm{disp}} \le t\_{\mathrm{cut}}$), and sharp $[q\_L(p), q\_U(p)]$ and $[\mathrm{CVaR}\_{p, L}, \mathrm{CVaR}\_{p, U}]$. Yet this laminar framing assumes reconciliation ends offline. Under concurrent seven-site collision where live attention bottlenecks, unpruned `T3` audits trigger `Compliance DoS`, just as scalarizing valid intervals exposes the vital margin at `T4`.
+> **Practice audit (no answer key):** Inspect a dataset your organization trusts ($P\_1$). Which groups are merely *Not observed* ($\pi\_i > 0$) versus structurally *Not askable* ($\pi\_i \equiv 0$, $P\_2$), and what happens to your upper-tail risk promise when the missing fraction exceeds the tail probability ($P\_3$)?
 
 ## Bridge
 

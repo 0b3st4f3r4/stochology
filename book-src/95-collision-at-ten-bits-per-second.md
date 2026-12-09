@@ -12,9 +12,9 @@
 
 ## By the end of this chapter you can
 
-1. Derive how concurrent seven-guard audits saturate human deliberation and trigger Collapse Proposition 2 via finite-clock rupture or Kingman's queue bound.
-2. Compute the corner volume clipped from a live verification cube on a fixed chart without turning the ex-post minimum into a weighted sum.
-3. Specify offline pre-compilation, $e$-process admission control, and lexicographic preemption defeating compliance denial-of-service without displacing harm onto external reception perimeters.
+1. **Recognize in practice ($P\_1$):** Spot when sprawling compliance filings, low-PPV alarm floods, or overly long machine derivations push a human reviewer past deliberate throughput limits into silent failure.
+2. **Audit the record ($P\_2$):** Bound cognitive bit packets $B\_{\mathrm{audit}}^{(\varepsilon)}$ under Kingman queue saturation and compute chamfered cube volumes $\mathrm{Vol}\_{\mathrm{chamfer}}(\tau)$ without treating live bit limits as compensatory weights.
+3. **Declare the boundary ($P\_3$):** Separate offline verification compilation from frugal natural-frequency live pruning, enforce lexicographic `Regime III-B` survival preemption, and protect caregivers from cumulative allostatic wear.
 
 Institutions routinely mistake documentary bulk for epistemic safety. Haldane and Madouros (2012) traced Basel banking rules growing from 30 pages and 5 risk weights (Basel I) to 347 pages (Basel II) and 616 pages (Basel III), while the first third of finalized rules under the 848-page Dodd–Frank statute reached 8,843 pages, yet regulatory complexity still lost to unweighted leverage.
 
@@ -40,7 +40,7 @@ $$B\_{\mathrm{audit}} \le B\_{\mathrm{audit}}^{(\varepsilon)}(\lambda, T\_{\math
 
 (tighter for $c\_s^2 > 1$ or heavy tails). Synchronous cues ($B\_{\mathrm{cue}} > 0$) cap $\lambda\_{\mathrm{cue}} \le C\_{\mathrm{human}}/B\_{\mathrm{cue}}$ and $\le \lfloor \Delta t\_{\mathrm{win}}\mkern2mu C\_{\mathrm{human}}/B\_{\mathrm{cue}}\rfloor$ per $\Delta t\_{\mathrm{win}} \ge B\_{\mathrm{cue}}/C\_{\mathrm{human}}$ ($\rho\_{\mathrm{cog}} < 1/2$ at $\lambda\_{\mathrm{cue}} < C\_{\mathrm{human}} / (2 B\_{\mathrm{cue}})$).
 
-As alerts arrive more frequently ($\lambda$ rises), safe packet size $B\_{\mathrm{audit}}^{(\varepsilon)}$ shrinks rapidly, triggering collapse well below unit utilization.
+In plain words, as alerts arrive faster ($\lambda$ rises), the safe bit budget per packet shrinks sharply, so overloaded checklists miss hard survival deadlines long before a team hits 100 percent utilization.
 
 Only at $\lambda \to 0^+$ does allowable load approach $C\_{\mathrm{human}}T\_{\mathrm{rem}}^{\mathrm{delib}}/\ln(1/\varepsilon)$ (or $C\_{\mathrm{human}}T\_{\mathrm{rem}}^{\mathrm{delib}}$ on single-packet service), opening **Compliance Denial-of-Service**: adversaries or competing overseers (Black 2008) spike $\lambda$ with low-PPV false alarms (Wong et al. 2021), launch synchronized $m$-packet bursts ($c\_a^2 \gg 1$) behind compliant long-run mean $\rho\_{\mathrm{cog}} < 1/2$, or bloat $B\_{\mathrm{audit}}$ past $B\_{\mathrm{audit}}^{(\varepsilon)}$, forcing $\mathrm{TTR}\_{\mathrm{eff}}(\mathcal{I}\_t) > \mathrm{TTS}\_{\mathrm{survival}}$ (**Collapse Proposition 2**). Frontline teams absorb double binds, scapegoating ($\Delta\_{\mathrm{scapegoat}}$), and harm exported onto external reception perimeters (audited ex post via $\Theta\_{\mathrm{basin}}$).
 
@@ -61,6 +61,8 @@ In shortfalls $y\_a = 1 - r\_{a, t}$ ($y\_{\mathrm{epi}}, y\_{\mathrm{vital}} \i
 $$\mathrm{Vol}\_{\mathrm{chamfer}}(\tau) = (1 - \tau)^2 \left(1 - \frac{B\_{\mathrm{gov}, \min}}{\kappa\_{\mathrm{gov}}}\right) - \frac{(\Delta\_{\mathrm{cut}})\_+^3}{6\mkern3mu\kappa\_{\mathrm{epi}}\kappa\_{\mathrm{vital}}\kappa\_{\mathrm{gov}}} \qquad \bigl(\Delta\_{\mathrm{cut}} \le \min\bigl(\kappa\_{\mathrm{epi}}(1 - \tau),\mkern3mu \kappa\_{\mathrm{vital}}(1 - \tau),\mkern3mu \kappa\_{\mathrm{gov}} - B\_{\mathrm{gov}, \min}\bigr)\bigr),$$
 
 with $(x)\_+ = \max(x, 0)$ (equaling $(1 - \tau)^3$ only at $B\_{\mathrm{gov}, \min} = \kappa\_{\mathrm{gov}}\tau$).
+
+In plain words, live bit limits clip a corner off the top of the verification cube where all three checks want full detail at once, without ever allowing extra stock to buy off governance minimums.
 
 Past $\min\bigl(\kappa\_{\mathrm{epi}}(1 - \tau),\mkern3mu \kappa\_{\mathrm{vital}}(1 - \tau),\mkern3mu \kappa\_{\mathrm{gov}} - B\_{\mathrm{gov}, \min}\bigr)$, inclusion–exclusion hits infeasibility at $B\_{\mathrm{cog}, t} < B\_{\mathrm{gov}, \min} + \tau(\kappa\_{\mathrm{epi}} + \kappa\_{\mathrm{vital}})$, firing **`Regime III-B`** in Step 1 ahead of Step 3; $\tau\_{\mathrm{delib}} = 0$ needs Step-1 clearance ($\mathrm{TTS}\_{\mathrm{survival}} \ge \tau\_{\mathrm{detect}} + \tau\_{\mathrm{actuate}}$, i.e., $\tau\_{\mathrm{fast}}$ under Brake 3) via clocks, Brake 3, locks, $W\_{\mathrm{escrow}}$, $S3^\ast$, and reopening. Box volumes sit on $\varphi\_a$; top-anchored $C^1$ $\psi\_a : [0, 1] \to [0, 1]$ ($\psi\_a(1) = 1, \psi\_a' > 0$) send $\tau \mapsto \tilde{\tau}\_a = \psi\_a(\tau)$ and $\Omega\_{\mathrm{ch}} \subseteq [\tau, 1]^3$ ($\ne \Omega\_{\mathrm{unspec}}$) to $\int\_{\Omega\_{\mathrm{ch}}} |\det J\_\psi(r)|\,dr$ (never $|\det J\_{\psi^{-1}}|$), curving cuts unless affine $\psi\_a(x) = \alpha\_a x + (1 - \alpha\_a)$ scales by $\prod\_a \alpha\_a$ ($\alpha\_a \in (0, 1], \ne \alpha\_{\mathrm{test}}$).
 
@@ -86,7 +88,9 @@ Complex-systems simulations explain why institutions cannot shed bureaucratic bl
 
 Multiverse runs ($T\_1$), multi-list capture–recapture ($T\_3$), and forensic vault audits ($T\_7$) must therefore execute asynchronously via dedicated non-frontline off-shift staffing outside live queues so triage holds $\rho\_{\mathrm{cog}} < 1/2$. Endless audit ritual drains strength before reserves expire, while manufactured emergencies invite exception capture.
 
-Even under sub-critical triage, sustained vigilance near $10\text{ bits/s}$ (Zheng & Meister 2025) erodes **vital normativity**, Canguilhem's (1943/1966) power to absorb *infidélité du milieu* and institute new norms. That wear accumulates allostatic load $W\_{\mathrm{allostatic}, t}$ (in native caregiver-strain units distinct from deliberate channel capacity), eroding usable capacity $C\_{\mathrm{human}}(W\_{\mathrm{allostatic}, t})$ and depleting Axis-2 endurance $S\_{\mathrm{vital}, t}^{\mathrm{care}}$ unless checked by mandatory shift rotation and rest-unwinding floors ($\Delta W\_{\mathrm{rest}, t} > 0$), while spillover onto external reception perimeters folds into ex-post $\mathcal{D}\_{\mathrm{diag}}$ via $\Theta\_{\mathrm{basin}}$.
+> **Where the model breaks in practice (Domain boundary):** Even under sub-critical triage, sustained vigilance near $10\text{ bits/s}$ (Zheng & Meister 2025) erodes **vital normativity**, Canguilhem's (1943/1966) power to absorb *infidélité du milieu* and institute new norms. That wear accumulates allostatic load $W\_{\mathrm{allostatic}, t}$ (in native caregiver-strain units distinct from deliberate channel capacity), eroding usable capacity $C\_{\mathrm{human}}(W\_{\mathrm{allostatic}, t})$ and depleting Axis-2 endurance $S\_{\mathrm{vital}, t}^{\mathrm{care}}$ unless checked by mandatory shift rotation and rest-unwinding floors ($\Delta W\_{\mathrm{rest}, t} > 0$), while spillover onto external reception perimeters folds into ex-post $\mathcal{D}\_{\mathrm{diag}}$ via $\Theta\_{\mathrm{basin}}$.
+
+> **Practice audit (no answer key):** Count how many alerts, sign-off forms, or dashboards compete for a single operator's attention during a busy shift ($P\_1$). How much of that packet exceeds $B\_{\mathrm{audit}}^{(\varepsilon)}$ or hides weak PPV behind fluent wording ($P\_2$), and which heavy audits should move offline so `Regime III-B` halts stay fast ($P\_3$)?
 
 ## Bridge
 

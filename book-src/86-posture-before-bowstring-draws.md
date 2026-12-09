@@ -62,9 +62,11 @@
 
 ## By the end of this chapter you can
 
-1. Separate institutional premise rigging from communicative inquiry via the Premise Rigging Index ($\mathrm{PRI}$), external anchors, and standpoint cost–loss ratios before reading any observation.
-2. Separate Peirce's anti-closure openness from Cromwell's intra-algebra floor, terminating higher-order regress at $\mathcal{R}\_t$ with admissible minimax-regret fractional allocation and $e$-BH control.
-3. Decompose judgment dispersion into door bias, case heterogeneity, and rater level, pattern, and occasion noise, proving why averaging removes uncorrelated scatter without curing rigged frames.
+1. **Recognize in practice ($P\_1$):** Spot when a project brief or clinical rubric has already closed the decision by trimming uncertainty width or pushing downstream costs outside departmental borders before a single row is collected.
+2. **Audit the record ($P\_2$):** Measure frame distortion with the Premise Rigging Index ($\mathrm{PRI}$), Cromwell floors, standpoint cost–loss ratios, $e$-BH multiplicity control, and variance decomposition separating rater scatter from door bias $b\_{\mathrm{door}}$.
+3. **Declare the boundary ($P\_3$):** State where pre-declared multiverse families and human review bandwidth stop holding, triggering attested `reopen` quarantine rather than endless procedural delay.
+
+Picture a hospital board meeting that votes on what counts as an adverse event and excludes contracted urgent-care clinics from the denominator before a single shift log opens. Which risk has already gone invisible before the first spreadsheet is even built?
 
 Along a single shot $\sigma\_t = (\mathbf{u}\_t, \mathbf{w}\_t, \mathbf{m}\_t)$, guard site `T1` opens before the bowstring draws as the guard from Institution ($P\_3$) to Archive ($P\_2$). In the trajectory grammar and five-stage acceptance predicate, `T1` writes the syntactic framing clauses (`frame`, `insulate`/`open`/`reopen`, `type3`) onto the control tape $\mathbf{u}\_t$ ahead of `T2`–`T7`: an attested `reopen` triggers Stage-1 `CounterInductiveReopen` quarantine until re-sealed, whereas `insulate` and `type3` serve as declarative syntax annotations audited via $\mathrm{PRI}$ and `T1`–`T3` cross-checks rather than standalone Stage-1 fault gates. No downstream test repairs a crooked stance here.
 
@@ -134,11 +136,9 @@ Because all four studies benchmark readers against peer agreement or three-exper
 
 ## 6.1.4 Laminar Boundary of `T1`
 
-Guard `T1` holds when candidate frames sit cleanly on $\mathbf{u}\_t$, Cromwell floors keep beliefs open, and standpoint gaps appear beside every test. Yet `T1`'s laminar protection stops at two limits.
+> **Where the model breaks in practice (Domain boundary):** Guard `T1` holds when candidate frames sit cleanly on $\mathbf{u}\_t$, Cromwell floors keep beliefs open, and standpoint gaps appear beside every test, yet laminar protection stops at two limits. First, multiverse accounting binds only a **closed, pre-declared enumerable** family $K$: near-duplicate high-$e$-value branches inflate $k^\ast/K$ and $\bar{E}$ (whereas padding weak null branches with $E\_k \le 1$ deflates them), while post-hoc growth turns the envelope into an underbound on discretion. Second, endless framing demands can weaponize human deliberate bandwidth (§6.1.1) to stall urgent action; the framing syntax therefore separates attested counter-inductive reopening (`reopen`, quarantined at Stage 1 until re-sealed via `T1`–`T3` registries, `T7` witness standing, and Canguilhem 1943/1966 vital normativity) from declarative covert insulation annotations (`insulate` and `type3`, audited via $\mathrm{PRI}$ and ex-post $\Theta\_{\mathrm{basin}}$). Even intact `T1` cannot tell skill from luck.
 
-First, multiverse accounting binds only a **closed, pre-declared enumerable** family $K$. Near-duplicate high-$e$-value branches inflate $k^\ast/K$ and $\bar{E}$ (whereas padding weak null branches with $E\_k \le 1$ deflates them), while post-hoc growth turns the envelope into an underbound on discretion.
-
-Second, endless framing demands can weaponize human deliberate bandwidth (§6.1.1) to stall urgent action. The framing syntax therefore distinguishes attested counter-inductive reopening (`reopen`, quarantined at Stage 1 of the predicate until re-sealed) from declarative covert frame-insulation annotations (`insulate` and `type3`, audited via $\mathrm{PRI}$, `T1`–`T3` cross-checks, and ex-post $\Theta\_{\mathrm{basin}}$ rather than automated Stage-1 gates). Valid reopening anchors externally via `T1`–`T3` registries, `T7` witness standing, and vital normativity rather than premature closure (Canguilhem 1943/1966). Even intact `T1` cannot tell skill from luck.
+> **Practice audit (no answer key):** Think of the last intake form or project scope approved in your team ($P\_1$). Which hazard or affected group was left outside the denominator before measurement began ($\mathrm{PRI}$, $P\_2$), and what mechanism lets frontline bearers force a public `reopen` without exhausting review bandwidth ($P\_3$)?
 
 ## Bridge
 

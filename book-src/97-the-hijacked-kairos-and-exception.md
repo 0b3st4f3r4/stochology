@@ -66,9 +66,11 @@
 
 ## By the end of this chapter you can
 
-1. Derive how silent bleed on an exposed physical base, deliberate-oversight alarm saturation across $T\_1 \oplus T\_5$, and utilization-driven scarcity across $T\_6 \oplus T\_7$ collapse deliberation windows into permanent exception.
-2. Separate Reflexive Brake 3's *kairós* fast-path ($\tau\_{\mathrm{fast}} \le \mathrm{TTS}\_{\mathrm{survival}} < \tau\_{\mathrm{bureaucratic}}$) from `Regime III-B`, precommitted escrow and clawback bounds with external trustee/$S3^\ast$ stand-down on solvency or audit failures, and clock-capture refusal.
-3. Enforce step-level co-reporting of survival breaches and governance corruption while keeping $\mathcal{D}\_{\mathrm{diag}}$ strictly retrospective and ex post.
+1. **Recognize in practice ($P\_1$):** Spot when silent reserve bleed paired with alarm noise (Arm 1) or self-authored capacity strain (Arm 2) manufactures a permanent "emergency" that suspends normal oversight.
+2. **Audit the record ($P\_2$):** Quantify hyperbolic survival compression ($\tau\_{\mathrm{ruin}}$, $\mathrm{TTS}(\rho\_{\mathrm{buf}})$), separate single-reading sentinels from *e*-process discretionary alerts, and verify clawback escrow solvency ($W\_{\mathrm{claw}}$).
+3. **Declare the boundary ($P\_3$):** Enforce Elster's four constitutional precommitment invariants (custody mass-balance, defensive-only release, non-self-extending sunsets, trustee stand-down) alongside survival-corruption co-reporting.
+
+An emergency director declares an urgent bypass to skip procurement and safety reviews because stock reserves are down to days, never admitting that months of unlogged bleed and chronic overbooking manufactured the crisis. When the emergency bypass meant to save a vessel becomes a permanent excuse to silence oversight, what binds the exception?
 
 Under laminar flow, guard $T\_5$ paired Stafford Beer's (1972) ascending algedonic signal with sporadic audit $S3^\ast$ so imminent $\mathrm{TTS}\_{\mathrm{survival}} < \mathrm{TTR}\_{\mathrm{eff}}(\mathcal{I}\_t)$ bypasses administrative filters, while laminar $T\_6$ and $T\_7$ disciplined deployment across $\mathsf{World} \to \mathsf{Archive} \to \mathsf{Institution}$ ($P = 3$, $n = 7$) yet left open the risk that Brake 3 freezes harden into permanent decrees as utilization rises.
 
@@ -82,7 +84,7 @@ Consider an initial protective reserve $R\_0 > 0$ supporting an exposed physical
 
 $$\tau\_{\mathrm{ruin}} = \left\lceil \frac{R\_0}{h B} \right\rceil, \qquad \tau\_{\mathrm{cont}}(h) = \frac{R\_0}{h B}, \qquad \frac{\partial \tau\_{\mathrm{cont}}}{\partial h} = -\frac{R\_0}{h^2 B} < 0.$$
 
-Doubling the unlogged bleed rate $h$ or exposed base $B$ halves the remaining survival window hyperbolically ($\partial \tau\_{\mathrm{cont}} / \partial h < 0$).
+In plain words, doubling an unlogged leak rate $h$ or exposed base $B$ cuts remaining survival time in half before a single dramatic shock appears. Doubling the unlogged bleed rate $h$ or exposed base $B$ halves the remaining survival window hyperbolically ($\partial \tau\_{\mathrm{cont}} / \partial h < 0$).
 
 Now couple bleed to $T\_1 \oplus T\_5$ alarm saturation in $\mathrm{TTR}\_{\mathrm{eff}}(\mathcal{I}\_t) = \tau\_{\mathrm{detect}}(\delta\_{\mathrm{status}}, a\_{\mathrm{skill}, t}) + \tau\_{\mathrm{delib}}(\mathcal{I}\_t) + \tau\_{\mathrm{actuate}}$: discounting $\delta\_{\mathrm{status}} \in [0, 1)$ and deskilling $a\_{\mathrm{skill}, t} \in [0, 1]$ (finite on $(0, 1]$) dilate pre-ceiling lag hyperbolically as $((1 - \delta\_{\mathrm{status}})a\_{\mathrm{skill}, t})^{-1}$.
 
@@ -102,7 +104,7 @@ Let buffer utilization $\rho\_{\mathrm{buf}} \in (0, 1)$ (distinct from queue tr
 
 $$\mathrm{TTS}(\rho\_{\mathrm{buf}}) = \frac{B\_{\mathrm{eff}}(\rho\_{\mathrm{buf}})}{d} = \frac{B\_{\max}(1 - \rho\_{\mathrm{buf}})}{d}, \qquad \rho\_{\mathrm{buf,crit}} = 1 - \frac{d\mkern3mu\tau\_{\mathrm{bureaucratic}}}{B\_{\max}} \in (0, 1),$$
 
-so operating above $\rho\_{\mathrm{buf,crit}}$ guarantees $\mathrm{TTS}(\rho\_{\mathrm{buf}}) < \tau\_{\mathrm{bureaucratic}}$.
+so operating above $\rho\_{\mathrm{buf,crit}}$ guarantees $\mathrm{TTS}(\rho\_{\mathrm{buf}}) < \tau\_{\mathrm{bureaucratic}}$. In plain words, running buffers past the critical utilization ceiling $\rho\_{\mathrm{buf,crit}}$ shrinks survival headroom shorter than ordinary review time, turning manufactured tightness into a pretext for rule-by-decree.
 
 Pushing $\rho\_{\mathrm{buf}} > \rho\_{\mathrm{buf,crit}}$ turns subordinated rule freezes into permanent override, accelerated when shrinking slack degrades effective service capacity $\mu(\rho\_{\mathrm{buf}})$ and drives queue congestion $\rho\_{\mathrm{queue}} / (1 - \rho\_{\mathrm{queue}})$ inside $\mathrm{TTR}\_{\mathrm{eff}}(\mathcal{I}\_t)$. As Karl Marx (1852, chs. IV–VII) observed in *The Eighteenth Brumaire*, executive power entrenches rule by turning fear of disorder into an unending state of siege, whereas inventing crises to stampede attention is usurpation.
 
@@ -134,7 +136,9 @@ How can **Reflexive Brake 3** permit rapid protection without licensing self-aut
 
 **4. Reopening and clawback escrow.** Write $\gamma\_{\mathrm{select}} = c - q\_{\mathrm{eff}}$ and $\gamma\_{\mathrm{select}}^{\mathrm{exc}} := c + \Delta\pi\_{\mathrm{exc}} + \Delta\pi\_{\mathrm{frame}} - q\_{\mathrm{eff}}$ with $q\_{\mathrm{eff}} = \beta\_{\mathrm{disc}}\mkern2mu p\_{\mathrm{audit}}\min(q\_{\mathrm{claw}}, W\_{\mathrm{claw}}/m\_{\mathrm{conc}})$ ($\Delta\pi\_{\mathrm{exc}} = \Delta\pi\_{\mathrm{frame}} = 0$ recovers $\gamma\_{\mathrm{select}}$), $c > 0$, $\Delta\pi\_{\mathrm{exc}}, \Delta\pi\_{\mathrm{frame}} \ge 0$, $\beta\_{\mathrm{disc}} \in (0, 1]$, **bankruptcy-remote escrow** $W\_{\mathrm{escrow}}$, max attachable wealth $W\_{\max} < \infty$ ($\ne R^\ast$), $m\_{\mathrm{conc}} \ge m\_{\mathrm{active}} \ge 1$ (attested concurrent lines), and $p\_{\mathrm{audit}} \in [p\_{\min}, 1]$ ($p\_{\min} > 0$). Impunity ($q\_{\mathrm{claw}} = 0$) fails. Only $W\_{\mathrm{reopen}} = W\_{\mathrm{escrow}} - W\_{\mathrm{claw}} \ge W\_{\mathrm{reopen},\min} > 0$ and $W\_{\mathrm{claw}} \ge m\_{\mathrm{conc}} q\_{\mathrm{claw}} > m\_{\mathrm{conc}}(c + \Delta\pi\_{\mathrm{exc}} + \Delta\pi\_{\mathrm{frame}}) / (\beta\_{\mathrm{disc}}\mkern2mu p\_{\min})$ via fee escrow, receivership, and veil-piercing hold $\gamma\_{\mathrm{select}}^{\mathrm{exc}} < 0$; `Regime III-A` fires if trustee/$S3^\ast$ attestation fails $p\_{\mathrm{audit}} \ge p\_{\min}$, $m\_{\mathrm{active}} \le m\_{\mathrm{conc}}$, or solvency ($p\_{\mathrm{audit}} \to 0^+$ drives $c / (\beta\_{\mathrm{disc}}\mkern2mu p\_{\mathrm{audit}}) \to +\infty > W\_{\max}$).
 
-When survival breaches ($\mathrm{TTS}\_{\mathrm{survival}} < \mathrm{TTR}\_{\mathrm{eff}}(\mathcal{I}\_t)$) coincide with governance corruption, **Regime III-B (Algedonic Halt)** preempts missing-slot quarantine (`Regime III-A`) to defeat compliance denial-of-service, binding the corruption flag to the $T\_7$ docket and routing unmodeled ruptures to attested $T\_1$ `CounterInductiveReopen`. Across completed trajectories, $\mathcal{D}\_{\mathrm{diag}}$ stays strictly **ex post** under **Reflexive Brake 4**, diagnosing which plane or external reception perimeter failed (audited ex post via $\Theta\_{\mathrm{basin}}$) without driving any live step.
+> **Where the model breaks in practice (Domain boundary):** When survival breaches ($\mathrm{TTS}\_{\mathrm{survival}} < \mathrm{TTR}\_{\mathrm{eff}}(\mathcal{I}\_t)$) coincide with governance corruption, **Regime III-B (Algedonic Halt)** preempts missing-slot quarantine (`Regime III-A`) to defeat compliance denial-of-service, binding the corruption flag to the $T\_7$ docket and routing unmodeled ruptures to attested $T\_1$ `CounterInductiveReopen`. Fast-path protection fails whenever clock telemetry is self-custodied, sunsets extend themselves without replenishment, or moral injury from structural betrayal is medicalized onto frontline teams while $\mathcal{D}\_{\mathrm{diag}}$ stays strictly **ex post** under **Reflexive Brake 4** without driving any live step.
+
+> **Practice audit (no answer key):** Think of an "emergency waiver" or fast-track override in your sector ($P\_1$). Does it carry an immutable expiration clock and external mass-balance metering ($P\_2$), and are survival breaches co-reported with oversight failures instead of canceling accountability ($P\_3$)?
 
 ## Bridge
 

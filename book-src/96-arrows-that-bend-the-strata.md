@@ -12,9 +12,11 @@
 
 ## By the end of this chapter you can
 
-1. Contrast acyclic upward evaluation with stochastic recurrent coupled maps induced by downward financial and legal causation.
-2. Derive fold collapse from Jacobian amplification and Jensen variance transfer ($\alpha > 2$), and specify sacrificial decoupling breakers under bounded deliberate attention without cross-perimeter offloading.
-3. State the anti-Pythagorean limits of the thirty-five-order matrix and trace trans-stratified processes inside three mediation planes.
+1. **Recognize in practice ($P\_1$):** Spot when top-down leverage mandates, liability caps ($X \wedge K$), or rigid prescribing quotas travel downward to exhaust physical, biological, and care buffers below.
+2. **Audit the record ($P\_2$):** Distinguish acyclic cone evaluation ($\rho(M\_{\mathrm{DAG}}) = 0$) from cyclic recurrent coupled maps ($\rho(M\_{\mathrm{cyc}}) > 0$), Jensen variance transfer ($\Delta\_J$), and Jacobian fold bifurcations ($\Delta\_{\mathrm{fold}} \to 0^+$).
+3. **Declare the boundary ($P\_3$):** Specify sacrificial decoupling breakers under Wirtinger–RCC delay ceilings and anti-Pythagorean limits keeping trans-stratified care and soil processes inside three planes.
+
+A hospital group signs a debt covenant and raises throughput targets at headquarters, never tracking how those financial clauses travel downward into night-shift overtime, skipped preventive maintenance, and antibiotic resistance on the ward. When rules written at the top bend physical reality below, where does an acyclic dependency diagram stop telling the truth?
 
 Thirty-five knowledge orders ascend from basal physics ($S\_1$) to polycentric commons ($S\_7$) along the acyclic graph $\mathcal{G}\_1$, yet upper political-economic rules bend lower substrates downward. Financial leverage in $S\_6$ (macro-finance and endogenous risk), forensic accounting, and tort liability reshape lower physical systems directly. Those downward pressures steer resource extraction, macro-coupled network topologies, and geophysical forecast horizons in $S\_1$.
 
@@ -31,6 +33,8 @@ Ordering $m \ge 2$ strata upward with strictly sub-diagonal upward couplings $c\
 $$\det(\lambda I - M\_{\mathrm{cyc}}) = \lambda^{m - \ell}\\!\left(\lambda^\ell - g\_{\mathrm{down}} \prod\_{k=i}^{j-1} c\_k\right), \qquad \rho(M\_{\mathrm{cyc}}) = \left(g\_{\mathrm{down}} \prod\_{k=i}^{j-1} c\_k\right)^{1/\ell} > 0,$$
 
 specializing to $\lambda^m - g\_{\mathrm{down}} \prod\_{k=1}^{m-1} c\_k$ when $(i, j) = (1, m)$.
+
+In plain words, a single downward feedback loop keeps shocks echoing around the strata instead of dying out in finitely many upward steps.
 
 Positive $\rho(M\_{\mathrm{cyc}}) > 0$ breaks nilpotency without automatically blowing up linear deficits while $\rho(M\_{\mathrm{cyc}}) < 1$. Collapse ensues only when cyclic feedback meets curved losses and random shocks inside a **stochastic recurrent coupled map** on stratum health vector $H\_t \in [0, 1]^m$, losing headroom to coupled deficits and noisy daily loads.
 
@@ -58,6 +62,8 @@ Two exact steps prove how collapse occurs under linearly stable coupling ($\rho(
 
 $$\Delta\_J(\phi, d\_{j,t}) = \mathbb{E}\bigl[\phi(d\_{j,t})\bigr] - \phi(\bar{d}\_{j,t}) = \gamma\_{\mathrm{conv}}\mkern3mu\sigma\_{j,t}^2 \ge 0.$$
 
+In plain words, even when average couplings look mild, curved costs turn day-to-day jitter into extra mean strain that pushes the system toward a sudden cliff.
+
 Every coupled link $A\_{ij} > 0$ thus feeds volatility $\sigma\_{j,t}^2$ into downward **mean deficit** $\sum\_j A\_{ij}\gamma\_{\mathrm{conv}}\sigma\_{j,t}^2$; post-clamp variance stays bounded by $1/4$ only by clipping excursions onto $H = 0$, whereas heavy-tailed shocks ($\alpha \le 2$) drive pre-clamp $\Delta\_J \to +\infty$.
 
 Second, in the unclipped interior, expected deficits evolve with Jacobian $J\_D(\bar{d}) = A\mkern3mu\operatorname{diag}\bigl(1 + 2\gamma\_{\mathrm{conv}}\bar{d}\_j\bigr)$, so viability $1 - \bar{d}\_i^\ast \ge \tau$ (viability threshold $\tau \in (0, 1)$, distinct from delays $\tau\_r, \tau\_p, \tau\_e(t), \bar{\tau}$) requires $\rho(J\_D(\bar{d}^\ast)) < 1$, not just $\rho(A) = 0$. In a symmetric profile with baseline health $b \in (0, 1]$, mean load $s \ge 0$, self-consistent pre-escape interior variance $\sigma^2 \ge 0$, row sum $\sum\_j A\_{ij} = a \in (0, 1)$ ($\rho(A) = a < 1$), and effective load $L\_{\mathrm{eff}} := 1 - b + s + a\gamma\_{\mathrm{conv}}\sigma^2 \ge 0$ ($\gamma\_{\mathrm{conv}} > 0$), interior equilibrium obeys $a\gamma\_{\mathrm{conv}}\bar{d}^2 - (1 - a)\bar{d} + L\_{\mathrm{eff}} = 0$, with:
@@ -82,7 +88,7 @@ Under Regime 1 full nilpotent islanding ($A\_{iu} = 0$), institutional stratum $
 
 Unilateral islanding must never buy local balance ($M\_{\mathrm{Leontief}}^{(A)} > \tau$) by dumping unserved demand onto external reception perimeters (audited ex post via $\Theta\_{\mathrm{basin}}$), nor escape via corporate shell-splitting: joint-and-several veil-piercing recourse across severed $A\_{ij} = 0$ boundaries, strict subordination of insider claims behind involuntary and basal-supplier creditors, and pre-escrowed liquid remediation above $K$ bind parent owners beforehand. Trajectories fold **strictly ex post** into $\mathcal{D}\_{\mathrm{diag}}$ under Reflexive Brake 4 without adding a fourth axis or driving any live step.
 
-**Failure conditions.** Decoupling fails if (i) common-cause shocks strike simultaneously ($k = 0$) or $\mathrm{TTS}\_{\mathrm{survival}} < \tau\_{\mathrm{local}}$, (ii) limited liability or shell-splitting shifts losses onto lower strata or third parties (external reception-perimeter failure $\Theta\_{\mathrm{basin}} = 0$, Collapse Proposition 3), or (iii) premature reopening ignores hysteresis, $T\_3$ blind spots ($\rho\_{R,Y} \ne 0$), or unlogged out-of-band $T\_3$/$T\_7$ telemetry during severed $E\_{\mathrm{metric}}$ windows.
+> **Where the model breaks in practice (Domain boundary):** Decoupling fails if (i) common-cause shocks strike simultaneously ($k = 0$) or $\mathrm{TTS}\_{\mathrm{survival}} < \tau\_{\mathrm{local}}$, (ii) limited liability or shell-splitting shifts losses onto lower strata or third parties (external reception-perimeter failure $\Theta\_{\mathrm{basin}} = 0$, Collapse Proposition 3), or (iii) premature reopening ignores hysteresis, $T\_3$ blind spots ($\rho\_{R,Y} \ne 0$), or unlogged out-of-band $T\_3$/$T\_7$ telemetry during severed $E\_{\mathrm{metric}}$ windows.
 
 ## 4. Anti-Pythagorean Scope Limits and Trans-Stratified Domains
 
@@ -99,6 +105,8 @@ Acoustic temperament grounds this modesty in music. Since $(3/2)^{12} \neq 2^7$,
 **2. Trans-stratified processes span coupled edges rather than a missing cell.** Unpaid social reproduction and care work (Parra Jounou & Tronto 2024; Pires & Mundim 2026), affective exhaustion, war, and soil metabolism (Ostrom 1990, 2010) occupy no thirty-sixth layer: they are **trans-stratified processes** crossing $\mathcal{G}\_1$ and cyclic maps $\Phi$ across $P\_1, P\_2, P\_3$, forcing fiscal mandates, labor schedules, and biophysical stocks into collision unless breakers bind balance sheets.
 
 Confining care strain or soil loss to static boxes hides downward transfer onto external reception perimeters (audited ex post via $\Theta\_{\mathrm{basin}}$). Refusing false closure ($P = 3$, $n = 7$) demands active decoupling over fatalism.
+
+> **Practice audit (no answer key):** Trace one financial target, liability cap ($X \wedge K$), or performance quota in your institution ($P\_1$). Which lower physical or care buffer absorbs its variance when volatility spikes ($P\_2$), and what sacrificial breaker stops that downward feedback before a fold bifurcation hits ($P\_3$)?
 
 ## Bridge
 

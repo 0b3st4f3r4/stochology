@@ -54,9 +54,11 @@
 
 ## By the end of this chapter you can
 
-1. Explain why governance fixes the replicator selection sign rather than serving as a third tradeable score, separating actor–forum accountability from procedural theatre.
-2. Derive laminar contingency-tape invariance ($\mathbf{w}\_t$) and stage non-commutation as a corollary of the five-stage predicate, specifying external multi-party HMAC-SHA256 custody and pre-seal limits.
-3. Bound finite-sample concave minimum bias and separate two-sided simultaneous bands from level-$\alpha$ Intersection-Union Testing (IUT).
+1. **Recognize in practice ($P\_1$):** Spot when limited liability ($q < c$) rewards cutting corners during calm windows and when hindsight excuses rewrite reckless preparation after a lucky outcome.
+2. **Audit the record ($P\_2$):** Lock pre-outcome commitments under multi-party timestamped custody, evaluate the five-stage non-commuting acceptance predicate, and bound downward plug-in bias $b\_{\min}(\hat{\theta}) \le 0$ alongside exact Intersection-Union Testing.
+3. **Declare the boundary ($P\_3$):** Keep frontline whistleblowing free of status discounting ($\delta\_{\mathrm{status}} = 0$) inside sub-critical cognitive queues ($\rho\_{\mathrm{cog}} < 1/2$) and isolate pre-seal truncation ($\mathrm{PRI}$) outside the MAC horizon.
+
+After a safety incident, an inquiry looks back at the team's logs and finds every post-release signature intact, yet a frontline engineer's earlier warning was quietly discounted and the risk threshold was relaxed after the fact. When the paperwork is tamper-proof only after disaster strikes, what still makes an institution answerable?
 
 An arrow clearing archival, curvature, and temporal bounds or reactive targets can still fail where judgment answers. On the mediation circuit, six ordered crossings ($P\_1 \leftrightarrow P\_2 \leftrightarrow P\_3$) close at $T\_7$, completing $n = 3 \cdot 2 + 1 = 7$ transits. Separating *télos* from *skopós* (Stobaeus 1884, *Eclogae* II.76.11–15, 77.1–5; Cicero 45 BCE), $T\_7$ seals the control tape beforehand and forbids commuting the verdict.
 
@@ -134,7 +136,9 @@ Unadjusted IUT holds level $\le \alpha$ everywhere, avoiding both naive plug-in 
 
 ## 5. The Retrospective Co-Diagnostic Fold
 
-After a trajectory closes ($t = 1, \dots, T$) against its externally custodied, timestamp-anchored HMAC tape $(\mathbf{u}\_t, \mathcal{I}\_t)$, **Reflexive Brake 4** folds $\mathcal{D}\_{\mathrm{diag}}$ strictly **ex post**, keeping dashboards off live steps while aggregating reception-perimeter slack $\Theta\_{\mathrm{basin}}$. It adds no fourth axis, issues no live step command, and replaces none of falsifiers $F\_1$–$F\_5$. Because laminar $T\_7$ leaves pre-seal truncation ($\mathrm{PRI}$) outside the MAC horizon and isolates single transits, the superposed analysis drives all seven sites into concurrent collision under attested reopening.
+> **Where the model breaks in practice (Domain boundary):** After a trajectory closes ($t = 1, \dots, T$) against its externally custodied, timestamp-anchored HMAC tape $(\mathbf{u}\_t, \mathcal{I}\_t)$, **Reflexive Brake 4** folds $\mathcal{D}\_{\mathrm{diag}}$ strictly **ex post**, keeping dashboards off live steps while aggregating reception-perimeter slack $\Theta\_{\mathrm{basin}}$ without adding a fourth axis, issuing any live step command, or replacing falsifiers $F\_1$–$F\_5$. Yet laminar $T\_7$ still breaks at three boundaries: an intact MAC cannot detect pre-seal framing truncation ($\mathrm{PRI}$) hidden before $t\_{\mathrm{disp}}$, sequential allocation drift breaks $\mathrm{IUT}$ marginal level $\alpha$, and binary lethal-omission impasses under concurrent multi-site collision require superposed reopening rather than single-transit isolation.
+
+> **Practice audit (no answer key):** Think of the last post-mortem or audit in your institution ($P\_1$). Were pre-action commitments sealed under independent external custody before outcomes landed ($P\_2$), and did limited liability or status discounting erase frontline alarms before the review closed ($P\_3$)?
 
 ## Bridge
 
