@@ -63,3 +63,4 @@ import Stochology.AlgebraFilter3
 import Stochology.ConeFunctor
 import Stochology.MeasurementScale
 import Stochology.L01Disclosure
+import Stochology.PartsVI_VII
