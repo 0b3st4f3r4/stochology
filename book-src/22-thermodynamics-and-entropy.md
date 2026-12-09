@@ -151,19 +151,19 @@
 
 ## By the end of this chapter you can
 
-1. State the first and second laws and say what each forbids.
-2. Explain entropy as a counting statement rather than as a substance, and say what "disorder" gets wrong.
-3. Say why irreversibility is a constraint on institutions and not only on engines.
+1. **Recognize in practice (World):** Distinguish conserved energy ($\Delta U = Q - W$, open-volume flow balance) from available free energy ($F$, $G$), and trace how running physical or organizational systems fast or tight turns deferred maintenance into irreversible dissipation.
+2. **Audit the record (Archive):** Interpret Clausius entropy production ($d\_i S \ge 0$), Carnot efficiency ceilings, Boltzmann multiplicity ($S = k\_B \ln \Omega$), Jarzynski and Buffoni–Campisi non-ergodic reset costs, and Prigogine open-system entropy export ($\dot{S}\_e = -\dot{S}\_i$) without confusing physical entropy (J/K) with vague organizational metaphors.
+3. **Declare the boundary (Institution):** Treat maintenance throughput, utilization headroom ($\rho < 1$), and external watershed or cooling-sink limits across reception perimeters as non-waivable physical budget lines rather than optional fat.
 
 ## 1. The First Law: Conservation and Flow Balance
 
-Consider a water utility or trauma hospital celebrating a preventative-maintenance cut while pumping or admissions stay flat. On a budget spreadsheet, deleting maintenance looks like an instant surplus. In a physical plant, nothing disappears for free.
+Consider a water utility or trauma hospital celebrating a preventative-maintenance cut while pumping or admissions stay flat. On a budget spreadsheet, deleting maintenance looks like an instant surplus. In a physical plant, nothing disappears for free. When output stays unchanged on paper while upkeep budgets vanish, where does the unpaid physical bill actually accumulate?
 
 Think of a hot mug of coffee cooling on a kitchen table. Total energy in the room never shrinks: every joule leaving the mug warms the surrounding air. Yet once that heat spreads evenly at room temperature, it can no longer run a turbine or lift a weight. Physics separates **total energy** (which is strictly conserved) from **available work** (which degrades whenever heat spreads out). The **First Law of Thermodynamics** expresses exact energy conservation. In a **closed system** (fixed mass, ignoring macroscopic kinetic and potential shifts), adding boundary heat $Q \in \mathbb{R}$ and subtracting mechanical work done *by* the system $W \in \mathbb{R}$ sets the change in internal energy $\Delta U$ in joules (Clausius 1865 [1854]):
 
 $$\Delta U = Q - W.$$
 
-Read aloud, stored internal energy rises by the heat flowing in minus the useful work pushed out.
+Read aloud, stored internal energy rises by the heat flowing in minus the useful work pushed out. In plain words, energy never vanishes from the universe, yet spreading it into room-temperature heat destroys its power to do useful work.
 
 Real machines, living cells, and logistics hubs are **open control volumes** with matter streaming through. Neglecting macroscopic kinetic and potential energy changes across fixed control-volume walls, write $\dot{m}\_{\mathrm{in}}, \dot{m}\_{\mathrm{out}} \ge 0$ ($\text{kg/s}$) for incoming and outgoing mass flow rates carrying specific enthalpy $h = u + pv$ ($\text{J/kg}$, combining internal energy $u$ and pressure–volume flow work $pv$). Writing $\dot{Q}$ for thermal power and $\dot{W}$ for non-flow shaft power (in watts, excluding flow work $pv$), internal energy $U$ obeys the rate balance:
 
@@ -179,13 +179,13 @@ Rudolf Clausius (1865 [1854]) formalized that asymmetry as the **Second Law of T
 
 $$dS = d\_e S + d\_i S \ge \frac{dQ}{T}, \qquad \Delta S\_{\mathrm{isolated}} = \int d\_i S \ge 0.$$
 
-Read aloud, total entropy change equals boundary exchange plus irreversible internal generation, which can never be negative. Internal generation $d\_i S > 0$ appears whenever processes run at finite speed with friction, thermal gradients, or unrestrained expansion. An **adiabatic** closed change permits no heat exchange ($dQ = 0$), and an **isolated** system allows neither heat nor work exchange ($dQ = 0, dW = 0$), forcing $\Delta S\_{\mathrm{isolated}} \ge 0$.
+Read aloud, total entropy change equals boundary exchange plus irreversible internal generation, which can never be negative. In plain words, any real, finite-speed process creates irreversible waste entropy inside the system that no future cleverness can un-run. Internal generation $d\_i S > 0$ appears whenever processes run at finite speed with friction, thermal gradients, or unrestrained expansion. An **adiabatic** closed change permits no heat exchange ($dQ = 0$), and an **isolated** system allows neither heat nor work exchange ($dQ = 0, dW = 0$), forcing $\Delta S\_{\mathrm{isolated}} \ge 0$.
 
 This arrow limits every heat engine. A cyclic engine drawing heat $Q\_H > 0$ from a hot source at $T\_H > 0$ must dump at least $Q\_C \ge Q\_H (T\_C / T\_H)$ into a cold sink at $T\_C \in (0, T\_H]$, capping maximum work $W\_{\max}$ and thermal efficiency $\eta\_{\max}$ at the **Carnot efficiency limit**:
 
 $$\eta\_{\max} = \frac{W\_{\max}}{Q\_H} = 1 - \frac{T\_C}{T\_H} \in [0, 1).$$
 
-Read aloud, the highest possible efficiency equals one minus the cold-sink temperature divided by the hot-source temperature. Two boundaries clamp that fraction:
+Read aloud, the highest possible efficiency equals one minus the cold-sink temperature divided by the hot-source temperature. In plain words, every engine needs a colder place to dump waste heat; the narrower the temperature gap, the smaller the fraction of heat that can ever become work. Two boundaries clamp that fraction:
 
 1. **Warm sink ($T\_C \to T\_H^-$):** As $T\_C / T\_H \to 1$, $\eta\_{\max} \to 0$. Without a colder sink to absorb waste entropy $Q\_C / T\_C$, zero work comes out; a boiler twice as hot in kelvin as its sink turns at most half its heat into work.
 2. **Absolute zero ($T\_C \to 0^+$):** Reaching perfect conversion ($\eta\_{\max} \to 1$) would require a sink at $T\_C = 0\text{ K}$, unreachable in finite steps.
@@ -194,7 +194,7 @@ Why does entropy climb? Ludwig Boltzmann (1877) turned entropy from a mysterious
 
 $$S = k\_B \ln \Omega.$$
 
-Read aloud, entropy logs how many microscopic arrangements produce a macrostate. Place $N$ distinguishable gas molecules (for even $N$) inside an insulated box split into left and right halves. Across $2^N$ possible arrangements, crowding every molecule into the left half allows just **one** arrangement ($\Omega\_{\mathrm{segregated}} = \binom{N}{N} = 1$), giving configurational partition entropy $S\_{\mathrm{conf}} = k\_B \ln 1 = 0$ (while total entropy $S > 0$ at $T > 0$ still counts thermal motion). Splitting molecules evenly half-and-half allows $\Omega\_{\mathrm{eq}} = \binom{N}{N/2}$ arrangements, vastly larger than one. Mixed gas is not visually "messier" than a crowded corner (just as freezing crystals still raise *total* entropy by heating surroundings $\Omega\_{\mathrm{env}}$); balanced arrangements simply outnumber lopsided ones overwhelmingly.
+Read aloud, entropy logs how many microscopic arrangements produce a macrostate. In plain words, entropy does not measure visual messiness; it counts how many hidden microscopic arrangements match the exact same macroscopic reading. Place $N$ distinguishable gas molecules (for even $N$) inside an insulated box split into left and right halves. Across $2^N$ possible arrangements, crowding every molecule into the left half allows just **one** arrangement ($\Omega\_{\mathrm{segregated}} = \binom{N}{N} = 1$), giving configurational partition entropy $S\_{\mathrm{conf}} = k\_B \ln 1 = 0$ (while total entropy $S > 0$ at $T > 0$ still counts thermal motion). Splitting molecules evenly half-and-half allows $\Omega\_{\mathrm{eq}} = \binom{N}{N/2}$ arrangements, vastly larger than one. Mixed gas is not visually "messier" than a crowded corner (just as freezing crystals still raise *total* entropy by heating surroundings $\Omega\_{\mathrm{env}}$); balanced arrangements simply outnumber lopsided ones overwhelmingly.
 
 Fast processes pay an extra tax on top of that count. Pushing a piston or resetting a switch rapidly rather than infinitely slowly forces friction and lag to convert extra mechanical input into waste heat. In a closed system starting in thermal equilibrium at $T > 0$ ($\beta = (k\_B T)^{-1}$) across equilibrium free-energy gap $\Delta F$, let $W\_{\mathrm{on}} = -W$ denote work performed *on* the system (reversing §1's sign), with mean internal entropy production $\langle \Delta\_i S \rangle \ge 0$ and mean dissipated work $\langle W\_{\mathrm{diss}} \rangle$. Jarzynski's (1997) equality $\langle e^{-\beta W\_{\mathrm{on}}} \rangle = e^{-\beta \Delta F}$ combined with Jensen's (1906) convexity inequality $\langle e^{-\beta W\_{\mathrm{on}}} \rangle \ge e^{-\beta \langle W\_{\mathrm{on}} \rangle}$ directly proves $\langle W\_{\mathrm{on}} \rangle \ge \Delta F$. Once the system relaxes to final thermal equilibrium $\rho\_B^{\mathrm{eq}}$ at temperature $T$, the surplus equals dissipated heat:
 
@@ -206,7 +206,7 @@ When resetting a digital bit (mapping two equally likely states into one) from e
 
 $$\lim\_{N\to\infty}\lim\_{\mathcal{N}\to\infty}\langle e^{-\beta W\_{\mathrm{on}}}\rangle\_{N,\mathcal{N}} = 1 \neq \gamma = \lim\_{\mathcal{N}\to\infty}\lim\_{N\to\infty}\langle e^{-\beta W\_{\mathrm{on}}}\rangle\_{N,\mathcal{N}}, \qquad \langle W\_{\mathrm{on}}\rangle \ge -k\_B T\ln\gamma > 0 \quad (\gamma \in (0, 1)).$$
 
-Read aloud, taking system size $N \to \infty$ before ensemble count $\mathcal{N} \to \infty$ traps trajectories inside one sector ($\gamma \in (0, 1)$), lifting the minimum work cost to Landauer's bound $\langle W\_{\mathrm{on}}\rangle \ge k\_B T \ln 2$ (non-equilibrium gap $\Delta f = k\_B T \ln 2 > \Delta F = 0$). Finite barriers ($\gamma = 1$) restore commutation ($1 = \gamma$) and $\langle W\_{\mathrm{on}}\rangle \ge 0$, marking the boundary between ergodic mixing and broken ergodicity.
+Read aloud, taking system size $N \to \infty$ before ensemble count $\mathcal{N} \to \infty$ traps trajectories inside one sector ($\gamma \in (0, 1)$), lifting the minimum work cost to Landauer's bound $\langle W\_{\mathrm{on}}\rangle \ge k\_B T \ln 2$ (non-equilibrium gap $\Delta f = k\_B T \ln 2 > \Delta F = 0$). In plain words, rushing a reset or trapping a large memory behind an energy barrier locks in an unavoidable dissipative energy tax. Finite barriers ($\gamma = 1$) restore commutation ($1 = \gamma$) and $\langle W\_{\mathrm{on}}\rangle \ge 0$, marking the boundary between ergodic mixing and broken ergodicity.
 
 ## 3. Ilya Prigogine and Dissipative Structures
 
@@ -216,7 +216,7 @@ Ilya Prigogine (1978 [1977]) wrote the entropy rate balance for open volumes exc
 
 $$\frac{dS}{dt} = \dot{S}\_e + \dot{S}\_i, \qquad \dot{S}\_e = \sum\_k \frac{\dot{Q}\_k}{T\_k} + \sum\_{\mathrm{in}} \dot{m}\_{\mathrm{in}} s\_{\mathrm{in}} - \sum\_{\mathrm{out}} \dot{m}\_{\mathrm{out}} s\_{\mathrm{out}}.$$
 
-Read aloud, internal order builds or holds steady only when boundary exports remove entropy at least as fast as internal irreversibility creates it. In Rayleigh–Bénard convection between hot plate $T\_H > T\_0$ and cold lid $T\_0$, steady heat flow $\dot{Q} > 0$ gives $\dot{S}\_e = \dot{Q}(1/T\_H - 1/T\_0) < 0$; when work enters cleanly and leaves as heat at $T\_0$, $\dot{S}\_e = -\dot{Q}\_{\mathrm{out}}/T\_0$. Building order lowers internal entropy ($\dot{S} < 0$), while **maintaining** a stationary **dissipative structure** ($\dot{S} = 0$) requires continuously exporting entropy at the exact pace internal irreversibility produces it ($\dot{S}\_e = -\dot{S}\_i < 0$).
+Read aloud, internal order builds or holds steady only when boundary exports remove entropy at least as fast as internal irreversibility creates it. In plain words, a living cell, data centre, or hospital stays organized only by paying a continuous energy bill and exporting waste faster than internal wear builds up. In Rayleigh–Bénard convection between hot plate $T\_H > T\_0$ and cold lid $T\_0$, steady heat flow $\dot{Q} > 0$ gives $\dot{S}\_e = \dot{Q}(1/T\_H - 1/T\_0) < 0$; when work enters cleanly and leaves as heat at $T\_0$, $\dot{S}\_e = -\dot{Q}\_{\mathrm{out}}/T\_0$. Building order lowers internal entropy ($\dot{S} < 0$), while **maintaining** a stationary **dissipative structure** ($\dot{S} = 0$) requires continuously exporting entropy at the exact pace internal irreversibility produces it ($\dot{S}\_e = -\dot{S}\_i < 0$).
 
 ## 4. Administrative Dissipation and the Cost of Order
 
@@ -241,6 +241,10 @@ Metred grid load is skewed: typical hours sit well below the yearly peak, yet on
 ### When the analogy stops being measurable
 
 Thermodynamic entropy has concrete physical units of joules per kelvin (Clausius 1865 [1854]; Boltzmann 1877), and real cooling towers carry measurable heat flux $\dot{Q}\_{\mathrm{out}}/T\_0$ and water drawdowns in cubic metres. Calling sloppy paperwork "organisational entropy" proves nothing without measurable heat flow $\dot{Q}$ and temperature $T$. The physical analogy stays heuristic, while operational engineering tracks backlog, error, and delay in their own exact workflow units: utilization $\rho$, survival time, recovery time, and bits per second. What remains exact is Clausius's (1865 [1854]) quantitative constraint: entropy never drops in an isolated system ($\Delta S\_{\mathrm{isolated}} \ge 0$), and holding real-world order always demands ongoing physical throughput.
+
+> **Where the model breaks in practice (Domain boundary):** Thermodynamic bounds carry exact quantitative meaning only where physical heat flux $\dot{Q}\_{\mathrm{out}}/T\_0$, free-energy drop, or water drawdown are actually measured (Clausius 1865 [1854]; Boltzmann 1877). Conversely, chip-scale bit limits (Landauer 1961) never excuse ignoring macro-scale cooling evaporation or watershed recharge bounds across external reception perimeters (Li et al. 2025), nor can an unbuffered plant recover once utilization $\rho \to 1^-$ pushes recovery past collapse.
+
+> **Practice audit (no answer key):** Identify one physical asset, watershed, or frontline team whose output held steady while maintenance budgets or rest intervals shrank (World). Which measurable indicator in your archive (such as backlog growth, cooling drawdown, or utilization $\rho$) tracks that hidden free-energy drain before rupture (Archive), and what non-waivable maintenance floor protects it from quarterly budget cuts (Institution)?
 
 ## Bridge
 
