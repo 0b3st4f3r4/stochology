@@ -123,15 +123,13 @@
 
 ## By the end of this chapter you can
 
-1. Separate an exact measurement from a conjectural aim, and say why the second cannot be
-   reduced to a noisier version of the first.
-2. Name the three features that make uncertainty *structural* rather than a defect of the
-   observer or of the sample size.
-3. State in one sentence what judgment under structural uncertainty studies, and what it deliberately refuses to study.
+1. **Recognize in practice (World):** Separate an exact measurement (*métron*) from a pre-outcome conjectural aim (*stókhos*), and trace how physical stocks hit irreversible ruin before outcomes arrive.
+2. **Audit the record (Archive):** Name the three features that make uncertainty structural (world opacity, archival silence, and institutional reactivity) and tie each to its quantitative bound.
+3. **Declare the boundary (Institution):** Separate craft (*télos*) from outcome luck (*skopós*), state what judgment under structural uncertainty refuses to study, and enforce pre-registered reversibility limits.
 
 ## 1. Métron and stókhos
 
-Consider a municipal water and emergency-reserve committee opening an operating season with an initial physical stock $R\_0 > 0$. Before each shift's demand and storm surge arrive, the committee must lock in its water release. Release too much, and a sudden spike pushes the tank to empty, an irreversible ruin barrier ($R\_t \le 0$). Hoard too tightly, and communities suffer immediate shortage. Improving the flow meter never turns that choice into a simple measurement problem, because the decision must be sealed before the shift's demand occurs.
+Consider a municipal water and emergency-reserve committee opening an operating season with an initial physical stock $R\_0 > 0$. Before each shift's demand and storm surge arrive, the committee must lock in its water release. Release too much, and a sudden spike pushes the tank to empty, an irreversible ruin barrier ($R\_t \le 0$). Hoard too tightly, and communities suffer immediate shortage. Improving the flow meter never turns that choice into a simple measurement problem, because the decision must be sealed before the shift's demand occurs. When gauges read sharply to the drop, why does sealing that release still escape pure measurement?
 
 Classical Greek marks this divide with two words where English uses one. *Métron* is measurement: a rod's length, a weight on a scale, or a census count. Its defining virtue is *akríbeia*, exactness. Crafts built on *métron*, such as land-surveying, weighing, and arithmetic, check their claims against public instruments.
 
@@ -227,7 +225,9 @@ Imagine testing all eight combinations of present or missing safeguards on the b
 
 ### When the horizon is short and repeated
 
-Precautionary reserves are owed whenever actions are irreversible or approach an absorbing ruin boundary. When operations remain genuinely reversible on a single plane (with comfortable survival headroom, zero incentive capture, and verified protection against spilling harm onto unconsenting outsiders), expected-value criteria and reversible small probes replace retained stock, without ever turning the retrospective minimum into a weighted sum or live control rule.
+> **Where the model breaks in practice (Domain boundary):** Precautionary reserves cease to be owed only when operations remain genuinely reversible on a single plane, survival headroom holds comfortably, incentives stay free of capture, and independent verification confirms zero spillover onto unconsenting external reception perimeters. Outside those conditions, expected-value criteria and small reversible probes break down, never turning the retrospective minimum into a weighted sum or live control rule.
+
+> **Practice audit (no answer key):** Pick one recurring allocation or release decision in your workplace. On the world plane ($P\_1$), what physical stock or safety margin sits closest to an irreversible ruin floor before the outcome arrives? On the archive plane ($P\_2$), which omitted cases, clustered logs, or reactive targets keep your records thinner than reality? On the institutional plane ($P\_3$), who holds authority to lock the decision before the shift, and who bears the loss if the bet misses?
 
 ## Bridge
 
