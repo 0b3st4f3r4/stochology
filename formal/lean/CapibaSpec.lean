@@ -1,3 +1,7 @@
 import CapibaSpec.Sumula227AndS3Star
 import CapibaSpec.SafetyAndWipe
 import CapibaSpec.PrivacyAndRag
+import CapibaSpec.ConstitutionalCap
+import CapibaSpec.FrostAndFederation
+import CapibaSpec.CustodyAndMerkle
+import CapibaSpec.LegalAndAuditCourts
