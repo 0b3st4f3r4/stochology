@@ -11,13 +11,13 @@
 
 ## By the end of this chapter you can
 
-1. Apply $P(d) = \log\_{10}(1 + 1/d)$ to a ledger, and explain why multi-decade span is necessary rather than sufficient.
-2. Contrast real-time releases with benchmark vintages, bound unobserved discrepancy incidence via `Chao2`, and state the limits of Sen's index.
-3. Formalize double-entry conservation, boundary evasion outside consolidated statements, and `L29`'s `(1, 1, 1)` closure over $\mathrm{Cone}(L\_{29})$ and $\mathcal{D}\_{\mathrm{diag}}$.
+1. **Recognize in practice ($P\_1$):** Apply $P(d) = \log\_{10}(1 + 1/d)$ to a ledger (`T3Archive`), and explain why multi-decade numeric span is necessary rather than sufficient when physical scales bound digits.
+2. **Audit the record ($P\_2$):** Contrast first-release figures with benchmark vintages via dual-coded reclassification ($N\_2 - N\_2'$), bound missing discrepancy counts via `Chao2`, preserve native-unit satellite accounts ($\Delta S\_k$), and state where Sen's index $P\_S$ breaks monotonicity (`T4Formalization`).
+3. **Declare the boundary ($P\_3$):** Formalize double-entry conservation, off-sheet boundary evasion (`Repo 105`), and adversarial counterparty confirmation (`T7Liability`), closing `L29`'s `(1, 1, 1)` keystone over $\mathrm{Cone}(L\_{29})$ and $\mathcal{D}\_{\mathrm{diag}}$.
 
 ## 1. The digit law, and the support it presupposes
 
-Picture an auditor running a first-digit check on corporate invoices or weather-station pressure logs. When middle digits barely appear, an automated screen flags fraud immediately. Yet a tight physical scale eliminates those digits automatically, whereas a clever bookkeeper can fake natural digits on paper while hiding real debt off the books.
+Picture an auditor running a first-digit check on corporate invoices or weather-station pressure logs. When middle digits barely appear, an automated screen flags fraud immediately. Yet a tight physical scale eliminates those digits automatically, whereas a clever bookkeeper can fake natural digits on paper while hiding real debt off the books. How can an institution publish books that balance to the penny and pass digit checks while concealing leverage, physical depletion, and extreme poverty outside its reporting perimeter?
 
 ### Guard T3 (Archive): Checking measurement range and missing entities before testing digits
 
@@ -33,7 +33,7 @@ Write $p\_d \ge 0$ for observed digit shares and $b\_d \ge 0$ for Benford benchm
 
 $$\mathrm{MAD} \ge \frac{2 \times 0.6532}{9} \approx 0.145$$
 
-Read aloud, an honest barometer confined between nine hundred and eleven hundred hectopascals shows a mean digit gap of at least $0.145$. That is nearly ten times Nigrini's $0.015$ cutoff for nonconformity (Nigrini 2012; Slepkov, Ironside, & DiBattista 2015).
+In plain words, an honest barometer confined between nine hundred and eleven hundred hectopascals shows a mean digit gap of at least $0.145$. That is nearly ten times Nigrini's $0.015$ cutoff for nonconformity (Nigrini 2012; Slepkov, Ironside, & DiBattista 2015).
 
 Conversely, Deckert, Myagkov and Ordeshook (2011) showed in election counts that matching Benford's law is neither necessary nor sufficient for honest tallying. Multi-decade numeric span is therefore necessary rather than sufficient: fixed price tiers or physical bounds exceed $\mathrm{MAD} = 0.015$ innocently, while fabricated accounts can match Benford performatively (`T6Performative`). Test numeric scale first, test digits second, and treat digit flags strictly as leads for perimeter audits rather than verdicts.
 
@@ -51,7 +51,7 @@ Every census rests on classification. Official categories turn messy realities i
 
 $$N\_2 - N\_1 = \underbrace{\bigl(N\_2 - N\_2'\bigr)}\_{\text{reclassification}} + \underbrace{\bigl(N\_2' - N\_1\bigr)}\_{\text{change in the world}}.$$
 
-Read aloud, the shift between two reported counts equals the difference caused purely by changing definitions ($N\_2 - N\_2'$) plus the real change measured under the original rule ($N\_2' - N\_1$).
+In plain words, the shift between two reported counts equals the difference caused purely by changing definitions ($N\_2 - N\_2'$) plus the real change measured under the original rule ($N\_2' - N\_1$).
 
 To block baseline laundering and hidden first-release bias (Croushore & Stark 2001; Aruoba 2008), the **dual-coded non-retroactive vintage bridge rule** locks $(t\_{\mathrm{ev}}, t\_{\mathrm{disp}}, C\_1)$ vintages append-only. It mandates independent raw-intake overlap dual-coding $(N\_2, N\_2')$ across seasonal and cyclical horizons to isolate $N\_2 - N\_2'$ and stamps $C\_2$ back-casts with that bridge at $t\_{\mathrm{disp}}' > t\_{\mathrm{disp}}$. That rule fails whenever destroyed archives erase $N\_2'$, altered administrative intake turns $N\_2'$ into a synthetic model imputation rather than independent dual coding, or actors game $C\_2$ reactively (`T6Performative`). Separating honest definitional updates from restatement laundering additionally locks `CounterInductiveReopen` (`T1Framing`; Canguilhem 1943/1966) under four reopening invariants: append-only `HMAC` lineage, strict expansion ($\mathcal{F}\_t \subsetneq \mathcal{F}\_{t+1}^\ast$), custodian-borne escrow ($\tau\_{\mathrm{reopen}} > 0$), and independent statistical-board veto.
 
@@ -59,7 +59,7 @@ To block baseline laundering and hidden first-release bias (Croushore & Stark 20
 
 In welfare and poverty measurement, `T4Formalization` ($T\_4$) protects the poorest members of a population from disappearing behind blunt headcount cutoffs.
 
-Extending his entitlement findings, where aggregate food supply stayed stable while collapsed purchasing entitlements produced famine (Sen 1981), Sen (1976) proved that a simple poverty headcount ratio $H \in [0, 1]$ violates both monotonicity and transfer axioms. Consider $q > 0$ poor people ($H > 0$) with non-negative incomes $y\_i \ge 0$, mean income-gap ratio $I \in [0, 1)$, and poor-group Gini inequality $G\_{\mathrm{poor}} \in [0, 1]$. Set $P\_S := 0$ at $H = 0$ and $P\_S := H$ at $I = 1$. Sen's exact index then reads $P\_S = H\bigl[I + (1 - I)G\_{\mathrm{poor}}\frac{q}{q+1}\bigr] \in [0, 1]$, approaching $H[I + (1 - I)G\_{\mathrm{poor}}]$ as $q \to \infty$.
+Extending his entitlement findings, where aggregate food supply stayed stable while collapsed purchasing entitlements produced famine (Sen 1981), Sen (1976) proved that a simple poverty headcount ratio $H \in [0, 1]$ violates both monotonicity and transfer axioms. Consider $q > 0$ poor people ($H > 0$) with non-negative incomes $y\_i \ge 0$, mean income-gap ratio $I \in [0, 1)$, and poor-group Gini inequality $G\_{\mathrm{poor}} \in [0, 1]$. Set $P\_S := 0$ at $H = 0$ and $P\_S := H$ at $I = 1$. Sen's exact index then reads $P\_S = H\bigl[I + (1 - I)G\_{\mathrm{poor}}\frac{q}{q+1}\bigr] \in [0, 1]$, approaching $H[I + (1 - I)G\_{\mathrm{poor}}]$ as $q \to \infty$. In plain words, Sen's index combines headcount share ($H$), average depth below the poverty line ($I$), and inequality among the poor ($G\_{\mathrm{poor}}$), yet still jumps discontinuously whenever anyone crosses threshold $z$.
 
 At fixed $q \ge 2$ strictly below poverty line $z$, rank-linear weights make gains to the poorest reduce $P\_S$ more than equal gains to higher-ranked poor recipients near $z$. Yet because $P\_S$ couples headcount $H = q/n$ with rank normalization $2/\bigl((q + 1)nz\bigr)$, crossing $z$ via small lifts or regressive transfers drops $H$ discontinuously by $1/n$ and makes **$P\_S$ itself discontinuous at $z$**, violating Sen's Weak Transfer Axiom whenever a regressive transfer from the poorest pushes a near-threshold recipient above $z$; rank weighting also lacks subgroup decomposability while missing uncounted deprivation across external reception perimeters ($\Theta\_{\mathrm{basin}}$). Under `T4Formalization`, welfare audits therefore pair $P\_S$ with continuous, subgroup-decomposable, transfer-consistent squared poverty-gap indices $\frac{1}{n}\sum\_{y\_i < z}\bigl((z - y\_i)/z\bigr)^2$ and an uncompensable bottom-quantile floor.
 
@@ -75,7 +75,11 @@ Under `T7Liability` ($T\_7$), creditors and public bodies require verification b
 
 Conservation identities, digit tests, and revision margins expire when vehicles sit outside the reporting perimeter or rules are gamed performatively (`T6Performative`; Deckert, Myagkov & Ordeshook 2011): internally consistent books ratify management's chosen boundary. Lehman Brothers' Repo 105 books balanced on paper. Using spreadsheets, interviews, a Linklaters English-law true-sale opinion, and Duff & Phelps accounting, the examiner exposed quarter-end transfers stripping $\unicode{x24}38.6$ billion at year-end 2007, $\unicode{x24}49.1$ billion at Q1 2008, and $\unicode{x24}50.38$ billion at Q2 2008 under substantially the same counterparties and master agreements solely to mask net leverage (Valukas 2010).
 
+> **Where the model breaks in practice (Domain boundary):** Digit screens, double-entry conservation ($A - L - E = 0$), and `Chao2` discrepancy bounds break whenever off-sheet entities sit outside the consolidation boundary ($\pi\_i \equiv 0$), narrow physical scales truncate leading digits, accounts mimic Benford performatively (`T6Performative`), or destroyed raw intake turns dual-coded classification bridges into synthetic imputations.
+
 Perimeter verification therefore demands an **external adversarial counterparty confirmation protocol** across unconsolidated vehicles and linked master agreements (`T3Archive`, `T7Liability`). Auditors reconcile off-sheet affiliates ($\pi\_i \equiv 0$) against counterparties' clearing, custodial, and tax filings across $(t\_{\mathrm{ev}}, t\_{\mathrm{disp}})$ from non-profiting custodians or adverse claimants beside un-discounted $S3^\ast$ witnesses ($\delta\_{\mathrm{status}} = 0$). Whenever counterparties are co-beneficiaries in secrecy jurisdictions or counterparty books remain sealed and non-reconcilable, the exposure **consolidates automatically at full gross contractual face value against equity alongside escrow collateralization or an operational halt (`Regime III-A`)** rather than sitting as a passive flag. **Dual-use containment:** Perimeter and accounting diagnostics remain confined under `T7Liability` and Reflexive Brake 4, barring forensic structures from guiding boundary evasion; audited paths fold strictly *ex post* into $\mathcal{D}\_{\mathrm{diag}} = \bigl(M\_{\mathrm{Leontief}}, \Theta\_{\mathrm{basin}}\bigr)$, binding off-sheet spillover across external reception perimeters rather than acting as a live control law.
+
+> **Practice audit (no answer key):** Audit a corporate financial statement, official series release, or welfare index. Under $P\_1$, verify whether numbers span multiple decades before reading a Benford `MAD` flag (`T3Archive`). Under $P\_2$, check whether revision vintages ($t\_{\mathrm{ev}}, t\_{\mathrm{disp}}$), dual-coded classification bridges ($N\_2 - N\_2'$), and native physical basin draws ($\Delta S\_k$) are preserved (`T4Formalization`). Under $P\_3$, list which off-sheet counterparties or secrecy jurisdictions sit outside the boundary and would consolidate at face value under `T7Liability`.
 
 ## Bridge
 
