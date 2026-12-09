@@ -56,7 +56,9 @@ jobs:
         run: cp -r theme/mathjax book/mathjax
 
       - name: pwa assets
-        run: cp -r theme/pwa/. book/
+        run: |
+          cp -r theme/pwa/. book/
+          cp theme/favicon.svg book/favicon.svg
 
       - name: custom domain
         run: printf '%s\n' stochology.org > book/CNAME
@@ -64,6 +66,15 @@ jobs:
       - name: translated web and pdf editions
         timeout-minutes: 60
         run: python3 .github/checks/build_translated_pdfs.py --out-dir book --jobs 2
+
+      - name: pwa assets for translated editions
+        run: |
+          for lang in pt-BR es zh-CN hi ru ar af fr it de ja; do
+            cp theme/pwa/manifest.webmanifest "book/${lang}/manifest.webmanifest"
+            cp theme/favicon.svg "book/${lang}/favicon.svg"
+            mkdir -p "book/${lang}/icons"
+            cp -r theme/pwa/icons/. "book/${lang}/icons/"
+          done
 
       - name: every source reaches a page
         run: |
@@ -77,10 +88,13 @@ jobs:
             check "book/${lang}/index.html"
             check "book/${lang}/plates/opening-plate.jpg"
             check "book/${lang}/fonts/noto-sans-devanagari.woff2"
+            check "book/${lang}/manifest.webmanifest"
+            check "book/${lang}/icons/apple-touch-icon.png"
             check "book/stochology-${lang}.pdf"
           done
           check book/mathjax.js
           check book/theme/book.css
+          check book/favicon.svg
           check book/manifest.webmanifest
           check book/sw.js
           check book/offline.html

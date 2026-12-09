@@ -385,6 +385,11 @@ jobs:
       - name: vendored typesetting payload
         run: cp -r theme/mathjax book/mathjax
 
+      - name: pwa assets
+        run: |
+          cp -r theme/pwa/. book/
+          cp theme/favicon.svg book/favicon.svg
+
       - name: every chapter reaches a page
         run: |
           entries=$(grep -c '^\- \[' book-src/SUMMARY.md)
