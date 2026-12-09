@@ -1,0 +1,3 @@
+import Stochology.AlgebraFilter3A
+import Stochology.AlgebraFilter3B
+import Stochology.AlgebraFilter3C
