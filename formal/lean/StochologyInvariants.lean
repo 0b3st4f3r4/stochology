@@ -1,24 +1,8 @@
+import Stochology.Basic
+
 namespace StochologyInvariants
 
-inductive Axis | epi | vital | gov deriving DecidableEq, Repr
-inductive Site | t1 | t2 | t3 | t4 | t5 | t6 | t7 deriving DecidableEq, Repr
-inductive PropId | p1 | p2 | p3 deriving DecidableEq, Repr
-inductive Reason | skeleton | axial | marginMissing | budget | reopen deriving DecidableEq, Repr
-inductive Verdict
-  | interior
-  | boundary (s : Site) (m : Int)
-  | collapse (p : PropId) (s : Site) (step : Nat)
-  | unparsable (r : Reason)
-  deriving DecidableEq, Repr
-inductive Out | err (code : Int) | ok (v : Verdict) deriving DecidableEq, Repr
-
-def Site.axis : Site → Axis
-  | .t1 | .t2 | .t3 => .epi
-  | .t4 | .t5 => .vital
-  | .t6 | .t7 => .gov
-
-def PropId.axis : PropId → Axis
-  | .p1 => .epi | .p2 => .vital | .p3 => .gov
+open Stochology
 
 structure Tx where
   attested : Bool := true
@@ -46,17 +30,8 @@ structure Tx where
   band : Int := 50000
   deriving DecidableEq, Repr
 
-def maxAbs : Int := 1000000000
-def scale : Int := 1000000
-def min3 (a b c : Int) : Int := if a ≤ b then (if a ≤ c then a else c) else (if b ≤ c then b else c)
-
 def weakestOn (tx : Tx) (s : Site) : Option Int :=
   match s.axis with | .epi => tx.mEpi | .vital => tx.mVital | .gov => tx.mGov
-
-def inBounds (q : Int) : Bool := q ≤ maxAbs && q ≥ -maxAbs
-def inScale : Option Int → Bool
-  | none => true
-  | some v => 0 ≤ v && v ≤ scale
 
 def sealCheck (tx : Tx) : Option Out :=
   if tx.l == -1 then some (.err (-6))
@@ -70,10 +45,6 @@ def prestageCheck (tx : Tx) : Option Out :=
   | _, _ => none
 
 def presentMargins (tx : Tx) : List Int := [tx.mEpi, tx.mVital, tx.mGov].filterMap id
-
-def foldList : List Int → Option Int
-  | [] => none
-  | x :: xs => some (xs.foldl min x)
 
 def evalStage (unguarded : Bool) (tx : Tx) : Nat → Option Out
   | 1 =>
@@ -121,9 +92,8 @@ theorem contingency_invariance (tx : Tx) (c1 c2 : Nat) :
     accept { tx with contingency := c1 } = accept { tx with contingency := c2 } := rfl
 
 theorem non_compensatory_leontief (e v g τ : Int) :
-    e < τ ∨ v < τ ∨ g < τ → min3 e v g < τ := by
-  unfold min3
-  omega
+    e < τ ∨ v < τ ∨ g < τ → min3 e v g < τ :=
+  (non_compensatory_leontief_iff e v g τ).mpr
 
 theorem seven_guard_sites : 3 * (3 - 1) + 1 = 7 := rfl
 
@@ -217,8 +187,20 @@ structure DiagStep where
   absorbed : Bool
   deriving DecidableEq, Repr
 
+/-- Fold readings over selected steps; any `none` poisons the fold (mirrors `fold_readings`). -/
+def foldScores : List (Option Int) → Option Int
+  | [] => none
+  | none :: _ => none
+  | some v :: rest =>
+    match rest with
+    | [] => some v
+    | _ :: _ =>
+      match foldScores rest with
+      | none => none
+      | some m => some (min v m)
+
 def foldVitalPreAbsorption (steps : List DiagStep) : Option Int :=
-  foldList ((steps.filter (fun s => !s.absorbed)).filterMap (·.sVital))
+  foldScores ((steps.filter (fun s => !s.absorbed)).map (·.sVital))
 
 def diagBindingAxisGo (best : Option (Axis × Int)) : List (Axis × Option Int) → Option Axis
   | [] => best.map (·.1)
@@ -240,6 +222,29 @@ theorem pre_absorption_vital_ignores_absorbed (prefixSteps suffixSteps : List Di
     foldVitalPreAbsorption (prefixSteps ++ absStep :: suffixSteps) =
       foldVitalPreAbsorption (prefixSteps ++ suffixSteps) := by
   simp [foldVitalPreAbsorption, List.filter_append, hAbs]
+
+theorem foldScores_append_none (xs ys : List (Option Int)) :
+    foldScores (xs ++ none :: ys) = none := by
+  induction xs with
+  | nil => simp [foldScores]
+  | cons x xs ih =>
+    cases x with
+    | none => simp [foldScores]
+    | some v =>
+      have hne : xs ++ none :: ys ≠ [] := by simp
+      cases h : xs ++ none :: ys with
+      | nil => exact absurd h hne
+      | cons r rs =>
+        rw [List.cons_append]
+        simp only [foldScores, h]
+        rw [← h, ih]
+
+theorem missing_nonabsorbed_vital_poisons_fold (prefixSteps suffixSteps : List DiagStep)
+    (missStep : DiagStep) (hNotAbs : missStep.absorbed = false) (hNone : missStep.sVital = none) :
+    foldVitalPreAbsorption (prefixSteps ++ missStep :: suffixSteps) = none := by
+  simp only [foldVitalPreAbsorption, List.filter_append, List.filter_cons, hNotAbs,
+    Bool.not_false, ↓reduceIte, List.map_append, List.map_cons, hNone]
+  exact foldScores_append_none _ _
 
 theorem absorbed_never_binds_vital (e v g : Option Int) :
     diagBindingAxis true e v g ≠ some .vital := by

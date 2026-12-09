@@ -143,7 +143,7 @@ VALID_VINTAGES = {"human-original", "human-led-ai-assisted", "ai-audit-only", "d
 VALID_CUSTODY_TIERS = {_T1, _T2, _TL}
 VALID_ORACLE_TOKENS = {
   "layer0-gauntlet", "structure", "graphs", "notation", "sympy", "style",
-  "custody", "crossrefs", "cargo-test", "mdbook", "pdf", "external-sources",
+  "custody", "crossrefs", "cargo-test", "lean", "mdbook", "pdf", "external-sources",
   "blind-review", "na",
 }
 REQUIRED_TRAILERS = ("Authorship-Vintage", "Custody-Tier", "Oracle-Verified", "Human-T1-Signoff")
@@ -330,7 +330,7 @@ class CommitAudit:
 def _is_prose_file(rel_path):
   return (rel_path.startswith("book-src/") and (rel_path.endswith(".md") or (rel_path.startswith("book-src/figures/") and rel_path.endswith(".svg")))) or rel_path in ("README.md","CONTRIBUTING.md")
 def _is_code_bloat_file(rel_path):
-  return rel_path.startswith((".agents/scripts/",".github/checks/","crates/","adapters/","consumers/","theme/","tools/","translations/chrome/","translations/glossaries/")) or rel_path=="mathjax.js" or rel_path.endswith(("Cargo.toml","Cargo.lock"))
+  return rel_path.startswith((".agents/scripts/",".github/checks/","crates/","adapters/","consumers/","formal/","theme/","tools/","translations/chrome/","translations/glossaries/")) or rel_path=="mathjax.js" or rel_path.endswith(("Cargo.toml","Cargo.lock"))
 def _is_review_bloat_file(rel_path):
   return rel_path.startswith("reviews/")
 def _is_media_bloat_file(rel_path):

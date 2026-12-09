@@ -1,12 +1,37 @@
+import Lean
+import Stochology
 import StochologyInvariants
 
-#print axioms StochologyInvariants.contingency_invariance
-#print axioms StochologyInvariants.non_compensatory_leontief
-#print axioms StochologyInvariants.seven_guard_sites
-#print axioms StochologyInvariants.vandermonde_35_and_partition
-#print axioms StochologyInvariants.stage_non_commutation_119
-#print axioms StochologyInvariants.johnson_j73_invariants
-#print axioms StochologyInvariants.core_vectors_conformance
-#print axioms StochologyInvariants.pre_absorption_vital_ignores_absorbed
-#print axioms StochologyInvariants.absorbed_never_binds_vital
-#print axioms StochologyInvariants.differential_sign_trichotomy
+open Lean
+
+def allowedAxioms : List Name :=
+  [``propext, ``Classical.choice, ``Quot.sound]
+
+def isAuditedRoot (n : Name) : Bool :=
+  let r := n.getRoot
+  r == `Stochology || r == `StochologyInvariants
+
+#eval (do
+  let env ← getEnv
+  let mut thmCount : Nat := 0
+  let mut defCount : Nat := 0
+  for (name, cinfo) in env.constants.toList do
+    if isAuditedRoot name then
+      match cinfo with
+      | .axiomInfo _ =>
+        throwError "Forbidden axiom declaration in audited namespace: {name}"
+      | .thmInfo _ =>
+        thmCount := thmCount + 1
+        let axioms ← collectAxioms name
+        for ax in axioms do
+          if !(allowedAxioms.contains ax) then
+            throwError "Forbidden axiom {ax} used in theorem {name}"
+      | .defnInfo _ =>
+        defCount := defCount + 1
+        let axioms ← collectAxioms name
+        for ax in axioms do
+          if !(allowedAxioms.contains ax) then
+            throwError "Forbidden axiom {ax} used in def {name}"
+      | _ => pure ()
+  IO.println s!"Audited {thmCount} theorems and {defCount} defs: zero sorryAx, zero custom axioms."
+  : MetaM Unit)

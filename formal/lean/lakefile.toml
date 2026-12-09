@@ -1,6 +1,12 @@
 name = "stochology_invariants"
 version = "0.1.0"
-defaultTargets = ["StochologyInvariants"]
+defaultTargets = ["Stochology", "StochologyInvariants"]
+
+[leanOptions]
+warningAsError = true
+
+[[lean_lib]]
+name = "Stochology"
 
 [[lean_lib]]
 name = "StochologyInvariants"
