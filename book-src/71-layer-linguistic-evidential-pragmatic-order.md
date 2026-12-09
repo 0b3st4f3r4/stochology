@@ -8,13 +8,13 @@
 
 ## By the end of this chapter you can
 
-1. Say why an obligatory evidential morpheme makes an utterance a document, and distinguish that from a speaker's optional hedge by the probability that the source slot is left empty.
-2. State the cost of locating the mark inside the speech act rather than beside it (unrepairability without a new act and unindexed multi-hop collapse) using the conditional survival product across reporting hops.
-3. Explain why declaring a source does not transfer attribution liability even when a reportative suspends truth commitment to the reported content, and identify where downstream relay strips the mark or outruns the survival clock.
+1. **Recognize in practice ($P\_1$):** Say why an obligatory evidential morpheme makes an utterance a document at creation (`T3Archive`), and distinguish it from an optional speaker hedge by the probability that the source slot is left empty ($P(M = \varnothing) = 0$ vs. $> 0$).
+2. **Audit the record ($P\_2$):** State the cost of locating the mark inside the speech act rather than beside it (`T6Performative`), compute multi-hop survival $w\_k = \prod\_{i=1}^{k}(1 - \varepsilon\_i)$ across reporting relays and tokenizer clipping, and trace $k\_2 = 0$ vital timing exposure across `Cone(L21)` and bitemporal custody ($t\_{\mathrm{ev}}, t\_{\mathrm{disp}}$).
+3. **Declare the boundary ($P\_3$):** Explain why declaring a source under `T7Liability` leaves attribution liability with the animator and cannot repair status discounting ($\delta\_{\mathrm{status}}$), while enforcing `FPIC`/CARE consent vetoes and keeping open `T2Severity` unclosed locally.
 
 ## 1. The slot the grammar does not let the speaker leave empty
 
-Imagine reading two dispatch entries after a flash flood. The first note simply reads, *"The river bridge washed out"*, giving no hint whether the clerk saw the bridge fall, deduced it from floating timber, or repeated a rumor. In another language, however, the verb itself cannot even be finished without adding a suffix stating whether the speaker witnessed it, inferred it, or heard it secondhand.
+Imagine reading two dispatch entries after a flash flood. The first note simply reads, *"The river bridge washed out"*, giving no hint whether the clerk saw the bridge fall, deduced it from floating timber, or repeated a rumor. In another language, however, the verb itself cannot even be finished without adding a suffix stating whether the speaker witnessed it, inferred it, or heard it secondhand. What changes in an institutional record when grammar itself forbids leaving the source slot empty?
 
 Guard site `T3Archive` checks whether a communication system records source provenance at creation or leaves an empty slot where guesswork hides behind bare assertion. A hedge like *probably* is optional: the speaker chooses whether to add it, so silence about a source carries clear meaning only where omission is grammatical.
 
@@ -66,7 +66,7 @@ Faller (2019, pp. 8:31–35) separates Goffman's roles: *animator* (speaker), *a
 
 ### Status discounting, real-time relay, and custodial consent
 
-Fricker's analysis of testimonial injustice shows why citing an outside authority cannot repair credibility (Fricker 2007). Hearers judge the speaker's standing before weighing the cited source. A witness facing status discount $\delta\_{\mathrm{status}} \in (0, 1)$ keeps effective credibility weight $1 - \delta\_{\mathrm{status}}$, stretching alarm latency by $(1 - \delta\_{\mathrm{status}})^{-1}$. Because the attribution itself is testimony, it inherits that discount (Fricker 2007). (Note that $\delta\_{\mathrm{status}}$ differs from truncated-normal variance factor $\delta(\alpha)$ and yield gap $\delta\_{\mathrm{yield}} = r - \mu$.)
+Fricker's analysis of testimonial injustice shows why citing an outside authority cannot repair credibility (Fricker 2007). Hearers judge the speaker's standing before weighing the cited source. A witness facing status discount $\delta\_{\mathrm{status}} \in (0, 1)$ keeps effective credibility weight $1 - \delta\_{\mathrm{status}}$, stretching alarm latency by $(1 - \delta\_{\mathrm{status}})^{-1}$. In plain words, discounting a speaker because of social standing shrinks their effective credibility toward zero and stretches alarm delay proportionally, even when they cite an authority. Because the attribution itself is testimony, it inherits that discount (Fricker 2007). (Note that $\delta\_{\mathrm{status}}$ differs from truncated-normal variance factor $\delta(\alpha)$ and yield gap $\delta\_{\mathrm{yield}} = r - \mu$.)
 
 Institutions also sever speaker from sentence at the archive gate. In person, an animator answers for attribution; translated into a ministerial digest whose categories set official legibility (Stoler 2009) and shunt unstandardized evidential distinctions into residual ontology bins, the text sheds language-specific evidential morphology and loses its addressee, letting citations circulate across archive assembly long after provenance disappears (Trouillot 1995).
 
@@ -83,6 +83,10 @@ Signature `(1, 0, 2)` leaves $S\_{\mathrm{vital}}$ locally unguarded ($k\_2 = 0$
 Ablating `T3Archive` via optional omission ($P(M = \varnothing) > 0$) or tokenizer clipping yields blind undersizing ($\rho\_{R,Y} \ne 0$; *refuted only if* bitemporal custody retains morphology). Stripping `T6Performative` or `T7Liability` via bare-assertion flattening, source upgrading, testimonial discounting, or non-consensual extraction violating `FPIC` and CARE (Carroll et al. 2020) exports epistemicide across external reception perimeters ($\Theta\_{\mathrm{basin}}$; *refuted only if* ex-ante `FPIC` vetoes and accountable principals govern custody).
 
 Under the non-compensable minimum, `FPIC` and CARE remain binding *ex ante* intake and custodial vetoes while $\mathrm{TTS}\_{\mathrm{survival}} \ge \mathrm{TTR}\_{\mathrm{eff}}(\mathcal{I}\_t)$ governs live relay admissibility; only the retrospective co-diagnostic pair $\mathcal{D}\_{\mathrm{diag}} = \bigl(M\_{\mathrm{Leontief}}, \Theta\_{\mathrm{basin}}\bigr)$ holds strictly *ex post*, and neither provenance nor CARE/`FPIC` acts as a live optimization checklist.
+
+> **Where the model breaks in practice (Domain boundary):** Grammatical evidentials and speech-act tags break down as safety guarantees whenever optional hedges or subword tokenizer clipping reopen $P(M = \varnothing) > 0$, institutional stakes induce intermediaries to upgrade hearsay into direct claims, live interpretation outruns $\mathrm{TTS}\_{\mathrm{survival}}$ under $k\_2 = 0$ vital exposure, or unconsented corpus ingestion bypasses `FPIC` and CARE refusal gates.
+
+> **Practice audit (no answer key):** Take one dispatch log, clinical handoff, or translated transcript you rely on. Under $P\_1$, does the template or grammar allow a bare assertion with $P(M = \varnothing) > 0$, or does it force source type at creation (`T3Archive`)? Under $P\_2$, trace each relay or tokenizer boundary ($w\_k$) and bitemporal record ($t\_{\mathrm{ev}}, t\_{\mathrm{disp}}$) to see whether upstream hops or vital timing clocks ($k\_2 = 0$, $\mathrm{TTR}\_{\mathrm{eff}} > \mathrm{TTS}\_{\mathrm{survival}}$) failed before review (`T6Performative`). Under $P\_3$, identify who answers for faithful relay (`T7Liability`), who faces status discount $\delta\_{\mathrm{status}}$, and whether `FPIC`/CARE custody permits retention.
 
 ## Bridge
 

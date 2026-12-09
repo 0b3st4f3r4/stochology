@@ -11,13 +11,13 @@
 
 ## By the end of this chapter you can
 
-1. Solve a stopping problem through the Snell envelope and locate the $1/e$ threshold of finite-horizon search from its exact sum and continuum limit.
-2. State the Gittins index decomposition and the Lai–Robbins $\ln T$ regret floor, with the constant evaluated at both of its ends.
-3. Explain why a `(2, 1, 0)` rule that omits $S\_{\mathrm{gov}}$ prices an option the decider does not own, and which of the three collapses that is.
+1. **Recognize in practice ($P\_1$):** Solve a stopping problem through the Snell envelope (`T1Framing`) and locate the $1/e$ threshold of finite-horizon search from $P(r) = \frac{r-1}{n}\sum\_{k=r}^n \frac{1}{k-1}$ and its continuum limit.
+2. **Audit the record ($P\_2$):** State Wald's SPRT overshoot bounds, the Gittins index decomposition, and the Lai–Robbins $\ln T$ regret floor (`T2Severity`) evaluated at both gap ends, and measure adaptive selection bias $-\mathrm{Cov}(N\_i, \bar{X}\_{i,N\_i})/\mathbb{E}[N\_i]$.
+3. **Declare the boundary ($P\_3$):** Price Dixit–Pindyck real-option delay under `T5Temporal` within $\mathrm{TTS}\_{\mathrm{survival}}$, and explain why `(2, 1, 0)` omitting $S\_{\mathrm{gov}}$ ($k\_3 = 0$) returns `Unparsable` in isolation, prices an option the decider does not own, and risks Cynical Capture and Pillaging.
 
 ## 1. Stopping rules, bandit bounds and option value
 
-Picture a utility board deciding whether to build a power plant today or wait a season for fuel prices to settle, a hiring panel interviewing candidates one by one, or a medical team testing competing treatment arms. Each choice trades the risk of stopping too early against the danger of waiting until a deadline passes or the reserve drains dry. Sequential decision theory turns that judgment into explicit stopping rules, exploration budgets, and option hurdles.
+Picture a utility board deciding whether to build a power plant today or wait a season for fuel prices to settle, a hiring panel interviewing candidates one by one, or a medical team testing competing treatment arms. Each choice trades the risk of stopping too early against the danger of waiting until a deadline passes or the reserve drains dry. When does waiting sharpen judgment, and when does waiting cross a survival cliff or turn an adaptive log into a biased archive? Sequential decision theory turns that judgment into explicit stopping rules, exploration budgets, and option hurdles.
 
 ### Guard T1 (Framing): Defining the stopping rule and baseline before the clock runs
 
@@ -29,7 +29,7 @@ Search across ranked arrivals gives the cleanest exact calculation of a stopping
 
 $$P(r) = \frac{r-1}{n}\sum\_{k=r}^{n}\frac{1}{k-1}, \qquad r \ge 2.$$
 
-Read aloud, $P(r)$ multiplies the skipped fraction by the sum of reciprocal ranks from $r$ onward. That product captures the chance that the true leader arrives after the baseline while the strongest runner-up landed inside it.
+In plain words, $P(r)$ multiplies the skipped fraction by the sum of reciprocal ranks from $r$ onward. That product captures the chance that the true leader arrives after the baseline while the strongest runner-up landed inside it.
 
 Successive differences for $2 \le r < n$, namely $P(r+1) - P(r) = \frac{1}{n}\bigl(\sum\_{j=r}^{n-1} j^{-1} - 1\bigr)$ with $P(2) - P(1) = \frac{1}{n}\sum\_{j=2}^{n-1} j^{-1} \ge 0$, fall strictly in $r$. They peak at the smallest cutoff $r^\ast \ge 2$ where $\sum\_{j=r}^{n-1} j^{-1} \le 1$. Re-indexing $j = k - 1$ and bounding $j^{-1} > \int\_j^{j+1} t^{-1}\mkern3mu dt$ gives $P(r) = \frac{r-1}{n}\sum\_{j=r-1}^{n-1} j^{-1} > -u\ln u$ for $u = (r-1)/n$, strictly above the continuum integral. Setting $x = r/n \in (0, 1)$ as $n \to \infty$, $P(r) \to -x\ln x$ peaks at $x^\ast = 1/e$ with success $1/e$. It collapses at both ends: $x \to 0^+$ leaves no baseline, while $x \to 1^-$ discards the winner during warm-up.
 
@@ -49,7 +49,7 @@ For Gaussian arms with common variance $\sigma^2 > 0$, divergence $D\_{\mathrm{K
 
 In real-option timing and adaptive sizing, `T5Temporal` ($T\_5$) protects survival headroom so waiting for clarity never stalls past an absorbing barrier.
 
-Dixit and Pindyck (1994) price an irreversible sunk investment $I > 0$ when project value $V\_t = \mathbb{E}\_t[\int\_t^\infty e^{-r(s-t)}\pi\_s\mkern3mu ds] > 0$ evolves continuously. Here $V\_t$ follows $dV\_t = \mu V\_t\mkern3mu dt + \sigma V\_t\mkern3mu dW\_t$ with volatility $\sigma > 0$, drift $\mu$, and discount rate $r > \max(0, \mu)$ (distinct from the secretary cutoff index $r$). Their yield $\delta\_{\mathrm{yield}} = r - \mu > 0$ is a financial convenience yield (distinct from testimonial status discounting $\delta\_{\mathrm{status}}$). Replacing simple net-present-value ($V\_t \ge I$) with option valuation $F(V\_t)$, enforcing value-matching $F(V^\ast) = V^\ast - I$ and smooth-pasting $F'(V^\ast) = 1$, raises the investment trigger to $V^\ast = \frac{\beta\_1}{\beta\_1 - 1}I$.
+Dixit and Pindyck (1994) price an irreversible sunk investment $I > 0$ when project value $V\_t = \mathbb{E}\_t[\int\_t^\infty e^{-r(s-t)}\pi\_s\mkern3mu ds] > 0$ evolves continuously. Here $V\_t$ follows $dV\_t = \mu V\_t\mkern3mu dt + \sigma V\_t\mkern3mu dW\_t$ with volatility $\sigma > 0$, drift $\mu$, and discount rate $r > \max(0, \mu)$ (distinct from the secretary cutoff index $r$). Their yield $\delta\_{\mathrm{yield}} = r - \mu > 0$ is a financial convenience yield (distinct from testimonial status discounting $\delta\_{\mathrm{status}}$). Replacing simple net-present-value ($V\_t \ge I$) with option valuation $F(V\_t)$, enforcing value-matching $F(V^\ast) = V^\ast - I$ and smooth-pasting $F'(V^\ast) = 1$, raises the investment trigger to $V^\ast = \frac{\beta\_1}{\beta\_1 - 1}I$. In plain words, irreversibility multiplies the break-even threshold $I$ by an option premium $\beta\_1/(\beta\_1 - 1) > 1$, so waiting pays only while exclusivity holds and the delay clock stays safe.
 
 Here $\beta\_1 > 1$ is the unique positive root of $Q(\beta) = \frac{1}{2}\sigma^2\beta(\beta - 1) + \mu\beta - r = 0$ (since $Q(0) = -r < 0$ and $Q(1) = -\delta\_{\mathrm{yield}} < 0$). Higher $\sigma$ lowers $\beta\_1$ and widens the option multiplier $\beta\_1/(\beta\_1 - 1)$. As $\sigma \to 0^+$, the hurdle nears $\max(1, r/\delta\_{\mathrm{yield}})$: for $0 < \mu < r$, $\beta\_1 \to r/\mu$ gives hurdle $r/\delta\_{\mathrm{yield}} > 1$, whereas for $\mu \le 0 < r$, $\beta\_1 \to +\infty$ and $\beta\_1/(\beta\_1 - 1) \to 1$. By contrast, for $\mu \ge r$, no root exceeds one ($\beta\_1 \le 1$), so the option hurdle diverges ($V^\ast \to +\infty$) and no finite exercise threshold exists.
 
@@ -67,7 +67,7 @@ Adaptive bandits (Robbins 1952; Lai & Robbins 1985) similarly destroy archive ex
 
 $$\mathbb{E}[\bar{X}\_{i,N\_i}] - \mu\_i = -\frac{\mathrm{Cov}(N\_i, \bar{X}\_{i,N\_i})}{\mathbb{E}[N\_i]}.$$
 
-Read aloud, the bias in an adaptive arm's recorded average equals minus the covariance between pull count and final sample mean, divided by expected pulls.
+In plain words, the bias in an adaptive arm's recorded average equals minus the covariance between pull count and final sample mean, divided by expected pulls.
 
 Starving early losers while extending winners creates positive covariance ($\mathrm{Cov}(N\_i, \bar{X}\_{i,N\_i}) > 0$) and biases logged arm means **downward**. Stopping early on winning streaks creates negative covariance ($\mathrm{Cov}(N\_i, \bar{X}\_{i,N\_i}) < 0$) and biases logged averages **upward**. Only stopping rules uncorrelated with realized arm sample means ($\mathrm{Cov}(N\_i, \bar{X}\_{i,N\_i}) = 0$) leave the logged archive unbiased, a zero-covariance condition strictly weaker than full independence of $N\_i$ and $\bar{X}\_{i,N\_i}$.
 
@@ -81,7 +81,11 @@ Because $k\_3 = 0$, signature `(2, 1, 0)` leaves institutional governance $S\_{\
 2. *Impotent Lucidity Before Ruin ($\neg S\_{\mathrm{vital}}$):* Pairing $\mathcal{O}(\ln T)$ regret with over-Kelly leverage or deliberative saturation forces $\mathrm{TTS}\_{\mathrm{survival}} < \mathrm{TTR}\_{\mathrm{eff}}(\mathcal{I}\_t)$. That collapse *fails if* reversible probes preserve $\mathrm{TTS}\_{\mathrm{survival}} \ge \mathrm{TTR}\_{\mathrm{eff}}(\mathcal{I}\_t)$.
 3. *Cynical Capture and Pillaging ($\neg S\_{\mathrm{gov}}$):* Omitting `T6Performative` and `T7Liability` lets deciders pocket an option or deferral put they do not own and shift ruin onto external reception perimeters ($\Theta\_{\mathrm{basin}}$). That collapse *fails if* non-abandonable external damage-rate escrows ($\dot{D}\_{\mathrm{basin}}$) augment holding cost, preemption-proof commitments freeze cutoffs, and independent oversight bounds external spillover across reception perimeters.
 
+> **Where the model breaks in practice (Domain boundary):** Optimal stopping and real-option rules break when arrivals carry an upward or downward trend (dropping secretary success toward zero), when adaptive stopping induces $\mathrm{Cov}(N\_i, \bar{X}\_{i,N\_i}) \neq 0$, when $\mu \ge r$ sends $V^\ast \to +\infty$, or when rival preemption and unpriced external damage ($\dot{D}\_{\mathrm{basin}} > 0$) violate monopoly waiting under $k\_3 = 0$.
+
 **Dual-use containment:** Adaptive bandit allocations and real-option timing thresholds remain strictly bounded under `T7Liability` and Reflexive Brake 4, barring predatory experimentation or strategic deferral that dumps harm onto external reception perimeters ($\Theta\_{\mathrm{basin}}$). While live stopping rules ($V^\ast$, Snell $\tau^\ast$, $a^\ast\_{\mathrm{MMR}}$) operate per step on sealed inputs under Regimes I–III, the co-diagnostic pair $\mathcal{D}\_{\mathrm{diag}} = \bigl(M\_{\mathrm{Leontief}}, \Theta\_{\mathrm{basin}}\bigr)$ evaluates completed trajectories strictly *ex post* under the non-compensable minimum, never acting as a live control rule.
+
+> **Practice audit (no answer key):** Audit a hiring sequence, adaptive clinical or A/B bandit, or staged capital project. Under $P\_1$, was the warm-up baseline and stopping cutoff sealed prior to arrivals (`T1Framing`), or adjusted after trends appeared? Under $P\_2$, check whether early stopping biased arm means via $\mathrm{Cov}(N\_i, \bar{X}\_{i,N\_i}) \neq 0$ (`T2Severity`) or omitted anytime *e*-process control. Under $P\_3$, verify survival headroom $\mathrm{TTS}\_{\mathrm{survival}} \ge \mathrm{TTR}\_{\mathrm{eff}}(\mathcal{I}\_t)$ (`T5Temporal`) and locate who bears $\dot{D}\_{\mathrm{basin}}$ or rival preemption while $k\_3 = 0$ leaves $S\_{\mathrm{gov}}$ unguarded.
 
 ## Bridge
 

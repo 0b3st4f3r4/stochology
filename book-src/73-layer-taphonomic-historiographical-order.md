@@ -8,13 +8,13 @@
 
 ## By the end of this chapter you can
 
-1. Distinguish a taphonomic filter from a collection defect, and say why no improvement in excavation removes the bias the filter produces.
-2. Derive the dependence of a survival rate on the observed window, and say what a durability comparison conducted on young deposits licenses and what it does not.
-3. Keep a corpus share and a population share apart in the sentence that carries them, and state the three things a claim must print for a later reader to recompute its frame.
+1. **Recognize in practice ($P\_1$):** Distinguish a pre-discovery taphonomic filter from a recovery defect inside $P(S \mid A, c)$ (`T3Archive`), and say why no improvement in excavation removes upstream destruction.
+2. **Audit the record ($P\_2$):** Derive the dependence of survival ratio $S\_1(T)/S\_2(T)$ and apparent historical growth $\frac{d}{dt}\ln O(t) = \frac{d}{dt}\ln R(t) + \lambda$ on observation window $T$ (`T5Temporal`), and apply `Chao1`/Hájek bounds where positive survival holds.
+3. **Declare the boundary ($P\_3$):** Keep corpus shares and population shares distinct under `T7Liability`, state the three frame disclosures a claim must print, and note where zero-survival classes ($P(S \mid c\_0) = 0$) or open `T2Severity` in `Cone(L23)` block extrapolation.
 
 ## 1. The record is a residue, not a population
 
-Imagine excavating a medieval coastal town and unearthing hundreds of glazed stoneware bowls beside only three scraps of woven linen. Without remembering how soil bacteria rot plant cloth while leaving fired clay untouched, an analyst would conclude that townspeople barely used textiles. What sits in the museum tray is the output of a physical filter, not a faithful cross-section of the town.
+Imagine excavating a medieval coastal town and unearthing hundreds of glazed stoneware bowls beside only three scraps of woven linen. Without remembering how soil bacteria rot plant cloth while leaving fired clay untouched, an analyst would conclude that townspeople barely used textiles. What sits in the museum tray is the output of a physical filter, not a faithful cross-section of the town. How do we separate what a past society actually produced from what chemistry and custody merely allowed to endure?
 
 Guard site `T3Archive` separates pre-discovery destruction from recovery error during excavation. In historiography, Ibn Khaldūn already insisted in his *c.* 1377 *Muqaddimah* that chroniclers' tales satisfy demographic, ecological, and social coherence before entering evidence (Intro./Book I; Rosenthal 1958). Efremov then made fossilization an active physical process with its own laws (Efremov 1940), turning every archive into a filtered output rather than a random sample.
 
@@ -40,7 +40,7 @@ Attrition compounds over time. If fraction $p \in (0, 1]$ of a class survives on
 
 $$S(T) = e^{-\lambda T}$$
 
-Read aloud, surviving share shrinks exponentially with deposit age $T$ at constant decay rate $\lambda$. This simple curve fails whenever episodic catastrophes (fires, library dissolutions, flood pulses) or biphasic decay (rapid early *post-mortem* DNA cleavage or fast discard of ephemera before monastic custody) concentrate losses upfront. Under constant $\lambda > 0$, a site's survival rate belongs strictly to age $T$, not to a timeless material property.
+In plain words, surviving share shrinks exponentially with deposit age $T$ at constant decay rate $\lambda$. This simple curve fails whenever episodic catastrophes (fires, library dissolutions, flood pulses) or biphasic decay (rapid early *post-mortem* DNA cleavage or fast discard of ephemera before monastic custody) concentrate losses upfront. Under constant $\lambda > 0$, a site's survival rate belongs strictly to age $T$, not to a timeless material property.
 
 Time windows also skew comparisons between classes and create false growth trends. Compare two classes with positive admission baselines $\alpha\_1, \alpha\_2 > 0$ and decay hazards $0 < \lambda\_1 < \lambda\_2$, so class one is more durable ($S\_i(T) = \alpha\_i e^{-\lambda\_i T}$). Over window $T \ge 0$, their survival ratio becomes:
 
@@ -54,7 +54,7 @@ The exact same gradient distorts historical series. Fix present calendar date $T
 
 $$\frac{d}{dt}\ln O(t) = \frac{d}{dt}\ln R(t) + \lambda.$$
 
-Read aloud, the apparent growth rate of surviving documents equals true historical growth plus the decay rate $\lambda$. Even if historical output never changed ($\frac{d}{dt}\ln R(t) = 0$), attrition manufactures an illusion of exponential growth $+\lambda > 0$ toward the present unless decay is removed.
+In plain words, the apparent growth rate of surviving documents equals true historical growth plus the decay rate $\lambda$. Even if historical output never changed ($\frac{d}{dt}\ln R(t) = 0$), attrition manufactures an illusion of exponential growth $+\lambda > 0$ toward the present unless decay is removed.
 
 Windows also truncate both ends of a timeline. Estimating unobserved pre-discovery origination and post-discovery survival bounds belongs to deep-time stratigraphy (`L15`), where horizon counts fix range extensions as confidence intervals rather than dated events.
 
@@ -92,6 +92,8 @@ Three editorial duties belong on the printed page: state the deposit age and win
 
 Two boundaries waive reweighting: purely archival inventories hold preserved share equal to one without sliding into historical prevalence, and verified uniform survival ($\rho\_{R,Y} = 0$, $P(S \mid \text{class } c) > 0$) aligns corpus and population shares.
 
+> **Where the model breaks in practice (Domain boundary):** Inverse-survival reweighting and `Chao1`/`Minsample` bounds break whenever any living class vanishes completely ($P(S \mid \text{class } c\_0) = 0$, inflating surviving shares by $(1 - p\_0)^{-1}$), episodic catastrophes or biphasic decay break constant $\lambda$, or composite custody ($\mathrm{DEFF}\_{\mathrm{cluster}} > 1$) and deliberate alibi suppression mimic passive decay; purely archival inventories or verified uniform survival ($\rho\_{R,Y} = 0$, $P(S \mid c) > 0$) waive reweighting.
+
 ## 4. One circuit, one guard per axis
 
 Taphonomy, stratigraphy, and source criticism examine separately what `{T3Archive, T5Temporal, T7Liability}` integrates as a `(1, 1, 1)` keystone of Stratum V:
@@ -101,6 +103,8 @@ Taphonomy, stratigraphy, and source criticism examine separately what `{T3Archiv
 - **`T7Liability` ($S\_{\mathrm{gov}}$):** Bars promoting durable or elite remains as general history across external reception perimeters ($\Theta\_{\mathrm{basin}}$).
 
 In $\mathcal{G}\_1$, `L23` inherits deep-time bounds from `L15` and adds `T7Liability` locally before feeding `L29` and `L31`, while `T2Severity` stays open across its ancestor lineage, leaving severe causal hypothesis testing among rival decay or selection explanations deferred until `L23` enters `L31` (or pairs laterally across $\mathcal{G}\_2 = J(7,3)$ with `L29` via its `L08`/`L09` ancestors). This `(1, 1, 1)` diagnosis **fails if** claims remain strictly archival or verify $\rho\_{R,Y} = 0$, $P(S \mid c) > 0$, $\mathrm{TTS}\_{\mathrm{survival}} \ge \mathrm{TTR}\_{\mathrm{eff}}(\mathcal{I}\_t)$, and zero spillover onto external reception perimeters ($\Theta\_{\mathrm{basin}}$); deliberate alibi fabrication lies beyond passive decay.
+
+> **Practice audit (no answer key):** Inspect an archaeological assemblage, ancient-DNA sample table, or medieval catalog count. Under $P\_1$, separate pre-discovery taphonomic destruction (`T3Archive`) from collection bias in excavated strata. Under $P\_2$, check deposit age $T$, microclimate baseline $\alpha\_i$, and survival window (`T5Temporal`) to test whether apparent growth or durability reflects $+\lambda$. Under $P\_3$, verify that every claim prints deposit span, material biases, and corpus-versus-population labels (`T7Liability`), while keeping rival causal decay models (`T2Severity`) open until `L31`.
 
 ## Bridge
 

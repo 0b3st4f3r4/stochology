@@ -8,13 +8,13 @@
 
 ## By the end of this chapter you can
 
-1. Show how the framing of a harm fixes the support of its archive, and why an event outside the mandate's category set has probability zero of entering the classified register rather than a low one.
-2. Distinguish an archive of the alibi from an archive of the crime, and say what the sign of the missingness correlation does to a correction that assumed the other sign.
-3. State why the legal quantity and the planning quantity of a transitional-justice record are different objects, and name what each is destroyed by when they are confused.
+1. **Recognize in practice ($P\_1$):** Show how mandate framing $\mathcal{C}$ fixes archival support via $P(e \in E\_{\mathrm{reg}}) \le \mathbf{1}[e \in \mathcal{C}]$ (`T1Framing`), separating `NOT_OBSERVED` (*A-marks*) from `INAPPLICABLE` (*I-marks*) and *Not askable* silence ($\pi\_i \equiv 0$).
+2. **Audit the record ($P\_2$):** Distinguish an archive of the alibi ($\rho\_{R,Y} < 0$) from an archive of the harm (`T3Archive`), explain why opposing collector tilts break `Chao2` independence assumptions, and separate differential-privacy mirrors from primary linkage custody.
+3. **Declare the boundary ($P\_3$):** Keep named legal registers distinct from dark-figure planning intervals under `T7Liability` and $S3^\ast$ non-retaliation custody, while bounding `(2, 0, 1)`'s vital timing exposure ($k\_2 = 0$) via interim relief within $\mathrm{TTS}\_{\mathrm{survival}}$.
 
 ## 1. The harm is framed before the archive is sought
 
-Suppose a post-conflict truth commission opens regional offices using an intake form with checkboxes solely for armed battlefield fatalities. When families arrive to report forced disappearances, starved detentions, or mass expulsions, clerks have no matching code on the sheet, so those wrongs finish with zero rows in the final archive.
+Suppose a post-conflict truth commission opens regional offices using an intake form with checkboxes solely for armed battlefield fatalities. When families arrive to report forced disappearances, starved detentions, or mass expulsions, clerks have no matching code on the sheet, so those wrongs finish with zero rows in the final archive. When a form leaves harms uncoded and state logs document only their own alibi, how can investigators count what happened without silencing witnesses twice?
 
 Guard site `T1Framing` audits the mandate and category design upfront so narrow definitions never erase whole classes of harm before anyone opens a dossier. A commission does not search an undifferentiated past; it reads a case framed before the first file opens.
 
@@ -70,7 +70,7 @@ Analysts separated roles under split blinding: two modeled while a third built 2
 
 ### Confidentiality mirrors versus primary custody
 
-Confidentiality requires two-layer custody. Aggregate mirrors publishing stratum counts and missingness rates may use pure $\varepsilon$-differential privacy (Dwork, McSherry, Nissim, & Smith 2006b) or approximate $(\varepsilon, \delta)$-differential privacy ($\delta \ll 1/n$, where privacy tail slack $\delta$ is distinct from status discount $\delta\_{\mathrm{status}}$; Dwork, Kenthapadi, McSherry, Mironov, & Naor 2006a), yet neither mirror replaces sealed primary custody (`T7Liability`). Input noise $\mathcal{K}$ fails to commute with nonlinear estimators ($\hat{\theta}(\mathcal{K}(X)) \neq \mathcal{K}(\hat{\theta}(X))$), wipes out `Chao2` doubletons ($f\_2$) needed for $\hat{n}\_{00}$, distorts higher moments, and attenuates $\rho\_{R,Y}$. Liability here means institutional answerability: signing what the record can and cannot carry without retroactive erasure or mandate-end loss.
+Confidentiality requires two-layer custody. Aggregate mirrors publishing stratum counts and missingness rates may use pure $\varepsilon$-differential privacy (Dwork, McSherry, Nissim, & Smith 2006b) or approximate $(\varepsilon, \delta)$-differential privacy ($\delta \ll 1/n$, where privacy tail slack $\delta$ is distinct from status discount $\delta\_{\mathrm{status}}$; Dwork, Kenthapadi, McSherry, Mironov, & Naor 2006a), yet neither mirror replaces sealed primary custody (`T7Liability`). Input noise $\mathcal{K}$ fails to commute with nonlinear estimators ($\hat{\theta}(\mathcal{K}(X)) \neq \mathcal{K}(\hat{\theta}(X))$), wipes out `Chao2` doubletons ($f\_2$) needed for $\hat{n}\_{00}$, distorts higher moments, and attenuates $\rho\_{R,Y}$. In plain words, adding privacy noise before record linkage destroys overlap counts and blurs missingness tilts, so public statistical mirrors must never replace sealed primary dossiers. Liability here means institutional answerability: signing what the record can and cannot carry without retroactive erasure or mandate-end loss.
 
 ## 4. The circuit, and the margin it does not carry
 
@@ -80,7 +80,9 @@ These guards form one circuit: broad mandates over alibi archives miscount event
 2. **Collapse Proposition 2 (*Impotent Lucidity Before Ruin*, $\neg S\_{\mathrm{vital}}$):** Bounding dark figures inside `(2, 0, 1)` without survival clocks leaves $\mathrm{TTS}\_{\mathrm{survival}} < \mathrm{TTR}\_{\mathrm{eff}}(\mathcal{I}\_t)$ so inquiries outlive survivors, *failing if* interim relief holds $\mathrm{TTS}\_{\mathrm{survival}} \ge \mathrm{TTR}\_{\mathrm{eff}}(\mathcal{I}\_t)$.
 3. **Collapse Proposition 3 (*Cynical Capture and Pillaging*, $\neg S\_{\mathrm{gov}}$):** Ablating `T7Liability` leaves alibis unchecked, discounts warnings, and abandons files at mandate close, exporting harm onto external reception perimeters ($\Theta\_{\mathrm{basin}}$), *failing if* bitemporal escrow, non-retaliation shields, and status-blind $S3^\ast$ vetoes internalize perimeter spillover.
 
-Closed universes still condition dark-figure estimates (ongoing violence estimates rates), demanding explicit cut-offs and person-time denominators rather than turning diagnostics into primary custody.
+> **Where the model breaks in practice (Domain boundary):** Capture–recapture dark-figure bounds break when collector repulsion induces negative between-list correlation, marginalized groups remain *Not askable* ($\pi\_i \equiv 0$) across all lists, or ongoing violence violates closed-universe denominators, requiring explicit cut-offs and person-time denominators rather than treating statistical residuals as legal proof or differential-privacy mirrors as primary custody.
+
+> **Practice audit (no answer key):** Audit a truth-commission intake form or human-rights registry. Under $P\_1$, which harms sit outside $\mathcal{C}$ or get coerced from `NULL` to zero (`T1Framing`)? Under $P\_2$, which lists carry negative culpability correlation ($\rho\_{R,Y} < 0$, `T3Archive`) and what `HMAC` escrow survives agency closure? Under $P\_3$, verify that dark-figure intervals stay separate from named legal registers, that status-blind $S3^\ast$ channels shield clerks (`T7Liability`), and that vital survival clocks ($k\_2 = 0$) trigger interim relief inside $\mathrm{TTS}\_{\mathrm{survival}}$.
 
 ## Bridge
 

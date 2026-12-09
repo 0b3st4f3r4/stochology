@@ -8,13 +8,13 @@
 
 ## By the end of this chapter you can
 
-1. Say what an index decides before it measures (unit, term and match) and show why recall is a ceiling set by coverage rather than a property of the ranking.
-2. State an archive's mean selection bias both as a covariance ratio over the registration share and in Meng's square-root-odds form, and say which of the composed selection factors a retrieved corpus alone cannot observe.
-3. Read a published ranking as an intervention on the corpus it ranks, using the retained-slice identities, and name the conditions under which the loop is a measurement instead.
+1. **Recognize in practice ($P\_1$):** Say what an indexing frame decides before measuring (unit, term, chunk, and match) and show via $P(\mathrm{retrieved} \mid \mathrm{relevant}) = P(I \mid \mathrm{relevant}) \cdot P(Rk \mid I, \mathrm{relevant})$ why recall is capped by coverage rather than ranking (`T1Framing`).
+2. **Audit the record ($P\_2$):** Express archival mean bias via Meng's identity and track nested selection loss across deposit, indexing, and ranking (`T3Archive`), identifying which upstream selection factors a retrieved hit list alone cannot observe.
+3. **Declare the boundary ($P\_3$):** Read a published ranking as a performative intervention ($\theta\_{\mathrm{PS}}$ vs. $\theta\_{\mathrm{PO}}$, `T6Performative`) using truncated-slice and `MAD` variance collapse identities, and trace `(2, 0, 1)`'s vital and liability exposure ($k\_2 = 0$, inherited `T7Liability`).
 
 ## 1. The frame is decided before the first measurement
 
-Picture a journalist or doctor typing a query into a search engine for rural health warnings, assuming the top ten results mirror everything published. Before any relevance score runs, however, the search system has already decided what counts as a document, how sentences are split into tokens, and which languages or file types even enter its index.
+Picture a journalist or doctor typing a query into a search engine for rural health warnings, assuming the top ten results mirror everything published. Before any relevance score runs, however, the search system has already decided what counts as a document, how sentences are split into tokens, and which languages or file types even enter its index. When what you see depends on index exclusions, link shortcuts, and rankings that reshape tomorrow's corpus, where does observation stop and intervention begin?
 
 Guard site `T1Framing` exposes these upfront indexing choices that set a hard ceiling on recall before ranking begins. A medium is never a neutral pipe: Innis observed that a civilization's dominant medium favors certain social relations and taxes others before any message is written (Innis 1951). A retrieval index works the same way, fixing what counts as a document, a term, and a match inside a support that later rerankers can only reorder.
 
@@ -30,7 +30,7 @@ Sparse and dense retrievers split that frame differently ahead of chunking. Spar
 
 $$S\_{\mathrm{BM25}}(q,d)=\sum\_{t\in q}\mathrm{IDF}(t)\mkern3mu\frac{f(t,d)\mkern3mu(k\_1+1)}{f(t,d)+k\_1\bigl(1-b+b\mkern2mu|d|/\mathrm{avgdl}\bigr)}.$$
 
-Read aloud, `BM25` sums weighted term matches across query words while damping repeated terms and adjusting for document length (with production rankers clamping negative `IDF` or adding `+1` inside the logarithm for common terms $n(q\_i) > N/2$ so frequency never inverts sign). Exact zero counts ($f(t, d) = 0$) trigger **lexical mismatch** (`T1Framing`) on paraphrases alongside corpus `IDF` skew (`T3Archive`).
+In plain words, `BM25` sums weighted term matches across query words while damping repeated terms and adjusting for document length (with production rankers clamping negative `IDF` or adding `+1` inside the logarithm for common terms $n(q\_i) > N/2$ so frequency never inverts sign). Exact zero counts ($f(t, d) = 0$) trigger **lexical mismatch** (`T1Framing`) on paraphrases alongside corpus `IDF` skew (`T3Archive`).
 
 Dense passage retrieval (`DPR`) instead trains $768$-dimensional `BERT` bi-encoders, a query encoder $E\_Q(q)$ and a passage encoder $E\_P(p)$ ($\mathrm{sim}(q, p) = E\_Q(q)^\top E\_P(p)$), over $21{,}015{,}324$ disjoint $100$-word Wikipedia passages (Karpukhin et al. 2020). It beats `BM25` by $9\\%$–$19\\%$ top-$20$ accuracy on open QA ($78.4\\%$ Single vs. $59.1\\%$ on Natural Questions), yet loses on high-overlap `SQuAD` v1.1 ($63.2\\%$ Single vs. $68.8\\%$) and drops rare names (`"Thoros of Myr"`) via **embedding-space collapse** (`T1`/`T3`, training bias $\rho\_{R,Y} \neq 0$; Karpukhin et al. 2020). Hybrid sparse–dense retrievers and rerankers raise $P(Rk \mid I, \mathrm{relevant})$ over already indexed items without overcoming $P(I \mid \mathrm{relevant}) = 0$.
 
@@ -60,7 +60,7 @@ Take a score $s \sim \mathcal{N}(\mu, \sigma^{2})$ ($\sigma > 0$) and fix a dete
 
 $$\mathbb{E}[s \mid s \ge \tau] = \mu + \sigma\lambda(\alpha), \qquad \mathrm{Var}(s \mid s \ge \tau) = \sigma^{2}\bigl(1 - \delta(\alpha)\bigr).$$
 
-Read aloud, selecting only above cutoff $\tau$ shifts the surviving average upward by $\sigma\lambda(\alpha)$ while squeezing variance down by factor $1 - \delta(\alpha)$. Reapplying one fixed $\tau$ is idempotent after step one, yet ratcheting $\tau$ upward or gaming features concentrates future archival registration ($R\_{t+1} \in \lbrace 0, 1 \rbrace$, distinct from physical vital reserve $R\_t$) around the score and amplifies $\rho\_{R,Y}$ (`T6` rewriting `T3`).
+In plain words, selecting only above cutoff $\tau$ shifts the surviving average upward by $\sigma\lambda(\alpha)$ while squeezing variance down by factor $1 - \delta(\alpha)$. Reapplying one fixed $\tau$ is idempotent after step one, yet ratcheting $\tau$ upward or gaming features concentrates future archival registration ($R\_{t+1} \in \lbrace 0, 1 \rbrace$, distinct from physical vital reserve $R\_t$) around the score and amplifies $\rho\_{R,Y}$ (`T6` rewriting `T3`).
 
 With distribution sensitivity $\varepsilon \ge 0$ (Perdomo et al.'s Wasserstein sensitivity, matching signed scalar slopes $|\varepsilon| < \gamma/\beta\_{\mathrm{joint}}$), loss strong convexity $\gamma > 0$, and joint gradient Lipschitz bound $\beta\_{\mathrm{joint}} > 0$, breaching Perdomo et al.'s (2020, Theorem 3.5) sufficient contraction bound $\varepsilon < \gamma/\beta\_{\mathrm{joint}}$ forfeits its uniform guarantee, while shared ranking metric edges $E\_{\mathrm{metric}}$ couple competing publishers onto one target. Actual oscillation occurs once the exact RRM contraction modulus reaches unity ($\kappa\_{\mathrm{RRM}} \ge 1$) or no stable fixed point $\theta\_{\mathrm{PS}}$ exists. Microsoft Tay, shut down after one day and over 93,000 tweets, showed this empirically as live retraining on public replies enacted symbiotic agency capture outside the platform's goal (Neff & Nagy 2016).
 
@@ -80,6 +80,8 @@ On `470M`-token TinyStories (temperature $1.0$), replacement pushed `GPT-2 (9M)`
 
 Two boundaries delimit reactivity. Where objects cannot observe rankings (fossils, sealed historical archives), the feedback loop drops and standard inference holds; performative distortion belongs to instruments whose outputs re-enter their inputs.
 
+> **Where the model breaks in practice (Domain boundary):** Performative feedback bounds drop away when objects cannot observe rankings (such as fossils or sealed pre-generative archives), while retrieval-based prevalence claims break whenever $P(I \mid \mathrm{relevant}) = 0$ excludes a class from the index, anchor-text propagation returns uncrawled pages, or synthetic retraining drops audited real human share $\eta\_{\mathrm{real}}$ to zero.
+
 ## 4. The three sites are one circuit
 
 `{T1Framing, T3Archive, T6Performative}` forms one indivisible circuit: framing (`T1`) sets index support, deposit (`T3`) sets $\rho\_{R,Y}$, and ranking (`T6`) rewrites future support and amplifies $\rho\_{R,Y}$. Single-site fixes fail: a sharper ranker still pulls zero from outside the index, clean debiasing misreads shifted baselines, and intact custody stays invisible across mismatched chunking or tokenization.
@@ -91,6 +93,8 @@ Signature `(2, 0, 1)` leaves $S\_{\mathrm{vital}}$ locally unguarded ($k\_2 = 0$
 3. **Collapse Proposition 3 (*Cynical Capture and Pillaging*, $\neg S\_{\mathrm{gov}}$):** Omitting `T7Liability` beside `T6Performative` lets proxy gaming (such as Tay's symbiotic capture; Neff & Nagy 2016) offload harm onto excluded communities across external reception perimeters ($\Theta\_{\mathrm{basin}}$), while synthetic reliance erodes adroitness until overrides fail, *failing if* binding liability, maintained competence, and status-blind vetoes halt capture.
 
 **Dual-use containment:** Because visibility gates (`T1`/`T3`) are dual-use, inherited `T7Liability` bars covert algorithmic censorship or automated disinformation, confining action to auditable custody and attested `CounterInductiveReopen`, while retrieval scores and diagnostics remain strictly *ex post*.
+
+> **Practice audit (no answer key):** Inspect a search engine, `RAG` retriever, or feed ranker you rely on. Under $P\_1$, which languages, file formats, or rare names fail $P(I \mid \mathrm{relevant}) > 0$ (`T1Framing`)? Under $P\_2$, can you inspect deposit coverage $P(\mathrm{deposited})$ and pre-generative timestamps $t\_{\mathrm{ev}} < t\_{\mathrm{gen}}$ (`T3Archive`), or have anchor links and synthetic loops compressed tails? Under $P\_3$, test whether publishing scores shifts future submissions ($\kappa\_{\mathrm{RRM}}$, `T6Performative`) and verify which vital halt clocks ($k\_2 = 0$) and `T7Liability` rules bound deployment.
 
 ## Bridge
 
