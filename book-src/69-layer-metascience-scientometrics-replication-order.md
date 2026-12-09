@@ -8,13 +8,13 @@
 
 ## By the end of this chapter you can
 
-1. Quantify how pre-study odds $R$, power $1-\beta$, and flexibility bias $u$ bound published claim credibility across research ecologies (`T2Severity`).
-2. Derive file-drawer bias and Rosenthal fail-safe bounds (`T3Archive`), apply anytime *e*-BH discovery control under arbitrary dependence, and audit scientometric effort drift (`T6Performative`).
-3. Explain, under **Collapse Proposition 2**, why a `(2, 0, 1)` audit lacking local $S\_{\mathrm{vital}}$ guards ($k\_2 = 0$) fails when replication timelines outrun live deployment.
+1. **Recognize in practice ($P\_1$):** Spot why a statistically significant study's credibility depends on its field's selection ecology, file-drawer filtering, and effort incentives rather than one isolated *p*-value (`T2Severity`, `T3Archive`, `T6Performative`).
+2. **Audit the record ($P\_2$):** Quantify $\mathrm{PPV}$ across admissible rectangles $(R, u, 1-\beta)$, derive Rosenthal's fail-safe $N\_{\mathrm{fs}}$, apply anytime *e*-BH discovery control ($E\_{(k)} \ge K/(\alpha k)$) under arbitrary dependence, and trace Smaldino–McElreath scientometric effort drift.
+3. **Declare the boundary ($P\_3$):** Specify where point $\mathrm{PPV}$, trim-and-fill, and static *e*-BH fail, and explain under **Collapse Proposition 2** why a `(2, 0, 1)` audit with $k\_2 = 0$ fails when replication lags outrun live deployment.
 
 ## 1. The value of a result is a property of the field
 
-Picture a hospital lab team reading a freshly published study claiming a striking treatment link at a conventional significance cutoff ($p < \alpha$). Should the team stake multi-year public research funding on that finding? Before trusting a single *p*-value, you need to know how common true hypotheses are in that field and how easily flexible analysis can turn a null experiment into an apparent hit.
+Picture a hospital lab team reading a freshly published study claiming a striking treatment link that barely clears a conventional statistical significance cutoff. Should the team stake multi-year public research funding on that finding? Before trusting a single *p*-value, you need to know how common true hypotheses are in that field and how easily flexible analysis can turn a null experiment into an apparent hit.
 
 Guard site `T2Severity` protects scientific inference by checking whether a published hit survives the field's true false-positive and flexibility risks rather than taking one paper in isolation. A significant finding's worth belongs to its field's selection ecology, not an isolated paper.
 
@@ -34,7 +34,7 @@ Rosenthal (1979) priced file-drawer tolerance across $k \ge 1$ published studies
 
 $$N\_{\mathrm{fs}} = \frac{\bigl(\sum\_{i=1}^{k} Z\_i\bigr)^{2}}{z\_{\alpha}^{2}} - k.$$
 
-Read aloud, $N\_{\mathrm{fs}}$ counts how many zero-effect studies sitting in file drawers it would take to push the combined *Z*-score back down to significance cutoff $z\_\alpha$.
+In plain words, $N\_{\mathrm{fs}}$ counts how many zero-effect studies sitting in file drawers it would take to push the combined *Z*-score back down to significance cutoff $z\_\alpha$.
 
 Because $N\_{\mathrm{fs}}$ uses unweighted $Z\_i$, it ignores effect size, study precision, and heterogeneity, measuring Stouffer significance tolerance rather than true hidden study counts (Rosenthal 1979). Under directional null filtering, suppressed negative draws pull cancelling counts toward linear scaling in $\sum Z\_i$.
 
@@ -46,7 +46,7 @@ In psychology, the Open Science Collaboration (2015) replicated 100 published st
 
 Preclinical cancer biology further separates **repeatability** from **replicability**. Across 193 planned experiments in 53 papers, public data existed for only 4 (2%; 68% unshared), code for 1/78 (1%) analyses, and sufficient protocol detail for 0 (0%), leaving only 50 experiments (26%) in 23 papers completable (Errington et al. 2021a). Across 158 evaluated effects (136 positive, 22 null), median positive standardized effect fell 85% from 2.96 to 0.43, with 92% [108/118] smaller and 97% [94/97] numerically smaller (Errington et al. 2021b). Only 43% (42/97) replicated same-direction significance (12% animal, 54% non-animal), and 46% (51/112) passed three or more of five criteria (40% positive, 39/97; 80% null, 12/15) (Errington et al. 2021b).
 
-To avoid guessing unknown odds, evaluate $\mathrm{PPV}$ across an admissible rectangle $(R, u, 1-\beta)$, anchoring $R$ from Stage-1 Registered Reports sealed at $t\_{\mathrm{disp}}$ with audited pre-seal pilots. Where registries are absent, replace point $\mathrm{PPV}$ with the $R$-invariant null false-positive rate $\alpha + u(1-\alpha)$ and publication likelihood ratio $\mathrm{LR}\_{\mathrm{pub}} = ((1-\beta) + u\beta)/(\alpha + u(1-\alpha))$ ranging over an admissible sensitivity rectangle in $(u, 1-\beta)$ rather than a single guessed point.
+To avoid guessing unknown odds, evaluate $\mathrm{PPV}$ across an admissible rectangle $(R, u, 1-\beta)$, anchoring $R$ from Stage-1 Registered Reports sealed at $t\_{\mathrm{disp}}$ with audited pre-seal pilots. Where registries are absent, replace point $\mathrm{PPV}$ with the $R$-invariant null false-positive rate $\alpha + u(1-\alpha)$ and publication likelihood ratio $\mathrm{LR}\_{\mathrm{pub}} = ((1-\beta) + u\beta)/(\alpha + u(1-\alpha))$ ranging over an admissible sensitivity rectangle in $(u, 1-\beta)$ rather than a single guessed point. In plain words, when pre-study odds $R$ are unrecorded, bounding the ratio of true-positive publication rate to false-positive publication rate across plausible bias $u$ avoids inventing a prior.
 
 ## 4. The correction that overcorrects
 
@@ -64,7 +64,7 @@ For $N\_{\mathrm{rej}} \ge 1$, every rejected null obeys $E\_j \ge E\_{(N\_{\mat
 
 $$\mathrm{FDR} \le \sum\_{j \in \mathcal{H}\_0} \frac{\alpha\mkern3mu\mathbb{E}[E\_j]}{K} \le \frac{\alpha K\_0}{K} \le \alpha.$$
 
-Read aloud, the expected false-discovery share stays capped at $\alpha$ without assuming studies or outcomes are independent.
+In plain words, the expected false-discovery share stays capped at $\alpha$ without assuming studies or outcomes are independent.
 
 Unlike Benjamini and Hochberg's (1995) *p*-value rule, *e*-BH holds under arbitrary dependence (Wang & Ramdas 2022); however, optional stopping across filtration-adapted stopping times $\tau\_j$ ($\lbrace\tau\_j \le t\rbrace \in \mathcal{F}\_t$; Ramdas, Grünwald, Vovk & Shafer 2023) is valid **only** when static fixed-horizon *e*-values $E\_j$ are replaced by genuine stopped $(\mathcal{F}\_t)$-adapted ***e*-processes** $E\_{j,\tau\_j}$ (generated by $(E\_{j,t})\_{t \ge 1}$ obeying $\mathbb{E}\_{H\_0}[E\_{j,\tau\_j}] \le 1$, never by peeking at pointwise fixed-$n$ *e*-values). That design trades some fixed-sample power for anytime peeking validity while staying competitive in stopping time. Uniform weights ($w\_j = 1$) lose power when exploratory and confirmatory hypotheses mix without pre-sealed prior weights $w\_j \ge 0$ ($\frac{1}{K}\sum\_{j=1}^{K} w\_j = 1$, replacing $E\_j$ by $w\_j E\_j$).
 
@@ -83,6 +83,10 @@ In $\mathcal{G}\_1$, `L19` (`T6Performative`) inherits `T4Formalization` and Typ
 - **Collapse Proposition 1** ($\neg S\_{\mathrm{epi}}$) *fails if* sealed registries and multiverse provenance keep $\rho\_{R,Y}=0$ and $u=0$.
 - **Collapse Proposition 2** ($\neg S\_{\mathrm{vital}}$) *fails if* reversible probes preserve $\mathrm{TTS}\_{\mathrm{survival}}\ge\mathrm{TTR}\_{\mathrm{eff}}(\mathcal{I}\_t)$ or out-of-band halts act early.
 - **Collapse Proposition 3** ($\neg S\_{\mathrm{gov}}$: $\gamma\_{\mathrm{select}}>0, q=0$) *fails if* time-bounded **pre-registered replication escrow** spanning multi-year horizons (matching the 197-week average completion lag; Errington et al. 2021a) enforces liability internalization $q \ge q\_{\min} > 0$ ($q\_{\min} \in (0, 1]$) alongside independent out-of-band $S3^\ast$ escalation ($\delta\_{\mathrm{status}} = 0$) keeping warnings undiscounted.
+
+> **Where the model breaks in practice (Domain boundary):** Point $\mathrm{PPV}$ breaks when pre-study odds $R$ are unanchored by pre-sealed registries; Rosenthal's $N\_{\mathrm{fs}}$ breaks under directional null filtering and heterogeneous study precision; trim-and-fill spuriously adjusts genuine heterogeneity ($u\_B$); and static *e*-BH breaks under unlogged file drawers ($K\_{\mathrm{pub}} < K$), unlogged automated forks, or optional stopping without adapted *e*-processes.
+
+> **Practice audit (no answer key):** Inspect a preclinical literature review boasting twenty small significant papers and a narrow funnel plot, while an automated pipeline floods preprint queues ahead of independent multi-year replication. Under $P\_1$, why can a consistent cluster of positive papers reflect noisy directional selection and high analyst flexibility rather than true effect? Under $P\_2$, sweep $\mathrm{PPV}$ or $\mathrm{LR}\_{\mathrm{pub}}$ over an admissible $(u, 1-\beta)$ rectangle (`T2Severity`), test whether trim-and-fill mistakes true heterogeneity $u\_B$ for bias (`T3Archive`), and check whether *e*-BH rests on adapted *e*-processes across the full pre-enumerated family $K$. Under $P\_3$, with local $k\_2 = 0$ ($S\_{\mathrm{vital}}$ empty), state what pre-registered replication escrow, submission rate limit, and out-of-band $S3^\ast$ halt keep deployment from outrunning a multi-year replication clock (`T6Performative`).
 
 ## Bridge
 

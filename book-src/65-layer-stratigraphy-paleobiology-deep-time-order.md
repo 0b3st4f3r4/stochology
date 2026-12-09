@@ -8,13 +8,13 @@
 
 ## By the end of this chapter you can
 
-1. Say why a boundary in deep time is a designation rather than a discovery, and why the date assigned to it is a date of that designation.
-2. Price the incompleteness of a record as a rate, and say why the correction multiplies the observed range rather than dividing it.
-3. Explain why a $(2, 1, 0)$ architecture that publishes its frames, its sampling bias and its dating error still takes Collapse Proposition 3.
+1. **Recognize in practice ($P\_1$):** Identify why a deep-time boundary is a ratified designation (`T1Framing`) rather than a raw discovery in stone, and spot how drill-core loss and facies hiatuses create non-random archival gaps ($\rho\_{R,Y} \ne 0$).
+2. **Audit the record ($P\_2$):** Price fossil-record incompleteness via Strauss–Sadler range extensions $a = (1 - C)^{-1/(H-1)} - 1$ (`T3Archive`), and separate Type-A analytical ratio scatter from Type-B shared tracer/decay calibration uncertainty ($\sigma\_{t,\mathrm{ratio}}$ vs. $\sigma\_{t,\lambda}$) and outcrop survival clocks (`T5Temporal`).
+3. **Declare the boundary ($P\_3$):** State where uniform horizon extensions and closed isotopic clocks break, and explain why a `(2, 1, 0)` architecture with $k\_3 = 0$ (and `T2Severity` missing across $\mathrm{Cone}(L\_{15})$) still triggers **Collapse Proposition 2** and **Collapse Proposition 3** even when frames, gaps, and dating error are published.
 
 ## 1. The interval is chosen before it is measured
 
-Picture standing before a limestone cliff trying to pinpoint the exact bed where an ancient marine ecosystem died out. The rock prints no timestamp along its seams, and the highest fossil shell you find almost certainly lived earlier than the species' actual last day, so where you draw the frame decides how sudden the extinction looks.
+Picture standing before a limestone cliff trying to pinpoint the exact bed where an ancient marine ecosystem died out. The rock prints no timestamp along its seams, and the highest fossil shell you find almost certainly lived earlier than the species' actual last day, so where you draw the frame decides how sudden the extinction looks. When the beds fall silent above that last shell, how much of the gap is abrupt extinction and how much is missing rock?
 
 Here, $T\_1$ (`T1Framing`) protects deep-time claims by fixing the designated boundary horizon and comparison interval before a single mineral grain is dissolved. A geological date answers a question, and nothing in raw stone carries a label: a chronostratigraphic boundary is a ratified point chosen for global correlation, so the age assigned to it dates that designated frame first.
 
@@ -34,9 +34,9 @@ Here, $T\_3$ (`T3Archive`) protects deep-time archives by treating missing fossi
 
 Preservation behaves as a rate: fossils survive only where burial beats destruction, so observed spans underestimate true durations most severely where rock layers thin (Signor & Lipps 1982; Strauss & Sadler 1989). Suppose $H \in \mathbb{Z}\_{\ge 2}$ fossiliferous horizons scatter independently, continuously, and uniformly across a species' true lifespan, leaving observed range $R\_{\mathrm{obs}} > 0$ spanning $H - 1 > 0$ interior gaps. Comparing one missing end-gap against those $H - 1$ interior gaps fixes probability $(1 + a)^{-(H-1)}$ that the true endpoint sits further than $a R\_{\mathrm{obs}}$ past the last find. Setting that tail probability to $1 - C$ for one-sided confidence $C \in (0, 1)$ gives positive extension multiplier $a$:
 
-$$a = (1 - C)^{-1/(H-1)} - 1,$$
+$$a = (1 - C)^{-1/(H-1)} - 1.$$
 
-extending $R\_{\mathrm{obs}}$ by $a R\_{\mathrm{obs}}$ past the outermost fossil (Strauss & Sadler 1989). In plain words, you price the unseen tail beyond your highest fossil in multiples of the average gap between the fossils you actually found.
+In plain words, you price the unseen tail beyond your highest fossil in multiples of the average gap between the fossils you actually found, extending $R\_{\mathrm{obs}}$ by $a R\_{\mathrm{obs}}$ past the outermost fossil (Strauss & Sadler 1989).
 
 Look at how fast uncertainty widens when finds are sparse. Applying single-end $a$ to both ends drops two-sided coverage to $C\_2 = 1 - 2(1 + a)^{-(H-1)} + (1 + 2a)^{-(H-1)} < C$. With just two horizons ($H = 2$), $a = C/(1 - C)$ blows up as $C \to 1^{-}$, whereas large $H$ shrinks $a$ toward $-\ln(1 - C)/(H - 1)$; for single finds ($H \le 1$, $R\_{\mathrm{obs}} = 0$), the gap multiplier fails altogether.
 
@@ -59,7 +59,7 @@ In live decay counting like radiocarbon under background-free, large-count condi
 
 $$t(r, \lambda) = \frac{1}{\lambda}\ln(1 + r), \qquad \sigma\_{t,\mathrm{ratio}} = \frac{1 - e^{-\lambda t}}{\lambda}\frac{\sigma\_r}{r}, \qquad \sigma\_{t,\lambda} = t\mkern3mu\frac{\sigma\_\lambda}{\lambda}.$$
 
-Read aloud, archival metrology (`T3`) shows that counting ions longer shrinks only analytical error $\sigma\_r/r$, leaving mineral loss and shared calibration limits untouched.
+In plain words, archival metrology (`T3`) shows that counting ions longer shrinks only analytical error $\sigma\_r/r$, leaving mineral loss and shared calibration limits untouched.
 
 Crystal history and tracer baselines set hard systematic floors (Burgess, Bowring, & Shen 2014). Lead loss biases zircons younger (removed at Meishan by annealing grains at 900 °C for 60 hours and leaching in $29\text{ M}$ hydrofluoric acid for 12 hours), while inherited detrital cores bias dates older. Adopting the `EARTHTIME ET2535` mixed tracer shifted U–Pb dates younger by up to 0.2% ($200\text{–}500\text{ ka}$), leaving irreducible calibration errors of 0.03% on tracer composition and 0.05% on the $^{238}\mathrm{U}$ decay constant. That shared budget generates the $\pm 0.28\text{ Ma}$ outer error on individual Meishan ages. In a within-section difference $\Delta t = t\_1 - t\_2$ sharing tracer and constant, correlated terms shrink differentially to $e^{-\lambda\bar{t}}\mkern2mu\frac{2\sinh(\lambda|\Delta t|/2)}{\lambda}\frac{\sigma\_{\mathrm{tr}}}{\mathrm{tr}}$ (exact to first order, and reducing for small intervals $\lambda|\Delta t| \ll 1$ to $e^{-\lambda\bar{t}}\mkern2mu|\Delta t|\mkern2mu\sigma\_{\mathrm{tr}}/\mathrm{tr}$) and $|\Delta t|\mkern2mu\sigma\_\lambda/\lambda$. That cancellation leaves the Bed 25–28 gap tight at $0.061 \pm 0.048\text{ Ma}$, whereas cross-method comparisons absorb the full $\pm 0.28\text{ Ma}$ calibration width (Burgess, Bowring, & Shen 2014).
 
@@ -80,7 +80,9 @@ Human biomonitoring data confirm why mud-only perimeter lines fail as unexposed 
 
 Both **Collapse Proposition 2 (*Impotent Lucidity*)** and **Collapse Proposition 3 (*Cynical Capture*)** strike `(2, 1, 0)` exposures. Even when `T1`, `T3`, and `T5` publish exact calibration intervals and range gaps, physical outcrop erosion or thermal resetting destroys sections before delayed recovery finishes ($\mathrm{TTS}\_{\mathrm{outcrop}} < \mathrm{TTR}\_{\mathrm{sampling}}$), while *"the record is incomplete"* serves as an agnotological excuse to contest frames indefinitely without protective moratoria and shift harm onto external reception perimeters ($\Theta\_{\mathrm{basin}}$) beyond one political cycle. **Falsification:** the Collapse Proposition 2 failure mode is refuted where outcrops and closed isotopic systems persist past delayed sampling ($\mathrm{TTS}\_{\mathrm{outcrop}} \ge \mathrm{TTR}\_{\mathrm{sampling}}$), and the `(2, 1, 0)` Collapse Proposition 3 diagnosis fails if `L15` couples externally to pre-registered sampling rules, bitemporal custody with non-self-extending reopenings and interim protective freezes, an out-of-band halt, and symmetric liability internalizing perimeter harm, or where no distributive claim rides on the boundary.
 
-Upper legal and extractive regimes also bend lower strata downward, destroying outcrops and altering signals across external reception perimeters ($\Theta\_{\mathrm{basin}}$) before future observers frame them.
+> **Where the model breaks in practice (Domain boundary):** Range-extension multipliers fail for singletons ($H = 1$), absences ($H = 0$), facies hiatuses, and washed-out drill cores; radiometric clocks fail past thermal or fluid resetting above closure temperature or when quarrying and erosion destroy outcrops before sampling ($\mathrm{TTS}\_{\mathrm{outcrop}} < \mathrm{TTR}\_{\mathrm{sampling}}$); and upper legal or extractive regimes bend lower strata downward, destroying outcrops and altering signals across external reception perimeters ($\Theta\_{\mathrm{basin}}$) before future observers frame them.
+
+> **Practice audit (no answer key):** Inspect a stratigraphic or environmental baseline report where mining permits or extinction claims hinge on a boundary horizon and sparse samples. Under $P\_1$, which framing choice (`T1Framing`) fixes the comparison interval or "unexposed" perimeter, and what could a mud-only or single-cliff frame erase? Under $P\_2$, verify whether $H \ge 2$ uniform horizons hold for Strauss–Sadler bounds (`T3Archive`), separate Type-A analytical scatter from shared Type-B tracer calibration error, and check $\mathrm{TTS}\_{\mathrm{outcrop}}$ against sampling latency (`T5Temporal`). Under $P\_3$, with local $k\_3 = 0$ ($S\_{\mathrm{gov}}$ empty) and `T2Severity` missing across $\mathrm{Cone}(L\_{15})$, state what interim protective moratorium and bitemporal custody keep endless boundary challenges from destroying the site or shifting toxicity across $\Theta\_{\mathrm{basin}}$.
 
 ## Bridge
 

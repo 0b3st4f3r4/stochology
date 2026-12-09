@@ -8,9 +8,9 @@
 
 ## By the end of this chapter you can
 
-1. Explain why the choice of characters is a framing decision that precedes the evidence, and why a procedure answering a similarity question can be precise and irrelevant at once.
-2. State why a name is anchored to a type rather than to a kind, and why the count of names is not the count of kinds.
-3. Say why the name is the vital object of the order, and why its erasure falls hardest at the edges of the kind.
+1. **Recognize in practice ($P\_1$):** Spot why character selection (`T1Framing`) precedes measurement, separating synapomorphies from homoplasies and symplesiomorphies in the wrong-question case alongside Hacking's interactive versus indifferent kinds.
+2. **Audit the record ($P\_2$):** Link museum holotypes (`T3Archive`) to synonymy inflation $f = r/(q+r)$, residual bins $r\_{\mathrm{res}} = |R\_{\mathrm{inc}}|/N$, and `BFO` `is_a`/`part_of` rules (`T4Formalization`), and derive holotype coverage loss $P\_{\mathrm{cov}}(\delta, c)$ at peripheral margins.
+3. **Declare the boundary ($P\_3$):** Specify where bifurcating tree-and-type rules fail, and diagnose why a `(2, 1, 0)` ontology with $k\_3 = 0$ (and `T2Severity` missing across $\mathrm{Cone}(L\_{14})$) incurs **Collapse Proposition 3** unless paired with bitemporal custody, protective moratoria, and *e*-filtered frontline appeals.
 
 ## 1. The character is chosen before it is found
 
@@ -28,7 +28,7 @@ Consider even uniform weights ($w\_k \equiv 1$) on a three-taxon tree $((A, B), 
 
 $$(2n - 3)!! = \prod\_{j=1}^{n-1}(2j - 1).$$
 
-Read aloud, tree possibilities multiply by odd steps ($1, 3, 15, 105, \dots$), quickly outrunning character tables and forcing careful recension to test trait congruence rather than raw likeness.
+In plain words, tree possibilities multiply by odd steps ($1, 3, 15, 105, \dots$), quickly outrunning character tables and forcing careful recension to test trait congruence rather than raw likeness.
 
 Hacking's looping effects explain when labels change the labeled object itself, within a strict scope (Hacking 1995; 1999): Hacking (1995) analyzed **human kinds** whose subjects react to classification, and Hacking (1999) sharpened that distinction into **interactive kinds** versus **indifferent kinds**. Because looping demands self-awareness, indifferent kinds spare dead beetles in a drawer; when taxonomy reshapes wild organisms, it acts through external laws and conservation quotas (`T6Performative`). Formalization inherits that initial frame cut, so tightening rules inside a broken character list builds internal precision while answering the wrong question.
 
@@ -52,13 +52,13 @@ Whatever specimens fail to fit named boxes spill into a residual bin. Across $N 
 
 $$r\_{\mathrm{res}} = \frac{|R\_{\mathrm{inc}}|}{N} = 1 - \sum\_{i=1}^K \frac{|C\_i|}{N}, \qquad \left.\frac{\Delta r\_{\mathrm{res}}}{\Delta |C\_i|}\right|\_N = -\frac{1}{N} < 0.$$
 
-Read aloud, every specimen rejected by strict metropolitan classes adds directly to the uncounted residual bucket. Bowker and Star (1999) proved every classification scheme forces a decision on edge cases: tightening rules dumps tropical taxa and non-standard records into *incertae sedis* ($R\_{\mathrm{inc}}$), creating archival invisibility and selection bias (recording indicator $R$ in $\rho\_{R,Y} \neq 0$, distinct from residual set $R\_{\mathrm{inc}}$) when excluded from totals.
+In plain words, every specimen rejected by strict metropolitan classes adds directly to the uncounted residual bucket. Bowker and Star (1999) proved every classification scheme forces a decision on edge cases: tightening rules dumps tropical taxa and non-standard records into *incertae sedis* ($R\_{\mathrm{inc}}$), creating archival invisibility and selection bias (recording indicator $R$ in $\rho\_{R,Y} \neq 0$, distinct from residual set $R\_{\mathrm{inc}}$) when excluded from totals.
 
 ## 3. The name travels without its evidence
 
 Here, $T\_4$ (`T4Formalization`, primary site `T4*`) protects classifications from **arithmomorphic rigidity** (Georgescu-Roegen 1971), slicing smooth living variation into discrete codes so labels move cleanly across spreadsheets without ever inspecting the drawer again.
 
-Modern ontologies embed elementary set relations, namely instantiation ($x \in C$), `is_a` subtype ($\subseteq$), mereological `part_of` (`BFO:0000050`, $\le\_{\mathrm{part}}$), and `T3Archive` holotypes, inside **Basic Formal Ontology (`BFO`)** and the **OBO Foundry**. At the class level, `A part_of B` holds **existentially**: every instance of class $A$ stands in individual parthood $\le\_{\mathrm{part}}$ to some instance of class $B$. Keeping `part_of` separate from `is_a` blocks category errors between clades (historical wholes whose members are `part_of` a lineage) and universal kinds (`is_a`): `A part_of B` together with `B is_a C` implies `A part_of C` (never `A is_a C`, so a bird's feather is `part_of` a vertebrate rather than a vertebrate), just as `A is_a B` together with `B part_of C` preserves existential parthood (`A part_of C`, since every $A$-instance is a $B$-instance and thus part of some $C$-instance).
+Modern ontologies embed elementary set relations, namely instantiation ($x \in C$), `is_a` subtype ($\subseteq$), mereological `part_of` (`BFO:0000050`, $\le\_{\mathrm{part}}$), and `T3Archive` holotypes, inside **Basic Formal Ontology (`BFO`)** and the **OBO Foundry**. At the class level, `A part_of B` holds **existentially**: every instance of class $A$ stands in individual parthood $\le\_{\mathrm{part}}$ to some instance of class $B$. Keeping `part_of` separate from `is_a` blocks category errors between clades (historical wholes whose members are `part_of` a lineage) and universal kinds (`is_a`): `A part_of B` together with `B is_a C` implies `A part_of C` (never `A is_a C`, so a bird's feather is `part_of` a vertebrate rather than a vertebrate), just as `A is_a B` together with `B part_of C` preserves existential parthood (`A part_of C`, since every $A$-instance is a $B$-instance and thus part of some $C$-instance). In plain words, subtype inheritance (`is_a`) passes down class properties while parthood (`part_of`) tracks structural composition, so mixing the two turns an organism's part into a kind of organism.
 
 In `BFO`, persisting objects (continuants) and unfolding processes (occurrents) never cross under `part_of`; continuants *participate in* occurrents. Across over 40 OBO ontologies importing `Plan Specification` (`IAO:0000104`) and 60+ importing `Planned Process` (`OBI:0000011`), direct realization accounts (`RC-account`) fail whenever an intended process aborts or drifts. Because a `Plan Specification` (`GDC`) cannot execute itself, failed `Occurrent` runs sever links to realizables (`SDC`) unless mediated by `CCO` `prescribed by` or `Plan Creation Process` (Duncan et al. 2024).
 
@@ -74,7 +74,7 @@ Mathematical geometry exposes how single-specimen types fail edge populations. T
 
 $$P\_{\mathrm{cov}}(\delta, c) = \Phi(c - \delta) - \Phi(-c - \delta), \qquad \frac{\partial P\_{\mathrm{cov}}}{\partial \delta} = \phi(-c - \delta) - \phi(c - \delta).$$
 
-In plain words, coverage peaks when the holotype hits the center ($\delta = 0$), and drops steadily as metropolitan bias ($\delta > 0$) pulls the type specimen away, erasing the opposite tropical or peripheral tail first. That parallels `VO`'s English-speaking focus (Zheng et al. 2026) and Canguilhem's (1943/1966) insight that biological vitality lives across non-average margins. **Domain failure boundary:** bifurcating tree-and-type rules break under horizontal gene transfer, hybridization, incomplete lineage sorting, ring species, and clonal reproduction.
+In plain words, coverage peaks when the holotype hits the center ($\delta = 0$), and drops steadily as metropolitan bias ($\delta > 0$) pulls the type specimen away, erasing the opposite tropical or peripheral tail first. That parallels `VO`'s English-speaking focus (Zheng et al. 2026) and Canguilhem's (1943/1966) insight that biological vitality lives across non-average margins.
 
 ## 4. Two epistemic sites and no one to answer for the cut
 
@@ -88,6 +88,10 @@ Two missing governance guards drive that vulnerability:
 - **Under `T7Liability`:** Bowker and Star's (1999) residual category absorbs uncounted labor without ownership, distant museums lock holotypes away from source regions, and code revisions crawl slowly. Closing this gap requires bitemporal custody separating event time from revision time (Snodgrass 2000), a **provisional protective moratorium** (`Regime III` / Brake 3 freeze) while disputed splits, lumps, or synonym audits remain pending so extractive lobbies or captured chairs cannot stall CITES/Red List protection across multi-year cycles ($\mathrm{TTS}\_{\mathrm{species}} < \mathrm{TTR}\_{\mathrm{review}}$), and an out-of-band appeal giving field parataxonomists and local curators undiscounted voice gated by corroborated sequential *e*-process filtering ($E\_t \ge E\_{\mathrm{trip}}$) so automated or industry-funded filing floods cannot saturate review boards outside live escalation queues.
 
 Tightening codes blindly swells $|R\_{\mathrm{inc}}|$; loosening categories erases resolution; and missing governance lets harms spill across ecological and social reception perimeters ($\Theta\_{\mathrm{basin}}$). **Falsification condition:** Collapse Proposition 3 fails if a curatorial `(2, 1, 0)` regime lacking allocative power (or paired externally with bitemporal logs, conflict disclosure, provisional protective moratoria during pending disputes, and corroborated *e*-filtered frontline appeals) keeps edge species intact without shifting harm across external reception perimeters (scored *ex post* by $\Theta\_{\mathrm{basin}}$).
+
+> **Where the model breaks in practice (Domain boundary):** Bifurcating tree-and-type rules break under horizontal gene transfer, hybridization, incomplete lineage sorting, ring species, and clonal reproduction, while Gaussian holotype-coverage bounds fail on asymmetric or heavy-tailed traits ($\alpha\_{\mathrm{tail}} \le 2$) and syntactic ontology dashboards pass format checks without ensuring scope or community consensus.
+
+> **Practice audit (no answer key):** Audit a regional conservation checklist where export quotas hinge on a global taxonomic ledger whose holotypes sit in distant museums while unplaced specimens pile up in *incertae sedis*. Under $P\_1$, does an apparent neighbor match reflect shared derived ancestry (`T1Framing`) or unpolarized similarity answering the wrong question? Under $P\_2$, compute the residual share $r\_{\mathrm{res}} = |R\_{\mathrm{inc}}|/N$, verify `is_a` versus `part_of` separation (`T4Formalization`), and test how metropolitan type displacement $\delta > 0$ truncates peripheral taxa (`T3Archive`). Under $P\_3$, with local $k\_3 = 0$ ($S\_{\mathrm{gov}}$ empty) and `T2Severity` missing across $\mathrm{Cone}(L\_{14})$, specify which provisional protective moratorium and corroborated frontline appeal channel block `Cynical Capture` while a split or synonym audit is pending.
 
 ## Bridge
 
