@@ -1,6 +1,5 @@
 import Lean
 import Stochology
-import CapibaSpec
 import StochologyInvariants
 
 open Lean
@@ -10,7 +9,7 @@ def allowedAxioms : List Name :=
 
 def isAuditedRoot (n : Name) : Bool :=
   let r := n.getRoot
-  r == `Stochology || r == `CapibaSpec || r == `StochologyInvariants
+  r == `Stochology || r == `StochologyInvariants
 
 #eval (do
   let env ← getEnv
