@@ -9,22 +9,50 @@
 // Every 64-bit value crosses this file as a `bigint`. There is exactly one declared
 // conversion, `toSafeNumber`, and it refuses anything a `number` cannot hold exactly.
 
-export const ABI_VERSION: bigint = 1n;
-export const STATE_REC_BYTES = 256;
-export const REGIME_OUT_BYTES = 64;
-export const VERDICT_OUT_BYTES = 64;
-export const STEP_TRIPLE_BYTES = 40;
-export const DIAGNOSIS_OUT_BYTES = 56;
-export const ARENA_STEP_BYTES = 320;
+import { readFileSync } from "node:fs";
+import { fileURLToPath } from "node:url";
+
+function loadAbiConfig(): Record<string, number> {
+  const path = fileURLToPath(new URL("../../crates/stoch-abi/abi.toml", import.meta.url));
+  const text = readFileSync(path, "utf8");
+  const out: Record<string, number> = {};
+  let inAbi = false;
+  for (const raw of text.split(/\r?\n/)) {
+    const line = raw.replace(/#.*$/, "").trim();
+    if (!line) continue;
+    if (line.startsWith("[") && line.endsWith("]")) {
+      inAbi = line.slice(1, -1).trim() === "abi";
+      continue;
+    }
+    if (!inAbi) continue;
+    const eq = line.indexOf("=");
+    if (eq < 0) continue;
+    const key = line.slice(0, eq).trim();
+    const val = Number(line.slice(eq + 1).trim().replace(/_/g, ""));
+    if (!Number.isInteger(val)) throw new Error(`abi.toml: invalid integer for ${key}`);
+    out[key] = val;
+  }
+  return out;
+}
+
+const ABI_CFG = loadAbiConfig();
+
+export const ABI_VERSION: bigint = BigInt(ABI_CFG.abi_version);
+export const STATE_REC_BYTES = ABI_CFG.state_rec_bytes;
+export const REGIME_OUT_BYTES = ABI_CFG.regime_out_bytes;
+export const VERDICT_OUT_BYTES = ABI_CFG.verdict_out_bytes;
+export const STEP_TRIPLE_BYTES = ABI_CFG.step_triple_bytes;
+export const DIAGNOSIS_OUT_BYTES = ABI_CFG.diagnosis_out_bytes;
+export const ARENA_STEP_BYTES = ABI_CFG.arena_step_bytes;
 
 /** The fixed header of one arena: state, the two output records, the fold, the digest. */
-export const ARENA_HEADER_BYTES = 472;
+export const ARENA_HEADER_BYTES = ABI_CFG.arena_header_bytes;
 const REGIME_OUT_AT = STATE_REC_BYTES;
 const VERDICT_OUT_AT = REGIME_OUT_AT + REGIME_OUT_BYTES;
 const DIAGNOSIS_AT = VERDICT_OUT_AT + VERDICT_OUT_BYTES;
 const DIGEST_AT = DIAGNOSIS_AT + DIAGNOSIS_OUT_BYTES;
 const TRIPLES_AT = ARENA_HEADER_BYTES;
-export const MAX_STEPS = 1024;
+export const MAX_STEPS = ABI_CFG.max_steps;
 
 /** Named refusals of the adapter. A code, not a stack trace, is what a caller tests. */
 export type AbiCode =

@@ -1,0 +1,22 @@
+# Operational runtime policy for `stoch-host`.
+# Embedded as compile-time defaults via `include_str!("../host.toml")` and also
+# loadable dynamically at startup via `HostConfig::from_toml_file`.
+
+[ocap]
+max_transport_deleg_ttl_secs = 3600
+
+[solar]
+alpha_num = 1
+alpha_den = 4
+lvd_enter = 150_000
+lvd_recover = 220_000
+conserve_enter = 350_000
+conserve_recover = 420_000
+caution_enter = 600_000
+caution_recover = 680_000
+
+[solar.kappa_scale_millionths]
+nominal = 1_000_000
+caution = 750_000
+conserve = 350_000
+pre_lvd_shutdown = 0

@@ -14,8 +14,7 @@ use stoch_core::{
     Trajectory, Transcript, Verdict,
 };
 
-const THRESHOLD: i64 = 100_000;
-const BAND: i64 = 50_000;
+use stoch_vectors::fixture::{ACCEPT_THRESHOLD as THRESHOLD, BAND_WIDTH as BAND};
 
 fn guards(margin: i64) -> Guards {
     Guards::new(Instrument::Sealed(SevenReadings::new([margin; 7])))

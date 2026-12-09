@@ -16,6 +16,7 @@ from itertools import combinations, permutations
 from pathlib import Path
 import re
 import sys
+import tomllib
 
 ROOT = Path(__file__).resolve().parents[2]
 VECTORS_PATH = ROOT / "crates" / "stoch-core" / "vectors.kv"
@@ -59,13 +60,16 @@ REASON_MARGIN_MISSING = 3
 REASON_BUDGET_EXCEEDED = 4
 REASON_COUNTER_INDUCTIVE_REOPEN = 5
 
-FIXTURE_BUDGET_LIMIT = 1000
-FIXTURE_BUDGET_ELAPSED = 10
-FIXTURE_ACCEPT_THRESHOLD = 100_000
-FIXTURE_BAND_WIDTH = 50_000
-FIXTURE_N_EFF = 1000
-FIXTURE_DEFECT = 0
-FIXTURE_CONTINGENCY = 7
+with open(ROOT / "crates" / "stoch-vectors" / "fixture.toml", "rb") as _fixture_f:
+    _FIXTURE_DEFAULTS = tomllib.load(_fixture_f)["defaults"]
+
+FIXTURE_BUDGET_LIMIT = int(_FIXTURE_DEFAULTS["budget_limit"])
+FIXTURE_BUDGET_ELAPSED = int(_FIXTURE_DEFAULTS["budget_elapsed"])
+FIXTURE_ACCEPT_THRESHOLD = int(_FIXTURE_DEFAULTS["accept_threshold"])
+FIXTURE_BAND_WIDTH = int(_FIXTURE_DEFAULTS["band_width"])
+FIXTURE_N_EFF = int(_FIXTURE_DEFAULTS["n_eff"])
+FIXTURE_DEFECT = int(_FIXTURE_DEFAULTS["defect"])
+FIXTURE_CONTINGENCY = int(_FIXTURE_DEFAULTS["contingency"])
 
 
 @dataclass(frozen=True)

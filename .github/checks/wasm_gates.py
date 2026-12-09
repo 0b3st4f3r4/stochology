@@ -52,36 +52,35 @@ import re
 import shutil
 import subprocess
 import sys
+import tomllib
 from pathlib import Path
 
-ROOT = Path(__file__).resolve().parents[2]
+_CHECKS_DIR = Path(__file__).resolve().parent
+ROOT = _CHECKS_DIR.parents[1]
+
+with open(_CHECKS_DIR / "gates.toml", "rb") as _gates_f:
+    _WASM_GATES = tomllib.load(_gates_f)["wasm_gates"]
 
 LOCAL = "local"
 OPEN_REMOTE = "open-remote"
 OPEN_ARTIFACT = "open-artifact"
 
-CRATE = "stoch-abi"
-PURE_TCB_CRATES = ("stoch-core", "stoch-vectors", "stoch-abi", "stoch-math", "stoch-crdt")
-TARGET = "wasm32-unknown-unknown"
-WASM = Path("target") / TARGET / "release" / "stoch_abi.wasm"
-SIZE_BUDGET = 16384  # 03 §8 C4: 16 KiB.
+CRATE = _WASM_GATES["crate"]
+PURE_TCB_CRATES = tuple(_WASM_GATES["pure_tcb_crates"])
+TARGET = _WASM_GATES["target"]
+WASM = Path(_WASM_GATES["wasm_relpath"])
+SIZE_BUDGET = int(_WASM_GATES["size_budget"])  # 03 §8 C4: 16 KiB.
 
 # 03 §5.1 condition 4. The manifest declares no `[profile.release]`, so the
 # shipped shape is supplied by environment; if the manifest ever declares it,
 # this is redundant and harmless rather than different.
-SHIPPED_ENV = {
-    "CARGO_PROFILE_RELEASE_STRIP": "symbols",
-    "CARGO_PROFILE_RELEASE_CODEGEN_UNITS": "1",
-    "SOURCE_DATE_EPOCH": "0",
-    "TZ": "UTC",
-    "LC_ALL": "C",
-}
+SHIPPED_ENV = dict(_WASM_GATES["shipped_env"])
 
 # The section set of the shipped-shape module, by wasm section id:
 # Type, Function, Memory, Global, Export, Code, Data. No Custom, no Start, no
 # Table, no Element, no DataCount.
-EXPECTED_SECTIONS = (1, 3, 5, 6, 7, 10, 11)
-EXPECTED_EXPORTS = {"memory", "step", "accept", "diagnose", "vectors_hash", "abi_version"}
+EXPECTED_SECTIONS = tuple(_WASM_GATES["expected_sections"])
+EXPECTED_EXPORTS = set(_WASM_GATES["expected_exports"])
 
 SECTION_NAMES = {
     0: "Custom", 1: "Type", 2: "Import", 3: "Function", 4: "Table", 5: "Memory",
@@ -411,10 +410,10 @@ def unsafe_regions(text: str) -> int:
     return len(UNSAFE_CODE.findall(stripped))
 
 
-CRATE_ROOT = Path("crates/stoch-abi/src/lib.rs")
-BOUNDARY = Path("crates/stoch-abi/src/abi.rs")
-DENY = "#![deny(unsafe_code)]"
-ALLOW = "#![allow(unsafe_code)]"
+CRATE_ROOT = Path(_WASM_GATES["crate_root"])
+BOUNDARY = Path(_WASM_GATES["boundary"])
+DENY = _WASM_GATES["deny_unsafe_attr"]
+ALLOW = _WASM_GATES["allow_unsafe_attr"]
 
 
 def gate_c6(report: Report, root: Path) -> None:

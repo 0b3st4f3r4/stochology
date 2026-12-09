@@ -24,45 +24,284 @@ use stoch_core::{
     VECTORS_DATA_ROWS,
 };
 
-const HEADER_COLUMNS: usize = 36;
+const FIXTURE_TOML: &str = include_str!("../../stoch-vectors/fixture.toml");
+
+const fn trim_ascii(mut s: &[u8]) -> &[u8] {
+    while let Some((&first, rest)) = s.split_first() {
+        if first == b' ' || first == b'\t' || first == b'\r' || first == b'\n' {
+            s = rest;
+        } else {
+            break;
+        }
+    }
+    while let Some((&last, rest)) = s.split_last() {
+        if last == b' ' || last == b'\t' || last == b'\r' || last == b'\n' {
+            s = rest;
+        } else {
+            break;
+        }
+    }
+    s
+}
+
+const fn strip_comment(s: &[u8]) -> &[u8] {
+    let mut i = 0;
+    while i < s.len() {
+        if s[i] == b'#' {
+            let (head, _) = s.split_at(i);
+            return head;
+        }
+        i += 1;
+    }
+    s
+}
+
+const fn bytes_eq(a: &[u8], b: &[u8]) -> bool {
+    if a.len() != b.len() {
+        return false;
+    }
+    let mut i = 0;
+    while i < a.len() {
+        if a[i] != b[i] {
+            return false;
+        }
+        i += 1;
+    }
+    true
+}
+
+const fn find_byte(s: &[u8], needle: u8) -> Option<usize> {
+    let mut i = 0;
+    while i < s.len() {
+        if s[i] == needle {
+            return Some(i);
+        }
+        i += 1;
+    }
+    None
+}
+
+const fn parse_const_i64(bytes: &[u8]) -> i64 {
+    let s = trim_ascii(bytes);
+    let (neg, digits) = if let Some((&first, rest)) = s.split_first() {
+        if first == b'-' {
+            (true, rest)
+        } else {
+            (false, s)
+        }
+    } else {
+        panic!("empty integer in fixture.toml")
+    };
+    let mut acc: i64 = 0;
+    let mut i = 0;
+    while i < digits.len() {
+        let b = digits[i];
+        if b == b'_' {
+            i += 1;
+            continue;
+        }
+        acc = acc * 10 + (b - b'0') as i64;
+        i += 1;
+    }
+    if neg { -acc } else { acc }
+}
+
+const fn toml_i64(section: &str, key: &str) -> i64 {
+    let bytes = FIXTURE_TOML.as_bytes();
+    let sec_bytes = section.as_bytes();
+    let key_bytes = key.as_bytes();
+    let mut current_sec: &[u8] = b"";
+    let mut start = 0;
+    while start <= bytes.len() {
+        let mut end = start;
+        while end < bytes.len() && bytes[end] != b'\n' {
+            end += 1;
+        }
+        let (_, tail) = bytes.split_at(start);
+        let (raw_line, _) = tail.split_at(end - start);
+        let line = trim_ascii(strip_comment(raw_line));
+        if !line.is_empty() {
+            if let Some((&b'[', rest)) = line.split_first() {
+                if let Some((&b']', sec_inner)) = rest.split_last() {
+                    current_sec = trim_ascii(sec_inner);
+                }
+            } else if bytes_eq(current_sec, sec_bytes) {
+                if let Some(eq_idx) = find_byte(line, b'=') {
+                    let (raw_k, raw_v_eq) = line.split_at(eq_idx);
+                    let (_, raw_v) = raw_v_eq.split_at(1);
+                    if bytes_eq(trim_ascii(raw_k), key_bytes) {
+                        return parse_const_i64(raw_v);
+                    }
+                }
+            }
+        }
+        if end == bytes.len() {
+            break;
+        }
+        start = end + 1;
+    }
+    panic!("missing key in fixture.toml")
+}
+
+const fn columns_block() -> &'static [u8] {
+    let bytes = FIXTURE_TOML.as_bytes();
+    let mut in_schema = false;
+    let mut start = 0;
+    while start <= bytes.len() {
+        let mut end = start;
+        while end < bytes.len() && bytes[end] != b'\n' {
+            end += 1;
+        }
+        let (_, tail) = bytes.split_at(start);
+        let (raw_line, _) = tail.split_at(end - start);
+        let line = trim_ascii(strip_comment(raw_line));
+        if !line.is_empty() {
+            if let Some((&b'[', rest)) = line.split_first() {
+                if let Some((&b']', sec_inner)) = rest.split_last() {
+                    in_schema = bytes_eq(trim_ascii(sec_inner), b"schema");
+                }
+            } else if in_schema {
+                if let Some(eq_idx) = find_byte(line, b'=') {
+                    let (raw_k, _) = line.split_at(eq_idx);
+                    if bytes_eq(trim_ascii(raw_k), b"columns") {
+                        let open = start + eq_idx + 1;
+                        let (_, after_eq) = bytes.split_at(open);
+                        let rel_lbrack = find_byte(after_eq, b'[').expect("columns [");
+                        let (_, after_lbrack) = after_eq.split_at(rel_lbrack + 1);
+                        let rel_rbrack = find_byte(after_lbrack, b']').expect("columns ]");
+                        let (inner, _) = after_lbrack.split_at(rel_rbrack);
+                        return inner;
+                    }
+                }
+            }
+        }
+        if end == bytes.len() {
+            break;
+        }
+        start = end + 1;
+    }
+    panic!("missing [schema].columns in fixture.toml")
+}
+
+const fn columns_count() -> usize {
+    let block = columns_block();
+    let mut count = 0;
+    let mut in_str = false;
+    let mut i = 0;
+    while i < block.len() {
+        if block[i] == b'"' {
+            if in_str {
+                count += 1;
+                in_str = false;
+            } else {
+                in_str = true;
+            }
+        }
+        i += 1;
+    }
+    count
+}
+
+const fn column_at(index: usize) -> &'static str {
+    let block = columns_block();
+    let mut current = 0;
+    let mut in_str = false;
+    let mut str_start = 0;
+    let mut i = 0;
+    while i < block.len() {
+        if block[i] == b'"' {
+            if in_str {
+                if current == index {
+                    let (_, tail) = block.split_at(str_start);
+                    let (slice, _) = tail.split_at(i - str_start);
+                    return match core::str::from_utf8(slice) {
+                        Ok(s) => s,
+                        Err(_) => panic!("non-utf8 column name"),
+                    };
+                }
+                current += 1;
+                in_str = false;
+            } else {
+                in_str = true;
+                str_start = i + 1;
+            }
+        }
+        i += 1;
+    }
+    panic!("column index out of range")
+}
+
+const fn column_index(name: &str) -> usize {
+    let target = name.as_bytes();
+    let mut i = 0;
+    while i < HEADER_COLUMNS {
+        if bytes_eq(column_at(i).as_bytes(), target) {
+            return i;
+        }
+        i += 1;
+    }
+    panic!("missing column")
+}
+
+const fn build_header_keys() -> [&'static str; HEADER_COLUMNS] {
+    let mut out = [""; HEADER_COLUMNS];
+    let mut i = 0;
+    while i < HEADER_COLUMNS {
+        out[i] = column_at(i);
+        i += 1;
+    }
+    out
+}
+
+const HEADER_COLUMNS: usize = columns_count();
 
 // Column indices, in file order.
-const C_ID: usize = 0;
-const C_FN: usize = 1;
-const C_TAPE: usize = 2;
-const C_INSTRUMENT: usize = 3;
-const C_MISSING_SLOT: usize = 4;
-const C_TTS: usize = 5;
-const C_TTR: usize = 6;
-const C_L: usize = 7;
-const C_U: usize = 8;
-const C_C: usize = 9;
-const C_R: usize = 10;
-const C_REVERSIBLE: usize = 11;
-const C_GOV_CORRUPT: usize = 12;
-const C_VITAL_FLOOR: usize = 13;
-const C_GOV_FLOOR: usize = 14;
-const C_EPI: usize = 15;
-const C_VITAL: usize = 16;
-const C_GOV: usize = 17;
-const C_SITE: usize = 18;
-const C_PROPOSITION: usize = 19;
-const C_STEP_INDEX: usize = 20;
-const C_M_EPI: usize = 21;
-const C_M_VITAL: usize = 22;
-const C_M_GOV: usize = 23;
-const C_ABSORBED: usize = 24;
-const C_LETHAL_OMISSION: usize = 25;
-const C_REOPEN_SEALED: usize = 26;
-const C_BASIN: usize = 27;
-const C_EXPECT_VARIANT: usize = 28;
-const C_EXPECT_CAUSE: usize = 29;
-const C_EXPECT_CONSTRAINT: usize = 30;
-const C_EXPECT_FRACTION: usize = 31;
-const C_EXPECT_VERDICT: usize = 32;
-const C_EXPECT_BINDING: usize = 33;
-const C_EXPECT_REASON: usize = 34;
-const C_EXPECT_ERROR: usize = 35;
+const C_ID: usize = column_index("id");
+const C_FN: usize = column_index("fn");
+const C_TAPE: usize = column_index("tape");
+const C_INSTRUMENT: usize = column_index("instrument");
+const C_MISSING_SLOT: usize = column_index("missing_slot");
+const C_TTS: usize = column_index("tts");
+const C_TTR: usize = column_index("ttr");
+const C_L: usize = column_index("l");
+const C_U: usize = column_index("u");
+const C_C: usize = column_index("c");
+const C_R: usize = column_index("r");
+const C_REVERSIBLE: usize = column_index("reversible");
+const C_GOV_CORRUPT: usize = column_index("gov_corrupt");
+const C_VITAL_FLOOR: usize = column_index("vital_floor");
+const C_GOV_FLOOR: usize = column_index("gov_floor");
+const C_EPI: usize = column_index("epi");
+const C_VITAL: usize = column_index("vital");
+const C_GOV: usize = column_index("gov");
+const C_SITE: usize = column_index("site");
+const C_PROPOSITION: usize = column_index("proposition");
+const C_STEP_INDEX: usize = column_index("step_index");
+const C_M_EPI: usize = column_index("m_epi");
+const C_M_VITAL: usize = column_index("m_vital");
+const C_M_GOV: usize = column_index("m_gov");
+const C_ABSORBED: usize = column_index("absorbed");
+const C_LETHAL_OMISSION: usize = column_index("lethal_omission");
+const C_REOPEN_SEALED: usize = column_index("reopen_sealed");
+const C_BASIN: usize = column_index("basin");
+const C_EXPECT_VARIANT: usize = column_index("expect_variant");
+const C_EXPECT_CAUSE: usize = column_index("expect_cause");
+const C_EXPECT_CONSTRAINT: usize = column_index("expect_constraint");
+const C_EXPECT_FRACTION: usize = column_index("expect_fraction");
+const C_EXPECT_VERDICT: usize = column_index("expect_verdict");
+const C_EXPECT_BINDING: usize = column_index("expect_binding_axis");
+const C_EXPECT_REASON: usize = column_index("expect_reason");
+const C_EXPECT_ERROR: usize = column_index("expect_error");
+
+const DEFAULT_N_EFF: i64 = toml_i64("defaults", "n_eff");
+const DEFAULT_DEFECT: i64 = toml_i64("defaults", "defect");
+const DEFAULT_BUDGET_LIMIT: i64 = toml_i64("defaults", "budget_limit");
+const DEFAULT_BUDGET_ELAPSED: i64 = toml_i64("defaults", "budget_elapsed");
+const DEFAULT_ACCEPT_THRESHOLD: i64 = toml_i64("defaults", "accept_threshold");
+const DEFAULT_BAND_WIDTH: i64 = toml_i64("defaults", "band_width");
+const DEFAULT_CONTINGENCY: u64 = toml_i64("defaults", "contingency") as u64;
+const DEFAULT_ABSENT: i64 = toml_i64("schema", "absent");
+const MAX_FN_CODE: i64 = toml_i64("functions", "seal");
 
 /// The fixture, embedded so the test cannot pass against a different file on disk.
 const FIXTURE: &str = include_str!("../vectors.kv");
@@ -83,44 +322,7 @@ impl Row {
 }
 
 /// The record keys, in the order the fixture writes them.
-const HEADER_KEYS: [&str; HEADER_COLUMNS] = [
-    "id",
-    "fn",
-    "tape",
-    "instrument",
-    "missing_slot",
-    "tts",
-    "ttr",
-    "l",
-    "u",
-    "c",
-    "r",
-    "reversible",
-    "gov_corrupt",
-    "vital_floor",
-    "gov_floor",
-    "epi",
-    "vital",
-    "gov",
-    "site",
-    "proposition",
-    "step_index",
-    "m_epi",
-    "m_vital",
-    "m_gov",
-    "absorbed",
-    "lethal_omission",
-    "reopen_sealed",
-    "basin",
-    "expect_variant",
-    "expect_cause",
-    "expect_constraint",
-    "expect_fraction",
-    "expect_verdict",
-    "expect_binding_axis",
-    "expect_reason",
-    "expect_error",
-];
+const HEADER_KEYS: [&str; HEADER_COLUMNS] = build_header_keys();
 
 /// Parse the fixture as it is written: one record per line, `key=value` pairs
 /// separated by a single space, `#` opening a comment and a blank line ignored.
@@ -137,7 +339,7 @@ fn rows() -> Vec<Row> {
         }
         let number = index + 1;
         let mut id = String::new();
-        let mut values = vec![-1i64; HEADER_COLUMNS];
+        let mut values = vec![DEFAULT_ABSENT; HEADER_COLUMNS];
         let mut seen = [false; HEADER_COLUMNS];
         for field in line.split(' ') {
             let (key, spelling) = field
@@ -159,7 +361,7 @@ fn rows() -> Vec<Row> {
         }
         assert!(!id.is_empty(), "line {number}: record without an id");
         assert!(
-            (0..=3).contains(&values[C_FN]),
+            (0..=MAX_FN_CODE).contains(&values[C_FN]),
             "line {number}: fn={} is not one of the four entry points",
             values[C_FN]
         );
@@ -270,7 +472,7 @@ fn run_step(row: &Row, seen: &mut Observed) {
     } else {
         Instrument::Sealed(readings(row.at(C_M_EPI).max(0)))
     };
-    let bounds = Bounds::new(row.at(C_L), row.at(C_U), 1000, 0);
+    let bounds = Bounds::new(row.at(C_L), row.at(C_U), DEFAULT_N_EFF, DEFAULT_DEFECT);
     let capacity = Capacity::new(row.at(C_C), 0, row.at(C_R).max(0));
     let guards = Guards::new(instrument);
     let params = Params::new(
@@ -280,7 +482,7 @@ fn run_step(row: &Row, seen: &mut Observed) {
         row.flag(C_VITAL_FLOOR),
         row.flag(C_GOV_FLOOR),
         row.flag(C_GOV_CORRUPT),
-        Thresholds::new(100_000, 50_000),
+        Thresholds::new(DEFAULT_ACCEPT_THRESHOLD, DEFAULT_BAND_WIDTH),
     )
     .with_lethal_omission(row.flag(C_LETHAL_OMISSION));
 
@@ -435,13 +637,13 @@ fn run_accept(row: &Row, seen: &mut Observed) {
         } else {
             ControlTape::Attested
         },
-        ContingencyTape::new(7),
-        Bounds::new(row.at(C_L), row.at(C_U), 1000, 0),
+        ContingencyTape::new(DEFAULT_CONTINGENCY),
+        Bounds::new(row.at(C_L), row.at(C_U), DEFAULT_N_EFF, DEFAULT_DEFECT),
         Capacity::new(row.at(C_C), 0, row.at(C_R).max(0)),
-        Budget::new(1000, 10),
+        Budget::new(DEFAULT_BUDGET_LIMIT, DEFAULT_BUDGET_ELAPSED),
         axes,
         declared,
-        Assessment::new(100_000, 50_000),
+        Assessment::new(DEFAULT_ACCEPT_THRESHOLD, DEFAULT_BAND_WIDTH),
     );
     let transcript = Transcript::seal(sentence).expect("an accept row seals");
     let expect_error = row.at(C_EXPECT_ERROR) as i32;
@@ -554,7 +756,7 @@ fn run_seal(row: &Row, seen: &mut Observed) {
     };
     let result = State::seal(
         tape_of(row.at(C_TAPE)),
-        Bounds::new(row.at(C_L), row.at(C_U), 1000, 0),
+        Bounds::new(row.at(C_L), row.at(C_U), DEFAULT_N_EFF, DEFAULT_DEFECT),
         Capacity::new(row.at(C_C), 0, row.at(C_R)),
         Guards::new(instrument),
         Params::new(
@@ -564,7 +766,7 @@ fn run_seal(row: &Row, seen: &mut Observed) {
             row.flag(C_VITAL_FLOOR),
             row.flag(C_GOV_FLOOR),
             row.flag(C_GOV_CORRUPT),
-            Thresholds::new(100_000, 50_000),
+            Thresholds::new(DEFAULT_ACCEPT_THRESHOLD, DEFAULT_BAND_WIDTH),
         ),
     );
     let expect_error = row.at(C_EXPECT_ERROR) as i32;

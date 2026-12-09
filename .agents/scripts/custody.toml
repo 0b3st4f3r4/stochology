@@ -1,0 +1,143 @@
+# Custody provenance, tier rules, protected surfaces, and anti-Compliance-DoS
+# diff-bloat thresholds. Loaded relative to .agents/scripts/ so CI staging of
+# base-branch oracles remains self-contained.
+
+[git]
+empty_tree_sha = "4b825dc642cb6eb9a060e54bf8d69288fbee4904"
+
+[tiers]
+tier1_patterns = [
+    '^AGENTS\.md$',
+    '^CONTRIBUTING\.md$',
+    '^\.gitmessage$',
+    '^book\.toml$',
+    '^mathjax\.js$',
+    '^CITATION\.cff$',
+    '^theme/',
+    '^book-src/SUMMARY\.md$',
+    '^book-src/(?:00|20|27|29|40|41|4[2-9]|50|56|68|7[6-9]|8[0-9]|9[0-9])-.*\.md$',
+    '^book-src/(?:index|part-(?:iv|vi|vii)-(?:introduction|conclusion)|stratum-(?:vi|vii)-opening)\.md$',
+    '^book-src/figures/.*\.svg$',
+    '^book-src/appendix-[abcd]-.*\.md$',
+    '^crates/',
+    '^adapters/',
+    '^consumers/',
+    '^\.cargo/',
+    '^rust-toolchain(?:\.toml)?$',
+    '(?:^|/)Cargo\.(?:toml|lock)$',
+    '^\.github/',
+    '^\.agents/rules/',
+    '^\.agents/scripts/',
+    '^\.agents/skills/',
+    '^\.pre-commit-config\.yaml$',
+    '(?:^|/)\.(?:gitignore|gitattributes)$',
+]
+tooling_patterns = [
+    '^reviews/.*\.md$',
+]
+valid_vintages = [
+    "human-original",
+    "human-led-ai-assisted",
+    "ai-audit-only",
+    "deterministic-script",
+]
+valid_oracle_tokens = [
+    "layer0-gauntlet",
+    "structure",
+    "graphs",
+    "notation",
+    "sympy",
+    "style",
+    "custody",
+    "crossrefs",
+    "cargo-test",
+    "lean",
+    "mdbook",
+    "pdf",
+    "external-sources",
+    "blind-review",
+    "na",
+]
+required_trailers = [
+    "Authorship-Vintage",
+    "Custody-Tier",
+    "Oracle-Verified",
+    "Human-T1-Signoff",
+]
+
+[surfaces]
+protected = ["AGENTS.md", "book-src/SUMMARY.md", "crates/", ".github/checks/"]
+governance_manifests = [
+    ".agents/rules/",
+    ".agents/skills/",
+    ".github/workflows/",
+    ".pre-commit-config.yaml",
+    ".gitmessage",
+    ".gitignore",
+    ":(glob)**/.gitignore",
+    ".gitattributes",
+    ":(glob)**/.gitattributes",
+    "book.toml",
+    "CITATION.cff",
+    "mathjax.js",
+    "theme/",
+    ".cargo/",
+    "rust-toolchain",
+    "rust-toolchain.toml",
+    "Cargo.toml",
+    "Cargo.lock",
+    "crates/host-workspace/Cargo.toml",
+    "crates/host-workspace/Cargo.lock",
+]
+mutable_review_pointers = [
+    "reviews/00-deterministic-report.md",
+    "reviews/triage-latest.md",
+]
+svg_prose_local_tags = ["text", "title", "desc", "foreignobject"]
+raster_plate_exts = [".jpg", ".jpeg", ".png", ".webp"]
+
+[thresholds.prose]
+bloat_line = 250
+bloat_word = 2000
+per_file_bloat_line = 80
+per_file_bloat_word = 1000
+gross_added_line = 250
+total_line_churn = 400
+per_file_gross_added_line = 100
+gross_word_diff = 5000
+per_file_gross_word_diff = 1500
+
+[thresholds.governance]
+added_line = 450
+churn_line = 650
+per_file_added_line = 250
+word_diff = 4500
+per_file_word_diff = 2000
+added_bytes = 45000
+per_file_added_bytes = 20000
+
+[thresholds.code]
+added_line = 5200
+churn_line = 5800
+per_file_added_line = 3200
+word_diff = 25000
+per_file_word_diff = 14000
+added_bytes = 260000
+per_file_added_bytes = 150000
+
+[thresholds.review]
+total_added_line = 3000
+per_file_added_line = 450
+word_diff = 25000
+per_file_word_diff = 4000
+added_bytes = 220000
+per_file_added_bytes = 35000
+
+[thresholds.assets]
+per_file_svg_added_bytes = 40000
+svg_total_added_bytes = 80000
+per_file_svg_raw_added_lines = 400
+per_file_media_bytes = 512000
+media_total_bytes = 4194304
+per_file_translation_archive_bytes = 1572864
+translation_archive_total_bytes = 16777216

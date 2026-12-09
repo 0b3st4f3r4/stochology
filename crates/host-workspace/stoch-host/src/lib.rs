@@ -20,6 +20,7 @@
 #![deny(clippy::float_arithmetic)]
 #![forbid(clippy::cast_possible_truncation)]
 
+pub mod config;
 pub mod disclosure;
 pub mod emergency;
 pub mod frost;

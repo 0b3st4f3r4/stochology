@@ -10,6 +10,7 @@ use core::sync::atomic::Ordering;
 use stoch_custody::CustodyLedger;
 use stoch_math::{CoddValue, UNIT};
 
+use crate::config::{const_toml_i64, DEFAULT_HOST_TOML};
 use crate::metrics::LockFreeMetrics;
 use crate::HostError;
 
@@ -38,19 +39,15 @@ pub enum SolarState {
 }
 
 impl SolarState {
-    /// Returns the outgoing conductance multiplier in millionths (`0..=UNIT`).
+    /// Returns the outgoing default calibrated conductance multiplier in millionths (`0..=UNIT`).
     #[must_use]
     pub const fn energy_kappa_scale_millionths(self) -> i64 {
-        match self {
-            Self::Nominal => UNIT,
-            Self::Caution => 750_000,
-            Self::Conserve => 350_000,
-            Self::PreLvdShutdown => 0,
-        }
+        SolarWatchdogConfig::default_calibrated().kappa_scale_millionths(self)
     }
 }
 
-/// Threshold configuration governing fixed-point EMA smoothing and Schmitt hysteresis.
+/// Threshold configuration governing fixed-point EMA smoothing, Schmitt hysteresis,
+/// and outgoing conductance scaling.
 #[derive(Clone, Copy, PartialEq, Eq, Debug)]
 pub struct SolarWatchdogConfig {
     /// Numerator of EMA weight (`alpha = alpha_num / alpha_den`, `1 <= alpha_num <= alpha_den`).
@@ -69,25 +66,65 @@ pub struct SolarWatchdogConfig {
     pub caution_enter: i64,
     /// Recovery threshold leaving `Caution` (`> caution_enter`).
     pub caution_recover: i64,
+    /// Outgoing conductance multiplier in `Nominal` (`0..=UNIT`).
+    pub kappa_nominal: i64,
+    /// Outgoing conductance multiplier in `Caution` (`0..=kappa_nominal`).
+    pub kappa_caution: i64,
+    /// Outgoing conductance multiplier in `Conserve` (`0..=kappa_caution`).
+    pub kappa_conserve: i64,
+    /// Outgoing conductance multiplier in `PreLvdShutdown` (`0..=kappa_conserve`).
+    pub kappa_pre_lvd_shutdown: i64,
 }
 
 impl SolarWatchdogConfig {
-    /// Validated default physical watchdog thresholds scaled in millionths.
+    /// Validated default physical watchdog thresholds loaded at compile time from `host.toml`.
     #[must_use]
     pub const fn default_calibrated() -> Self {
         Self {
-            alpha_num: 1,
-            alpha_den: 4,
-            lvd_enter: 150_000,
-            lvd_recover: 220_000,
-            conserve_enter: 350_000,
-            conserve_recover: 420_000,
-            caution_enter: 600_000,
-            caution_recover: 680_000,
+            alpha_num: const_toml_i64(DEFAULT_HOST_TOML, "solar", "alpha_num"),
+            alpha_den: const_toml_i64(DEFAULT_HOST_TOML, "solar", "alpha_den"),
+            lvd_enter: const_toml_i64(DEFAULT_HOST_TOML, "solar", "lvd_enter"),
+            lvd_recover: const_toml_i64(DEFAULT_HOST_TOML, "solar", "lvd_recover"),
+            conserve_enter: const_toml_i64(DEFAULT_HOST_TOML, "solar", "conserve_enter"),
+            conserve_recover: const_toml_i64(DEFAULT_HOST_TOML, "solar", "conserve_recover"),
+            caution_enter: const_toml_i64(DEFAULT_HOST_TOML, "solar", "caution_enter"),
+            caution_recover: const_toml_i64(DEFAULT_HOST_TOML, "solar", "caution_recover"),
+            kappa_nominal: const_toml_i64(
+                DEFAULT_HOST_TOML,
+                "solar.kappa_scale_millionths",
+                "nominal",
+            ),
+            kappa_caution: const_toml_i64(
+                DEFAULT_HOST_TOML,
+                "solar.kappa_scale_millionths",
+                "caution",
+            ),
+            kappa_conserve: const_toml_i64(
+                DEFAULT_HOST_TOML,
+                "solar.kappa_scale_millionths",
+                "conserve",
+            ),
+            kappa_pre_lvd_shutdown: const_toml_i64(
+                DEFAULT_HOST_TOML,
+                "solar.kappa_scale_millionths",
+                "pre_lvd_shutdown",
+            ),
         }
     }
 
-    fn validate(self) -> Result<(), HostError> {
+    /// Returns the configured outgoing conductance multiplier in millionths (`0..=UNIT`) for `state`.
+    #[must_use]
+    pub const fn kappa_scale_millionths(self, state: SolarState) -> i64 {
+        match state {
+            SolarState::Nominal => self.kappa_nominal,
+            SolarState::Caution => self.kappa_caution,
+            SolarState::Conserve => self.kappa_conserve,
+            SolarState::PreLvdShutdown => self.kappa_pre_lvd_shutdown,
+        }
+    }
+
+    /// Validates EMA bounds, Schmitt hysteresis ordering, and monotone conductance scales.
+    pub(crate) fn validate(self) -> Result<(), HostError> {
         if self.alpha_den <= 0
             || self.alpha_num <= 0
             || self.alpha_num > self.alpha_den
@@ -97,9 +134,14 @@ impl SolarWatchdogConfig {
             || self.conserve_recover > self.caution_enter
             || self.caution_enter >= self.caution_recover
             || self.caution_recover > UNIT
+            || self.kappa_pre_lvd_shutdown < 0
+            || self.kappa_pre_lvd_shutdown > self.kappa_conserve
+            || self.kappa_conserve > self.kappa_caution
+            || self.kappa_caution > self.kappa_nominal
+            || self.kappa_nominal > UNIT
         {
             return Err(HostError::InvalidConfiguration(
-                "invalid SolarWatchdogConfig EMA or hysteresis ordering",
+                "invalid SolarWatchdogConfig EMA, hysteresis, or kappa ordering",
             ));
         }
         Ok(())
@@ -189,7 +231,7 @@ impl SolarWatchdogEngine {
 
         let prev_state = self.state;
         self.state = next_schmitt_state(prev_state, ema, &self.config);
-        let kappa = self.state.energy_kappa_scale_millionths();
+        let kappa = self.config.kappa_scale_millionths(self.state);
         metrics.solar_kappa_scale_millionths.store(
             u64::try_from(kappa.max(0)).unwrap_or(0),
             Ordering::Relaxed,

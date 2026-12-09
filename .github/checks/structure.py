@@ -38,15 +38,22 @@ import itertools
 import os
 import re
 import sys
+import tomllib
 import unicodedata
 import urllib.parse
 from collections import Counter
 
-ROOT = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
+_CHECKS_DIR = os.path.dirname(os.path.abspath(__file__))
+ROOT = os.path.dirname(os.path.dirname(_CHECKS_DIR))
 
-CHAPTERS = "book-src/[0-9][0-9]-*.md"
-APPENDICES = "book-src/appendix-*.md"
-ROOT_DOCS = ["README.md", "AGENTS.md", "CONTRIBUTING.md"]
+with open(os.path.join(_CHECKS_DIR, "gates.toml"), "rb") as _gates_f:
+    _GATES = tomllib.load(_gates_f)["structure"]
+with open(os.path.join(_CHECKS_DIR, "publishing.toml"), "rb") as _pub_f:
+    _PUB = tomllib.load(_pub_f)
+
+CHAPTERS = _GATES["chapters_glob"]
+APPENDICES = _GATES["appendices_glob"]
+ROOT_DOCS = list(_GATES["root_docs"])
 
 failures: list[str] = []
 
@@ -66,15 +73,7 @@ def fail(gate: str, detail: str) -> None:
 
 # ---------------------------------------------------------------- 1. apparatus
 
-APPARATUS = [
-    (r"\.rs\b", "Rust source extension"),
-    (r"\b[a-z_][a-z0-9_]*::[A-Z]\w*", "module::Symbol anchor"),
-    (r"\bcargo\s+(?:run|test|build|clippy|fmt|install)\b", "build-tool invocation"),
-    (r"/\*\s*===|===\s*CHAPTER", "chapter-flag or frozen-output banner"),
-    (r"\.(?:json|csv|parquet|npz|sha256|ipynb)\b", "data-file or archive name"),
-    (r"\b(?:SplitMix|DEFAULT_SEED)\w*", "seeded simulator symbol"),
-    (r"`\d{2}\.\d+\.?\d*`", "backticked chapter-dot-ordinal claim identifier"),
-]
+APPARATUS = [(entry["pattern"], entry["label"]) for entry in _GATES["apparatus"]]
 
 FENCE = re.compile(r"^```.*?^```", re.DOTALL | re.MULTILINE)
 
@@ -212,7 +211,7 @@ def check_figures() -> None:
 
 # ------------------------------------------------------------ 5. table B.1
 
-ROMAN = {"I": "S1", "II": "S2", "III": "S3", "IV": "S4", "V": "S5", "VI": "S6", "VII": "S7"}
+ROMAN = dict(_GATES["roman_to_stratum"])
 B1_ROW = re.compile(r"^\| `(L\d\d)` \| (\d+) \| `(S\d)` \|")
 BLOCKQUOTE = re.compile(
     r"> Layer (\d+) of Part V · Stratum ([IVX]+) · (?:Chapter (\d+) · )?"
@@ -343,7 +342,7 @@ NOT_AUTHORS = set(
     "Chapter Chapters Layer Layers Appendix Part Table Figure Section Stratum The A In On Of For See By At "
     "And Or If As January February March April May June July August September October November December".split()
 )
-CITATION_EXEMPT = ("appendix-c-sources.md", "appendix-d-claim-ledger.md", "SUMMARY.md")
+CITATION_EXEMPT = tuple(_GATES["citation_exempt"])
 
 
 def blank_block(match: re.Match) -> str:
@@ -456,37 +455,8 @@ def check_contents() -> None:
 # retitling; the gate must not be repaired by rewording the manuscript.
 
 CONCORDANCE = [
-    (
-        "the triadic verdict is a minimum, never an aggregate that trades one axis against another",
-        "The minimum is not a weighted sum",
-        [
-            "weighted average of the three",
-            "weighted sum of the three scores",
-            "average of the three axes",
-        ],
-    ),
-    (
-        "design effects compose additively, the product being only an upper bound",
-        "the exact composition is additive",
-        ["composed multiplicatively", "product of the design effects"],
-    ),
-    (
-        "the governance coordinate fixes the sign of the differential and is not a third reading",
-        "not one reading among three",
-        [
-            "governance coordinate is one of the three",
-            "enters the minimum as a third reading",
-        ],
-    ),
-    (
-        "the stratum anchors are recorded designations, not consequences of the table",
-        "designation recorded rather than derived",
-        [
-            "is derived from the table of orders",
-            "follows from the triples",
-            "strict 1-to-1 bijection",
-        ],
-    ),
+    (entry["proposition"], entry["canonical"], list(entry["variants"]))
+    for entry in _GATES["concordance"]
 ]
 
 
@@ -517,19 +487,8 @@ def check_concordance() -> None:
 # declared. The list cannot outlive its reason: an entry whose defect is gone is
 # reported as stale and removed by the next pass over this file.
 DECLARED_OPEN: dict[str, set[tuple[str, str]]] = {
-    # A declaration is a debt against the manuscript, not a standing exemption.
-    # The four year sites this dict carried were paid in Rodada 4: the year either
-    # acquired its source in the same paragraph ("Rumelhart, Hinton & Williams
-    # 1986", "Minsky & Papert 1969", "Neustadt & Fineberg 1983") or lost the year
-    # as decor ("the 1987 market crash" -> "rules that sell as the market falls").
-    # The gate now fails on any year in prose whose paragraph names no source.
-    #
-    #
-    # Audit A1 (audit/audit-partV-algebra.md §7) declared the option hurdle in
-    # chapter 76 here while nothing fixed $r > \alpha$. Rodada 8 paid it in the
-    # text: the sentence now states the yield and the condition under which the
-    # hurdle is defined, so the site is no longer declared and the ratio-limit
-    # gate reads every site in book-src/ with no exemption.
+    gate: {tuple(pair) for pair in pairs}
+    for gate, pairs in _GATES.get("declared_open", {}).items()
 }
 declared_seen: set[tuple[str, str, str]] = set()
 
@@ -560,9 +519,9 @@ def report_stale_declarations() -> None:
 
 # ------------------------------------------------------- 10. guard-site count
 
-SITES = tuple(f"T{index}" for index in range(1, 8))
-TABLE_E1_HEADER = "| Guard site |"
-FORBIDDEN_FOOTING = ("the two independent counts agree", "cheapest available test")
+SITES = tuple(_GATES["sites"])
+TABLE_E1_HEADER = _GATES["table_e1_header"]
+FORBIDDEN_FOOTING = tuple(_GATES["forbidden_footing"])
 
 
 def parse_b1_rows() -> dict[str, dict]:
@@ -762,36 +721,8 @@ def check_math() -> None:
 # in a different face, a swapped argument order names a different correlation).
 # Whitespace inside a brace group is not listed: it renders identically, so it
 # is reported and not failed.
-NOTATION = [
-    ("the epistemic margin coordinate", [
-        r"S_(?=\{\\mathrm\{epi)",
-        r"S\\_\{\\text\{epi",
-        r"S\\_\{epi\}",
-        r"S\\_\{\\mathrm\{Ep",
-    ]),
-    ("the vital margin coordinate", [
-        r"S_(?=\{\\mathrm\{vital)",
-        r"S\\_\{\\text\{vital",
-        r"S\\_\{vital\}",
-    ]),
-    ("the governance coordinate", [
-        r"S_(?=\{\\mathrm\{gov)",
-        r"S\\_\{\\text\{gov",
-        r"S\\_\{gov\}",
-    ]),
-    ("the archive correlation", [
-        r"\\rho_(?=\{R,Y\})",
-        r"\\rho\\_\{\\text\{R,Y",
-        r"\\rho\\_\{Y,\s*R\}",
-    ]),
-    ("the Leontief minimum", [
-        r"M_(?=\{\\mathrm\{Leontief)",
-        r"M\\_\{\\text\{Leontief",
-        r"M\\_\{Leontief\}",
-        r"M\\_\{\\mathrm\{leontief",
-    ]),
-]
-NOTATION_IN_MATH = ("DEFF", "TTS", "TTR")
+NOTATION = [(entry["label"], list(entry["patterns"])) for entry in _GATES["notation"]]
+NOTATION_IN_MATH = tuple(_GATES["notation_in_math"])
 
 
 def math_blocks(text: str) -> list[tuple[int, str]]:
@@ -889,14 +820,8 @@ def check_attribution() -> None:
 # the five falsifiers in one place, one per component of the co-diagnostic framework;
 # a falsifier that loses its failure condition, or two that test one component,
 # is a proposition that cannot fail and a component that is not tested.
-FALSIFIER_SECTION = "The Five Canonical Falsifiers"
-FALSIFIER_COMPONENTS = {
-    r"S\_{\mathrm{epi}}": "the epistemic margin",
-    r"S\_{\mathrm{vital}}": "the vital margin",
-    r"S\_{\mathrm{gov}}": "the governance coordinate",
-    r"M\_{\mathrm{Leontief}}": "the Leontief minimum",
-    r"\Theta\_{\mathrm{basin}}": "the reception-side basin",
-}
+FALSIFIER_SECTION = _GATES["falsifier_section"]
+FALSIFIER_COMPONENTS = dict(_GATES["falsifier_components"])
 
 
 def check_falsifiers() -> None:
@@ -1410,13 +1335,10 @@ def check_year_citation() -> None:
 # its own claims, and its completeness is asserted by the wave that wrote it; this
 # gate cannot make an omission visible, and says so in the report it feeds.
 
-LEDGER = "audit/repair-report.md"
+LEDGER = _GATES["ledger_path"]
 LEDGER_PATH = re.compile(r"book-src/(?:[0-9]{2}-[A-Za-z0-9._-]+|appendix-[A-Za-z0-9._-]+)\.md")
 LEDGER_TOKEN = re.compile(r"`([^`\n]+)`")
-LEDGER_PROSE = {
-    "censo", "leitura", "git", "grep", "diff", "stat", "structure.py", "echo",
-    "DECLARED_OPEN", "summary", "md", "py", "advisory", "verde", "vermelho",
-}
+LEDGER_PROSE = set(_GATES["ledger_prose"])
 
 
 def gate_names() -> set[str]:
@@ -1593,6 +1515,50 @@ def check_ratio_limit() -> None:
                     )
 
 
+def check_publishing_parity() -> None:
+    import json
+
+    book_toml_path = os.path.join(ROOT, "book.toml")
+    if os.path.isfile(book_toml_path):
+        with open(book_toml_path, "rb") as handle:
+            book_cfg = tomllib.load(handle)
+        cname = book_cfg.get("output", {}).get("html", {}).get("cname")
+        if cname != _PUB["site"]["domain"]:
+            fail(
+                "publishing-parity",
+                f"book.toml cname={cname!r} != publishing.toml site.domain={_PUB['site']['domain']!r}",
+            )
+
+    index_hbs_path = os.path.join(ROOT, "theme", "index.hbs")
+    if os.path.isfile(index_hbs_path):
+        index_hbs = read(index_hbs_path)
+        m = re.search(r"const\s+valid_themes\s*=\s*(\[[^\]]+\])", index_hbs)
+        if not m:
+            fail("publishing-parity", "theme/index.hbs missing valid_themes array")
+        elif json.loads(m.group(1)) != list(_PUB["site"]["valid_themes"]):
+            fail("publishing-parity", "theme/index.hbs valid_themes != publishing.toml site.valid_themes")
+
+    sw_path = os.path.join(ROOT, "theme", "pwa", "sw.js")
+    if os.path.isfile(sw_path):
+        sw_text = read(sw_path)
+        pwa = _PUB["pwa"]
+        for js_name, toml_key in (
+            ("SHELL_CACHE", "shell_cache"),
+            ("PAGES_CACHE", "pages_cache"),
+            ("ASSETS_CACHE", "assets_cache"),
+        ):
+            m = re.search(rf'var\s+{js_name}\s*=\s*"([^"]+)"', sw_text)
+            if not m:
+                fail("publishing-parity", f"theme/pwa/sw.js missing {js_name}")
+            elif m.group(1) != pwa[toml_key]:
+                fail("publishing-parity", f"theme/pwa/sw.js {js_name}={m.group(1)!r} != publishing.toml pwa.{toml_key}={pwa[toml_key]!r}")
+        m_pre = re.search(r"var\s+PRECACHE_PATHS\s*=\s*(\[[^\]]+\])", sw_text)
+        if not m_pre:
+            fail("publishing-parity", "theme/pwa/sw.js missing PRECACHE_PATHS")
+        elif json.loads(m_pre.group(1)) != list(pwa["precache_paths"]):
+            fail("publishing-parity", "theme/pwa/sw.js PRECACHE_PATHS != publishing.toml pwa.precache_paths")
+
+
 # --------------------------------------------------------------------- driver
 
 def main() -> int:
@@ -1616,6 +1582,7 @@ def main() -> int:
     check_year_citation()
     check_ledger_coherence()
     check_ratio_limit()
+    check_publishing_parity()
 
     print("numeral census (advisory, not a gate):")
     flagged = census()

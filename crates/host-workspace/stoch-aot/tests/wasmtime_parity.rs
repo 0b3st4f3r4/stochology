@@ -17,16 +17,240 @@ use std::process::Command;
 
 use wasmtime::{Engine, Instance, Memory, Module, Store};
 
-const ABI_VERSION: i64 = 1;
-const STATE_REC_BYTES: usize = 256;
-const REGIME_OUT_BYTES: usize = 64;
-const VERDICT_OUT_BYTES: usize = 64;
-const STEP_TRIPLE_BYTES: usize = 40;
-const DIAGNOSIS_OUT_BYTES: usize = 56;
-const ARENA_STEP_BYTES: usize = STATE_REC_BYTES + REGIME_OUT_BYTES;
-const MAX_STEPS: usize = 1024;
-const DIGEST_BYTES: usize = 32;
-const E_CALLER_CONTRACT: i32 = -14;
+const ABI_TOML: &str = include_str!("../../../stoch-abi/abi.toml");
+
+const fn trim_ascii(mut s: &[u8]) -> &[u8] {
+    while let Some((&first, rest)) = s.split_first() {
+        if first == b' ' || first == b'\t' || first == b'\r' {
+            s = rest;
+        } else {
+            break;
+        }
+    }
+    while let Some((&last, rest)) = s.split_last() {
+        if last == b' ' || last == b'\t' || last == b'\r' {
+            s = rest;
+        } else {
+            break;
+        }
+    }
+    s
+}
+
+const fn strip_comment(s: &[u8]) -> &[u8] {
+    let mut i = 0;
+    while i < s.len() {
+        if s[i] == b'#' {
+            let (head, _) = s.split_at(i);
+            return head;
+        }
+        i += 1;
+    }
+    s
+}
+
+const fn bytes_eq(a: &[u8], b: &[u8]) -> bool {
+    if a.len() != b.len() {
+        return false;
+    }
+    let mut i = 0;
+    while i < a.len() {
+        if a[i] != b[i] {
+            return false;
+        }
+        i += 1;
+    }
+    true
+}
+
+const fn find_byte(s: &[u8], needle: u8) -> Option<usize> {
+    let mut i = 0;
+    while i < s.len() {
+        if s[i] == needle {
+            return Some(i);
+        }
+        i += 1;
+    }
+    None
+}
+
+const fn parse_toml_i64(bytes: &[u8]) -> i64 {
+    let s = trim_ascii(bytes);
+    let (neg, digits) = if let Some((&first, rest)) = s.split_first() {
+        if first == b'-' {
+            (true, rest)
+        } else {
+            (false, s)
+        }
+    } else {
+        panic!("empty integer in abi.toml")
+    };
+    let mut acc: i64 = 0;
+    let mut i = 0;
+    while i < digits.len() {
+        let b = digits[i];
+        if b == b'_' {
+            i += 1;
+            continue;
+        }
+        let d = match b {
+            b'0' => 0,
+            b'1' => 1,
+            b'2' => 2,
+            b'3' => 3,
+            b'4' => 4,
+            b'5' => 5,
+            b'6' => 6,
+            b'7' => 7,
+            b'8' => 8,
+            b'9' => 9,
+            _ => panic!("invalid digit in abi.toml"),
+        };
+        acc = acc * 10 + d;
+        i += 1;
+    }
+    if neg { -acc } else { acc }
+}
+
+const fn parse_toml_i32(bytes: &[u8]) -> i32 {
+    let s = trim_ascii(bytes);
+    let (neg, digits) = if let Some((&first, rest)) = s.split_first() {
+        if first == b'-' {
+            (true, rest)
+        } else {
+            (false, s)
+        }
+    } else {
+        panic!("empty i32 in abi.toml")
+    };
+    let mut acc: i32 = 0;
+    let mut i = 0;
+    while i < digits.len() {
+        let b = digits[i];
+        if b == b'_' {
+            i += 1;
+            continue;
+        }
+        let d = match b {
+            b'0' => 0,
+            b'1' => 1,
+            b'2' => 2,
+            b'3' => 3,
+            b'4' => 4,
+            b'5' => 5,
+            b'6' => 6,
+            b'7' => 7,
+            b'8' => 8,
+            b'9' => 9,
+            _ => panic!("invalid digit in abi.toml"),
+        };
+        acc = match acc.checked_mul(10) {
+            Some(v) => v,
+            None => panic!("i32 overflow in abi.toml"),
+        };
+        acc = if neg {
+            match acc.checked_sub(d) {
+                Some(v) => v,
+                None => panic!("i32 underflow in abi.toml"),
+            }
+        } else {
+            match acc.checked_add(d) {
+                Some(v) => v,
+                None => panic!("i32 overflow in abi.toml"),
+            }
+        };
+        i += 1;
+    }
+    acc
+}
+
+const fn parse_toml_usize(bytes: &[u8]) -> usize {
+    let s = trim_ascii(bytes);
+    let mut acc: usize = 0;
+    let mut i = 0;
+    while i < s.len() {
+        let b = s[i];
+        if b == b'_' {
+            i += 1;
+            continue;
+        }
+        let d = match b {
+            b'0' => 0,
+            b'1' => 1,
+            b'2' => 2,
+            b'3' => 3,
+            b'4' => 4,
+            b'5' => 5,
+            b'6' => 6,
+            b'7' => 7,
+            b'8' => 8,
+            b'9' => 9,
+            _ => panic!("invalid usize digit in abi.toml"),
+        };
+        acc = acc * 10 + d;
+        i += 1;
+    }
+    acc
+}
+
+const fn abi_raw(key: &str) -> &[u8] {
+    let bytes = ABI_TOML.as_bytes();
+    let key_bytes = key.as_bytes();
+    let mut in_abi = false;
+    let mut start = 0;
+    while start <= bytes.len() {
+        let mut end = start;
+        while end < bytes.len() && bytes[end] != b'\n' {
+            end += 1;
+        }
+        let (_, tail) = bytes.split_at(start);
+        let (raw_line, _) = tail.split_at(end - start);
+        let line = trim_ascii(strip_comment(raw_line));
+        if !line.is_empty() {
+            if let Some((&b'[', rest)) = line.split_first() {
+                if let Some((&b']', sec)) = rest.split_last() {
+                    in_abi = bytes_eq(trim_ascii(sec), b"abi");
+                }
+            } else if in_abi {
+                if let Some(eq_idx) = find_byte(line, b'=') {
+                    let (raw_k, raw_v_eq) = line.split_at(eq_idx);
+                    let (_, raw_v) = raw_v_eq.split_at(1);
+                    if bytes_eq(trim_ascii(raw_k), key_bytes) {
+                        return trim_ascii(raw_v);
+                    }
+                }
+            }
+        }
+        if end == bytes.len() {
+            break;
+        }
+        start = end + 1;
+    }
+    panic!("missing [abi] key in abi.toml")
+}
+
+const fn abi_i64(key: &str) -> i64 {
+    parse_toml_i64(abi_raw(key))
+}
+
+const fn abi_i32(key: &str) -> i32 {
+    parse_toml_i32(abi_raw(key))
+}
+
+const fn abi_usize(key: &str) -> usize {
+    parse_toml_usize(abi_raw(key))
+}
+
+const ABI_VERSION: i64 = abi_i64("abi_version");
+const STATE_REC_BYTES: usize = abi_usize("state_rec_bytes");
+const REGIME_OUT_BYTES: usize = abi_usize("regime_out_bytes");
+const VERDICT_OUT_BYTES: usize = abi_usize("verdict_out_bytes");
+const STEP_TRIPLE_BYTES: usize = abi_usize("step_triple_bytes");
+const DIAGNOSIS_OUT_BYTES: usize = abi_usize("diagnosis_out_bytes");
+const ARENA_STEP_BYTES: usize = abi_usize("arena_step_bytes");
+const MAX_STEPS: usize = abi_usize("max_steps");
+const DIGEST_BYTES: usize = abi_usize("digest_bytes");
+const E_CALLER_CONTRACT: i32 = abi_i32("e_caller_contract");
 const LAYOUT_BYTES: usize = ARENA_STEP_BYTES + 3 * 4096;
 
 fn repo_root() -> PathBuf {

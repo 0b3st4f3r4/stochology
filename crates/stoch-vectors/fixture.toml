@@ -1,0 +1,59 @@
+# Single-source normative fixture schema and default parameters shared across
+# `stoch-vectors`, `stoch-core` conformance tests, `consumers/node/run.mjs`,
+# and `.agents/scripts/verify_formal_invariants.py`.
+
+[defaults]
+budget_limit = 1000
+budget_elapsed = 10
+accept_threshold = 100_000
+band_width = 50_000
+n_eff = 1000
+defect = 0
+contingency = 7
+
+[functions]
+step = 0
+accept = 1
+diagnose = 2
+seal = 3
+
+[schema]
+absent = -1
+columns = [
+    "id",
+    "fn",
+    "tape",
+    "instrument",
+    "missing_slot",
+    "tts",
+    "ttr",
+    "l",
+    "u",
+    "c",
+    "r",
+    "reversible",
+    "gov_corrupt",
+    "vital_floor",
+    "gov_floor",
+    "epi",
+    "vital",
+    "gov",
+    "site",
+    "proposition",
+    "step_index",
+    "m_epi",
+    "m_vital",
+    "m_gov",
+    "absorbed",
+    "lethal_omission",
+    "reopen_sealed",
+    "basin",
+    "expect_variant",
+    "expect_cause",
+    "expect_constraint",
+    "expect_fraction",
+    "expect_verdict",
+    "expect_binding_axis",
+    "expect_reason",
+    "expect_error",
+]

@@ -12,6 +12,7 @@ import posixpath
 import re
 import subprocess
 import sys
+import tomllib
 import unicodedata
 import urllib.error
 import urllib.parse
@@ -84,21 +85,11 @@ def _mk_actor_matcher(blk, bk):
     return bool((tn and (tn in blk or tn in bk)) or (ems & blk) or (ek and ek in bk) or (_rik(tok) & bk) or (b1 & set(subs)) or (len(a) == 1 and subs and subs[0] in bw_a) or eh or nh)
   return _hit
 ROOT = Path(os.environ.get("STOCHOLOGY_REPO_ROOT") or Path(__file__).resolve().parents[2]).resolve()
-EMPTY_TREE_SHA = "4b825dc642cb6eb9a060e54bf8d69288fbee4904"
-TIER1_PATTERNS = [
-  _rc(p) for p in (
-    r"^AGENTS\.md$", r"^CONTRIBUTING\.md$", r"^\.gitmessage$", r"^book\.toml$", r"^mathjax\.js$", r"^CITATION\.cff$",
-    r"^theme/", r"^book-src/SUMMARY\.md$", r"^book-src/(?:00|20|27|29|40|41|4[2-9]|50|56|68|7[6-9]|8[0-9]|9[0-9])-.*\.md$",
-    r"^book-src/(?:index|part-(?:iv|vi|vii)-(?:introduction|conclusion)|stratum-(?:vi|vii)-opening)\.md$",
-    r"^book-src/figures/.*\.svg$", r"^book-src/appendix-[abcd]-.*\.md$", r"^crates/", r"^adapters/", r"^consumers/",
-    r"^\.cargo/", r"^rust-toolchain(?:\.toml)?$", r"(?:^|/)Cargo\.(?:toml|lock)$", r"^\.github/",
-    r"^\.agents/rules/", r"^\.agents/scripts/", r"^\.agents/skills/", r"^\.pre-commit-config\.yaml$",
-    r"(?:^|/)\.(?:gitignore|gitattributes)$",
-  )
-]
-TOOLING_PATTERNS = [
-  _rc(r"^reviews/.*\.md$"),
-]
+with open(Path(__file__).resolve().parent / "custody.toml", "rb") as _custody_f:
+  _CUSTODY = tomllib.load(_custody_f)
+EMPTY_TREE_SHA = _CUSTODY["git"]["empty_tree_sha"]
+TIER1_PATTERNS = [_rc(p) for p in _CUSTODY["tiers"]["tier1_patterns"]]
+TOOLING_PATTERNS = [_rc(p) for p in _CUSTODY["tiers"]["tooling_patterns"]]
 _CITATION_YEAR_RE = (
   r"(?:\*?c\.?\*?\s*)?(?:"
   r"\[[12]\d{3}[a-z]?\]"
@@ -139,57 +130,54 @@ SPEC_SHRINKING_PATTERNS = [_rc(p) for p in (
   r"(?i)continue-on-error\s*:\s*true|\bfail-fast\s*:\s*false|\bif\s*:\s*(?:\$\{\{\s*)?(?:false|!\s*true|0\b|\d+\s*(?:==|!=)\s*\d+|[^\n]*(?:never|schedule|workflow_dispatch))|--trailer-cutoff-commit\b|--no-verify\b",
 )]
 _T1, _T2, _TL = "tier1-invariant-core", "tier2-reversible-periphery", "tooling-only"
-VALID_VINTAGES = {"human-original", "human-led-ai-assisted", "ai-audit-only", "deterministic-script"}
+VALID_VINTAGES = set(_CUSTODY["tiers"]["valid_vintages"])
 VALID_CUSTODY_TIERS = {_T1, _T2, _TL}
-VALID_ORACLE_TOKENS = {
-  "layer0-gauntlet", "structure", "graphs", "notation", "sympy", "style",
-  "custody", "crossrefs", "cargo-test", "lean", "mdbook", "pdf", "external-sources",
-  "blind-review", "na",
-}
-REQUIRED_TRAILERS = ("Authorship-Vintage", "Custody-Tier", "Oracle-Verified", "Human-T1-Signoff")
+VALID_ORACLE_TOKENS = set(_CUSTODY["tiers"]["valid_oracle_tokens"])
+REQUIRED_TRAILERS = tuple(_CUSTODY["tiers"]["required_trailers"])
 SUPPRESSION_COMMENT_RE = _rc(
   r"@ts-(?:ignore|expect-error|nocheck)|eslint-disable|(?:istanbul|c8|v8)\s+ignore|\bnoqa\b|type:\s*ignore|pragma:\s*no\s*cover",
   re.I,
 )
 SYNTHETIC_PR_MERGE_RE = _rc(r"^Merge\s+[0-9a-f]{7,40}\s+into\s+[0-9a-f]{7,40}$", re.I)
 MERGED_PR_SUBJECT_RE = _rc(r"^Merge\s+pull\s+request\s+#\d+\b", re.I)
-PROSE_BLOAT_LINE_THRESHOLD=250
-PROSE_BLOAT_WORD_THRESHOLD=2000
-PER_FILE_BLOAT_LINE_THRESHOLD=80
-PER_FILE_BLOAT_WORD_THRESHOLD=1000
-GROSS_PROSE_ADDED_LINE_THRESHOLD=250
-TOTAL_PROSE_LINE_CHURN_THRESHOLD=400
-PER_FILE_GROSS_ADDED_LINE_THRESHOLD=100
-GROSS_WORD_DIFF_THRESHOLD=5000
-PER_FILE_GROSS_WORD_DIFF_THRESHOLD=1500
-GOVERNANCE_ADDED_LINE_THRESHOLD=450
-GOVERNANCE_CHURN_LINE_THRESHOLD=650
-PER_FILE_GOVERNANCE_ADDED_LINE_THRESHOLD=250
-GOVERNANCE_WORD_DIFF_THRESHOLD=4500
-PER_FILE_GOVERNANCE_WORD_DIFF_THRESHOLD=2000
-GOVERNANCE_ADDED_BYTES_THRESHOLD=45000
-PER_FILE_GOVERNANCE_ADDED_BYTES_THRESHOLD=20000
-CODE_ADDED_LINE_THRESHOLD=5200
-CODE_CHURN_LINE_THRESHOLD=5800
-PER_FILE_CODE_ADDED_LINE_THRESHOLD=3200
-CODE_WORD_DIFF_THRESHOLD=25000
-PER_FILE_CODE_WORD_DIFF_THRESHOLD=14000
-CODE_ADDED_BYTES_THRESHOLD=260000
-PER_FILE_CODE_ADDED_BYTES_THRESHOLD=150000
-REVIEW_TOTAL_ADDED_LINE_THRESHOLD=3000
-PER_FILE_REVIEW_ADDED_LINE_THRESHOLD=450
-REVIEW_WORD_DIFF_THRESHOLD=25000
-PER_FILE_REVIEW_WORD_DIFF_THRESHOLD=4000
-REVIEW_ADDED_BYTES_THRESHOLD=220000
-PER_FILE_REVIEW_ADDED_BYTES_THRESHOLD=35000
-PER_FILE_SVG_ADDED_BYTES_THRESHOLD=40000
-SVG_TOTAL_ADDED_BYTES_THRESHOLD=80000
-PER_FILE_SVG_RAW_ADDED_LINES_THRESHOLD=400
-PER_FILE_MEDIA_BYTES_THRESHOLD=512000
-MEDIA_TOTAL_BYTES_THRESHOLD=4194304
-PER_FILE_TRANSLATION_ARCHIVE_BYTES_THRESHOLD=1572864
-TRANSLATION_ARCHIVE_TOTAL_BYTES_THRESHOLD=16777216
-_RASTER_PLATE_EXTS=(".jpg",".jpeg",".png",".webp")
+_TH = _CUSTODY["thresholds"]
+PROSE_BLOAT_LINE_THRESHOLD=int(_TH["prose"]["bloat_line"])
+PROSE_BLOAT_WORD_THRESHOLD=int(_TH["prose"]["bloat_word"])
+PER_FILE_BLOAT_LINE_THRESHOLD=int(_TH["prose"]["per_file_bloat_line"])
+PER_FILE_BLOAT_WORD_THRESHOLD=int(_TH["prose"]["per_file_bloat_word"])
+GROSS_PROSE_ADDED_LINE_THRESHOLD=int(_TH["prose"]["gross_added_line"])
+TOTAL_PROSE_LINE_CHURN_THRESHOLD=int(_TH["prose"]["total_line_churn"])
+PER_FILE_GROSS_ADDED_LINE_THRESHOLD=int(_TH["prose"]["per_file_gross_added_line"])
+GROSS_WORD_DIFF_THRESHOLD=int(_TH["prose"]["gross_word_diff"])
+PER_FILE_GROSS_WORD_DIFF_THRESHOLD=int(_TH["prose"]["per_file_gross_word_diff"])
+GOVERNANCE_ADDED_LINE_THRESHOLD=int(_TH["governance"]["added_line"])
+GOVERNANCE_CHURN_LINE_THRESHOLD=int(_TH["governance"]["churn_line"])
+PER_FILE_GOVERNANCE_ADDED_LINE_THRESHOLD=int(_TH["governance"]["per_file_added_line"])
+GOVERNANCE_WORD_DIFF_THRESHOLD=int(_TH["governance"]["word_diff"])
+PER_FILE_GOVERNANCE_WORD_DIFF_THRESHOLD=int(_TH["governance"]["per_file_word_diff"])
+GOVERNANCE_ADDED_BYTES_THRESHOLD=int(_TH["governance"]["added_bytes"])
+PER_FILE_GOVERNANCE_ADDED_BYTES_THRESHOLD=int(_TH["governance"]["per_file_added_bytes"])
+CODE_ADDED_LINE_THRESHOLD=int(_TH["code"]["added_line"])
+CODE_CHURN_LINE_THRESHOLD=int(_TH["code"]["churn_line"])
+PER_FILE_CODE_ADDED_LINE_THRESHOLD=int(_TH["code"]["per_file_added_line"])
+CODE_WORD_DIFF_THRESHOLD=int(_TH["code"]["word_diff"])
+PER_FILE_CODE_WORD_DIFF_THRESHOLD=int(_TH["code"]["per_file_word_diff"])
+CODE_ADDED_BYTES_THRESHOLD=int(_TH["code"]["added_bytes"])
+PER_FILE_CODE_ADDED_BYTES_THRESHOLD=int(_TH["code"]["per_file_added_bytes"])
+REVIEW_TOTAL_ADDED_LINE_THRESHOLD=int(_TH["review"]["total_added_line"])
+PER_FILE_REVIEW_ADDED_LINE_THRESHOLD=int(_TH["review"]["per_file_added_line"])
+REVIEW_WORD_DIFF_THRESHOLD=int(_TH["review"]["word_diff"])
+PER_FILE_REVIEW_WORD_DIFF_THRESHOLD=int(_TH["review"]["per_file_word_diff"])
+REVIEW_ADDED_BYTES_THRESHOLD=int(_TH["review"]["added_bytes"])
+PER_FILE_REVIEW_ADDED_BYTES_THRESHOLD=int(_TH["review"]["per_file_added_bytes"])
+PER_FILE_SVG_ADDED_BYTES_THRESHOLD=int(_TH["assets"]["per_file_svg_added_bytes"])
+SVG_TOTAL_ADDED_BYTES_THRESHOLD=int(_TH["assets"]["svg_total_added_bytes"])
+PER_FILE_SVG_RAW_ADDED_LINES_THRESHOLD=int(_TH["assets"]["per_file_svg_raw_added_lines"])
+PER_FILE_MEDIA_BYTES_THRESHOLD=int(_TH["assets"]["per_file_media_bytes"])
+MEDIA_TOTAL_BYTES_THRESHOLD=int(_TH["assets"]["media_total_bytes"])
+PER_FILE_TRANSLATION_ARCHIVE_BYTES_THRESHOLD=int(_TH["assets"]["per_file_translation_archive_bytes"])
+TRANSLATION_ARCHIVE_TOTAL_BYTES_THRESHOLD=int(_TH["assets"]["translation_archive_total_bytes"])
+_RASTER_PLATE_EXTS=tuple(_CUSTODY["surfaces"]["raster_plate_exts"])
 _SVG_CTL_RE=_rc(r"[\x00-\x1f]+")
 _CSS_COMMENT_RE=_rc(r"/\*[^*]*\*+(?:[^/*][^*]*\*+)*/")
 _CSS_HEX_ESC_RE=_rc(r"\\([0-9a-fA-F]{1,6})(?:\r\n|[ \t\r\n\f])?")
@@ -310,13 +298,8 @@ def _is_git_ancestor(anc_sha,desc_sha):
     res=subprocess.run(["git","merge-base","--is-ancestor",a,d],cwd=ROOT,capture_output=True,text=True,check=False)
     _ANCESTOR_CACHE[key]=res.returncode==0
   return _ANCESTOR_CACHE[key]
-PROTECTED_SURFACES=("AGENTS.md","book-src/SUMMARY.md","crates/",".github/checks/")
-GOVERNANCE_MANIFEST_SURFACES=(
-  ".agents/rules/",".agents/skills/",".github/workflows/",".pre-commit-config.yaml",".gitmessage",
-  ".gitignore",":(glob)**/.gitignore",".gitattributes",":(glob)**/.gitattributes",
-  "book.toml","CITATION.cff","mathjax.js","theme/",".cargo/","rust-toolchain","rust-toolchain.toml",
-  "Cargo.toml","Cargo.lock","crates/host-workspace/Cargo.toml","crates/host-workspace/Cargo.lock",
-)
+PROTECTED_SURFACES=tuple(_CUSTODY["surfaces"]["protected"])
+GOVERNANCE_MANIFEST_SURFACES=tuple(_CUSTODY["surfaces"]["governance_manifests"])
 @dataclass
 class CommitAudit:
   sha: str
@@ -431,7 +414,7 @@ def _dt_rev(sha,*extra):
   return ["diff-tree",*extra,"-m","--first-parent","--no-renames","--no-commit-id","--name-status","-r",sha,"--","reviews/"]
 def _split_ctrl_lines(lines):
   return lines+[s for ln in lines if _CTRL_NL_RE.search(ln) for s in _CTRL_NL_RE.split(ln) if s]
-SVG_PROSE_LOCAL_TAGS={"text","title","desc","foreignobject"}
+SVG_PROSE_LOCAL_TAGS=set(_CUSTODY["surfaces"]["svg_prose_local_tags"])
 def _extract_svg_text_lines(svg_content):
   if not svg_content or not svg_content.strip(): return []
   try: root=ET.fromstring(svg_content)
@@ -1206,7 +1189,7 @@ def _parse_trailers(text):
         tr[k]=m.group(1).strip()
   if dups: tr["__DUPLICATE_TRAILERS__"]=", ".join(sorted(set(dups)))
   return tr
-MUTABLE_REVIEW_POINTERS={"reviews/00-deterministic-report.md","reviews/triage-latest.md"}
+MUTABLE_REVIEW_POINTERS=set(_CUSTODY["surfaces"]["mutable_review_pointers"])
 def _reviews_history_mutations(status_args):
   bad=[]
   for line in _ll(_rg(status_args,check=False)):

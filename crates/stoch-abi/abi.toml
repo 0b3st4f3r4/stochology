@@ -1,0 +1,15 @@
+# Single-source ABI boundary specification for `stoch-abi`, `stoch-aot` parity tests,
+# and the TypeScript adapter (`adapters/ts/adapter.ts`).
+
+[abi]
+abi_version = 1
+e_caller_contract = -14
+state_rec_bytes = 256
+regime_out_bytes = 64
+verdict_out_bytes = 64
+step_triple_bytes = 40
+diagnosis_out_bytes = 56
+digest_bytes = 32
+arena_step_bytes = 320
+arena_header_bytes = 472
+max_steps = 1024

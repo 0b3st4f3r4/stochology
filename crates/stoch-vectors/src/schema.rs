@@ -27,94 +27,293 @@
 //! accident would read as absence and the row would be judged on a value it never
 //! declared, which is the one failure the fixture exists to prevent.
 
-/// Total number of columns, `id` included.
-pub const COLUMNS: usize = 36;
+pub(crate) const FIXTURE_TOML: &str = include_str!("../fixture.toml");
 
-pub const C_ID: usize = 0;
-pub const C_FN: usize = 1;
-pub const C_TAPE: usize = 2;
-pub const C_INSTRUMENT: usize = 3;
-pub const C_MISSING_SLOT: usize = 4;
-pub const C_TTS: usize = 5;
-pub const C_TTR: usize = 6;
-pub const C_L: usize = 7;
-pub const C_U: usize = 8;
-pub const C_C: usize = 9;
-pub const C_R: usize = 10;
-pub const C_REVERSIBLE: usize = 11;
-pub const C_GOV_CORRUPT: usize = 12;
-pub const C_VITAL_FLOOR: usize = 13;
-pub const C_GOV_FLOOR: usize = 14;
-pub const C_EPI: usize = 15;
-pub const C_VITAL: usize = 16;
-pub const C_GOV: usize = 17;
-pub const C_SITE: usize = 18;
-pub const C_PROPOSITION: usize = 19;
-pub const C_STEP_INDEX: usize = 20;
+const fn trim_ascii(mut s: &[u8]) -> &[u8] {
+    while let Some((&first, rest)) = s.split_first() {
+        if first == b' ' || first == b'\t' || first == b'\r' || first == b'\n' {
+            s = rest;
+        } else {
+            break;
+        }
+    }
+    while let Some((&last, rest)) = s.split_last() {
+        if last == b' ' || last == b'\t' || last == b'\r' || last == b'\n' {
+            s = rest;
+        } else {
+            break;
+        }
+    }
+    s
+}
+
+const fn strip_comment(s: &[u8]) -> &[u8] {
+    let mut i = 0;
+    while i < s.len() {
+        if s[i] == b'#' {
+            let (head, _) = s.split_at(i);
+            return head;
+        }
+        i += 1;
+    }
+    s
+}
+
+const fn bytes_eq(a: &[u8], b: &[u8]) -> bool {
+    if a.len() != b.len() {
+        return false;
+    }
+    let mut i = 0;
+    while i < a.len() {
+        if a[i] != b[i] {
+            return false;
+        }
+        i += 1;
+    }
+    true
+}
+
+const fn find_byte(s: &[u8], needle: u8) -> Option<usize> {
+    let mut i = 0;
+    while i < s.len() {
+        if s[i] == needle {
+            return Some(i);
+        }
+        i += 1;
+    }
+    None
+}
+
+const fn parse_const_i64(bytes: &[u8]) -> i64 {
+    let s = trim_ascii(bytes);
+    let (neg, digits) = if let Some((&first, rest)) = s.split_first() {
+        if first == b'-' {
+            (true, rest)
+        } else {
+            (false, s)
+        }
+    } else {
+        panic!("empty integer in fixture.toml")
+    };
+    let mut acc: i64 = 0;
+    let mut saw_digit = false;
+    let mut i = 0;
+    while i < digits.len() {
+        let b = digits[i];
+        if b == b'_' {
+            assert!(saw_digit, "leading underscore in fixture.toml");
+            i += 1;
+            continue;
+        }
+        assert!(b >= b'0' && b <= b'9', "invalid digit in fixture.toml");
+        saw_digit = true;
+        acc = acc * 10 + (b - b'0') as i64;
+        i += 1;
+    }
+    assert!(saw_digit, "no digits in fixture.toml");
+    if neg { -acc } else { acc }
+}
+
+pub(crate) const fn toml_i64(toml: &str, section: &str, key: &str) -> i64 {
+    let bytes = toml.as_bytes();
+    let sec_bytes = section.as_bytes();
+    let key_bytes = key.as_bytes();
+    let mut current_sec: &[u8] = b"";
+    let mut start = 0;
+    while start <= bytes.len() {
+        let mut end = start;
+        while end < bytes.len() && bytes[end] != b'\n' {
+            end += 1;
+        }
+        let (_, tail) = bytes.split_at(start);
+        let (raw_line, _) = tail.split_at(end - start);
+        let line = trim_ascii(strip_comment(raw_line));
+        if !line.is_empty() {
+            if let Some((&b'[', rest)) = line.split_first() {
+                if let Some((&b']', sec_inner)) = rest.split_last() {
+                    current_sec = trim_ascii(sec_inner);
+                }
+            } else if bytes_eq(current_sec, sec_bytes) {
+                if let Some(eq_idx) = find_byte(line, b'=') {
+                    let (raw_k, raw_v_eq) = line.split_at(eq_idx);
+                    let (_, raw_v) = raw_v_eq.split_at(1);
+                    if bytes_eq(trim_ascii(raw_k), key_bytes) {
+                        return parse_const_i64(raw_v);
+                    }
+                }
+            }
+        }
+        if end == bytes.len() {
+            break;
+        }
+        start = end + 1;
+    }
+    panic!("missing key in fixture.toml")
+}
+
+const fn columns_block(toml: &str) -> &[u8] {
+    let bytes = toml.as_bytes();
+    let mut in_schema = false;
+    let mut start = 0;
+    while start <= bytes.len() {
+        let mut end = start;
+        while end < bytes.len() && bytes[end] != b'\n' {
+            end += 1;
+        }
+        let (_, tail) = bytes.split_at(start);
+        let (raw_line, _) = tail.split_at(end - start);
+        let line = trim_ascii(strip_comment(raw_line));
+        if !line.is_empty() {
+            if let Some((&b'[', rest)) = line.split_first() {
+                if let Some((&b']', sec_inner)) = rest.split_last() {
+                    in_schema = bytes_eq(trim_ascii(sec_inner), b"schema");
+                }
+            } else if in_schema {
+                if let Some(eq_idx) = find_byte(line, b'=') {
+                    let (raw_k, _) = line.split_at(eq_idx);
+                    if bytes_eq(trim_ascii(raw_k), b"columns") {
+                        let open = start + eq_idx + 1;
+                        let (_, after_eq) = bytes.split_at(open);
+                        let rel_lbrack = find_byte(after_eq, b'[').expect("columns [");
+                        let (_, after_lbrack) = after_eq.split_at(rel_lbrack + 1);
+                        let rel_rbrack = find_byte(after_lbrack, b']').expect("columns ]");
+                        let (inner, _) = after_lbrack.split_at(rel_rbrack);
+                        return inner;
+                    }
+                }
+            }
+        }
+        if end == bytes.len() {
+            break;
+        }
+        start = end + 1;
+    }
+    panic!("missing [schema].columns in fixture.toml")
+}
+
+const fn toml_columns_count(toml: &str) -> usize {
+    let block = columns_block(toml);
+    let mut count = 0;
+    let mut in_str = false;
+    let mut i = 0;
+    while i < block.len() {
+        if block[i] == b'"' {
+            if in_str {
+                count += 1;
+                in_str = false;
+            } else {
+                in_str = true;
+            }
+        }
+        i += 1;
+    }
+    assert!(!in_str, "unterminated string in fixture.toml columns");
+    count
+}
+
+const fn toml_column_at(toml: &str, index: usize) -> &str {
+    let block = columns_block(toml);
+    let mut current = 0;
+    let mut in_str = false;
+    let mut str_start = 0;
+    let mut i = 0;
+    while i < block.len() {
+        if block[i] == b'"' {
+            if in_str {
+                if current == index {
+                    let (_, tail) = block.split_at(str_start);
+                    let (slice, _) = tail.split_at(i - str_start);
+                    return match core::str::from_utf8(slice) {
+                        Ok(s) => s,
+                        Err(_) => panic!("non-utf8 column name in fixture.toml"),
+                    };
+                }
+                current += 1;
+                in_str = false;
+            } else {
+                in_str = true;
+                str_start = i + 1;
+            }
+        }
+        i += 1;
+    }
+    panic!("column index out of range in fixture.toml")
+}
+
+const fn toml_column_index(toml: &str, name: &str) -> usize {
+    let target = name.as_bytes();
+    let count = toml_columns_count(toml);
+    let mut i = 0;
+    while i < count {
+        if bytes_eq(toml_column_at(toml, i).as_bytes(), target) {
+            return i;
+        }
+        i += 1;
+    }
+    panic!("missing column in fixture.toml")
+}
+
+const fn build_header() -> [&'static str; COLUMNS] {
+    let mut out = [""; COLUMNS];
+    let mut i = 0;
+    while i < COLUMNS {
+        out[i] = toml_column_at(FIXTURE_TOML, i);
+        i += 1;
+    }
+    out
+}
+
+/// Total number of columns, `id` included.
+pub const COLUMNS: usize = toml_columns_count(FIXTURE_TOML);
+
+pub const C_ID: usize = toml_column_index(FIXTURE_TOML, "id");
+pub const C_FN: usize = toml_column_index(FIXTURE_TOML, "fn");
+pub const C_TAPE: usize = toml_column_index(FIXTURE_TOML, "tape");
+pub const C_INSTRUMENT: usize = toml_column_index(FIXTURE_TOML, "instrument");
+pub const C_MISSING_SLOT: usize = toml_column_index(FIXTURE_TOML, "missing_slot");
+pub const C_TTS: usize = toml_column_index(FIXTURE_TOML, "tts");
+pub const C_TTR: usize = toml_column_index(FIXTURE_TOML, "ttr");
+pub const C_L: usize = toml_column_index(FIXTURE_TOML, "l");
+pub const C_U: usize = toml_column_index(FIXTURE_TOML, "u");
+pub const C_C: usize = toml_column_index(FIXTURE_TOML, "c");
+pub const C_R: usize = toml_column_index(FIXTURE_TOML, "r");
+pub const C_REVERSIBLE: usize = toml_column_index(FIXTURE_TOML, "reversible");
+pub const C_GOV_CORRUPT: usize = toml_column_index(FIXTURE_TOML, "gov_corrupt");
+pub const C_VITAL_FLOOR: usize = toml_column_index(FIXTURE_TOML, "vital_floor");
+pub const C_GOV_FLOOR: usize = toml_column_index(FIXTURE_TOML, "gov_floor");
+pub const C_EPI: usize = toml_column_index(FIXTURE_TOML, "epi");
+pub const C_VITAL: usize = toml_column_index(FIXTURE_TOML, "vital");
+pub const C_GOV: usize = toml_column_index(FIXTURE_TOML, "gov");
+pub const C_SITE: usize = toml_column_index(FIXTURE_TOML, "site");
+pub const C_PROPOSITION: usize = toml_column_index(FIXTURE_TOML, "proposition");
+pub const C_STEP_INDEX: usize = toml_column_index(FIXTURE_TOML, "step_index");
 /// The three per-axis weakest readings of an accept row. Absence is Missing; the
 /// Leontief fold is the minimum of the three, so a fixture that repeated one cell
 /// on all three axes could never discriminate it.
-pub const C_M_EPI: usize = 21;
-pub const C_M_VITAL: usize = 22;
-pub const C_M_GOV: usize = 23;
-pub const C_ABSORBED: usize = 24;
-pub const C_LETHAL_OMISSION: usize = 25;
-pub const C_REOPEN_SEALED: usize = 26;
-pub const C_BASIN: usize = 27;
-pub const C_EXPECT_VARIANT: usize = 28;
-pub const C_EXPECT_CAUSE: usize = 29;
-pub const C_EXPECT_CONSTRAINT: usize = 30;
-pub const C_EXPECT_FRACTION: usize = 31;
-pub const C_EXPECT_VERDICT: usize = 32;
-pub const C_EXPECT_BINDING: usize = 33;
-pub const C_EXPECT_REASON: usize = 34;
-pub const C_EXPECT_ERROR: usize = 35;
+pub const C_M_EPI: usize = toml_column_index(FIXTURE_TOML, "m_epi");
+pub const C_M_VITAL: usize = toml_column_index(FIXTURE_TOML, "m_vital");
+pub const C_M_GOV: usize = toml_column_index(FIXTURE_TOML, "m_gov");
+pub const C_ABSORBED: usize = toml_column_index(FIXTURE_TOML, "absorbed");
+pub const C_LETHAL_OMISSION: usize = toml_column_index(FIXTURE_TOML, "lethal_omission");
+pub const C_REOPEN_SEALED: usize = toml_column_index(FIXTURE_TOML, "reopen_sealed");
+pub const C_BASIN: usize = toml_column_index(FIXTURE_TOML, "basin");
+pub const C_EXPECT_VARIANT: usize = toml_column_index(FIXTURE_TOML, "expect_variant");
+pub const C_EXPECT_CAUSE: usize = toml_column_index(FIXTURE_TOML, "expect_cause");
+pub const C_EXPECT_CONSTRAINT: usize = toml_column_index(FIXTURE_TOML, "expect_constraint");
+pub const C_EXPECT_FRACTION: usize = toml_column_index(FIXTURE_TOML, "expect_fraction");
+pub const C_EXPECT_VERDICT: usize = toml_column_index(FIXTURE_TOML, "expect_verdict");
+pub const C_EXPECT_BINDING: usize = toml_column_index(FIXTURE_TOML, "expect_binding_axis");
+pub const C_EXPECT_REASON: usize = toml_column_index(FIXTURE_TOML, "expect_reason");
+pub const C_EXPECT_ERROR: usize = toml_column_index(FIXTURE_TOML, "expect_error");
 
 /// The four entry points the fixture drives. The numbering is the fixture's.
-pub const FN_STEP: i64 = 0;
-pub const FN_ACCEPT: i64 = 1;
-pub const FN_DIAGNOSE: i64 = 2;
-pub const FN_SEAL: i64 = 3;
+pub const FN_STEP: i64 = toml_i64(FIXTURE_TOML, "functions", "step");
+pub const FN_ACCEPT: i64 = toml_i64(FIXTURE_TOML, "functions", "accept");
+pub const FN_DIAGNOSE: i64 = toml_i64(FIXTURE_TOML, "functions", "diagnose");
+pub const FN_SEAL: i64 = toml_i64(FIXTURE_TOML, "functions", "seal");
 
 /// The keys, in the order the file writes them.
-pub const HEADER: [&str; COLUMNS] = [
-    "id",
-    "fn",
-    "tape",
-    "instrument",
-    "missing_slot",
-    "tts",
-    "ttr",
-    "l",
-    "u",
-    "c",
-    "r",
-    "reversible",
-    "gov_corrupt",
-    "vital_floor",
-    "gov_floor",
-    "epi",
-    "vital",
-    "gov",
-    "site",
-    "proposition",
-    "step_index",
-    "m_epi",
-    "m_vital",
-    "m_gov",
-    "absorbed",
-    "lethal_omission",
-    "reopen_sealed",
-    "basin",
-    "expect_variant",
-    "expect_cause",
-    "expect_constraint",
-    "expect_fraction",
-    "expect_verdict",
-    "expect_binding_axis",
-    "expect_reason",
-    "expect_error",
-];
+pub const HEADER: [&str; COLUMNS] = build_header();
 
 /// The keys a `step` record always carries: the sentence the entry point reads.
 const REQUIRED_STEP: &[&str] = &[
@@ -246,7 +445,7 @@ impl Row {
     ///
     /// The value is the one `stoch-core` already uses for a missing reading, so
     /// absence has one spelling in the whole harness.
-    pub const ABSENT: i64 = -1;
+    pub const ABSENT: i64 = toml_i64(FIXTURE_TOML, "schema", "absent");
 
     /// A row with every field absent.
     pub fn new(id: &str) -> Row {

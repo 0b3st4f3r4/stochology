@@ -5,6 +5,7 @@ use core::sync::atomic::Ordering;
 use ed25519_dalek::{Signature, VerifyingKey};
 use stoch_custody::CustodyLedger;
 
+use crate::config::{const_toml_u64, OcapPolicyConfig, DEFAULT_HOST_TOML};
 use crate::metrics::LockFreeMetrics;
 use crate::HostError;
 
@@ -14,8 +15,9 @@ pub const DOMAIN_TRANSPORT_DELEG: &[u8; 25] = b"STOCH_TRANSPORT_DELEG_V01";
 pub const DOMAIN_TRANSPORT_POP: &[u8; 23] = b"STOCH_TRANSPORT_POP_V01";
 /// Exact canonical byte length of a serialized transport delegation payload (`25 + 32 + 32 + 8 + 8 + 8`).
 pub const TRANSPORT_DELEG_PAYLOAD_LEN: usize = 113;
-/// Maximum allowed TTL (`3600` seconds) for ephemeral Level-2 transport keys.
-pub const MAX_TRANSPORT_DELEG_TTL_SECS: u64 = 3600;
+/// Default maximum allowed TTL in seconds for ephemeral Level-2 transport keys (from `host.toml`).
+pub const MAX_TRANSPORT_DELEG_TTL_SECS: u64 =
+    const_toml_u64(DEFAULT_HOST_TOML, "ocap", "max_transport_deleg_ttl_secs");
 
 const _: () = assert!(DOMAIN_TRANSPORT_DELEG.len() == 25);
 const _: () = assert!(TRANSPORT_DELEG_PAYLOAD_LEN == 113);
@@ -138,17 +140,39 @@ impl TransportDelegationCert {
         msg
     }
 
-    /// Verifies TTL limits (`1..=3600`), expiry against `now_secs`, both strict Ed25519 signatures
-    /// (`verify_strict`), and atomically advances `delegation_seq` in `ledger` to prevent replay.
+    /// Verifies TTL limits under [`OcapPolicyConfig::default_calibrated`], expiry against
+    /// `now_secs`, both strict Ed25519 signatures (`verify_strict`), and atomically advances
+    /// `delegation_seq` in `ledger` to prevent replay.
     pub fn verify_and_activate(
         &self,
         now_secs: u64,
         ledger: &CustodyLedger,
         metrics: &LockFreeMetrics,
     ) -> Result<(), HostError> {
-        if self.ttl_secs == 0 || self.ttl_secs > MAX_TRANSPORT_DELEG_TTL_SECS {
+        self.verify_and_activate_with_policy(
+            now_secs,
+            OcapPolicyConfig::default_calibrated(),
+            ledger,
+            metrics,
+        )
+    }
+
+    /// Verifies TTL limits against `policy`, expiry against `now_secs`, both strict Ed25519
+    /// signatures (`verify_strict`), and atomically advances `delegation_seq` in `ledger` to
+    /// prevent replay.
+    pub fn verify_and_activate_with_policy(
+        &self,
+        now_secs: u64,
+        policy: OcapPolicyConfig,
+        ledger: &CustodyLedger,
+        metrics: &LockFreeMetrics,
+    ) -> Result<(), HostError> {
+        policy.validate()?;
+        if self.ttl_secs == 0 || self.ttl_secs > policy.max_transport_deleg_ttl_secs {
             metrics.ocap_violations_total.fetch_add(1, Ordering::Relaxed);
-            return Err(HostError::OcapDenied("delegation TTL outside 1..=3600 seconds"));
+            return Err(HostError::OcapDenied(
+                "delegation TTL outside configured 1..=max_transport_deleg_ttl_secs",
+            ));
         }
         let expires_at = self
             .issued_at

@@ -21,8 +21,7 @@ use stoch_core::{
     State, Thresholds, Transcript, UnparsableReason, Verdict,
 };
 
-const THRESHOLD: i64 = 100_000;
-const BAND: i64 = 50_000;
+use stoch_vectors::fixture::{ACCEPT_THRESHOLD as THRESHOLD, BAND_WIDTH as BAND};
 
 /// One vector of the coherence table.
 struct Vector {

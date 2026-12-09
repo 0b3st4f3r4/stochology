@@ -29,28 +29,21 @@ import sys
 import tarfile
 import tempfile
 import time
+import tomllib
 from dataclasses import dataclass
 
-ROOT = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
+_CHECKS_DIR = os.path.dirname(os.path.abspath(__file__))
+ROOT = os.path.dirname(os.path.dirname(_CHECKS_DIR))
 BUILD_PDF_SCRIPT = os.path.join(ROOT, ".github", "checks", "build_pdf.py")
 EDITIONS_DIR = os.path.join(ROOT, "translations", "editions")
 CHROME_DIR = os.path.join(ROOT, "translations", "chrome")
 
-ALL_LANGS: tuple[str, ...] = (
-    "pt-BR",
-    "es",
-    "zh-CN",
-    "hi",
-    "ru",
-    "ar",
-    "af",
-    "fr",
-    "it",
-    "de",
-    "ja",
-)
+with open(os.path.join(_CHECKS_DIR, "publishing.toml"), "rb") as _pub_f:
+    _PUB = tomllib.load(_pub_f)
 
-GITHUB_PAGES_SAFE_MIB = 950.0
+ALL_LANGS: tuple[str, ...] = tuple(_PUB["languages"]["all"])
+
+GITHUB_PAGES_SAFE_MIB = float(_PUB["site"]["github_pages_safe_mib"])
 
 
 @dataclass

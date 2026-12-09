@@ -26,9 +26,13 @@ import glob
 import os
 import re
 import sys
+import tomllib
 
-FIRST_PART_V_CHAPTER = 51
-LAST_PART_V_CHAPTER = 85
+with open(os.path.join(os.path.dirname(os.path.abspath(__file__)), "gates.toml"), "rb") as _gates_f:
+    _SURFACE_GATES = tomllib.load(_gates_f)["surface"]
+
+FIRST_PART_V_CHAPTER = int(_SURFACE_GATES["first_part_v_chapter"])
+LAST_PART_V_CHAPTER = int(_SURFACE_GATES["last_part_v_chapter"])
 
 PAGE = re.compile(r"^(\d\d)-[^/]*\.html$")
 BLOCKQUOTE = re.compile(r"<blockquote>(.*?)</blockquote>", re.DOTALL)

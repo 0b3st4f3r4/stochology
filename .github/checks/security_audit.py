@@ -12,10 +12,14 @@ import sys
 import tomllib
 from pathlib import Path
 
-ROOT = Path(__file__).resolve().parents[2]
-SKIP_DIRS = {".git", "target", "vendor-host", "book", ".venv", "__pycache__"}
-TRUTHY_ENV = {"1", "true", "yes", "on"}
-DEP_SECTIONS = ("dependencies", "dev-dependencies", "build-dependencies")
+_CHECKS_DIR = Path(__file__).resolve().parent
+ROOT = _CHECKS_DIR.parents[1]
+with open(_CHECKS_DIR / "gates.toml", "rb") as _gates_f:
+    _SECURITY_AUDIT = tomllib.load(_gates_f)["security_audit"]
+
+SKIP_DIRS = set(_SECURITY_AUDIT["skip_dirs"])
+TRUTHY_ENV = set(_SECURITY_AUDIT["truthy_env"])
+DEP_SECTIONS = tuple(_SECURITY_AUDIT["dep_sections"])
 SEMVER_RE = re.compile(r"^(\d+)\.(\d+)\.(\d+)(?:[-+].*)?$")
 CLAUSE_RE = re.compile(r"^(>=|<=|>|<|=|\^|~)?\s*(.+)$")
 

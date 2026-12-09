@@ -1,0 +1,297 @@
+# Canonical publishing, language, PDF palette, and PWA configuration.
+# Loaded by .github/checks/{build_translated_pdfs,build_pdf,structure}.py
+# and tools/pack_edition.py, and mirrored/verified against book.toml,
+# theme/index.hbs, theme/pwa/sw.js, and .github/workflows/pages.yml.
+
+[site]
+domain = "stochology.org"
+github_pages_safe_mib = 950.0
+expected_edition_file_count = 138
+valid_themes = [
+    "verdigris",
+    "porcelain",
+    "claret",
+    "celadon",
+    "amethyst",
+    "sienna",
+    "malachite",
+    "lapis",
+    "carmine",
+    "kyanite",
+    "porphyry",
+    "ember",
+]
+
+[languages]
+all = [
+    "pt-BR",
+    "es",
+    "zh-CN",
+    "hi",
+    "ru",
+    "ar",
+    "af",
+    "fr",
+    "it",
+    "de",
+    "ja",
+]
+cjk = ["zh-CN", "ja"]
+english_function_words = [
+    "the", "and", "that", "with", "from", "this", "which", "have", "has",
+    "been", "were", "their", "would", "could", "should", "when", "where",
+    "there", "these", "those", "because", "between", "without", "through",
+    "before", "after", "under", "while", "cannot", "must", "only",
+    "however", "therefore", "instead", "although", "whether", "against",
+    "across", "within", "about", "into", "until", "unless", "every",
+    "other", "such", "than", "then", "more", "most", "some", "many",
+    "each", "both", "very", "what", "who", "whom", "whose",
+]
+pt_pt_forbidden_words = [
+    "utilizador", "utilizadores",
+    "ficheiro", "ficheiros",
+    "controlo", "controlos",
+    "facto", "factos",
+    "objectivo", "objectivos",
+    "acção", "acções",
+    "óptimo", "óptima", "óptimos", "óptimas",
+    "secção", "secções",
+    "equipa", "equipas",
+    "ecrã", "ecrãs",
+    "rato", "ratos",
+    "registar", "registo", "registos",
+    "planeamento",
+    "exacto", "exacta", "exactos", "exactas",
+    "directo", "directa", "directos", "directas",
+    "rácio", "rácios",
+]
+
+[languages.scripts.zh-CN]
+name = "Hanzi"
+pattern = '[\u4e00-\u9fff]'
+
+[languages.scripts.hi]
+name = "Devanagari"
+pattern = '[\u0900-\u097f]'
+
+[languages.scripts.ru]
+name = "Cyrillic"
+pattern = '[\u0400-\u04ff]'
+
+[languages.scripts.ar]
+name = "Arabic"
+pattern = '[\u0600-\u06ff]'
+
+[languages.scripts.ja]
+name = "Japanese (Kana/Kanji)"
+pattern = '[\u3040-\u30ff\u4e00-\u9fff]'
+
+[pwa]
+shell_cache = "stochology-pwa-v1-shell"
+pages_cache = "stochology-pwa-v1-pages"
+assets_cache = "stochology-pwa-v1-assets"
+precache_paths = [
+    "./",
+    "./index.html",
+    "./offline.html",
+    "./manifest.webmanifest",
+    "./mathjax.js",
+    "./theme/book.css",
+    "./favicon.svg",
+    "./icons/icon-192.png",
+]
+
+[pdf.part_art_plates.part-i]
+file = "part-i-plate.jpg"
+title = "Part I artistic plate — Thinking Under Uncertainty"
+alt = "Hand-drawn pen-and-ink and watercolor wash illustration on warm ivory paper showing a weathered stone breakwater pier with a brass storm-lantern glowing in warm amber-ochre wash beside a taut braided mooring rope coiled around an iron bollard, overlooking slate-blue waves and storm clouds breaking into a golden horizon shaft."
+
+[pdf.part_art_plates.part-ii]
+file = "part-ii-plate.jpg"
+title = "Part II artistic plate — The Bases"
+alt = "Hand-drawn pen-and-ink and watercolor wash illustration on warm ivory paper showing a spherical glass flask with swirling translucent cobalt diffusion plumes at center, flanked by a geometric crystal icosahedron, interlocked ochre-washed brass armillary rings, a cross-sectioned chambered nautilus shell, and clear quartz crystals."
+
+[pdf.part_art_plates.part-iii]
+file = "part-iii-plate.jpg"
+title = "Part III artistic plate — Foundations of Judgment"
+alt = "Hand-drawn pen-and-ink and watercolor wash illustration on warm ivory paper showing a precision double-pan balance scale with a steel beam and verdigris-teal column inside a beveled glass case, holding three stippled river-stone weights and a suspended marble plumb-weight under a pale turquoise wash."
+
+[pdf.part_art_plates.part-iv]
+file = "part-iv-plate.jpg"
+title = "Part IV artistic plate — The Framework"
+alt = "Hand-drawn pen-and-ink and watercolor wash illustration on warm ivory paper showing a terraced stone hydraulic weir stepped down a wooded slope with three brushed-bronze sluice gates feeding a translucent emerald foreground reserve basin and smooth overflow spillway."
+
+[pdf.part_art_plates.part-v]
+file = "part-v-plate.jpg"
+title = "Part V artistic plate — Some Orders of Knowledge and Application"
+alt = "Hand-drawn architectural ink-and-wash elevation on warm ivory paper showing seven horizontal suspended translucent shelves stacked evenly, each holding five mineral spheres linked vertically by five thin plumb threads beneath a pale amethyst wash."
+
+[pdf.part_art_plates.part-vi]
+file = "part-vi-plate.jpg"
+title = "Part VI artistic plate — The Trajectory of Aim"
+alt = "Hand-drawn technical pen-and-ink and watercolor wash illustration on warm ivory paper showing a slender walnut-and-brass arrow with hatched feather fletching flying diagonally along a dotted drafting axis cleanly through seven aligned concentric rings tinted with warm solar-ochre wash."
+
+[pdf.part_art_plates.part-vii]
+file = "part-vii-plate.jpg"
+title = "Part VII artistic plate — The Superposed Aim"
+alt = "Hand-drawn overhead ink-and-wash study on warm ivory paper showing a circular brushed-steel ring enclosing intersecting concentric water-wave interference ripples, three fractured crystal prisms refracting ruby-crimson and warm amber caustics, and a cracked wax-and-brass circular seal."
+
+[pdf.part_styles.front]
+roman = "00"
+accent = "#8a3a06"
+tint = "#f8f1e8"
+dark = "#12100e"
+bright = "#e08234"
+short = "PROLOGUE"
+range = "PROLOGUE · AIM AMONG MIRRORS"
+
+[pdf.part_styles.part-i]
+roman = "I"
+accent = "#9a4108"
+tint = "#f8f0e6"
+dark = "#14100c"
+bright = "#e58c3a"
+short = "PART I · UNCERTAINTY"
+range = "CHAPTERS 01–08"
+
+[pdf.part_styles.part-ii]
+roman = "II"
+accent = "#1b4db8"
+tint = "#edf2fb"
+dark = "#0c1322"
+bright = "#5ca8ff"
+short = "PART II · THE BASES"
+range = "CHAPTERS 09–26"
+
+[pdf.part_styles.part-iii]
+roman = "III"
+accent = "#0b6b6b"
+tint = "#ebf5f4"
+dark = "#091617"
+bright = "#3fd6cf"
+short = "PART III · JUDGMENT"
+range = "CHAPTERS 27–41"
+
+[pdf.part_styles.part-iv]
+roman = "IV"
+accent = "#0a6e4c"
+tint = "#ebf6f1"
+dark = "#0a1511"
+bright = "#36cf97"
+short = "PART IV · THE FRAMEWORK"
+range = "CHAPTERS 42–50"
+
+[pdf.part_styles.part-v]
+roman = "V"
+accent = "#663399"
+tint = "#f4eef9"
+dark = "#140e1c"
+bright = "#c594ff"
+short = "PART V · MULTILAYER"
+range = "CHAPTERS 51–85 · 35 ORDERS"
+
+[pdf.part_styles.part-vi]
+roman = "VI"
+accent = "#9c5c04"
+tint = "#faf3e4"
+dark = "#16120b"
+bright = "#f0ad38"
+short = "PART VI · TRAJECTORY OF AIM"
+range = "CHAPTERS 86–92 · T1–T7"
+
+[pdf.part_styles.part-vii]
+roman = "VII"
+accent = "#ad1839"
+tint = "#fbeff2"
+dark = "#170c10"
+bright = "#f2556b"
+short = "PART VII · SUPERPOSED AIM"
+range = "CHAPTERS 93–99 · INTERFERENCE"
+
+[pdf.part_styles.appendices]
+roman = "A–G"
+accent = "#3b4654"
+tint = "#f0f2f5"
+dark = "#14171c"
+bright = "#9aa8b8"
+short = "APPENDICES"
+range = "APPENDICES A–G"
+
+[pdf.stratum_styles.1]
+roman = "I"
+orders = "L01–L05"
+accent = "#9a4108"
+tint = "#f8f0e6"
+
+[pdf.stratum_styles.2]
+roman = "II"
+orders = "L06–L10"
+accent = "#1b4db8"
+tint = "#edf2fb"
+
+[pdf.stratum_styles.3]
+roman = "III"
+orders = "L11–L15"
+accent = "#0a6e4c"
+tint = "#ebf6f1"
+
+[pdf.stratum_styles.4]
+roman = "IV"
+orders = "L16–L20"
+accent = "#0b6b6b"
+tint = "#ebf5f4"
+
+[pdf.stratum_styles.5]
+roman = "V"
+orders = "L21–L25"
+accent = "#663399"
+tint = "#f4eef9"
+
+[pdf.stratum_styles.6]
+roman = "VI"
+orders = "L26–L30"
+accent = "#9c5c04"
+tint = "#faf3e4"
+
+[pdf.stratum_styles.7]
+roman = "VII"
+orders = "L31–L35"
+accent = "#ad1839"
+tint = "#fbeff2"
+
+[pdf.roman_to_stratum]
+i = 1
+ii = 2
+iii = 3
+iv = 4
+v = 5
+vi = 6
+vii = 7
+
+[pdf.site_styles.T1]
+accent = "#1b52c4"
+tint = "#edf2fb"
+
+[pdf.site_styles.T2]
+accent = "#1b52c4"
+tint = "#edf2fb"
+
+[pdf.site_styles.T3]
+accent = "#1b52c4"
+tint = "#edf2fb"
+
+[pdf.site_styles.T4]
+accent = "#0d7d57"
+tint = "#ebf6f1"
+
+[pdf.site_styles.T5]
+accent = "#0d7d57"
+tint = "#ebf6f1"
+
+[pdf.site_styles.T6]
+accent = "#c82838"
+tint = "#fbeff2"
+
+[pdf.site_styles.T7]
+accent = "#9c5c04"
+tint = "#faf3e4"

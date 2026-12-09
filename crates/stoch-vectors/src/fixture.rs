@@ -19,23 +19,23 @@ use stoch_core::{
     Thresholds, Trajectory, Transcript, Verdict,
 };
 
-use crate::schema::{self, Row, C_ABSORBED, C_BASIN, C_C, C_EPI, C_EXPECT_BINDING, C_EXPECT_CAUSE,
+use crate::schema::{
+    self, toml_i64, Row, C_ABSORBED, C_BASIN, C_C, C_EPI, C_EXPECT_BINDING, C_EXPECT_CAUSE,
     C_EXPECT_CONSTRAINT, C_EXPECT_ERROR, C_EXPECT_FRACTION, C_EXPECT_REASON, C_EXPECT_VARIANT,
     C_EXPECT_VERDICT, C_GOV, C_GOV_CORRUPT, C_GOV_FLOOR, C_INSTRUMENT, C_L, C_LETHAL_OMISSION,
-    C_M_EPI, C_M_GOV, C_M_VITAL,
-    C_MISSING_SLOT, C_PROPOSITION, C_R, C_REOPEN_SEALED, C_REVERSIBLE, C_SITE, C_STEP_INDEX, C_TAPE, C_TTR, C_TTS,
-    C_U, C_VITAL, C_VITAL_FLOOR, FN_ACCEPT, FN_DIAGNOSE, FN_SEAL, FN_STEP};
+    C_M_EPI, C_M_GOV, C_M_VITAL, C_MISSING_SLOT, C_PROPOSITION, C_R, C_REOPEN_SEALED, C_REVERSIBLE,
+    C_SITE, C_STEP_INDEX, C_TAPE, C_TTR, C_TTS, C_U, C_VITAL, C_VITAL_FLOOR, FIXTURE_TOML,
+    FN_ACCEPT, FN_DIAGNOSE, FN_SEAL, FN_STEP,
+};
 
-/// The two constants the fixture fixes: the derivation budget of a parse and the
-/// caller-declared acceptance band. `01` §10 leaves both to the caller; the
-/// fixture declares them once so that every row is judged against the same band.
-const BUDGET_LIMIT: i64 = 1000;
-const BUDGET_ELAPSED: i64 = 10;
-const ACCEPT_THRESHOLD: i64 = 100_000;
-const BAND_WIDTH: i64 = 50_000;
-const N_EFF: i64 = 1000;
-const DEFECT: i64 = 0;
-const CONTINGENCY: u64 = 7;
+/// The default parameters the fixture fixes (`fixture.toml`), shared across Rust, Node, and Python.
+const BUDGET_LIMIT: i64 = toml_i64(FIXTURE_TOML, "defaults", "budget_limit");
+const BUDGET_ELAPSED: i64 = toml_i64(FIXTURE_TOML, "defaults", "budget_elapsed");
+pub const ACCEPT_THRESHOLD: i64 = toml_i64(FIXTURE_TOML, "defaults", "accept_threshold");
+pub const BAND_WIDTH: i64 = toml_i64(FIXTURE_TOML, "defaults", "band_width");
+const N_EFF: i64 = toml_i64(FIXTURE_TOML, "defaults", "n_eff");
+const DEFECT: i64 = toml_i64(FIXTURE_TOML, "defaults", "defect");
+const CONTINGENCY: u64 = toml_i64(FIXTURE_TOML, "defaults", "contingency") as u64;
 
 /// One row's declaration and one row's answer, side by side.
 #[derive(Clone, Debug, PartialEq, Eq)]

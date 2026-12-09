@@ -27,6 +27,7 @@ import shutil
 import sys
 import tarfile
 import tempfile
+import tomllib
 import xml.etree.ElementTree as ET
 from collections import Counter
 from dataclasses import dataclass, field
@@ -36,63 +37,25 @@ BOOK_SRC = os.path.join(ROOT, "book-src")
 WORK_ROOT = os.path.join(ROOT, "target", "translation-work")
 EDITIONS_DIR = os.path.join(ROOT, "translations", "editions")
 
-SUPPORTED_LANGS: tuple[str, ...] = (
-    "pt-BR",
-    "es",
-    "zh-CN",
-    "hi",
-    "ru",
-    "ar",
-    "af",
-    "fr",
-    "it",
-    "de",
-    "ja",
-)
-CJK_LANGS = frozenset({"zh-CN", "ja"})
-EXPECTED_FILE_COUNT = 138
+with open(os.path.join(ROOT, ".github", "checks", "publishing.toml"), "rb") as _pub_f:
+    _PUB = tomllib.load(_pub_f)
+
+SUPPORTED_LANGS: tuple[str, ...] = tuple(_PUB["languages"]["all"])
+CJK_LANGS = frozenset(_PUB["languages"]["cjk"])
+EXPECTED_FILE_COUNT = int(_PUB["site"]["expected_edition_file_count"])
 
 # Script regexes for non-Latin target editions.
 TARGET_SCRIPT_PATTERNS: dict[str, tuple[str, str]] = {
-    "zh-CN": ("Hanzi", r"[\u4e00-\u9fff]"),
-    "hi": ("Devanagari", r"[\u0900-\u097f]"),
-    "ru": ("Cyrillic", r"[\u0400-\u04ff]"),
-    "ar": ("Arabic", r"[\u0600-\u06ff]"),
-    "ja": ("Japanese (Kana/Kanji)", r"[\u3040-\u30ff\u4e00-\u9fff]"),
+    lang: (spec["name"], spec["pattern"])
+    for lang, spec in _PUB["languages"]["scripts"].items()
 }
 
 # Unambiguous English function words that do not occur as ordinary words in any
 # of the 11 target languages (checked per prose block outside quotes/code/math).
-ENGLISH_FUNCTION_WORDS = frozenset({
-    "the", "and", "that", "with", "from", "this", "which", "have", "has",
-    "been", "were", "their", "would", "could", "should", "when", "where",
-    "there", "these", "those", "because", "between", "without", "through",
-    "before", "after", "under", "while", "cannot", "must", "only",
-    "however", "therefore", "instead", "although", "whether", "against",
-    "across", "within", "about", "into", "until", "unless", "every",
-    "other", "such", "than", "then", "more", "most", "some", "many",
-    "each", "both", "very", "what", "who", "whom", "whose",
-})
+ENGLISH_FUNCTION_WORDS = frozenset(_PUB["languages"]["english_function_words"])
 
 # Clear European Portuguese (pt-PT) tokens rejected in pt-BR prose.
-PT_PT_FORBIDDEN_WORDS = frozenset({
-    "utilizador", "utilizadores",
-    "ficheiro", "ficheiros",
-    "controlo", "controlos",
-    "facto", "factos",
-    "objectivo", "objectivos",
-    "acção", "acções",
-    "óptimo", "óptima", "óptimos", "óptimas",
-    "secção", "secções",
-    "equipa", "equipas",
-    "ecrã", "ecrãs",
-    "rato", "ratos",
-    "registar", "registo", "registos",
-    "planeamento",
-    "exacto", "exacta", "exactos", "exactas",
-    "directo", "directa", "directos", "directas",
-    "rácio", "rácios",
-})
+PT_PT_FORBIDDEN_WORDS = frozenset(_PUB["languages"]["pt_pt_forbidden_words"])
 
 SVG_BLOCK_RE = re.compile(r"<svg\b.*?</svg>", re.DOTALL)
 FENCE_BLOCK_RE = re.compile(r"```[^\n]*\n.*?```", re.DOTALL)

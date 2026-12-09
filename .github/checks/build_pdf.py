@@ -25,15 +25,22 @@ import re
 import shutil
 import subprocess
 import sys
+import tomllib
 import unicodedata
 import urllib.parse
 import xml.etree.ElementTree as ET
 from dataclasses import dataclass, field
 from html.parser import HTMLParser
 
-ROOT = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
+_CHECKS_DIR = os.path.dirname(os.path.abspath(__file__))
+ROOT = os.path.dirname(os.path.dirname(_CHECKS_DIR))
 BOOK_SRC = os.path.join(ROOT, "book-src")
 PLATES_DIR = os.path.join(BOOK_SRC, "plates")
+
+with open(os.path.join(_CHECKS_DIR, "publishing.toml"), "rb") as _pub_f:
+    _PUB = tomllib.load(_pub_f)
+with open(os.path.join(_CHECKS_DIR, "chrome-en.toml"), "rb") as _chrome_f:
+    _CHROME_EN = tomllib.load(_chrome_f)
 
 HTML_VOID_TAGS = frozenset(
     {
@@ -1428,302 +1435,7 @@ def parse_summary(summary_path: str) -> tuple[list[TocPart], list[TocEntry]]:
     return all_parts, spine
 
 
-DEFAULT_CHROME_EN: dict[str, object] = {
-    "lang": "en",
-    "dir": "ltr",
-    "title": "Stochology: The Theory and Ethics of Aim under Uncertainty",
-    "main_title": "Stochology",
-    "subtitle": "The Theory and Ethics of Aim under Uncertainty",
-    "author": "Silvano Neto",
-    "rights": "CC BY 4.0",
-    "running": {
-        "book_short": "STOCHOLOGY",
-        "subtitle_short": "THEORY & ETHICS OF AIM",
-        "footer_left": "STOCHOLOGY · SILVANO NETO",
-        "toc_header": "TABLE OF CONTENTS",
-        "toc_footer": "THE THEORY AND ETHICS OF AIM",
-        "presentation_header": "Ø · PRESENTATION",
-    },
-    "cover": {
-        "aria_label": "Cover",
-        "top_left": "STÓKHOS · LÓGOS",
-        "top_right": "00—99 · VII PARTS · XXXV ORDERS",
-        "triad_heading": "NUCLEAR TRIAD",
-        "epi_label": "EPISTEMIC",
-        "vital_label": "VITAL",
-        "gov_label": "GOVERNANCE",
-        "vertex_archive": "ARCHIVE",
-        "vertex_world": "WORLD",
-        "vertex_institution": "INSTITUTION",
-        "plinth_kicker": "THEORY & ETHICS OF AIM",
-        "edition_line": "Open Treatise · ∞, Ø, 00–99 & Appendices A–G",
-    },
-    "title_page": {
-        "aria_label": "Title page",
-        "emblem_aria": "Nuclear Triad emblem",
-        "eyebrow": "STÓKHOS · LÓGOS · OPEN TREATISE",
-        "emblem_kicker": "THE FULL MEDIATION CIRCUIT · WORLD · ARCHIVE · INSTITUTION",
-        "emblem_sub": "Three Canonical Operators · Seven Guard Sites (<i>T</i><sub>1</sub>–<i>T</i><sub>7</sub>) · Thirty-Five Knowledge Orders",
-        "colophon_scope": "∞ EPIGRAPH · Ø PRESENTATION · PROLOGUE (00) · PARTS I–VII (01–99) · APPENDICES A–G",
-        "colophon_license": "Open-Source Manuscript · Licensed under",
-        "colophon_format": "Print Edition · 160 × 230 mm",
-    },
-    "epigraph": {
-        "aria_label": "Epigraph",
-        "mark_aria": "Infinity epigraph mark",
-        "kicker": "∞ · EPIGRAPH",
-        "tag": "TEN ANCESTRAL HORIZONS",
-        "foot_left": "∞ OPEN HORIZON · BEFORE THRESHOLD Ø",
-        "foot_right": "STÓKHOS · LÓGOS",
-        "quote_open": "“",
-        "quote_close": "”",
-        "entries": [
-            {
-                "region": "Nile Valley · Ancient Africa · c. 1900 BCE",
-                "quote": "The limits of art are not reached, no artist’s skills are perfect; good speech is more hidden than greenstone, yet may be found among maids at the grindstones.",
-                "attrib": "Ptahhotep, <em>Instruction of Ptahhotep</em>, Maxim 1 (trans. M. Lichtheim, 1973)",
-            },
-            {
-                "region": "Sub-Saharan Africa & Diaspora · Akan",
-                "quote": "It is not taboo to go back and fetch what you have forgotten.",
-                "attrib": "Akan Proverb · <em>Sankofa</em> (Twi oral tradition)",
-            },
-            {
-                "region": "East Asia · Sinosphere · c. 5th c. BCE",
-                "quote": "Anciently the skilful warriors first made themselves invincible and awaited the enemy’s moment of vulnerability. Invincibility depends on one’s self; the enemy’s vulnerability on him.",
-                "attrib": "Sunzi, <em>The Art of War</em> (<em>Sūnzǐ Bīngfǎ</em>) IV.1–2 (trans. S. B. Griffith, 1963)",
-            },
-            {
-                "region": "South Asia · Sanskrit · c. 5th–2nd c. BCE",
-                "quote": "To action alone hast thou a right and never at all to its fruits…",
-                "attrib": "<em>Bhagavad Gītā</em> II.47 (trans. S. Radhakrishnan, 1948)",
-            },
-            {
-                "region": "Southeast Asia · Pāli Canon",
-                "quote": "Do not go by oral tradition, by lineage of teaching, by hearsay, by a collection of scriptures…",
-                "attrib": "<em>Kālāma Sutta</em> (<em>Aṅguttara Nikāya</em> 3.65; trans. Bhikkhu Bodhi)",
-            },
-            {
-                "region": "MENA & Islamic World · Arabic · c. 1028 CE",
-                "quote": "The seeker after the truth is not one who studies the writings of the ancients and, following his natural disposition, puts his trust in them, but rather the one who suspects his faith in them and questions what he gathers from them, the one who submits to argument and demonstration…",
-                "attrib": "Ibn al-Haytham, <em>Al-Shukūk ʿalā Baṭlamyūs</em> (trans. A. I. Sabra, 2003; cf. Sabra & Shehaby, 1971)",
-            },
-            {
-                "region": "Mediterranean & Europe · Classical Greek · c. 400 BCE",
-                "quote": "Life is short, the art long, <em>kairós</em> fleeting, experience perilous, judgment difficult.",
-                "attrib": "Hippocrates, <em>Aphorisms</em> I.1 (after W. H. S. Jones, LCL 150)",
-            },
-            {
-                "region": "Mesoamerica · Nahuatl",
-                "quote": "It is slippery, it is slick on the earth.",
-                "attrib": "<em>Huehuetlahtolli</em> · <em>Florentine Codex</em> VI (Anderson & Dibble)",
-            },
-            {
-                "region": "Andes · South America · Aymara",
-                "quote": "Looking to the past before our eyes and the future behind, let us walk on.",
-                "attrib": "Aymara Maxim · <em>Qhipnayra</em> (Núñez & Sweetser, 2006; Rivera Cusicanqui, 2012)",
-            },
-            {
-                "region": "Oceania · Pacific · Māori",
-                "quote": "I walk backwards into the future with my eyes fixed on my past.",
-                "attrib": "Māori <em>Whakataukī</em> (cf. L. Rameka, 2016)",
-            },
-        ],
-    },
-    "toc": {
-        "aria_label": "Table of contents",
-        "eyebrow": "STOCHOLOGY · EDITION ARCHITECTURE",
-        "title": "Contents",
-        "front_title": "Front Matter & Prologue",
-        "epigraph_label": "Epigraph",
-        "presentation_label": "Presentation",
-        "part_badge_fmt": "PART {roman}",
-        "appendices_badge": "A–G",
-    },
-    "presentation": {
-        "aria_label": "Presentation",
-        "kicker": "Ø · PRESENTATION",
-        "badge": "THRESHOLD Ø",
-        "heading": "Ø — Presentation",
-        "lead": "Before 00 enters speech and before 01 commits a measure, Ø marks the empty threshold: the unframed ground from which an agent prepares to aim without counterfeiting certainty, exhausting survival reserves, or displacing ruin.",
-        "para1_html": "<strong>Stochology</strong> (from Classical Greek <em>stókhos</em>, aim or conjecture, and <em>lógos</em>, reasoned account) studies judgment when action cannot wait for certainty. While its Greek name joins Plato’s <em>Philebus</em>, Hippocratic <em>kairós</em>, Stoic archery, and Bernoulli’s <em>Ars Conjectandi</em>, the invariant it formalizes converges across Africa, Asia, the Islamic world, Abya Yala, and Oceania—and traces through Brahmagupta, Liu Hui, Ibn al-Haytham, Mahalanobis, and Rao into the joint custody of <strong>World</strong>, <strong>Archive</strong>, and <strong>Institution</strong>.",
-        "para2_html": "Rather than treating inference, physical buffering, and institutional governance as separate disciplines, Stochology binds them through a Leontief Nuclear Triad, <i>M</i><sub>Leontief</sub> = min(<i>S</i><sub>epi</sub>, <i>S</i><sub>vital</sub>, <i>S</i><sub>gov</sub>), paired in retrospective audit with the reception-basin fold Θ<sub>basin</sub>. The minimum is not a weighted sum: abundant precision cannot pay off an exhausted physiological buffer, nor can ample physical slack excuse testimonial dismissal or undisclosed downstream hazard. Strictly diagnostic, the co-diagnostic pair evaluates finished trajectories without functioning as an automated control rule.",
-        "cards": [
-            {
-                "tag": "AXIS I · ARCHIVE",
-                "title": "Epistemic Margin (<i>S</i><sub>epi</sub>)",
-                "body": "Partial-identification bounds, non-random missingness (ρ<sub><i>R,Y</i></sub> ≠ 0), and additive design effects without false point certainty.",
-            },
-            {
-                "tag": "AXIS II · WORLD",
-                "title": "Vital Margin (<i>S</i><sub>vital</sub>)",
-                "body": "Physical buffers, convex loss sensitivity, non-ergodic paths, and survival horizons exceeding recovery time before ruin barriers.",
-            },
-            {
-                "tag": "AXIS III · INSTITUTION",
-                "title": "Governance (<i>S</i><sub>gov</sub>)",
-                "body": "Unrigged premises, pre-sealed criteria, algedonic distress channels, and refusal to displace harm onto external reception basins.",
-            },
-        ],
-        "paths_heading": "Architecture & Reading Paths",
-        "paths_intro_html": 'The book progresses through an essayistic <a href="#doc-00-preface">Prologue (00)</a>, ninety-nine numbered chapters organized in seven parts, and seven technical reference appendices:',
-        "paths_items_html": [
-            '<strong>Intuition &amp; Bases (<a href="#doc-part-i-introduction">Part I</a> &amp; <a href="#doc-part-ii-introduction">Part II</a>):</strong> Enters through everyday decisions under irreversible time (<a href="#doc-08-three-things-you-cant-trade">Ch. 01–08</a>), then builds the mathematical, epistemological, and natural-science substrates (<a href="#doc-appendix-a-mathematics">Ch. 09–26 &amp; App. A</a>).',
-            '<strong>Foundations &amp; Worked Loop (<a href="#doc-part-iii-introduction">Part III</a> &amp; <a href="#doc-part-iv-introduction">Part IV</a>):</strong> Fixes the three-plane circuit (<a href="#doc-29-aim-and-the-three-planes">Ch. 29</a>), the triadic minimum (<a href="#doc-41-the-triad-and-the-minimum">Ch. 41</a>), and follows one running case across all three filters through the reflexive brakes and falsifiers in <a href="#doc-50-methodological-families-reflexivity">Ch. 50</a>.',
-            '<strong>Multilayer Graph &amp; Guard Trajectories (<a href="#doc-part-v-introduction">Parts V</a>–<a href="#doc-part-vii-introduction">VII</a>):</strong> Maps 35 orders of knowledge across seven strata (<a href="#doc-appendix-b-architecture-verification">App. B</a>), isolates guard sites <i>T</i><sub>1</sub>–<i>T</i><sub>7</sub> chronologically along a single shot (Ch. 86–92), and stress-tests simultaneous superposition and attested reopening (Ch. 93–99).',
-            '<strong>Reference Apparatus (<a href="#doc-appendix-c-sources">Appendices C</a>–<a href="#doc-appendix-g-glossary">G</a>):</strong> Collects primary sources (<a href="#doc-appendix-c-sources">App. C</a>), the quantitative claim ledger (<a href="#doc-appendix-d-claim-ledger">App. D</a>), guard lexicon (<a href="#doc-appendix-e-lexicon">App. E</a>), chapter synopses (<a href="#doc-appendix-f-manuscript-audit">App. F</a>), and alphabetical symbol index (<a href="#doc-appendix-g-glossary">App. G</a>).',
-        ],
-        "note_label": "EDITORIAL & PROVENANCE STANDARD",
-        "note_body_html": "Authority flows strictly from chapters to appendices: wherever a summary table diverges from a chapter, the chapter governs. Quantitative statements throughout the text rest on exactly two warrants stated in place—either published values cited verbatim at their source precision or explicit algebraic derivations displayed beside the prose. This edition is formatted at <strong>160 × 230 mm</strong> with mirrored binding margins under <strong>CC BY 4.0</strong>.",
-    },
-    "part_divider": {
-        "part_eyebrow_fmt": "PART {roman}",
-        "appendices_eyebrow": "REFERENCE APPARATUS",
-        "sections_fmt": "{n} SECTIONS",
-        "parts": {
-            "front": {"short": "PROLOGUE", "range": "PROLOGUE · AIM AMONG MIRRORS"},
-            "part-i": {"short": "PART I · UNCERTAINTY", "range": "CHAPTERS 01–08"},
-            "part-ii": {"short": "PART II · THE BASES", "range": "CHAPTERS 09–26"},
-            "part-iii": {"short": "PART III · JUDGMENT", "range": "CHAPTERS 27–41"},
-            "part-iv": {"short": "PART IV · THE FRAMEWORK", "range": "CHAPTERS 42–50"},
-            "part-v": {"short": "PART V · MULTILAYER", "range": "CHAPTERS 51–85 · 35 ORDERS"},
-            "part-vi": {"short": "PART VI · TRAJECTORY OF AIM", "range": "CHAPTERS 86–92 · T1–T7"},
-            "part-vii": {"short": "PART VII · SUPERPOSED AIM", "range": "CHAPTERS 93–99 · INTERFERENCE"},
-            "appendices": {"short": "APPENDICES", "range": "APPENDICES A–G"},
-        },
-    },
-    "chapter_meta": {
-        "ch_abbrev": "CH",
-        "app_abbrev": "APP",
-        "toc_intro_code": "INTRO",
-        "toc_concl_code": "CONCL",
-        "prologue_folio": "PROLOGUE · 00",
-        "prologue_pill": "PROLOGUE",
-        "prologue_bottom_left": "STÓKHOS · LOGOS · ARCHIVE · INSTITUTION",
-        "part_intro_folio_fmt": "PART {roman} · INTRODUCTION",
-        "part_intro_top_right_fmt": "PART {roman} · INTRODUCTION",
-        "part_intro_bottom_left_fmt": "SCOPE & ARCHITECTURE · PART {roman}",
-        "part_opening_pill": "PART OPENING",
-        "part_concl_folio_fmt": "PART {roman} · CONCLUSION",
-        "part_concl_top_right_fmt": "PART {roman} · CONCLUSION",
-        "part_concl_bottom_left_fmt": "SYNTHESIS & HANDOFF · PART {roman}",
-        "part_synthesis_pill": "PART SYNTHESIS",
-        "stratum_folio_fmt": "STRATUM {roman} · OPENING",
-        "stratum_bottom_left_fmt": "STRATUM {roman} · ORDERS {orders}",
-        "stratum_pill_fmt": "STRATUM {roman}",
-        "appendix_folio_fmt": "APPENDIX {letter}",
-        "appendix_bottom_left_fmt": "REFERENCE APPARATUS · APPENDIX {letter}",
-        "appendix_pill_fmt": "APPENDIX {letter}",
-        "layer_folio_fmt": "ORDER L{order} · CHAPTER {chapter}",
-        "sig_pill_fmt": "SIG ({sig})",
-        "station_folio_fmt": "CHAPTER {chapter} · STATION {site}",
-        "station_bottom_left_fmt": "LAMINAR TRAJECTORY · GUARD SITE {site}",
-        "laminar_pill": "LAMINAR",
-        "super_folio_fmt": "CHAPTER {chapter} · SUPERPOSITION",
-        "super_bottom_left_fmt": "SUPERPOSED AIM · {expr}",
-        "superposed_pill": "SUPERPOSED",
-        "chapter_folio_fmt": "CHAPTER {chapter}",
-        "track_math": "TRACK I · MATHEMATICS",
-        "track_phil": "TRACK II · PHILOSOPHY",
-        "track_natsci": "TRACK III · NATURAL SCIENCE",
-        "foundations_pill": "FOUNDATIONS",
-        "foundations_bottom_left": "FOUNDATIONS OF JUDGMENT",
-        "filter_i": "FILTER I · S_EPI",
-        "filter_ii": "FILTER II · S_VITAL",
-        "filter_iii": "FILTER III · S_GOV",
-        "filter_synth": "SYNTHESIS & REFLEXIVITY",
-        "filter_loop": "SEQUENTIAL LOOP",
-        "part_i_pill": "PART I",
-        "outcomes_headings": ["By the end of this chapter you can"],
-        "bridge_headings": ["Bridge"],
-    },
-    "back_cover": {
-        "aria_label": "Back cover",
-        "top_left": "STOCHOLOGY",
-        "top_right": "THE THEORY AND ETHICS OF AIM",
-        "circuit_kicker": "THE MEDIATION CIRCUIT",
-        "headline": "Judgment under uncertainty fails whenever measurement, survival reserves, and institutional accountability are split apart.",
-        "para1": "Linking convergent traditions across Africa, Asia, the Islamic world, Abya Yala, and Oceania with Greek stokhastikē tékhnē and Bernoulli's Ars Conjectandi, Stochology formalizes judgment across World, Archive, and Institution.",
-        "para2": "Across an essayistic prologue, ninety-nine chapters in seven parts, thirty-five multilayer orders of knowledge, and seven appendices, it formalizes seven guard sites (T1–T7), three collapse propositions, and pre-registered falsifiers.",
-        "cards": [
-            {
-                "tag": "01 · ARCHIVE",
-                "title": "Epistemic Margin",
-                "body": "Partial-identification bounds, missingness awareness, and additive design effects.",
-            },
-            {
-                "tag": "02 · WORLD",
-                "title": "Vital Margin",
-                "body": "Physical buffers, convex loss protection, non-ergodicity, and recovery slack.",
-            },
-            {
-                "tag": "03 · INSTITUTION",
-                "title": "Governance",
-                "body": "Unrigged premises, pre-sealed criteria, algedonic channels, and basin integrity.",
-            },
-        ],
-        "orders_label": "35 ORDERS",
-        "plinth_kicker": "OPEN MONOGRAPH · PROVENANCE",
-        "about_heading": "About the Treatise",
-        "about_blurb": "This open monograph unifies mathematics, epistemology, statistical inference, thermodynamics, institutional cybernetics, and moral philosophy—warranting every figure by source precision or explicit derivation.",
-        "scope_kicker": "PROGRAM SCOPE",
-        "scope_lines": [
-            "PARTIAL IDENTIFICATION · NON-ERGODICITY",
-            "EPISTEMIC, VITAL & GOVERNANCE MARGINS",
-            "CAUSAL INVARIANCE · 35 KNOWLEDGE ORDERS",
-        ],
-        "spec_rows": [
-            {"label": "SCOPE", "value": "∞ · Ø · 00–99 · A–G"},
-            {"label": "STRUCTURE", "value": "7 Strata · 35 Orders"},
-            {"label": "FORMAT", "value": "160 × 230 mm"},
-            {"label": "WARRANT", "value": "Source & Derivation"},
-            {"label": "LICENSE", "value": "CC BY 4.0"},
-        ],
-        "colophon_left": "Open Treatise · github.com/0b3st4f3r4/stochology",
-    },
-    "art_plates": {
-        "opening": {
-            "aria": "Opening artistic plate — Télos",
-            "alt": "Hand-drawn pen-and-ink and watercolor wash drafting study on warm ivory paper showing an uninscribed brass astrolabe, a forged bronze arrowhead aligned along a golden drafting thread, a clear triangular glass prism casting cobalt, emerald, and crimson rays, and a slender stippled hourglass.",
-        },
-        "presentation": {
-            "aria": "Synthesis artistic plate — Stochology End to End",
-            "alt": "Hand-drawn architectural ink-and-wash elevation on warm ivory paper showing a stone observatory archway opening onto a bright coastal horizon, a calm emerald reflection basin with a bronze arrowhead along a central golden axis, a brushed-brass triadic armillary uniting a cobalt crystal prism, emerald sphere, and crimson balance pan around a golden sighting ring, and six pairs of ascending cantilevered glass ledges.",
-        },
-        "closing": {
-            "aria": "Closing artistic plate — Skopós",
-            "alt": "Hand-drawn architectural ink-and-wash illustration on warm ivory paper showing a stone reflection basin opening onto a pale dawn-gold coastal horizon and distant headlands, a vertical plumb-line suspending a brass plumb-bob above concentric ink ripples, and three translucent watercolor spheres in cobalt blue, emerald green, and ruby crimson on the foreground ledge.",
-        },
-        "part-i": {
-            "aria": "Part I artistic plate — Thinking Under Uncertainty",
-            "alt": "Hand-drawn pen-and-ink and watercolor wash illustration on warm ivory paper showing a weathered stone breakwater pier with a brass storm-lantern glowing in warm amber-ochre wash beside a taut braided mooring rope coiled around an iron bollard, overlooking slate-blue waves and storm clouds breaking into a golden horizon shaft.",
-        },
-        "part-ii": {
-            "aria": "Part II artistic plate — The Bases",
-            "alt": "Hand-drawn pen-and-ink and watercolor wash illustration on warm ivory paper showing a spherical glass flask with swirling translucent cobalt diffusion plumes at center, flanked by a geometric crystal icosahedron, interlocked ochre-washed brass armillary rings, a cross-sectioned chambered nautilus shell, and clear quartz crystals.",
-        },
-        "part-iii": {
-            "aria": "Part III artistic plate — Foundations of Judgment",
-            "alt": "Hand-drawn pen-and-ink and watercolor wash illustration on warm ivory paper showing a precision double-pan balance scale with a steel beam and verdigris-teal column inside a beveled glass case, holding three stippled river-stone weights and a suspended marble plumb-weight under a pale turquoise wash.",
-        },
-        "part-iv": {
-            "aria": "Part IV artistic plate — The Framework",
-            "alt": "Hand-drawn pen-and-ink and watercolor wash illustration on warm ivory paper showing a terraced stone hydraulic weir stepped down a wooded slope with three brushed-bronze sluice gates feeding a translucent emerald foreground reserve basin and smooth overflow spillway.",
-        },
-        "part-v": {
-            "aria": "Part V artistic plate — Some Orders of Knowledge and Application",
-            "alt": "Hand-drawn architectural ink-and-wash elevation on warm ivory paper showing seven horizontal suspended translucent shelves stacked evenly, each holding five mineral spheres linked vertically by five thin plumb threads beneath a pale amethyst wash.",
-        },
-        "part-vi": {
-            "aria": "Part VI artistic plate — The Trajectory of Aim",
-            "alt": "Hand-drawn technical pen-and-ink and watercolor wash illustration on warm ivory paper showing a slender walnut-and-brass arrow with hatched feather fletching flying diagonally along a dotted drafting axis cleanly through seven aligned concentric rings tinted with warm solar-ochre wash.",
-        },
-        "part-vii": {
-            "aria": "Part VII artistic plate — The Superposed Aim",
-            "alt": "Hand-drawn overhead ink-and-wash study on warm ivory paper showing a circular brushed-steel ring enclosing intersecting concentric water-wave interference ripples, three fractured crystal prisms refracting ruby-crimson and warm amber caustics, and a cracked wax-and-brass circular seal.",
-        },
-    },
-}
+DEFAULT_CHROME_EN: dict[str, object] = _CHROME_EN
 
 
 def _deep_merge(base: dict, override: dict) -> dict:
@@ -4345,41 +4057,8 @@ def build_art_plate_html(filename: str, css_mod: str, aria_label: str, alt_text:
 
 
 PART_ART_PLATES: dict[str, tuple[str, str, str]] = {
-    "part-i": (
-        "part-i-plate.jpg",
-        "Part I artistic plate — Thinking Under Uncertainty",
-        "Hand-drawn pen-and-ink and watercolor wash illustration on warm ivory paper showing a weathered stone breakwater pier with a brass storm-lantern glowing in warm amber-ochre wash beside a taut braided mooring rope coiled around an iron bollard, overlooking slate-blue waves and storm clouds breaking into a golden horizon shaft.",
-    ),
-    "part-ii": (
-        "part-ii-plate.jpg",
-        "Part II artistic plate — The Bases",
-        "Hand-drawn pen-and-ink and watercolor wash illustration on warm ivory paper showing a spherical glass flask with swirling translucent cobalt diffusion plumes at center, flanked by a geometric crystal icosahedron, interlocked ochre-washed brass armillary rings, a cross-sectioned chambered nautilus shell, and clear quartz crystals.",
-    ),
-    "part-iii": (
-        "part-iii-plate.jpg",
-        "Part III artistic plate — Foundations of Judgment",
-        "Hand-drawn pen-and-ink and watercolor wash illustration on warm ivory paper showing a precision double-pan balance scale with a steel beam and verdigris-teal column inside a beveled glass case, holding three stippled river-stone weights and a suspended marble plumb-weight under a pale turquoise wash.",
-    ),
-    "part-iv": (
-        "part-iv-plate.jpg",
-        "Part IV artistic plate — The Framework",
-        "Hand-drawn pen-and-ink and watercolor wash illustration on warm ivory paper showing a terraced stone hydraulic weir stepped down a wooded slope with three brushed-bronze sluice gates feeding a translucent emerald foreground reserve basin and smooth overflow spillway.",
-    ),
-    "part-v": (
-        "part-v-plate.jpg",
-        "Part V artistic plate — Some Orders of Knowledge and Application",
-        "Hand-drawn architectural ink-and-wash elevation on warm ivory paper showing seven horizontal suspended translucent shelves stacked evenly, each holding five mineral spheres linked vertically by five thin plumb threads beneath a pale amethyst wash.",
-    ),
-    "part-vi": (
-        "part-vi-plate.jpg",
-        "Part VI artistic plate — The Trajectory of Aim",
-        "Hand-drawn technical pen-and-ink and watercolor wash illustration on warm ivory paper showing a slender walnut-and-brass arrow with hatched feather fletching flying diagonally along a dotted drafting axis cleanly through seven aligned concentric rings tinted with warm solar-ochre wash.",
-    ),
-    "part-vii": (
-        "part-vii-plate.jpg",
-        "Part VII artistic plate — The Superposed Aim",
-        "Hand-drawn overhead ink-and-wash study on warm ivory paper showing a circular brushed-steel ring enclosing intersecting concentric water-wave interference ripples, three fractured crystal prisms refracting ruby-crimson and warm amber caustics, and a cracked wax-and-brass circular seal.",
-    ),
+    part: (spec["file"], spec["title"], spec["alt"])
+    for part, spec in _PUB["pdf"]["part_art_plates"].items()
 }
 
 
@@ -4598,110 +4277,18 @@ def build_back_cover_svg(meta: dict[str, str], chrome: dict | None = None) -> st
 </svg>"""
 
 
-PART_STYLES: dict[str, dict[str, str]] = {
-    "front": {
-        "roman": "00",
-        "accent": "#8a3a06",
-        "tint": "#f8f1e8",
-        "dark": "#12100e",
-        "bright": "#e08234",
-        "short": "PROLOGUE",
-        "range": "PROLOGUE · AIM AMONG MIRRORS",
-    },
-    "part-i": {
-        "roman": "I",
-        "accent": "#9a4108",
-        "tint": "#f8f0e6",
-        "dark": "#14100c",
-        "bright": "#e58c3a",
-        "short": "PART I · UNCERTAINTY",
-        "range": "CHAPTERS 01–08",
-    },
-    "part-ii": {
-        "roman": "II",
-        "accent": "#1b4db8",
-        "tint": "#edf2fb",
-        "dark": "#0c1322",
-        "bright": "#5ca8ff",
-        "short": "PART II · THE BASES",
-        "range": "CHAPTERS 09–26",
-    },
-    "part-iii": {
-        "roman": "III",
-        "accent": "#0b6b6b",
-        "tint": "#ebf5f4",
-        "dark": "#091617",
-        "bright": "#3fd6cf",
-        "short": "PART III · JUDGMENT",
-        "range": "CHAPTERS 27–41",
-    },
-    "part-iv": {
-        "roman": "IV",
-        "accent": "#0a6e4c",
-        "tint": "#ebf6f1",
-        "dark": "#0a1511",
-        "bright": "#36cf97",
-        "short": "PART IV · THE FRAMEWORK",
-        "range": "CHAPTERS 42–50",
-    },
-    "part-v": {
-        "roman": "V",
-        "accent": "#663399",
-        "tint": "#f4eef9",
-        "dark": "#140e1c",
-        "bright": "#c594ff",
-        "short": "PART V · MULTILAYER",
-        "range": "CHAPTERS 51–85 · 35 ORDERS",
-    },
-    "part-vi": {
-        "roman": "VI",
-        "accent": "#9c5c04",
-        "tint": "#faf3e4",
-        "dark": "#16120b",
-        "bright": "#f0ad38",
-        "short": "PART VI · TRAJECTORY OF AIM",
-        "range": "CHAPTERS 86–92 · T1–T7",
-    },
-    "part-vii": {
-        "roman": "VII",
-        "accent": "#ad1839",
-        "tint": "#fbeff2",
-        "dark": "#170c10",
-        "bright": "#f2556b",
-        "short": "PART VII · SUPERPOSED AIM",
-        "range": "CHAPTERS 93–99 · INTERFERENCE",
-    },
-    "appendices": {
-        "roman": "A–G",
-        "accent": "#3b4654",
-        "tint": "#f0f2f5",
-        "dark": "#14171c",
-        "bright": "#9aa8b8",
-        "short": "APPENDICES",
-        "range": "APPENDICES A–G",
-    },
-}
+PART_STYLES: dict[str, dict[str, str]] = _PUB["pdf"]["part_styles"]
 
 STRATUM_STYLES: dict[int, tuple[str, str, str, str]] = {
-    1: ("I", "L01–L05", "#9a4108", "#f8f0e6"),
-    2: ("II", "L06–L10", "#1b4db8", "#edf2fb"),
-    3: ("III", "L11–L15", "#0a6e4c", "#ebf6f1"),
-    4: ("IV", "L16–L20", "#0b6b6b", "#ebf5f4"),
-    5: ("V", "L21–L25", "#663399", "#f4eef9"),
-    6: ("VI", "L26–L30", "#9c5c04", "#faf3e4"),
-    7: ("VII", "L31–L35", "#ad1839", "#fbeff2"),
+    int(k): (v["roman"], v["orders"], v["accent"], v["tint"])
+    for k, v in _PUB["pdf"]["stratum_styles"].items()
 }
 
-ROMAN_TO_STRATUM = {"i": 1, "ii": 2, "iii": 3, "iv": 4, "v": 5, "vi": 6, "vii": 7}
+ROMAN_TO_STRATUM = _PUB["pdf"]["roman_to_stratum"]
 
 SITE_STYLES: dict[str, tuple[str, str]] = {
-    "T1": ("#1b52c4", "#edf2fb"),
-    "T2": ("#1b52c4", "#edf2fb"),
-    "T3": ("#1b52c4", "#edf2fb"),
-    "T4": ("#0d7d57", "#ebf6f1"),
-    "T5": ("#0d7d57", "#ebf6f1"),
-    "T6": ("#c82838", "#fbeff2"),
-    "T7": ("#9c5c04", "#faf3e4"),
+    site: (spec["accent"], spec["tint"])
+    for site, spec in _PUB["pdf"]["site_styles"].items()
 }
 
 

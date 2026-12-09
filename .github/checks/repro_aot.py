@@ -10,23 +10,19 @@ import shutil
 import subprocess
 import sys
 import tempfile
+import tomllib
 from pathlib import Path
 
-ROOT = Path(__file__).resolve().parents[2]
-sys.path.insert(0, str(Path(__file__).resolve().parent))
+_CHECKS_DIR = Path(__file__).resolve().parent
+ROOT = _CHECKS_DIR.parents[1]
+sys.path.insert(0, str(_CHECKS_DIR))
 import wasm_gates  # noqa: E402
 
-TARGETS = ("x86_64-unknown-linux-gnu", "aarch64-unknown-linux-gnu")
-FORBIDDEN_EMERGENCY_TOKENS = (
-    "frost",
-    "Frost",
-    "SingleUseNonceStore",
-    "HyParView",
-    "Mutex",
-    "RwLock",
-    "async fn",
-    "quorum",
-)
+with open(_CHECKS_DIR / "gates.toml", "rb") as _gates_f:
+    _REPRO_AOT = tomllib.load(_gates_f)["repro_aot"]
+
+TARGETS = tuple(_REPRO_AOT["targets"])
+FORBIDDEN_EMERGENCY_TOKENS = tuple(_REPRO_AOT["forbidden_emergency_tokens"])
 
 
 def sha256_file(path: Path) -> str:

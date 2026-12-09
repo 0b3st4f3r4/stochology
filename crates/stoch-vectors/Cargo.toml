@@ -16,7 +16,7 @@ description = "Stochology normative harness: fixture, coverage corpus, separatio
 license.workspace = true
 repository.workspace = true
 readme = "README.md"
-include = ["src/**", "tests/**", "Cargo.toml", "README.md"]
+include = ["src/**", "tests/**", "Cargo.toml", "fixture.toml", "README.md"]
 
 [lib]
 crate-type = ["rlib"]

@@ -22,6 +22,7 @@ use stoch_core::{
     SevenReadings, State, StepReading, Thresholds, Trajectory, MAX_ABS, SCALE,
 };
 use stoch_custody::CustodyLedger;
+use stoch_host::config::{HostConfig, OcapPolicyConfig};
 use stoch_host::disclosure::{
     BindingAxisTag, CoddStatusTag, Level1Cue, Level2AuditDrilldown, RegimeTag,
 };
@@ -40,7 +41,7 @@ use stoch_host::hyparview::HyParViewOverlay;
 use stoch_host::metrics::LockFreeMetrics;
 use stoch_host::ocap::{
     OcapFirewall, SandboxCapabilitySet, SandboxIntent, TransportDelegationCert,
-    TRANSPORT_DELEG_PAYLOAD_LEN,
+    MAX_TRANSPORT_DELEG_TTL_SECS, TRANSPORT_DELEG_PAYLOAD_LEN,
 };
 use stoch_host::solar::{SolarReading, SolarState, SolarWatchdogConfig, SolarWatchdogEngine};
 use stoch_host::{HostError, RetrospectiveAudit};
@@ -619,4 +620,104 @@ fn leases_contestation_allostatic_care_and_correlated_brownout_regime_iiib() {
     // Further rest brings s_vital_care to 65 >= wake 60: clears hysteresis latch.
     assert!(!care.record_rest_recovery(20, 30, 60).expect("full recovery"));
     assert!(!care.vital_floor_breached(30));
+}
+
+#[test]
+fn host_config_loads_from_toml_file_and_enforces_overrides() {
+    let manifest_toml = PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("host.toml");
+    let from_file = HostConfig::from_toml_file(&manifest_toml).expect("load host.toml");
+    let embedded = HostConfig::default_embedded().expect("default_embedded");
+    assert_eq!(from_file, embedded);
+    assert_eq!(
+        from_file.ocap,
+        OcapPolicyConfig::default_calibrated()
+    );
+    assert_eq!(
+        from_file.ocap.max_transport_deleg_ttl_secs,
+        MAX_TRANSPORT_DELEG_TTL_SECS
+    );
+    assert_eq!(from_file.solar, SolarWatchdogConfig::default_calibrated());
+
+    let custom_toml = r#"
+# Custom deployment policy
+[ocap]
+max_transport_deleg_ttl_secs = 120
+
+[solar]
+alpha_num = 1
+alpha_den = 2
+lvd_enter = 200_000
+lvd_recover = 260_000
+conserve_enter = 400_000
+conserve_recover = 450_000
+caution_enter = 700_000
+caution_recover = 780_000
+
+[solar.kappa_scale_millionths]
+nominal = 950_000
+caution = 700_000
+conserve = 300_000
+pre_lvd_shutdown = 50_000
+"#;
+    let custom = HostConfig::from_toml_str(custom_toml).expect("parse custom TOML");
+    assert_eq!(custom.ocap.max_transport_deleg_ttl_secs, 120);
+    assert_eq!(custom.solar.kappa_nominal, 950_000);
+    assert_eq!(custom.solar.kappa_pre_lvd_shutdown, 50_000);
+
+    let tmp = TempDb::new("host-config");
+    let ledger = CustodyLedger::open_with_key(&tmp.path, [0x77_u8; 32]).expect("open");
+    let metrics = LockFreeMetrics::new();
+
+    // Custom OCap policy rejects TTL > 120 even though default allows 3600.
+    let sovereign_sk = SigningKey::from_bytes(&[0x31; 32]);
+    let transport_sk = SigningKey::from_bytes(&[0x32; 32]);
+    let mut cert = TransportDelegationCert {
+        sovereign_pk: sovereign_sk.verifying_key().to_bytes(),
+        transport_pk: transport_sk.verifying_key().to_bytes(),
+        delegation_seq: 1,
+        issued_at: 1_000,
+        ttl_secs: 300,
+        sovereign_sig: [0; 64],
+        transport_pop_sig: [0; 64],
+    };
+    let payload = cert.canonical_payload();
+    cert.sovereign_sig = sovereign_sk.sign(&payload).to_bytes();
+    cert.transport_pop_sig = transport_sk.sign(&cert.pop_message()).to_bytes();
+
+    assert!(matches!(
+        cert.verify_and_activate_with_policy(1_100, custom.ocap, &ledger, &metrics),
+        Err(HostError::OcapDenied(_))
+    ));
+
+    // Custom Solar kappa scales are driven by the parsed TOML values.
+    let mut engine = SolarWatchdogEngine::new(custom.solar).expect("custom solar");
+    let nom = engine
+        .step_reading(
+            SolarReading {
+                voltage_scaled: 900_000,
+                soc_scaled: 900_000,
+                bus_powered: true,
+            },
+            1,
+            1,
+            &ledger,
+            &metrics,
+        )
+        .expect("nominal");
+    assert_eq!(nom.state, SolarState::Nominal);
+    assert_eq!(nom.energy_kappa_scale_millionths, 950_000);
+
+    // Reject unknown keys, zero TTL, and inverted kappa ordering.
+    assert!(matches!(
+        HostConfig::from_toml_str(&format!("{custom_toml}\nextra_key = 1\n")),
+        Err(HostError::InvalidConfiguration(_))
+    ));
+    assert!(matches!(
+        HostConfig::from_toml_str(&custom_toml.replace("max_transport_deleg_ttl_secs = 120", "max_transport_deleg_ttl_secs = 0")),
+        Err(HostError::InvalidConfiguration(_))
+    ));
+    assert!(matches!(
+        HostConfig::from_toml_str(&custom_toml.replace("caution = 700_000", "caution = 250_000")),
+        Err(HostError::InvalidConfiguration(_))
+    ));
 }

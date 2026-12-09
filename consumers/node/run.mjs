@@ -63,29 +63,87 @@ function loadWasm() {
 
 // ---- the fixture ---------------------------------------------------------
 
-const COLUMNS = 36;
-const C = {
-  id: 0, fn: 1, tape: 2, instrument: 3, missingSlot: 4, tts: 5, ttr: 6, l: 7, u: 8,
-  c: 9, r: 10, reversible: 11, govCorrupt: 12, vitalFloor: 13, govFloor: 14,
-  epi: 15, vital: 16, gov: 17, site: 18, proposition: 19, stepIndex: 20,
-  mEpi: 21, mVital: 22, mGov: 23, absorbed: 24,
-  lethalOmission: 25, reopenSealed: 26, basin: 27,
-  expectVariant: 28, expectCause: 29, expectConstraint: 30, expectFraction: 31,
-  expectVerdict: 32, expectBinding: 33, expectReason: 34, expectError: 35,
-};
-const FN = { step: 0, accept: 1, diagnose: 2, seal: 3 };
+function loadFixtureToml() {
+  const path = join(root, "crates/stoch-vectors/fixture.toml");
+  const text = readFileSync(path, "utf8");
+  const out = {};
+  let section = "";
+  let arrayKey = null;
+  let arrayBuf = [];
+  for (const raw of text.split(/\r?\n/)) {
+    const line = raw.replace(/#.*$/, "").trim();
+    if (!line) continue;
+    if (arrayKey !== null) {
+      if (line.endsWith("]")) {
+        arrayBuf.push(line.slice(0, -1));
+        const items = [...arrayBuf.join(" ").matchAll(/"([^"]*)"/g)].map((m) => m[1]);
+        out[section][arrayKey] = items;
+        arrayKey = null;
+        arrayBuf = [];
+      } else {
+        arrayBuf.push(line);
+      }
+      continue;
+    }
+    if (line.startsWith("[") && line.endsWith("]")) {
+      section = line.slice(1, -1).trim();
+      out[section] = out[section] ?? {};
+      continue;
+    }
+    const eq = line.indexOf("=");
+    if (eq < 0) continue;
+    const key = line.slice(0, eq).trim();
+    const val = line.slice(eq + 1).trim();
+    if (val.startsWith("[")) {
+      if (val.endsWith("]")) {
+        out[section][key] = [...val.slice(1, -1).matchAll(/"([^"]*)"/g)].map((m) => m[1]);
+      } else {
+        arrayKey = key;
+        arrayBuf = [val.slice(1)];
+      }
+      continue;
+    }
+    const num = Number(val.replace(/_/g, ""));
+    if (!Number.isInteger(num)) {
+      throw new Error(`fixture.toml: invalid integer for ${section}.${key}`);
+    }
+    out[section][key] = num;
+  }
+  return out;
+}
 
-// The record keys, in the order the fixture writes them. Only the names matter
-// here: the reader looks a column up by key, never by position.
-const KEYS = [
-  "id", "fn", "tape", "instrument", "missing_slot", "tts", "ttr", "l", "u", "c", "r",
-  "reversible", "gov_corrupt", "vital_floor", "gov_floor", "epi", "vital", "gov",
-  "site", "proposition", "step_index", "m_epi", "m_vital", "m_gov", "absorbed",
-  "lethal_omission", "reopen_sealed", "basin",
-  "expect_variant", "expect_cause", "expect_constraint", "expect_fraction",
-  "expect_verdict", "expect_binding_axis", "expect_reason", "expect_error",
-];
+const FIXTURE_CFG = loadFixtureToml();
+const KEYS = FIXTURE_CFG.schema.columns;
+const COLUMNS = KEYS.length;
 const COLUMN_OF = new Map(KEYS.map((key, column) => [key, column]));
+const col = (name) => {
+  const idx = COLUMN_OF.get(name);
+  if (idx === undefined) throw new Error(`fixture.toml: missing column ${name}`);
+  return idx;
+};
+const C = {
+  id: col("id"), fn: col("fn"), tape: col("tape"), instrument: col("instrument"),
+  missingSlot: col("missing_slot"), tts: col("tts"), ttr: col("ttr"),
+  l: col("l"), u: col("u"), c: col("c"), r: col("r"),
+  reversible: col("reversible"), govCorrupt: col("gov_corrupt"),
+  vitalFloor: col("vital_floor"), govFloor: col("gov_floor"),
+  epi: col("epi"), vital: col("vital"), gov: col("gov"),
+  site: col("site"), proposition: col("proposition"), stepIndex: col("step_index"),
+  mEpi: col("m_epi"), mVital: col("m_vital"), mGov: col("m_gov"),
+  absorbed: col("absorbed"), lethalOmission: col("lethal_omission"),
+  reopenSealed: col("reopen_sealed"), basin: col("basin"),
+  expectVariant: col("expect_variant"), expectCause: col("expect_cause"),
+  expectConstraint: col("expect_constraint"), expectFraction: col("expect_fraction"),
+  expectVerdict: col("expect_verdict"), expectBinding: col("expect_binding_axis"),
+  expectReason: col("expect_reason"), expectError: col("expect_error"),
+};
+const FN = {
+  step: FIXTURE_CFG.functions.step,
+  accept: FIXTURE_CFG.functions.accept,
+  diagnose: FIXTURE_CFG.functions.diagnose,
+  seal: FIXTURE_CFG.functions.seal,
+};
+const ABSENT_MARKER = FIXTURE_CFG.schema.absent;
 
 /// One record per line, `key=value` pairs separated by a single space. A key the
 /// record does not name is absent, which is `-1` for the reader below.
@@ -94,7 +152,7 @@ function parse(text) {
   for (const [index, raw] of text.split("\n").entries()) {
     const line = raw.trim();
     if (line.length === 0 || line.startsWith("#")) continue;
-    const values = new Array(COLUMNS).fill(-1);
+    const values = new Array(COLUMNS).fill(ABSENT_MARKER);
     let id = "";
     for (const field of line.split(" ")) {
       const equals = field.indexOf("=");
@@ -182,16 +240,16 @@ const BASE = {
   r: 0n,
   tts: 0n,
   ttrEff: 0n,
-  nEff: 1000n,
-  defect: 0n,
+  nEff: BigInt(FIXTURE_CFG.defaults.n_eff),
+  defect: BigInt(FIXTURE_CFG.defaults.defect),
   reversible: 1,
   govCorrupt: 0,
   vitalFloor: 0,
   govFloor: 0,
   tape: 1,
   site: 0,
-  acceptThreshold: 100_000n,
-  bandWidth: 50_000n,
+  acceptThreshold: BigInt(FIXTURE_CFG.defaults.accept_threshold),
+  bandWidth: BigInt(FIXTURE_CFG.defaults.band_width),
   guard: [-1n, -1n, -1n, -1n, -1n, -1n, -1n],
   budget: 1000n,
   elapsed: 10n,

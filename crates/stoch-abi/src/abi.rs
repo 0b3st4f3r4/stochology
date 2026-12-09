@@ -22,20 +22,143 @@ use stoch_core::{
     State, StepReading, Thresholds, Trajectory, Transcript, Verdict, SCALE,
 };
 
+const ABI_TOML: &str = include_str!("../abi.toml");
+
+const fn trim_ascii(mut s: &[u8]) -> &[u8] {
+    while let Some((&first, rest)) = s.split_first() {
+        if first == b' ' || first == b'\t' || first == b'\r' {
+            s = rest;
+        } else {
+            break;
+        }
+    }
+    while let Some((&last, rest)) = s.split_last() {
+        if last == b' ' || last == b'\t' || last == b'\r' {
+            s = rest;
+        } else {
+            break;
+        }
+    }
+    s
+}
+
+const fn strip_comment(s: &[u8]) -> &[u8] {
+    let mut i = 0;
+    while i < s.len() {
+        if s[i] == b'#' {
+            let (head, _) = s.split_at(i);
+            return head;
+        }
+        i += 1;
+    }
+    s
+}
+
+const fn bytes_eq(a: &[u8], b: &[u8]) -> bool {
+    if a.len() != b.len() {
+        return false;
+    }
+    let mut i = 0;
+    while i < a.len() {
+        if a[i] != b[i] {
+            return false;
+        }
+        i += 1;
+    }
+    true
+}
+
+const fn find_byte(s: &[u8], needle: u8) -> Option<usize> {
+    let mut i = 0;
+    while i < s.len() {
+        if s[i] == needle {
+            return Some(i);
+        }
+        i += 1;
+    }
+    None
+}
+
+const fn parse_toml_i64(bytes: &[u8]) -> i64 {
+    let s = trim_ascii(bytes);
+    let (neg, digits) = if let Some((&first, rest)) = s.split_first() {
+        if first == b'-' {
+            (true, rest)
+        } else {
+            (false, s)
+        }
+    } else {
+        panic!("empty integer in abi.toml")
+    };
+    let mut acc: i64 = 0;
+    let mut saw_digit = false;
+    let mut i = 0;
+    while i < digits.len() {
+        let b = digits[i];
+        if b == b'_' {
+            assert!(saw_digit, "leading underscore in abi.toml");
+            i += 1;
+            continue;
+        }
+        assert!(b >= b'0' && b <= b'9', "invalid digit in abi.toml");
+        saw_digit = true;
+        acc = acc * 10 + (b - b'0') as i64;
+        i += 1;
+    }
+    assert!(saw_digit, "no digits in abi.toml");
+    if neg { -acc } else { acc }
+}
+
+const fn abi_toml_i64(key: &str) -> i64 {
+    let bytes = ABI_TOML.as_bytes();
+    let key_bytes = key.as_bytes();
+    let mut in_abi = false;
+    let mut start = 0;
+    while start <= bytes.len() {
+        let mut end = start;
+        while end < bytes.len() && bytes[end] != b'\n' {
+            end += 1;
+        }
+        let (_, tail) = bytes.split_at(start);
+        let (raw_line, _) = tail.split_at(end - start);
+        let line = trim_ascii(strip_comment(raw_line));
+        if !line.is_empty() {
+            if let Some((&b'[', rest)) = line.split_first() {
+                if let Some((&b']', sec)) = rest.split_last() {
+                    in_abi = bytes_eq(trim_ascii(sec), b"abi");
+                }
+            } else if in_abi {
+                if let Some(eq_idx) = find_byte(line, b'=') {
+                    let (raw_k, raw_v_eq) = line.split_at(eq_idx);
+                    let (_, raw_v) = raw_v_eq.split_at(1);
+                    if bytes_eq(trim_ascii(raw_k), key_bytes) {
+                        return parse_toml_i64(raw_v);
+                    }
+                }
+            }
+        }
+        if end == bytes.len() {
+            break;
+        }
+        start = end + 1;
+    }
+    panic!("missing [abi] key in abi.toml")
+}
+
 /// The handshake version of this boundary, `02` §2.1.
 ///
 /// The adapter compares it against the version it was built for and refuses to run
 /// against another. It is `i64` because the export is `() -> i64`: a version that
 /// could alias a regime tag would be read as an action by a caller that forgot the
 /// handshake.
-pub const ABI_VERSION: i64 = 1;
+pub const ABI_VERSION: i64 = abi_toml_i64("abi_version");
 
 /// The caller-contract code, `02` §2.3: `-14`, `E_CALLER_CONTRACT`.
 ///
 /// It is outside the core's closed range `-1 ..= -12` on purpose. A misaligned
 /// pointer is not an inverted extent, and naming it with a state code would let a
 /// caller believe the sentence had been judged.
-pub const E_CALLER_CONTRACT: i32 = -14;
+pub const E_CALLER_CONTRACT: i32 = abi_toml_i64("e_caller_contract") as i32;
 
 /// The arena stride of the caller, `02` §8.1: 320 bytes per step.
 ///
@@ -43,7 +166,7 @@ pub const E_CALLER_CONTRACT: i32 = -14;
 /// caller that lays out `off_in = base + slot * ARENA_STEP_BYTES` and
 /// `off_out = off_in + 256` never overlaps two steps and never writes over the input
 /// it is still reading.
-pub const ARENA_STEP_BYTES: usize = 320;
+pub const ARENA_STEP_BYTES: usize = abi_toml_i64("arena_step_bytes") as usize;
 
 /// The greatest trajectory length the port can fold, in steps.
 ///
@@ -52,7 +175,7 @@ pub const ARENA_STEP_BYTES: usize = 320;
 /// [`E_CALLER_CONTRACT`] rather than truncated, because a truncated fold is a
 /// different fold and the diagnosis would name the wrong step. See README
 /// divergence D5.
-pub const MAX_STEPS: usize = 1024;
+pub const MAX_STEPS: usize = abi_toml_i64("max_steps") as usize;
 
 /// One sealed state on the wire, `02` §2.2: 256 bytes, alignment 8.
 ///
@@ -198,7 +321,8 @@ pub struct DiagnosisOut {
 // ---------------------------------------------------------------------------
 
 const _: () = {
-    assert!(size_of::<StateRec>() == 256);
+    assert!(E_CALLER_CONTRACT as i64 == abi_toml_i64("e_caller_contract"));
+    assert!(size_of::<StateRec>() == abi_toml_i64("state_rec_bytes") as usize);
     assert!(align_of::<StateRec>() == 8);
     assert!(core::mem::offset_of!(StateRec, instrument) == 0);
     assert!(core::mem::offset_of!(StateRec, missing_slot) == 4);
@@ -231,14 +355,14 @@ const _: () = {
 };
 
 const _: () = {
-    assert!(size_of::<RegimeOut>() == 64);
+    assert!(size_of::<RegimeOut>() == abi_toml_i64("regime_out_bytes") as usize);
     assert!(align_of::<RegimeOut>() == 8);
     assert!(core::mem::offset_of!(RegimeOut, payload_0) == 0);
     assert!(core::mem::offset_of!(RegimeOut, payload_1) == 8);
     assert!(core::mem::offset_of!(RegimeOut, payload_2) == 12);
     assert!(core::mem::offset_of!(RegimeOut, reserved) == 16);
 
-    assert!(size_of::<VerdictOut>() == 64);
+    assert!(size_of::<VerdictOut>() == abi_toml_i64("verdict_out_bytes") as usize);
     assert!(align_of::<VerdictOut>() == 8);
     assert!(core::mem::offset_of!(VerdictOut, proposition) == 0);
     assert!(core::mem::offset_of!(VerdictOut, site) == 4);
@@ -247,7 +371,7 @@ const _: () = {
     assert!(core::mem::offset_of!(VerdictOut, reason) == 24);
     assert!(core::mem::offset_of!(VerdictOut, reserved) == 28);
 
-    assert!(size_of::<StepTriple>() == 40);
+    assert!(size_of::<StepTriple>() == abi_toml_i64("step_triple_bytes") as usize);
     assert!(align_of::<StepTriple>() == 8);
     assert!(core::mem::offset_of!(StepTriple, s_epi) == 0);
     assert!(core::mem::offset_of!(StepTriple, s_vital) == 8);
@@ -256,7 +380,7 @@ const _: () = {
     assert!(core::mem::offset_of!(StepTriple, absorbed) == 32);
     assert!(core::mem::offset_of!(StepTriple, reserve) == 36);
 
-    assert!(size_of::<DiagnosisOut>() == 56);
+    assert!(size_of::<DiagnosisOut>() == abi_toml_i64("diagnosis_out_bytes") as usize);
     assert!(align_of::<DiagnosisOut>() == 8);
     assert!(core::mem::offset_of!(DiagnosisOut, binding_axis) == 0);
     assert!(core::mem::offset_of!(DiagnosisOut, absorbed) == 4);
@@ -274,6 +398,14 @@ const _: () = {
     // inside the input.
     assert!(ARENA_STEP_BYTES >= size_of::<StateRec>() + size_of::<RegimeOut>());
     assert!(size_of::<StateRec>() + size_of::<RegimeOut>() == ARENA_STEP_BYTES);
+    assert!(
+        abi_toml_i64("arena_header_bytes") as usize
+            == size_of::<StateRec>()
+                + size_of::<RegimeOut>()
+                + size_of::<VerdictOut>()
+                + size_of::<DiagnosisOut>()
+                + abi_toml_i64("digest_bytes") as usize
+    );
 };
 
 // ---------------------------------------------------------------------------
