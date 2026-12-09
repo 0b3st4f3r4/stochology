@@ -8,13 +8,13 @@
 
 ## By the end of this chapter you can
 
-1. State why deterministic dynamics still admit a finite predictability horizon, and what measurement buys inside a tangent-linear regime versus a multiscale cascade.
-2. Compute the marginal return on smaller initial error and halved observation variance, and explain when unobserved unstable directions or random growth rates erase the nominal gain.
-3. Name the three ways a calibrated forecast misleads an institution, and trace how locally empty governance `(1, 2, 0)` triggers Collapse Proposition 3 across external reception perimeters ($\Theta\_{\mathrm{basin}}$) even with upstream guards in $\mathrm{Cone}(L\_{04})$.
+1. **Recognize in practice ($P\_1$):** Identify why deterministic dynamics still admit a finite predictability horizon $\tau\_{\mathrm{Lyap}}$, why fluctuating gusts inflict strictly more damage than mean wind ($\Delta\_J > 0$), and how a single forecast centerline creates a shared-metric coupling edge $E\_{\mathrm{metric}}$.
+2. **Audit the record ($P\_2$):** Compute the marginal lead-time gain from smaller initial error and halved observation variance ($\Delta\tau = \frac{1}{2\lambda\_1}\ln(1+K)$), separate real-time advisories ($t\_{\mathrm{disp}}$) from post-storm tracks ($t\_{\mathrm{ev}}$), and detect when unobserved unstable directions ($w\_1 = 0$) or variable growth rates erase nominal gains.
+3. **Declare the boundary ($P\_3$):** Explain how `L04`'s locally empty governance `(1, 2, 0)` ($k\_3 = 0$, with `T2Severity` unguarded across $\mathrm{Cone}(L\_{04})$) triggers Collapse Proposition 3 across $\Theta\_{\mathrm{basin}}$ when `"Act of God"` chaos or `"cone of uncertainty"` edges excuse unbuffered siting.
 
 ## 1. Deterministic chaos, tangent horizons, and multiscale ceilings
 
-Picture two hurricane forecast runs started on Monday from barometer readings that differ by no more than a thermometer's rounding error. On Wednesday both tracks kiss the same coastline; by Friday one sends the storm roaring into the harbor while the other curves harmlessly out to sea, yet a seawall cannot be poured on Thursday night.
+Picture two hurricane forecast runs started on Monday from barometer readings that differ by no more than a thermometer's rounding error. On Wednesday both tracks kiss the same coastline; by Friday one sends the storm roaring into the harbor while the other curves harmlessly out to sea, yet a seawall cannot be poured on Thursday night. When better sensors buy only hours instead of days, how should an institution act before the cone of uncertainty hardens into a catastrophe?
 
 That vanishing lead time is the core trap of geophysical prediction. Here, `T5Temporal` protects the finite clock before tiny measurement gaps grow past usable warning time. Even though planetary fluids obey deterministic Navier–Stokes equations, hydrostatic across broad weather aspect ratios ($H/L \ll 1$), their practical forecast window stays tightly bounded.
 
@@ -22,7 +22,7 @@ In Lorenz's (1963) three-mode truncation of Saltzman's (1962) planar convection,
 
 $$\tau\_{\mathrm{Lyap}} = \lambda\_1^{-1}\ln\\!\left(\delta\_{\mathrm{tol}}/\varepsilon\_0\right).$$
 
-Read aloud, cutting your initial sensor error in half adds only one fixed step $(\ln 2)/\lambda\_1$ of warning time, diverging only in the impossible zero-error limit ($\varepsilon\_0 \to 0^+$).
+In plain words, cutting your initial sensor error in half adds only one fixed step $(\ln 2)/\lambda\_1$ of warning time, diverging only in the impossible zero-error limit ($\varepsilon\_0 \to 0^+$).
 
 Real multi-scale atmospheres impose an even stricter wall. Atmospheric analogues drift away from single exponential growth toward climatological averages (Lorenz 1969). Finite-size Lyapunov exponents $\lambda(\delta)$ across multiscale turbulence show that tiny, fast-growing thunderstorms saturate early and cap large-scale predictability even as $\varepsilon\_0 \to 0^+$ (Boffetta et al. 1998). Chaotic growth $\lambda\_1$ differs fundamentally from discrete autoregressive persistence $\rho\_1$ (distinct from data-defect correlation $\rho\_{R,Y}$): beyond $\tau\_{\mathrm{Lyap}}$, single-track forecasts collapse into climate distributions.
 
@@ -68,7 +68,7 @@ Cutting $\varepsilon\_0$ by factor $e^{\lambda\_1 \Delta\tau}$ buys lead time $\
 
 $$\Delta\tau = \frac{1}{2\lambda\_1}\ln\\!\left(\frac{2\mkern3mu(B + R/2)}{B + R}\right) = \frac{1}{2\lambda\_1}\ln(1 + K).$$
 
-Read aloud, adding twice as many sensors buys at most half a step of extra forecast lead time, and even that gain shrinks whenever the prior forecast is already tighter than the sensors.
+In plain words, adding twice as many sensors buys at most half a step of extra forecast lead time, and even that gain shrinks whenever the prior forecast is already tighter than the sensors.
 
 Two clean limits bracket sensor upgrades: in the **observation-dominated limit** ($R/B \to 0^+$, $K \to 1^-$), lead-time gain saturates at $\Delta\tau \to (\ln 2)/(2\lambda\_1)$, half the gain of halving $\varepsilon\_0$ directly, since halving variance cuts root-mean-square error only by $\sqrt{2}$. In the **background-dominated limit** ($B/R \to 0^+$, $K \to 0^+$), gain shrinks to $\Delta\tau \approx B/(2\lambda\_1 R) \to 0^+$. Along unobserved modes ($H = 0$), $K = 0$ buys zero lead time; across scalar assimilation cycles, $B\_{t+1} = M^2\sigma\_{a,t}^2 + Q \ge Q$ (or, in matrix form with state covariance $\mathbf{P}\_{a,t}$ and positive-definite model-error covariance $\mathbf{Q} \succ \mathbf{0}$, $\mathbf{B}\_{t+1} = \mathbf{M}\mathbf{P}\_{a,t}\mathbf{M}^\top + \mathbf{Q} \succeq \mathbf{Q}$) ensures irreducible model error $Q > 0$ ($\delta\_{\mathrm{KOH}}$) caps improvement even as $R \to 0^+$.
 
@@ -94,7 +94,9 @@ Locally cut off from `T6Performative` and `T7Liability` ($k\_3 = 0$), `L04` expo
 - **Collapse Proposition 2 (*Impotent Lucidity Before Ruin*):** Stalled gap repair and flooded alerts past operator capacity drive $\mathrm{TTR}\_{\mathrm{eff}}(\mathcal{I}\_t)=\tau\_{\mathrm{detect}}+\tau\_{\mathrm{delib}}(\mathcal{I}\_t)+\tau\_{\mathrm{actuate}}$ past $\mathrm{TTS}\_{\mathrm{survival}}$ (*fails if* reserves outlast recovery without export across external reception perimeters $\Theta\_{\mathrm{basin}}$).
 - **Collapse Proposition 3 (*Cynical Capture and Pillaging*):** Point-target pressure along $E\_{\mathrm{metric}}$ forecast edges paired with capped liability ($A < L\_{\mathrm{loss}}$) lets developers build on unbuffered floodplains across external reception perimeters ($\Theta\_{\mathrm{basin}}$) while officials plead `"Act of God"` chaos or `"cone of uncertainty"` edges and silence frontline gauges without an out-of-band halt (*fails if* uncoupled truncated-liability agencies with silenced alarms preserve reserves without perimeter export).
 
-Live per-step siting liability, bitemporal logging ($t\_{\mathrm{disp}}$ vs. $t\_{\mathrm{ev}}$), disclosure of unassimilated modes, and out-of-band halts govern operational weather warnings. Only consented, reversible, interior flows with intact survival slack ($\mathrm{TTS}\_{\mathrm{survival}} \ge \mathrm{TTR}\_{\mathrm{eff}}$) and zero external spillover avoid mandatory warning halts under Canonical Operator II, whereas **Reflexive Brake 2** ($R^\ast$) and $\Theta\_{\mathrm{basin}}$ audit finished trajectories strictly *ex post* for chronic hoarding and cross-perimeter harm rather than gating live storm stops.
+> **Where the model breaks in practice (Domain boundary):** Deterministic forecast skill ends at $\tau\_{\mathrm{Lyap}}$, single-cycle variance reduction stalls along unobserved unstable modes ($w\_1 = 0$) or irreducible model discrepancy $\delta\_{\mathrm{KOH}}$, and short-range forecasts cannot price long-lived infrastructure tails. Operational weather warnings therefore require live per-step siting liability, bitemporal logging ($t\_{\mathrm{disp}}$ vs. $t\_{\mathrm{ev}}$), disclosure of unassimilated modes, and out-of-band halts; only consented, reversible, interior flows with intact survival slack ($\mathrm{TTS}\_{\mathrm{survival}} \ge \mathrm{TTR}\_{\mathrm{eff}}$) and zero external spillover avoid mandatory warning halts under Canonical Operator II, whereas **Reflexive Brake 2** ($R^\ast$) and $\Theta\_{\mathrm{basin}}$ audit finished trajectories strictly *ex post* for chronic hoarding and cross-perimeter harm rather than gating live storm stops.
+
+> **Practice audit (no answer key):** Examine an operational forecast, flood warning, or digital-twin dashboard used in your sector. ($P\_1$) Does it publish a single deterministic centerline that synchronizes downstream shutdowns along $E\_{\mathrm{metric}}$ while hiding gust convexity $\Delta\_J > 0$? ($P\_2$) Does the archive keep real-time advisories ($t\_{\mathrm{disp}}$) strictly separated from post-event reanalyses ($t\_{\mathrm{ev}}$), and flag dark-archive station gaps ($\rho\_{R,Y} \ne 0$) and unobserved modes ($w\_1 = 0$)? ($P\_3$) Under `L04`'s `(1, 2, 0)` governance exposure ($k\_3 = 0$, and `T2Severity` missing across $\mathrm{Cone}(L\_{04})$), who holds an out-of-band halt when long-lived permits rely on short-horizon forecasts?
 
 ## Bridge
 

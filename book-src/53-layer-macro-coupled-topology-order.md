@@ -8,13 +8,13 @@
 
 ## By the end of this chapter you can
 
-1. Derive $\alpha\_{\mathrm{tol}, i} = (1-\rho\_{i})/\rho\_{i}$ for load factor $\rho\_{i} \in (0, 1]$, distinguish global path recomputation from local neighbor sharing, and explain why tolerance belongs to the operating point rather than the component.
-2. State the containment slack $k\mkern3mu\tau\_{p} - \tau\_{r} > 0$ ($\tau\_{p} > 0, \tau\_{r} \ge 0, k = d\_{\min} \ge 1$) against effective recovery latency $\mathrm{TTR}\_{\mathrm{eff}}(\mathcal{I}\_t)$ and metastable retry attraction, and say why a topology has no safety independent of response horizon.
-3. Show how a shared metric introduces coupling edges $E\_{\mathrm{metric}}$ absent from the physical blueprint, and why containment requires *ex ante* decoupling or autonomous local breakers once $\tau\_{r} \ge k\mkern3mu\tau\_{p}$.
+1. **Recognize in practice ($P\_1$):** Derive node tolerance $\alpha\_{\mathrm{tol}, i} = (1-\rho\_{i})/\rho\_{i}$ for load factor $\rho\_{i} \in (0, 1]$, recognize why resilience belongs to the operating point rather than the component, and spot shared-metric coupling edges $E\_{\mathrm{metric}}$ absent from the physical blueprint.
+2. **Audit the record ($P\_2$):** Evaluate containment slack $\Delta\tau = k\mkern3mu\tau\_{p} - \tau\_{r} > 0$ ($\tau\_{p} > 0, \tau\_{r} \ge 0, k = d\_{\min} \ge 1$) against effective recovery latency $\mathrm{TTR}\_{\mathrm{eff}}(\mathcal{I}\_t)$, uniform global spectral delay bounds $\bar{\tau}^{\mathrm{NL\text{-}Q}}\_{\max}$, and metastable retry traps.
+3. **Declare the boundary ($P\_3$):** Explain why `L03`'s `(0, 2, 1)` epistemic exposure ($k\_1 = 0$, with `T2Severity` and `T3Archive` absent across $\mathrm{Cone}(L\_{03})$) demands *ex ante* decoupling or pre-sealed local breakers once $\tau\_{r} \ge k\mkern3mu\tau\_{p}$, rather than unilateral defensive islanding exported across $\Theta\_{\mathrm{basin}}$.
 
 ## 1. T4Formalization: the cascade belongs to the graph
 
-Imagine a hot afternoon on a regional power grid when one transmission line sags into a tree branch and trips offline. Seconds later, its electricity shifts onto neighboring lines, pushing them past their thermal limits so substations snap off one by one across three states.
+Imagine a hot afternoon on a regional power grid when one transmission line sags into a tree branch and trips offline. Seconds later, its electricity shifts onto neighboring lines, pushing them past their thermal limits so substations snap off one by one across three states. When every substation passed its individual check that morning, what turned a local tree contact into a multistate collapse?
 
 Every substation passed its individual check that morning, yet the whole grid blacked out. Here, $T\_4$ (`T4Formalization`) protects against evaluating components in isolation by turning network connections, load-redistribution rules, and coupling strength into testable graph limits. A single queue fails alone; a network fails in the order its edges permit, because overload travels along paths and no node alone is a path.
 
@@ -32,7 +32,7 @@ A simple local-split benchmark explains why extra wires rarely deliver the safet
 
 $$\rho\_c(z+1) - \rho\_c(z) = \frac{1}{(z+1)(z+2)}.$$
 
-Read aloud, going from one neighbor to two lifts the failure threshold only from $1/2$ to $2/3$ (a gain of $1/6$) rather than doubling robustness. Worse, physical power flows ignore pure local splitting because added parallel lines carry remote surges across impedances.
+In plain words, going from one neighbor to two lifts the failure threshold only from $1/2$ to $2/3$ (a gain of $1/6$) rather than doubling robustness. Worse, physical power flows ignore pure local splitting because added parallel lines carry remote surges across impedances.
 
 Reconciling linearized direct-current (DC) Kirchhoff flow (active power only, omitting reactive power, voltage collapse, and losses) with Motter & Lai's (2002) shortest-path rule clarifies how blackouts scale. Kornbluth et al. (2021) show both models toggle between **bimodal** collapse and **power-law** tails (branching $\langle b \rangle = 1$) depending on protection ($N - 1$ vs. $\alpha$), percolation proximity (motivating islanding), and **update timing**: tripping lines sequentially (*one-by-one*) during thermal lag curbs giant blackouts compared with simultaneous (*all-at-once*) tripping.
 
@@ -74,12 +74,13 @@ Locally, `L03`'s `{T4Formalization, T5Temporal, T6Performative}` triple carries 
 
 Across $\mathcal{G}\_1$, `L03` inherits framing (`T1`) and liability (`T7`) from its Stratum I ancestors `L01` and `L02`. Even with those ancestors, **`T2Severity` and `T3Archive` stay missing across $\mathrm{Cone}(L\_{03})$**, awaiting downstream archival assimilation, while `T6Performative` governs whether internal slack masks outages exported across external reception perimeters ($\Theta\_{\mathrm{basin}}$).
 
-Two physical bounds and three falsifiers delimit where this order stops:
+> **Where the model breaks in practice (Domain boundary):** Two physical bounds delimit where sequential topology control stops: if fault energy outruns local breakers ($\mathrm{TTS}\_{\mathrm{survival}} < \tau\_{\mathrm{local}}$), only physical separation or passive containment helps, and common-cause shocks with no hop separation ($k\tau\_p \to 0$) bypass sequential hop races $k\mkern3mu\tau\_{p}$ altogether. Conversely, slow sparse grids with $\tau\_{r} \ll k\mkern3mu\tau\_{p}$, grouped alarms, and zero export across external reception perimeters ($\Theta\_{\mathrm{basin}}$) avoid rigid segmentation under Brake 2.
 
-1. **Speed and common-cause bounds:** If fault energy outruns local breakers ($\mathrm{TTS}\_{\mathrm{survival}} < \tau\_{\mathrm{local}}$), only physical separation or passive containment helps; common-cause shocks (no hop separation, $k\tau\_p \to 0$) bypass sequential hop races $k\mkern3mu\tau\_{p}$ altogether.
-2. **Collapse falsifiers:** All three collapses remain testable. `(0, 2, 1)` *Blind Undersizing* fails if grids hiding unmonitored links ($\rho\_{R,Y} \ne 0$) and thin $\alpha\_{\mathrm{tol}, i}$ routinely ride out shocks. *Impotent Lucidity Before Ruin* fails if systems with $\tau\_{r} \ge k\mkern3mu\tau\_{p}$ or flooded alarms stop Kuramoto or *all-at-once* cascades mid-flight. *Cynical Capture* fails if shared targets or unilateral islanding keep local power without spilling blackouts across external reception perimeters ($\Theta\_{\mathrm{basin}}$) (whereas slow sparse grids with $\tau\_{r} \ll k\mkern3mu\tau\_{p}$, grouped alarms, and no external reception perimeter export avoid rigid segmentation under Brake 2).
+**Collapse falsifiers:** All three collapses remain testable. `(0, 2, 1)` *Blind Undersizing* fails if grids hiding unmonitored links ($\rho\_{R,Y} \ne 0$) and thin $\alpha\_{\mathrm{tol}, i}$ routinely ride out shocks. *Impotent Lucidity Before Ruin* fails if systems with $\tau\_{r} \ge k\mkern3mu\tau\_{p}$ or flooded alarms stop Kuramoto or *all-at-once* cascades mid-flight. *Cynical Capture* fails if shared targets or unilateral islanding keep local power without spilling blackouts across external reception perimeters ($\Theta\_{\mathrm{basin}}$).
 
 That one-way $\mathcal{G}\_1$ flow blocks downward metric coupling from Strata V–VII.
+
+> **Practice audit (no answer key):** Map a coupled infrastructure, supply, or service network you depend on. ($P\_1$) Which units sit on a shared KPI dashboard or retry rule ($E\_{\mathrm{metric}}$) even though no wire or pipe connects them? ($P\_2$) Compare one-hop propagation $\tau\_p$ and bottleneck tolerance $\min\_i \alpha\_{\mathrm{tol}, i}$ against human diagnosis latency $\tau\_r$ when individual node alarms flood the screen. ($P\_3$) Because `L03` carries `(0, 2, 1)` ($k\_1 = 0$, leaving `T2Severity` and `T3Archive` absent across $\mathrm{Cone}(L\_{03})$), what pre-sealed islanding trigger and clawback keep local breakers from dumping blackouts onto neighbors across $\Theta\_{\mathrm{basin}}$?
 
 ## Bridge
 

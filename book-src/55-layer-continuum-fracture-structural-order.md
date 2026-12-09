@@ -8,16 +8,13 @@
 
 ## By the end of this chapter you can
 
-1. Derive the Griffith critical length from the energy balance of a cracked body, and say why the result is
-   a condition on the flaw and not a statement about the load.
-2. Show how the fold threshold and the Weibull weakest-link form couple across two scales, and identify
-   which exponent carries the imperfection and which carries the population.
-3. Say where the liability for a margin settles when the load and the inspection belong to different
-   parties, and why the record, not the decision, becomes the evidence after a failure.
+1. **Recognize in practice ($P\_1$):** Derive the Griffith critical length $a\_c = \frac{1}{\pi}(K\_c/\sigma)^2$ from cracked-body energy balance $\Pi(a)$, and recognize why fracture is a threshold on the hidden flaw rather than a statement about average load.
+2. **Audit the record ($P\_2$):** Couple the subcritical fold threshold $\mu\_{\mathrm{crit}} = 3(h/2)^{2/3}$, Weibull weakest-link scaling $r\_1 = r\_0 N^{-1/m}$, and contractive strain-softening across scales, distinguishing which exponent carries geometric imperfection and which carries series population size.
+3. **Declare the boundary ($P\_3$):** Trace how `L05`'s `(1, 1, 1)` keystone (`{T2Severity, T4Formalization, T7Liability}`) resolves split ledgers ($\Delta\_{\mathrm{scapegoat}}$) when load-setters and inspectors sit on different books, and state why missing `T3Archive` across $\mathrm{Cone}(L\_{05})$ leaves sub-resolution flaws unrecorded without external `T3` custody.
 
 ## 1. Severity: a crack is a threshold on the flaw before it is a statement about the load
 
-Picture a pane of tempered glass or a steel bridge plate carrying a steady load without bending. Then a tiny edge nick reaches a few millimeters across, and the whole sheet shatters instantly without any extra weight being added.
+Picture a pane of tempered glass or a steel bridge plate carrying a steady load without bending. Then a tiny edge nick reaches a few millimeters across, and the whole sheet shatters instantly without any extra weight being added. Why can a structure pass every routine weight check until a microscopic nick turns yesterday's safe margin into instant collapse?
 
 A solid structure fails at its worst hidden flaw, not at its average stress. Here, $T\_2$ (`T2Severity`) protects structural judgment against inspections that certify average load while leaving unresolved crack tails unmeasured. Carrying $T\_4$ (`T4Formalization`) as its primary site, `L05` forms Stratum I's second trans-triadic keystone (`(1, 1, 1)`).
 
@@ -25,7 +22,7 @@ Severity turns on energy release rather than local strength alone. Griffith (192
 
 $$\Pi(a) = \Pi\_{0} + 4\gamma a - \frac{\pi\sigma^{2}a^{2}}{E}.$$
 
-Read aloud, growing a crack pays an upfront surface cost ($4\gamma a$) while releasing elastic strain energy scaling with the square of crack length ($\pi\sigma^{2}a^{2}/E$, with $E > 0$).
+In plain words, growing a crack pays an upfront surface cost ($4\gamma a$) while releasing elastic strain energy scaling with the square of crack length ($\pi\sigma^{2}a^{2}/E$, with $E > 0$).
 
 Setting plane-stress fracture toughness $K\_{c}^{2} = 2\gamma E > 0$ and finding the turning point ($d\Pi/da = 0$ at $\sigma, E > 0$) fixes the critical half-length $a\_{c}$:
 
@@ -47,7 +44,7 @@ Here, `T4Formalization` protects the model against smoothing sudden snap-through
 
 $$V\_{\mathrm{sub}}(x) = \frac{\mu}{2}x^{2} - \frac{x^{4}}{4} - h x, \qquad V'\_{\mathrm{sub}}(x) = \mu x - x^{3} - h.$$
 
-Read aloud, $V\_{\mathrm{sub}}(x)$ maps the local intact valley bounded by quartic softening barriers and shows how an initial dent $h$ tilts that valley toward runaway collapse. When perfectly symmetric ($h = 0, \mu > 0$), $x = 0$ forms a local stable minimum ($V''\_{\mathrm{sub}}(0) = \mu > 0$) separated from unstable snap-off by hilltop barriers at $x = \pm\sqrt{\mu}$ of height $\mu^{2}/4$; as headroom $\mu$ shrinks to $0$, both barriers collapse onto $x = 0$ and the stable valley disappears altogether for $\mu \le 0$.
+In plain words, $V\_{\mathrm{sub}}(x)$ maps the local intact valley bounded by quartic softening barriers and shows how an initial dent $h$ tilts that valley toward runaway collapse. When perfectly symmetric ($h = 0, \mu > 0$), $x = 0$ forms a local stable minimum ($V''\_{\mathrm{sub}}(0) = \mu > 0$) separated from unstable snap-off by hilltop barriers at $x = \pm\sqrt{\mu}$ of height $\mu^{2}/4$; as headroom $\mu$ shrinks to $0$, both barriers collapse onto $x = 0$ and the stable valley disappears altogether for $\mu \le 0$.
 
 Any real defect $h > 0$ destroys that valley well before zero headroom. Setting $V'\_{\mathrm{sub}} = V''\_{\mathrm{sub}} = 0$ coalesces the intact local minimum and adjacent hilltop at $\mu = 3x^{2}$ and $x\_{\mathrm{fold}} = (h/2)^{1/3} > 0$ (with the remaining unstable hilltop root at $x = -2(h/2)^{1/3}$), yielding critical threshold $\mu\_{\mathrm{crit}} > 0$:
 
@@ -61,7 +58,7 @@ At the scale of an entire structure, the same cliff repeats across every element
 
 $$\Pr[R\_{(1)} > r] = S(r)^{N}.$$
 
-Read aloud, a chain with $N$ non-redundant links survives only if every single link survives at once.
+In plain words, a chain with $N$ non-redundant links survives only if every single link survives at once.
 
 Under the two-parameter Weibull (1939) law $F(r) = 1 - \exp[-(r/r\_{0})^{m}]$ ($r \ge 0$, scale $r\_{0} > 0$, Weibull shape parameter $m > 0$ distinct from guard margins, zero threshold $r\_{u} = 0$), system survival becomes $\exp[-(r/r\_{1})^{m}]$ with $r\_{1} = r\_{0}N^{-1/m}$, shrinking strength down by $N^{-1/m}$. This scaling fails under parallel load sharing, spatial correlation ($\mathrm{DEFF} > 1$), or a hard strength floor $r\_{u} > 0$ ($R\_{(1)} \ge r\_{u}$). Inside its series domain, it stands as the mechanical ancestor of the Leontief triad minimum.
 
@@ -91,7 +88,9 @@ Removing any single axis triggers a distinct structural collapse, each testable 
 - **Impotent Lucidity (`T4Formalization`):** Allowing $h^{2/3}$ knockdown, $N^{-1/m}$ size loss, contractive softening, or cleavage to collapse $\mathrm{TTS}\_{\mathrm{survival}}$ below $\mathrm{TTR}\_{\mathrm{eff}}(\mathcal{I}\_t)$ (*fails if* overdue repairs clear unaided).
 - **Cynical Capture (`T7Liability`):** Split-ledger liability caps, unlogged load raises, and silenced frontline alarms export collapse across external reception perimeters ($\Theta\_{\mathrm{basin}}$) (*fails if* split-ledger operators preserve margins without externalizing harm across $\Theta\_{\mathrm{basin}}$).
 
-Domain and Brake 2 limits keep the theory bounded. Griffith's isothermal formula fails under plasticity, $R$-curves, fatigue, fracture diodes, or thermal gradients; Weibull's $N^{-1/m}$ scaling fails under $r\_{u} > 0$, $\mathrm{DEFF} > 1$, or parallel redundancy; and contractive softening stops in drained or dense states. Under Canonical Operator II, ductile redundant structures inside reversible envelopes with `T3` inspection, $\mathrm{TTS}\_{\mathrm{survival}} \gg \mathrm{TTR}\_{\mathrm{eff}}$, and no spillover across external reception perimeters ($\Theta\_{\mathrm{basin}}$) avoid unwarranted hoarding flags under ex-post Brake 2.
+> **Where the model breaks in practice (Domain boundary):** Griffith's isothermal formula fails under plasticity, $R$-curves, fatigue, fracture diodes, or thermal gradients; Weibull's $N^{-1/m}$ scaling fails under $r\_{u} > 0$, $\mathrm{DEFF} > 1$, or parallel redundancy; and contractive softening stops in drained or dense states. Under Canonical Operator II, ductile redundant structures inside reversible envelopes with `T3` inspection, $\mathrm{TTS}\_{\mathrm{survival}} \gg \mathrm{TTR}\_{\mathrm{eff}}$, and no spillover across external reception perimeters ($\Theta\_{\mathrm{basin}}$) avoid unwarranted hoarding flags under ex-post Brake 2.
+
+> **Practice audit (no answer key):** Audit a structural, mechanical, or geotechnical inspection protocol where nominal load limits are routinely certified. ($P\_1$) What hidden flaw length $a\_c$, geometric dent $h$, or contractive soil state can trigger sudden collapse at unchanged operating load? ($P\_2$) Because `T3Archive` stays absent across $\mathrm{Cone}(L\_{05})$, where do sub-detection flaws ($\rho\_{R,Y} \ne 0$) or unlogged upstream load raises vanish from the inspection sheet? ($P\_3$) Under `L05`'s `(1, 1, 1)` keystone, do pre-seal receipts and consolidated clawbacks ($\gamma\_{\mathrm{clawback}}$) stop $\Delta\_{\mathrm{scapegoat}}$ from pinning upstream overload onto the frontline signer?
 
 ## Bridge
 

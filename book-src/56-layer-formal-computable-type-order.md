@@ -8,20 +8,17 @@
 
 ## By the end of this chapter you can
 
-1. Explain why Rice's theorem forbids a universal runtime verifier of arbitrary agent semantics, and why a syntactic certificate on the control
-   tape is the decidable alternative.
-2. State what linear and affine type systems forbid that classical logic allows, and why physical reserves and sealed records obey linear and
-   not classical rules.
-3. Map the three collapse propositions onto defects of a formal specification: silent domain narrowing, unbounded search depth, and unchecked
-   authority scope.
+1. **Recognize in practice ($P\_1$):** Identify why Rice's theorem forbids a universal runtime verifier of arbitrary agent semantics inside $\mathrm{TTS}\_{\mathrm{survival}}$, and why a fast $\mathrm{LL}(1)$ syntactic certificate on the control tape is the decidable alternative.
+2. **Audit the record ($P\_2$):** Distinguish strict linear rules (seals, alarms), affine rules (reserves), and paraconsistent `LFI` quarantine ($\circ A$), and audit the bounded coverage ledger $V\_{\mathrm{viol}} \subseteq V\_{\mathrm{rej}} \cup U$ and non-self-extending premise expiry windows $[a\_i, b\_i]$.
+3. **Declare the boundary ($P\_3$):** Map the three collapse propositions onto silent domain narrowing, unbounded proof latency, and unchecked authority scope under `L06`'s `(1, 2, 0)` exposure (`{T1Framing, T4Formalization, T5Temporal}`, $k\_3 = 0$, lacking `T2Severity`, `T3Archive`, and `T6Performative` across $\mathrm{Cone}(L\_{06})$).
 
 ## 1. Why the audit must be syntactic
 
-Picture an automated safety interlock standing before a rocket valve or hospital pump. Before releasing a command, the monitor wants a guarantee that the program will never drain a reserve twice or exceed its budget. Yet if the monitor tries to predict everything arbitrary code might do at runtime, the rocket clears the tower, or the patient crashes, while the verifier is still thinking.
+Picture an automated safety interlock standing before a rocket valve or hospital pump. Before releasing a command, the monitor wants a guarantee that the program will never drain a reserve twice or exceed its budget. Yet if the monitor tries to predict everything arbitrary code might do at runtime, the rocket clears the tower, or the patient crashes, while the verifier is still thinking. What can a monitor check in guaranteed linear time before the valve opens, without trying to solve an undecidable halting problem on the fly?
 
 Here, $T\_1$ (`T1Framing`) protects that pre-actuation boundary by pinning the audit to explicit, decidable tape syntax before any execution starts. By Rice's theorem (1953), descending from Turing's (1936) halting problem, every non-trivial semantic property of what an arbitrary Turing-complete program computes is undecidable. Waiting on a general semantic proof inside a finite loop violates physical survival timing.
 
-**Domain boundary:** Rice's obstruction vanishes when programs stay inside finite-state or sub-Turing decidable fragments. Even there, finite-grid verification sweeps ($g^{7}$ bounded configurations) avoid theoretical $\mathrm{PSPACE}$-complete branching, yet still face state-space blow-up, rare verifier soundness bugs, and unmodeled external premises.
+> **Where the model breaks in practice (Domain boundary):** Rice's obstruction vanishes when programs stay inside finite-state or sub-Turing decidable fragments. Even there, finite-grid verification sweeps ($g^{7}$ bounded configurations) avoid theoretical $\mathrm{PSPACE}$-complete branching, yet still face state-space blow-up, rare verifier soundness bugs, and unmodeled external premises.
 
 The practical escape separates fast syntax parsing from ordered rule checking. First, a linear-time context-free $\mathrm{LL}(1)$ grammar parses each step's skeleton ($\langle\textit{Framing}\rangle\langle\textit{Counting}\rangle\langle\textit{Body}\rangle$), admitting optional clauses (`[deff]`, $[\langle\textit{Brake}\rangle]$, `[insulate | open | reopen]`) and looking ahead one token to separate `halt` from the next `frame`.
 
@@ -66,7 +63,7 @@ Whereas Girard's linear logic removes *weakening* and *contraction* to guard res
 
 $$\{A, \neg A\} ⊬\_{\mathrm{LFI}} B, \qquad \{A, \neg A, \circ A\} \vdash\_{\mathrm{LFI}} B.$$
 
-Read aloud, an uncertified contradiction between proposition $A$ and its negation $\neg A$ never licenses deducing an arbitrary formula $B$ under $\vdash\_{\mathrm{LFI}}$, whereas classical *reductio* and Disjunctive Syllogism recover cleanly wherever local consistency $\circ A$ is explicitly attested. Any uncertified conflict therefore enters `Unparsable` or `CounterInductiveReopen` quarantine rather than trivializing unrelated checks, yet quarantine never overrides live **Regime III-B (`Algedonic Halt`)** survival-clock preemption when $\mathrm{TTS}\_{\mathrm{survival}} < \mathrm{TTR}\_{\mathrm{eff}}(\mathcal{I}\_t)$, falls back under time pressure to the **worst admissible prior sealed vintage**, and throttles adversarial conflict floods through per-stream isolated *e*-processes within human deliberative limits ($\approx 10\text{ bits/s}$; Zheng & Meister 2025). Under `(1, 2, 0)` governance exposure, whoever attests $\circ A$ must remain institutionally separated from whoever writes the tape, sets $U\_{\mathrm{escape}}$, sets premise expiry windows, and signs the log.
+In plain words, an uncertified contradiction between proposition $A$ and its negation $\neg A$ never licenses deducing an arbitrary formula $B$ under $\vdash\_{\mathrm{LFI}}$, whereas classical *reductio* and Disjunctive Syllogism recover cleanly wherever local consistency $\circ A$ is explicitly attested. Any uncertified conflict therefore enters `Unparsable` or `CounterInductiveReopen` quarantine rather than trivializing unrelated checks, yet quarantine never overrides live **Regime III-B (`Algedonic Halt`)** survival-clock preemption when $\mathrm{TTS}\_{\mathrm{survival}} < \mathrm{TTR}\_{\mathrm{eff}}(\mathcal{I}\_t)$, falls back under time pressure to the **worst admissible prior sealed vintage**, and throttles adversarial conflict floods through per-stream isolated *e*-processes within human deliberative limits ($\approx 10\text{ bits/s}$; Zheng & Meister 2025). Under `(1, 2, 0)` governance exposure, whoever attests $\circ A$ must remain institutionally separated from whoever writes the tape, sets $U\_{\mathrm{escape}}$, sets premise expiry windows, and signs the log.
 
 ## 3. Bounded enumeration and the coverage ledger
 
@@ -78,7 +75,7 @@ That ledger states a set inclusion rather than a sample count. Let $V\_{\mathrm{
 
 $$V\_{\mathrm{viol}} \subseteq V\_{\mathrm{rej}} \cup U, \qquad U \cap V\_{\mathrm{rej}} = \varnothing.$$
 
-Read aloud, every valid grammar fault must either be caught ($V\_{\mathrm{rej}}$) or sit inside the declared blind spot ($U$), with no shape claiming both verdicts at once. Full grid sweeps ($c(g) = 1$) empty only $U\_{\mathrm{trunc}} = \varnothing$ while leaving $U\_{\mathrm{escape}}$ intact. Under Brake 1, $U\_{\mathrm{escape}}$ cannot serve as an unbounded dump for unverified code: every `unsafe`/`FFI` escape seam must carry explicit boundary surface caps and conservative margin widening rather than letting $c(g) = 1$ certify unguarded interiors. Sampling shows only observed runs, whereas bounded enumeration checks the grammar's finite shapes, falsified if any accepted write outside $U$ breaks a resource rule, though valid grammar writes still fail when errors sit outside the tape's vocabulary.
+In plain words, every valid grammar fault must either be caught ($V\_{\mathrm{rej}}$) or sit inside the declared blind spot ($U$), with no shape claiming both verdicts at once. Full grid sweeps ($c(g) = 1$) empty only $U\_{\mathrm{trunc}} = \varnothing$ while leaving $U\_{\mathrm{escape}}$ intact. Under Brake 1, $U\_{\mathrm{escape}}$ cannot serve as an unbounded dump for unverified code: every `unsafe`/`FFI` escape seam must carry explicit boundary surface caps and conservative margin widening rather than letting $c(g) = 1$ certify unguarded interiors. Sampling shows only observed runs, whereas bounded enumeration checks the grammar's finite shapes, falsified if any accepted write outside $U$ breaks a resource rule, though valid grammar writes still fail when errors sit outside the tape's vocabulary.
 
 ## 4. The three collapses, and two declarations that licensed a wrong write
 
@@ -133,6 +130,8 @@ Institutionally, Power (1997) showed verification turns into ritual when audited
 Following Ostrom (1990) and North (1990), split tape author, $U\_{\mathrm{escape}}$ capper, expiry custodian, and certifier/$\circ A$ attestor across separate offices with an undiscounted out-of-band alarm, requiring external holdouts plus separate `T1`/affected-party/custodian co-sign-off before shrinking $\Omega\_{\mathrm{spec}}$ or expanding $U\_{\mathrm{escape}}$, keeping $\mathrm{LL}(1)$ checks fast and $C\_{\mathrm{enum}}$/sanitizers off-shift against `Compliance DoS` (Brake 3).
 
 At `(1, 2, 0)`, governance determines whether self-certified escape hatches export unpriced risk across external reception perimeters ($\Theta\_{\mathrm{basin}}$), falsified only if an uncoupled `(1, 2, 0)` authority writing the derivation, picking $U$, signing logs, and silencing frontline warnings preserves vital buffers through shocks without externalizing failure across $\Theta\_{\mathrm{basin}}$.
+
+> **Practice audit (no answer key):** Inspect a pre-execution type checker, capability guard, or automated test gauntlet in a system you maintain. ($P\_1$) Where does checking cross from bounded $\mathrm{LL}(1)$ syntax into an undecidable semantic question or non-associative hardware sum that risks blowing $\mathrm{TTS}\_{\mathrm{survival}}$? ($P\_2$) Does the coverage ledger separate $U\_{\mathrm{trunc}}$ from $U\_{\mathrm{escape}}$ (`unsafe`/`FFI`), enforce off-shift sanitizers, and halt automatically when any premise window $[a\_i, b\_i]$ expires? ($P\_3$) Because `L06` has local governance exposure $k\_3 = 0$ (`(1, 2, 0)`), are tape author, $U\_{\mathrm{escape}}$ capper, expiry custodian, and $\circ A$ attestor genuinely separate offices?
 
 ## Bridge
 
