@@ -2909,6 +2909,118 @@ blockquote > p:last-child {
   margin-bottom: 0;
 }
 
+blockquote.pdf-callout-boundary {
+  background: #fdf2f4;
+  border: 0.5pt solid #e4bcc3;
+  border-left: 2.6pt solid #c82838;
+  border-radius: 0 1.5pt 1.5pt 0;
+}
+
+blockquote.pdf-callout-boundary > p:first-child > strong:first-child {
+  color: #a11b29;
+  font-family: var(--mono-font);
+  font-size: 7.4pt;
+  letter-spacing: 0.02em;
+}
+
+blockquote.pdf-callout-praxis {
+  background: #faf4e6;
+  border: 0.5pt solid #dfd0b4;
+  border-left: 2.6pt solid #9c5c04;
+  border-radius: 0 1.5pt 1.5pt 0;
+}
+
+blockquote.pdf-callout-praxis > p:first-child > strong:first-child {
+  color: #7c4702;
+  font-family: var(--mono-font);
+  font-size: 7.4pt;
+  letter-spacing: 0.02em;
+}
+
+.pdf-circuit-minimap {
+  display: flex;
+  align-items: center;
+  gap: 9pt;
+  margin: 7pt 0 9pt 0;
+  padding: 5.5pt 8pt;
+  background: var(--surface);
+  border: 0.55pt solid var(--border);
+  border-left: 2.2pt solid var(--ch-accent);
+  border-radius: 0 1.5pt 1.5pt 0;
+  break-inside: avoid;
+  page-break-inside: avoid;
+}
+
+.pdf-circuit-minimap-svg {
+  flex: 0 0 auto;
+  width: 112pt;
+  padding: 2pt;
+  background: var(--canvas);
+  border: 0.45pt solid var(--hairline);
+  border-radius: 1.5pt;
+}
+
+.pdf-circuit-minimap-svg svg {
+  display: block;
+  width: 100%;
+  height: auto;
+}
+
+.pdf-circuit-minimap-meta {
+  flex: 1 1 auto;
+  min-width: 0;
+  text-align: left;
+  hyphens: none;
+}
+
+.pdf-mm-kicker {
+  font-family: var(--mono-font);
+  font-size: 6.3pt;
+  font-weight: 600;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: var(--muted);
+  margin: 0 0 3pt 0;
+}
+
+.pdf-mm-guards {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 3pt;
+  margin-bottom: 3pt;
+}
+
+.pdf-mm-chip {
+  font-family: var(--mono-font);
+  font-size: 6.2pt;
+  font-weight: 600;
+  padding: 1pt 4pt;
+  border: 0.45pt solid var(--border);
+  border-radius: 1.5pt;
+  background: var(--elevated);
+  color: var(--ink-strong);
+}
+
+.pdf-mm-chip--epi { color: #1b52c4; border-color: #9cb6e8; background: #edf2fb; }
+.pdf-mm-chip--vital { color: #0d7d57; border-color: #9bd6c1; background: #ebf6f1; }
+.pdf-mm-chip--gov { color: #9c5c04; border-color: #dfc48e; background: #faf3e4; }
+
+.pdf-mm-exposure {
+  font-family: var(--mono-font);
+  font-size: 6.3pt;
+  font-weight: 600;
+  margin: 0;
+  color: var(--muted);
+}
+
+.pdf-mm-exposure.is-exposed {
+  color: #a11b29;
+}
+
+.pdf-mm-exposure.is-keystone {
+  color: #0d7d57;
+}
+
 /* Learning Outcomes & Chapter Bridge Plates */
 .pdf-outcomes {
   margin: 8pt 0 11pt 0;
@@ -4653,6 +4765,7 @@ def extract_chapter_meta(entry: TocEntry, root: Node, chrome: dict | None = None
             top_right_text=_truncate_words(f"L{order_num:02d} · {ch_abbrev} {num:02d} · {short_name}", 34),
             bottom_left_text=_truncate_words(" · ".join(bottom_parts), 44),
             pills=pills,
+            active_sites=frozenset(short_guards),
         )
 
     # Part VI laminar stations (86-92)
@@ -5017,6 +5130,287 @@ def _tag_tables(node: Node) -> None:
                 _tag_tables(ch)
 
 
+_PDF_CIRCUIT_SITES: dict[str, tuple[str, str, str, str]] = {
+    "T1": ("T1 Framing", "P₃→P₂", "epi", "#1b52c4"),
+    "T2": ("T2 Severity", "P₂→P₁", "epi", "#1b52c4"),
+    "T3": ("T3 Archive", "P₁→P₂", "epi", "#1b52c4"),
+    "T4": ("T4 Formalization", "P₂→P₃", "vital", "#0d7d57"),
+    "T5": ("T5 Temporal", "P₁→P₃", "vital", "#0d7d57"),
+    "T6": ("T6 Performative", "P₃→P₁", "gov", "#9c5c04"),
+    "T7": ("T7 Liability", "Closure", "gov", "#9c5c04"),
+}
+
+
+def _build_pdf_circuit_svg(active_sites: frozenset[str], primary_site: str, slug: str) -> Node:
+    """Build a compact mediation-circuit SVG Node for Parts V and VI PDF chapters."""
+    arr_id = f"mm-arr-{slug}"
+    children: list[Node | str] = [
+        Node(
+            "defs",
+            [],
+            [
+                Node(
+                    "marker",
+                    [
+                        ("id", arr_id),
+                        ("viewBox", "0 0 8 8"),
+                        ("refX", "6.5"),
+                        ("refY", "4"),
+                        ("markerWidth", "4.5"),
+                        ("markerHeight", "4.5"),
+                        ("orient", "auto"),
+                    ],
+                    [Node("path", [("d", "M 1 1.2 L 7 4 L 1 6.8 z"), ("fill", "#6c655c")], [], is_svg=True)],
+                    is_svg=True,
+                )
+            ],
+            is_svg=True,
+        )
+    ]
+
+    edges = [
+        ("T3", "M 54 122 Q 70 68 106 34", 66, 66, False),
+        ("T2", "M 114 40 Q 86 80 62 126", 92, 88, True),
+        ("T4", "M 134 34 Q 170 68 186 122", 174, 66, False),
+        ("T1", "M 178 126 Q 154 80 126 40", 148, 88, True),
+        ("T6", "M 178 140 Q 120 156 62 140", 120, 155, False),
+        ("T5", "M 64 132 Q 120 120 176 132", 120, 118, True),
+    ]
+    for site_id, d, lx, ly, dashed in edges:
+        is_on = site_id in active_sites
+        is_prim = site_id == primary_site
+        color = _PDF_CIRCUIT_SITES[site_id][3] if is_on else "#8d867a"
+        pattrs = [
+            ("d", d),
+            ("stroke", color),
+            ("stroke-width", "2.4" if is_prim else "1.9" if is_on else "1.0"),
+            ("stroke-opacity", "0.95" if is_on else "0.25"),
+            ("marker-end", f"url(#{arr_id})"),
+        ]
+        if dashed:
+            pattrs.append(("stroke-dasharray", "3.5 2.2"))
+        children.append(Node("path", pattrs, [], is_svg=True))
+        pill_lbl = site_id + ("*" if is_prim else "")
+        children.append(
+            Node(
+                "g",
+                [("opacity", "1" if is_on else "0.42")],
+                [
+                    Node(
+                        "rect",
+                        [
+                            ("x", str(lx - 11)),
+                            ("y", str(ly - 8)),
+                            ("width", "22"),
+                            ("height", "15"),
+                            ("rx", "2"),
+                            ("fill", "#ffffff" if is_on else "#faf6ee"),
+                            ("stroke", color if is_on else "#d8cfc0"),
+                            ("stroke-width", "1.6" if is_prim else "1"),
+                        ],
+                        [],
+                        is_svg=True,
+                    ),
+                    Node(
+                        "text",
+                        [
+                            ("x", str(lx)),
+                            ("y", str(ly + 3)),
+                            ("text-anchor", "middle"),
+                            ("fill", color),
+                            ("font-family", "monospace"),
+                            ("font-size", "8.5"),
+                            ("font-weight", "700" if is_on else "600"),
+                        ],
+                        [pill_lbl],
+                        is_svg=True,
+                    ),
+                ],
+                is_svg=True,
+            )
+        )
+
+    t7_on = "T7" in active_sites
+    t7_prim = primary_site == "T7"
+    t7_col = "#9c5c04" if t7_on else "#8d867a"
+    for x1, y1, x2, y2 in ((120, 42, 120, 82), (58, 128, 108, 100), (182, 128, 132, 100)):
+        children.append(
+            Node(
+                "line",
+                [
+                    ("x1", str(x1)),
+                    ("y1", str(y1)),
+                    ("x2", str(x2)),
+                    ("y2", str(y2)),
+                    ("stroke", t7_col),
+                    ("stroke-width", "1.3" if t7_on else "0.9"),
+                    ("stroke-opacity", "0.8" if t7_on else "0.2"),
+                ],
+                [],
+                is_svg=True,
+            )
+        )
+    children.append(
+        Node(
+            "circle",
+            [
+                ("cx", "120"),
+                ("cy", "95"),
+                ("r", "13" if t7_on else "10"),
+                ("fill", "#ffffff"),
+                ("stroke", t7_col if t7_on else "#d8cfc0"),
+                ("stroke-width", "2.1" if t7_prim else "1.6" if t7_on else "1"),
+            ],
+            [],
+            is_svg=True,
+        )
+    )
+    children.append(
+        Node(
+            "text",
+            [
+                ("x", "120"),
+                ("y", "98.5"),
+                ("text-anchor", "middle"),
+                ("fill", t7_col),
+                ("font-family", "monospace"),
+                ("font-size", "9"),
+                ("font-weight", "700" if t7_on else "600"),
+            ],
+            ["T7" + ("*" if t7_prim else "")],
+            is_svg=True,
+        )
+    )
+    for cx, cy, lbl, col, ty in (
+        (120, 26, "P₂ Archive", "#1b52c4", 11),
+        (46, 134, "P₁ World", "#0d7d57", 154),
+        (194, 134, "P₃ Inst.", "#9c5c04", 154),
+    ):
+        children.append(
+            Node("circle", [("cx", str(cx)), ("cy", str(cy)), ("r", "6.5"), ("fill", "#ffffff"), ("stroke", col), ("stroke-width", "2")], [], is_svg=True)
+        )
+        children.append(Node("circle", [("cx", str(cx)), ("cy", str(cy)), ("r", "2.4"), ("fill", col)], [], is_svg=True))
+        children.append(
+            Node(
+                "text",
+                [("x", str(cx)), ("y", str(ty)), ("text-anchor", "middle"), ("fill", col), ("font-family", "monospace"), ("font-size", "8.5"), ("font-weight", "700")],
+                [lbl],
+                is_svg=True,
+            )
+        )
+
+    return Node(
+        "svg",
+        [("xmlns", "http://www.w3.org/2000/svg"), ("viewBox", "0 0 240 164"), ("fill", "none"), ("role", "img"), ("aria-label", "Mediation circuit mini-map")],
+        children,
+        is_svg=True,
+    )
+
+
+def _inject_pdf_circuit_minimap(meta: ChapterMeta, root: Node) -> None:
+    """Insert a compact mediation-circuit mini-map before .pdf-outcomes in Parts V and VI."""
+    if meta.kind not in ("layer", "station-laminar") or not meta.active_sites:
+        return
+
+    aria = _extract_emblem_aria(root)
+    primary_site = ""
+    if pm := re.search(r"(T[1-7])\*", aria):
+        primary_site = pm.group(1)
+    elif len(meta.active_sites) == 1:
+        primary_site = next(iter(meta.active_sites))
+
+    chips: list[Node | str] = []
+    for site_id in sorted(meta.active_sites):
+        info = _PDF_CIRCUIT_SITES.get(site_id)
+        if not info:
+            continue
+        chips.append(Node("span", [("class", f"pdf-mm-chip pdf-mm-chip--{info[2]}")], [f"{info[0]} ({info[1]})"]))
+
+    if meta.kind == "layer":
+        e_cnt = sum(1 for s in meta.active_sites if _PDF_CIRCUIT_SITES[s][2] == "epi")
+        v_cnt = sum(1 for s in meta.active_sites if _PDF_CIRCUIT_SITES[s][2] == "vital")
+        g_cnt = sum(1 for s in meta.active_sites if _PDF_CIRCUIT_SITES[s][2] == "gov")
+        exp_parts: list[str] = []
+        if e_cnt == 0:
+            exp_parts.append("k₁ = 0 · Epistemic exposed locally (Cone)")
+        if v_cnt == 0:
+            exp_parts.append("k₂ = 0 · Vital exposed locally (Cone)")
+        if g_cnt == 0:
+            exp_parts.append("k₃ = 0 · Governance exposed locally (Cone)")
+        if not exp_parts:
+            exp_msg = f"Signature ({e_cnt}, {v_cnt}, {g_cnt}) · Keystone (all 3 axes guarded)"
+            exp_cls = "pdf-mm-exposure is-keystone"
+        else:
+            exp_msg = f"Signature ({e_cnt}, {v_cnt}, {g_cnt}) · " + "; ".join(exp_parts)
+            exp_cls = "pdf-mm-exposure is-exposed"
+        kicker = meta.folio_label
+    else:
+        kicker = meta.folio_label
+        exp_msg = "Isolated single-site transit along laminar shot"
+        exp_cls = "pdf-mm-exposure"
+
+    aside = Node(
+        "aside",
+        [("class", "pdf-circuit-minimap")],
+        [
+            Node("div", [("class", "pdf-circuit-minimap-svg")], [_build_pdf_circuit_svg(meta.active_sites, primary_site, meta.slug)]),
+            Node(
+                "div",
+                [("class", "pdf-circuit-minimap-meta")],
+                [
+                    Node("p", [("class", "pdf-mm-kicker")], [kicker]),
+                    Node("div", [("class", "pdf-mm-guards")], chips),
+                    Node("p", [("class", exp_cls)], [exp_msg]),
+                ],
+            ),
+        ],
+    )
+
+    insert_idx = None
+    for idx, ch in enumerate(root.children):
+        if isinstance(ch, Node) and "pdf-outcomes" in dict(ch.attrs).get("class", "").split():
+            insert_idx = idx
+            break
+    if insert_idx is None:
+        for idx, ch in enumerate(root.children):
+            if isinstance(ch, Node) and ch.tag == "h2":
+                insert_idx = idx
+                break
+    if insert_idx is not None:
+        root.children.insert(insert_idx, aside)
+
+
+def _tag_pedagogical_callouts(root: Node) -> None:
+    """Tag body Domain-boundary and Practice-audit blockquotes with distinct PDF callout classes."""
+    boundary_re = re.compile(
+        r"^(?:Where the model breaks in practice|Domain(?: failure)? boundary|"
+        r"Onde o modelo quebra na prática|Dónde se rompe el modelo en la práctica|"
+        r"Où le modèle échoue en pratique|Dove il modello si spezza nella pratica|"
+        r"Wo das Modell in der Praxis bricht|Waar die model in die praktyk breek|"
+        r"أين ينكسر النموذج عمليًا|模型在实践中失效之处|व्यावहारिक रूप से मॉडल कहाँ टूटता है|"
+        r"Где модель ломается на практике|実践においてモデルが破綻する境界)"
+    )
+    praxis_re = re.compile(
+        r"^(?:Practice audit|Auditoria de prática|Auditoría de práctica|"
+        r"Audit de pratique|Audit di pratica|Praxisaudit|Praktykoudit|"
+        r"تدقيق الممارسة|实践审计|व्यावहारिक ऑडिट|Аудит практики|実践監査)"
+    )
+    for ch in root.children:
+        if not isinstance(ch, Node):
+            continue
+        if ch.tag == "blockquote":
+            cls = dict(ch.attrs).get("class", "")
+            if "pdf-chapter-note" in cls.split():
+                continue
+            txt = re.sub(r"\s+", " ", _node_text(ch)).strip()
+            if boundary_re.match(txt):
+                _add_class(ch, "pdf-callout-boundary")
+            elif praxis_re.match(txt):
+                _add_class(ch, "pdf-callout-praxis")
+        elif ch.tag not in ("aside", "footer", "header"):
+            _tag_pedagogical_callouts(ch)
+
+
 def decorate_chapter_article(root: Node, meta: ChapterMeta, chrome: dict | None = None) -> None:
     """Attach per-chapter theme variables and wrap common structural blocks."""
     ch_cfg = (chrome or DEFAULT_CHROME_EN).get("chapter_meta", DEFAULT_CHROME_EN["chapter_meta"])
@@ -5126,6 +5520,10 @@ def decorate_chapter_article(root: Node, meta: ChapterMeta, chrome: dict | None 
 
     # 6. Classify multi-column tables for responsive print typography
     _tag_tables(root)
+
+    # 7. Inject recurring circuit mini-map (Parts V & VI) and tag pedagogical callouts
+    _inject_pdf_circuit_minimap(meta, root)
+    _tag_pedagogical_callouts(root)
 
 
 def build_locale_css(lang: str, is_rtl: bool, chrome: dict) -> str:
@@ -5274,6 +5672,24 @@ html[dir="rtl"],
   border-left: 0.6pt solid var(--border);
   border-right: 3pt solid var(--ch-accent);
   border-radius: 1.5pt 0 0 1.5pt;
+}
+[dir="rtl"] blockquote.pdf-callout-boundary {
+  border-left: 0.5pt solid #e4bcc3;
+  border-right: 2.6pt solid #c82838;
+  border-radius: 1.5pt 0 0 1.5pt;
+}
+[dir="rtl"] blockquote.pdf-callout-praxis {
+  border-left: 0.5pt solid #dfd0b4;
+  border-right: 2.6pt solid #9c5c04;
+  border-radius: 1.5pt 0 0 1.5pt;
+}
+[dir="rtl"] .pdf-circuit-minimap {
+  border-left: 0.55pt solid var(--border);
+  border-right: 2.2pt solid var(--ch-accent);
+  border-radius: 1.5pt 0 0 1.5pt;
+}
+[dir="rtl"] .pdf-circuit-minimap-meta {
+  text-align: right;
 }
 [dir="rtl"] .pdf-lead {
   padding: 4pt 10pt 4pt 0;

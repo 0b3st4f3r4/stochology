@@ -148,7 +148,17 @@
     pwaUpdateMsg: ["A new edition of Stochology is ready.", "Uma nova edição de Stochology está pronta."],
     pwaReload: ["Reload", "Recarregar"],
     pwaDismiss: ["Dismiss update notice", "Dispensar aviso"],
-    pwaOfflinePill: ["Offline — cached copy", "Offline — cópia em cache"]
+    pwaOfflinePill: ["Offline — cached copy", "Offline — cópia em cache"],
+    minimapAria: ["Mediation circuit mini-map", "Minimapa do circuito de mediação"],
+    minimapKickerV: ["Part V Circuit Map · Order {v}", "Mapa do Circuito · Ordem {v}"],
+    minimapKickerVI: ["Part VI Laminar Station · {v}", "Estação Laminar · {v}"],
+    minimapActiveGuards: ["Active guards", "Guardas ativos"],
+    minimapSignature: ["Signature (E, V, G)", "Assinatura (E, V, G)"],
+    minimapKeystone: ["(1, 1, 1) Trans-triadic keystone · all 3 axes guarded locally", "Pedra-chave (1, 1, 1) · os 3 eixos guardados localmente"],
+    minimapExpE: ["k₁ = 0 · Epistemic exposed locally (covered via Cone)", "k₁ = 0 · Epistêmico exposto localmente (coberto via Cone)"],
+    minimapExpV: ["k₂ = 0 · Vital exposed locally (covered via Cone)", "k₂ = 0 · Vital exposto localmente (coberto via Cone)"],
+    minimapExpG: ["k₃ = 0 · Governance exposed locally (covered via Cone)", "k₃ = 0 · Governança exposta localmente (coberto via Cone)"],
+    minimapLaminar: ["Isolated single-site transit along laminar shot", "Trânsito isolado de sítio único no disparo laminar"]
   };
 
   function t(key, value) {
@@ -3247,6 +3257,8 @@
 
       enhanceResponsiveTables(root);
       enhanceScrollablePreBlocks(root);
+      injectCircuitMinimap(root);
+      enhancePedagogicalCallouts(root);
 
       var svgImgs = root.querySelectorAll('p > img[src*="figures/"][src$=".svg"]');
       for (var k = 0; k < svgImgs.length; k++) {
@@ -3295,6 +3307,355 @@
       dismissPageLoader();
     } finally {
       if (resolveDomPrepared) resolveDomPrepared();
+    }
+  }
+
+  var CIRCUIT_SITES = {
+    T1: { label: "T1 Framing", crossing: "P₃→P₂", axis: "epi", color: "var(--plane-e)" },
+    T2: { label: "T2 Severity", crossing: "P₂→P₁", axis: "epi", color: "var(--plane-e)" },
+    T3: { label: "T3 Archive", crossing: "P₁→P₂", axis: "epi", color: "var(--plane-e)" },
+    T4: { label: "T4 Formalization", crossing: "P₂→P₃", axis: "vital", color: "var(--plane-v)" },
+    T5: { label: "T5 Temporal", crossing: "P₁→P₃", axis: "vital", color: "var(--plane-v)" },
+    T6: { label: "T6 Performative", crossing: "P₃→P₁", axis: "gov", color: "var(--plane-g)" },
+    T7: { label: "T7 Liability", crossing: "Closure", axis: "gov", color: "var(--plane-g)" }
+  };
+
+  function svgEl(tag, attrs, text) {
+    var el = document.createElementNS("http://www.w3.org/2000/svg", tag);
+    if (attrs) {
+      for (var k in attrs) {
+        if (Object.prototype.hasOwnProperty.call(attrs, k) && attrs[k] !== null && attrs[k] !== undefined) {
+          el.setAttribute(k, String(attrs[k]));
+        }
+      }
+    }
+    if (text !== undefined && text !== null) el.textContent = String(text);
+    return el;
+  }
+
+  function buildCircuitMiniSvg(activeSet, primarySite) {
+    var svg = svgEl("svg", {
+      viewBox: "0 0 240 164",
+      width: "240",
+      height: "164",
+      fill: "none",
+      role: "img",
+      "aria-label": t("minimapAria")
+    });
+    var defs = svgEl("defs");
+    var marker = svgEl("marker", {
+      id: "stoch-mm-arr",
+      viewBox: "0 0 8 8",
+      refX: "6.5",
+      refY: "4",
+      markerWidth: "4.5",
+      markerHeight: "4.5",
+      orient: "auto"
+    });
+    marker.appendChild(svgEl("path", { d: "M 1 1.2 L 7 4 L 1 6.8 z", fill: "currentColor" }));
+    defs.appendChild(marker);
+    svg.appendChild(defs);
+
+    var edges = [
+      { id: "T3", d: "M 54 122 Q 70 68 106 34", lx: 66, ly: 66, dashed: false },
+      { id: "T2", d: "M 114 40 Q 86 80 62 126", lx: 92, ly: 88, dashed: true },
+      { id: "T4", d: "M 134 34 Q 170 68 186 122", lx: 174, ly: 66, dashed: false },
+      { id: "T1", d: "M 178 126 Q 154 80 126 40", lx: 148, ly: 88, dashed: true },
+      { id: "T6", d: "M 178 140 Q 120 156 62 140", lx: 120, ly: 155, dashed: false },
+      { id: "T5", d: "M 64 132 Q 120 120 176 132", lx: 120, ly: 118, dashed: true }
+    ];
+
+    for (var i = 0; i < edges.length; i++) {
+      var e = edges[i];
+      var isOn = !!activeSet[e.id];
+      var isPrim = primarySite === e.id;
+      var meta = CIRCUIT_SITES[e.id];
+      var strokeColor = isOn ? meta.color : "var(--muted)";
+      var pathAttrs = {
+        d: e.d,
+        stroke: strokeColor,
+        "stroke-width": isPrim ? "2.4" : isOn ? "1.9" : "1.0",
+        "stroke-opacity": isOn ? "0.95" : "0.24",
+        "marker-end": "url(#stoch-mm-arr)",
+        style: "color:" + strokeColor
+      };
+      if (e.dashed) pathAttrs["stroke-dasharray"] = "3.5 2.2";
+      svg.appendChild(svgEl("path", pathAttrs));
+
+      var pill = svgEl("g", { opacity: isOn ? "1" : "0.38" });
+      pill.appendChild(
+        svgEl("rect", {
+          x: e.lx - 11,
+          y: e.ly - 8,
+          width: 22,
+          height: 15,
+          rx: 2,
+          fill: isOn ? "var(--surface)" : "var(--canvas)",
+          stroke: isOn ? meta.color : "var(--border)",
+          "stroke-width": isPrim ? "1.6" : "1"
+        })
+      );
+      pill.appendChild(
+        svgEl(
+          "text",
+          {
+            x: e.lx,
+            y: e.ly + 3,
+            "text-anchor": "middle",
+            fill: isOn ? meta.color : "var(--muted)",
+            "font-family": "var(--mono-font)",
+            "font-size": "8.5",
+            "font-weight": isOn ? "700" : "600"
+          },
+          e.id + (isPrim ? "*" : "")
+        )
+      );
+      svg.appendChild(pill);
+    }
+
+    var t7On = !!activeSet.T7;
+    var t7Prim = primarySite === "T7";
+    var spokes = [
+      [120, 42, 120, 82],
+      [58, 128, 108, 100],
+      [182, 128, 132, 100]
+    ];
+    for (var s = 0; s < spokes.length; s++) {
+      svg.appendChild(
+        svgEl("line", {
+          x1: spokes[s][0],
+          y1: spokes[s][1],
+          x2: spokes[s][2],
+          y2: spokes[s][3],
+          stroke: t7On ? "var(--plane-g)" : "var(--muted)",
+          "stroke-width": t7On ? "1.3" : "0.9",
+          "stroke-opacity": t7On ? "0.8" : "0.2"
+        })
+      );
+    }
+    svg.appendChild(
+      svgEl("circle", {
+        cx: 120,
+        cy: 95,
+        r: t7On ? 13 : 10,
+        fill: "var(--surface)",
+        stroke: t7On ? "var(--plane-g)" : "var(--border)",
+        "stroke-width": t7Prim ? "2.1" : t7On ? "1.6" : "1"
+      })
+    );
+    svg.appendChild(
+      svgEl(
+        "text",
+        {
+          x: 120,
+          y: 98.5,
+          "text-anchor": "middle",
+          fill: t7On ? "var(--plane-g)" : "var(--muted)",
+          "font-family": "var(--mono-font)",
+          "font-size": "9",
+          "font-weight": t7On ? "700" : "600"
+        },
+        "T7" + (t7Prim ? "*" : "")
+      )
+    );
+
+    var planes = [
+      { cx: 120, cy: 26, label: "P₂ Archive", color: "var(--plane-e)", ty: 11 },
+      { cx: 46, cy: 134, label: "P₁ World", color: "var(--plane-v)", ty: 154 },
+      { cx: 194, cy: 134, label: "P₃ Inst.", color: "var(--plane-g)", ty: 154 }
+    ];
+    for (var p = 0; p < planes.length; p++) {
+      var pl = planes[p];
+      svg.appendChild(
+        svgEl("circle", {
+          cx: pl.cx,
+          cy: pl.cy,
+          r: 6.5,
+          fill: "var(--surface)",
+          stroke: pl.color,
+          "stroke-width": "2"
+        })
+      );
+      svg.appendChild(svgEl("circle", { cx: pl.cx, cy: pl.cy, r: 2.4, fill: pl.color }));
+      svg.appendChild(
+        svgEl(
+          "text",
+          {
+            x: pl.cx,
+            y: pl.ty,
+            "text-anchor": "middle",
+            fill: pl.color,
+            "font-family": "var(--mono-font)",
+            "font-size": "8.5",
+            "font-weight": "700"
+          },
+          pl.label
+        )
+      );
+    }
+    return svg;
+  }
+
+  function injectCircuitMinimap(root) {
+    if (!root || root.querySelector(".stoch-circuit-minimap")) return;
+    var masthead = root.querySelector("figure.stoch-logo-figure");
+    if (!masthead) return;
+    var svg = masthead.querySelector("svg");
+    if (!svg) return;
+
+    var aria = svg.getAttribute("aria-label") || "";
+    var visibleText = (svg.textContent || "").replace(/\s+/g, " ");
+    var combinedMeta = aria + " " + visibleText;
+    var pageFile = getCurrentPageFile();
+    var chFileMatch = pageFile.match(/^(\d{2})-/);
+    var chNum = chFileMatch ? parseInt(chFileMatch[1], 10) : NaN;
+
+    var mode = null;
+    var orderCode = "";
+    var chapterCode = "";
+    var primarySite = "";
+    var activeList = [];
+    var sig = null;
+
+    if (!isNaN(chNum) && chNum >= 51 && chNum <= 85) {
+      mode = "part-v";
+      var orderIdx = chNum - 50;
+      orderCode = "L" + (orderIdx < 10 ? "0" + orderIdx : String(orderIdx));
+      chapterCode = "CH" + String(chNum);
+      var pm5 = combinedMeta.match(/(T[1-7])\*/i);
+      if (pm5) primarySite = pm5[1].toUpperCase();
+      var gm5 = combinedMeta.match(/\{([^}]+)\}/);
+      if (gm5) activeList = gm5[1].match(/T[1-7]/g) || [];
+      if (!activeList.length) {
+        var bqs = root.querySelectorAll("blockquote");
+        for (var b = 0; b < bqs.length; b++) {
+          var bqM = (bqs[b].textContent || "").match(/\{(T[1-7][^}]*)\}/);
+          if (bqM) {
+            activeList = bqM[1].match(/T[1-7]/g) || [];
+            if (!primarySite && activeList.length) primarySite = activeList[0];
+            break;
+          }
+        }
+      }
+      if (!primarySite && activeList.length) primarySite = activeList[0];
+    } else if (!isNaN(chNum) && chNum >= 86 && chNum <= 92) {
+      mode = "part-vi";
+      chapterCode = "CH" + String(chNum);
+      primarySite = "T" + String(chNum - 85);
+      activeList = [primarySite];
+    }
+
+    if (!activeList.length) {
+      var partVM = aria.match(/Order\s+(L\d{2})\s+\(CH(\d{2})\s+·\s+(T[1-7])\*\s+·\s+\{([^}]+)\}\)/i) ||
+        visibleText.match(/ORDER\s+(L\d{2}).*?CH(\d{2})\s+·\s+(T[1-7])\*\s+·\s+\{([^}]+)\}/i);
+      if (partVM) {
+        mode = "part-v";
+        orderCode = partVM[1].toUpperCase();
+        chapterCode = "CH" + partVM[2];
+        primarySite = partVM[3].toUpperCase();
+        activeList = partVM[4].match(/T[1-7]/g) || [];
+      } else {
+        var partVIM = aria.match(/CH(8[6-9]|9[0-2])\s+·\s+(T[1-7])\b/i) ||
+          visibleText.match(/CH(8[6-9]|9[0-2])\s+·\s+(T[1-7])\b/i);
+        if (partVIM) {
+          mode = "part-vi";
+          chapterCode = "CH" + partVIM[1];
+          primarySite = partVIM[2].toUpperCase();
+          activeList = [primarySite];
+        }
+      }
+    }
+
+    if (mode === "part-v" && activeList.length) {
+      var counts = { epi: 0, vital: 0, gov: 0 };
+      for (var i = 0; i < activeList.length; i++) {
+        var meta = CIRCUIT_SITES[activeList[i]];
+        if (meta) counts[meta.axis] += 1;
+      }
+      sig = [counts.epi, counts.vital, counts.gov];
+    }
+
+    if (!mode || !activeList.length) return;
+
+    var activeSet = {};
+    for (var a = 0; a < activeList.length; a++) {
+      activeSet[activeList[a]] = true;
+    }
+
+    var aside = makeEl("aside", "stoch-circuit-minimap", {
+      role: "region",
+      "aria-label": t("minimapAria"),
+      "data-minimap-mode": mode
+    });
+
+    var diagramBox = makeEl("div", "stoch-circuit-minimap-diagram");
+    diagramBox.appendChild(buildCircuitMiniSvg(activeSet, primarySite));
+    aside.appendChild(diagramBox);
+
+    var infoBox = makeEl("div", "stoch-circuit-minimap-meta");
+    var kickerText = mode === "part-v"
+      ? t("minimapKickerV", orderCode + " · " + chapterCode)
+      : t("minimapKickerVI", chapterCode + " · " + primarySite);
+    infoBox.appendChild(makeEl("p", "stoch-circuit-minimap-kicker", null, kickerText));
+
+    var guardRow = makeEl("div", "stoch-circuit-minimap-guards");
+    guardRow.appendChild(makeEl("span", "stoch-circuit-minimap-label", null, t("minimapActiveGuards")));
+    for (var g = 0; g < activeList.length; g++) {
+      var siteId = activeList[g];
+      var sMeta = CIRCUIT_SITES[siteId];
+      if (!sMeta) continue;
+      var chip = makeEl(
+        "span",
+        "stoch-mm-chip stoch-mm-chip--" + sMeta.axis + (siteId === primarySite ? " is-primary" : ""),
+        null,
+        sMeta.label + " (" + sMeta.crossing + ")"
+      );
+      guardRow.appendChild(chip);
+    }
+    infoBox.appendChild(guardRow);
+
+    if (mode === "part-v" && sig) {
+      var sigRow = makeEl("div", "stoch-circuit-minimap-sig");
+      sigRow.appendChild(makeEl("span", "stoch-circuit-minimap-label", null, t("minimapSignature")));
+      sigRow.appendChild(makeEl("code", "stoch-mm-sig-code", null, "(" + sig[0] + ", " + sig[1] + ", " + sig[2] + ")"));
+      var expMsgs = [];
+      if (sig[0] === 0) expMsgs.push(t("minimapExpE"));
+      if (sig[1] === 0) expMsgs.push(t("minimapExpV"));
+      if (sig[2] === 0) expMsgs.push(t("minimapExpG"));
+      if (!expMsgs.length) expMsgs.push(t("minimapKeystone"));
+      for (var m = 0; m < expMsgs.length; m++) {
+        var expCls = sig[0] === 0 || sig[1] === 0 || sig[2] === 0
+          ? "stoch-mm-exposure is-exposed"
+          : "stoch-mm-exposure is-keystone";
+        sigRow.appendChild(makeEl("span", expCls, null, expMsgs[m]));
+      }
+      infoBox.appendChild(sigRow);
+    } else if (mode === "part-vi") {
+      infoBox.appendChild(makeEl("p", "stoch-mm-exposure is-laminar", null, t("minimapLaminar")));
+    }
+
+    aside.appendChild(infoBox);
+    masthead.insertAdjacentElement("afterend", aside);
+  }
+
+  function enhancePedagogicalCallouts(root) {
+    if (!root) return;
+    var boundaryRe = /^(?:Where the model breaks in practice|Domain(?: failure)? boundary|Onde o modelo quebra na prática|Dónde se rompe el modelo en la práctica|Où le modèle échoue en pratique|Dove il modello si spezza nella pratica|Wo das Modell in der Praxis bricht|Waar die model in die praktyk breek|أين ينكسر النموذج عمليًا|模型在实践中失效之处|व्यावहारिक रूप से मॉडल कहाँ टूटता है|Где модель ломается на практике|実践においてモデルが破綻する境界)/i;
+    var praxisRe = /^(?:Practice audit|Auditoria de prática|Auditoría de práctica|Audit de pratique|Audit di pratica|Praxisaudit|Praktykoudit|تدقيق الممارسة|实践审计|व्यावहारिक ऑडिट|Аудит практики|実践監査)/i;
+    var quotes = root.querySelectorAll("blockquote");
+    for (var i = 0; i < quotes.length; i++) {
+      var bq = quotes[i];
+      if (bq.classList.contains("stoch-callout")) continue;
+      var raw = (bq.textContent || "").trim();
+      if (/^Layer\s+\d+\s+of\s+Part\s+V\b/i.test(raw) || /\{T[1-7][A-Za-z]*\s*,/.test(raw)) continue;
+      var firstStrong = bq.querySelector("p:first-child > strong:first-child");
+      if (!firstStrong) continue;
+      var lead = (firstStrong.textContent || "").trim();
+      if (boundaryRe.test(lead)) {
+        bq.classList.add("stoch-callout", "stoch-callout--boundary");
+      } else if (praxisRe.test(lead)) {
+        bq.classList.add("stoch-callout", "stoch-callout--praxis");
+      }
     }
   }
 

@@ -1219,6 +1219,177 @@ blockquote > p:last-child {
   margin-block-end: 0;
 }
 
+/* Pedagogical callouts: Domain boundary and Practice audit blocks stay pure Markdown
+   blockquotes in book-src/ and receive their visual treatment from mathjax.js. */
+blockquote.stoch-callout {
+  border-image: none;
+  border: var(--rule) solid var(--border);
+  border-inline-start: var(--u) solid var(--accent);
+  border-radius: 0 var(--radius-sm) var(--radius-sm) 0;
+}
+
+blockquote.stoch-callout--boundary {
+  background-color: var(--rose-bg);
+  border-color: color-mix(in oklab, var(--rose) 38%, var(--border));
+  border-inline-start-color: var(--rose);
+}
+
+blockquote.stoch-callout--boundary > p:first-child > strong:first-child {
+  color: var(--rose);
+  font-family: var(--font-label);
+  font-size: 0.88em;
+  letter-spacing: 0.02em;
+}
+
+blockquote.stoch-callout--praxis {
+  background-color: var(--amber-bg);
+  border-color: color-mix(in oklab, var(--amber) 38%, var(--border));
+  border-inline-start-color: var(--amber);
+}
+
+blockquote.stoch-callout--praxis > p:first-child > strong:first-child {
+  color: var(--amber);
+  font-family: var(--font-label);
+  font-size: 0.88em;
+  letter-spacing: 0.02em;
+}
+
+/* Recurring mediation-circuit mini-map (Parts V and VI) */
+.stoch-circuit-minimap {
+  display: grid;
+  grid-template-columns: 224px minmax(0, 1fr);
+  align-items: center;
+  gap: calc(var(--u) * 4);
+  margin-block: calc(var(--u) * 4) calc(var(--u) * 5);
+  padding: calc(var(--u) * 3) calc(var(--u) * 4);
+  background-color: var(--surface);
+  border: var(--rule) solid var(--border);
+  border-inline-start: var(--rule-heavy) solid var(--accent);
+  border-radius: var(--radius-sm);
+}
+
+.stoch-circuit-minimap-diagram {
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  padding: calc(var(--u) * 1.5);
+  background-color: var(--canvas);
+  border: var(--rule) solid var(--hairline);
+  border-radius: var(--radius-sm);
+}
+
+.stoch-circuit-minimap-diagram svg {
+  display: block;
+  max-inline-size: 100%;
+  height: auto;
+}
+
+.stoch-circuit-minimap-meta {
+  display: flex;
+  flex-direction: column;
+  gap: calc(var(--u) * 2);
+  min-inline-size: 0;
+}
+
+.stoch-circuit-minimap-kicker {
+  margin: 0;
+  font-family: var(--font-label);
+  font-size: 0.74em;
+  font-weight: 700;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: var(--muted);
+}
+
+.stoch-circuit-minimap-guards,
+.stoch-circuit-minimap-sig {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: calc(var(--u) * 1.5);
+}
+
+.stoch-circuit-minimap-label {
+  font-family: var(--font-label);
+  font-size: 0.72em;
+  font-weight: 600;
+  color: var(--muted);
+  margin-inline-end: calc(var(--u) * 0.5);
+}
+
+.stoch-mm-chip {
+  display: inline-flex;
+  align-items: center;
+  padding: 2px calc(var(--u) * 2);
+  border-radius: var(--radius-sm);
+  border: var(--rule) solid var(--border);
+  font-family: var(--font-label);
+  font-size: 0.73em;
+  font-weight: 600;
+  line-height: 1.35;
+}
+
+.stoch-mm-chip--epi {
+  background-color: var(--sky-bg);
+  color: var(--sky);
+  border-color: color-mix(in oklab, var(--plane-e) 42%, var(--border));
+}
+
+.stoch-mm-chip--vital {
+  background-color: var(--emerald-bg);
+  color: var(--emerald);
+  border-color: color-mix(in oklab, var(--plane-v) 42%, var(--border));
+}
+
+.stoch-mm-chip--gov {
+  background-color: var(--amber-bg);
+  color: var(--amber);
+  border-color: color-mix(in oklab, var(--plane-g) 42%, var(--border));
+}
+
+.stoch-mm-chip.is-primary {
+  box-shadow: inset 0 0 0 1px currentColor;
+  font-weight: 700;
+}
+
+.stoch-mm-sig-code {
+  font-family: var(--mono-font);
+  font-size: 0.8em;
+  font-weight: 700;
+  color: var(--ink);
+  background-color: var(--elevated);
+  border: var(--rule) solid var(--border);
+  border-radius: var(--radius-sm);
+  padding: 1px calc(var(--u) * 1.5);
+}
+
+.stoch-mm-exposure {
+  margin: 0;
+  font-family: var(--font-label);
+  font-size: 0.74em;
+  font-weight: 600;
+  line-height: 1.4;
+}
+
+.stoch-mm-exposure.is-exposed {
+  color: var(--rose);
+}
+
+.stoch-mm-exposure.is-keystone {
+  color: var(--emerald);
+}
+
+.stoch-mm-exposure.is-laminar {
+  color: var(--muted);
+}
+
+@media (max-width: 640px) {
+  .stoch-circuit-minimap {
+    grid-template-columns: minmax(0, 1fr);
+    gap: calc(var(--u) * 3);
+  }
+}
+
 /* ==========================================================================
    Chrome: menu bar, sidebar, search
    ========================================================================== */
@@ -3192,6 +3363,84 @@ dialog.stoch-svg-zoom-dialog::backdrop {
   color: var(--ink);
 }
 
+/* ---------- Disciplinary Practice Doors (Mirror of F.8 on Portal) ---------- */
+
+.content .stoch-home .stoch-doors-grid {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: calc(var(--u) * 3);
+  margin-block: calc(var(--u) * 4);
+}
+
+@container stoch-home (inline-size >= 620px) {
+  .content .stoch-home .stoch-doors-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+.stoch-door-card {
+  display: flex;
+  flex-direction: column;
+  gap: calc(var(--u) * 1.5);
+  padding: calc(var(--u) * 3.5) calc(var(--u) * 4);
+  background-color: var(--surface);
+  border: var(--rule) solid var(--border);
+  border-block-start: var(--rule-heavy) solid var(--accent);
+  border-radius: var(--radius-sm);
+  min-inline-size: 0;
+}
+
+.stoch-door-kicker {
+  font-family: var(--font-label);
+  font-size: 0.72em;
+  font-weight: 700;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: var(--accent);
+}
+
+.content .stoch-home .stoch-door-card h3 {
+  margin: 0;
+  font-size: 1.02em;
+  line-height: 1.3;
+  color: var(--ink);
+}
+
+.content .stoch-home .stoch-door-card p {
+  margin: 0;
+  font-size: 0.88em;
+  line-height: var(--leading-ui);
+  color: var(--muted);
+}
+
+.stoch-door-track {
+  font-family: var(--font-label);
+  font-size: 0.78em;
+  line-height: 1.55;
+  color: var(--ink);
+  padding: calc(var(--u) * 2) calc(var(--u) * 2.5);
+  background-color: var(--canvas);
+  border: var(--rule) solid var(--hairline);
+  border-radius: var(--radius-sm);
+}
+
+.stoch-door-track a {
+  color: var(--accent);
+  font-weight: 600;
+}
+
+.stoch-spiral-note {
+  margin-block-start: calc(var(--u) * 3);
+  padding: calc(var(--u) * 3) calc(var(--u) * 4);
+  background-color: var(--elevated);
+  border: var(--rule) solid var(--border);
+  border-inline-start: var(--rule-heavy) solid var(--muted);
+  border-radius: var(--radius-sm);
+  font-size: 0.88em;
+  line-height: var(--leading-ui);
+  color: var(--muted);
+}
+
 /* ---------- Movement IV: Reference Appendices Colophon ---------- */
 
 .content .stoch-home h3.stoch-colophon-heading {
@@ -3834,6 +4083,14 @@ dialog.stoch-svg-zoom-dialog::backdrop {
 
 [dir="rtl"] blockquote {
   border-radius: var(--radius-sm) 0 0 var(--radius-sm);
+}
+
+[dir="rtl"] blockquote.stoch-callout {
+  border-radius: var(--radius-sm) 0 0 var(--radius-sm);
+}
+
+[dir="rtl"] .stoch-circuit-minimap-diagram svg {
+  direction: ltr;
 }
 
 [dir="rtl"] .chapter-link-wrapper:has(> a.active) {
