@@ -122,17 +122,17 @@
 
 ## By the end of this chapter you can
 
-1. Distinguish an ensemble average across parallel copies from a time average along one path, and state when they coincide.
-2. Explain why positive expected return can still end in absorbing ruin under Itô variance drain or excess leverage.
-3. Show why queue delay grows hyperbolically near saturation and test whether survival time clears recovery latency across a vital basin.
+1. **Recognize in practice ($P\_1$):** Distinguish an ensemble average across imaginary parallel copies from a time average along one irreversible trajectory, and identify where absorbing ruin barriers break ergodicity.
+2. **Audit the record ($P\_2$):** Quantify Itô–Kelly variance drain ($\frac{1}{2}\sigma^2$), Kelly leverage ruin ($f > 2f^\ast$), and Kingman heavy-traffic hyperbolic delay ($\rho / (1 - \rho)$) while catching survivorship bias in historical logs.
+3. **Declare the boundary ($P\_3$):** Test whether physical survival time $\mathrm{TTS}\_{\mathrm{survival}}$ outlasts effective recovery latency $\mathrm{TTR}\_{\mathrm{eff}}(\mathcal{I}\_t)$ across the basin, and enforce single-path survival rules whenever zero-absorption or mixing fails.
 
 ## 1. Two averages and the breakdown of ergodicity
+
+Picture two hospital treasurers facing identical return sequences with the exact same positive arithmetic average. One levers up for the ensemble average across imaginary parallel worlds, only for an early liquidity freeze to trigger a margin call at the trough that wipes out her hospital permanently. The second sizes her buffer for the single path her hospital must survive. Why does a positive expected return still drive an unpooled organization into absorbing ruin?
 
 Statistical physics draws a bright line between two averages. The **ensemble average** averages across many parallel, non-interacting copies at one moment (or invariant distribution $\mu$). The **time average** tracks one single system across its own history. For a **stationary** ($\mu$-invariant) process, both averages coincide $\mu$-almost surely across integrable observables ($L^1(\mu)$) if and only if the process is **ergodic**.
 
 Real institutions, clinics, and grids are **non-ergodic** whenever compounding, absorbing ruin barriers, or regime shifts break invariance. One hospital has only one balance sheet, one runway, and one path through time. As Ole Peters (2019) notes, treating ensemble expectations as safe assumes physical risk pooling and sharing across many independent entities. Even a cleanly validated cross-sectional model fails once a path crosses an absorbing floor or jumps regime.
-
-Picture two hospital treasurers facing identical return sequences with the same positive arithmetic average return. One levers up for the ensemble expectation across imaginary parallel worlds. An early liquidity freeze triggers a forced margin call at the trough, wiping her hospital out permanently. The second sizes her buffer for the single trajectory her hospital actually traverses, and survives.
 
 Along a single history, **stationarity**, where all finite joint distributions stay time-invariant, differs sharply from fixed-step random walks whose variance drifts endlessly, and from **regime shifts**, where burstiness (inter-arrival squared coefficient of variation $c\_a^2$, §4) or Pareto tail exponent $\alpha$ jump abruptly. Confusing a regime shift with calm noise turns long historical logs into traps.
 
@@ -160,7 +160,7 @@ Using $\lim\_{t \to \infty} W\_t / t = 0$ almost surely ($t > 0$, $X\_0 > 0$), t
 
 $$g = \lim\_{t \to \infty} \frac{1}{t} \ln\left(\frac{X\_t}{X\_0}\right) = \mu - \frac{\sigma^2}{2}.$$
 
-The penalty $\frac{1}{2}\sigma^2$ is the **Itô–Kelly variance drain** (Itô 1951; Kelly 1956; Merton 1969; Peters 2019). Read aloud, expected wealth $\mathbb{E}[X\_t] = X\_0 e^{\mu t}$ grows at rate $\mu$, whereas any single path grows at $\mu - \frac{1}{2}\sigma^2$. Note how this multiplicative drain differs from additive stock depletion $dR\_t = (u\_t - \dot{D}\_t)\,dt$ hitting $R\_t \le 0$: $X\_t > 0$ a.s. at finite times, yet whenever $0 < 2\mu < \sigma^2$, $g < 0$ drives $X\_t \to 0$ a.s., crossing any positive floor $b \in (0, X\_0)$ in finite time even while $\mathbb{E}[X\_t] \to +\infty$ (and for $\mu \le 0 < \sigma$, $g < 0$ directly).
+The penalty $\frac{1}{2}\sigma^2$ is the **Itô–Kelly variance drain** (Itô 1951; Kelly 1956; Merton 1969; Peters 2019). In plain words, expected wealth $\mathbb{E}[X\_t] = X\_0 e^{\mu t}$ grows at rate $\mu$, whereas any single path grows at $\mu - \frac{1}{2}\sigma^2$. Note how this multiplicative drain differs from additive stock depletion $dR\_t = (u\_t - \dot{D}\_t)\,dt$ hitting $R\_t \le 0$: $X\_t > 0$ a.s. at finite times, yet whenever $0 < 2\mu < \sigma^2$, $g < 0$ drives $X\_t \to 0$ a.s., crossing any positive floor $b \in (0, X\_0)$ in finite time even while $\mathbb{E}[X\_t] \to +\infty$ (and for $\mu \le 0 < \sigma$, $g < 0$ directly).
 
 Decision theorists carefully separate that physical boundary from a universal preference axiom. Peters's (2019) time-average growth serves as a descriptive physical baseline alongside Hulme et al.'s (2023) scope limits rather than an exhaustive psychology of choice. Over finite horizons $T > 0$, Hulme et al. (2023, pp. 339, 343) prove that growth-rate variance decays as $1/T$ while terminal-wealth variance explodes exponentially. Ergodicity economics matches expected utility only when utility $u$ equals the linearizing growth map $f\_{\mathrm{lin}}$ (written $f$ in Hulme et al. 2023, p. 339, distinct from Kelly leverage $f$ below); Hulme et al. (2023, eq. 9, p. 343) construct a single-period linear-utility bet yielding expected payout $1.05\mkern3mu x(0)$ from initial wealth $x(0)$ despite negative log growth.
 
@@ -180,7 +180,7 @@ In 1961, John Kingman showed that in a single-server renewal queue ($GI/G/1$, i.
 
 $$\mathbb{E}[W\_q] \approx \left(\frac{\rho}{1 - \rho}\right) \left(\frac{c\_a^2 + c\_s^2}{2}\right) \frac{1}{\mu}.$$
 
-(Notice finite second moments are essential: $\alpha \le 2$ tails blow up $c\_a^2$ or $c\_s^2$, and correlated arrivals break renewal assumptions.)
+In plain words, queue waiting time grows inversely with remaining slack $s := 1 - \rho \in (0, 1)$, so running a system near full utilization turns ordinary fluctuations into explosive delays (provided second moments stay finite, since $\alpha \le 2$ tails blow up $c\_a^2$ or $c\_s^2$, and correlated arrivals break renewal assumptions).
 
 ```
 Expected
@@ -214,7 +214,7 @@ Testing whether an institution can survive a crisis before tipping compares how 
 
 $$\mathrm{TTS}\_{\mathrm{survival}} \ge \mathrm{TTR}\_{\mathrm{eff}}(\mathcal{I}\_t).$$
 
-Read aloud in common units of time, your uncommitted reserve must outlast detection, decision, and execution combined. Violating this condition anchors **Collapse Proposition 2** (*Impotent Lucidity*): knowing disaster equations cannot save a system whose recovery arrives after ruin, even as upper reserve caps curb idle hoarding.
+In plain words, in common units of time, your uncommitted reserve must outlast detection, decision, and execution combined. Violating this condition anchors **Collapse Proposition 2** (*Impotent Lucidity*): knowing disaster equations cannot save a system whose recovery arrives after ruin, even as upper reserve caps curb idle hoarding.
 
 Clustered shocks ($\mathrm{DEFF}\_{\mathrm{tail}} > 1$) distort tail chances and autocorrelation early warnings (Scheffer et al. 2009) miss sudden jumps across basin width $D\_t$. Two regimes govern audits: if $\mathrm{TTS}\_{\mathrm{survival}} < \mathrm{TTR}\_{\mathrm{eff}}(\mathcal{I}\_t)$, survival margin is negative so buffers drain before help arrives even when basin ratio $D\_t / D\_0$ looks intact; in buffered or short-window regimes where worst-case cumulative drawdown stays strictly below $(1 - c\_{\mathrm{imp}})B\_t$ across horizon $T$ ($\mathbb{P}(\tau\_{\mathrm{ruin}} \le T) = 0$), absorption cannot happen inside that window.
 
@@ -226,7 +226,9 @@ Dependence enters the same balance: variance drain ($\frac{1}{2}\sigma^2$ at uni
 
 ### When absorption is impossible
 
-Non-ergodicity ceases to invalidate ensemble expectations only when three **necessary** conditions hold jointly across horizon $T > 0$ alongside stationary rapid mixing to a unique invariant measure: absorption probability vanishes across $[0, T]$ ($\mathbb{P}(\tau\_{\mathrm{ruin}} \le T) = 0$, requiring worst-case cumulative shock drawdown strictly below $(1 - c\_{\mathrm{imp}})B\_t$ rather than merely deterministic $\mathrm{TTS}\_{\mathrm{survival}} > T$), payoffs over unpooled stakes stay linear without uncompensated multiplicative variance drain ($g < 0$ can collapse positive multiplicative paths even when $\tau\_{\mathrm{ruin}} = \infty$; concave curvature restores risk aversion, Samuelson 1971; Hulme et al. 2023), and zero irreversible ruin spills onto external reception perimeters' capacity. Test zero-absorption, linear-ergodic mixing, and non-spillover first; treat ensemble averages as admissible only when all checks and mixing hold together, keeping the single-path rule whenever any fails.
+> **Where the model breaks in practice (Domain boundary):** Non-ergodicity ceases to invalidate ensemble expectations only when three **necessary** conditions hold jointly across horizon $T > 0$ alongside stationary rapid mixing to a unique invariant measure: absorption probability vanishes across $[0, T]$ ($\mathbb{P}(\tau\_{\mathrm{ruin}} \le T) = 0$, requiring worst-case cumulative shock drawdown strictly below $(1 - c\_{\mathrm{imp}})B\_t$ rather than merely deterministic $\mathrm{TTS}\_{\mathrm{survival}} > T$), payoffs over unpooled stakes stay linear without uncompensated multiplicative variance drain ($g < 0$ can collapse positive multiplicative paths even when $\tau\_{\mathrm{ruin}} = \infty$; concave curvature restores risk aversion, Samuelson 1971; Hulme et al. 2023), and zero irreversible ruin spills onto external reception perimeters' capacity. Test zero-absorption, linear-ergodic mixing, and non-spillover first; treat ensemble averages as admissible only when all checks and mixing hold together, keeping the single-path rule whenever any fails.
+
+> **Practice audit (no answer key):** Audit one operational queue, cash reserve, or facility under peak load. On the world plane ($P\_1$), how close does utilization $\rho$ sit to saturation, and how does physical survival time $\mathrm{TTS}\_{\mathrm{survival}}$ compare against recovery latency $\mathrm{TTR}\_{\mathrm{eff}}(\mathcal{I}\_t)$? On the archive plane ($P\_2$), do reported averages conceal survivorship bias from failed units, multiplicative variance drain $\frac{1}{2}\sigma^2$, or Lévy jumps ($\alpha < 2$)? On the institutional plane ($P\_3$), does rank discounting ($\delta\_{\mathrm{status}} > 0$) stretch detection delay $\tau\_{\mathrm{detect}}$ past the basin's tipping boundary?
 
 ## Bridge
 

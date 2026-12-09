@@ -124,11 +124,11 @@
 
 ## By the end of this chapter you can
 
-1. Name the four structural realities that separate this loop from a textbook Markov decision process, and say which part of the mediation circuit each one breaks.
-2. Decide from the terminal reserve and the ruin step alone whether a run survived the horizon or terminated in absorbing ruin.
-3. Say why the naive point optimizer loses all three margins at once, and which axis its failure enters through first.
+1. **Recognize in practice ($P\_1$):** Name the four structural realities that separate *The Community and the Reserve* from a textbook Markov decision process, and identify which mediation link and Nuclear Triad margin each one breaks.
+2. **Audit the record ($P\_2$):** Distinguish surviving from ruined trajectories via terminal reserve and ruin step alone, separating the naive point optimizer's failure across all three axes from per-step canonical control and strictly *ex-post* $\mathcal{D}\_{\mathrm{diag}}$ folding.
+3. **Declare the boundary ($P\_3$):** Determine when carrying drain $h$ turns an idle buffer into a reserve drain, when reversible hard-budget regimes drop precautionary stock, and when tenure mismatch ($T\_{\mathrm{episode}} \ll \mathrm{TTR}\_{\mathrm{recovery}}$) requires cross-tenure constitutional floors.
 
-Having established the three-plane mediation circuit and the Nuclear Triad from static principles, we now trace how they operate step by step along an unfolding trajectory.
+Suppose you steward *The Community and the Reserve* across unfolding shifts ($P\_1$): demand surges in unrecorded peripheral neighborhoods while emergency outlays drain the shared reserve toward zero. How does a textbook step-by-step optimizer fail here before it even updates a policy, and why does hitting zero once end every future shift? Having established the three-plane mediation circuit and the Nuclear Triad from static principles, we now trace that trajectory step by step.
 
 In textbook Reinforcement Learning (Sutton & Barto 2018), an agent acts across steps $t = 0, 1, \dots, T-1$. It observes a state, picks an action, and collects scalar rewards across episodes that reset cleanly whenever they end.
 
@@ -274,6 +274,10 @@ In plain words, a buffer whose carrying charges outrun the surge loss it prevent
 The absorbing-barrier warning fails when decision horizons end before physical ruin arrives. If a manager's tenure $T\_{\mathrm{episode}}$ is far shorter than physical recovery time ($0 < T\_{\mathrm{episode}} \ll \mathrm{TTR}\_{\mathrm{recovery}}$, as in slow aquifer depletion), terminal reserve depletion becomes a cost handed to successors.
 
 The institutional fix sets the evaluation horizon to $T = \max\bigl(T\_{\mathrm{episode}},\mkern3mu \lceil\mathrm{TTR}\_{\mathrm{recovery}}\rceil\bigr)$ and binds choices to pre-outcome commitments that outlive tenure. Because cryptographic seals only certify chronology from write-time onward without blocking pre-seal omissions, cross-tenure survival also demands constitutional floors above the unit (Ostrom 2010), clawback escrow, and affected-party standing over $\Theta\_{\mathrm{basin}}$. Without enforceable cross-tenure commitment, an unconstrained short-horizon optimum yields only a **lower bound on true institutional cost** and an **upper bound on sustainable net payoff**.
+
+> **Where the model breaks in practice (Domain boundary):** Precautionary reserve rules break in two opposite directions: on strictly reversible systems under a hard budget constraint with externally audited non-export across $\Theta\_{\mathrm{basin}}$, idle buffer $B\_t$ is pure waste, while on perishable or leased stock, holding charges $h$ turn the buffer itself into a reserve drain once $(T - 1)h > e$; meanwhile, short managerial horizons ($T\_{\mathrm{episode}} \ll \mathrm{TTR}\_{\mathrm{recovery}}$) break single-tenure accounting by pushing depletion past the decider's clock.
+
+> **Practice audit (no answer key):** Take one operating shift you monitor where capacity is trimmed close to average demand ($P\_1$): list which vulnerable units sit missing or delayed in the archive ($P\_2$), check whether holding idle slack carries a per-shift decay or lease cost $h$ against shortfall loss $e$, and name the constitutional floor or affected-party standing that still binds if leadership's tenure $T\_{\mathrm{episode}}$ ends before recovery time $\mathrm{TTR}\_{\mathrm{recovery}}$ ($P\_3$).
 
 ## Bridge
 

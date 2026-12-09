@@ -124,11 +124,13 @@
 
 ## By the end of this chapter you can
 
-1. Separate *what goes with what* from *what happens if we act*, and say which one a decision needs.
-2. Read a causal claim and name the identification or invariance assumption that would make it false.
-3. Ask a counterfactual question precisely enough to know when data pin it to one answer and when only to an interval.
+1. **Recognize in practice ($P\_1$):** Separate passive Rung-1 association from Rung-2 physical intervention $\mathrm{do}(x)$ and Rung-3 counterfactual necessity, and distinguish causal drivers from proxy predictors in SHAP or LIME outputs.
+2. **Audit the record ($P\_2$):** Evaluate Invariant Causal Prediction ($\hat{S}^\ast$) across diverse environments, bound counterfactual Probability of Necessity and Sufficiency via Tian–Pearl inequalities, and verify Chouldechova's fairness trade-off across unequal base rates.
+3. **Declare the boundary ($P\_3$):** Enforce zero rank discounting ($\delta\_{\mathrm{status}} = 0$) on algedonic channels, refuse vague compound-treatment labels without exact protocols, and distinguish competence from outcome luck under Sosa's full aptness.
 
 ## 1. Pearl's three-rung causal hierarchy
+
+Imagine an intensive-care quality committee noting that patients given a potent vasopressor show higher mortality in hospital logs than untreated patients. Clinicians administered the drug precisely to the sickest arrivals, so treatment status tracks baseline severity. If an automated recommender cuts the drug to improve raw survival correlations, why does historical association get the real intervention completely backward?
 
 Predicting past correlations never guarantees what an action changes. Judea Pearl (2009) organized causal reasoning into a strict **three-level causal hierarchy**:
 
@@ -164,18 +166,18 @@ Take binary action $X \in \lbrace x, x'\rbrace$ and binary outcome $Y \in \lbrac
 
 $$\mathrm{PNS} = \mathbb{P}(Y\_x = 1, Y\_{x'} = 0).$$
 
-Because we never see both $Y\_x$ and $Y\_{x'}$ on the same person, $\mathrm{PNS}$ is only partially identified. From experimental marginals $P(y \mid \mathrm{do}(x))$ and $P(y \mid \mathrm{do}(x'))$ alone, Fréchet–Hoeffding bounds yield a wide interval:
+In plain words, $\mathrm{PNS}$ measures the fraction of units that would recover under treatment and fail without it, a joint quantity never directly seen because one unit cannot live both histories. Because we never see both $Y\_x$ and $Y\_{x'}$ on the same person, $\mathrm{PNS}$ is only partially identified. From experimental marginals $P(y \mid \mathrm{do}(x))$ and $P(y \mid \mathrm{do}(x'))$ alone, Fréchet–Hoeffding bounds yield a wide interval:
 
 $$\max\bigl(0,\mkern3mu P(y \mid \mathrm{do}(x)) - P(y \mid \mathrm{do}(x'))\bigr) \le \mathrm{PNS} \le \min\bigl(P(y \mid \mathrm{do}(x)),\mkern3mu P(y' \mid \mathrm{do}(x'))\bigr).$$
 
-Can observational behavior shrink those counterfactual bounds without assuming monotonicity? Yes: knowing how people *actually behaved and fared* together with experimental effects constrains the joint probabilities. Assuming cross-source population compatibility (a common population $P(Y\_x, Y\_{x'})$ satisfying the empirical compatibility bounds $P(x, y) \le P(y \mid \mathrm{do}(x)) \le 1 - P(x, y')$ and $P(x', y) \le P(y \mid \mathrm{do}(x')) \le 1 - P(x', y')$, whose failure yields an empty inverted interval refuting pooling), Jin Tian and Judea Pearl (2000) proved that combining observational joints $P(x, y)$ (with $P(y) = P(x, y) + P(x', y)$) with experimental arms tightens the sharp bounds without monotonicity assumptions to:
+In plain words, experimental arms alone trap counterfactual causation between the net average effect and the smaller of treated survival or untreated mortality. Can observational behavior shrink those counterfactual bounds without assuming monotonicity? Yes: knowing how people *actually behaved and fared* together with experimental effects constrains the joint probabilities. Assuming cross-source population compatibility (a common population $P(Y\_x, Y\_{x'})$ satisfying the empirical compatibility bounds $P(x, y) \le P(y \mid \mathrm{do}(x)) \le 1 - P(x, y')$ and $P(x', y) \le P(y \mid \mathrm{do}(x')) \le 1 - P(x', y')$, whose failure yields an empty inverted interval refuting pooling), Jin Tian and Judea Pearl (2000) proved that combining observational joints $P(x, y)$ (with $P(y) = P(x, y) + P(x', y)$) with experimental arms tightens the sharp bounds without monotonicity assumptions to:
 
 $$\begin{aligned}
 \max\Bigl\lbrace{}0,\mkern4mu P(y \mid \mathrm{do}(x)) - P(y \mid \mathrm{do}(x')),\mkern4mu P(y) - P(y \mid \mathrm{do}(x')),\mkern4mu P(y \mid \mathrm{do}(x)) - P(y)\Bigr\rbrace{} &\le \mathrm{PNS}, \\\\
 \mathrm{PNS} &\le \min\Bigl\lbrace{}P(y \mid \mathrm{do}(x)),\mkern4mu P(y' \mid \mathrm{do}(x')),\mkern4mu P(x, y) + P(x', y'),\mkern4mu P(y \mid \mathrm{do}(x)) - P(y \mid \mathrm{do}(x')) + P(x, y') + P(x', y)\Bigr\rbrace{}.
 \end{aligned}$$
 
-Read aloud, these inequalities fix the exact honest interval for retrospective responsibility without inventing unverified monotonicity or parametric priors.
+In plain words, these inequalities fix the exact honest interval for retrospective responsibility without inventing unverified monotonicity or parametric priors.
 
 ## 4. Institutional design: the three pillars, Sosa AAA, and Fricker's injustice
 
@@ -235,7 +237,9 @@ As Corbett-Davies et al. (2017) show, imposing blind parity constraints on thres
 
 ### When there is no intervention to reason about
 
-Rung-2 and Rung-3 reasoning fails whenever no concrete manipulation defines $\mathrm{do}(x)$. Vague labels like "assign a better teacher" or "upgrade a neighborhood" hide **compound treatments** whose effects vary wildly across implementations unless exact interventions are specified (Hernán & VanderWeele 2011), distinct from structural non-manipulability whose manipulable descendants still yield to $\mathrm{do}(x)$ (Pearl 2019). Analysts must state exact intervention protocols (actor, target, timing, and spillover bounds) and demote vague labels to description, without using messy definitions as an excuse to ignore ongoing harm (§6). In ICP audits, empty $\mathcal{A} = \emptyset$ enforces refusal to answer, whereas $\hat{S}^\ast = \emptyset$ ($\mathcal{A} \neq \emptyset$) flags low power or collinearity.
+> **Where the model breaks in practice (Domain boundary):** Rung-2 and Rung-3 reasoning fails whenever no concrete manipulation defines $\mathrm{do}(x)$, because vague labels like "assign a better teacher" or "upgrade a neighborhood" hide **compound treatments** whose effects vary wildly across implementations unless exact interventions are specified (Hernán & VanderWeele 2011), distinct from structural non-manipulability whose manipulable descendants still yield to $\mathrm{do}(x)$ (Pearl 2019). It also breaks whenever ICP finds $\mathcal{A} = \emptyset$ (refuting invariance) or missing experiments leave Tian–Pearl bounds near $[0, 1]$. Analysts must state exact intervention protocols (actor, target, timing, and spillover bounds) and demote vague labels to description, without using messy definitions as an excuse to ignore ongoing harm (§6). In ICP audits, empty $\mathcal{A} = \emptyset$ enforces refusal to answer, whereas $\hat{S}^\ast = \emptyset$ ($\mathcal{A} \neq \emptyset$) flags low power or collinearity.
+
+> **Practice audit (no answer key):** Audit one causal claim or explainability score (such as SHAP, LIME, or a fairness parity rule) in your organization. On the world plane ($P\_1$), what physical intervention $\mathrm{do}(x)$ changes reality, and where does a Rung-1 proxy diverge from it? On the archive plane ($P\_2$), do ICP tests stay invariant across diverse environments ($\mathcal{A} \neq \emptyset$), and how wide do Tian–Pearl counterfactual bounds run? On the institutional plane ($P\_3$), does Chouldechova's frontier expose unequal group base rates requiring upstream change, and is frontline warning discounting kept at $\delta\_{\mathrm{status}} = 0$?
 
 ## Bridge
 
