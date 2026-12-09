@@ -11,6 +11,7 @@ Python standard library), cross-checks all fn=1 records (`a01`..`a21`) in
 from __future__ import annotations
 
 from dataclasses import dataclass
+import importlib.util
 from itertools import combinations, permutations
 from pathlib import Path
 import re
@@ -19,6 +20,14 @@ import sys
 ROOT = Path(__file__).resolve().parents[2]
 VECTORS_PATH = ROOT / "crates" / "stoch-core" / "vectors.kv"
 APPENDIX_B_PATH = ROOT / "book-src" / "appendix-b-architecture-verification.md"
+CHECK_GRAPHS_PATH = ROOT / ".agents" / "scripts" / "check_graphs.py"
+LEAN_DIR = ROOT / "formal" / "lean" / "Stochology"
+VECTORS_SCHEMA_PATH = LEAN_DIR / "VectorsSchema.lean"
+VECTORS_STEP_PATH = LEAN_DIR / "VectorsStep.lean"
+VECTORS_ACCEPT_DIAG_PATH = LEAN_DIR / "VectorsAcceptDiag.lean"
+VECTORS_BARREL_PATH = LEAN_DIR / "Vectors.lean"
+TOPOLOGY_TABLE_PATH = LEAN_DIR / "TopologyTable.lean"
+CONE_GRAPH_DATA_PATH = LEAN_DIR / "ConeGraphData.lean"
 
 SCALE = 1_000_000
 MAX_ABS = 1_000_000_000
@@ -416,17 +425,286 @@ def verify_table_b1_and_j73() -> tuple[int, int, dict[str, int]]:
     return len(rows), edge_count, regime_counts
 
 
+LEAN_REGIME_MAP = {
+    "transTriadicKeystone": "Trans-Triadic Keystone",
+    "governanceAxialExposure": "Governance Axial Exposure",
+    "vitalAxialExposure": "Vital Axial Exposure",
+    "epistemicAxialExposure": "Epistemic Axial Exposure",
+    "pureEpistemicConcentration": "Pure Epistemic Concentration",
+}
+
+
+def _extract_lean_list_literal(text: str, def_name: str) -> str:
+    """Extract the top-level `[ ... ]` literal assigned to `def <def_name>`."""
+    m = re.search(rf"\bdef\s+{re.escape(def_name)}\s*:[^:=]*:=\s*\[", text)
+    assert m, f"could not locate `def {def_name}` list literal"
+    start = m.end() - 1
+    depth = 0
+    in_str = False
+    escape = False
+    for idx in range(start, len(text)):
+        ch = text[idx]
+        if in_str:
+            if escape:
+                escape = False
+            elif ch == "\\":
+                escape = True
+            elif ch == '"':
+                in_str = False
+            continue
+        if ch == '"':
+            in_str = True
+        elif ch == "[":
+            depth += 1
+        elif ch == "]":
+            depth -= 1
+            if depth == 0:
+                return text[start + 1 : idx]
+    raise AssertionError(f"unterminated list literal for `def {def_name}`")
+
+
+def _parse_vector_row_schema() -> dict[str, int]:
+    """Parse `VectorRow` integer field defaults from `VectorsSchema.lean`."""
+    text = VECTORS_SCHEMA_PATH.read_text(encoding="utf-8")
+    m = re.search(r"structure\s+VectorRow\s+where(.*?)\bderiving\b", text, re.DOTALL)
+    assert m, "could not find `structure VectorRow` in VectorsSchema.lean"
+    defaults: dict[str, int] = {}
+    has_id = False
+    for line in m.group(1).splitlines():
+        s = line.strip()
+        if not s:
+            continue
+        if re.fullmatch(r"id\s*:\s*String", s):
+            has_id = True
+            continue
+        fm = re.fullmatch(r"([a-z_][a-z0-9_]*)\s*:\s*Int\s*:=\s*(-?\d+)", s)
+        assert fm, f"unexpected VectorRow field line: {s!r}"
+        defaults[fm.group(1)] = int(fm.group(2))
+    assert has_id and len(defaults) == 35, f"expected id + 35 Int fields, got {len(defaults)}"
+    return defaults
+
+
+def _parse_lean_vector_records(
+    text: str,
+    def_name: str,
+    defaults: dict[str, int],
+) -> list[dict[str, int | str]]:
+    """Parse Lean `VectorRow` struct literals from `def <def_name>`."""
+    body = _extract_lean_list_literal(text, def_name)
+    records: list[dict[str, int | str]] = []
+    pos = 0
+    while pos < len(body):
+        start = body.find("{", pos)
+        if start == -1:
+            break
+        end = body.find("}", start + 1)
+        assert end != -1, f"unterminated struct literal in {def_name}"
+        chunk = body[start + 1 : end]
+        rec: dict[str, int | str] = dict(defaults)
+        seen_keys: set[str] = set()
+        for item in chunk.split(","):
+            kv = item.strip()
+            if not kv:
+                continue
+            km = re.fullmatch(r'([a-z_][a-z0-9_]*)\s*:=\s*(?:"([^"]*)"|(-?\d+))', kv)
+            assert km, f"unparsable field assignment {kv!r} in {def_name}"
+            key = km.group(1)
+            assert key not in seen_keys, f"duplicate key {key!r} in {def_name}"
+            seen_keys.add(key)
+            if km.group(2) is not None:
+                assert key == "id", f"string literal assigned to non-id field {key!r}"
+                rec[key] = km.group(2)
+            else:
+                assert key in defaults, f"unknown VectorRow field {key!r} in {def_name}"
+                rec[key] = int(km.group(3))
+        assert "id" in seen_keys, f"missing `id` in record of {def_name}"
+        records.append(rec)
+        pos = end + 1
+    return records
+
+
+def parse_all_vectors_kv() -> list[dict[str, int | str]]:
+    """Parse all 57 records from `crates/stoch-core/vectors.kv`."""
+    rows: list[dict[str, int | str]] = []
+    for raw in VECTORS_PATH.read_text(encoding="utf-8").splitlines():
+        line = raw.strip()
+        if not line or line.startswith("#"):
+            continue
+        rec: dict[str, int | str] = {}
+        for token in line.split():
+            k, v = token.split("=", 1)
+            assert k not in rec, f"duplicate key {k!r} in vectors.kv line {line!r}"
+            rec[k] = v if k == "id" else int(v)
+        assert "id" in rec and "fn" in rec, f"missing id/fn in vectors.kv line {line!r}"
+        rows.append(rec)
+    return rows
+
+
+def verify_vectors_kv_lean_parity() -> int:
+    """Verify 57/57 row-by-row parity between `vectors.kv` and `Vectors*.lean`."""
+    defaults = _parse_vector_row_schema()
+    kv_rows = parse_all_vectors_kv()
+    assert len(kv_rows) == 57, f"expected 57 rows in vectors.kv, got {len(kv_rows)}"
+
+    step_text = VECTORS_STEP_PATH.read_text(encoding="utf-8")
+    ad_text = VECTORS_ACCEPT_DIAG_PATH.read_text(encoding="utf-8")
+    barrel_text = VECTORS_BARREL_PATH.read_text(encoding="utf-8")
+
+    assert re.search(
+        r"def\s+allVectors\s*:\s*List\s+VectorRow\s*:=\s*"
+        r"stepVectors\s*\+\+\s*sealVectors\s*\+\+\s*acceptVectors\s*\+\+\s*diagnoseVectors\b",
+        barrel_text,
+    ), "Vectors.lean allVectors definition mismatch"
+
+    lean_step = _parse_lean_vector_records(step_text, "stepVectors", defaults)
+    lean_seal = _parse_lean_vector_records(step_text, "sealVectors", defaults)
+    lean_accept = _parse_lean_vector_records(ad_text, "acceptVectors", defaults)
+    lean_diag = _parse_lean_vector_records(ad_text, "diagnoseVectors", defaults)
+    assert (len(lean_step), len(lean_seal), len(lean_accept), len(lean_diag)) == (25, 4, 21, 7)
+
+    lean_rows = lean_step + lean_seal + lean_accept + lean_diag
+    assert len(lean_rows) == 57
+    lean_by_id = {str(r["id"]): r for r in lean_rows}
+    assert len(lean_by_id) == 57, "duplicate IDs in Vectors*.lean"
+
+    kv_by_id = {str(r["id"]): r for r in kv_rows}
+    assert len(kv_by_id) == 57, "duplicate IDs in vectors.kv"
+    expected_ids = (
+        {f"s{i:02d}" for i in range(1, 26)}
+        | {f"a{i:02d}" for i in range(1, 22)}
+        | {f"d{i:02d}" for i in range(1, 8)}
+        | {f"f{i:02d}" for i in range(1, 5)}
+    )
+    assert set(kv_by_id) == expected_ids, f"unexpected vectors.kv IDs: {set(kv_by_id) ^ expected_ids}"
+    assert set(lean_by_id) == expected_ids, f"unexpected Lean IDs: {set(lean_by_id) ^ expected_ids}"
+
+    all_keys = ["id", *defaults.keys()]
+    for vid in sorted(expected_ids):
+        kv_rec = kv_by_id[vid]
+        lean_rec = lean_by_id[vid]
+        for key in all_keys:
+            kv_val = kv_rec.get(key, defaults[key]) if key != "id" else kv_rec["id"]
+            lean_val = lean_rec[key]
+            assert kv_val == lean_val, f"vector {vid} field {key!r}: vectors.kv={kv_val!r} != Lean={lean_val!r}"
+        extra_kv = set(kv_rec) - set(all_keys)
+        assert not extra_kv, f"vector {vid} has unknown keys in vectors.kv: {sorted(extra_kv)}"
+
+    return len(lean_rows)
+
+
+def _load_check_graphs():
+    """Load `.agents/scripts/check_graphs.py` as a module."""
+    spec = importlib.util.spec_from_file_location("stoch_check_graphs", CHECK_GRAPHS_PATH)
+    assert spec and spec.loader, f"unable to load {CHECK_GRAPHS_PATH}"
+    mod = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(mod)
+    return mod
+
+
+def _parse_lean_topology_table() -> tuple[dict[str, str], dict[str, dict]]:
+    """Parse `stratumAnchors` and 35-row `tableB1` from `TopologyTable.lean`."""
+    text = TOPOLOGY_TABLE_PATH.read_text(encoding="utf-8")
+
+    anchors_body = _extract_lean_list_literal(text, "stratumAnchors")
+    anchors: dict[str, str] = {}
+    for m in re.finditer(r"\(\s*\.s([1-7])\s*,\s*\.t([1-7])\s*\)", anchors_body):
+        anchors[f"S{m.group(1)}"] = f"T{m.group(2)}"
+    assert len(anchors) == 7, f"expected 7 stratumAnchors in TopologyTable.lean, got {len(anchors)}"
+
+    table_body = _extract_lean_list_literal(text, "tableB1")
+    row_re = re.compile(
+        r"⟨\s*(\d+)\s*,\s*(\d+)\s*,\s*\.s([1-7])\s*,\s*\.t([1-7])\s*,\s*"
+        r"\(\s*\.t([1-7])\s*,\s*\.t([1-7])\s*,\s*\.t([1-7])\s*\)\s*,\s*"
+        r"\(\s*(\d+)\s*,\s*(\d+)\s*,\s*(\d+)\s*\)\s*,\s*\.([A-Za-z0-9_]+)\s*⟩"
+    )
+    rows: dict[str, dict] = {}
+    for m in row_re.finditer(table_body):
+        idx = int(m.group(1))
+        order = f"L{idx + 1:02d}"
+        triple = [f"T{m.group(5)}", f"T{m.group(6)}", f"T{m.group(7)}"]
+        assert triple == sorted(triple), f"{order}: triple not sorted in TopologyTable.lean: {triple}"
+        regime_key = m.group(11)
+        assert regime_key in LEAN_REGIME_MAP, f"{order}: unknown regime {regime_key!r}"
+        assert order not in rows, f"duplicate order {order} in TopologyTable.lean"
+        rows[order] = {
+            "order": order,
+            "chapter": int(m.group(2)),
+            "stratum": f"S{m.group(3)}",
+            "primary_site": f"T{m.group(4)}",
+            "triple": triple,
+            "signature": (int(m.group(8)), int(m.group(9)), int(m.group(10))),
+            "regime": LEAN_REGIME_MAP[regime_key],
+        }
+    assert len(rows) == 35, f"expected 35 rows in TopologyTable.lean, got {len(rows)}"
+    return anchors, rows
+
+
+def _parse_lean_g1_edges() -> list[tuple[str, str]]:
+    """Parse all 84 directed `G1` edges from `ConeGraphData.lean`."""
+    text = CONE_GRAPH_DATA_PATH.read_text(encoding="utf-8")
+    body = _extract_lean_list_literal(text, "g1Edges")
+    edges = [
+        (f"L{int(m.group(1)):02d}", f"L{int(m.group(2)):02d}")
+        for m in re.finditer(r"\(\s*layer\s+(\d+)\s*,\s*layer\s+(\d+)\s*\)", body)
+    ]
+    assert len(edges) == 84, f"expected 84 G1 edges in ConeGraphData.lean, got {len(edges)}"
+    assert len(set(edges)) == 84, "duplicate G1 edges in ConeGraphData.lean"
+    return edges
+
+
+def verify_topology_and_g1_lean_parity() -> tuple[int, int]:
+    """Verify parity between Appendix B / `check_graphs.py` and Lean `TopologyTable` / `ConeGraphData`."""
+    cg = _load_check_graphs()
+    graph_report = cg.validate_graphs()
+    assert graph_report["summary"]["blocking_count"] == 0, (
+        f"check_graphs.py reported blocking defects: {graph_report['blocking']}"
+    )
+
+    b1_md = cg.parse_table_b1()
+    chs_md = cg.parse_part_v_chapters()
+    lean_anchors, lean_b1 = _parse_lean_topology_table()
+    assert lean_anchors == cg.STRATUM_ANCHORS, (
+        f"stratumAnchors mismatch: Lean={lean_anchors} != check_graphs={cg.STRATUM_ANCHORS}"
+    )
+
+    assert set(b1_md) == set(lean_b1) == {f"L{i:02d}" for i in range(1, 36)}
+    for order in sorted(lean_b1):
+        md_row = b1_md[order]
+        lean_row = lean_b1[order]
+        for field in ("order", "chapter", "stratum", "primary_site", "triple", "signature", "regime"):
+            assert lean_row[field] == md_row[field], (
+                f"{order} {field} mismatch: Lean={lean_row[field]!r} != Appendix B={md_row[field]!r}"
+            )
+
+    md_edges = sorted(
+        (parent, order)
+        for order, ch in chs_md.items()
+        for parent in ch["parents"]
+    )
+    lean_edges = sorted(_parse_lean_g1_edges())
+    assert len(md_edges) == 84, f"expected 84 chapter G1 edges, got {len(md_edges)}"
+    assert lean_edges == md_edges, (
+        f"G1 edge mismatch: only_in_lean={set(lean_edges) - set(md_edges)}, "
+        f"only_in_chapters={set(md_edges) - set(lean_edges)}"
+    )
+    return len(lean_b1), len(lean_edges)
+
+
 def main() -> int:
     """Run all formal-invariant checks and print concise verification output."""
     n_vec = verify_vectors_and_contingency()
+    n_all_vec = verify_vectors_kv_lean_parity()
     n_sep = verify_non_commutation()
     n_rows, n_edges, regimes = verify_table_b1_and_j73()
+    n_lean_b1, n_g1_edges = verify_topology_and_g1_lean_parity()
     print(f"vectors_conformance: PASS ({n_vec}/21 fn=1 rows + 5x contingency invariance)")
+    print(f"vectors_kv_lean_parity: PASS ({n_all_vec}/57 rows verbatim parity)")
     print(f"stage_non_commutation: PASS ({n_sep}/119 non-identity stage permutations separated)")
     print(
         f"table_b1_j73_parity: PASS ({n_rows} orders, {n_edges} J(7,3) edges, "
         f"deg=12 regular, regimes={sorted(regimes.values(), reverse=True)})"
     )
+    print(f"topology_g1_lean_parity: PASS ({n_lean_b1}/35 Table B.1 rows, {n_g1_edges}/84 G1 edges)")
     return 0
 
 

@@ -457,3 +457,35 @@ jobs:
 
       - name: verify formal invariants oracle
         run: python3 .agents/scripts/verify_formal_invariants.py
+
+  lean-mathlib:
+    name: lean 4 mathlib proofs
+    if: github.event_name != 'schedule' && github.event_name != 'pull_request_review'
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: cache elan and lake-mathlib build
+        uses: actions/cache@v4
+        with:
+          path: |
+            ~/.elan
+            formal/lean-mathlib/.lake/build
+          key: lean-mathlib-${{ runner.os }}-${{ hashFiles('formal/lean-mathlib/lean-toolchain') }}-${{ hashFiles('formal/lean-mathlib/lakefile.toml', 'formal/lean-mathlib/lake-manifest.json', 'formal/lean-mathlib/**/*.lean') }}
+          restore-keys: |
+            lean-mathlib-${{ runner.os }}-${{ hashFiles('formal/lean-mathlib/lean-toolchain') }}-
+
+      - name: install elan from formal/lean-mathlib/lean-toolchain
+        run: |
+          TOOLCHAIN=$(tr -d '[:space:]' < formal/lean-mathlib/lean-toolchain)
+          if [ ! -x "$HOME/.elan/bin/elan" ]; then
+            curl -sSf https://raw.githubusercontent.com/leanprover/elan/master/elan-init.sh | sh -s -- -y --default-toolchain "$TOOLCHAIN"
+          else
+            "$HOME/.elan/bin/elan" toolchain install "$TOOLCHAIN"
+            "$HOME/.elan/bin/elan" default "$TOOLCHAIN"
+          fi
+          echo "$HOME/.elan/bin" >> "$GITHUB_PATH"
+
+      - name: fetch mathlib cache, build with warnings as errors, and audit axioms
+        run: cd formal/lean-mathlib && lake exe cache get && lake build --wfail && lake env lean CheckAxiomsMathlib.lean
