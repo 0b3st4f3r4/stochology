@@ -45,6 +45,9 @@ jobs:
       - name: render
         run: mdbook build
 
+      - name: english pdf edition
+        run: python3 .github/checks/build_pdf.py book book/stochology.pdf
+
       - name: legacy stable asset names
         run: |
           cp mathjax.js book/mathjax.js
@@ -90,6 +93,7 @@ jobs:
           DOMAIN=$(python3 -c 'import tomllib; print(tomllib.load(open(".github/checks/publishing.toml", "rb"))["site"]["domain"])')
           LANGS=$(python3 -c 'import tomllib; print(" ".join(tomllib.load(open(".github/checks/publishing.toml", "rb"))["languages"]["all"]))')
           check book/index.html
+          check book/stochology.pdf
           check book/fonts/noto-sans-devanagari.woff2
           for lang in $LANGS; do
             check "book/${lang}/index.html"

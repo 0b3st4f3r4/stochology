@@ -12,7 +12,7 @@
 
 <p align="center">
   <a href="https://stochology.org"><img src="https://img.shields.io/badge/Read_Online-stochology.org-d97706?style=flat-square&amp;labelColor=0f172a" alt="Read Online: stochology.org" /></a>
-  <a href="https://stochology.org"><img src="https://img.shields.io/badge/PDF_Editions-11_Languages-0f766e?style=flat-square&amp;labelColor=0f172a" alt="PDF Editions: 11 Languages" /></a>
+  <a href="https://stochology.org"><img src="https://img.shields.io/badge/PDF_Editions-12_Languages-0f766e?style=flat-square&amp;labelColor=0f172a" alt="PDF Editions: 12 Languages" /></a>
   <a href="book-src/SUMMARY.md"><img src="https://img.shields.io/badge/Scope-100_Chapters_%C2%B7_7_Appendices-2563eb?style=flat-square&amp;labelColor=0f172a" alt="Scope: 100 Chapters · 7 Appendices" /></a>
   <a href="https://github.com/0b3st4f3r4/stochology/actions/workflows/ci.yml"><img src="https://img.shields.io/github/actions/workflow/status/0b3st4f3r4/stochology/ci.yml?branch=main&amp;style=flat-square&amp;label=Verification&amp;labelColor=0f172a" alt="Verification Status" /></a>
   <br />
@@ -32,7 +32,7 @@ This repository is the home of the complete **manuscript** in [`book-src/`](book
 
 | Entry Point | Destination | Best For |
 | :--- | :--- | :--- |
-| **Online & PDF Editions** | [stochology.org](https://stochology.org) · PDFs: [pt-BR](https://stochology.org/stochology-pt-BR.pdf) · [es](https://stochology.org/stochology-es.pdf) · [zh-CN](https://stochology.org/stochology-zh-CN.pdf) · [hi](https://stochology.org/stochology-hi.pdf) · [ru](https://stochology.org/stochology-ru.pdf) · [ar](https://stochology.org/stochology-ar.pdf) · [af](https://stochology.org/stochology-af.pdf) · [fr](https://stochology.org/stochology-fr.pdf) · [it](https://stochology.org/stochology-it.pdf) · [de](https://stochology.org/stochology-de.pdf) · [ja](https://stochology.org/stochology-ja.pdf) | Reading the English edition in the browser or downloading any of the eleven translated PDF editions |
+| **Online & PDF Editions** | [stochology.org](https://stochology.org) · PDFs: [en](https://stochology.org/stochology.pdf) · [pt-BR](https://stochology.org/stochology-pt-BR.pdf) · [es](https://stochology.org/stochology-es.pdf) · [zh-CN](https://stochology.org/stochology-zh-CN.pdf) · [hi](https://stochology.org/stochology-hi.pdf) · [ru](https://stochology.org/stochology-ru.pdf) · [ar](https://stochology.org/stochology-ar.pdf) · [af](https://stochology.org/stochology-af.pdf) · [fr](https://stochology.org/stochology-fr.pdf) · [it](https://stochology.org/stochology-it.pdf) · [de](https://stochology.org/stochology-de.pdf) · [ja](https://stochology.org/stochology-ja.pdf) | Reading the book in the browser or downloading any of the twelve PDF editions (English plus eleven translations) |
 | **Opening Essay** | [Prologue — Aim Among Mirrors](book-src/00-preface.md) | Entering the philosophical and ethical threshold before any formalism |
 | **Table of Contents** | [`SUMMARY.md`](book-src/SUMMARY.md) | Browsing every part, chapter, stratum opening, and appendix in order |
 | **Synopses & Audit Map** | [Appendix F](book-src/appendix-f-manuscript-audit.md) | Scanning chapter-by-chapter theses and boundaries without opening all one hundred chapter files |

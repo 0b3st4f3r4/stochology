@@ -252,6 +252,7 @@
   }
 
   var PDF_EDITIONS = [
+    { code: "en", label: "English", file: "stochology.pdf" },
     { code: "pt-BR", label: "Português (Brasil)" },
     { code: "es", label: "Español" },
     { code: "zh-CN", label: "中文（简体）" },
@@ -265,7 +266,7 @@
     { code: "ja", label: "日本語" }
   ];
 
-  var SITE_LANGUAGES = [{ code: "en", label: "English" }].concat(PDF_EDITIONS);
+  var SITE_LANGUAGES = PDF_EDITIONS;
 
   function buildEditionLabel(edition) {
     var labelSpan = document.createElement("span");
@@ -455,8 +456,9 @@
       var option = document.createElement("a");
       option.className = "theme stoch-pdf-option";
       option.setAttribute("role", "menuitem");
-      option.href = siteRoot + "stochology-" + edition.code + ".pdf";
-      option.setAttribute("download", "stochology-" + edition.code + ".pdf");
+      var pdfFile = edition.file || ("stochology-" + edition.code + ".pdf");
+      option.href = siteRoot + pdfFile;
+      option.setAttribute("download", pdfFile);
       option.setAttribute("lang", edition.code);
 
       var labelSpan = buildEditionLabel(edition);
