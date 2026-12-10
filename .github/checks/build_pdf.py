@@ -2910,28 +2910,28 @@ blockquote > p:last-child {
 }
 
 blockquote.pdf-callout-boundary {
-  background: #fdf2f4;
-  border: 0.5pt solid #e4bcc3;
-  border-left: 2.6pt solid #c82838;
+  background: #fef9fa;
+  border: 0.45pt solid #efd6da;
+  border-left: 2pt solid #d26873;
   border-radius: 0 1.5pt 1.5pt 0;
 }
 
 blockquote.pdf-callout-boundary > p:first-child > strong:first-child {
-  color: #a11b29;
+  color: #9b2c37;
   font-family: var(--mono-font);
   font-size: 7.4pt;
   letter-spacing: 0.02em;
 }
 
 blockquote.pdf-callout-praxis {
-  background: #faf4e6;
-  border: 0.5pt solid #dfd0b4;
-  border-left: 2.6pt solid #9c5c04;
+  background: #fdfbf6;
+  border: 0.45pt solid #ece2cf;
+  border-left: 2pt solid #be8d3f;
   border-radius: 0 1.5pt 1.5pt 0;
 }
 
 blockquote.pdf-callout-praxis > p:first-child > strong:first-child {
-  color: #7c4702;
+  color: #855b16;
   font-family: var(--mono-font);
   font-size: 7.4pt;
   letter-spacing: 0.02em;
@@ -2944,8 +2944,8 @@ blockquote.pdf-callout-praxis > p:first-child > strong:first-child {
   margin: 7pt 0 9pt 0;
   padding: 5.5pt 8pt;
   background: var(--surface);
-  border: 0.55pt solid var(--border);
-  border-left: 2.2pt solid var(--ch-accent);
+  border: 0.45pt solid var(--hairline);
+  border-left: 1.8pt solid var(--ch-accent);
   border-radius: 0 1.5pt 1.5pt 0;
   break-inside: avoid;
   page-break-inside: avoid;
@@ -2995,15 +2995,15 @@ blockquote.pdf-callout-praxis > p:first-child > strong:first-child {
   font-size: 6.2pt;
   font-weight: 600;
   padding: 1pt 4pt;
-  border: 0.45pt solid var(--border);
+  border: 0.4pt solid var(--hairline);
   border-radius: 1.5pt;
-  background: var(--elevated);
+  background: var(--canvas);
   color: var(--ink-strong);
 }
 
-.pdf-mm-chip--epi { color: #1b52c4; border-color: #9cb6e8; background: #edf2fb; }
-.pdf-mm-chip--vital { color: #0d7d57; border-color: #9bd6c1; background: #ebf6f1; }
-.pdf-mm-chip--gov { color: #9c5c04; border-color: #dfc48e; background: #faf3e4; }
+.pdf-mm-chip--epi { color: #2c57a8; border-color: #cbd8ef; background: #f6f9fe; }
+.pdf-mm-chip--vital { color: #1c7858; border-color: #c7e2d7; background: #f5fbf8; }
+.pdf-mm-chip--gov { color: #8f5c14; border-color: #e9dbb9; background: #fdfaf3; }
 
 .pdf-mm-exposure {
   font-family: var(--mono-font);
@@ -5674,18 +5674,18 @@ html[dir="rtl"],
   border-radius: 1.5pt 0 0 1.5pt;
 }
 [dir="rtl"] blockquote.pdf-callout-boundary {
-  border-left: 0.5pt solid #e4bcc3;
-  border-right: 2.6pt solid #c82838;
+  border-left: 0.45pt solid #efd6da;
+  border-right: 2pt solid #d26873;
   border-radius: 1.5pt 0 0 1.5pt;
 }
 [dir="rtl"] blockquote.pdf-callout-praxis {
-  border-left: 0.5pt solid #dfd0b4;
-  border-right: 2.6pt solid #9c5c04;
+  border-left: 0.45pt solid #ece2cf;
+  border-right: 2pt solid #be8d3f;
   border-radius: 1.5pt 0 0 1.5pt;
 }
 [dir="rtl"] .pdf-circuit-minimap {
-  border-left: 0.55pt solid var(--border);
-  border-right: 2.2pt solid var(--ch-accent);
+  border-left: 0.45pt solid var(--hairline);
+  border-right: 1.8pt solid var(--ch-accent);
   border-radius: 1.5pt 0 0 1.5pt;
 }
 [dir="rtl"] .pdf-circuit-minimap-meta {

@@ -1223,32 +1223,32 @@ blockquote > p:last-child {
    blockquotes in book-src/ and receive their visual treatment from mathjax.js. */
 blockquote.stoch-callout {
   border-image: none;
-  border: var(--rule) solid var(--border);
-  border-inline-start: var(--u) solid var(--accent);
+  border: var(--rule) solid var(--hairline);
+  border-inline-start: 3px solid color-mix(in oklab, var(--accent) 55%, var(--border));
   border-radius: 0 var(--radius-sm) var(--radius-sm) 0;
 }
 
 blockquote.stoch-callout--boundary {
-  background-color: var(--rose-bg);
-  border-color: color-mix(in oklab, var(--rose) 38%, var(--border));
-  border-inline-start-color: var(--rose);
+  background-color: color-mix(in oklab, var(--rose-bg) 34%, var(--surface));
+  border-color: color-mix(in oklab, var(--rose) 16%, var(--hairline));
+  border-inline-start-color: color-mix(in oklab, var(--rose) 58%, var(--border));
 }
 
 blockquote.stoch-callout--boundary > p:first-child > strong:first-child {
-  color: var(--rose);
+  color: color-mix(in oklab, var(--rose) 82%, var(--ink));
   font-family: var(--font-label);
   font-size: 0.88em;
   letter-spacing: 0.02em;
 }
 
 blockquote.stoch-callout--praxis {
-  background-color: var(--amber-bg);
-  border-color: color-mix(in oklab, var(--amber) 38%, var(--border));
-  border-inline-start-color: var(--amber);
+  background-color: color-mix(in oklab, var(--amber-bg) 34%, var(--surface));
+  border-color: color-mix(in oklab, var(--amber) 16%, var(--hairline));
+  border-inline-start-color: color-mix(in oklab, var(--amber) 56%, var(--border));
 }
 
 blockquote.stoch-callout--praxis > p:first-child > strong:first-child {
-  color: var(--amber);
+  color: color-mix(in oklab, var(--amber) 82%, var(--ink));
   font-family: var(--font-label);
   font-size: 0.88em;
   letter-spacing: 0.02em;
@@ -1262,9 +1262,9 @@ blockquote.stoch-callout--praxis > p:first-child > strong:first-child {
   gap: calc(var(--u) * 4);
   margin-block: calc(var(--u) * 4) calc(var(--u) * 5);
   padding: calc(var(--u) * 3) calc(var(--u) * 4);
-  background-color: var(--surface);
-  border: var(--rule) solid var(--border);
-  border-inline-start: var(--rule-heavy) solid var(--accent);
+  background-color: color-mix(in oklab, var(--surface) 65%, var(--canvas));
+  border: var(--rule) solid var(--hairline);
+  border-inline-start: 2px solid color-mix(in oklab, var(--accent) 52%, var(--hairline));
   border-radius: var(--radius-sm);
 }
 
@@ -1330,21 +1330,21 @@ blockquote.stoch-callout--praxis > p:first-child > strong:first-child {
 }
 
 .stoch-mm-chip--epi {
-  background-color: var(--sky-bg);
+  background-color: color-mix(in oklab, var(--sky-bg) 38%, var(--surface));
   color: var(--sky);
-  border-color: color-mix(in oklab, var(--plane-e) 42%, var(--border));
+  border-color: color-mix(in oklab, var(--plane-e) 22%, var(--hairline));
 }
 
 .stoch-mm-chip--vital {
-  background-color: var(--emerald-bg);
+  background-color: color-mix(in oklab, var(--emerald-bg) 38%, var(--surface));
   color: var(--emerald);
-  border-color: color-mix(in oklab, var(--plane-v) 42%, var(--border));
+  border-color: color-mix(in oklab, var(--plane-v) 22%, var(--hairline));
 }
 
 .stoch-mm-chip--gov {
-  background-color: var(--amber-bg);
+  background-color: color-mix(in oklab, var(--amber-bg) 38%, var(--surface));
   color: var(--amber);
-  border-color: color-mix(in oklab, var(--plane-g) 42%, var(--border));
+  border-color: color-mix(in oklab, var(--plane-g) 22%, var(--hairline));
 }
 
 .stoch-mm-chip.is-primary {
@@ -1357,8 +1357,8 @@ blockquote.stoch-callout--praxis > p:first-child > strong:first-child {
   font-size: 0.8em;
   font-weight: 700;
   color: var(--ink);
-  background-color: var(--elevated);
-  border: var(--rule) solid var(--border);
+  background-color: color-mix(in oklab, var(--elevated) 55%, var(--surface));
+  border: var(--rule) solid var(--hairline);
   border-radius: var(--radius-sm);
   padding: 1px calc(var(--u) * 1.5);
 }
@@ -3383,9 +3383,9 @@ dialog.stoch-svg-zoom-dialog::backdrop {
   flex-direction: column;
   gap: calc(var(--u) * 1.5);
   padding: calc(var(--u) * 3.5) calc(var(--u) * 4);
-  background-color: var(--surface);
-  border: var(--rule) solid var(--border);
-  border-block-start: var(--rule-heavy) solid var(--accent);
+  background-color: color-mix(in oklab, var(--surface) 78%, var(--canvas));
+  border: var(--rule) solid var(--hairline);
+  border-block-start: 2px solid color-mix(in oklab, var(--accent) 42%, var(--hairline));
   border-radius: var(--radius-sm);
   min-inline-size: 0;
 }
@@ -3419,7 +3419,7 @@ dialog.stoch-svg-zoom-dialog::backdrop {
   line-height: 1.55;
   color: var(--ink);
   padding: calc(var(--u) * 2) calc(var(--u) * 2.5);
-  background-color: var(--canvas);
+  background-color: color-mix(in oklab, var(--canvas) 55%, var(--surface));
   border: var(--rule) solid var(--hairline);
   border-radius: var(--radius-sm);
 }
@@ -3432,9 +3432,9 @@ dialog.stoch-svg-zoom-dialog::backdrop {
 .stoch-spiral-note {
   margin-block-start: calc(var(--u) * 3);
   padding: calc(var(--u) * 3) calc(var(--u) * 4);
-  background-color: var(--elevated);
-  border: var(--rule) solid var(--border);
-  border-inline-start: var(--rule-heavy) solid var(--muted);
+  background-color: color-mix(in oklab, var(--surface) 58%, var(--canvas));
+  border: var(--rule) solid var(--hairline);
+  border-inline-start: 2px solid color-mix(in oklab, var(--muted) 42%, var(--hairline));
   border-radius: var(--radius-sm);
   font-size: 0.88em;
   line-height: var(--leading-ui);

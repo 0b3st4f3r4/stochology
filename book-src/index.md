@@ -422,28 +422,24 @@
       <p>Separates finite-state decidability from full-program limits, selection bias, zero-knowledge custody, retrieval feedback, and Byzantine/SRE quorums.</p>
       <div class="stoch-door-track"><strong>Short spiral:</strong> <a href="00-preface.html">Prologue</a> → <a href="part-i-introduction.html">Part I (01–08)</a> → <a href="29-aim-and-the-three-planes.html">Ch. 29</a> &amp; <a href="41-the-triad-and-the-minimum.html">Ch. 41</a> → <a href="56-layer-formal-computable-type-order.html">Ch. 56 (L06)</a> &amp; <a href="83-layer-distributed-consensus-sre-order.html">Ch. 83 (L33)</a> · Full span: 09–15, 56–60, 75, 83</div>
     </article>
-
     <article class="stoch-door-card">
       <span class="stoch-door-kicker">Door 2 · Orders L01–L05, L34–L35</span>
       <h3>Physical-Chemical &amp; High-Hazard Engineering</h3>
       <p>Couples reaction and recovery clocks, queues, continuum turbulence, structural fracture, hydraulic freeboard, and urban watershed bounds inside Θ<sub>basin</sub>.</p>
       <div class="stoch-door-track"><strong>Short spiral:</strong> <a href="00-preface.html">Prologue</a> → <a href="part-i-introduction.html">Part I (01–08)</a> → <a href="29-aim-and-the-three-planes.html">Ch. 29</a> &amp; <a href="41-the-triad-and-the-minimum.html">Ch. 41</a> → <a href="51-layer-micro-kinetic-sensorimotor-order.html">Ch. 51 (L01)</a> &amp; <a href="84-layer-infrastructure-nuclear-hydraulic-safety-order.html">Ch. 84 (L34)</a> · Full span: 21–23, 51–55, 84–85</div>
     </article>
-
     <article class="stoch-door-card">
       <span class="stoch-door-kicker">Door 3 · Orders L11–L18 (linking L19)</span>
       <h3>Health, Clinical Judgment &amp; Biosciences</h3>
       <p>Follows biological proofreading, morphogenesis, immunity, diagnostics, outbreak lag, and pharmacovigilance while guarding confidential listening under Ethical Refusal <i>R</i><sub>1</sub> (<a href="27-what-judging-is.html">Ch. 27</a>, <a href="40-institution-incentive-metric.html">Ch. 40</a>) without forced biometric surveillance.</p>
       <div class="stoch-door-track"><strong>Short spiral:</strong> <a href="00-preface.html">Prologue</a> → <a href="part-i-introduction.html">Part I (01–08)</a> → <a href="36-decision-loss-threshold.html">Ch. 36</a> &amp; <a href="45-world-to-archive-big-data-paradox.html">Ch. 45</a> → <a href="66-layer-pharmacological-clinical-diagnostic-order.html">Ch. 66 (L16)</a> &amp; <a href="68-layer-pharmacovigilance-regulatory-toxicology-order.html">Ch. 68 (L18)</a> · Full span: 05–06, 24–26, 61–68</div>
     </article>
-
     <article class="stoch-door-card">
       <span class="stoch-door-kicker">Door 4 · Orders L20–L25 (linking L14–L15, L19)</span>
       <h3>Humanities, Philology, Archives &amp; Pedagogy</h3>
       <p>Connects didactic transposition, obligatory evidentiality, stemmatic philology, taphonomy, and transitional-justice custody with expressive autonomy (<a href="70-layer-acoustic-aesthetic-tragic-pedagogical-order.html">Ch. 70</a>) and community data sovereignty (<code>CARE</code> / <code>FPIC</code>, <a href="71-layer-linguistic-evidential-pragmatic-order.html">Ch. 71</a>).</p>
       <div class="stoch-door-track"><strong>Short spiral:</strong> <a href="00-preface.html">Prologue</a> → <a href="part-i-introduction.html">Part I (01–08)</a> → <a href="27-what-judging-is.html">Ch. 27</a> &amp; <a href="40-institution-incentive-metric.html">Ch. 40</a> → <a href="70-layer-acoustic-aesthetic-tragic-pedagogical-order.html">Ch. 70 (L20)</a> &amp; <a href="74-layer-critical-archival-transitional-justice-order.html">Ch. 74 (L24)</a> · Full span: 00, 16–20, 70–75</div>
     </article>
-
     <article class="stoch-door-card">
       <span class="stoch-door-kicker">Door 5 · Orders L26–L32, L35</span>
       <h3>Economics, Accounting, Governance &amp; Law</h3>
