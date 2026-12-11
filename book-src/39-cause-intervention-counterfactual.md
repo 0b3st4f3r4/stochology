@@ -134,13 +134,7 @@ Imagine an intensive-care quality committee noting that patients given a potent 
 
 Predicting past correlations never guarantees what an action changes. Judea Pearl (2009) organized causal reasoning into a strict **three-level causal hierarchy**:
 
-```
-Level 3: COUNTERFACTUALS  P(y'_{x'} | x, y)  "Had we chosen x' instead of x, would harm y have been averted?"
-         ^
-Level 2: INTERVENTIONS    P(y | do(x))       "What will happen if we take action x?"
-         ^
-Level 1: ASSOCIATIONS     P(y | x)           "What does observing symptom x tell us about y?"
-```
+![Pearl's Three-Rung Causal Hierarchy](figures/fig-39-pearl-causal-ladder.svg)
 
 1. **Rung 1 (Association):** passive observation and historical correlation, the entire world of curve fitting and supervised machine learning. Conditioning passively on post-treatment survivors opens collider bias instead of isolating causal impact.
 2. **Rung 2 (Intervention):** active manipulation written in Pearl's do-calculus as $P(y \mid \mathrm{do}(x))$, which cuts incoming arrows into $X$ to simulate forcing $X = x$ by external action.

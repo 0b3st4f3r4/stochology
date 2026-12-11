@@ -1,0 +1,122 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1080" height="460" viewBox="0 0 1080 460" fill="none" role="img" aria-labelledby="title-fig-50-circuit">
+  <title id="title-fig-50-circuit">Integrative Syntax Across World, Archive, and Institution (Guard Sites T1 to T7)</title>
+  <defs>
+    <marker id="c50-rose" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6.5" markerHeight="6.5" orient="auto">
+      <path d="M 0 1 L 9 5 L 0 9 z" fill="var(--rose)"/>
+    </marker>
+    <marker id="c50-emerald" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6.5" markerHeight="6.5" orient="auto">
+      <path d="M 0 1 L 9 5 L 0 9 z" fill="var(--emerald)"/>
+    </marker>
+    <marker id="c50-sky" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6.5" markerHeight="6.5" orient="auto">
+      <path d="M 0 1 L 9 5 L 0 9 z" fill="var(--sky)"/>
+    </marker>
+    <marker id="c50-amber" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6.5" markerHeight="6.5" orient="auto">
+      <path d="M 0 1 L 9 5 L 0 9 z" fill="var(--amber)"/>
+    </marker>
+  <style>
+    svg:root {
+      color-scheme: light dark;
+      --font-sans: "Inter", "Open Sans", system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+      --mono-font: "JetBrains Mono", "Source Code Pro", ui-monospace, "Cascadia Code", Menlo, Consolas, monospace;
+      --canvas: #ffffff;
+      --ink: #0f172a;
+      --muted: #475569;
+      --surface: #ffffff;
+      --elevated: #f1f5f9;
+      --border: #cbd5e1;
+      --sky: #1d4ed8;
+      --sky-bg: #dbeafe;
+      --emerald: #047857;
+      --emerald-bg: #d1fae5;
+      --amber: #b45309;
+      --amber-bg: #fef3c7;
+      --rose: #be123c;
+      --rose-bg: #ffe4e6;
+    }
+    @media (prefers-color-scheme: dark) {
+      svg:root {
+        --canvas: #0f1626;
+        --ink: #e2e8f0;
+        --muted: #94a3b8;
+        --surface: #0f1626;
+        --elevated: #162036;
+        --border: #1e2d4a;
+        --sky: #38bdf8;
+        --sky-bg: #0c2644;
+        --emerald: #34d399;
+        --emerald-bg: #092e26;
+        --amber: #fbbf24;
+        --amber-bg: #362407;
+        --rose: #fb7185;
+        --rose-bg: #3b101d;
+      }
+    }
+    @supports (color: light-dark(white, black)) {
+      svg:root {
+        --canvas: light-dark(#ffffff, #0f1626);
+        --ink: light-dark(#0f172a, #e2e8f0);
+        --muted: light-dark(#475569, #94a3b8);
+        --surface: light-dark(#ffffff, #0f1626);
+        --elevated: light-dark(#f1f5f9, #162036);
+        --border: light-dark(#cbd5e1, #1e2d4a);
+        --sky: light-dark(#1d4ed8, #38bdf8);
+        --sky-bg: light-dark(#dbeafe, #0c2644);
+        --emerald: light-dark(#047857, #34d399);
+        --emerald-bg: light-dark(#d1fae5, #092e26);
+        --amber: light-dark(#b45309, #fbbf24);
+        --amber-bg: light-dark(#fef3c7, #362407);
+        --rose: light-dark(#be123c, #fb7185);
+        --rose-bg: light-dark(#ffe4e6, #3b101d);
+      }
+    }
+    text { font-family: var(--font-sans, "Inter", "Open Sans", system-ui, -apple-system, "Segoe UI", Roboto, sans-serif); }
+    .mono { font-family: var(--mono-font, "JetBrains Mono", "Source Code Pro", ui-monospace, "Cascadia Code", Menlo, Consolas, monospace); }
+  </style>
+  </defs>
+
+  <rect x="1" y="1" width="1078" height="458" rx="14" fill="var(--canvas)" stroke="var(--border)" stroke-width="1.5"/>
+  <text x="540" y="30" text-anchor="middle" fill="var(--ink)" class="mono" font-size="13" font-weight="800" letter-spacing="0.05em">INTEGRATIVE SYNTAX ACROSS WORLD, ARCHIVE &amp; INSTITUTION (T1–T7)</text>
+
+  <!-- Top Card: Institution P3 -->
+  <rect x="355" y="48" width="370" height="72" rx="12" fill="var(--elevated)" stroke="var(--rose)" stroke-width="2.2"/>
+  <text x="540" y="76" text-anchor="middle" fill="var(--rose)" class="mono" font-size="12" font-weight="800">INSTITUTION (P3)</text>
+  <text x="540" y="100" text-anchor="middle" fill="var(--ink)" font-size="13" font-weight="700">Decision, Court, Clinic</text>
+
+  <!-- Bottom-Left Card: World P1 -->
+  <rect x="44" y="256" width="290" height="76" rx="12" fill="var(--elevated)" stroke="var(--emerald)" stroke-width="2.2"/>
+  <text x="189" y="286" text-anchor="middle" fill="var(--emerald)" class="mono" font-size="12" font-weight="800">WORLD (P1)</text>
+  <text x="189" y="310" text-anchor="middle" fill="var(--ink)" font-size="13" font-weight="700">Phenomenon</text>
+
+  <!-- Bottom-Right Card: Archive P2 -->
+  <rect x="746" y="256" width="290" height="76" rx="12" fill="var(--elevated)" stroke="var(--sky)" stroke-width="2.2"/>
+  <text x="891" y="286" text-anchor="middle" fill="var(--sky)" class="mono" font-size="12" font-weight="800">ARCHIVE (P2)</text>
+  <text x="891" y="310" text-anchor="middle" fill="var(--ink)" font-size="13" font-weight="700">Data &amp; Model</text>
+
+  <!-- Left Pair: T6 Perform (P3 -> P1, outer) & T5 Temporal (P1 -> P3, inner) -->
+  <line x1="354" y1="88" x2="180" y2="250" stroke="var(--rose)" stroke-width="2.4" marker-end="url(#c50-rose)"/>
+  <text x="242" y="152" text-anchor="end" fill="var(--rose)" class="mono" font-size="11.5" font-weight="800">T6 · Perform</text>
+  <line x1="252" y1="256" x2="404" y2="124" stroke="var(--emerald)" stroke-width="2.4" stroke-dasharray="6 4" marker-end="url(#c50-emerald)"/>
+  <text x="342" y="206" text-anchor="start" fill="var(--emerald)" class="mono" font-size="11" font-weight="750">T5 · Temporal</text>
+
+  <!-- Right Pair: T1 Frame (P3 -> P2, inner) & T4 Formalize (P2 -> P3, outer) -->
+  <line x1="676" y1="120" x2="824" y2="250" stroke="var(--amber)" stroke-width="2.4" stroke-dasharray="6 4" marker-end="url(#c50-amber)"/>
+  <text x="738" y="206" text-anchor="end" fill="var(--amber)" class="mono" font-size="11" font-weight="750">T1 · Frame</text>
+  <line x1="900" y1="256" x2="730" y2="92" stroke="var(--sky)" stroke-width="2.4" marker-end="url(#c50-sky)"/>
+  <text x="838" y="152" text-anchor="start" fill="var(--sky)" class="mono" font-size="11.5" font-weight="800">T4 · Formalize</text>
+
+  <!-- Bottom Pair: T3 Observe (P1 -> P2) & T2 Test (P2 -> P1) -->
+  <line x1="334" y1="280" x2="740" y2="280" stroke="var(--emerald)" stroke-width="2.4" marker-end="url(#c50-emerald)"/>
+  <text x="540" y="268" text-anchor="middle" fill="var(--emerald)" class="mono" font-size="11.5" font-weight="800">T3 · Observe (P1 → P2)</text>
+  <line x1="746" y1="308" x2="340" y2="308" stroke="var(--sky)" stroke-width="2.4" stroke-dasharray="6 4" marker-end="url(#c50-sky)"/>
+  <text x="540" y="328" text-anchor="middle" fill="var(--sky)" class="mono" font-size="11.5" font-weight="750">T2 · Test (P2 → P1)</text>
+
+  <!-- Integral Closure T7 Bar -->
+  <line x1="189" y1="332" x2="189" y2="394" stroke="var(--amber)" stroke-width="2"/>
+  <line x1="189" y1="394" x2="300" y2="394" stroke="var(--amber)" stroke-width="2"/>
+  <line x1="891" y1="332" x2="891" y2="394" stroke="var(--amber)" stroke-width="2"/>
+  <line x1="891" y1="394" x2="780" y2="394" stroke="var(--amber)" stroke-width="2"/>
+
+  <rect x="300" y="364" width="480" height="62" rx="10" fill="var(--amber-bg)" stroke="var(--amber)" stroke-width="2"/>
+  <text x="540" y="388" text-anchor="middle" fill="var(--amber)" class="mono" font-size="12" font-weight="800">INTEGRAL CLOSURE · T7 (LIABILITY)</text>
+  <text x="540" y="410" text-anchor="middle" fill="var(--ink)" class="mono" font-size="11" font-weight="700">Epistemic (S<tspan dy="2.2" font-size="72%">epi</tspan><tspan dy="-2.2">) · Vital (S</tspan><tspan dy="2.2" font-size="72%">vital</tspan><tspan dy="-2.2">) · Governance (S</tspan><tspan dy="2.2" font-size="72%">gov</tspan><tspan dy="-2.2">)</tspan></text>
+</svg>

@@ -6,7 +6,7 @@
 [site]
 domain = "stochology.org"
 github_pages_safe_mib = 950.0
-expected_edition_file_count = 138
+expected_edition_file_count = 143
 valid_themes = [
     "verdigris",
     "porcelain",

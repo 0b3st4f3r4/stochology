@@ -24,36 +24,7 @@ A blueprint stays untested until each safeguard runs step by step on a trajector
 
 The three margins of the Nuclear Triad, namely the **Epistemic Margin** ($S\_{\mathrm{epi}}$), the **Vital Margin** ($S\_{\mathrm{vital}}$), and **Institutional Governance** ($S\_{\mathrm{gov}}$), become three live per-step filters bracketed by a loop setup and a reflexive stress test:
 
-```
-  [Part III: Circuit & Triad]
-               |
-               v
-  Ch 42: Sequential Loop & Naive Optimizer (sets the trajectory)
-               |
-               v
-  +------------------------------------------------------------------+
-  | Filter I  (Ch 43-45): Epistemic Margin (T1, T2, T3)              |
-  |   Open framing -> Partial ID bounds -> Archive selection & weight|
-  +------------------------------------------------------------------+
-               |
-               v
-  +------------------------------------------------------------------+
-  | Filter II (Ch 46-47): Vital Margin (T4, T5)                      |
-  |   Convexity & heavy tails -> Variance drain, queues & TTS >= TTR |
-  +------------------------------------------------------------------+
-               |
-               v
-  +------------------------------------------------------------------+
-  | Filter III (Ch 48-49): Institutional Governance (T6, T7)         |
-  |   Gate 1 (ex-ante) -> Gate 2 (algedonic veto) -> Gate 3 (vault)  |
-  +------------------------------------------------------------------+
-               |
-               v
-  Ch 50: Five Families, Process Tracing, Reflexive Brakes & F1-F5
-               |
-               v
-  Ex-post Diagnostic Fold: D_diag = (M_Leontief, Theta_basin)
-```
+![Visual Map of the Three Per-Step Filters and Ex-Post Diagnostic Fold in Part IV](figures/fig-part-iv-three-filters.svg)
 
 The bottom line is a diagnostic fold, not a steering wheel. Live action at each shift belongs strictly to the per-step operators in Filters I–III, whereas the co-diagnostic pair $\mathcal{D}\_{\mathrm{diag}} = (M\_{\mathrm{Leontief}}, \Theta\_{\mathrm{basin}})$ folds only after a run ends to show which axis or external reception perimeter failed.
 

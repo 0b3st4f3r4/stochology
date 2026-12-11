@@ -1,0 +1,128 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1080" height="650" viewBox="0 0 1080 650" fill="none" role="img" aria-labelledby="title-fig-part-iv-filters">
+  <title id="title-fig-part-iv-filters">Visual Map of the Three Per-Step Filters and Ex-Post Diagnostic Fold in Part IV</title>
+  <defs>
+    <marker id="f4-muted" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6.5" markerHeight="6.5" orient="auto">
+      <path d="M 0 1 L 9 5 L 0 9 z" fill="var(--muted)"/>
+    </marker>
+    <marker id="f4-sky" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6.5" markerHeight="6.5" orient="auto">
+      <path d="M 0 1 L 9 5 L 0 9 z" fill="var(--sky)"/>
+    </marker>
+    <marker id="f4-emerald" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6.5" markerHeight="6.5" orient="auto">
+      <path d="M 0 1 L 9 5 L 0 9 z" fill="var(--emerald)"/>
+    </marker>
+    <marker id="f4-rose" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6.5" markerHeight="6.5" orient="auto">
+      <path d="M 0 1 L 9 5 L 0 9 z" fill="var(--rose)"/>
+    </marker>
+    <marker id="f4-amber" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6.5" markerHeight="6.5" orient="auto">
+      <path d="M 0 1 L 9 5 L 0 9 z" fill="var(--amber)"/>
+    </marker>
+  <style>
+    svg:root {
+      color-scheme: light dark;
+      --font-sans: "Inter", "Open Sans", system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+      --mono-font: "JetBrains Mono", "Source Code Pro", ui-monospace, "Cascadia Code", Menlo, Consolas, monospace;
+      --canvas: #ffffff;
+      --ink: #0f172a;
+      --muted: #475569;
+      --surface: #ffffff;
+      --elevated: #f1f5f9;
+      --border: #cbd5e1;
+      --sky: #1d4ed8;
+      --sky-bg: #dbeafe;
+      --emerald: #047857;
+      --emerald-bg: #d1fae5;
+      --amber: #b45309;
+      --amber-bg: #fef3c7;
+      --rose: #be123c;
+      --rose-bg: #ffe4e6;
+    }
+    @media (prefers-color-scheme: dark) {
+      svg:root {
+        --canvas: #0f1626;
+        --ink: #e2e8f0;
+        --muted: #94a3b8;
+        --surface: #0f1626;
+        --elevated: #162036;
+        --border: #1e2d4a;
+        --sky: #38bdf8;
+        --sky-bg: #0c2644;
+        --emerald: #34d399;
+        --emerald-bg: #092e26;
+        --amber: #fbbf24;
+        --amber-bg: #362407;
+        --rose: #fb7185;
+        --rose-bg: #3b101d;
+      }
+    }
+    @supports (color: light-dark(white, black)) {
+      svg:root {
+        --canvas: light-dark(#ffffff, #0f1626);
+        --ink: light-dark(#0f172a, #e2e8f0);
+        --muted: light-dark(#475569, #94a3b8);
+        --surface: light-dark(#ffffff, #0f1626);
+        --elevated: light-dark(#f1f5f9, #162036);
+        --border: light-dark(#cbd5e1, #1e2d4a);
+        --sky: light-dark(#1d4ed8, #38bdf8);
+        --sky-bg: light-dark(#dbeafe, #0c2644);
+        --emerald: light-dark(#047857, #34d399);
+        --emerald-bg: light-dark(#d1fae5, #092e26);
+        --amber: light-dark(#b45309, #fbbf24);
+        --amber-bg: light-dark(#fef3c7, #362407);
+        --rose: light-dark(#be123c, #fb7185);
+        --rose-bg: light-dark(#ffe4e6, #3b101d);
+      }
+    }
+    text { font-family: var(--font-sans, "Inter", "Open Sans", system-ui, -apple-system, "Segoe UI", Roboto, sans-serif); }
+    .mono { font-family: var(--mono-font, "JetBrains Mono", "Source Code Pro", ui-monospace, "Cascadia Code", Menlo, Consolas, monospace); }
+  </style>
+  </defs>
+
+  <rect x="1" y="1" width="1078" height="648" rx="14" fill="var(--canvas)" stroke="var(--border)" stroke-width="1.5"/>
+  <text x="540" y="30" text-anchor="middle" fill="var(--ink)" class="mono" font-size="13" font-weight="800" letter-spacing="0.05em">PART IV ARCHITECTURE · PER-STEP FILTERS &amp; EX-POST DIAGNOSTIC FOLD</text>
+
+  <!-- Step 0: Part III origin -->
+  <rect x="360" y="48" width="360" height="38" rx="19" fill="var(--elevated)" stroke="var(--border)" stroke-width="1.8"/>
+  <text x="540" y="72" text-anchor="middle" fill="var(--ink)" class="mono" font-size="12" font-weight="800">Part III: Circuit &amp; Triad</text>
+  <line x1="540" y1="86" x2="540" y2="108" stroke="var(--muted)" stroke-width="2.2" marker-end="url(#f4-muted)"/>
+
+  <!-- Ch 42 -->
+  <rect x="170" y="112" width="740" height="54" rx="10" fill="var(--surface)" stroke="var(--border)" stroke-width="2"/>
+  <text x="540" y="135" text-anchor="middle" fill="var(--ink)" class="mono" font-size="12" font-weight="800">Ch 42 · Sequential Loop &amp; Naive Optimizer</text>
+  <text x="540" y="155" text-anchor="middle" fill="var(--muted)" font-size="11.5">Sets the live trajectory across World, Archive, and Institution</text>
+  <line x1="540" y1="166" x2="540" y2="192" stroke="var(--sky)" stroke-width="2.2" marker-end="url(#f4-sky)"/>
+
+  <!-- Live Per-Step Filters Rail -->
+  <path d="M 152 198 L 132 198 L 132 454 L 152 454" fill="none" stroke="var(--sky)" stroke-width="2"/>
+  <text x="120" y="316" text-anchor="end" fill="var(--sky)" class="mono" font-size="10.5" font-weight="800">LIVE</text>
+  <text x="120" y="332" text-anchor="end" fill="var(--sky)" class="mono" font-size="10.5" font-weight="800">PER-STEP</text>
+  <text x="120" y="348" text-anchor="end" fill="var(--sky)" class="mono" font-size="10.5" font-weight="800">FILTERS</text>
+
+  <!-- Filter I -->
+  <rect x="170" y="196" width="740" height="66" rx="12" fill="var(--elevated)" stroke="var(--sky)" stroke-width="2.2"/>
+  <text x="540" y="222" text-anchor="middle" fill="var(--sky)" class="mono" font-size="12" font-weight="800">FILTER I (Ch 43–45) · EPISTEMIC MARGIN (T1, T2, T3)</text>
+  <text x="540" y="246" text-anchor="middle" fill="var(--ink)" font-size="12.5" font-weight="700">Open framing → Partial ID bounds → Archive selection &amp; weight</text>
+  <line x1="540" y1="262" x2="540" y2="288" stroke="var(--emerald)" stroke-width="2.2" marker-end="url(#f4-emerald)"/>
+
+  <!-- Filter II -->
+  <rect x="170" y="292" width="740" height="66" rx="12" fill="var(--elevated)" stroke="var(--emerald)" stroke-width="2.2"/>
+  <text x="540" y="318" text-anchor="middle" fill="var(--emerald)" class="mono" font-size="12" font-weight="800">FILTER II (Ch 46–47) · VITAL MARGIN (T4, T5)</text>
+  <text x="540" y="342" text-anchor="middle" fill="var(--ink)" font-size="12.5" font-weight="700">Convexity &amp; heavy tails → Variance drain, queues &amp; TTS ≥ TTR</text>
+  <line x1="540" y1="358" x2="540" y2="384" stroke="var(--rose)" stroke-width="2.2" marker-end="url(#f4-rose)"/>
+
+  <!-- Filter III -->
+  <rect x="170" y="388" width="740" height="66" rx="12" fill="var(--elevated)" stroke="var(--rose)" stroke-width="2.2"/>
+  <text x="540" y="414" text-anchor="middle" fill="var(--rose)" class="mono" font-size="12" font-weight="800">FILTER III (Ch 48–49) · INSTITUTIONAL GOVERNANCE (T6, T7)</text>
+  <text x="540" y="438" text-anchor="middle" fill="var(--ink)" font-size="12.5" font-weight="700">Gate 1 (ex-ante) → Gate 2 (algedonic veto) → Gate 3 (vault)</text>
+  <line x1="540" y1="454" x2="540" y2="480" stroke="var(--amber)" stroke-width="2.2" marker-end="url(#f4-amber)"/>
+
+  <!-- Ch 50 -->
+  <rect x="170" y="484" width="740" height="54" rx="10" fill="var(--surface)" stroke="var(--amber)" stroke-width="2"/>
+  <text x="540" y="507" text-anchor="middle" fill="var(--amber)" class="mono" font-size="12" font-weight="800">Ch 50 · Five Families, Process Tracing, Reflexive Brakes &amp; F1–F5</text>
+  <text x="540" y="527" text-anchor="middle" fill="var(--muted)" font-size="11.5">Falsifiable stress-test across the complete three-plane trajectory</text>
+  <line x1="540" y1="538" x2="540" y2="562" stroke="var(--amber)" stroke-width="2.2" stroke-dasharray="4 3" marker-end="url(#f4-amber)"/>
+
+  <!-- Ex-post Diagnostic Fold -->
+  <rect x="170" y="566" width="740" height="64" rx="12" fill="var(--amber-bg)" stroke="var(--amber)" stroke-width="2" stroke-dasharray="6 4"/>
+  <text x="540" y="592" text-anchor="middle" fill="var(--amber)" class="mono" font-size="11.5" font-weight="800">EX-POST DIAGNOSTIC FOLD · STRICTLY RETROSPECTIVE (NOT A CONTROL LAW)</text>
+  <text x="540" y="615" text-anchor="middle" fill="var(--ink)" class="mono" font-size="12.5" font-weight="800">D<tspan dy="2.5" font-size="72%">diag</tspan><tspan dy="-2.5"> = (M</tspan><tspan dy="2.5" font-size="72%">Leontief</tspan><tspan dy="-2.5">, Θ</tspan><tspan dy="2.5" font-size="72%">basin</tspan><tspan dy="-2.5">)</tspan></text>
+</svg>

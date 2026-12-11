@@ -182,22 +182,7 @@ $$\mathbb{E}[W\_q] \approx \left(\frac{\rho}{1 - \rho}\right) \left(\frac{c\_a^2
 
 In plain words, queue waiting time grows inversely with remaining slack $s := 1 - \rho \in (0, 1)$, so running a system near full utilization turns ordinary fluctuations into explosive delays (provided second moments stay finite, since $\alpha \le 2$ tails blow up $c\_a^2$ or $c\_s^2$, and correlated arrivals break renewal assumptions).
 
-```
-Expected
-Waiting
-Time E[Wq]
-  ^
-  |                                        *
-  |                                       *
-  |                                      *   <- Hyperbolic Divergence:
-  |                                     *       rho / (1 - rho) -> inf as rho -> 1^-
-  |                                    *
-  |                                  *
-  |                           * * *
-  |                 * * * * *
-  +---------------------------------------------> Utilization rho
-  0                                             1
-```
+![Kingman Heavy-Traffic Hyperbola of Expected Waiting Time versus Utilization](figures/fig-38-kingman-hyperbola.svg)
 
 Read aloud with slack $s := 1 - \rho \in (0, 1)$, the **Kingman hyperbola** $\frac{\rho}{1 - \rho} = \frac{1}{s} - 1$ grows like $1/s$ as $\rho \to 1^-$. Under Kingman's heavy-traffic approximation above (and exact $M/G/1$) with fixed $(c\_a^2, c\_s^2, \mu)$ and $c\_a^2 + c\_s^2 > 0$, cutting slack by factor $\kappa > 1$ ($s\_2 = s\_1/\kappa$) multiplies approximated delay by strictly more than $\kappa$ (whereas deterministic $D/D/1$ carries zero wait and sub-heavy-traffic bursty $GI/G/1$ queues need not obey that factor-$\kappa$ lower bound); marginal sensitivity $(1-\rho)^{-2}$ grows quadratically, and burstiness $\frac{1}{2}(c\_a^2 + c\_s^2)$ scales every heavy-traffic wait. Running hospitals or compute clusters near $\rho \to 1^-$ builds gridlock into normal operation.
 

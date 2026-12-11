@@ -152,15 +152,7 @@ Yet a steward still faces two moments where numbers alone stall: reconstructing 
 
 No discipline is replaced: the circuit works as an integrative syntax across the three planes linking world ($P\_1$), archive ($P\_2$), and institution ($P\_3$):
 
-```
-               INSTITUTION (P3: Decision, Court, Clinic)
-              /  ^                                   /  ^
-   T6 Perform/    \T5 Temporal            T1 Frame  /    \T4 Formalize
-            v      \                               v      \
-   WORLD (P1: Phenomenon)  <=== T3 Observe / T2 Test ===>  ARCHIVE (P2: Data & Model)
-               \                                         /
-                +--- Integral Closure: T7 (Liability) --+
-```
+![Integrative Syntax Across World, Archive, and Institution](figures/fig-50-seven-guard-circuit.svg)
 
 Rather than carving up disconnected islands, the five methodological families represent **distinct inferential regimes** governed together by all three Canonical Operators, namely Epistemic Margin ($S\_{\mathrm{epi}}$), Vital Margin ($S\_{\mathrm{vital}}$), and Institutional Governance ($S\_{\mathrm{gov}}$), with explicit limits on what each family can prove:
 

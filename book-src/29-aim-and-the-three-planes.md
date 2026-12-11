@@ -185,23 +185,7 @@ Across three distinct planes, there are six ordered crossings between distinct p
 
 Here is how those three planes, direct transits, and reflexive locks sit together on one circuit:
 
-```
-                  +-----------------------------------+
-                  |         INSTITUTION (P3)          |
-                  |  Deliberation, Authority, Reserves|
-                  +-----------------+-----------------+
-                                   / ^
-                                  /   \
-                  Decision & Act /     \ Formalization & Tail
-                     Transit T6 /       \ Transit T4
-                               /         \
-                              v           \
-     +-------------------------+         +-------------------------+
-     |        WORLD (P1)       |         |       ARCHIVE (P2)      |
-     | Material Process & Loss |-------->| Registers, Fitted Models|
-     +-------------------------+ Transit | & Partial Bounds        |
-                                   T3    +-------------------------+
-```
+![Three-Plane Mediation Circuit with Direct Transits and Reflexive Locks](figures/fig-29-three-planes-circuit.svg)
 
 In this diagram, `T3`, `T4`, and `T6` carry the forward loop counter-clockwise, while reflexive locks `T1` ($P\_3 \to P\_2$), `T2` ($P\_2 \to P\_1$), and `T5` ($P\_1 \to P\_3$) check premises clockwise and closure `T7` locks all three together. While `T7` enforces step-by-step accountability on each move, a finished trajectory folds into a strictly retrospective co-diagnostic pair, combining the non-compensatory weakest-link minimum with the external spillover margin so local balance never hides harm exported outside the district.
 
