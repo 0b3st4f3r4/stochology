@@ -13,7 +13,7 @@ description: >-
 ## 1. Mandatory Contracts (Read First)
 
 Before auditing any target, read:
-1. [00-constitution.md](../../rules/00-constitution.md) (Review Mode: **read-only** on `book-src/` and `crates/`; output only to `reviews/`)
+1. [00-constitution.md](../../rules/00-constitution.md) (Review Mode: **read-only** on `book-src/` and `crates/`; output only to `reports/reviews/`)
 2. [01-notation-ledger.md](../../rules/01-notation-ledger.md) (vocabulary precision and `AGENTS.md` §V-9 concordance)
 3. [02-severity-rubric.md](../../rules/02-severity-rubric.md) (Leontief verdict, failure tags, and exact output template)
 
@@ -47,4 +47,4 @@ Before auditing any target, read:
 
 ## 5. Output Discipline
 
-- Write findings exclusively using the canonical template in `.agents/rules/02-severity-rubric.md` (including the mandatory `Primary-Source Verification Log`) to the path assigned by the orchestrator (or `reviews/chXX/philosophy-sources-YYYYMMDD-HHMM.md`).
+- Write findings exclusively using the canonical template in `.agents/rules/02-severity-rubric.md` (including the mandatory `Primary-Source Verification Log`) to the path assigned by the orchestrator (or `reports/reviews/chXX/philosophy-sources-YYYYMMDD-HHMM.md`).

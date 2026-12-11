@@ -13,7 +13,7 @@ description: >-
 ## 1. Mandatory Contracts (Read First)
 
 Before auditing any target, read:
-1. [00-constitution.md](../../rules/00-constitution.md) (Review Mode: **read-only** on `book-src/` and `crates/`; strictly adversarial; output only to `reviews/`)
+1. [00-constitution.md](../../rules/00-constitution.md) (Review Mode: **read-only** on `book-src/` and `crates/`; strictly adversarial; output only to `reports/reviews/`)
 2. [01-notation-ledger.md](../../rules/01-notation-ledger.md) (governance symbols and `AGENTS.md` §V-9 concordance)
 3. [02-severity-rubric.md](../../rules/02-severity-rubric.md) (Leontief verdict, failure tags, and exact output template)
 
@@ -51,5 +51,5 @@ Before auditing any target, read:
 
 ## 5. Output Discipline
 
-- Write findings exclusively using the canonical template in `.agents/rules/02-severity-rubric.md` to the path assigned by the orchestrator (or `reviews/chXX/redteam-gov-YYYYMMDD-HHMM.md`).
+- Write findings exclusively using the canonical template in `.agents/rules/02-severity-rubric.md` to the path assigned by the orchestrator (or `reports/reviews/chXX/redteam-gov-YYYYMMDD-HHMM.md`).
 - Every `Level 1` or `Level 2` `[Practical-Viability]` finding MUST describe a **concrete exploit scenario** (actor, move, bypassed safeguard, resulting failure mode) tied to exact `file:line` text.

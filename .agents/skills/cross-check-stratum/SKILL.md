@@ -33,7 +33,7 @@ Implements **Phase 3 (Cross-Boundary Audit)** across adjacent disciplinary inter
      - `redteam-gov`: stress-tests operational/institutional realism and capture vectors across the 5 orders vs Part IV safeguards.
      - **Stratum technical specialist** (`logic-systems` for `S1`/`S2`/`S3`/`S7`; `formal-stat` for `S4`/`S6`; `philosophy-sources` for `S5`): audits technical derivations, `crates/` parity (for `S1`/`S2`/`S3`/`S4`/`S6`/`S7`), or external primary sources (`S5`).
 3. **Cross-Boundary Reconciliation:**
-   - Synthesize interdisciplinary discrepancies into `reviews/stratum-<Sk>/boundary-synthesis-YYYYMMDD-HHMM.md`, paying special attention to any mismatch between Part IV theory and Part V operationalization.
+   - Synthesize interdisciplinary discrepancies into `reports/reviews/stratum-<Sk>/boundary-synthesis-YYYYMMDD-HHMM.md`, paying special attention to any mismatch between Part IV theory and Part V operationalization.
 
 ## Mode B — Adjacent Specialist Pair Audit (`/cross-check-stratum pair <specA> <specB> <targets>`)
 
@@ -44,9 +44,9 @@ Use for high-risk interdisciplinary seams (examples):
 
 Protocol:
 1. Run both specialists in parallel via `invoke_subagent` in blind isolation on the shared target chapters.
-2. Write both reports to `reviews/cross-boundary/<pair>-YYYYMMDD-HHMM/`.
+2. Write both reports to `reports/reviews/cross-boundary/<pair>-YYYYMMDD-HHMM/`.
 3. Produce a short reconciliation diff listing **only** cross-domain translation errors (`Level 1` or `Level 2`), obeying `02-severity-rubric.md`.
 
 ## Mandatory Post-Run Custody Gate
 
-Run `git status --porcelain --untracked-files=all -- ':!reviews/'` after every invocation and confirm empty output before reporting completion.
+Run `git status --porcelain --untracked-files=all -- ':!reports/reviews/'` after every invocation and confirm empty output before reporting completion.

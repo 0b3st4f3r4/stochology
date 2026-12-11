@@ -10,8 +10,8 @@ This rule governs critical review and audit operations across the *Stochology* r
 
 - **Review Mode (default for all audit and specialist skills):**
   - Strictly **read-only** on `book-src/`, `crates/`, `adapters/`, `consumers/`, root documents, and `.github/checks/`.
-  - All reports, counterexample logs, verification tables, and triage panels are written exclusively as append-only files under `reviews/`.
-  - After every automated review run, the orchestrator MUST verify `git status --porcelain --untracked-files=all -- ':!reviews/'` is empty. Any unauthorized edit or untracked artifact outside `reviews/` triggers an immediate `BLOCKED` halt.
+  - All reports, counterexample logs, verification tables, and triage panels are written exclusively as append-only files under `reports/reviews/`.
+  - After every automated review run, the orchestrator MUST verify `git status --porcelain --untracked-files=all -- ':!reports/reviews/'` is empty. Any unauthorized edit or untracked artifact outside `reports/reviews/` triggers an immediate `BLOCKED` halt.
 - **Patch Mode (human-authorized only):**
   - Edits to `book-src/` or `crates/` are permitted **only** when the user explicitly authorizes a separate patch turn after reviewing triage findings.
   - Proposed manuscript edits MUST obey `AGENTS.md` §IV: never cite `crates/`, Rust symbols, or `cargo test` inside `book-src/` prose, and never invent or rescale empirical numbers.
@@ -44,11 +44,11 @@ Respect the human deliberate-attention ceiling (`C_human ≈ 10 bits/s`, Ch. 95)
 
 - Follow the compact template in `.agents/rules/02-severity-rubric.md` (metadata header, 1–2 sentence audited thesis, categorical verdict, 1 findings table, bounded evidence/verification blocks).
 - Separate formal validity review from style/pedagogical review across distinct specialists.
-- Never dump raw tool logs or prose walls into `reviews/`.
+- Never dump raw tool logs or prose walls into `reports/reviews/`.
 
 ## 5. Append-Only Custody & 4-Phase Workflow
 
-- **Append-only `reviews/`:** Never overwrite historical audit reports. Write timestamped artifacts (`YYYYMMDD-HHMM`), keeping at most a clearly labeled convenience pointer (such as `00-deterministic-report.md` or `triage-latest.md`) alongside timestamped records.
+- **Append-only `reports/reviews/`:** Never overwrite historical audit reports. Write timestamped artifacts (`YYYYMMDD-HHMM`), keeping at most a clearly labeled convenience pointer (such as `00-deterministic-report.md` or `triage-latest.md`) alongside timestamped records.
 - **Four-Phase Editorial Protocol:**
   1. *Phase 1 — Pre-registration:* Anchor refutation targets on Prologue (`00`), Ch. `41`, Ch. `50` (the 5 Claimed Coupled Results & Hoop Tests), and Layer 0 deterministic gates (`/audit-deterministic`).
   2. *Phase 2 — Blind Parallel Cells:* Dispatch 2–3 relevant specialists per target (`/review-chapter`) without cross-contamination.

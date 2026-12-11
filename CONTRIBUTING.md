@@ -46,7 +46,7 @@ Any retitling of an appendix or of a chapter in `SUMMARY.md` requires explicit h
 
 ## 5. AI-assisted authoring, custody tiers, and human vintages
 
-Separate invariant cores (math, theorems, citations, specs) from periphery; isolate drafting, checks, blind audits, and human framing without inventing claims or padding prose. Author nuclei, openings, and bridges manually; enable hooks and template; set `Authorship-Vintage` (`ai-audit-only` only in `reviews/`), `Custody-Tier`, `Oracle-Verified` (post-patch non-author `blind-review`), and non-author `Human-T1-Signoff` (`>= 2` when narrowing specs or oracles).
+Separate invariant cores (math, theorems, citations, specs) from periphery; isolate drafting, checks, blind audits, and human framing without inventing claims or padding prose. Author nuclei, openings, and bridges manually; enable hooks and template; set `Authorship-Vintage` (`ai-audit-only` only in `reports/reviews/`), `Custody-Tier`, `Oracle-Verified` (post-patch non-author `blind-review`), and non-author `Human-T1-Signoff` (`>= 2` when narrowing specs or oracles).
 
 ## 6. Licensing
 

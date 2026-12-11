@@ -52,7 +52,7 @@ Deploys **only the 2–3 specialists matched to the target's epistemic, formal, 
 ## 2. Execution Protocol
 
 1. **Resolve Target & Gather Layer-0 Context (Zero-Token Pre-Filter):**
-   - Resolve target file under `book-src/` and compute output directory `reviews/chXX/` (or `reviews/appendix-X/` / `reviews/front-matter/`).
+   - Resolve target file under `book-src/` and compute output directory `reports/reviews/chXX/` (or `reports/reviews/appendix-X/` / `reports/reviews/front-matter/`).
    - Run deterministic pre-checks for the target:
      ```bash
      python3 .agents/scripts/check_notation.py --file <target> --markdown
@@ -67,13 +67,13 @@ Deploys **only the 2–3 specialists matched to the target's epistemic, formal, 
 2. **Spawn Blind Parallel Subagents (`invoke_subagent`) — Generator–Oracle Isolation:**
    - **Strict Anti-Circularity Rule (`03-ai-custody-workflow.md`):** Never audit Patch-Mode edits inside the drafting session or with self-congratulatory summaries. Always launch fresh, blind specialist subagents from isolated contexts that see only the target text, primary rules, and Layer-0 diagnostics (never the author/generator's rationale).
    - Define/configure each selected specialist cleanly so their tool access matches their mandate while enforcing Review Mode:
-     - `orders-homomorphism`, `redteam-gov`, `coherence-editor`: `define_subagent` with `EnableWriteTools: false` (mechanically read-only) — return their completed report in their final message so the orchestrator writes it to `reviews/<scope>/<agent>-YYYYMMDD-HHMM.md`.
-     - `formal-stat`, `logic-systems`: `define_subagent` with `EnableWriteTools: true` (required for running `python3`/`sympy`/`numpy` counterexamples and `cargo test`), strictly instructed by `00-constitution.md` NEVER to edit `book-src/` or `crates/` and to write **only** to `reviews/<scope>/<agent>-YYYYMMDD-HHMM.md`.
-     - `philosophy-sources`: invoke via `TypeName: "self"` (retains `search_web` and literature tools for **mandatory external source verification**), strictly bound by `00-constitution.md` to read-only on `book-src/`/`crates/` and writing only to `reviews/<scope>/philosophy-sources-YYYYMMDD-HHMM.md`.
+     - `orders-homomorphism`, `redteam-gov`, `coherence-editor`: `define_subagent` with `EnableWriteTools: false` (mechanically read-only) — return their completed report in their final message so the orchestrator writes it to `reports/reviews/<scope>/<agent>-YYYYMMDD-HHMM.md`.
+     - `formal-stat`, `logic-systems`: `define_subagent` with `EnableWriteTools: true` (required for running `python3`/`sympy`/`numpy` counterexamples and `cargo test`), strictly instructed by `00-constitution.md` NEVER to edit `book-src/` or `crates/` and to write **only** to `reports/reviews/<scope>/<agent>-YYYYMMDD-HHMM.md`.
+     - `philosophy-sources`: invoke via `TypeName: "self"` (retains `search_web` and literature tools for **mandatory external source verification**), strictly bound by `00-constitution.md` to read-only on `book-src/`/`crates/` and writing only to `reports/reviews/<scope>/philosophy-sources-YYYYMMDD-HHMM.md`.
    - Pass **blind isolation instructions**: each subagent inspects the target chapter, relevant governing/neighbor chapters, `AGENTS.md`, `.agents/rules/00..02`, its own `.agents/skills/<specialist>/SKILL.md`, and the Layer-0 outputs — **never** another specialist's in-flight report.
 3. **Wait & Persist Append-Only Artifacts:**
-   - Stop calling tools until all parallel subagents reply; then ensure each report exists under `reviews/<scope>/<agent>-YYYYMMDD-HHMM.md` following `.agents/rules/02-severity-rubric.md`.
+   - Stop calling tools until all parallel subagents reply; then ensure each report exists under `reports/reviews/<scope>/<agent>-YYYYMMDD-HHMM.md` following `.agents/rules/02-severity-rubric.md`.
 4. **Custody Gate (Mandatory):**
-   - Run `git status --porcelain --untracked-files=all -- ':!reviews/'` and confirm empty output (**zero modified or untracked files outside `reviews/`**).
+   - Run `git status --porcelain --untracked-files=all -- ':!reports/reviews/'` and confirm empty output (**zero modified or untracked files outside `reports/reviews/`**).
 5. **Leontief Fold Synthesis:**
-   - Fold the 2–3 specialist verdicts strictly by `min` (any `Level 1` → `BLOCKED`), write `reviews/<scope>/summary-YYYYMMDD-HHMM.md` highlighting cross-specialist intersections, and report concisely to the user.
+   - Fold the 2–3 specialist verdicts strictly by `min` (any `Level 1` → `BLOCKED`), write `reports/reviews/<scope>/summary-YYYYMMDD-HHMM.md` highlighting cross-specialist intersections, and report concisely to the user.

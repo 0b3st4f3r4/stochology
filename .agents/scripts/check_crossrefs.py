@@ -10,7 +10,7 @@ Checks:
   3. Unlinked prose cross-reference density (advisory for coherence-editor).
   4. --full-report mode: runs all 7 Layer-0 checks (structure.py plus check_graphs.py,
      check_notation.py, check_symbolic_math.py, check_style_and_citations.py,
-     check_custody_provenance.py, and check_crossrefs.py) into reviews/00-deterministic-report*.md.
+     check_custody_provenance.py, and check_crossrefs.py) into reports/reviews/00-deterministic-report*.md.
 """
 
 from __future__ import annotations
@@ -28,7 +28,7 @@ from pathlib import Path
 
 ROOT = Path(os.environ.get("STOCHOLOGY_REPO_ROOT") or Path(__file__).resolve().parents[2]).resolve()
 BOOK_SRC = ROOT / "book-src"
-REVIEWS_DIR = ROOT / "reviews"
+REVIEWS_DIR = ROOT / "reports" / "reviews"
 
 FENCE_RE = re.compile(r"^```.*?^```", re.DOTALL | re.MULTILINE)
 FIGURE_RE = re.compile(r"<figure\b.*?</figure>", re.DOTALL)
@@ -368,7 +368,7 @@ def main() -> int:
     parser.add_argument("--json", action="store_true", help="Emit JSON output")
     parser.add_argument("--markdown", action="store_true", help="Emit Markdown summary")
     parser.add_argument("--out", help="Optional file path to write output")
-    parser.add_argument("--full-report", action="store_true", help="Run all 7 Layer-0 checks and write reviews/00-deterministic-report*.md")
+    parser.add_argument("--full-report", action="store_true", help="Run all 7 Layer-0 checks and write reports/reviews/00-deterministic-report*.md")
     args = parser.parse_args()
 
     if args.full_report:

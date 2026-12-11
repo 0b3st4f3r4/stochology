@@ -33,7 +33,7 @@ tier1_patterns = [
     '(?:^|/)\.(?:gitignore|gitattributes)$',
 ]
 tooling_patterns = [
-    '^reviews/.*\.md$',
+    '^reports/reviews/.*\.md$',
 ]
 valid_vintages = [
     "human-original",
@@ -90,8 +90,8 @@ governance_manifests = [
     "crates/host-workspace/Cargo.lock",
 ]
 mutable_review_pointers = [
-    "reviews/00-deterministic-report.md",
-    "reviews/triage-latest.md",
+    "reports/reviews/00-deterministic-report.md",
+    "reports/reviews/triage-latest.md",
 ]
 svg_prose_local_tags = ["text", "title", "desc", "foreignobject"]
 raster_plate_exts = [".jpg", ".jpeg", ".png", ".webp"]

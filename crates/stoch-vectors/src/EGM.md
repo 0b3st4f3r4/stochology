@@ -1,0 +1,41 @@
+# stoch-vectors/src
+
+## Overview
+
+Normative verification harness (`rlib` and `stoch-vectors` CLI binary) depending solely on `stoch-core` and `stoch-math` (`[../Cargo.toml:package]`). Parses and renders `.kv` vector fixtures against `[../fixture.toml:schema]`, executes rows against `stoch-core`, generates the 52-case coverage corpus and census, reconciles Appendix B Table B.1 / Part V topology parity, sweeps `AGENTS.md` concordance across `book-src/` and `crates/`, and exposes `stoch-math` operator wrappers.
+
+## Interface
+
+- `[lib.rs:contract]`, `[lib.rs:fixture]`, `[lib.rs:generator]`, `[lib.rs:operators]`, `[lib.rs:schema]`, `[lib.rs:topology]`: Public submodules plus path helpers `workspace_root()`, `fixture_path()`, `appendix_b_path()`, and `part_v_intro_path()`.
+- `[main.rs:main]`: CLI binary defaulting to `check`; supports `check [--vectors PATH]`, `gen`, `census`, `topology`, `concordance`, `operators`, and `help` / `--help` / `-h`.
+- `[operators.rs:UNIT]`, `[operators.rs:integer_root]`: Re-exports `stoch_math::{epistemic, governance, vital, OperatorError}`, aliases `UNIT = stoch_core::SCALE`, and delegates `integer_root` to `stoch_math::integer_root_i64`.
+- `[schema.rs:COLUMNS]`, `[schema.rs:C_ID]`..`[schema.rs:C_EXPECT_ERROR]`, `[schema.rs:FN_STEP]`, `[schema.rs:FN_ACCEPT]`, `[schema.rs:FN_DIAGNOSE]`, `[schema.rs:FN_SEAL]`, `[schema.rs:HEADER]`: Compile-time constants extracted from `[schema.rs:FIXTURE_TOML]` (`../fixture.toml`).
+- `[schema.rs:Row]`, `[schema.rs:ParseError]`, `[schema.rs:required_keys]`, `[schema.rs:axis_margin_key]`, `[schema.rs:column_of]`, `[schema.rs:parse]`, `[schema.rs:render]`, `[schema.rs:expectation_column]`: `.kv` fixture record model, parser, canonical renderer, and lookup helpers.
+- `[fixture.rs:ACCEPT_THRESHOLD]`, `[fixture.rs:BAND_WIDTH]`, `[fixture.rs:Outcome]`, `[fixture.rs:Report]`, `[fixture.rs:run]`, `[fixture.rs:run_rows]`, `[fixture.rs:expected_line]`, `[fixture.rs:observed_line]`: Fixture runner executing `step`, `accept`, `diagnose`, and `seal` rows against `stoch_core`.
+- `[generator.rs:Case]`, `[generator.rs:cases]`, `[generator.rs:corpus]`, `[generator.rs:Census]`, `[generator.rs:census]`: Generates 52 coverage cases (`g01`–`g52`) and tallies regime/verdict/site/slot/axis/error coverage.
+- `[topology.rs:SITES]`, `[topology.rs:axis_of]`, `[topology.rs:binom]`, `[topology.rs:all_triples]`, `[topology.rs:signature]`, `[topology.rs:vandermonde]`, `[topology.rs:exposure_of]`, `[topology.rs:TableRow]`, `[topology.rs:Anchor]`, `[topology.rs:StratumReport]`, `[topology.rs:Parity]`, `[topology.rs:parse_table]`, `[topology.rs:parse_anchors]`, `[topology.rs:reconcile]`, `[topology.rs:render]`: Combinatorial 7-site / 35-triple Vandermonde parity engine against Appendix B Table B.1 and Part V intro anchors.
+- `[contract.rs:ConcordanceRow]`, `[contract.rs:Sweep]`, `[contract.rs:workspace_root]`, `[contract.rs:collapse]`, `[contract.rs:read_contract]`, `[contract.rs:parse_contract]`, `[contract.rs:book_files]`, `[contract.rs:sweep]`: Concordance table parser and corpus/crate sweep.
+
+## Invariants
+
+- `[operators.rs:UNIT]`: Compile-time assertion `assert!(UNIT == stoch_math::UNIT)` binds `stoch_core::SCALE == stoch_math::UNIT`.
+- `[lib.rs:18-31]` & `[operators.rs:32-47]`: Module doc-comment `compile_fail` doctests enforce type separation across `stoch_core` (`Verdict`, `Diagnosis`, `step`, `accept`) and `stoch_math` (`SurvivalOutcome`, `Integrity`).
+- `[schema.rs:toml_i64]` & `[schema.rs:columns_block]`: Compile-time `../fixture.toml` parsing panics on missing keys/sections, malformed integers, unterminated quotes, or missing `C_*` columns.
+- `[schema.rs:Row::set]`, `[schema.rs:parse]`, `[schema.rs:parse_record]`: `Row` enforces `column < COLUMNS` and initializes slots to `Row::ABSENT` (`[../fixture.toml:schema]`); `parse` rejects `\r`, `\t`, `,`, and leading/trailing whitespace, and `parse_record` enforces unique known keys, non-empty `id`, `fn` in `0..=3`, and required/conditional expectation keys.
+- `[fixture.rs:Outcome::agrees]`, `[fixture.rs:expected_line]`, `[fixture.rs:observed_line]`: Requires exact single-line canonical string match between `expected_line` and `observed_line`.
+- `[fixture.rs:seal_state]` & `[fixture.rs:tape]`: Used by `run_step` (`flat_margin = false`) and `run_seal` (`flat_margin = true`); `tape` maps only `C_TAPE == 1` to `ControlTape::Attested` (`-1` and `0` to `ControlTape::Unattested`), `C_INSTRUMENT == 1` maps `C_MISSING_SLOT` to a `MissingSlot` in `1..=7`, and non-incomplete `run_step` seals `SevenReadings` by clamping `C_M_EPI` via `.max(0)` (whereas `run_seal` fills `500_000`).
+- `[fixture.rs:run_accept]`, `[fixture.rs:run_diagnose]`, `[fixture.rs:score]`: `run_accept` maps `C_TAPE == 0` to `ControlTape::Unattested` (non-zero including `-1` to `ControlTape::Attested`) and decodes `C_M_EPI`, `C_M_VITAL`, `C_M_GOV` via `score` (negative values -> `Score::Missing`), while `run_diagnose` decodes `C_EPI`, `C_VITAL`, `C_GOV`, `C_BASIN` via `score` (negative values -> `Score::Missing`) and both clamp `C_R` via `.max(0)`.
+- `[generator.rs:census]` & `[generator.rs:cases]`: Tallies coverage solely from `stoch_core` canonical output (`outcome.actual`), never from `Case::covers`; aligns `g32`–`g38` collapse axes with guard sites and `g43` with mismatch error `-11`.
+- `[topology.rs:reconcile]`: Enforces all 35 rows (`L01`–`L35`, chapters `51`–`85`, strata `1`–`7`), exact `axis_of` `3/2/2` signatures, Vandermonde class counts summing to `35`, 5 distinct primaries per stratum, 5 primary appearances per site `1..=7`, and 7 distinct stratum anchors.
+- `[contract.rs:parse_contract]` & `[contract.rs:sweep]`: Requires the 4-row `9. **Concordance.**` table in `AGENTS.md`, verifies every canonical string appears in `book-src/*.md` and no contradicting variant appears in `book-src/*.md`, and verifies neither canonical strings nor contradicting variants appear in `crates/**/*.rs`.
+
+## Side Effects
+
+- `[main.rs:main]`: Reads `std::env::args()`, writes to stdout/stderr, and exits with `0`, `1`, or `2` (`[main.rs:operators]` panics via `.expect(...)` if any hardcoded operator call fails).
+- `[main.rs:check]`, `[main.rs:topology_report]`, `[contract.rs:read_contract]`, `[contract.rs:book_files]`, `[contract.rs:sweep]`: Perform filesystem reads/directory traversal on `AGENTS.md`, `book-src/`, `crates/`, or `--vectors PATH`.
+- `[fixture.rs:seal_state]`: Panics via `.expect("a slot in 1..=7")` if `C_INSTRUMENT == 1` with `C_MISSING_SLOT` outside `1..=7`.
+- `[topology.rs:axis_of]`: Panics if invoked with a site outside `1..=7`.
+
+## Verification
+
+- Run: `cargo test --offline -p stoch-vectors`

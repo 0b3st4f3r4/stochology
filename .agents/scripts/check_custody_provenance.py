@@ -40,7 +40,7 @@ from _custody_identity import (  # noqa: E402
 _rc, _rm, _rs, _ru, _rfa, _rsp = re.compile, re.match, re.search, re.sub, re.findall, re.split
 _rik, _eei, _ni, _nhr, _rek = _reviewer_identity_keys, _extract_email_identities, _norm_identity, _is_non_human_reviewer, _reviewer_equiv_key
 _ne = lambda s: [ln.strip() for ln in _lf_lines(s) if ln.strip()]
-_is_rev_md = lambda x: x.startswith("reviews/") and x.endswith(".md")
+_is_rev_md = lambda x: x.startswith("reports/reviews/") and x.endswith(".md")
 _ID_TOK_RE = _rc(r"[\s@\-_./:|+]+")
 _GEN_LOC, _SLD = frozenset("noreply no-reply admin info dev root support contact team mail security bot ci".split()), frozenset("co ac gov edu org com net".split())
 def _ep(em):
@@ -315,7 +315,7 @@ def _is_prose_file(rel_path):
 def _is_code_bloat_file(rel_path):
   return rel_path.startswith((".agents/scripts/",".github/checks/","crates/","adapters/","consumers/","formal/","theme/","tools/","translations/chrome/","translations/glossaries/")) or rel_path=="mathjax.js" or rel_path.endswith(("Cargo.toml","Cargo.lock"))
 def _is_review_bloat_file(rel_path):
-  return rel_path.startswith("reviews/")
+  return rel_path.startswith("reports/reviews/")
 def _is_media_bloat_file(rel_path):
   return (rel_path.startswith("book-src/plates/") and rel_path.lower().endswith(_RASTER_PLATE_EXTS)) or (rel_path.startswith("book-src/fonts/") and rel_path.lower().endswith(".woff2"))
 def _is_translation_archive_file(rel_path):
@@ -409,9 +409,9 @@ def _git_dt(*args,check=True):
 def _rev_verify(ref,suf="commit",*,check=True):
   return _run_git(["rev-parse","--verify",f"{ref}^{{{suf}}}"],check=check).strip()
 def _rev_stat(target=None,*,staged=False):
-  return ["diff",*(("--cached",) if staged else ()),"--no-renames","--name-status",*(() if staged else (target,)),"--","reviews/"]
+  return ["diff",*(("--cached",) if staged else ()),"--no-renames","--name-status",*(() if staged else (target,)),"--","reports/reviews/"]
 def _dt_rev(sha,*extra):
-  return ["diff-tree",*extra,"-m","--first-parent","--no-renames","--no-commit-id","--name-status","-r",sha,"--","reviews/"]
+  return ["diff-tree",*extra,"-m","--first-parent","--no-renames","--no-commit-id","--name-status","-r",sha,"--","reports/reviews/"]
 def _split_ctrl_lines(lines):
   return lines+[s for ln in lines if _CTRL_NL_RE.search(ln) for s in _CTRL_NL_RE.split(ln) if s]
 SVG_PROSE_LOCAL_TAGS=set(_CUSTODY["surfaces"]["svg_prose_local_tags"])
@@ -500,7 +500,7 @@ def _has_path_spec_shrinking(p,rl,cl):
   if _has_spec_shrinking(cl): return True
   if not rl: return False
   bn=posixpath.basename(p)
-  if not (p in ("AGENTS.md","CONTRIBUTING.md",".gitmessage",".pre-commit-config.yaml","book.toml","book-src/SUMMARY.md",".github/CODEOWNERS","rust-toolchain","rust-toolchain.toml","mathjax.js","CITATION.cff") or bn in (".gitignore",".gitattributes") or p.endswith(("Cargo.toml","Cargo.lock")) or p.startswith((".cargo/",".github/checks/",".github/workflows/",".agents/scripts/",".agents/rules/",".agents/skills/","crates/","adapters/","consumers/","theme/","book-src/figures/","reviews/")) or (p.startswith("book-src/") and not _ipf(p))): return False
+  if not (p in ("AGENTS.md","CONTRIBUTING.md",".gitmessage",".pre-commit-config.yaml","book.toml","book-src/SUMMARY.md",".github/CODEOWNERS","rust-toolchain","rust-toolchain.toml","mathjax.js","CITATION.cff") or bn in (".gitignore",".gitattributes") or p.endswith(("Cargo.toml","Cargo.lock")) or p.startswith((".cargo/",".github/checks/",".github/workflows/",".agents/scripts/",".agents/rules/",".agents/skills/","crates/","adapters/","consumers/","theme/","book-src/figures/","reports/reviews/")) or (p.startswith("book-src/") and not _ipf(p))): return False
   if p.endswith(".md"): return any(ln.strip() for ln in rl)
   if p.endswith((".ts",".mjs",".js",".rs")): return any(ln.strip() and (SUPPRESSION_COMMENT_RE.search(ln) or not _rm(r"^\s*(?://.*|/\*(?:(?!\*/).)*\*/\s*)$",ln)) for ln in rl)
   hok=p.endswith((".py",".yml",".yaml",".toml",".sh",".cff")) or bn in (".gitignore",".gitattributes",".gitmessage","CODEOWNERS") or p=="rust-toolchain"
@@ -994,7 +994,7 @@ def _build_push_pr_resolver(repo,base_ref,head_ref,token,target_branch,*,opener=
         pb=_resolve_base_ref(cinfo[s]["parents"][0],phd)
         pal=_audit_commits(max(len(prc),10),pb,phd,resolved_base=pb,verified_approvers_set=app-au,pr_authors_set=au,blocking_reviewers_set=blk,verified_approver_names=vn,review_commit_actors=ra)
         msq=_reviews_history_mutations(_rev_stat(f"{pb}..{phd}"))
-        sqe=([f"mutated reviews/ PR #{pn}: {msq}"] if msq else [])+[f"PR #{pn} {pa.sha}: {iss}" for pa in pal for iss in pa.issues]+([f"PR #{pn} CHANGES_REQUESTED: {sorted(blk)}"] if blk else [])
+        sqe=([f"mutated reports/reviews/ PR #{pn}: {msq}"] if msq else [])+[f"PR #{pn} {pa.sha}: {iss}" for pa in pal for iss in pa.issues]+([f"PR #{pn} CHANGES_REQUESTED: {sorted(blk)}"] if blk else [])
         if pal and not sqe: cmg.add(s)
         else:
           cmg.discard(s)
@@ -1091,7 +1091,7 @@ def validate_commit_trailers(trailers,inferred_tier,*,author_name="",committer_n
         else: porc.append((tnm,tp))
       else:
         tnm=rt.lower()
-        if tnm==br_p: err(f"bare 'blind-review' {ov_s}; use 'blind-review:reviews/<report>.md'")
+        if tnm==br_p: err(f"bare 'blind-review' {ov_s}; use 'blind-review:reports/reviews/<report>.md'")
         elif tnm not in VALID_ORACLE_TOKENS: err(f"unknown Oracle-Verified: {rt!r}")
         else: porc.append((tnm,None))
     onm={n for n,_ in porc}
@@ -1099,7 +1099,7 @@ def validate_commit_trailers(trailers,inferred_tier,*,author_name="",committer_n
     if inferred_tier==_TL and dt==_TL and onm!={"na"}: err(f"Oracle-Verified must be 'na' on {_TL}")
     if t1 and porc:
       if "layer0-gauntlet" not in onm and not ({"structure","notation","sympy","custody"}<=onm): err(f"{_T1} needs 'layer0-gauntlet' or 4 checks")
-      if not any(n==br_p and p is not None for n,p in porc): err(f"tier1 needs 'blind-review:reviews/<report>.md' {ov_s}")
+      if not any(n==br_p and p is not None for n,p in porc): err(f"tier1 needs 'blind-review:reports/reviews/<report>.md' {ov_s}")
       elif commit_tier1_paths and not apb and dst["req"]-dst["cov"]: err(f"tier1 missing domain coverage: {sorted(dst['req']-dst['cov'])[:4]}")
   if blocking_reviewers_set: err(f"CHANGES_REQUESTED blocks merge: {sorted(blocking_reviewers_set)}")
   if t1:
@@ -1197,7 +1197,7 @@ def _reviews_history_mutations(status_args):
     if len(parts)<2 or not (st := parts[0].strip()): continue
     code=st[0].upper()
     for path in parts[1:]:
-      if (pn := _nr(path)).startswith("reviews/") and pn not in MUTABLE_REVIEW_POINTERS and code!="A" and pn not in bad: bad.append(pn)
+      if (pn := _nr(path)).startswith("reports/reviews/") and pn not in MUTABLE_REVIEW_POINTERS and code!="A" and pn not in bad: bad.append(pn)
   return bad
 def _is_clean_synthetic_merge_commit(full_sha,parents):
   if len(ps := parents.split())!=2: return False
@@ -1208,8 +1208,8 @@ def _is_selectable_review_artifact(rel_path):
 def _collect_review_artifacts(status_args,*,tree_ref=None,include_disk=False):
   added={p for ln in _ll(_rg(status_args,check=False) if status_args else "") if len(ps := ln.split("\t"))>=2 and ps[0].strip()[:1].upper()=="A" and _is_selectable_review_artifact(p := _nr(ps[-1]))}
   avail=set(added)
-  if tree_ref: avail.update(p for ln in _ll(_rg(["ls-tree","-r","--name-only",tree_ref,"--","reviews/"],check=False)) if _is_selectable_review_artifact(p := _nr(ln)))
-  if include_disk and (rev_dir := ROOT / "reviews").is_dir(): avail.update(p for fp in rev_dir.rglob("*.md") if fp.is_file() and _is_selectable_review_artifact(p := _nr(fp.relative_to(ROOT).as_posix())))
+  if tree_ref: avail.update(p for ln in _ll(_rg(["ls-tree","-r","--name-only",tree_ref,"--","reports/reviews/"],check=False)) if _is_selectable_review_artifact(p := _nr(ln)))
+  if include_disk and (rev_dir := ROOT / "reports" / "reviews").is_dir(): avail.update(p for fp in rev_dir.rglob("*.md") if fp.is_file() and _is_selectable_review_artifact(p := _nr(fp.relative_to(ROOT).as_posix())))
   return avail,added
 def _commit_actor_identity_info(author_name,author_email,committer_name,committer_email,body):
   keys,raws=set(),[]
@@ -1274,7 +1274,7 @@ def _audit_commits(limit,diff_ref,head_ref="HEAD",resolved_base=None,skip_synthe
       allow_pending_blind_review=bool(p_br_ok and dbr and all(_nr(p) not in (cr_add or set()) for p in dbr)),
     )
     if merrs: issues.extend(merrs)
-    if mut_r: issues.append(f"mutated/deleted reviews/: {mut_r}")
+    if mut_r: issues.append(f"mutated/deleted reports/reviews/: {mut_r}")
     audits.append(CommitAudit(sha=ssha,subject=subj,author=anm,inferred_tier=inf_t,spec_shrinking=shrink,trailers=tr,issues=issues,status="PASS" if not issues else "INVALID-OR-MISSING"))
   return audits
 def _audit_commit_msg_file(msg_path):
@@ -1299,7 +1299,7 @@ def _audit_commit_msg_file(msg_path):
     same_commit_review_paths={_nr(p) for p in sp if _is_rev_md(p)} if highest==_T1 else set(),
     allow_pending_blind_review=True,
   )
-  if srm: issues.append(f"mutated staged reviews/: {srm}")
+  if srm: issues.append(f"mutated staged reports/reviews/: {srm}")
   if issues:
     sys.stderr.write(f"Commit provenance FAILED ({highest}):\n" + "".join(f"  - {i}\n" for i in issues))
     return 1

@@ -5,7 +5,7 @@ description: >-
   manuscript (.github/checks/structure.py plus check_graphs.py, check_notation.py,
   check_symbolic_math.py, check_style_and_citations.py, check_custody_provenance.py,
   and check_crossrefs.py) and generate an append-only baseline report in
-  reviews/00-deterministic-report-*.md. Invoke via /audit-deterministic.
+  reports/reviews/00-deterministic-report-*.md. Invoke via /audit-deterministic.
 ---
 
 # Layer 0 Deterministic Audit (`/audit-deterministic`)
@@ -27,8 +27,8 @@ Executes all zero-token mechanical validators before any specialist LLM review i
    - `.agents/scripts/check_style_and_citations.py` (running-prose em-dashes, invisible/homoglyph watermarks across `.md`/`.svg`/`README.md`/`CONTRIBUTING.md`, Appendix C DOI/arXiv syntax, advisory LLM clichés)
    - `.agents/scripts/check_custody_provenance.py` (Tier-1 vs Tier-2 custody classification including diff-hunk auto-promotion, line/word prose-bloat delta, Git trailers)
    - `.agents/scripts/check_crossrefs.py` (out-of-range prose citations, sequential `## Bridge` handoffs, unlinked prose citation density)
-3. Inspect the generated `reviews/00-deterministic-report.md` (and timestamped `reviews/00-deterministic-report-YYYYMMDD-HHMM.md`).
-4. Verify `git status --porcelain --untracked-files=all -- ':!reviews/'` is empty.
+3. Inspect the generated `reports/reviews/00-deterministic-report.md` (and timestamped `reports/reviews/00-deterministic-report-YYYYMMDD-HHMM.md`).
+4. Verify `git status --porcelain --untracked-files=all -- ':!reports/reviews/'` is empty.
 5. Present a **concise executive summary** (Anti-Compliance-DoS ceiling) listing:
    - Overall Layer-0 verdict (`PASS` or `BLOCKED`)
    - Exact blocking failures (if any) that should be fixed before running `/review-chapter`

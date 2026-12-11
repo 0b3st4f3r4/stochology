@@ -50,7 +50,7 @@ else                  -> CLEAN
 
 ## 4. Canonical Specialist Report Template (Anti-Compliance-DoS)
 
-Every specialist writes **only** this bounded structure to `reviews/<scope>/<agent>-YYYYMMDD-HHMM.md`. No preamble praise; keep prose tight and falsifiable.
+Every specialist writes **only** this bounded structure to `reports/reviews/<scope>/<agent>-YYYYMMDD-HHMM.md`. No preamble praise; keep prose tight and falsifiable.
 
 ```markdown
 # Review Report — <Scope: e.g. Chapter 50 / Stratum S2 / Appendix B>

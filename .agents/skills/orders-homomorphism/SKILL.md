@@ -13,7 +13,7 @@ description: >-
 ## 1. Mandatory Contracts (Read First)
 
 Before auditing any target, read:
-1. [00-constitution.md](../../rules/00-constitution.md) (Review Mode: **read-only** on `book-src/` and `crates/`; output only to `reviews/`)
+1. [00-constitution.md](../../rules/00-constitution.md) (Review Mode: **read-only** on `book-src/` and `crates/`; output only to `reports/reviews/`)
 2. [01-notation-ledger.md](../../rules/01-notation-ledger.md) (stratum designations `S1↔T5..S7↔T7` and symbol ledger)
 3. [02-severity-rubric.md](../../rules/02-severity-rubric.md) (Leontief verdict, failure tags, and exact output template)
 
@@ -51,5 +51,5 @@ Evaluate every Part V order against four tests designed to catch `[Forced-Analog
 
 ## 5. Output Discipline
 
-- Write findings exclusively using the canonical template in `.agents/rules/02-severity-rubric.md` to the path assigned by the orchestrator (or `reviews/chXX/orders-homomorphism-YYYYMMDD-HHMM.md`).
+- Write findings exclusively using the canonical template in `.agents/rules/02-severity-rubric.md` to the path assigned by the orchestrator (or `reports/reviews/chXX/orders-homomorphism-YYYYMMDD-HHMM.md`).
 - Cite exact `file:line` locations and reference the verified `Cone(L_i)` / `J(7,3)` facts from `check_graphs.py`.

@@ -1,0 +1,41 @@
+# stochology_invariants (`formal/lean`)
+
+## Overview
+
+Root zero-Mathlib Lake package (`stochology_invariants`) pinning Lean `v4.36.0`, exporting the 66-module `Stochology` core library (`Stochology.lean`), re-exporting key invariant theorems under `StochologyInvariants` (`StochologyInvariants.lean`), and running a meta-level axiom audit (`CheckAxioms.lean`) to verify zero `sorryAx` and zero custom axioms.
+
+## Interface
+
+- **Toolchain & Lake Configuration**:
+  - `[lean-toolchain:v4.36.0]` pins Lean `leanprover/lean4:v4.36.0`.
+  - `[lakefile.toml:stochology_invariants]` package `"stochology_invariants"` v0.1.0 with `defaultTargets = ["Stochology", "StochologyInvariants"]`, `leanOptions.warningAsError = true`, and `[[lean_lib]]` targets `Stochology` and `StochologyInvariants`.
+- **Root Umbrella Library (`Stochology.lean`)**:
+  - `[Stochology.lean:import]` imports all 66 `Stochology.*` submodules (`Basic`, `Grammar*`, `Accept`, `AcceptMulti`, `Step*`, `Diagnose`, `Vectors*`, `Topology*`, `Cone*`, `Crdt*`, `MathParaconsistent*`, `MathEpistemic*`, `MathVital*`, `RatAlgebra`, `AlgebraFilter1*`/`2*`/`3*`, `MeasurementScale`, `L01Disclosure`, `PartsVI_VII`).
+- **Curated Invariants Facade (`StochologyInvariants.lean`)**:
+  - `[StochologyInvariants.lean:export]` imports `Stochology`, opens `Stochology` inside `namespace StochologyInvariants`, and re-exports 99 core symbols across types, acceptance, diagnostics, topology/cones, conformance vectors, and paraconsistent differential signs.
+  - `[StochologyInvariants.lean:contingency_invariance]`, `[StochologyInvariants.lean:non_compensatory_leontief]`, `[StochologyInvariants.lean:seven_guard_sites]`, `[StochologyInvariants.lean:vandermonde_35_and_partition]`, `[StochologyInvariants.lean:stage_non_commutation_119]`, `[StochologyInvariants.lean:johnson_j73_invariants]`, `[StochologyInvariants.lean:core_vectors_conformance]`, `[StochologyInvariants.lean:pre_absorption_vital_ignores_absorbed]`, `[StochologyInvariants.lean:missing_nonabsorbed_vital_poisons_fold]`, `[StochologyInvariants.lean:absorbed_never_binds_vital]`, `[StochologyInvariants.lean:differential_sign_trichotomy]`.
+- **Axiom Audit Entrypoint (`CheckAxioms.lean`)**:
+  - `[CheckAxioms.lean:import]` imports `Lean`, `Stochology`, and `StochologyInvariants`; defines `[CheckAxioms.lean:allowedAxioms]` and `[CheckAxioms.lean:isAuditedRoot]`.
+- **Submodules**:
+  - [Stochology](./Stochology/EGM.md) — 66 executable and proof-bearing zero-Mathlib Lean 4 modules.
+
+## Invariants
+
+- `[lakefile.toml:warningAsError]` Compiler warnings are treated as build errors (`warningAsError = true`).
+- `[CheckAxioms.lean:allowedAxioms]` Audited namespaces (`Stochology`, `StochologyInvariants` per `[CheckAxioms.lean:isAuditedRoot]`) must contain zero `.axiomInfo` declarations, and all `.thmInfo` and `.defnInfo` declarations may depend only on `propext`, `Classical.choice`, and `Quot.sound` (zero `sorryAx`, zero custom axioms).
+- `[StochologyInvariants.lean:contingency_invariance]` `accept` is invariant under changes to `Tx.contingency`.
+- `[StochologyInvariants.lean:non_compensatory_leontief]` Any axis below `τ` forces `min3 e v g < τ`.
+- `[StochologyInvariants.lean:seven_guard_sites]` Guard site cardinality satisfies `3 * (3 - 1) + 1 = 7`; `[StochologyInvariants.lean:vandermonde_35_and_partition]` Vandermonde counts `12 + 9 + 9 + 4 + 1 = 35` and `5 * 7 = 35`.
+- `[StochologyInvariants.lean:stage_non_commutation_119]` All 120 permutations of `[1, 2, 3, 4, 5]` satisfy `separatesPerm = true`.
+- `[StochologyInvariants.lean:johnson_j73_invariants]` `siteTriples.length = 35`, regular degree `j73DegSite = 12`, and `210` edges.
+- `[StochologyInvariants.lean:core_vectors_conformance]` All 21 `acceptVectors` satisfy `fn == 1 && checkRow`.
+- `[StochologyInvariants.lean:pre_absorption_vital_ignores_absorbed]`, `[StochologyInvariants.lean:missing_nonabsorbed_vital_poisons_fold]`, `[StochologyInvariants.lean:absorbed_never_binds_vital]` Absorbed steps are excluded from `sVital` and never bind `.vital`, while missing non-absorbed `sVital` poisons the fold.
+- `[StochologyInvariants.lean:differential_sign_trichotomy]` On `ValidDifferentialDomain gov pivot`, `differentialSign` strictly partitions into `.negative`, `.neutral`, and `.positive`.
+
+## Side Effects
+
+- `[CheckAxioms.lean:#eval]` At elaboration time, iterates `env.constants.toList` across `Stochology` and `StochologyInvariants`, throwing an elaboration error (`throwError`) on any forbidden axiom or printing an audit summary line to stdout via `IO.println`.
+
+## Verification
+
+- Run: `cd formal/lean && lake build --wfail && lake env lean CheckAxioms.lean && cd ../.. && python3 .agents/scripts/verify_formal_invariants.py`
