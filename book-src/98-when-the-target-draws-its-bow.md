@@ -86,7 +86,7 @@ An industrial park builds higher floodwalls and boasts flawless internal resilie
 
 In single-archer settings, one institution faced a passive horizon, though reactive targets already shift $T\_6$ burden and self-authored scarcity drains care endurance. Once recipients draw their own autonomous bow ($[T\_1 \dots T\_7]\_A \otimes [T\_1 \dots T\_7]\_B$) across the three planes, upstream fortification can hold $M\_{\mathrm{Leontief}}^{(A)} > \tau$ while dumping ruin onto paired external reception perimeters (audited ex post via $\Theta\_{\mathrm{basin}}^{(B)} = 0$) and provoking counter-deflection.
 
-The 2011 Chao Phraya floods anchor this displacement across polycentric commons boundaries (World Bank 2012): dykes protecting industrial estates and Bangkok suburbs alongside contested flood-gate schedules diverted water across the river basin onto neighboring territories, breaching Ostrom's boundary and proportionality rules while enclave ledgers reported local resilience.
+The 2011 Chao Phraya floods illustrate how a fragmented river basin fails at scale: agencies operated without significant coordination across the water sector, and total damage and losses reached an estimated THB $1.43$ trillion (USD $46.5$ billion) across industrial hubs and surrounding provinces (World Bank 2012). In any such coupled basin, fortifying local enclaves without nested boundary and proportionality rules risks shifting hydraulic burden onto neighboring reception perimeters ($\Theta\_{\mathrm{basin}}$) even while enclave ledgers report local resilience.
 
 ## Why Relational Alterity Must Not Become a Fourth Plane $P\_4$
 

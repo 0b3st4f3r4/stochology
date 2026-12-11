@@ -273,7 +273,7 @@ A clustered archive sets a tighter ceiling on statistical severity than raw row 
 
 ### The programme that acted on the right threshold
 
-Adding expected side-effect or iatrogenic harm $\lambda > 0$ to intervention cost raises the preventive threshold to $\min\bigl(1, (C + \lambda)/(\eta L)\bigr)$. That missing harm term explains the December 1976 suspension of the US swine-influenza immunization campaign documented by Neustadt and Fineberg (1978).
+Adding expected side-effect or iatrogenic harm $\lambda > 0$ to intervention cost raises the preventive threshold to $\min\bigl(1, (C + \lambda)/(\eta L)\bigr)$. The December 1976 suspension of the US swine-influenza immunization campaign after Guillain–Barré surveillance surfaced, documented by Neustadt and Fineberg (1978), illustrates how omitting $\lambda$ at launch and updating on adverse-event signals reverses an initial intervention threshold.
 
 ### Resolving precautionary paralysis: countervailing harm, fractional probes, and carrying drain
 

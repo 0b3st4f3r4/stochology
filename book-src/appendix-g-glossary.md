@@ -366,7 +366,7 @@ As a reading aid, it carries no spine, verdict, or independent authority; chapte
 - **Replicator dynamics.** Evolutionary payoff-differential flow $\dot{x} = x(1-x)(\pi\_R - \pi\_T)$ showing how calm-period cost competition eliminates prudent reserve-holders unless constitutional rules internalize tail cost ($q \ge c$).
 - **Revocable rehabilitation semilattice.** Progressive four-stage quarantine recovery ladder combining zero probation witness power with exponential relapse backoff and preserved fraud logs ([Appendix A](appendix-a-mathematics.md) §A.6).
 - **RowHammer disturbance error.** Circuit-level charge leakage in dense DRAM whereby repeated activation of adjacent memory rows flips stored bits without authorized writes (Mutlu & Kim 2019), breaking software-only isolation and cryptographic seals below the kernel.
-- **$r$-Robustness and one-hop Byzantine median.** Coordinator-free sparse-graph agreement using neighbor witness medians and `HyParView` rewiring inside the Byzantine quorum band ([Appendix A](appendix-a-mathematics.md) §A.6; LeBlanc et al. 2013; Leitão, Pereira, & Rodrigues 2007).
+- **$r$-Robustness and one-hop Byzantine median.** Coordinator-free sparse-graph asymptotic agreement under $f$-local malicious faults ($r \ge 2f + 1$; LeBlanc et al. 2013) alongside `HyParView` dynamic peer rewiring (Leitão, Pereira, & Rodrigues 2007), distinct as a sufficiency regime from the neighbor-quorum quarantine and rehabilitation band ([Appendix A](appendix-a-mathematics.md) §A.6; [Chapter 83](83-layer-distributed-consensus-sre-order.md)).
 
 ### S
 
