@@ -243,17 +243,30 @@
   </main>
   <script>
     (function () {
-      var isPt = /^pt/i.test(navigator.language || "") || /\/pt-BR(\/|$)/i.test(location.pathname || "");
-      if (isPt) {
-        document.documentElement.lang = "pt-BR";
-        document.title = "Offline — Estocologia";
-        document.getElementById("off-kicker").textContent = "Estocologia · Sem conexão";
-        document.getElementById("off-title").textContent = "Você está offline no momento";
-        document.getElementById("off-lead").textContent = "Esta página ainda não foi salva para leitura offline. Você pode tentar novamente, voltar ao início ou abrir um capítulo já armazenado neste dispositivo.";
-        document.getElementById("off-retry").textContent = "Tentar novamente";
-        document.getElementById("off-home").textContent = "Início";
-        document.getElementById("off-cached-title").textContent = "Capítulos salvos neste dispositivo";
-        document.getElementById("off-empty").textContent = "Nenhum capítulo em cache ainda. Abra capítulos online ou use \"Salvar livro offline\" no menu de leitura.";
+      var L10N = {
+        "pt-BR": ["Offline — Estocologia", "Estocologia · Sem conexão", "Você está offline no momento", "Esta página ainda não foi salva para leitura offline. Tente novamente, volte ao início ou abra um capítulo armazenado neste dispositivo.", "Tentar novamente", "Início", "Capítulos salvos neste dispositivo", "Nenhum capítulo em cache ainda.", "Início (index)"],
+        es: ["Offline — Estocología", "Estocología · Sin conexión", "Estás desconectado", "Esta página aún no está guardada para lectura sin conexión.", "Reintentar", "Inicio", "Capítulos en caché", "No hay capítulos guardados aún.", "Inicio"],
+        "zh-CN": ["离线 — 随机学", "随机学 · 离线模式", "当前处于离线状态", "此页面尚未保存以供离线阅读。您可以重试、返回首页或打开已缓存的章节。", "重试", "首页", "本机已缓存章节", "尚无缓存章节。", "首页"],
+        hi: ["ऑफ़लाइन — स्टोकॉलॉजी", "स्टोकॉलॉजी · ऑफ़लाइन", "आप इस समय ऑफ़लाइन हैं", "यह पृष्ठ अभी ऑफ़लाइन पढ़ने के लिए सहेजा नहीं गया है।", "पुनः प्रयास", "मुख्य पृष्ठ", "कैश किए गए अध्याय", "अभी कोई अध्याय सहेजा नहीं गया।", "मुख्य पृष्ठ"],
+        ru: ["Офлайн — Стохология", "Стохология · Нет сети", "Вы сейчас офлайн", "Эта страница ещё не сохранена для чтения без сети.", "Повторить", "Главная", "Сохранённые главы", "Пока нет сохранённых глав.", "Главная"],
+        ar: ["غير متصل — ستوخولوجيا", "ستوخولوجيا · دون اتصال", "أنت غير متصل حالياً", "لم تُحفظ هذه الصفحة بعد للقراءة دون اتصال.", "إعادة المحاولة", "الرئيسية", "الفصول المحفوظة محلياً", "لا توجد فصول محفوظة بعد.", "الرئيسية"],
+        af: ["Vanlyn — Stochology", "Stochology · Vanlyn", "Jy is tans vanlyn", "Hierdie bladsy is nog nie vir vanlyn lees gestoor nie.", "Probeer weer", "Tuis", "Gekasde hoofstukke", "Geen hoofstukke nog gestoor nie.", "Tuis"],
+        fr: ["Hors ligne — Stochologie", "Stochologie · Hors ligne", "Vous êtes hors ligne", "Cette page n’est pas encore enregistrée pour la lecture hors ligne.", "Réessayer", "Accueil", "Chapitres enregistrés", "Aucun chapitre enregistré.", "Accueil"],
+        it: ["Offline — Stochology", "Stochology · Offline", "Sei attualmente offline", "Questa pagina non è ancora salvata per la lettura offline.", "Riprova", "Inizio", "Capitoli salvati", "Nessun capitolo salvato.", "Inizio"],
+        de: ["Offline — Stochologie", "Stochologie · Offline", "Sie sind derzeit offline", "Diese Seite wurde noch nicht für das Offline-Lesen gespeichert.", "Erneut versuchen", "Startseite", "Gespeicherte Kapitel", "Noch keine Kapitel gespeichert.", "Start"],
+        ja: ["オフライン — ストコロジー", "ストコロジー · オフライン", "現在オフラインです", "このページはまだオフライン閲覧用に保存されていません。", "再試行", "ホーム", "保存済みの章", "保存された章はまだありません。", "ホーム"]
+      };
+      var mPath = (location.pathname || "").match(/\/(pt-BR|es|zh-CN|hi|ru|ar|af|fr|it|de|ja)(\/|$)/i);
+      var nav = String(navigator.language || "").toLowerCase();
+      var lang = mPath ? mPath[1] : (nav.indexOf("pt") === 0 ? "pt-BR" : Object.keys(L10N).filter(function (k) { return nav.indexOf(k.toLowerCase().slice(0, 2)) === 0; })[0]);
+      var row = lang && L10N[lang];
+      if (row) {
+        document.documentElement.lang = lang;
+        if (lang === "ar") document.documentElement.dir = "rtl";
+        document.title = row[0];
+        ["off-kicker", "off-title", "off-lead", "off-retry", "off-home", "off-cached-title", "off-empty"].forEach(function (id, idx) {
+          document.getElementById(id).textContent = row[idx + 1];
+        });
       }
 
       document.getElementById("off-retry").addEventListener("click", function () {
@@ -264,7 +277,7 @@
         try {
           var u = new URL(url);
           var seg = u.pathname.replace(/^\/+/, "");
-          if (!seg || seg === "index.html") return isPt ? "Início (index)" : "Home (index)";
+          if (!seg || seg === "index.html") return row ? row[8] : "Home (index)";
           return seg.replace(/\.html$/, "").replace(/-/g, " ");
         } catch (e) {
           return url;

@@ -82,6 +82,7 @@
     helpTitle: ["Guide, controls & shortcuts (?)", "Guia, controles e atalhos (?)"],
     moreTitle: ["More tools", "Mais opções"],
     moreOutline: ["On This Page", "Nesta página"],
+    moreBookmarks: ["Bookmarks", "Marcadores"],
     moreLanguage: ["Language", "Idioma"],
     morePdf: ["PDF Editions", "Edições em PDF"],
     moreRepo: ["GitHub Repository", "Repositório GitHub"],
@@ -130,10 +131,12 @@
     helpCtrlSearch: ["Search (/): Full-text book search across chapters and headings.", "Busca (/): Pesquisa textual em todos os capítulos e cabeçalhos."],
     helpCtrlEditions: ["Language & PDF Editions: Switch web translation or download standalone PDF editions.", "Idioma e Edições em PDF: Alterne a tradução web ou baixe as edições independentes em PDF."],
     helpCtrlZoom: ["Plate & Diagram Zoom: Inspect editorial plates and SVG/Mermaid diagrams at 50%–250% scale.", "Ampliação de Pranchas e Diagramas: Inspecione pranchas editoriais e diagramas SVG/Mermaid de 50% a 250%."],
+    helpCtrlQuoteShare: ["Quote Sharing, Image Cards & Bookmarks: Select any sentence or paragraph to save a local bookmark, copy a deep link, share to social networks, or export a palette-matched PNG quote card.", "Compartilhamento, Cartões e Marcadores: Selecione qualquer frase ou parágrafo para salvar marcador local, copiar o link direto, compartilhar nas redes sociais ou exportar cartão PNG na paleta atual."],
     helpShortcutNav: ["Previous / Next chapter", "Capítulo anterior / seguinte"],
     helpShortcutSearch: ["Toggle search bar", "Abrir ou fechar busca"],
     helpShortcutHelp: ["Toggle this reader guide", "Abrir ou fechar este guia"],
     helpShortcutFocus: ["Toggle Focus Mode", "Alternar Modo Foco"],
+    helpShortcutBookmarks: ["Open local bookmarks", "Abrir marcadores salvos"],
     helpShortcutEsc: ["Close active dialog, menu, or search", "Fechar diálogo, menu ou busca"],
     pwaOfflineSection: ["Offline & App", "Offline e App"],
     pwaOnline: ["Online", "Online"],
@@ -162,9 +165,17 @@
   };
 
   function t(key, value) {
+    var i18n = typeof window !== "undefined" ? window.__stochI18n : null;
+    var lang = getCurrentLang();
     var entry = UI_TEXT[key];
-    var msg = entry ? (getCurrentLang() === "pt-BR" ? entry[1] : entry[0]) : key;
+    var msg = (i18n && i18n[lang] && i18n[lang][key]) || (entry ? (lang === "pt-BR" ? entry[1] : entry[0]) : key);
     return value !== undefined ? msg.replace("{v}", String(value)) : msg;
+  }
+
+  function mt(key, fallback) {
+    var i18n = typeof window !== "undefined" ? window.__stochI18n : null;
+    var lang = getCurrentLang();
+    return (i18n && i18n[lang] && i18n[lang][key]) || (i18n && i18n.en && i18n.en[key]) || fallback || t(key);
   }
 
   function makeEl(tag, cls, attrs, text) {
@@ -1269,7 +1280,6 @@
       var button = event.target.closest(".theme");
       if (!button) return;
       syncActivePaletteChrome(list);
-      renderMermaidDiagrams(false);
       announceStatus(t("announcePalette", button.textContent.trim()));
       hideMenu(list);
       toggle.setAttribute("aria-expanded", "false");
@@ -1303,6 +1313,7 @@
   var LEADING_KEY = "stoch-leading";
   var ALIGN_KEY = "stoch-align";
   var FOCUS_KEY = "stoch-focus";
+  var FOCUS_SIDEBAR_KEY = "stoch-focus-sidebar";
   var CONTRAST_KEY = "stoch-contrast";
 
   var TYPEFACES = [
@@ -1377,7 +1388,20 @@
     root.setAttribute("data-stoch-contrast", state.contrast);
   }
 
-  var focusCollapsedSidebar = false;
+  var syncingFocusSidebar = false;
+  function readFocusCollapsedSidebar() {
+    try { return localStorage.getItem(FOCUS_SIDEBAR_KEY) === "1"; } catch (e) { return false; }
+  }
+  function writeFocusCollapsedSidebar(collapsed) {
+    try {
+      if (collapsed) localStorage.setItem(FOCUS_SIDEBAR_KEY, "1");
+      else localStorage.removeItem(FOCUS_SIDEBAR_KEY);
+    } catch (e) {}
+  }
+  function clickSidebarToggle(btn) {
+    syncingFocusSidebar = true;
+    try { btn.click(); } finally { syncingFocusSidebar = false; }
+  }
   function syncFocusSidebar(isOn) {
     var cb = document.getElementById("mdbook-sidebar-toggle-anchor");
     var btn = document.getElementById("mdbook-sidebar-toggle");
@@ -1385,14 +1409,15 @@
     var wide = window.innerWidth >= 1080;
     if (isOn) {
       if (wide && cb.checked) {
-        focusCollapsedSidebar = true;
-        btn.click();
+        writeFocusCollapsedSidebar(true);
+        clickSidebarToggle(btn);
       }
-    } else if (focusCollapsedSidebar && wide && !cb.checked) {
-      focusCollapsedSidebar = false;
-      btn.click();
     } else {
-      focusCollapsedSidebar = false;
+      var wasCollapsed = readFocusCollapsedSidebar();
+      writeFocusCollapsedSidebar(false);
+      if (wasCollapsed && wide && !cb.checked) {
+        clickSidebarToggle(btn);
+      }
     }
   }
 
@@ -1576,6 +1601,18 @@
     syncReadingStudioUI = syncUI;
     syncUI();
 
+    var sidebarCb = document.getElementById("mdbook-sidebar-toggle-anchor");
+    if (sidebarCb) {
+      sidebarCb.addEventListener("change", function () {
+        if (!syncingFocusSidebar && sidebarCb.checked) {
+          writeFocusCollapsedSidebar(false);
+        }
+      });
+    }
+    if (document.documentElement.getAttribute("data-stoch-focus") === "on") {
+      syncFocusSidebar(true);
+    }
+
     function stepScale(dir) {
       var idx = STUDIO_SCALES.indexOf(readStudioOption(SCALE_KEY, STUDIO_SCALES, STUDIO_DEFAULTS.scale)) + dir;
       if (idx < 0 || idx >= STUDIO_SCALES.length) return;
@@ -1620,7 +1657,6 @@
       var next = document.documentElement.getAttribute("data-stoch-contrast") === "high" ? "standard" : "high";
       writeStudioOption(CONTRAST_KEY, next);
       syncUI();
-      renderMermaidDiagrams(true);
       announceStatus(t(next === "high" ? "announceContrastOn" : "announceContrastOff"));
     });
 
@@ -1634,7 +1670,6 @@
       writeStudioOption(CONTRAST_KEY, STUDIO_DEFAULTS.contrast);
       syncUI();
       if (wasFocusOn) syncFocusSidebar(false);
-      renderMermaidDiagrams(true);
       announceStatus(t("announceReset"));
     });
 
@@ -1939,7 +1974,7 @@
 
     var pControls = makePanel("controls", true);
     var ctrlList = makeEl("div", "stoch-help-controls-list");
-    var ctrlKeys = ["helpCtrlPalette", "helpCtrlStudio", "helpCtrlOutline", "helpCtrlSearch", "helpCtrlEditions", "helpCtrlZoom"];
+    var ctrlKeys = ["helpCtrlPalette", "helpCtrlStudio", "helpCtrlOutline", "helpCtrlSearch", "helpCtrlEditions", "helpCtrlZoom", "helpCtrlQuoteShare"];
     for (var ci = 0; ci < ctrlKeys.length; ci++) {
       var full = t(ctrlKeys[ci]);
       var colonIdx = full.indexOf(":");
@@ -1958,7 +1993,8 @@
     var scGrid = makeEl("div", "stoch-help-shortcuts-grid");
     var scDefs = [
       [["←", "→"], "helpShortcutNav"], [["/", "S"], "helpShortcutSearch"],
-      [["?"], "helpShortcutHelp"], [["F"], "helpShortcutFocus"], [["Esc"], "helpShortcutEsc"]
+      [["?"], "helpShortcutHelp"], [["F"], "helpShortcutFocus"],
+      [["B"], "helpShortcutBookmarks"], [["G"], "atlasTitle"], [["⌘/Ctrl+K"], "cmdPalette"], [["Esc"], "helpShortcutEsc"]
     ];
     for (var si = 0; si < scDefs.length; si++) {
       var row = makeEl("div", "stoch-help-shortcut-row");
@@ -2099,6 +2135,11 @@
     document.addEventListener(
       "keydown",
       function (event) {
+        if ((event.ctrlKey || event.metaKey) && !event.altKey && (event.key === "k" || event.key === "K")) {
+          event.preventDefault();
+          openFeature("scholar-tools", "openCommandPalette", document.activeElement);
+          return;
+        }
         if (event.ctrlKey || event.metaKey || event.altKey) return;
         if (isEditableTarget(event.target)) return;
         if (event.key === "?") {
@@ -2111,6 +2152,20 @@
           event.preventDefault();
           var isOn = document.documentElement.getAttribute("data-stoch-focus") === "on";
           setFocusModeActive(!isOn);
+          return;
+        }
+        if (!event.shiftKey && (event.key === "b" || event.key === "B")) {
+          var bmDlg = document.getElementById("stoch-bookmarks-dialog");
+          var bmOpen = !!(bmDlg && (bmDlg.open || bmDlg.hasAttribute("open")));
+          if (!isAnyDialogOpen() || bmOpen) {
+            event.preventDefault();
+            openFeature("quote-bookmarks", "toggleBookmarks", document.activeElement);
+          }
+          return;
+        }
+        if (!event.shiftKey && (event.key === "g" || event.key === "G") && !isAnyDialogOpen()) {
+          event.preventDefault();
+          openFeature("atlas", "openAtlas", document.activeElement);
         }
       },
       true
@@ -2229,6 +2284,12 @@
         var outlineItem = createMoreItem("button", "≡", t("moreOutline"), null);
         outlineItem.setAttribute("data-more-action", "outline");
       }
+      var bmFeature = stochFeatures["quote-bookmarks"];
+      var bmCount = bmFeature && bmFeature.getTotalCount ? bmFeature.getTotalCount() : 0;
+      var bmItem = createMoreItem("button", "🔖", mt("bookmarks", t("moreBookmarks")), bmCount ? String(bmCount) : null);
+      bmItem.setAttribute("data-more-action", "bookmarks");
+      var toolsItem = createMoreItem("button", "⌘", mt("toolsTitle", "Instruments & Studio"), null);
+      toolsItem.setAttribute("data-more-action", "tools");
       var langItem = createMoreItem("button", "⊕", t("moreLanguage"), getCurrentLang());
       langItem.setAttribute("data-more-action", "lang");
       var pdfItem = createMoreItem("button", "↓", t("morePdf"), null);
@@ -2257,6 +2318,21 @@
         toggle.setAttribute("aria-expanded", "false");
         if (action === "install") {
           triggerPwaInstall();
+          return true;
+        }
+        if (action === "bookmarks") {
+          openFeature("quote-bookmarks", "toggleBookmarks", toggle);
+          return true;
+        }
+        if (action === "tools") {
+          var toolsBtn = document.getElementById("stoch-tools-toggle");
+          var toolsList = document.getElementById("stoch-tools-list");
+          if (toolsBtn && toolsList) {
+            if (MENU_HAS_POPOVER) showMenu(toolsList);
+            else toolsBtn.click();
+          } else {
+            openFeature("scholar-tools", "openCommandPalette", toggle);
+          }
           return true;
         }
 
@@ -2331,621 +2407,6 @@
           behavior: reduced ? "auto" : "smooth"
         });
       });
-    }
-  }
-
-  // Exercise self-checks (B1 grammar, B2 enhancer). mdBook renders a ```check fence as
-  // <pre><code class="language-check id=43.3 kind=value accept=0.95|0.20 tol=0.005">, so the
-  // whole attribute grammar arrives as space-separated class tokens. This turns the block
-  // into a native <details>/<summary> whose reveal is the authored body, and keeps the
-  // reader's state in localStorage under one key per exercise. Without JavaScript the
-  // authored <pre> stays exactly as authored: nothing is locked behind script.
-  // Styling is not done here: the widget ships unstyled and theme/book.css owns every
-  // colour, spacing and typography decision through the classes published below.
-  var CHECK_KEY_PREFIX = "stoch-check:v1:";
-  var CHECK_EMPTY_VERDICT = "—";
-  var CHECK_DERIVE_VERDICT = "sem gabarito: a resposta confere com a sua própria leitura";
-  var checkWidgets = [];
-  var checkResetRegistered = false;
-
-  function checkStore() {
-    try {
-      return window.localStorage || null;
-    } catch (e) {
-      return null;
-    }
-  }
-
-  function readCheckState(id) {
-    var store = checkStore();
-    if (!store) return null;
-    try {
-      var raw = store.getItem(CHECK_KEY_PREFIX + id);
-      if (!raw) return null;
-      var parsed = JSON.parse(raw);
-      if (!parsed || typeof parsed !== "object" || parsed.v !== 1) return null;
-      var criteria = [];
-      if (Object.prototype.toString.call(parsed.criteria) === "[object Array]") {
-        for (var i = 0; i < parsed.criteria.length; i++) criteria.push(parsed.criteria[i] === true);
-      }
-      return {
-        v: 1,
-        attempt: typeof parsed.attempt === "string" ? parsed.attempt : "",
-        revealed: parsed.revealed === true,
-        criteria: criteria,
-        verdict: typeof parsed.verdict === "string" ? parsed.verdict : "",
-        ts: typeof parsed.ts === "number" ? parsed.ts : 0
-      };
-    } catch (e) {
-      return null;
-    }
-  }
-
-  function writeCheckState(id, state) {
-    var store = checkStore();
-    if (!store) return;
-    try {
-      store.setItem(
-        CHECK_KEY_PREFIX + id,
-        JSON.stringify({
-          v: 1,
-          attempt: state.attempt,
-          revealed: state.revealed,
-          criteria: state.criteria,
-          verdict: state.verdict,
-          ts: Date.now()
-        })
-      );
-    } catch (e) {
-      /* private mode or a full quota: the check degrades to session-only. */
-    }
-  }
-
-  function deleteCheckState(id) {
-    var store = checkStore();
-    if (!store) return;
-    try {
-      store.removeItem(CHECK_KEY_PREFIX + id);
-    } catch (e) {
-      /* non-fatal: the entry simply survives. */
-    }
-  }
-
-  function clearAllCheckState() {
-    var store = checkStore();
-    if (!store) return;
-    try {
-      var doomed = [];
-      for (var i = 0; i < store.length; i++) {
-        var key = store.key(i);
-        if (key && key.indexOf(CHECK_KEY_PREFIX) === 0) doomed.push(key);
-      }
-      for (var d = 0; d < doomed.length; d++) store.removeItem(doomed[d]);
-    } catch (e) {
-      /* non-fatal: a partial clear is still a clear. */
-    }
-  }
-
-  // class="language-check id=43.3 kind=value accept=0.95|0.20 tol=0.005"
-  function parseCheckBlock(codeEl) {
-    var tokens = [];
-    for (var c = 0; c < codeEl.classList.length; c++) {
-      var token = codeEl.classList[c];
-      if (token !== "language-check") tokens.push(token);
-    }
-    var attrs = {};
-    for (var t = 0; t < tokens.length; t++) {
-      var eq = tokens[t].indexOf("=");
-      if (eq <= 0) continue;
-      var key = tokens[t].slice(0, eq);
-      if (!/^[A-Za-z_][A-Za-z0-9_]*$/.test(key)) continue;
-      attrs[key] = tokens[t].slice(eq + 1);
-    }
-    var id = attrs.id || "";
-    var kind = attrs.kind || "";
-    if (!/^\d+\.\d+$/.test(id)) return null;
-    if (kind !== "value" && kind !== "derive" && kind !== "rubric") return null;
-    var accept = attrs.accept ? attrs.accept.split("|") : [];
-    var values = [];
-    for (var a = 0; a < accept.length; a++) {
-      if (accept[a]) values.push(accept[a]);
-    }
-    if (kind === "value" && !values.length) return null;
-    var tol = parseFloat(attrs.tol);
-    if (!isFinite(tol) || tol < 0) tol = 0;
-    return { id: id, chapter: id.split(".")[0], ordinal: parseInt(id.split(".")[1], 10), kind: kind, accept: values, tol: tol };
-  }
-
-  // Body protocol: `* ` lines are rubric criteria, blank lines separate paragraphs and every
-  // other line is reveal text that wraps, so a run of non-blank lines becomes one <p>.
-  function splitCheckBody(text) {
-    var criteria = [];
-    var paragraphs = [];
-    var buffer = [];
-    var lines = String(text || "").replace(/\r\n?/g, "\n").split("\n");
-    var flush = function () {
-      if (!buffer.length) return;
-      var joined = buffer.join(" ").replace(/\s+/g, " ").trim();
-      if (joined) paragraphs.push(joined);
-      buffer = [];
-    };
-    for (var i = 0; i < lines.length; i++) {
-      var line = lines[i].replace(/\s+$/, "");
-      if (/^[ \t]*\* /.test(line)) {
-        flush();
-        var criterion = line.replace(/^[ \t]*\* /, "").trim();
-        if (criterion) criteria.push(criterion);
-        continue;
-      }
-      if (!line.trim()) {
-        flush();
-        continue;
-      }
-      buffer.push(line.trim());
-    }
-    flush();
-    return { criteria: criteria, paragraphs: paragraphs };
-  }
-
-  // Normalisation order from the B1 contract: trim, unwrap $…$, drop $, drop thousands
-  // separators, drop a trailing %, collapse whitespace, then split on , ; and whitespace.
-  function normalizeCheckToken(text) {
-    var value = String(text == null ? "" : text).trim();
-    var wrapped = value.match(/^\$([\s\S]*)\$$/);
-    if (wrapped) value = wrapped[1];
-    value = value.replace(/\$/g, "");
-    value = value.replace(/(\d),(?=\d{3}(?!\d))/g, "$1");
-    value = value.replace(/\s*%\s*$/, "");
-    return value.replace(/\s+/g, " ").trim();
-  }
-
-  function splitCheckTokens(text) {
-    var normalized = normalizeCheckToken(text);
-    if (!normalized) return [];
-    var parts = normalized.split(/[,;\s]+/);
-    var out = [];
-    for (var i = 0; i < parts.length; i++) {
-      if (parts[i]) out.push(parts[i]);
-    }
-    return out;
-  }
-
-  function checkTokenMatches(attempt, expected, tol) {
-    var left = parseFloat(attempt);
-    var right = parseFloat(expected);
-    if (isFinite(left) && isFinite(right)) return Math.abs(left - right) <= tol + 1e-12;
-    return attempt.toLowerCase() === expected.toLowerCase();
-  }
-
-  function valueVerdict(attemptText, spec) {
-    var tokens = splitCheckTokens(attemptText);
-    if (!tokens.length) return CHECK_EMPTY_VERDICT;
-    var unmatched = 0;
-    for (var i = 0; i < tokens.length; i++) {
-      var hit = false;
-      for (var j = 0; j < spec.accept.length; j++) {
-        if (checkTokenMatches(tokens[i], spec.accept[j], spec.tol)) {
-          hit = true;
-          break;
-        }
-      }
-      if (!hit) unmatched += 1;
-    }
-    if (unmatched > 0) return "não fecha";
-    var covered = 0;
-    for (var k = 0; k < spec.accept.length; k++) {
-      for (var m = 0; m < tokens.length; m++) {
-        if (checkTokenMatches(spec.accept[k], tokens[m], spec.tol)) {
-          covered += 1;
-          break;
-        }
-      }
-    }
-    return covered === spec.accept.length ? "confere" : "faltam valores";
-  }
-
-  function checkVerdictTone(verdict) {
-    if (verdict === "confere" || verdict === "completo" || verdict === "marcado: consegui") return "ok";
-    if (verdict === "faltam valores" || verdict === "marcado: rever") return "warn";
-    if (verdict === "não fecha") return "bad";
-    return "idle";
-  }
-
-  function nodeFollows(earlier, later) {
-    if (!earlier || !later) return false;
-    if (earlier === later) return false;
-    return (earlier.compareDocumentPosition(later) & 4) === 4;
-  }
-
-  function exercisesHeadingBefore(root, node) {
-    var headings = root.querySelectorAll("h2");
-    var found = null;
-    for (var i = 0; i < headings.length; i++) {
-      if (!nodeFollows(headings[i], node)) continue;
-      found = headings[i];
-    }
-    if (!found) return null;
-    return /^exercises$/i.test((found.textContent || "").trim()) ? found : null;
-  }
-
-  function precedingListItem(pre) {
-    var node = pre.previousElementSibling;
-    while (node) {
-      if (node.tagName === "OL" || node.tagName === "UL") {
-        var items = node.querySelectorAll("li");
-        return items.length ? items[items.length - 1] : null;
-      }
-      node = node.previousElementSibling;
-    }
-    return null;
-  }
-
-  function listItemOrdinal(item) {
-    var list = item.parentElement;
-    if (!list) return 0;
-    var index = 1;
-    for (var i = 0; i < list.children.length; i++) {
-      if (list.children[i] === item) {
-        index = i + 1;
-        break;
-      }
-    }
-    var start = parseInt(list.getAttribute("start"), 10);
-    if (!isFinite(start)) start = 1;
-    return start + index - 1;
-  }
-
-  function itemLeadText(item) {
-    if (!item) return "";
-    var strong = item.querySelector("strong");
-    var text = strong ? strong.textContent : item.textContent;
-    return String(text || "").replace(/\s+/g, " ").replace(/:\s*$/, "").trim();
-  }
-
-  function createCheckButton(label, className) {
-    var button = document.createElement("button");
-    button.type = "button";
-    button.className = "stoch-check-btn" + (className ? " " + className : "");
-    button.textContent = label;
-    return button;
-  }
-
-  // The reset control sits in its own row right after the Exercises heading, never inside
-  // it: the heading's text is the section name, and mdBook's TOC, search snippets and
-  // every "is this the Exercises section" test read it.
-  function registerCheckReset(heading) {
-    if (!heading || checkResetRegistered) return;
-    checkResetRegistered = true;
-    var row = document.createElement("div");
-    row.className = "stoch-check-reset-row";
-    row.setAttribute("data-stoch-check-reset-row", "true");
-    var button = createCheckButton("Limpar respostas", "stoch-check-reset");
-    button.setAttribute("data-stoch-check-reset", "true");
-    button.addEventListener("click", function () {
-      clearAllCheckState();
-      for (var i = 0; i < checkWidgets.length; i++) checkWidgets[i]();
-    });
-    row.appendChild(button);
-    if (heading.parentNode) heading.parentNode.insertBefore(row, heading.nextSibling);
-  }
-
-  function hydrateExerciseCheck(root, codeEl) {
-    var pre = codeEl.parentElement;
-    if (!pre || pre.tagName !== "PRE") return;
-    if (codeEl.getAttribute("data-stoch-check") === "hydrated") return;
-    var spec = parseCheckBlock(codeEl);
-    if (!spec) return;
-    var body = splitCheckBody(codeEl.textContent);
-    if (!body.paragraphs.length && !body.criteria.length) return;
-    if (spec.kind === "rubric" && !body.criteria.length) return;
-
-    var heading = exercisesHeadingBefore(root, pre);
-    var item = null;
-    if (heading) {
-      var candidate = precedingListItem(pre);
-      if (candidate && nodeFollows(heading, candidate) && listItemOrdinal(candidate) === spec.ordinal) item = candidate;
-    }
-
-    var state = readCheckState(spec.id) || {
-      v: 1,
-      attempt: "",
-      revealed: false,
-      criteria: [],
-      verdict: "",
-      ts: 0
-    };
-    var hydrating = true;
-
-    // The widget is a div around the disclosure, not the <details> itself: the attempt
-    // field, Conferir and the verdict have to stay reachable while the answer is still
-    // collapsed, otherwise the only route to the check would be to reveal the answer
-    // first. The disclosure keeps the native <details>/<summary> pair inside.
-    var widget = document.createElement("div");
-    widget.className = "stoch-check";
-    widget.setAttribute("data-check-id", spec.id);
-    widget.setAttribute("data-kind", spec.kind);
-    widget.setAttribute("data-revealed", "false");
-
-    var details = document.createElement("details");
-    details.className = "stoch-check-disclosure";
-    widget.appendChild(details);
-
-    var summary = document.createElement("summary");
-    summary.className = "stoch-check-summary";
-    summary.id = "stoch-check-" + spec.id + "-summary";
-    var lead = itemLeadText(item);
-    summary.textContent = "Exercício " + spec.ordinal + (lead ? " — " + lead : "");
-    details.appendChild(summary);
-
-    var bodyEl = document.createElement("div");
-    bodyEl.className = "stoch-check-body";
-    bodyEl.id = "stoch-check-" + spec.id + "-body";
-    for (var p = 0; p < body.paragraphs.length; p++) {
-      var para = document.createElement("p");
-      para.textContent = normalizeMathText(body.paragraphs[p]);
-      bodyEl.appendChild(para);
-    }
-    details.appendChild(bodyEl);
-
-    var controls = document.createElement("form");
-    controls.className = "stoch-check-controls";
-    controls.setAttribute("novalidate", "");
-    controls.addEventListener("submit", function (event) {
-      event.preventDefault();
-      if (verify) verify();
-    });
-    widget.appendChild(controls);
-
-    var verdictEl = document.createElement("p");
-    verdictEl.className = "stoch-check-verdict";
-    verdictEl.id = "stoch-check-" + spec.id + "-verdict";
-    verdictEl.setAttribute("role", "status");
-    verdictEl.setAttribute("aria-live", "polite");
-    verdictEl.setAttribute("aria-atomic", "true");
-    widget.appendChild(verdictEl);
-
-    var input = null;
-    var rubricInputs = [];
-    var verify = null;
-    var saveTimer = null;
-    var suppressToggleSave = false;
-
-    function save(immediate) {
-      if (saveTimer) {
-        clearTimeout(saveTimer);
-        saveTimer = null;
-      }
-      if (immediate) {
-        writeCheckState(spec.id, state);
-        return;
-      }
-      saveTimer = setTimeout(function () {
-        saveTimer = null;
-        writeCheckState(spec.id, state);
-      }, 200);
-    }
-
-    function criteriaChecked() {
-      var count = 0;
-      for (var i = 0; i < rubricInputs.length; i++) {
-        if (rubricInputs[i].checked) count += 1;
-      }
-      return count;
-    }
-
-    function renderVerdict() {
-      var text = state.verdict;
-      if (!text) {
-        if (spec.kind === "derive") text = CHECK_DERIVE_VERDICT;
-        else if (spec.kind === "rubric") text = criteriaChecked() + " de " + rubricInputs.length + " critérios";
-        else text = CHECK_EMPTY_VERDICT;
-      }
-      verdictEl.textContent = text;
-      verdictEl.setAttribute("data-tone", checkVerdictTone(state.verdict));
-    }
-
-    function setVerdict(text, immediate) {
-      state.verdict = text || "";
-      renderVerdict();
-      save(immediate !== false);
-    }
-
-    function reveal() {
-      if (details.open) return;
-      details.open = true;
-    }
-
-    var showBtn = createCheckButton("Mostrar resposta", "stoch-check-reveal");
-    controls.appendChild(showBtn);
-    showBtn.addEventListener("click", reveal);
-
-    var clearBtn = createCheckButton("Limpar", "stoch-check-clear");
-    controls.appendChild(clearBtn);
-
-    if (spec.kind === "value") {
-      var field = document.createElement("span");
-      field.className = "stoch-check-field";
-      var label = document.createElement("label");
-      label.className = "stoch-check-label";
-      label.setAttribute("for", "stoch-check-" + spec.id + "-attempt");
-      label.textContent = "Sua resposta";
-      input = document.createElement("input");
-      input.type = "text";
-      input.id = "stoch-check-" + spec.id + "-attempt";
-      input.className = "stoch-check-input";
-      input.setAttribute("inputmode", "decimal");
-      input.setAttribute("autocomplete", "off");
-      input.setAttribute("aria-describedby", verdictEl.id);
-      field.appendChild(label);
-      field.appendChild(input);
-      controls.insertBefore(field, showBtn);
-      input.addEventListener("input", function () {
-        state.attempt = input.value;
-        if (state.verdict && state.verdict !== CHECK_EMPTY_VERDICT) {
-          state.verdict = "";
-          renderVerdict();
-        }
-        save(false);
-      });
-      var checkBtn = createCheckButton("Conferir", "stoch-check-verify");
-      controls.insertBefore(checkBtn, showBtn);
-      verify = function () {
-        state.attempt = input.value;
-        setVerdict(valueVerdict(state.attempt, spec), true);
-      };
-      checkBtn.addEventListener("click", verify);
-    }
-
-    if (spec.kind === "derive") {
-      var doneBtn = createCheckButton("Consegui", "stoch-check-done");
-      var reviewBtn = createCheckButton("Rever", "stoch-check-review");
-      controls.insertBefore(doneBtn, showBtn);
-      controls.insertBefore(reviewBtn, clearBtn);
-      doneBtn.addEventListener("click", function () {
-        setVerdict("marcado: consegui", true);
-      });
-      reviewBtn.addEventListener("click", function () {
-        setVerdict("marcado: rever", true);
-      });
-    }
-
-    if (spec.kind === "rubric") {
-      var fieldset = document.createElement("fieldset");
-      fieldset.className = "stoch-check-criteria";
-      var legend = document.createElement("legend");
-      legend.className = "stoch-check-legend";
-      legend.textContent = "Critérios (" + body.criteria.length + ")";
-      fieldset.appendChild(legend);
-      for (var c = 0; c < body.criteria.length; c++) {
-        var criterionId = "stoch-check-" + spec.id + "-criterion-" + (c + 1);
-        var row = document.createElement("div");
-        row.className = "stoch-check-criterion";
-        var box = document.createElement("input");
-        box.type = "checkbox";
-        box.id = criterionId;
-        box.className = "stoch-check-box";
-        box.value = String(c + 1);
-        var boxLabel = document.createElement("label");
-        boxLabel.setAttribute("for", criterionId);
-        boxLabel.className = "stoch-check-criterion-label";
-        boxLabel.textContent = normalizeMathText(body.criteria[c]);
-        row.appendChild(box);
-        row.appendChild(boxLabel);
-        fieldset.appendChild(row);
-        rubricInputs.push(box);
-      }
-      widget.insertBefore(fieldset, controls);
-      rubricInputs.forEach(function (box, index) {
-        box.addEventListener("change", function () {
-          state.criteria = [];
-          for (var i = 0; i < rubricInputs.length; i++) state.criteria.push(rubricInputs[i].checked);
-          var count = criteriaChecked();
-          state.verdict = count === rubricInputs.length ? "completo" : count + " de " + rubricInputs.length + " critérios";
-          renderVerdict();
-          save(true);
-        });
-        if (state.criteria[index] === true) box.checked = true;
-      });
-    }
-
-    // `open` lives on the disclosure; `data-revealed` mirrors it on the widget so a
-    // stylesheet never has to reach across the wrapper to know the state.
-    details.addEventListener("toggle", function () {
-      state.revealed = details.open === true;
-      widget.setAttribute("data-revealed", state.revealed ? "true" : "false");
-      if (hydrating) return;
-      if (suppressToggleSave) {
-        suppressToggleSave = false;
-        return;
-      }
-      save(true);
-    });
-
-    // Space toggles a <summary> natively; Enter does not in current Chrome, and the
-    // accessibility contract asks for both, so Enter is wired here and nothing else is.
-    summary.addEventListener("keydown", function (event) {
-      if (event.key !== "Enter" && event.key !== "Spacebar") return;
-      if (event.key === "Spacebar") return;
-      event.preventDefault();
-      details.open = !details.open;
-    });
-
-    widget.addEventListener("keydown", function (event) {
-      if (event.key !== "Escape" || !details.open) return;
-      event.preventDefault();
-      details.open = false;
-      summary.focus();
-    });
-
-    // `persist` is false only for the page-wide reset, which already wiped every key.
-    function resetWidget(persist) {
-      if (saveTimer) {
-        clearTimeout(saveTimer);
-        saveTimer = null;
-      }
-      if (persist) deleteCheckState(spec.id);
-      state = { v: 1, attempt: "", revealed: false, criteria: [], verdict: "", ts: 0 };
-      if (details.open) {
-        suppressToggleSave = true;
-        details.open = false;
-      }
-      widget.setAttribute("data-revealed", "false");
-      if (input) input.value = "";
-      for (var i = 0; i < rubricInputs.length; i++) rubricInputs[i].checked = false;
-      renderVerdict();
-    }
-
-    clearBtn.addEventListener("click", function () {
-      resetWidget(true);
-      summary.focus();
-    });
-
-    if (input) input.value = state.attempt || "";
-    if (state.revealed) details.open = true;
-    widget.setAttribute("data-revealed", details.open ? "true" : "false");
-    renderVerdict();
-    hydrating = false;
-
-    // A printed chapter carries its solutions: the answer opens for the print job and the
-    // reader's own state is neither written nor changed.
-    var printOpened = false;
-    window.addEventListener("beforeprint", function () {
-      if (details.open) return;
-      printOpened = true;
-      suppressToggleSave = true;
-      details.open = true;
-    });
-    window.addEventListener("afterprint", function () {
-      if (!printOpened) return;
-      printOpened = false;
-      suppressToggleSave = true;
-      details.open = false;
-    });
-
-    codeEl.setAttribute("data-stoch-check", "hydrated");
-    if (item) {
-      item.appendChild(widget);
-      if (pre.parentNode) pre.parentNode.removeChild(pre);
-    } else {
-      pre.parentNode.replaceChild(widget, pre);
-    }
-    if (heading) registerCheckReset(heading);
-    checkWidgets.push(function () {
-      resetWidget(false);
-    });
-  }
-
-  function setupExerciseChecks(root) {
-    var blocks = root.querySelectorAll("pre > code.language-check");
-    if (!blocks.length) return;
-    checkWidgets = [];
-    checkResetRegistered = false;
-    for (var i = 0; i < blocks.length; i++) {
-      try {
-        hydrateExerciseCheck(root, blocks[i]);
-      } catch (e) {
-        /* a block that cannot be parsed stays an authored <pre>; never throw out of the loop. */
-      }
     }
   }
 
@@ -3238,6 +2699,8 @@
       normalizeMathTextNodes(root);
 
       injectOutlineMenu(document.querySelector("main") || root);
+      injectToolsMenu();
+      injectBookmarksButton();
       injectHelpButton();
       injectMoreMenu();
       setupBarTitle();
@@ -3251,11 +2714,6 @@
         );
         normalizeMathTextNodes(sidebar);
       }
-
-      // The self-checks are hydrated after the two passes above: the math repair rewrites the
-      // innerHTML of an exercise item that mixes `$…$` with <em>, which would rebuild the
-      // widget and drop every listener. Hydrating last keeps the nodes we wire up.
-      setupExerciseChecks(root);
 
       enhanceResponsiveTables(root);
       enhanceScrollablePreBlocks(root);
@@ -3302,11 +2760,11 @@
         })(svgImgs[k]);
       }
 
-      setupMermaidDiagrams(root);
       setupSvgZoomModals(root);
       setupEmblemSettle(root);
       initEpigraphCarousels(root);
       dismissPageLoader();
+      autoloadModules();
     } finally {
       if (resolveDomPrepared) resolveDomPrepared();
     }
@@ -3598,7 +3056,14 @@
     var kickerText = mode === "part-v"
       ? t("minimapKickerV", orderCode + " · " + chapterCode)
       : t("minimapKickerVI", chapterCode + " · " + primarySite);
-    infoBox.appendChild(makeEl("p", "stoch-circuit-minimap-kicker", null, kickerText));
+    var kickerRow = makeEl("div", "stoch-circuit-minimap-kicker-row");
+    kickerRow.appendChild(makeEl("p", "stoch-circuit-minimap-kicker", null, kickerText));
+    var atlasBtn = makeEl("button", "stoch-mm-atlas-btn", { type: "button" }, mt("atlasTitle", "Atlas") + " ⤢");
+    atlasBtn.addEventListener("click", function () {
+      openFeature("atlas", "openAtlas", atlasBtn, orderCode || chapterCode);
+    });
+    kickerRow.appendChild(atlasBtn);
+    infoBox.appendChild(kickerRow);
 
     var guardRow = makeEl("div", "stoch-circuit-minimap-guards");
     guardRow.appendChild(makeEl("span", "stoch-circuit-minimap-label", null, t("minimapActiveGuards")));
@@ -3905,151 +3370,6 @@
     return val && val.trim() ? val.trim() : fallback;
   }
 
-  function getMermaidConfig(dark) {
-    var cs =
-      typeof getComputedStyle === "function" && document.documentElement
-        ? getComputedStyle(document.documentElement)
-        : null;
-    var canvas = readCssToken(cs, "--canvas", dark ? "#0f1626" : "#ffffff");
-    var surface = readCssToken(cs, "--surface", dark ? "#162036" : "#f1f5f9");
-    var elevated = readCssToken(cs, "--elevated", dark ? "#1e293b" : "#e2e8f0");
-    var ink = readCssToken(cs, "--ink", dark ? "#e2e8f0" : "#0f172a");
-    var muted = readCssToken(cs, "--muted", dark ? "#94a3b8" : "#475569");
-    var border = readCssToken(cs, "--border", dark ? "#334155" : "#cbd5e1");
-    var accent = readCssToken(cs, "--accent", dark ? "#38bdf8" : "#0284c7");
-    var accent2 = readCssToken(cs, "--accent-2", dark ? "#a78bfa" : "#6d28d9");
-    var planeE = readCssToken(cs, "--plane-e", accent);
-    var planeV = readCssToken(cs, "--plane-v", dark ? "#34d399" : "#059669");
-    var planeG = readCssToken(cs, "--plane-g", accent2);
-
-    return {
-      startOnLoad: false,
-      securityLevel: "strict",
-      theme: "base",
-      fontFamily: '"Inter", "Open Sans", system-ui, -apple-system, "Segoe UI", Roboto, sans-serif',
-      flowchart: {
-        htmlLabels: false,
-        curve: "basis",
-        padding: 16,
-        nodeSpacing: 36,
-        rankSpacing: 46
-      },
-      state: {
-        dividerMargin: 10,
-        sizeUnit: 5,
-        padding: 12
-      },
-      themeVariables: {
-        darkMode: !!dark,
-        background: canvas,
-        primaryColor: surface,
-        primaryTextColor: ink,
-        primaryBorderColor: planeE,
-        secondaryColor: elevated,
-        secondaryTextColor: ink,
-        secondaryBorderColor: planeV,
-        tertiaryColor: canvas,
-        tertiaryTextColor: ink,
-        tertiaryBorderColor: planeG,
-        lineColor: muted,
-        textColor: ink,
-        mainBkg: surface,
-        nodeBorder: accent,
-        clusterBkg: elevated,
-        clusterBorder: border,
-        titleColor: ink,
-        edgeLabelBackground: surface,
-        actorBkg: surface,
-        actorBorder: accent,
-        actorTextColor: ink,
-        signalColor: ink,
-        signalTextColor: ink,
-        labelBoxBkgColor: surface,
-        labelBoxBorderColor: border,
-        noteBkgColor: elevated,
-        noteBorderColor: accent2,
-        noteTextColor: ink
-      }
-    };
-  }
-
-  var lastMermaidThemeKey = null;
-
-  function renderMermaidDiagrams(force) {
-    if (!window.mermaid) return;
-    var themeKey = getActivePaletteKey();
-    if (!force && lastMermaidThemeKey === themeKey) return;
-    lastMermaidThemeKey = themeKey;
-    var dark = isDarkThemeActive();
-
-    window.mermaid.initialize(getMermaidConfig(dark));
-    var containers = document.querySelectorAll(".mermaid[data-mermaid-src]");
-    for (var i = 0; i < containers.length; i++) {
-      var el = containers[i];
-      el.removeAttribute("data-processed");
-      el.textContent = el.getAttribute("data-mermaid-src");
-    }
-    if (containers.length > 0 && typeof window.mermaid.run === "function") {
-      window.mermaid.run({ querySelector: ".mermaid" });
-    }
-  }
-
-  function setupMermaidDiagrams(root) {
-    var codeBlocks = root.querySelectorAll("pre > code.language-mermaid");
-    if (!codeBlocks.length) return;
-
-    for (var i = 0; i < codeBlocks.length; i++) {
-      var code = codeBlocks[i];
-      var pre = code.parentElement;
-      if (!pre) continue;
-      var src = (code.textContent || "").trim();
-      var fig = document.createElement("figure");
-      fig.className = "stoch-figure stoch-mermaid-figure";
-      fig.setAttribute("role", "group");
-
-      var prev = pre.previousElementSibling;
-      while (prev && !/^H[1-6]$/.test(prev.tagName)) {
-        prev = prev.previousElementSibling;
-      }
-      fig.setAttribute(
-        "aria-label",
-        prev ? prev.textContent.trim() + " — Diagram" : "Stochology Diagram"
-      );
-
-      var div = document.createElement("div");
-      div.className = "mermaid";
-      div.setAttribute("data-mermaid-src", src);
-      div.textContent = src;
-      fig.appendChild(div);
-      pre.parentNode.replaceChild(fig, pre);
-    }
-
-    var mScript = document.createElement("script");
-    mScript.src = "https://cdn.jsdelivr.net/npm/mermaid@11/dist/mermaid.min.js";
-    mScript.async = true;
-    mScript.onload = function () {
-      renderMermaidDiagrams(true);
-      if (typeof MutationObserver !== "undefined") {
-        var obs = new MutationObserver(function () {
-          renderMermaidDiagrams(false);
-        });
-        obs.observe(document.documentElement, {
-          attributes: true,
-          attributeFilter: ["class", "data-stoch-contrast"]
-        });
-      }
-      if (window.matchMedia) {
-        var mq = window.matchMedia("(prefers-color-scheme: dark)");
-        var onSchemeChange = function () {
-          renderMermaidDiagrams(false);
-        };
-        if (typeof mq.addEventListener === "function") mq.addEventListener("change", onSchemeChange);
-        else if (typeof mq.addListener === "function") mq.addListener(onSchemeChange);
-      }
-    };
-    document.head.appendChild(mScript);
-  }
-
   var deferredInstallPrompt = null;
   var pwaState = { cachedPages: 0, caching: false, done: 0, total: 0, swReady: false };
 
@@ -4143,10 +3463,10 @@
   function collectBookUrlsForOffline() {
     var seen = {};
     var urls = [];
-    function addUrl(raw) {
+    function addUrl(raw, baseHref) {
       if (!raw) return;
       try {
-        var u = new URL(raw, window.location.href);
+        var u = new URL(raw, baseHref || window.location.href);
         if (u.origin !== window.location.origin) return;
         if (u.pathname.toLowerCase().endsWith(".pdf")) return;
         u.hash = "";
@@ -4161,20 +3481,32 @@
     for (var i = 0; i < links.length; i++) {
       addUrl(links[i].getAttribute("href"));
     }
-    return urls;
+    var siteAbs = new URL(getSiteRoot() || "./", window.location.href).href;
+    if (typeof window.fetch !== "function") return Promise.resolve(urls);
+    return window
+      .fetch(siteAbs + "assets/offline-manifest.json", { credentials: "same-origin" })
+      .then(function (r) { return r.ok ? r.json() : null; })
+      .then(function (data) {
+        if (data && Array.isArray(data.assets)) {
+          for (var j = 0; j < data.assets.length; j++) addUrl(data.assets[j], siteAbs);
+        }
+        return urls;
+      })
+      .catch(function () { return urls; });
   }
 
   function startOfflineBookCache() {
     if (pwaState.caching) return;
-    var urls = collectBookUrlsForOffline();
-    if (!urls.length) return;
-    getActiveSwTarget().then(function (sw) {
-      if (!sw) return;
-      pwaState.caching = true;
-      pwaState.done = 0;
-      pwaState.total = urls.length;
-      refreshPwaStudioUI();
-      sw.postMessage({ type: "CACHE_URLS", urls: urls });
+    collectBookUrlsForOffline().then(function (urls) {
+      if (!urls.length) return;
+      getActiveSwTarget().then(function (sw) {
+        if (!sw) return;
+        pwaState.caching = true;
+        pwaState.done = 0;
+        pwaState.total = urls.length;
+        refreshPwaStudioUI();
+        sw.postMessage({ type: "CACHE_URLS", urls: urls });
+      });
     });
   }
 
@@ -4306,6 +3638,226 @@
     }
   }
 
+  // -------------------------------------------------------------------------
+  // Shared Modular Shell Bridge (`window.__stochShell`) & Tools Launcher
+  // -------------------------------------------------------------------------
+
+  var modulePromises = {};
+  var jsonPromises = {};
+  var stochFeatures = {};
+  var mathReadyCallbacks = [];
+  var mathTypesetDone = false;
+
+  function loadModule(name) {
+    if (modulePromises[name]) return modulePromises[name];
+    modulePromises[name] = new Promise(function (resolve, reject) {
+      var sc = document.createElement("script");
+      sc.src = getSiteRoot() + "assets/modules/" + name + ".js";
+      sc.async = true;
+      sc.onload = function () { resolve(stochFeatures[name] || true); };
+      sc.onerror = function () { reject(new Error("Failed to load module " + name)); };
+      document.head.appendChild(sc);
+    });
+    return modulePromises[name];
+  }
+
+  function fetchJson(relPath) {
+    if (jsonPromises[relPath]) return jsonPromises[relPath];
+    jsonPromises[relPath] = window
+      .fetch(getSiteRoot() + "assets/data/" + relPath, { credentials: "same-origin" })
+      .then(function (r) {
+        if (!r.ok) throw new Error("HTTP " + r.status);
+        return r.json();
+      });
+    return jsonPromises[relPath];
+  }
+
+  function openFeature(modName, methodName, opener, arg) {
+    return loadModule(modName)
+      .then(function () {
+        var mod = stochFeatures[modName];
+        if (mod && typeof mod[methodName] === "function") {
+          return mod[methodName](opener, arg);
+        }
+      })
+      .catch(function () {});
+  }
+
+  function copyText(text) {
+    if (navigator.clipboard && typeof navigator.clipboard.writeText === "function") {
+      return navigator.clipboard.writeText(text);
+    }
+    return new Promise(function (resolve, reject) {
+      try {
+        var ta = makeEl("textarea", null, { readonly: "" });
+        ta.value = text;
+        ta.style.cssText = "position:fixed;opacity:0;pointer-events:none;";
+        document.body.appendChild(ta);
+        ta.select();
+        var ok = document.execCommand && document.execCommand("copy");
+        document.body.removeChild(ta);
+        if (ok) resolve(); else reject(new Error("copy failed"));
+      } catch (e) { reject(e); }
+    });
+  }
+
+  function createModal(opts) {
+    var existing = document.getElementById(opts.id);
+    if (existing && existing._stochModal) {
+      existing._stochModal.titleEl.textContent = opts.title || "";
+      return existing._stochModal;
+    }
+    var dlg = makeEl("dialog", "stoch-modal " + (opts.cls || ""), {
+      id: opts.id,
+      "aria-modal": "true",
+      "aria-labelledby": opts.id + "-title"
+    });
+    var hdr = makeEl("div", "stoch-quote-dialog-header");
+    var titleEl = makeEl("h3", "stoch-quote-dialog-title", { id: opts.id + "-title" }, opts.title || "");
+    var closeBtn = makeEl("button", "stoch-quote-dialog-close", { type: "button", "aria-label": mt("close", "Close") }, "✕");
+    hdr.appendChild(titleEl); hdr.appendChild(closeBtn);
+    var body = makeEl("div", "stoch-quote-dialog-body");
+    dlg.appendChild(hdr); dlg.appendChild(body);
+    document.body.appendChild(dlg);
+
+    var openerRef = opts.opener || null;
+    function closeFn() {
+      if (typeof dlg.close === "function") { try { if (dlg.open) dlg.close(); } catch (_) {} }
+      dlg.removeAttribute("open");
+      if (opts.onClose) opts.onClose();
+      if (openerRef && document.contains(openerRef) && typeof openerRef.focus === "function") openerRef.focus();
+    }
+    closeBtn.addEventListener("click", function (e) { e.preventDefault(); closeFn(); });
+    dlg.addEventListener("close", function () { if (opts.onClose) opts.onClose(); });
+    dlg.addEventListener("click", function (e) { if (e.target === dlg) closeFn(); });
+    dlg.addEventListener("keydown", function (e) { if (e.key === "ArrowLeft" || e.key === "ArrowRight") e.stopPropagation(); });
+    document.addEventListener("keydown", function (e) {
+      if (e.key === "Escape" && (dlg.open || dlg.hasAttribute("open"))) { e.preventDefault(); e.stopPropagation(); closeFn(); }
+    }, true);
+
+    var handle = {
+      el: dlg, headerEl: hdr, titleEl: titleEl, body: body,
+      isOpen: function () { return !!(dlg.open || dlg.hasAttribute("open")); },
+      open: function (op) {
+        if (op) openerRef = op;
+        closeAllMenus();
+        if (typeof dlg.showModal === "function") { try { dlg.showModal(); } catch (_) { dlg.setAttribute("open", "open"); } }
+        else dlg.setAttribute("open", "open");
+        closeBtn.focus();
+      },
+      close: closeFn
+    };
+    dlg._stochModal = handle;
+    return handle;
+  }
+
+  function injectBookmarksButton() {
+    if (typeof document === "undefined" || document.getElementById("stoch-bookmarks-toggle")) return;
+    var rightButtons = document.querySelector("#mdbook-menu-bar .right-buttons");
+    if (!rightButtons) return;
+    var btn = makeEl("button", "icon-button stoch-bookmarks-toggle stoch-bar-overflow-item", {
+      id: "stoch-bookmarks-toggle",
+      type: "button",
+      title: mt("bookmarks", "Bookmarks") + " (B)",
+      "aria-label": mt("bookmarks", "Bookmarks")
+    });
+    btn.innerHTML = '<span class="fa-svg"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" aria-hidden="true"><path d="M6 3h12a1 1 0 0 1 1 1v17l-7-4.2L5 21V4a1 1 0 0 1 1-1z"/></svg></span>';
+    btn.appendChild(makeEl("span", "stoch-bm-badge", { hidden: "hidden" }, "0"));
+    btn.addEventListener("click", function () { openFeature("quote-bookmarks", "toggleBookmarks", btn); });
+    var anchor = document.getElementById("stoch-tools-toggle") || document.getElementById("stoch-help-toggle") || rightButtons.lastElementChild;
+    rightButtons.insertBefore(btn, anchor);
+  }
+
+  function injectToolsMenu() {
+    if (typeof document === "undefined" || document.getElementById("stoch-tools-toggle")) return;
+    var rightButtons = document.querySelector("#mdbook-menu-bar .right-buttons");
+    if (!rightButtons) return;
+    var toggle = makeEl("button", "icon-button stoch-tools-toggle stoch-bar-overflow-item", {
+      id: "stoch-tools-toggle", type: "button", title: mt("toolsTitle", "Instruments & Studio"),
+      "aria-label": mt("toolsTitle", "Instruments & Studio"), "aria-haspopup": "true", "aria-expanded": "false", "aria-controls": "stoch-tools-list"
+    });
+    toggle.innerHTML = '<span class="fa-svg"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><polygon points="12 3 21 19 3 19"/><circle cx="12" cy="13.5" r="2.2"/></svg></span>';
+    var list = makeEl("ul", "theme-popup stoch-more-popup stoch-tools-popup", { id: "stoch-tools-list", role: "menu" });
+    var anchor = document.getElementById("stoch-help-toggle") || rightButtons.lastElementChild;
+    rightButtons.insertBefore(toggle, anchor);
+    rightButtons.insertBefore(list, anchor);
+
+    function populate() {
+      list.innerHTML = "";
+      [
+        ["⌘", "cmdPalette", "scholar-tools", "openCommandPalette", "⌘K"],
+        ["◈", "atlasTitle", "atlas", "openAtlas", "G"],
+        ["⚙", "wasmTitle", "wasm-lab", "openWasmLab", "WASM"],
+        ["⚖", "autopsyTitle", "anagnorisis", "openAnagnorisis", "SHA"],
+        ["§", "provTitle", "provenance", "openProofs", "Lean"],
+        ["⇄", "parallelTitle", "scholar-tools", "openParallel", "12"],
+        ["🔊", "voiceTitle", "scholar-tools", "openVoice", "TTS"]
+      ].forEach(function (sp) {
+        var li = makeEl("li", null, { role: "none" });
+        var btn = makeEl("button", "theme stoch-more-item", { type: "button", role: "menuitem", "data-mod": sp[2], "data-fn": sp[3] });
+        btn.appendChild(makeEl("span", "stoch-more-icon", { "aria-hidden": "true" }, sp[0]));
+        btn.appendChild(makeEl("span", "stoch-more-label", null, mt(sp[1], sp[1])));
+        btn.appendChild(makeEl("span", "stoch-more-badge", null, sp[4]));
+        li.appendChild(btn); list.appendChild(li);
+      });
+    }
+    populate();
+    wireActionMenu(toggle, list, ".stoch-more-item", populate, null, {
+      onOptionClick: function (opt, ev) {
+        ev.preventDefault(); ev.stopPropagation();
+        hideMenu(list); toggle.setAttribute("aria-expanded", "false");
+        openFeature(opt.getAttribute("data-mod"), opt.getAttribute("data-fn"), toggle);
+        return true;
+      }
+    });
+  }
+
+  function autoloadModules() {
+    loadModule("i18n").then(function () {
+      var bt = document.getElementById("stoch-bookmarks-toggle");
+      if (bt) { bt.title = mt("bookmarks", "Bookmarks") + " (B)"; bt.setAttribute("aria-label", mt("bookmarks", "Bookmarks")); }
+      var tt = document.getElementById("stoch-tools-toggle");
+      if (tt) { tt.title = mt("toolsTitle", "Instruments & Studio"); tt.setAttribute("aria-label", mt("toolsTitle", "Instruments & Studio")); }
+      loadModule("quote-bookmarks");
+      loadModule("scholar-tools");
+      loadModule("provenance");
+    }).catch(function () {});
+  }
+
+  if (typeof window !== "undefined") {
+    window.__stochShell = {
+      getSiteRoot: getSiteRoot,
+      getCurrentLang: getCurrentLang,
+      getCurrentPageFile: getCurrentPageFile,
+      t: t,
+      mt: mt,
+      makeEl: makeEl,
+      svgEl: svgEl,
+      announceStatus: announceStatus,
+      closeAllMenus: closeAllMenus,
+      extractRenderedText: extractRenderedText,
+      normalizeMathText: normalizeMathText,
+      isAnyDialogOpen: isAnyDialogOpen,
+      isEditableTarget: isEditableTarget,
+      openSvgZoomModal: openSvgZoomModal,
+      createModal: createModal,
+      copyText: copyText,
+      loadModule: loadModule,
+      fetchJson: fetchJson,
+      setFocusModeActive: setFocusModeActive,
+      openFeature: openFeature,
+      registerFeature: function (name, api) { stochFeatures[name] = api; },
+      onMathReady: function (cb) {
+        if (mathTypesetDone) { try { cb(); } catch (e) {} }
+        else mathReadyCallbacks.push(cb);
+      },
+      getMathItems: function () {
+        var d = window.MathJax && window.MathJax.startup && window.MathJax.startup.document;
+        return d && d.math ? Array.from(d.math) : [];
+      }
+    };
+  }
+
   // Paint with saved reading studio settings before controls are wired up.
   document.documentElement.classList.add("stoch-help-ready");
   applyReadingStudioState(readReadingStudioState());
@@ -4348,6 +3900,11 @@
           var root = document.querySelector("main") || document.body;
           if (root) enhanceResponsiveTables(root, true);
           refreshBarTitleText();
+          mathTypesetDone = true;
+          for (var c = 0; c < mathReadyCallbacks.length; c++) {
+            try { mathReadyCallbacks[c](); } catch (e) {}
+          }
+          mathReadyCallbacks = [];
         });
       }
     }

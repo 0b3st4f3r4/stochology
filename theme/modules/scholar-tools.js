@@ -1,0 +1,354 @@
+(function () {
+  "use strict";
+  var S = window.__stochShell;
+  if (!S) return;
+
+  var LANGS = [
+    ["en", "English"], ["pt-BR", "Português (BR)"], ["es", "Español"], ["zh-CN", "中文"],
+    ["hi", "हिन्दी"], ["ru", "Русский"], ["ar", "العربية"], ["af", "Afrikaans"],
+    ["fr", "Français"], ["it", "Italiano"], ["de", "Deutsch"], ["ja", "日本語"]
+  ];
+  var DOOR_KEY = "stoch-active-door-v1";
+  var LAST_KEY = "stoch-last-read-v1";
+  var eqWired = false, eqPop = null;
+
+  // --- 1. Equation Inspector (`MathJax.startup.document.math`) ---
+  function wireEquationInspector() {
+    if (eqWired) return;
+    eqWired = true;
+    var items = S.getMathItems();
+    if (!items || !items.length) return;
+    items.forEach(function (item) {
+      var root = item && item.typesetRoot;
+      if (!root || !item.display || root.querySelector(".stoch-eq-tools")) return;
+      root.classList.add("stoch-eq-has-tools");
+      var bar = S.makeEl("span", "stoch-eq-tools");
+      var texBtn = S.makeEl("button", "stoch-eq-btn", { type: "button", title: S.mt("eqCopyTex", "Copy LaTeX") }, "TeX");
+      texBtn.addEventListener("click", function (e) {
+        e.stopPropagation();
+        S.copyText(item.math || "").then(function () { texBtn.textContent = "✓"; setTimeout(function () { texBtn.textContent = "TeX"; }, 1200); });
+      });
+      var mmlBtn = S.makeEl("button", "stoch-eq-btn", { type: "button", title: S.mt("eqCopyMml", "Copy MathML") }, "MML");
+      mmlBtn.addEventListener("click", function (e) {
+        e.stopPropagation();
+        var mml = root.querySelector("mjx-assistive-mml");
+        S.copyText(mml ? mml.innerHTML : "").then(function () { mmlBtn.textContent = "✓"; setTimeout(function () { mmlBtn.textContent = "MML"; }, 1200); });
+      });
+      var symBtn = S.makeEl("button", "stoch-eq-btn", { type: "button", title: S.mt("eqDecode", "Symbols") }, "Σ");
+      symBtn.addEventListener("click", function (e) {
+        e.stopPropagation();
+        decodeEquationSymbols(symBtn, item.math || "");
+      });
+      bar.appendChild(texBtn); bar.appendChild(mmlBtn); bar.appendChild(symBtn);
+      root.appendChild(bar);
+    });
+  }
+
+  function decodeEquationSymbols(anchor, tex) {
+    S.fetchJson("provenance.json").then(function (data) {
+      if (!eqPop) {
+        eqPop = S.makeEl("div", "stoch-prov-pop", { role: "dialog", "aria-label": "Formula symbols" });
+        document.body.appendChild(eqPop);
+        document.addEventListener("pointerdown", function (e) {
+          if (eqPop && !eqPop.hidden && !eqPop.contains(e.target) && e.target !== anchor) eqPop.hidden = true;
+        }, true);
+      }
+      eqPop.innerHTML = "";
+      var hits = (data.symbols || []).filter(function (sy) {
+        var tk = sy.plain.split(/[,;\s]+/)[0];
+        return tk && tk.length >= 1 && tex.indexOf(tk.replace(/\\./g, "")) !== -1;
+      }).slice(0, 6);
+      eqPop.appendChild(S.makeEl("div", "stoch-prov-pop-head", null, S.mt("eqDecode", "Symbols in formula")));
+      if (!hits.length) eqPop.appendChild(S.makeEl("p", "stoch-bm-local-note", null, tex));
+      hits.forEach(function (h) {
+        var r = S.makeEl("div", "stoch-prov-ledger-row");
+        r.appendChild(S.makeEl("strong", null, null, h.plain + " — " + h.name));
+        r.appendChild(S.makeEl("p", null, null, h.role));
+        eqPop.appendChild(r);
+      });
+      var rect = anchor.getBoundingClientRect();
+      eqPop.hidden = false;
+      eqPop.style.left = Math.max(8, Math.min(window.innerWidth - 360, Math.round(rect.left))) + "px";
+      eqPop.style.top = Math.min(window.innerHeight - 200, Math.round(rect.bottom + 8)) + "px";
+    }).catch(function () {});
+  }
+
+  // --- 2. Same-Origin 12-Language Parallel Reader ---
+  function openParallel(opener) {
+    var mdl = S.createModal({ id: "stoch-parallel-dialog", title: S.mt("parallelTitle", "Compare Edition (12 langs)"), cls: "stoch-wide-modal", opener: opener });
+    var body = mdl.body; body.innerHTML = "";
+    var bar = S.makeEl("div", "stoch-bm-toolbar"), curLang = S.getCurrentLang();
+    var sel = S.makeEl("select", "stoch-atlas-select", { "aria-label": "Target edition language" });
+    LANGS.forEach(function (l) {
+      if (l[0] !== curLang) sel.appendChild(S.makeEl("option", null, { value: l[0] }, l[1] + " (" + l[0] + ")"));
+    });
+    if (curLang !== "pt-BR") sel.value = "pt-BR";
+    var grid = S.makeEl("div", "stoch-parallel-grid");
+    var left = S.makeEl("div", "stoch-parallel-pane"), right = S.makeEl("div", "stoch-parallel-pane");
+    left.dir = curLang === "ar" ? "rtl" : "ltr";
+
+    function loadOther() {
+      var target = sel.value, page = S.getCurrentPageFile();
+      var url = S.getSiteRoot() + (target === "en" ? "" : target + "/") + page;
+      right.dir = target === "ar" ? "rtl" : "ltr";
+      right.textContent = "Loading " + target + "...";
+      window.fetch(url, { credentials: "same-origin" })
+        .then(function (r) { if (!r.ok) throw new Error(r.status); return r.text(); })
+        .then(function (html) {
+          var doc = new DOMParser().parseFromString(html, "text/html");
+          var rm = doc.querySelector("main");
+          right.innerHTML = rm ? rm.innerHTML : "Empty edition";
+          left.innerHTML = "";
+          var curMain = document.querySelector("main");
+          if (curMain) {
+            var clone = curMain.cloneNode(true);
+            clone.querySelectorAll(".stoch-eq-tools, .stoch-mm-atlas-btn").forEach(function (x) { x.remove(); });
+            left.appendChild(clone);
+          }
+          if (window.MathJax && typeof window.MathJax.typesetPromise === "function") {
+            window.MathJax.typesetPromise([right]).catch(function () {});
+          }
+        })
+        .catch(function () { right.textContent = "Translated edition unavailable locally (" + target + "). Full multilingual build runs on publishing."; });
+    }
+    sel.addEventListener("change", loadOther);
+    bar.appendChild(S.makeEl("span", "stoch-bm-local-note", null, curLang + " ⇄ ")); bar.appendChild(sel);
+    grid.appendChild(left); grid.appendChild(right);
+    body.appendChild(bar); body.appendChild(grid);
+    mdl.open(opener);
+    loadOther();
+  }
+
+  // --- 3. Semantic Cmd/Ctrl+K Command Palette ---
+  function openCommandPalette(opener) {
+    var mdl = S.createModal({ id: "stoch-cmd-dialog", title: S.mt("cmdPalette", "Command Palette"), cls: "stoch-bookmarks-dialog", opener: opener });
+    var body = mdl.body; body.innerHTML = "";
+    var inp = S.makeEl("input", "stoch-filter-input", { type: "search", placeholder: S.mt("cmdPlaceholder", "#41, L28, T4, @Wong, ~anagnórisis, or action...") });
+    var list = S.makeEl("div", "stoch-bm-list");
+    body.appendChild(inp); body.appendChild(list);
+
+    var atlasData = null, provData = null;
+    S.fetchJson("atlas.json").then(function (d) { atlasData = d; render(); }).catch(function () {});
+    S.fetchJson("provenance.json").then(function (d) { provData = d; render(); }).catch(function () {});
+
+    var actions = [
+      ["Open 35-Order Atlas (G)", function () { mdl.close(); S.openFeature("atlas", "openAtlas", opener); }],
+      ["Open WASM Triad Lab", function () { mdl.close(); S.openFeature("wasm-lab", "openWasmLab", opener); }],
+      ["Open Anagnórisis & Autopsy Vault", function () { mdl.close(); S.openFeature("anagnorisis", "openAnagnorisis", opener); }],
+      ["Open Provenance & Lean 4 Proofs", function () { mdl.close(); S.openFeature("provenance", "openProofs", opener); }],
+      ["Compare Edition (12 langs)", function () { mdl.close(); openParallel(opener); }],
+      ["Listen to Chapter (Voice)", function () { mdl.close(); openVoice(); }],
+      ["Open Local Bookmarks (B)", function () { mdl.close(); S.openFeature("quote-bookmarks", "toggleBookmarks", opener); }],
+      ["Toggle Focus Mode (F)", function () { mdl.close(); S.setFocusModeActive(document.documentElement.getAttribute("data-stoch-focus") !== "on"); }]
+    ];
+
+    function addHit(badge, title, sub, onPick, href) {
+      var el = href ? S.makeEl("a", "stoch-cmd-item", { href: href }) : S.makeEl("button", "stoch-cmd-item", { type: "button" });
+      el.appendChild(S.makeEl("span", "stoch-bm-type", null, badge));
+      var mid = S.makeEl("div", "stoch-cmd-mid");
+      mid.appendChild(S.makeEl("strong", null, null, title));
+      if (sub) mid.appendChild(S.makeEl("span", "stoch-bm-local-note", null, sub));
+      el.appendChild(mid);
+      if (onPick) el.addEventListener("click", onPick);
+      else el.addEventListener("click", function () { mdl.close(); });
+      list.appendChild(el);
+    }
+
+    function render() {
+      var q = (inp.value || "").trim(), ql = q.toLowerCase();
+      list.innerHTML = "";
+
+      if (q.charAt(0) === "@" && provData) {
+        var sq = ql.slice(1);
+        Object.keys(provData.sources).filter(function (k) { return !sq || k.indexOf(sq) !== -1; }).slice(0, 12).forEach(function (k) {
+          var s = provData.sources[k];
+          addHit("Source", s.author + " (" + s.year + ")", s.entry.slice(0, 110) + "…", function () { mdl.close(); S.openFeature("provenance", "openProofs", opener); });
+        });
+        return;
+      }
+
+      if (q.charAt(0) === "~" && provData) {
+        var gq = ql.slice(1);
+        provData.glossary.filter(function (g) { return !gq || g.term.toLowerCase().indexOf(gq) !== -1; }).slice(0, 12).forEach(function (g) {
+          addHit("Term", g.term, g.def.slice(0, 110) + "…", function () { mdl.close(); S.openFeature("provenance", "openProofs", opener); });
+        });
+        return;
+      }
+
+      if (atlasData && (!q || /^l\d|^t[1-7]|^\(/i.test(ql))) {
+        atlasData.orders.filter(function (o) {
+          if (!q) return false;
+          return o.order.toLowerCase().indexOf(ql) !== -1 || o.triple.join(",").toLowerCase().indexOf(ql) !== -1 || ("(" + o.sig.join(",") + ")").indexOf(ql.replace(/\s+/g, "")) !== -1 || o.name.toLowerCase().indexOf(ql) !== -1;
+        }).slice(0, 8).forEach(function (o) {
+          var href = S.getSiteRoot() + (S.getCurrentLang() === "en" ? "" : S.getCurrentLang() + "/") + o.file;
+          addHit(o.order, "Ch. " + o.ch + " · " + o.name, "{" + o.triple.join(", ") + "} · (" + o.sig.join(", ") + ")", null, href);
+        });
+      }
+
+      var chapLinks = Array.from(document.querySelectorAll("#mdbook-sidebar a[href]"));
+      var chTerm = ql.charAt(0) === "#" ? ql.slice(1) : ql;
+      if (chTerm) {
+        chapLinks.filter(function (a) { return (a.textContent || "").toLowerCase().indexOf(chTerm) !== -1; }).slice(0, 10).forEach(function (a) {
+          addHit("Chapter", a.textContent.trim(), "", null, a.getAttribute("href"));
+        });
+      }
+
+      actions.filter(function (ac) { return !ql || ac[0].toLowerCase().indexOf(ql) !== -1; }).forEach(function (ac) {
+        addHit("Tool", ac[0], "", ac[1]);
+      });
+    }
+
+    inp.addEventListener("input", render);
+    mdl.open(opener);
+    render();
+    inp.focus();
+  }
+
+  // --- 4. Live Faceted Filters on Appendices B, C, D, G ---
+  function initAppendixFilters() {
+    var pf = S.getCurrentPageFile();
+    if (!/^appendix-(?:b|c|d|g)-/i.test(pf)) return;
+    var mainEl = document.querySelector("main");
+    if (!mainEl || mainEl.querySelector(".stoch-apx-filter-bar")) return;
+    var target = mainEl.querySelector(".table-wrapper table") || mainEl.querySelector("ul");
+    if (!target || !target.parentNode) return;
+    var bar = S.makeEl("div", "stoch-apx-filter-bar");
+    var inp = S.makeEl("input", "stoch-filter-input", { type: "search", placeholder: S.mt("filterAll", "Filter rows live...") });
+    var countEl = S.makeEl("span", "stoch-bm-local-note");
+    bar.appendChild(inp); bar.appendChild(countEl);
+    var anchor = target.closest(".table-wrapper") || target;
+    anchor.parentNode.insertBefore(bar, anchor);
+
+    function applyFilter() {
+      var q = (inp.value || "").toLowerCase().trim(), items = target.tagName === "TABLE" ? Array.from(target.querySelectorAll("tbody tr")) : Array.from(mainEl.querySelectorAll("ul > li"));
+      var shown = 0;
+      items.forEach(function (el) {
+        var hit = !q || (el.textContent || "").toLowerCase().indexOf(q) !== -1;
+        el.hidden = !hit; if (hit) shown++;
+      });
+      countEl.textContent = q ? (shown + " / " + items.length) : "";
+    }
+    inp.addEventListener("input", applyFilter);
+  }
+
+  // --- 5. Anti-Gamification Reading Trail & Entry Door Spiral ---
+  function initTrailAndDoors() {
+    var pf = S.getCurrentPageFile(), isHome = pf === "index.html";
+    if (!isHome && /^\d{2}-/.test(pf)) {
+      var h1 = document.querySelector("main h1");
+      try {
+        localStorage.setItem(LAST_KEY, JSON.stringify({ file: pf, lang: S.getCurrentLang(), title: h1 ? S.normalizeMathText(S.extractRenderedText(h1)).trim() : pf }));
+      } catch (e) {}
+    } else if (isHome) {
+      try {
+        var saved = JSON.parse(localStorage.getItem(LAST_KEY) || "null");
+        var mainEl = document.querySelector("main");
+        if (saved && saved.file && saved.lang === S.getCurrentLang() && mainEl && !mainEl.querySelector(".stoch-resume-pill")) {
+          var pill = S.makeEl("a", "stoch-resume-pill", { href: saved.file }, S.mt("resumeReading", "Resume") + ": " + saved.title + " →");
+          var h1El = mainEl.querySelector("h1");
+          if (h1El && h1El.nextSibling) h1El.parentNode.insertBefore(pill, h1El.nextSibling);
+        }
+      } catch (e) {}
+      var cards = document.querySelectorAll(".stoch-door-card");
+      var activeDoor = null;
+      try { activeDoor = localStorage.getItem(DOOR_KEY); } catch (e) {}
+      cards.forEach(function (c, idx) {
+        var id = "d" + (idx + 1);
+        var btn = S.makeEl("button", "stoch-bm-mini-btn stoch-door-follow", { type: "button", "aria-pressed": activeDoor === id ? "true" : "false" }, S.mt(activeDoor === id ? "followingDoor" : "followDoor", activeDoor === id ? "Following door" : "Follow this door"));
+        btn.addEventListener("click", function () {
+          var cur = localStorage.getItem(DOOR_KEY) === id ? "" : id;
+          localStorage.setItem(DOOR_KEY, cur);
+          cards.forEach(function (oc, oi) {
+            var ob = oc.querySelector(".stoch-door-follow"), on = cur === ("d" + (oi + 1));
+            if (ob) { ob.setAttribute("aria-pressed", on ? "true" : "false"); ob.textContent = S.mt(on ? "followingDoor" : "followDoor", on ? "Following door" : "Follow this door"); }
+          });
+        });
+        c.appendChild(btn);
+      });
+    }
+
+    // Show "Next in Door Spiral" when an entry door is active on non-home chapter pages
+    try {
+      var dId = localStorage.getItem(DOOR_KEY);
+      if (!isHome && dId) {
+        S.fetchJson("atlas.json").then(function (data) {
+          var door = (data.doors || []).filter(function (d) { return d.id === dId; })[0];
+          if (!door) return;
+          var idx = door.spiral.indexOf(pf), nextFile = door.spiral[(idx >= 0 && idx + 1 < door.spiral.length) ? idx + 1 : 0];
+          var nav = document.querySelector(".nav-wrapper");
+          if (nav && nextFile && !nav.querySelector(".stoch-door-bar")) {
+            var bar = S.makeEl("div", "stoch-door-bar");
+            bar.appendChild(S.makeEl("span", "stoch-bm-local-note", null, door.title));
+            bar.appendChild(S.makeEl("a", "stoch-bm-mini-btn", { href: S.getSiteRoot() + (S.getCurrentLang() === "en" ? "" : S.getCurrentLang() + "/") + nextFile }, S.mt("nextInDoor", "Next in door") + " →"));
+            var stp = S.makeEl("button", "stoch-bm-mini-btn", { type: "button" }, S.mt("stopDoor", "Exit"));
+            stp.addEventListener("click", function () { localStorage.removeItem(DOOR_KEY); bar.remove(); });
+            bar.appendChild(stp); nav.insertBefore(bar, nav.firstChild);
+          }
+        }).catch(function () {});
+      }
+    } catch (e) {}
+  }
+
+  // --- 6. Offline Math-Aware Voice Reader ---
+  var voiceDock = null, voiceIdx = 0, voiceQueue = [];
+  function openVoice() {
+    if (!("speechSynthesis" in window)) { S.announceStatus("Speech synthesis unavailable in this browser."); return; }
+    var mainEl = document.querySelector("main");
+    if (!mainEl) return;
+    voiceQueue = Array.from(mainEl.querySelectorAll("h1, h2, h3, p, li, blockquote")).map(function (el) {
+      return { el: el, text: S.normalizeMathText(S.extractRenderedText(el)).replace(/\([^)]*\d{4}[^)]*\)/g, "").replace(/\s+/g, " ").trim() };
+    }).filter(function (x) { return x.text.length > 3; });
+    voiceIdx = 0;
+
+    if (!voiceDock) {
+      voiceDock = S.makeEl("div", "stoch-voice-dock", { id: "stoch-voice-dock", role: "region", "aria-label": S.mt("voiceTitle", "Voice reader") });
+      var status = S.makeEl("span", "stoch-bm-local-note stoch-voice-status");
+      var playBtn = S.makeEl("button", "stoch-bm-mini-btn", { type: "button" }, S.mt("voicePause", "Pause"));
+      var spdSel = S.makeEl("select", "stoch-atlas-select", { "aria-label": S.mt("voiceSpeed", "Speed") });
+      ["0.9", "1.0", "1.2", "1.45", "1.7"].forEach(function (v) { spdSel.appendChild(S.makeEl("option", null, { value: v }, v + "×")); });
+      spdSel.value = "1.0";
+      var stopBtn = S.makeEl("button", "stoch-bm-mini-btn", { type: "button" }, S.mt("voiceStop", "Stop"));
+      playBtn.addEventListener("click", function () {
+        if (window.speechSynthesis.paused) { window.speechSynthesis.resume(); playBtn.textContent = S.mt("voicePause", "Pause"); }
+        else if (window.speechSynthesis.speaking) { window.speechSynthesis.pause(); playBtn.textContent = S.mt("voiceResume", "Resume"); }
+        else speakNext();
+      });
+      spdSel.addEventListener("change", function () { if (window.speechSynthesis.speaking) { window.speechSynthesis.cancel(); speakNext(); } });
+      stopBtn.addEventListener("click", function () { window.speechSynthesis.cancel(); clearActiveVoice(); voiceDock.hidden = true; });
+      voiceDock.appendChild(status); voiceDock.appendChild(playBtn); voiceDock.appendChild(spdSel); voiceDock.appendChild(stopBtn);
+      document.body.appendChild(voiceDock);
+      voiceDock._status = status; voiceDock._spd = spdSel; voiceDock._play = playBtn;
+    }
+
+    function clearActiveVoice() {
+      mainEl.querySelectorAll(".stoch-voice-active").forEach(function (n) { n.classList.remove("stoch-voice-active"); });
+    }
+    function speakNext() {
+      if (voiceIdx >= voiceQueue.length) { clearActiveVoice(); voiceDock.hidden = true; return; }
+      var item = voiceQueue[voiceIdx];
+      clearActiveVoice(); item.el.classList.add("stoch-voice-active");
+      if (item.el.scrollIntoView) item.el.scrollIntoView({ behavior: "smooth", block: "center" });
+      voiceDock._status.textContent = (voiceIdx + 1) + "/" + voiceQueue.length;
+      var u = new SpeechSynthesisUtterance(item.text);
+      u.lang = S.getCurrentLang();
+      u.rate = parseFloat(voiceDock._spd.value || "1.0");
+      u.onend = function () { if (!voiceDock.hidden) { voiceIdx++; speakNext(); } };
+      window.speechSynthesis.speak(u);
+    }
+
+    window.speechSynthesis.cancel();
+    voiceDock.hidden = false;
+    voiceDock._play.textContent = S.mt("voicePause", "Pause");
+    speakNext();
+  }
+
+  S.registerFeature("scholar-tools", {
+    openCommandPalette: openCommandPalette,
+    openParallel: openParallel,
+    openVoice: openVoice
+  });
+
+  S.onMathReady(wireEquationInspector);
+  initAppendixFilters();
+  initTrailAndDoors();
+})();

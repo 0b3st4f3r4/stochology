@@ -20,7 +20,7 @@ var PRECACHE_PATHS = [
 var HASHED_OR_STATIC_RE =
   /(?:-[0-9a-f]{8}\.(?:css|js|woff2?|svg|png|jpe?g)$|\/(?:mathjax|fonts|plates|figures|icons)\/)/i;
 var MUTABLE_ASSET_RE =
-  /\/(?:mathjax\.js|theme\/book\.css|toc\.js|searchindex[^/]*\.js|manifest\.webmanifest)$/i;
+  /(?:\/(?:mathjax\.js|theme\/book\.css|toc\.js|searchindex[^/]*\.js|manifest\.webmanifest)|\/assets\/(?:modules\/|data\/|offline-manifest\.json)).*$/i;
 
 function scopeUrl(rel) {
   return new URL(rel, self.registration.scope).href;

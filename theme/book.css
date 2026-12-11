@@ -4786,6 +4786,8 @@ html[data-stoch-focus="on"] #mdbook-menu-bar:is(:hover, :focus-within),
 html[data-stoch-focus="on"] #mdbook-menu-bar:has([aria-expanded="true"]) { opacity: 1; }
 html[data-stoch-focus="on"] .nav-chapters { opacity: 0.25; transition: opacity 0.2s ease, color 0.15s ease, background-color 0.15s ease; }
 html[data-stoch-focus="on"] .nav-chapters:is(:hover, :focus-visible) { opacity: 1; }
+html[data-stoch-focus="on"] :is(.stoch-circuit-minimap, .stoch-door-bar) { opacity: 0.45; transition: opacity 0.2s ease; }
+html[data-stoch-focus="on"] :is(.stoch-circuit-minimap, .stoch-door-bar):is(:hover, :focus-within) { opacity: 1; }
 
 html.stoch-help-ready #mdbook-help-container { display: none !important; }
 
@@ -5188,5 +5190,783 @@ dialog#stoch-help-dialog.stoch-help-dialog::backdrop {
   .page {
     padding-inline-start: max(var(--page-padding), env(safe-area-inset-left, 0px));
     padding-inline-end: max(var(--page-padding), env(safe-area-inset-right, 0px));
+  }
+}
+
+/* ==========================================================================
+   Quote Selection Bar, Quote Card Studio & Local Bookmarks
+   ========================================================================== */
+
+.stoch-quote-bar {
+  position: fixed;
+  z-index: 9985;
+  display: inline-flex;
+  align-items: center;
+  gap: calc(var(--u) * 0.75);
+  padding: calc(var(--u) * 1.25);
+  border: var(--rule) solid var(--border);
+  border-radius: var(--radius);
+  background-color: var(--surface);
+  color: var(--ink);
+  box-shadow: var(--shadow-lift);
+  font-family: var(--font-sans);
+  opacity: 0;
+  transform: translateY(4px);
+  transition: opacity 0.14s ease, transform 0.14s ease;
+}
+
+.stoch-quote-bar.is-open {
+  opacity: 1;
+  transform: translateY(0);
+}
+
+.stoch-quote-bar[hidden] {
+  display: none !important;
+}
+
+.stoch-quote-bar::after {
+  content: "";
+  position: absolute;
+  left: var(--stoch-caret-x, 50%);
+  inline-size: 9px;
+  block-size: 9px;
+  background-color: var(--surface);
+  transform: translateX(-50%) rotate(45deg);
+  pointer-events: none;
+}
+
+.stoch-quote-bar[data-placement="top"]::after {
+  inset-block-end: -5px;
+  border-inline-end: var(--rule) solid var(--border);
+  border-block-end: var(--rule) solid var(--border);
+}
+
+.stoch-quote-bar[data-placement="bottom"]::after {
+  inset-block-start: -5px;
+  border-inline-start: var(--rule) solid var(--border);
+  border-block-start: var(--rule) solid var(--border);
+}
+
+.stoch-quote-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: calc(var(--u) * 1.25);
+  min-inline-size: 32px;
+  block-size: 32px;
+  padding: 0 calc(var(--u) * 1.75);
+  border: var(--rule) solid transparent;
+  border-radius: var(--radius-sm);
+  background: transparent;
+  color: var(--ink);
+  font-family: var(--font-label);
+  font-size: 0.78em;
+  font-weight: 600;
+  cursor: pointer;
+  white-space: nowrap;
+  transition: background-color 0.12s ease, border-color 0.12s ease, color 0.12s ease;
+}
+
+.stoch-quote-btn svg {
+  display: block;
+  inline-size: 16px;
+  block-size: 16px;
+  flex: 0 0 auto;
+}
+
+.stoch-quote-btn:hover,
+.stoch-quote-btn:focus-visible {
+  background-color: var(--state-hover);
+  border-color: var(--border);
+  color: var(--accent);
+}
+
+.stoch-quote-btn:focus-visible {
+  outline: var(--focus-ring);
+  outline-offset: 1px;
+}
+
+.stoch-quote-btn.is-primary {
+  background-color: var(--accent);
+  border-color: var(--accent);
+  color: var(--on-accent);
+  padding-inline: calc(var(--u) * 2.5);
+}
+
+.stoch-quote-btn.is-primary:hover,
+.stoch-quote-btn.is-primary:focus-visible {
+  background-color: var(--accent);
+  color: var(--on-accent);
+  filter: brightness(1.06);
+}
+
+.stoch-quote-btn.is-done,
+.stoch-quote-btn.is-bookmarked,
+.stoch-quote-social-btn.is-bookmarked {
+  color: var(--accent);
+  border-color: var(--accent);
+  background-color: var(--state-hover);
+}
+
+.stoch-quote-sep {
+  inline-size: 1px;
+  block-size: 20px;
+  background-color: var(--hairline);
+  margin-inline: calc(var(--u) * 0.5);
+}
+
+/* Navbar Bookmarks Toggle & Badge */
+
+.stoch-bookmarks-toggle {
+  position: relative;
+}
+
+.stoch-bookmarks-toggle svg {
+  display: block;
+  inline-size: 16px;
+  block-size: 16px;
+}
+
+.stoch-bookmarks-toggle.is-page-saved {
+  color: var(--accent);
+}
+
+.stoch-bm-badge {
+  position: absolute;
+  inset-block-start: 2px;
+  inset-inline-end: 1px;
+  min-inline-size: 15px;
+  block-size: 15px;
+  padding-inline: 3px;
+  border-radius: var(--radius-pill);
+  background-color: var(--accent);
+  color: var(--on-accent);
+  font-family: var(--font-label);
+  font-size: 10px;
+  font-weight: 700;
+  line-height: 15px;
+  text-align: center;
+  pointer-events: none;
+  box-sizing: border-box;
+}
+
+.stoch-bm-badge[hidden] {
+  display: none !important;
+}
+
+/* Quote Card Studio Dialog & Bookmarks Dialog */
+
+dialog.stoch-modal,
+dialog#stoch-quote-dialog.stoch-quote-dialog,
+dialog#stoch-bookmarks-dialog.stoch-bookmarks-dialog {
+  inline-size: min(94vw, 680px);
+  max-inline-size: 94vw;
+  block-size: fit-content;
+  max-block-size: min(92vh, 92dvh);
+  margin: auto;
+  padding: 0;
+  border: var(--rule-heavy) solid var(--accent);
+  border-radius: var(--radius-lg);
+  background-color: var(--surface);
+  color: var(--ink);
+  box-shadow: var(--shadow-lift);
+  overflow: hidden;
+  box-sizing: border-box;
+}
+
+dialog.stoch-modal.stoch-wide-modal {
+  inline-size: min(96vw, 980px);
+  max-inline-size: 96vw;
+}
+
+dialog#stoch-bookmarks-dialog.stoch-bookmarks-dialog {
+  inline-size: min(94vw, 640px);
+  max-block-size: min(88vh, 88dvh);
+}
+
+dialog.stoch-modal:not([open]),
+dialog#stoch-quote-dialog.stoch-quote-dialog:not([open]),
+dialog#stoch-bookmarks-dialog.stoch-bookmarks-dialog:not([open]) {
+  display: none !important;
+}
+
+dialog.stoch-modal[open],
+dialog#stoch-quote-dialog.stoch-quote-dialog[open],
+dialog#stoch-bookmarks-dialog.stoch-bookmarks-dialog[open] {
+  display: flex;
+  flex-direction: column;
+}
+
+dialog.stoch-modal::backdrop,
+dialog#stoch-quote-dialog.stoch-quote-dialog::backdrop,
+dialog#stoch-bookmarks-dialog.stoch-bookmarks-dialog::backdrop {
+  background-color: rgba(2, 6, 23, 0.72);
+  background-color: color-mix(in oklab, var(--shadow-ink) 72%, transparent);
+  -webkit-backdrop-filter: blur(4px);
+  backdrop-filter: blur(4px);
+}
+
+.stoch-quote-dialog-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: calc(var(--u) * 3);
+  padding: calc(var(--u) * 3) calc(var(--u) * 4.5);
+  background-color: var(--elevated);
+  border-block-end: var(--rule) solid var(--border);
+}
+
+.stoch-quote-dialog-title {
+  margin: 0;
+  font-family: var(--font-label);
+  font-size: 0.96em;
+  font-weight: 700;
+  color: var(--ink);
+}
+
+.stoch-quote-dialog-close {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  inline-size: 32px;
+  block-size: 32px;
+  padding: 0;
+  border: var(--rule) solid var(--border);
+  border-radius: var(--radius-sm);
+  background-color: var(--surface);
+  color: var(--ink);
+  font-family: var(--font-label);
+  font-size: 0.92em;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.stoch-quote-dialog-close:hover,
+.stoch-quote-dialog-close:focus-visible {
+  background-color: var(--state-hover);
+  border-color: var(--accent);
+  color: var(--accent);
+}
+
+.stoch-quote-dialog-close:focus-visible {
+  outline: var(--focus-ring);
+  outline-offset: 2px;
+}
+
+.stoch-quote-dialog-body,
+.stoch-bm-dialog-body {
+  display: flex;
+  flex-direction: column;
+  gap: calc(var(--u) * 3.5);
+  padding: calc(var(--u) * 4) calc(var(--u) * 4.5);
+  overflow-y: auto;
+  overscroll-behavior: contain;
+}
+
+.stoch-quote-preview-stage {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: calc(var(--u) * 3);
+  border: var(--rule) solid var(--hairline);
+  border-radius: var(--radius-sm);
+  background-color: var(--canvas);
+}
+
+.stoch-quote-canvas {
+  display: block;
+  max-inline-size: 100%;
+  max-block-size: min(44vh, 380px);
+  inline-size: auto;
+  block-size: auto;
+  border: var(--rule) solid var(--border);
+  border-radius: var(--radius-sm);
+}
+
+.stoch-quote-clipped-note {
+  margin: 0;
+  font-family: var(--font-label);
+  font-size: 0.78em;
+  color: var(--muted);
+}
+
+.stoch-quote-clipped-note[hidden] {
+  display: none !important;
+}
+
+.stoch-quote-controls {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: calc(var(--u) * 3);
+}
+
+.stoch-quote-ctrl-group {
+  display: flex;
+  align-items: center;
+  gap: calc(var(--u) * 2);
+  flex-wrap: wrap;
+}
+
+.stoch-quote-ctrl-label {
+  font-family: var(--font-label);
+  font-size: 0.74em;
+  font-weight: 700;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: var(--muted);
+}
+
+.stoch-quote-seg-row {
+  display: inline-flex;
+  flex-wrap: wrap;
+  gap: calc(var(--u) * 1.25);
+}
+
+.stoch-quote-seg-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: calc(var(--u) * 1.25);
+  min-block-size: 30px;
+  padding: 2px calc(var(--u) * 2.25);
+  border: var(--rule) solid var(--border);
+  border-radius: var(--radius-sm);
+  background-color: var(--canvas);
+  color: var(--ink);
+  font-family: var(--font-label);
+  font-size: 0.78em;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.stoch-quote-seg-btn[aria-pressed="true"] {
+  border-color: var(--accent);
+  background-color: var(--accent);
+  color: var(--on-accent);
+}
+
+.stoch-quote-seg-btn:hover:not([aria-pressed="true"]),
+.stoch-quote-seg-btn:focus-visible {
+  border-color: var(--accent);
+  background-color: var(--state-hover);
+}
+
+.stoch-quote-swatch {
+  display: inline-block;
+  inline-size: 11px;
+  block-size: 11px;
+  border-radius: var(--radius-pill);
+  border: var(--rule) solid var(--border);
+  background: conic-gradient(var(--canvas) 0 50%, var(--accent) 50% 100%);
+}
+
+.stoch-quote-actions-primary {
+  display: flex;
+  flex-wrap: wrap;
+  gap: calc(var(--u) * 2);
+}
+
+.stoch-quote-action-btn,
+.stoch-quote-social-btn,
+.stoch-bm-page-btn,
+.stoch-bm-mini-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: calc(var(--u) * 1.5);
+  min-block-size: 36px;
+  padding: calc(var(--u) * 1.25) calc(var(--u) * 3);
+  border: var(--rule) solid var(--border);
+  border-radius: var(--radius-sm);
+  background-color: var(--canvas);
+  color: var(--ink);
+  font-family: var(--font-label);
+  font-size: 0.8em;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.stoch-quote-action-btn.is-primary {
+  flex: 1 1 180px;
+  border-color: var(--accent);
+  background-color: var(--accent);
+  color: var(--on-accent);
+}
+
+.stoch-quote-action-btn:hover,
+.stoch-quote-social-btn:hover,
+.stoch-bm-page-btn:hover,
+.stoch-bm-mini-btn:hover {
+  border-color: var(--accent);
+  background-color: var(--state-hover);
+}
+
+.stoch-quote-action-btn.is-primary:hover {
+  background-color: var(--accent);
+  color: var(--on-accent);
+  filter: brightness(1.06);
+}
+
+.stoch-quote-action-btn svg,
+.stoch-quote-social-btn svg,
+.stoch-bm-page-btn svg,
+.stoch-bm-mini-btn svg {
+  display: block;
+  inline-size: 15px;
+  block-size: 15px;
+  flex: 0 0 auto;
+}
+
+.stoch-quote-actions-social {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: calc(var(--u) * 1.5);
+  padding-block-start: calc(var(--u) * 2.5);
+  border-block-start: var(--rule) solid var(--hairline);
+}
+
+.stoch-quote-social-label {
+  font-family: var(--font-label);
+  font-size: 0.74em;
+  font-weight: 700;
+  letter-spacing: 0.05em;
+  text-transform: uppercase;
+  color: var(--muted);
+  margin-inline-end: calc(var(--u) * 1);
+}
+
+.stoch-quote-social-btn,
+.stoch-bm-mini-btn {
+  min-block-size: 31px;
+  padding: calc(var(--u) * 0.75) calc(var(--u) * 2.25);
+  font-size: 0.76em;
+}
+
+/* Bookmarks Dialog Inner Layout */
+
+.stoch-bm-title-wrap {
+  display: flex;
+  align-items: center;
+  gap: calc(var(--u) * 2);
+}
+
+.stoch-bm-count-pill {
+  padding: 1px calc(var(--u) * 2);
+  border: var(--rule) solid var(--border);
+  border-radius: var(--radius-pill);
+  background-color: var(--canvas);
+  font-family: var(--font-label);
+  font-size: 0.76em;
+  font-weight: 700;
+  color: var(--muted);
+}
+
+.stoch-bm-toolbar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: calc(var(--u) * 2);
+}
+
+.stoch-bm-page-btn[aria-pressed="true"] {
+  border-color: var(--accent);
+  background-color: var(--accent);
+  color: var(--on-accent);
+}
+
+.stoch-bm-filters {
+  display: inline-flex;
+  gap: calc(var(--u) * 1);
+}
+
+.stoch-bm-list {
+  display: flex;
+  flex-direction: column;
+  gap: calc(var(--u) * 2.5);
+  max-block-size: 48vh;
+  overflow-y: auto;
+  padding-inline-end: 2px;
+}
+
+.stoch-bm-empty {
+  margin: 0;
+  padding: calc(var(--u) * 5) calc(var(--u) * 3);
+  border: var(--rule) dashed var(--border);
+  border-radius: var(--radius-sm);
+  background-color: var(--canvas);
+  color: var(--muted);
+  font-size: 0.9em;
+  text-align: center;
+}
+
+.stoch-bm-item {
+  display: flex;
+  flex-direction: column;
+  gap: calc(var(--u) * 2);
+  padding: calc(var(--u) * 3);
+  border: var(--rule) solid var(--border);
+  border-radius: var(--radius-sm);
+  background-color: var(--canvas);
+}
+
+.stoch-bm-item-head {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: calc(var(--u) * 2);
+}
+
+.stoch-bm-meta {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: calc(var(--u) * 1.5);
+  min-inline-size: 0;
+}
+
+.stoch-bm-type,
+.stoch-bm-lang {
+  padding: 1px calc(var(--u) * 1.5);
+  border: var(--rule) solid var(--hairline);
+  border-radius: var(--radius-sm);
+  background-color: var(--surface);
+  font-family: var(--font-label);
+  font-size: 0.7em;
+  font-weight: 700;
+  text-transform: uppercase;
+  color: var(--muted);
+}
+
+.stoch-bm-link {
+  color: var(--ink);
+  font-weight: 600;
+  font-size: 0.92em;
+  text-decoration: none;
+}
+
+.stoch-bm-link:hover,
+.stoch-bm-link:focus-visible {
+  color: var(--accent);
+  text-decoration: underline;
+}
+
+.stoch-bm-item-actions {
+  display: inline-flex;
+  align-items: center;
+  gap: calc(var(--u) * 1);
+  flex: 0 0 auto;
+}
+
+.stoch-bm-del-btn {
+  min-inline-size: 30px;
+  padding-inline: calc(var(--u) * 1.5);
+}
+
+.stoch-bm-quote {
+  margin: 0;
+  padding-inline-start: calc(var(--u) * 3);
+  border-inline-start: 2px solid var(--accent);
+  color: var(--ink);
+  font-size: 0.9em;
+  line-height: 1.5;
+  white-space: pre-line;
+}
+
+.stoch-bm-footer {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: calc(var(--u) * 2);
+  padding-block-start: calc(var(--u) * 2.5);
+  border-block-start: var(--rule) solid var(--hairline);
+}
+
+.stoch-bm-local-note {
+  font-family: var(--font-label);
+  font-size: 0.74em;
+  color: var(--muted);
+}
+
+.stoch-bm-footer-btns {
+  display: inline-flex;
+  flex-wrap: wrap;
+  gap: calc(var(--u) * 1.5);
+}
+
+.stoch-bm-clear-btn.is-armed {
+  border-color: var(--accent-2);
+  color: var(--accent-2);
+}
+
+/* Tracks D/A/B/C: Tabs, Tools, Highlights, WASM, Atlas, Provenance, Probes, Scholar */
+::highlight(stoch-hl) { background-color: color-mix(in oklab, var(--accent) 26%, transparent); color: inherit; }
+.stoch-tools-popup { min-inline-size: 18em; }
+.stoch-tools-toggle svg { display: block; inline-size: 16px; block-size: 16px; }
+.stoch-circuit-minimap-kicker-row { display: flex; align-items: center; justify-content: space-between; gap: var(--u); flex-wrap: wrap; }
+.stoch-mm-atlas-btn {
+  padding: 2px calc(var(--u) * 2); border: var(--rule) solid var(--border); border-radius: var(--radius-sm);
+  background: var(--canvas); color: var(--ink); font-family: var(--font-label); font-size: 0.72em; font-weight: 700; cursor: pointer;
+}
+.stoch-mm-atlas-btn:hover { border-color: var(--accent); color: var(--accent); }
+.stoch-tabs { display: flex; flex-wrap: wrap; gap: var(--u); border-block-end: var(--rule) solid var(--border); padding-block-end: var(--u); }
+.stoch-tab {
+  padding: calc(var(--u) * 1.25) calc(var(--u) * 2.5); border: var(--rule) solid transparent; border-radius: var(--radius-sm);
+  background: transparent; color: var(--muted); font-family: var(--font-label); font-size: 0.78em; font-weight: 700; cursor: pointer;
+}
+.stoch-tab[aria-selected="true"] { border-color: var(--accent); background: var(--canvas); color: var(--accent); }
+.stoch-panel { display: flex; flex-direction: column; gap: calc(var(--u) * 2.5); }
+.stoch-panel[hidden] { display: none !important; }
+.stoch-bm-note-edit { display: flex; gap: var(--u); margin-block-start: var(--u); }
+.stoch-bm-note-input, .stoch-filter-input, .stoch-atlas-select {
+  box-sizing: border-box; inline-size: 100%; min-block-size: 34px; padding: calc(var(--u) * 1) calc(var(--u) * 2);
+  border: var(--rule) solid var(--border); border-radius: var(--radius-sm); background: var(--canvas); color: var(--ink); font-family: var(--font-sans); font-size: 0.86em;
+}
+.stoch-atlas-select { inline-size: auto; font-family: var(--font-label); font-size: 0.78em; }
+.stoch-bm-note { margin: 0; font-size: 0.84em; color: var(--muted); font-style: italic; }
+.stoch-cite-pre {
+  margin: 0; padding: calc(var(--u) * 2.5); border: var(--rule) solid var(--border); border-radius: var(--radius-sm);
+  background: var(--canvas); color: var(--ink); font-family: var(--mono-font); font-size: 0.8em; white-space: pre-wrap; overflow-x: auto;
+}
+.stoch-wasm-out {
+  padding: calc(var(--u) * 2.5); border: var(--rule) solid var(--border); border-inline-start: 3px solid var(--accent);
+  border-radius: var(--radius-sm); background: var(--canvas); font-family: var(--font-label); font-size: 0.8em; line-height: 1.45;
+}
+.stoch-wasm-out[data-verdict="collapse"], .stoch-wasm-out[data-verdict="unparsable"] { border-inline-start-color: var(--accent-2); }
+.stoch-wasm-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(170px, 1fr)); gap: calc(var(--u) * 1.5); }
+.stoch-wasm-field {
+  display: flex; flex-direction: column; gap: 4px; padding: calc(var(--u) * 1.5);
+  border: var(--rule) solid var(--hairline); border-radius: var(--radius-sm); background: var(--canvas); font-family: var(--font-label); font-size: 0.74em;
+}
+.stoch-wasm-field input { inline-size: 100%; box-sizing: border-box; padding: 3px 6px; border: var(--rule) solid var(--border); background: var(--surface); color: var(--ink); font-family: var(--mono-font); }
+.stoch-wasm-table { inline-size: 100%; border-collapse: collapse; font-size: 0.8em; }
+.stoch-wasm-table td { padding: 6px 8px; border-block-end: var(--rule) solid var(--hairline); font-family: var(--mono-font); vertical-align: top; }
+.stoch-atlas-controls { display: flex; flex-wrap: wrap; align-items: center; gap: calc(var(--u) * 2); }
+.stoch-atlas-layout { display: grid; grid-template-columns: minmax(0, 2fr) minmax(220px, 1fr); gap: calc(var(--u) * 2.5); }
+.stoch-atlas-canvas { border: var(--rule) solid var(--border); border-radius: var(--radius-sm); background: var(--canvas); padding: var(--u); overflow-x: auto; }
+.stoch-atlas-svg { display: block; inline-size: 100%; block-size: auto; min-inline-size: 560px; }
+.stoch-atlas-col-lbl { fill: var(--muted); font-family: var(--font-label); font-size: 11px; font-weight: 700; }
+.stoch-atlas-edge { stroke: var(--border); stroke-width: 1; opacity: 0.28; }
+.stoch-atlas-edge.is-lateral { stroke: var(--accent-2); stroke-dasharray: 3 3; opacity: 0.22; }
+.stoch-atlas-edge.is-active, .stoch-atlas-edge.is-cone { stroke: var(--accent); stroke-width: 2.1; opacity: 0.92; }
+.stoch-atlas-node { cursor: pointer; }
+.stoch-atlas-node circle:first-child { fill: var(--surface); stroke: var(--border); stroke-width: 1.5; }
+.stoch-atlas-node.is-in-cone circle:first-child { stroke: var(--accent); stroke-width: 2; }
+.stoch-atlas-node.is-selected circle:first-child { fill: var(--accent); stroke: var(--accent); }
+.stoch-atlas-node.is-dim { opacity: 0.25; }
+.stoch-atlas-node-lbl { fill: var(--ink); font-family: var(--font-label); font-size: 10px; font-weight: 700; pointer-events: none; }
+.stoch-atlas-node.is-selected .stoch-atlas-node-lbl { fill: var(--on-accent); }
+.stoch-atlas-visited { fill: var(--plane-v); stroke: none; }
+.stoch-atlas-detail, .stoch-horizon-grid { display: flex; flex-direction: column; gap: calc(var(--u) * 1.5); }
+.stoch-cite-hit {
+  padding: 0 1px; border: 0; border-block-end: 1px dotted var(--accent); background: transparent;
+  color: inherit; font: inherit; cursor: pointer;
+}
+.stoch-cite-hit:hover { color: var(--accent); }
+.stoch-prov-pop {
+  position: fixed; z-index: 9992; inline-size: min(360px, calc(100vw - 16px)); max-block-size: 320px; overflow-y: auto;
+  padding: calc(var(--u) * 3); border: var(--rule) solid var(--accent); border-radius: var(--radius);
+  background: var(--surface); color: var(--ink); box-shadow: var(--shadow-lift); display: flex; flex-direction: column; gap: var(--u); font-size: 0.86em;
+}
+.stoch-prov-pop[hidden] { display: none !important; }
+.stoch-prov-pop-head { display: flex; align-items: center; justify-content: space-between; font-weight: 700; gap: var(--u); }
+.stoch-prov-entry { margin: 0; line-height: 1.45; }
+.stoch-prov-ledger-hdr { font-family: var(--font-label); font-size: 0.78em; font-weight: 700; color: var(--accent); text-transform: uppercase; }
+.stoch-prov-ledger-row { padding: var(--u); border-inline-start: 2px solid var(--accent); background: var(--canvas); font-size: 0.9em; }
+.stoch-prov-ledger-row p { margin: 4px 0 0; color: var(--muted); }
+.stoch-probe-stage { display: flex; flex-direction: column; gap: calc(var(--u) * 2); }
+.stoch-probe-slider { display: flex; flex-direction: column; gap: 3px; font-family: var(--font-label); font-size: 0.78em; }
+.stoch-probe-slider-head { display: flex; justify-content: space-between; }
+.stoch-probe-canvas { max-inline-size: 100%; block-size: auto; border: var(--rule) solid var(--border); border-radius: var(--radius-sm); background: var(--canvas); }
+.stoch-cmd-item {
+  display: flex; align-items: flex-start; gap: calc(var(--u) * 2); inline-size: 100%; box-sizing: border-box;
+  padding: calc(var(--u) * 2); border: var(--rule) solid var(--border); border-radius: var(--radius-sm);
+  background: var(--canvas); color: var(--ink); text-align: start; text-decoration: none; cursor: pointer;
+}
+.stoch-cmd-item:hover { border-color: var(--accent); background: var(--state-hover); }
+.stoch-cmd-mid { display: flex; flex-direction: column; gap: 2px; min-inline-size: 0; }
+.stoch-apx-filter-bar { display: flex; align-items: center; gap: calc(var(--u) * 2); margin-block: calc(var(--u) * 2); }
+.stoch-resume-pill {
+  display: inline-flex; align-items: center; margin-block: calc(var(--u) * 2); padding: calc(var(--u) * 1.5) calc(var(--u) * 3);
+  border: var(--rule) solid var(--accent); border-radius: var(--radius-pill); background: var(--surface); color: var(--accent);
+  font-family: var(--font-label); font-size: 0.84em; font-weight: 700; text-decoration: none;
+}
+.stoch-door-follow { margin-block-start: calc(var(--u) * 2); }
+.stoch-door-follow[aria-pressed="true"] { border-color: var(--accent); background: var(--accent); color: var(--on-accent); }
+.stoch-door-bar {
+  display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: var(--u);
+  margin-block-end: calc(var(--u) * 3); padding: calc(var(--u) * 2); border: var(--rule) solid var(--border);
+  border-radius: var(--radius-sm); background: var(--surface);
+}
+.stoch-eq-has-tools { position: relative; }
+.stoch-eq-tools {
+  position: absolute; inset-block-start: 2px; inset-inline-end: 2px; display: inline-flex; gap: 3px;
+  opacity: 0; transition: opacity 0.14s ease; z-index: 4;
+}
+.stoch-eq-has-tools:hover .stoch-eq-tools, .stoch-eq-has-tools:focus-within .stoch-eq-tools { opacity: 1; }
+.stoch-eq-btn {
+  padding: 2px 6px; border: var(--rule) solid var(--border); border-radius: var(--radius-sm);
+  background: var(--surface); color: var(--ink); font-family: var(--font-label); font-size: 11px; cursor: pointer;
+}
+.stoch-eq-btn:hover { border-color: var(--accent); color: var(--accent); }
+.stoch-parallel-grid { display: grid; grid-template-columns: 1fr 1fr; gap: calc(var(--u) * 3); max-block-size: 68vh; overflow-y: auto; }
+.stoch-parallel-pane { padding: calc(var(--u) * 2.5); border: var(--rule) solid var(--border); border-radius: var(--radius-sm); background: var(--canvas); min-inline-size: 0; overflow-wrap: break-word; }
+.stoch-voice-dock {
+  position: fixed; inset-block-end: 12px; inset-inline-end: 12px; z-index: 9986; display: flex; align-items: center; gap: var(--u);
+  padding: calc(var(--u) * 1.5) calc(var(--u) * 2.5); border: var(--rule) solid var(--accent); border-radius: var(--radius);
+  background: var(--surface); box-shadow: var(--shadow-lift);
+}
+.stoch-voice-dock[hidden] { display: none !important; }
+.stoch-voice-active { outline: 2px solid var(--accent); outline-offset: 4px; border-radius: var(--radius-sm); }
+
+@media (max-width: 720px) {
+  .stoch-atlas-layout, .stoch-parallel-grid { grid-template-columns: 1fr; }
+}
+
+@media (max-width: 640px) {
+  dialog.stoch-modal,
+  dialog#stoch-quote-dialog.stoch-quote-dialog,
+  dialog#stoch-bookmarks-dialog.stoch-bookmarks-dialog {
+    inline-size: calc(100vw - 16px);
+    max-inline-size: calc(100vw - 16px);
+    max-block-size: calc(100dvh - 20px);
+  }
+  .stoch-quote-dialog-body,
+  .stoch-bm-dialog-body {
+    padding: calc(var(--u) * 3);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .stoch-quote-bar,
+  .stoch-quote-btn {
+    transition: none;
+  }
+}
+
+@media (prefers-reduced-transparency: reduce) {
+  dialog.stoch-modal::backdrop,
+  dialog#stoch-quote-dialog.stoch-quote-dialog::backdrop,
+  dialog#stoch-bookmarks-dialog.stoch-bookmarks-dialog::backdrop {
+    -webkit-backdrop-filter: none;
+    backdrop-filter: none;
+  }
+}
+
+@media print {
+  .stoch-quote-bar,
+  dialog.stoch-modal,
+  dialog#stoch-quote-dialog.stoch-quote-dialog,
+  dialog#stoch-bookmarks-dialog.stoch-bookmarks-dialog,
+  #stoch-bookmarks-toggle,
+  #stoch-tools-toggle,
+  .stoch-eq-tools,
+  .stoch-prov-pop,
+  .stoch-voice-dock,
+  .stoch-apx-filter-bar {
+    display: none !important;
   }
 }

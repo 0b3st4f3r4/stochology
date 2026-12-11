@@ -42,8 +42,17 @@ jobs:
         with:
           mdbook-version: "0.5.3"
 
+      - uses: dtolnay/rust-toolchain@stable
+        with:
+          targets: wasm32-unknown-unknown
+
       - name: render
         run: mdbook build
+
+      - name: web modules, data indexes & normative WASM kernel
+        run: |
+          mkdir -p "${RUNNER_TEMP:-/tmp}/rs-tmp"
+          TMPDIR="${RUNNER_TEMP:-/tmp}/rs-tmp" CARGO_PROFILE_RELEASE_STRIP=symbols python3 tools/build_web_assets.py book --build-wasm
 
       - name: english pdf edition
         run: python3 .github/checks/build_pdf.py book book/stochology.pdf
@@ -120,6 +129,10 @@ jobs:
           check book/appendix-g-glossary.html
           check book/mathjax/tex-chtml.js
           check book/mathjax/output/chtml/fonts/woff-v2/MathJax_Main-Regular.woff
+          check book/assets/stoch_abi.wasm
+          check book/assets/data/atlas.json
+          check book/assets/data/provenance.json
+          check book/assets/modules/i18n.js
           if grep -qx "$DOMAIN" book/CNAME; then
             echo "ok   custom domain value"
           else
