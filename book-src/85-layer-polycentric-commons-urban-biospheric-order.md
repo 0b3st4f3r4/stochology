@@ -79,9 +79,9 @@ Collapse Proposition 3 operates through that same replicator differential becaus
 
 Each member of `L35`'s `(1, 1, 1)` triple maps onto one non-substitutable collapse channel while `Cone(L35)` supplies `T1Framing`, `T2Severity`, `T4Formalization`, and `T7Liability` (including anti-capture and veil-piercing safeguards):
 
-- **Ablating `T3Archive` (*Blind Undersizing*):** Reserves shrink under distorted records (*fails if* independent retrospective audits restore steady viability and physical limits under unmitigated $\rho\_{R,Y} \ne 0$ and $\mathrm{DEFF}$ without archival repair).
-- **Ablating `T5Temporal` (*Impotent Lucidity Before Ruin*):** Delays or quotas break $\mathrm{TTS}\_{\mathrm{survival}} < \mathrm{TTR}\_{\mathrm{eff}}(\mathcal{I}\_t)$ or push $H > rK/4$ (*fails if* positive steady-state stock endures at $H > rK/4$ without outside subsidy, with $r$ and $K$ held at the values estimated before the observation window).
-- **Ablating `T6Performative` (*Cynical Capture and Pillaging*):** Calm-period repeal dominates when $q = 0$ and $\gamma\_{\mathrm{select}} > 1/T$. That collapse *fails if* zero-liability regimes survive repeated shocks without external safeguards or internalization $q \ge c$, noting multi-shock persistence under $0 \le q < c$ as an open heuristic conjecture.
+- **Ablating `T3Archive` (*Blind Undersizing*):** Reserves shrink under distorted records (*fails if* an independent retrospective audit is observed to restore steady viability and physical limits under unmitigated $\rho\_{R,Y} \ne 0$ and $\mathrm{DEFF}$ without archival repair).
+- **Ablating `T5Temporal` (*Impotent Lucidity Before Ruin*):** Delays or quotas break $\mathrm{TTS}\_{\mathrm{survival}} < \mathrm{TTR}\_{\mathrm{eff}}(\mathcal{I}\_t)$ or push $H > rK/4$ (*fails if* a trajectory is observed to sustain positive steady-state stock at $H > rK/4$ without outside subsidy, with $r$ and $K$ held at the values estimated before the observation window).
+- **Ablating `T6Performative` (*Cynical Capture and Pillaging*):** Calm-period repeal dominates when $q = 0$ and $\gamma\_{\mathrm{select}} > 1/T$. That collapse *fails if* a zero-liability regime is observed to survive shocks without external safeguards or internalization $q \ge c$, noting multi-shock persistence under $0 \le q < c$ as an open heuristic conjecture.
 
 ## 4. The closure is a minimum, and the basin is a square root
 

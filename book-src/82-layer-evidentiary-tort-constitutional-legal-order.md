@@ -83,7 +83,7 @@ As Stratum VII's `T7*` `(1, 1, 1)` keystone, one of two `(1, 1, 1)` keystones in
 - **Without $S\_{\mathrm{vital}}$ (*Impotent Lucidity Before Ruin*):** Docket congestion misses physical collapse deadlines.
 - **Without $S\_{\mathrm{gov}}$ (*Cynical Capture and Pillaging*):** Limited-liability shells conceal off-ledger transfers while silenced witnesses shift losses onto the public.
 
-This collapse diagnosis fails if courts impose individual liability at $V = 0$ or collective excess-risk escrow with aggregate over-recovery, maintain convex-tail precaution under $W\_{\mathrm{eq}} < L$ without capitalized reserves and parent veil-piercing, or protect external reception perimeters using fixed one-dimensional supermajorities amidst multidimensional conflict.
+This collapse diagnosis fails if courts impose individual liability at $V = 0$ or collective excess-risk escrow with aggregate over-recovery, or if a court is observed to maintain convex-tail precaution under $W\_{\mathrm{eq}} < L$ without capitalized reserves and parent veil-piercing, or to protect external reception perimeters using fixed one-dimensional supermajorities amidst multidimensional conflict.
 
 > **Where the model breaks in practice (Domain boundary):** The legal threshold model presupposes an exogenous loss ratio and breaks whenever one conflicted actor supplies both cost figures and evidence: a defendant's expert, captive regulator, or self-auditing insurer. That is **endogenous capture**, not *"one noisy source"*: Manski's (2003, 2026) identification bounds require an external corruption cap $\lambda \in [0, 1)$, widening continuously to the vacuous interval $[0, 1]$ as $\lambda \to 1^-$. Conflicted artifacts therefore require exclusion or independent valuation.
 
