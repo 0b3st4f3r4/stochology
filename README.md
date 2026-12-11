@@ -22,7 +22,7 @@
   <a href="CITATION.cff"><img src="https://img.shields.io/badge/Citation-CITATION.cff-475569?style=flat-square&amp;labelColor=0f172a" alt="Citation Metadata: CITATION.cff" /></a>
 </p>
 
-**Stochology** (from Greek **στόχος, *stókhos***, aim or conjecture, and **λόγος, *lógos***, reasoned account) is an integrative framework and transversal research program for judgment and decision-making under structural uncertainty when action must precede the outcome. Honoring convergent lineages across Africa, Asia, the Islamic world, Abya Yala, the Mediterranean, and Oceania alongside contemporary international mathematics, statistics, and systems theory, it examines the indivisible mediation circuit across **World**, **Archive**, and **Institution** through three non-substitutable safeguards: **Epistemic Margin**, **Vital Margin**, and **Institutional Governance**.
+**Stochology** (from Greek **στόχος, *stókhos***, aim or conjecture, and **λόγος, *lógos***, reasoned account) is an integrative framework and transversal research program for judgment and decision-making under structural uncertainty when action must precede the outcome. Honoring convergent lineages across Africa, Asia, the Islamic world, Abya Yala, the Mediterranean, and Oceania alongside contemporary international mathematics, statistics, and systems theory, it examines the indivisible mediation circuit across **World**, **Archive**, and **Institution** through three safeguards that are non-substitutable in its verdict: **Epistemic Margin**, **Vital Margin**, and **Institutional Governance**.
 
 This repository is the home of the complete **manuscript** in [`book-src/`](book-src/) (an essayistic prologue, ninety-nine numbered chapters across seven parts, and seven reference appendices), packaged with vendored typography and mathematical typesetting so it can be read and rendered completely offline. Beside the text sits a strictly bounded normative core that checks the formal trajectory grammar against boundary cases; it is neither evidence for any claim nor authority over the prose.
 
@@ -63,7 +63,7 @@ Choose an entry route according to what you need:
 | Section | Chapters | Entry | Focus |
 | :--- | :---: | :--- | :--- |
 | **Prologue** | `00` | [Aim Among Mirrors](book-src/00-preface.md) | Historical ground of aim, dialogical leeway vs. metric surveillance, scapegoating, manipulation, and the weakest link |
-| **Part I** | `01`–`08` | [Thinking Under Uncertainty](book-src/part-i-introduction.md) | Deciding before outcomes, averages vs. tails, outcome luck, missing records, metric capture, and non-substitutable margins |
+| **Part I** | `01`–`08` | [Thinking Under Uncertainty](book-src/part-i-introduction.md) | Deciding before outcomes, averages vs. tails, outcome luck, missing records, metric capture, and margins the verdict does not let trade |
 | **Part II** | `09`–`26` | [The Bases](book-src/part-ii-introduction.md) | Mathematics (`09`–`15`), philosophy & epistemology (`16`–`20`), and physics, chemistry & biology (`21`–`26`) |
 | **Part III** | `27`–`41` | [Foundations of Judgment](book-src/part-iii-introduction.md) | Ethical refusals (`27`, `40`), the three-plane circuit (`29`), probability, framing, measurement, causation, and the triadic minimum (`41`) |
 | **Part IV** | `42`–`50` | [The Framework](book-src/part-iv-introduction.md) | Sequential Agent–World–Institution loop (`42`), epistemic, vital, and governance filters (`43`–`49`), and reflexive synthesis (`50`) |

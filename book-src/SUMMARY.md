@@ -1,4 +1,4 @@
-# Stochology — The Ethics of Aim and Judgment under Uncertainty
+# Stochology — Theory & Ethics of Aim Under Uncertainty
 
 [Home](index.md)
 [Prologue — Aim Among Mirrors](00-preface.md)
@@ -101,7 +101,7 @@
 
 - [Part IV — Conclusion](part-iv-conclusion.md)
 
-# Part V — Some Orders of Knowledge and Application ($\binom{7}{3} = 35$)
+# Part V — Thirty-Five Orders of Knowledge and Application ($\binom{7}{3} = 35$)
 
 - [Part V — Introduction](part-v-introduction.md)
 

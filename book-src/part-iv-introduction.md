@@ -11,7 +11,7 @@
     </div>
     <div class="stoch-art-plate-body">
       <strong class="stoch-art-plate-title">The Framework</strong>
-      <span class="stoch-art-plate-deck">One running case traced sequentially across the epistemic, vital, and governance filters, reflexive brakes, and pre-registered falsifiers.</span>
+      <span class="stoch-art-plate-deck">One running case traced sequentially across the epistemic, vital, and governance filters, reflexive brakes, and falsifiers designed for pre-registration.</span>
     </div>
   </figcaption>
 </figure>
@@ -79,7 +79,7 @@ Across **Filter II ($S\_{\mathrm{vital}}$)**, **Canonical Operator II** enforces
 
 Across **Filter III ($S\_{\mathrm{gov}}$)**, **Canonical Operator III** closes three sequential gates: out-of-fold CORP-PAV calibration, causal invariance, Kennedy–O'Hagan discrepancy, and Perdomo performative contractivity (sensitivity $|\varepsilon| < \gamma/L\_y = 1 + \lambda$ in the linear-quadratic model with strong convexity $\gamma$, mixed gradient sensitivity $L\_y = 1$, and penalty $\lambda$, distinct from Perdomo et al.'s general sufficient bound $\gamma/\beta\_{\mathrm{joint}}$ and proxy pressure $\beta\_{\mathrm{proxy}}$) in Gate 1; List–Pettit conjunctive vetoes and zero-discount frontline alarms ($\delta\_{\mathrm{status}} = 0$) sized for bounded human attention in Gate 2; and Chouldechova parity audits paired with bitemporal cryptographic vaults (exposing $\mathrm{LR} = 1$ or Macondo-style unspecified protocols) in Gate 3.
 
-Reflexive synthesis then unites quantitative models with qualitative process tracing across five methodological families, applies four Reflexive Brakes (including the ex-post hoarding ceiling $R^\ast$, distinct from physical reserve $R\_t$) and Leontief box geometry, and pre-registers five empirical falsifiers ($F\_1$–$F\_5$).
+Reflexive synthesis then unites quantitative models with qualitative process tracing across five methodological families, applies four Reflexive Brakes (including the ex-post hoarding ceiling $R^\ast$, distinct from physical reserve $R\_t$) and Leontief box geometry, and designs five empirical falsifiers for pre-registration ($F\_1$–$F\_5$).
 
 ## How the filters compose
 

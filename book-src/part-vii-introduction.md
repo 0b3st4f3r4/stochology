@@ -22,7 +22,7 @@ Sequential guard analysis kept two artificial guardrails intact: sequential guar
 
 Dropping both guardrails at once places all seven guard sites ($T\_1$–$T\_7$) into **simultaneous co-temporal superposition**, $\bigoplus\_{j=1}^7 T\_j$. Framing, counterfactual testing, archival counting, tail curvature, survival clocks, reactive gaming, and seal checks now collide simultaneously inside one serial human bottleneck.
 
-Because deliberate human throughput tops out near $10\text{ bits/s}$ (Zheng & Meister 2025), sharpening one audit can starve another of time. Upper-stratum finance and law bend basal physical buffers downward, while adversaries exploit pre-seal blind spots, hidden truncation, paperwork floods, hijacked overrides, and spillovers onto external reception perimeters (audited ex post via $\Theta\_{\mathrm{basin}}$), defeating locally airtight guards through cross-channel bleed.
+Because live review has a finite capacity, and deliberate human throughput sits near $10\text{ bits/s}$ (Zheng & Meister 2025), sharpening one audit can starve another of time. Upper-stratum finance and law bend basal physical buffers downward, while adversaries exploit pre-seal blind spots, hidden truncation, paperwork floods, hijacked overrides, and spillovers onto external reception perimeters (audited ex post via $\Theta\_{\mathrm{basin}}$), defeating locally airtight guards through cross-channel bleed.
 
 ## Counter-induction within constitutional bounds
 

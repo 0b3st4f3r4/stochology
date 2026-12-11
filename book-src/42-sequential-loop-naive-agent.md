@@ -175,7 +175,9 @@ In plain words, both formulas treat being under-prepared ($C\_t < S\_t$) and hol
 Physical reserves obey an asymmetric boundary: crossing zero destroys the system permanently. Above zero ($R\_{t+1} > 0$), unmet demand incurs a finite convex, non-decreasing shortfall penalty $\phi\bigl((S\_t - C\_t)\_+\bigr)$. At or below the **absorbing ruin half-line** $R\_{t+1} \le 0$, vital loss $\mathcal{L}\_{\mathrm{vital}}$ jumps across a unilateral infinite barrier:
 $$\mathcal{L}\_{\mathrm{vital}}(R\_{t+1}, C\_t, S\_t) = \begin{cases} \phi\bigl((S\_t - C\_t)\_+\bigr) & \text{if } R\_{t+1} > 0 \\\\ +\infty & \text{if } R\_{t+1} \le 0 \end{cases}$$
 
-In plain words, hitting or crossing zero is not a steep fine; it is game over. Bankruptcy, stockout, or clinical shutdown forces future capacity to zero ($C\_\tau = 0$) for every later shift $\tau > t$. No stream of expected future surpluses can resurrect a collapsed reserve. Sizing lean capacity to an underestimated average therefore guarantees that an unbuffered tail shock drives $R\_{t+1} \le 0$.
+In plain words, hitting or crossing zero is not a steep fine; it is game over. Bankruptcy, stockout, or clinical shutdown forces future capacity to zero ($C\_\tau = 0$) for every later shift $\tau > t$. No stream of expected future surpluses can resurrect a collapsed reserve. Sizing lean capacity to an underestimated average therefore leaves the reserve exposed: any unbuffered tail shock larger than the reserve drives $R\_{t+1} \le 0$.
+
+Because $\mathcal{L}\_{\mathrm{vital}} = +\infty$ on the ruin half-line and finite reserves still retain non-zero ruin probability under unbounded tail shocks (as noted below), expected vital loss cannot price any positive chance of ruin. The framework avoids Harsanyi's (1975) paralysis critique by constraining ruin probability below a declared residual ruin tolerance $\varepsilon\_{\mathrm{ruin}} \in (0, 1)$ as an ex-ante lexicographic admissibility condition, left without a numeric value and coupled to physical buffer sizing and survival clocks in [Chapter 47](47-irreversible-time-vital-margin.md).
 
 ---
 
@@ -229,7 +231,7 @@ Under those narrow conditions, holding idle buffer $B\_t$ is pure waste and may 
 
 ### Two families, not an ordering
 
-Policies tested on one environment do not form a smooth ladder. They split into two incommensurable families. Intact triadic policies `(1, 1, 1)` within survival headroom finish the horizon with positive reserves and an empty ruin step. By contrast, ablations dropping the epistemic `(0, 1, 1)`, vital `(1, 0, 1)`, or governance `(1, 1, 0)` axis hit absorbing ruin at a finite step. Averaging harm across surviving and ruined trajectories yields a meaningless number.
+Policies traced on one environment do not form a smooth ladder. They split into two incommensurable families. Intact triadic policies `(1, 1, 1)` within survival headroom finish the horizon with positive reserves and an empty ruin step. By contrast, each ablation that drops one axis shows the failure mode that one collapse proposition of [Chapter 41](41-the-triad-and-the-minimum.md) names for it, under that proposition's stated configuration: without the epistemic axis `(0, 1, 1)`, the reserve buffer is sized against a false point certainty and fails on the first excursion beyond the support that certainty assumes; without the vital axis `(1, 0, 1)`, the run is absorbed once the ruin barrier is crossed; without the governance axis `(1, 1, 0)`, common vital reserves are privatized or offloaded onto external basins. Averaging harm across surviving and ruined trajectories yields a meaningless number.
 
 That behavioral split motivates the triadic institutional payoff formalization (`(0, 0, 0)`, `(1, 1, 0)`, and `(1, 1, 1)`), inspired by Ostrom's (2010) polycentric governance framing of whether shared rules bind above competing actors:
 

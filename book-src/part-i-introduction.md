@@ -54,6 +54,8 @@ Second, formal axioms, measure-theoretic probability spaces, and coupled system 
 
 Third, no final policy rule is settled yet. Clearing away false assumptions and marking the minimum safeguards to protect comes before grounding what records, living bodies, and institutions can actually bear.
 
+The book argues from commitments as well as from results, and the two can be told apart. The refusals of [Chapter 27](27-what-judging-is.md) and the political philosophy argued in [Chapter 20](20-legitimacy-and-institutions.md), [Chapter 40](40-institution-incentive-metric.md), [Chapter 49](49-moral-luck-apt-agency-institutions.md) and [Chapter 85](85-layer-polycentric-commons-urban-biospheric-order.md) are commitments the book defends. The combinatorial count of Table B.1 in [Appendix B](appendix-b-architecture-verification.md) and the queueing bounds of [Chapter 95](95-collision-at-ten-bits-per-second.md) are results a reader can re-derive without sharing those commitments. Where a chapter cites a political or philosophical author, the citation places the argument in a lineage; it does not stand in for a derivation.
+
 ## Reading from your practice
 
 Readers arriving from clinical, engineering, archival, data, or legal work can follow the five short spiral entry paths mirrored on the [book portal](index.md) and in [Appendix F (§F.8)](appendix-f-manuscript-audit.md#f8-disciplinary-entry-doors-spiral-depth-and-scope-boundaries). Under Reflexive Brake 4, those paths are situated invitations rather than a mandatory curriculum or evaluation rubric, and chapter exercises remain retired from the text pending an interactive companion built around collective *anagnórisis* and real-indicator autopsies rather than answer-key drills.

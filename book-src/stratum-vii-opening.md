@@ -16,13 +16,13 @@ Read separately, these look like five distant professions. Read together, they a
 
 In the table below, the $(E, V, G)$ signature counts how many of each order's three local guards sit on the Epistemic, Vital, and Governance axes. Along $\mathcal{G}\_1$, `L31 -> L32 -> {L34, L35}` meets `L33 -> L34 -> L35` (`L33` omits `T3Archive` across its ancestor cone), converging on `L35`'s twenty-eight-order cone beside four parallel sinks, while Stratum VII carries two `(1, 1, 1)` keystones (`L32`, `L35`).
 
-| Order | Chapter | Guard Triple & Signature | Specific Instance Argued |
+| Order | Chapter | Primary, Guard Triple & Signature | Specific Instance Argued |
 | :--- | :--- | :--- | :--- |
-| `L31` | [Chapter 81](81-layer-criminal-proof-forensic-epistemology-order.md) | `{T1, T2, T7}` · `(2, 0, 1)` | Asymmetric proof thresholds, transposed forensic conditionals, and custody collapse |
-| `L32` | [Chapter 82](82-layer-evidentiary-tort-constitutional-legal-order.md) | `{T1, T4, T7}` · `(1, 1, 1)` | Individualized civil weight, tail tort liability circuits, and constitutional entrenchment |
-| `L33` | [Chapter 83](83-layer-distributed-consensus-sre-order.md) | `{T5, T6, T7}` · `(0, 1, 2)` | Consensus impossibility, metastable retry storms, series budgets, and out-of-band halts |
-| `L34` | [Chapter 84](84-layer-infrastructure-nuclear-hydraulic-safety-order.md) | `{T4, T5, T7}` · `(0, 2, 1)` | Hurst persistence, common-cause barriers, interactive coupling, and physical energy ceilings |
-| `L35` | [Chapter 85](85-layer-polycentric-commons-urban-biospheric-order.md) | `{T3, T5, T6}` · `(1, 1, 1)` | Polycentric commons, semilattice coupling, ecological ceilings, and closing cumulative audit |
+| `L31` | [Chapter 81](81-layer-criminal-proof-forensic-epistemology-order.md) | `T2*` · `{T1, T2, T7}` · `(2, 0, 1)` | Asymmetric proof thresholds, transposed forensic conditionals, and custody collapse |
+| `L32` | [Chapter 82](82-layer-evidentiary-tort-constitutional-legal-order.md) | `T7*` · `{T1, T4, T7}` · `(1, 1, 1)` | Individualized civil weight, tail tort liability circuits, and constitutional entrenchment |
+| `L33` | [Chapter 83](83-layer-distributed-consensus-sre-order.md) | `T5*` · `{T5, T6, T7}` · `(0, 1, 2)` | Consensus impossibility, metastable retry storms, series budgets, and out-of-band halts |
+| `L34` | [Chapter 84](84-layer-infrastructure-nuclear-hydraulic-safety-order.md) | `T4*` · `{T4, T5, T7}` · `(0, 2, 1)` | Hurst persistence, common-cause barriers, interactive coupling, and physical energy ceilings |
+| `L35` | [Chapter 85](85-layer-polycentric-commons-urban-biospheric-order.md) | `T6*` · `{T3, T5, T6}` · `(1, 1, 1)` | Polycentric commons, semilattice coupling, ecological ceilings, and closing cumulative audit |
 
 Irreversibility fixes safety margins *ex ante*: because post-hoc updates cannot erase ruin, calibration must sit inside asymmetric burdens, shielded out-of-band halts, decoupled barriers, and survival reserves.
 

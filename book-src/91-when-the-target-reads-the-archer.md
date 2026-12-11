@@ -104,9 +104,9 @@ Deployed rules alter populations via a decision-dependent distribution $\mathcal
 
 Under the $\ell\_1$-product metric $|\theta - \theta'| + |y - y'|$, joint gradient smoothness $\beta\_{\mathrm{joint}} = \max(1 + \lambda, 1) = 1 + \lambda$ enforces Perdomo et al.'s (2020) sufficient threshold $|\varepsilon| < \gamma/\beta\_{\mathrm{joint}} = 1$, whereas isolating cross-sensitivity $L\_y = |\partial\_y\partial\_\theta \ell| = 1$ yields exact contraction $\kappa\_{\mathrm{RRM}} = |\varepsilon|L\_y/\gamma = |\varepsilon|/(1 + \lambda)$ (so on $1 \le |\varepsilon| < 1 + \lambda$, Perdomo's sufficient bound fails while RRM still contracts). Whenever $|\varepsilon| < 1 + \lambda$ ($1 + \lambda - \varepsilon \ne 0$), repeated risk minimization converges to **performative stability** $\theta\_{\mathrm{PS}} = \mu\_0/(1 + \lambda - \varepsilon)$, differing from **Stackelberg optimality** $\theta\_{\mathrm{PO}} = (1 - \varepsilon)\mu\_0 / ((1 - \varepsilon)^2 + \lambda)$, which still presumes unavailable local knowledge (Hayek 1945; Scott 1998) while externalizing harm.
 
-### Theorem 1 (Offline DRO Ambiguity Failure Under Performative Shift $\mathcal{D}(\theta)$)
+### Observation 1 (Offline DRO Ambiguity Failure Under Performative Shift $\mathcal{D}(\theta)$)
 
-Distributionally robust optimization ($\mathrm{DRO}$) draws an uncertainty ball around training data $\hat{P}\_n$ or baseline $\mathcal{D}(\theta\_0)$ and optimizes against its worst member. Theorem 1 proves that this offline fence bursts once a new rule $\theta \ne \theta\_0$ pushes the population outside discrete support or the fixed ball radius.
+Distributionally robust optimization ($\mathrm{DRO}$) draws an uncertainty ball around training data $\hat{P}\_n$ or baseline $\mathcal{D}(\theta\_0)$ and optimizes against its worst member. Observation 1 shows that this offline fence bursts once a new rule $\theta \ne \theta\_0$ pushes the population outside discrete support or the fixed ball radius.
 
 Draw $n$ i.i.d. baseline samples $Y\_i \sim \mathcal{D}(\theta\_0) = \mathcal{N}(\mu\_0 + \varepsilon\theta\_0, \sigma^2)$ ($\sigma > 0$) to form discrete empirical law $\hat{P}\_n = \frac{1}{n}\sum\_{i=1}^n \delta\_{Y\_i}$, evaluating a $1$-Lipschitz or bounded loss inside a Wasserstein-1 ball $\lbrace Q : W\_1(Q, \hat{P}\_n) \le \varepsilon\_n \rbrace$ (radius $\varepsilon\_n > 0$ distinct from sensitivity $\varepsilon$; unbounded quadratic loss $\ell(y;\theta)$ on $\mathbb{R}$ explodes to $+\infty$ inside any positive $W\_1$ ball and requires $W\_2$ or bounded support, while the closed forms above govern the quadratic model) or $\phi$-divergence balls $\lbrace Q : D\_\phi(Q \parallel \hat{P}\_n) \le \rho\_{\mathrm{div}} \rbrace$ and $\lbrace Q : D\_\phi(Q \parallel \mathcal{D}(\theta\_0)) \le \rho\_{\mathrm{div}} \rbrace$ ($\rho\_{\mathrm{div}} \ge 0$, distinct from queue utilization $\rho\_{\mathrm{queue}}$ and cognitive load $\rho\_{\mathrm{cog}}$; Mohajerin Esfahani & Kuhn 2018; Duchi & Namkoong 2021; Rahimian & Mehrotra 2019). Under homoscedastic normal location shift:
 
@@ -118,9 +118,9 @@ Around $\mathcal{D}(\theta\_0)$, $\mathcal{D}(\theta) \ll \mathcal{D}(\theta\_0)
 
 In short, offline $\mathrm{DRO}$ fences yesterday's world, so any rule moving people past that fence escapes the safety guarantee.
 
-### Proposition 2 (Non-Contractive Oscillation and Divergence)
+### Observation 2 (Non-Contractive Oscillation and Divergence)
 
-Now ask what happens if an organization notices its model drifting under human reaction and simply retrains faster and faster to catch up. Proposition 2 proves that whenever public reaction sensitivity $|\varepsilon|$ meets or exceeds the rule's smoothing floor $1 + \lambda$, repeated retraining never settles down. Iterates march off linearly, flip in a two-step seesaw, or blow up, so faster retraining accelerates collapse.
+Now ask what happens if an organization notices its model drifting under human reaction and simply retrains faster and faster to catch up. Observation 2 shows that whenever public reaction sensitivity $|\varepsilon|$ meets or exceeds the rule's smoothing floor $1 + \lambda$, repeated retraining never settles down. Iterates march off linearly, flip in a two-step seesaw, or blow up, so faster retraining accelerates collapse.
 
 For $|\varepsilon| \ge 1 + \lambda$, the contraction condition $\kappa\_{\mathrm{RRM}} = |\varepsilon|/(1 + \lambda) < 1$ fails across three cases:
 

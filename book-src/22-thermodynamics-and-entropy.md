@@ -224,7 +224,7 @@ Nicholas Georgescu-Roegen (1971) pointed out that industrial production continuo
 
 1. **Order is an ongoing flux, not a one-time asset**: A hospital, municipal water plant, or codebase slides toward backlog and decay whenever repair fluxes stop.
 2. **Replenishment and attention, not chip bit-erasure, set the bottleneck**: In thermal steady state ($\dot{U} = 0, \dot{S} = 0$) rejecting all electrical power $P > 0$ as heat at ambient temperature $T\_0 > 0$ without exported work, a data centre dumps entropy at $\dot{S}\_{\mathrm{out}} = P/T\_0$, capping bit erasure at $P/(k\_B T\_0 \ln 2)$ bits/s (Landauer 1961). Real hardware operates far below that limit; institutions break when budgets starve maintenance, physical reserves, and deliberate review.
-3. **Asymmetric rebuilding**: Exhausting an aquifer or burning out an experienced trauma nursing team takes weeks; rebuilding either takes years.
+3. **Asymmetric rebuilding**: Burning out an experienced trauma nursing team takes weeks and drawing an aquifer down takes years; rebuilding either takes far longer.
 
 ### From silicon heat walls to watersheds
 

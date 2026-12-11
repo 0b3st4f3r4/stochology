@@ -281,7 +281,7 @@
 
 <section aria-labelledby="triad-heading">
   <h2 id="triad-heading">The Mediation Circuit &amp; The Nuclear Triad</h2>
-  <p class="stoch-home-section-intro">Judgment crosses one indivisible circuit (<strong>World</strong>, <strong>Archive</strong>, and <strong>Institution</strong>), guarded at seven ordered transits (<i>T</i><sub>1</sub>–<i>T</i><sub>7</sub>). The minimum is not a weighted sum: no surplus on one axis compensates a deficit on another, and the co-diagnostic pair 𝒟<sub>diag</sub> = (<i>M</i><sub>Leontief</sub>, Θ<sub>basin</sub>) remains strictly retrospective over a finished trajectory while per-step operators govern action.</p>
+  <p class="stoch-home-section-intro">Judgment crosses one indivisible circuit (<strong>World</strong>, <strong>Archive</strong>, and <strong>Institution</strong>), guarded at seven ordered transits (<i>T</i><sub>1</sub>–<i>T</i><sub>7</sub>). The minimum is not a weighted sum: inside the verdict, no surplus on one axis compensates a deficit on another, and the co-diagnostic pair 𝒟<sub>diag</sub> = (<i>M</i><sub>Leontief</sub>, Θ<sub>basin</sub>) remains strictly retrospective over a finished trajectory while per-step operators govern action.</p>
 
   <div class="stoch-triad-folio">
     <figure class="stoch-home-plate">
@@ -391,7 +391,7 @@
       <span class="stoch-itinerary-code">Route II · Worked Case</span>
       <div class="stoch-itinerary-body">
         <a href="42-sequential-loop-naive-agent.html">The Sequential Loop and the Naive Optimizer (Chapter 42)</a>
-        <p>Follow one continuous running case from the naive optimizer across all three safeguard filters, reflexive brakes, and the five pre-registered falsifiers in Chapters 42–50.</p>
+        <p>Follow one continuous running case from the naive optimizer across all three safeguard filters, reflexive brakes, and the five falsifiers designed for pre-registration in Chapters 42–50.</p>
       </div>
     </li>
     <li class="stoch-itinerary-row">

@@ -198,6 +198,7 @@ The six strands of argument do not map one-to-one onto the seven parts; the tabl
 - **Bakunin, M.** (1873/1990). *Gosudarstvennost' i anarkhiya*. Izdatel'stvo Sotsial'no-Revolyutsionnoy Partii, Zurich/Geneva. [Critical English ed.: *Statism and Anarchy* (M. S. Shatz, Ed. & Trans.). Cambridge University Press, 1990.]
 - **Bakunin, M.** (1882/1970 [1871]). *Dieu et l'État*. Imprimerie Jurassienne, Geneva. [English ed.: *God and the State* (B. R. Tucker, Trans.; P. Avrich, Intro.). Dover Publications, New York, 1970.]
 - **Balkema, A. A., & de Haan, L.** (1974). Residual life time at great age. *The Annals of Probability*, 2(5), 792–804.
+- **Bansal, P., Gopal, P., Gupta, A., Srinathan, K., & Vasishta, P. K.** (2011). Byzantine agreement using partial authentication. In D. Peleg (Ed.), *Distributed Computing (DISC 2011)*, *Lecture Notes in Computer Science* (Vol. 6950, pp. 389–403). Springer. <https://doi.org/10.1007/978-3-642-24100-0%5F38>
 - **Bardi, U., Falsini, S., & Perissi, I.** (2018). Toward a general theory of societal collapse: A biophysical examination of Tainter's model of the diminishing returns of complexity. *arXiv:1810.07056v1*. [Published in *Biophysical Economics and Resource Quality*, 4, Article 3, 2019.] <https://arxiv.org/abs/1810.07056>
 - **Bareinboim, E., & Pearl, J.** (2016). Causal inference and the data-fusion problem. *Proceedings of the National Academy of Sciences*, 113(27), 7345–7352. <https://doi.org/10.1073/pnas.1510507113>
 - **Barnes, B.** (1983). Social life as bootstrapped induction. *Sociology*, 17(4), 524–545.
@@ -306,6 +307,7 @@ The six strands of argument do not map one-to-one onto the seven parts; the tabl
 - **Cicero, M. T.** (44 BCE). *De Officiis* (W. Miller, Trans., Loeb Classical Library 30). Harvard University Press.
 - **Clausius, R.** (1865 [1854]). Über verschiedene für die Anwendung bequeme Formen der Hauptgleichungen der mechanischen Wärmetheorie. *Annalen der Physik und Chemie*, 125(7), 353–400 (extending *Ueber eine veränderte Form des zweiten Hauptsatzes der mechanischen Wärmetheorie*, *Annalen der Physik und Chemie*, 93(12), 481–506, 1854).
 - **Clifford, W. K.** (1879 [1877]). The ethics of belief. In *Lectures and Essays* (Vol. 2, pp. 177–211). Macmillan.
+- **Codd, E. F.** (1970). A relational model of data for large shared data banks. *Communications of the ACM*, 13(6), 377–387. <https://doi.org/10.1145/362384.362685>
 - **Codd, E. F.** (1979). Extending the database relational model to capture more meaning. *ACM Transactions on Database Systems*, 4(4), 397–434. <https://doi.org/10.1145/320107.320109>
 - **Codd, E. F.** (1986). Missing information (applicable and inapplicable) in relational databases. *ACM SIGMOD Record*, 15(4), 53–78. <https://doi.org/10.1145/16301.16303>
 - **Codd, E. F.** (1987). More commentary on missing information in relational databases (applicable and inapplicable information). *ACM SIGMOD Record*, 16(1), 42–50. <https://doi.org/10.1145/24820.24823>
@@ -356,6 +358,7 @@ The six strands of argument do not map one-to-one onto the seven parts; the tabl
 - **Dixit, V. V., Chand, S., & Nair, D. J.** (2016). Autonomous vehicles: Disengagements, accidents and reaction times. *PLOS ONE*, 11(12), e0168054. <https://doi.org/10.1371/journal.pone.0168054>
 - **Dobbie, W., Goldin, J., & Yang, C.** (2016). *The Effects of Pre-Trial Detention on Conviction, Future Crime, and Employment: Evidence from Randomly Assigned Judges*. NBER Working Paper No. 22511, National Bureau of Economic Research, Cambridge, MA [Published version: *American Economic Review*, 108(2), 201–240, 2018].
 - **Dogan, C. Z., Kara, E., Pinar, A., Demirkan, K., & Metan, G.** (2025). Therapeutic drug monitoring in patients treated with vancomycin: a single center, prospective, observational, real-world study. *European Journal of Clinical Microbiology & Infectious Diseases*, 44(9), 2159–2165 (PMCID PMC12457563). <https://doi.org/10.1007/s10096-025-05182-w>
+- **Dolev, D.** (1982). The Byzantine generals strike again. *Journal of Algorithms*, 3(1), 14–30. <https://doi.org/10.1016/0196-6774(82)90004-9>
 - **Dolev, D., & Yao, A. C.** (1983). On the security of public key protocols. *IEEE Transactions on Information Theory*, 29(2), 198–208.
 - **Doll, R., & Hill, A. B.** (1950). Smoking and carcinoma of the lung: preliminary report. *British Medical Journal*, 2(4682), 739–748.
 - **Dorn, J., & Guo, K.** (2023). Sharp sensitivity analysis for inverse propensity weighting via quantile balancing. *Journal of the American Statistical Association*, 118(544), 2645–2657 (working paper *arXiv:2102.04543v3*). <https://arxiv.org/abs/2102.04543>
@@ -369,6 +372,7 @@ The six strands of argument do not map one-to-one onto the seven parts; the tabl
 - **Dussel, E.** (2008 [2006]). *Twenty Theses on Politics*. Duke University Press.
 - **Dwork, C., Kenthapadi, K., McSherry, F., Mironov, I., & Naor, M.** (2006a). Our data, ourselves: Privacy via distributed noise generation. In S. Vaudenay (Ed.), *Advances in Cryptology — EUROCRYPT 2006*, *Lecture Notes in Computer Science* (Vol. 4004, pp. 486–503). Springer. <https://doi.org/10.1007/11761679%5F29>
 - **Dwork, C., McSherry, F., Nissim, K., & Smith, A.** (2006b). Calibrating noise to sensitivity in private data analysis. In S. Halevi & T. Rabin (Eds.), *Theory of Cryptography (TCC 2006)*, *Lecture Notes in Computer Science* (Vol. 3876, pp. 265–284). Springer. <https://doi.org/10.1007/11681878%5F14>
+- **Dwork, C., Lynch, N., & Stockmeyer, L.** (1988). Consensus in the presence of partial synchrony. *Journal of the ACM*, 35(2), 288–323. <https://doi.org/10.1145/42282.42283>
 - **Edmondson, A. C., & Harvey, J.-F.** (2017). *Cross-Boundary Teaming for Innovation: Integrating Research on Teams and Knowledge in Organizations*. Harvard Business School Working Paper No. 17-013.
 - **Efremov, J. A.** (1940). Taphonomy: new branch of paleontology. *Pan-American Geologist*, 74(2), 81–93.
 - **Ellsberg, D.** (1961). Risk, ambiguity, and the Savage axioms. *The Quarterly Journal of Economics*, 75(4), 643–669.
@@ -610,6 +614,7 @@ The six strands of argument do not map one-to-one onto the seven parts; the tabl
 - **Lakatos, I.** (1970). Falsification and the methodology of scientific research programmes. In I. Lakatos & A. Musgrave (Eds.), *Criticism and the Growth of Knowledge* (pp. 91–196). Cambridge University Press.
 - **LaLonde, R. J.** (1986). Evaluating the econometric evaluations of training programs with experimental data. *The American Economic Review*, 76(4), 604–620.
 - **Lamport, L.** (1978). Time, clocks, and the ordering of events in a distributed system. *Communications of the ACM*, 21(7), 558–565.
+- **Lamport, L., Shostak, R., & Pease, M.** (1982). The Byzantine generals problem. *ACM Transactions on Programming Languages and Systems*, 4(3), 382–401. <https://doi.org/10.1145/357172.357176>
 - **Landauer, R.** (1961). Irreversibility and heat generation in the computing process. *IBM Journal of Research and Development*, 5(3), 183–191.
 - **Landis, B. W., Petritsch, T. A., & Huang, H. F.** (2004). *Characteristics of Emerging Road and Trail Users and Their Safety* (FHWA-HRT-04-103). U.S. Department of Transportation, Federal Highway Administration, McLean, VA. <https://www.fhwa.dot.gov/publications/research/safety/04103/04103.pdf>
 - **Landsea, C. W., & Franklin, J. L.** (2013). Atlantic hurricane database uncertainty and presentation of a new database format. *Monthly Weather Review*, 141(10), 3576–3592.

@@ -24,7 +24,7 @@ In laminar execution, $T\_3$ audits archives offline and counterfactual truncati
 
 ## 1. The $10\text{ bits/s}$ Cognitive Queue and Compliance Denial-of-Service
 
-Zheng and Meister (2025) showed that against $\sim 10^9\text{ bits/s}$ of peripheral sensory input, deliberate human behavioral and sensorimotor throughput saturates near $C\_{\mathrm{human}} \approx 10\text{ bits/s}$ reliably within roughly a factor of two. Live human oversight inherits that bound.
+Zheng and Meister (2025) showed that against $\sim 10^9\text{ bits/s}$ of peripheral sensory input, deliberate human behavioral and sensorimotor throughput saturates near $C\_{\mathrm{human}} \approx 10\text{ bits/s}$ reliably within roughly a factor of two. Live human oversight meets a limit of the same kind, but the figure was measured on tasks whose correct responses can be told apart from noise; below, $C\_{\mathrm{human}}$ is a capacity to be calibrated on the oversight task at hand.
 
 In $\mathrm{TTR}\_{\mathrm{eff}}(\mathcal{I}\_t)$, $\tau\_{\mathrm{detect}}(\delta\_{\mathrm{status}}, a\_{\mathrm{skill}, t})$ ($\delta\_{\mathrm{status}} \in [0, 1)$, $a\_{\mathrm{skill}, t} \in [0, 1]$ finite on $(0, 1]$, cadence $\Delta t\_{\mathrm{shift}} > 0$) and $\tau\_{\mathrm{actuate}} > 0$ leave $T\_{\mathrm{rem}}^{\mathrm{delib}} := \mathrm{TTS}\_{\mathrm{survival}} - \tau\_{\mathrm{detect}}(\delta\_{\mathrm{status}}, a\_{\mathrm{skill}, t}) - \tau\_{\mathrm{actuate}} > 0$ (distinct from baseline detection headroom $T\_{\mathrm{rem}}^{\mathrm{detect}}$); $\delta\_{\mathrm{status}} \to 1^-$ or $a\_{\mathrm{skill}, t} \to 0^+$ drives $T\_{\mathrm{rem}}^{\mathrm{delib}} \le 0$ (**Collapse Proposition 2**).
 

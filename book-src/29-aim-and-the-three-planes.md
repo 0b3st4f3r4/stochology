@@ -215,7 +215,7 @@ Sever the circuit at any single plane, and a predictable pathology follows immed
 
 **Institution-only autocracy ($P\_3$ isolated).** Power decides by decree. Whenever records clash with convenience, archives get doctored or sidelined, and warnings are silenced until preventable ruin arrives.
 
-Isolating any single plane severs the remaining two together; the three possible isolations correspond to the three Collapse Propositions, each stated so it could fail: uncalibrated data, depleted vital slack, or captured governance.
+Isolating any single plane severs the remaining two together; the three Collapse Propositions, each stated so it could fail, remove axes rather than planes: uncalibrated data, depleted vital slack, or captured governance.
 
 At the world-to-archive crossing (`T3`), Donald Rubin's missing-data taxonomy classifies how records drop out (Rubin 1976):
 
@@ -237,7 +237,7 @@ In *A Virtue Epistemology: Apt Belief and Reflective Knowledge* (Vol. I) and *Ju
 
 Only when success flows non-deviantly from competence does an act earn **aptness**. Separating sound process from hindsight outcome bias (Baron & Hershey 1988) requires crossing ex-ante adroitness with ex-post accuracy on a four-cell ledger:
 
-- $(\text{true}, \text{true}) \mapsto$ **first-order apt** when competence caused the hit, not when Gettier double luck (two opposing gusts returning a bad shot to the mark) fakes success;
+- $(\text{true}, \text{true}) \mapsto$ **first-order apt** when competence caused the hit, not when Gettier double luck (two opposing gusts knocking a well-aimed shot off the mark and back onto it) fakes success;
 - $(\text{true}, \text{false}) \mapsto$ **adroit, unlucky** (Antipater's master archer deflected by an unforecast squall);
 - $(\text{false}, \text{true}) \mapsto$ **lucky gamble** (reckless action saved by fortune, wrongly rewarded by outcome-blind audits);
 - $(\text{false}, \text{false}) \mapsto$ **inapt and inaccurate**.
@@ -264,7 +264,7 @@ Even a two-person dialogue carries this three-plane circuit at small scale. Open
 
 Healthy institutions organize collective capacity (*potentia*) rather than alienated domination (*potestas*; Spinoza 2007 [1670]; Negri 1981). Because unchecked hierarchy decays into unilateral rule while self-revocable rules fail to prevent reserve pillaging, institutional governance pairs horizontal contestability with constitutional rules above competing units, independent clocks, and non-self-extending waiver sunsets.
 
-### Partitioning and testing the seven guard sites
+### Partitioning the seven guard sites
 
 Sever the circuit at any plane, and the pathology that follows is the one that plane existed to stop. Judgment integrity is therefore a non-compensatory minimum, never a forgiving average.
 
@@ -274,7 +274,7 @@ Within each decision step, the seven guard sites partition `3 + 2 + 2 = 7` acros
 - **Vital sites:** $\mathcal{G}\_{\mathrm{vital}} = \lbrace{}T\_4, T\_5\rbrace$ (scale/tail formalization, temporal survival lock).
 - **Governance sites:** $\mathcal{G}\_{\mathrm{gov}} = \lbrace{}T\_6, T\_7\rbrace$ (performative action, integral liability closure).
 
-The three direct transits (`T3`, `T4`, `T6`), three reflexive locks (`T1`, `T2`, `T5`), and one integral closure (`T7`) total $3 + 3 + 1 = 7$, whose $\binom{7}{3} = 35$ three-site combinations organize the multilayer knowledge architecture in [Appendix B](appendix-b-architecture-verification.md). Dialectical classification divides a subject at its real joints (Plato c. 360 BCE, *Sophist* 253d; *Phaedrus* 265d–266c). Fixed at three planes, the seven-site claim carries an explicit failure test: it fails if a guarded boundary crossing emerges that is neither an ordered crossing between distinct planes nor integral closure. Internal breakdowns inside one plane, such as broken table joins inside $P\_2$ or delegation drift inside $P\_3$, register on outgoing transits and closure (`T3`, `T4`, `T7`), requiring no eighth site.
+The three direct transits (`T3`, `T4`, `T6`), three reflexive locks (`T1`, `T2`, `T5`), and one integral closure (`T7`) total $3 + 3 + 1 = 7$, whose $\binom{7}{3} = 35$ three-site combinations organize the multilayer knowledge architecture in [Appendix B](appendix-b-architecture-verification.md). Dialectical classification divides a subject at its real joints (Plato c. 360 BCE, *Sophist* 253d; *Phaedrus* 265d–266c). Fixed at three planes, the seven-site count follows from its premises rather than from a census, and it changes only if a premise changes: a further plane, or a guarded crossing that is neither an ordered crossing between distinct planes nor integral closure. Internal breakdowns inside one plane, such as broken table joins inside $P\_2$ or delegation drift inside $P\_3$, register on outgoing transits and closure (`T3`, `T4`, `T7`), requiring no eighth site.
 
 ### When the full circuit is an overcost
 

@@ -8,9 +8,9 @@ Across World ($P\_1$), Archive ($P\_2$), and Institution ($P\_3$), the mediation
 
 **`T2`: Counterfactual testing.** Enforces anytime-valid *e*-processes and sharp Manski bounds. It proves why empirical $\mathrm{KL}$/$\phi$-divergence and Wasserstein-1 $\mathrm{DRO}$ balls collapse under `T3` omission or `T6` shift.
 
-**`T3`: Archival inscription.** Separates *Not observed* floors (`Chao2`) from *Not askable* exclusions ($\pi\_i \equiv 0$) and joins additive design effects with bitemporal vintages. It further proves **Tail Saturation** ($\mathrm{CVaR}\_{p,U} = y\_{\max}$ whenever missing share reaches or exceeds the tail share, $p \ge f$).
+**`T3`: Archival inscription.** Separates *Not observed* floors (`Chao2`) from *Not askable* exclusions ($\pi\_i \equiv 0$) and joins additive design effects with bitemporal vintages. It further derives **tail saturation** ($\mathrm{CVaR}\_{p,U} = y\_{\max}$ whenever missing share reaches or exceeds the tail share, $p \ge f$).
 
-**`T4`: Curvature and scale.** Proves viable-box invariance under per-axis monotone rescaling $\psi\_a$ and exposes $\mathrm{argmin}$ rotation without **Ordinal Level Comparability (OLC)**, adapting Sen's (1985) informational-invariance condition. Multiplicative products are also shown to discard five-sixths of healthy volume near the boundary.
+**`T4`: Curvature and scale.** Shows viable-box invariance under per-axis monotone rescaling $\psi\_a$ and exposes $\mathrm{argmin}$ rotation without **Ordinal Level Comparability (OLC)**, adapting Sen's (1985) informational-invariance condition. Multiplicative products are also shown to admit, once calibrated to the balanced corner, states that fail a threshold, while the five-sixths loss holds only at an uncalibrated common threshold.
 
 **`T5`: Irreversible clocks.** Enforces **`Regime III-B` survival pre-emption** whenever $\mathrm{TTS}\_{\mathrm{survival}} < \mathrm{TTR}\_{\mathrm{eff}}(\mathcal{I}\_t)$. It also tracks common-mode impairment $c\_{\mathrm{imp}}$ and endogenous recovery lengthening $\mathrm{TTR}(A)$.
 

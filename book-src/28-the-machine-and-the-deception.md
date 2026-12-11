@@ -142,7 +142,7 @@ Above all, predictive correlation supplies zero causal authority. A model can ac
 
 When an optimizer exploits a fitted model beyond its training anchor inside a nonlinear world, greedy optimization imagines returns the world will not pay. The surrogate extrapolates smoothly while real systems bend toward absorbing ruin. Adding a discrepancy penalty curbs extreme jumps inside known support, yet cannot eliminate ruin whenever unbounded shocks or out-of-sample model errors persist over an open horizon, just as in the classical compound-Poisson collective risk model (Cramér 1930; Lundberg 1903).
 
-## 2. Premise-rigging and the four shapes of deception
+## 2. Premise-rigging and the five shapes of deception
 
 In *Administrative Behavior*, Herbert Simon showed that institutional power works less through open commands than through the **control of decision premises** (Simon 1997). An automated tool does more than offer advice. It fixes the categories of thought, the allowed variables, and the scoring loss function before a single human reads the screen. Judgment is captured at the premise stage.
 
@@ -164,7 +164,7 @@ Second-order decay compounds this: ungrounded fluency hides errors in plausible 
 
 Everyday administrative English hides this laundering because bare declarative sentences carry no grammatical slot for source provenance. By contrast, indigenous languages with obligatory **morphological evidentiality** (such as Tuyuca and Tariana, documented by Alexandra Aikhenvald; Aikhenvald 2004) require every verb to mark whether a claim was witnessed, deduced, inferred, or reported, preventing the speaker from erasing provenance. Building on speech-act theory (Austin 1962; Searle 1969), John Searle's taxonomy exposes a silent **direction-of-fit** reversal (Searle 1975): an assertive claim meant to describe the world (*word-to-world*) quietly turns into a directive forcing people to conform to the algorithm (*world-to-word*).
 
-**Confident extrapolation.** Outside its historical training region, a model neither pauses nor signals ignorance. It projects a value from the nearest learned pattern with the same apparent confidence it shows during interpolation. Crises and regime shifts inhabit those unrecorded tails, making blind extrapolation the deadliest of the four traps.
+**Confident extrapolation.** Outside its historical training region, a model neither pauses nor signals ignorance. It projects a value from the nearest learned pattern with the same apparent confidence it shows during interpolation. Crises and regime shifts inhabit those unrecorded tails, making blind extrapolation the deadliest of the five traps.
 
 ## 3. A three-question filter
 
@@ -192,7 +192,7 @@ The recurring boom-and-bust cycles of predictive technology (sweeping promises f
 
 The collapses following early perceptron enthusiasm (Rosenblatt 1957, 1958), the 1966 ALPAC machine-translation review (ALPAC 1966), and the 1973 British Lighthill Report (Lighthill 1973) all followed this same pattern. Confidence outran verification until institutional patience broke.
 
-Hospital audits of the proprietary Epic Sepsis Model show how uncalibrated marketing collides with clinical reality (Wong et al. 2021). Despite strong marketed test scores, low real-world sepsis prevalence crushed positive predictive value, flooding wards with false alarms through base-rate neglect. What guards against deploying uncalibrated hype is score decomposition rather than one headline metric. As Dimitriadis, Gneiting, and Jordan (2021) prove, the Brier score splits cleanly into reliability (miscalibration), resolution, and uncertainty under isotonic recalibration. A model whose miscalibration dwarfs its resolution fails in ways no discrimination score exposes.
+Hospital audits of the proprietary Epic Sepsis Model show how uncalibrated marketing collides with clinical reality (Wong et al. 2021). Despite strong marketed test scores, external validation found poor discrimination (area under the curve $0.63$; Wong et al. 2021), and low real-world sepsis prevalence crushed positive predictive value, flooding wards with false alarms through base-rate neglect. What guards against deploying uncalibrated hype is score decomposition rather than one headline metric. As Dimitriadis, Gneiting, and Jordan (2021) prove, the Brier score splits cleanly into reliability (miscalibration), resolution, and uncertainty under isotonic recalibration. A model whose miscalibration dwarfs its resolution fails in ways no discrimination score exposes.
 
 The remedy remains constant: publish failure conditions in advance, bound error intervals honestly, and bind institutional accountability before deployment begins.
 

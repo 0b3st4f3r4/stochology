@@ -24,7 +24,7 @@ Non-substitutable safeguards and mathematical, philosophical, and scientific too
 
 [Chapter 27](27-what-judging-is.md) recovers *stókhos*: reasoned aim before an outcome arrives. Drawing on Plato, Hippocratic medicine, Galen, Antipater, Sophocles, and parallel traditions across continents, it separates human judgment from routine measurement or hindsight optimization.
 
-[Chapter 28](28-the-machine-and-the-deception.md) sets predictive machines against that standard. A statistical or simulation model compresses a historical archive or closed ruleset. Without world-grounding or personal liability, it becomes vulnerable to fluent wrongness, metric capture, authority laundering, and confident extrapolation.
+[Chapter 28](28-the-machine-and-the-deception.md) sets predictive machines against that standard. A statistical or simulation model compresses a historical archive or closed ruleset. Without world-grounding or personal liability, it becomes vulnerable to fluent wrongness, opaque correctness, metric capture, authority laundering, and confident extrapolation.
 
 Together, these terms fix the ground of judgment: accountable aim belongs to an author who answers for consequences, never to a machine.
 
@@ -54,6 +54,6 @@ With time horizons beside evidential limits, inquiry asks not just what fits pas
 
 [Chapter 40](40-institution-incentive-metric.md) builds the institutional safeguard: aligning liability with power, protecting metric integrity, keeping frontline distress channels open, and sealing commitments before outcomes unfold. Its load-bearing claim is that the governance coordinate is not one reading among three; it fixes the sign of the competitive differential on which the other two are priced.
 
-[Chapter 41](41-the-triad-and-the-minimum.md) brings all fifteen foundations together in a co-diagnostic pair, uniting the non-compensatory Leontief minimum with the reception-basin fold for external spillover. It states the three collapse propositions, defends ordinal comparability across axes, sets four reflexive brakes against gaming, and partitions per-step action into three ordered regimes, preparing five pre-registered empirical falsifiers. Throughout, the diagnostic verdict remains strictly retrospective; per-step action belongs solely to the canonical operator.
+[Chapter 41](41-the-triad-and-the-minimum.md) brings all fifteen foundations together in a co-diagnostic pair, uniting the non-compensatory Leontief minimum with the reception-basin fold for external spillover. It states the three collapse propositions, defends ordinal comparability across axes, sets four reflexive brakes against gaming, and partitions per-step action into three ordered regimes, preparing five empirical falsifiers designed for pre-registration. Throughout, the diagnostic verdict remains strictly retrospective; per-step action belongs solely to the canonical operator.
 
 Every chapter in Part III follows the same Brunerian spiral: it starts from a lived decision dilemma in the world ($P\_1$) before presenting formal rules, frames its three outcomes across world ($P\_1$), archive ($P\_2$), and institution ($P\_3$), pairs dense equations with plain-words bridges, marks its domain boundary, and closes with an ungraded practice audit.

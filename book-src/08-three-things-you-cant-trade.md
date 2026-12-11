@@ -156,11 +156,11 @@
   </svg>
 </figure>
 
-> Epistemic care, physical slack, and institutional accountability are non-substitutable: the weakest safeguard sets the system's ceiling.
+> In this book's verdict, epistemic care, physical slack, and institutional accountability are non-substitutable: the weakest safeguard sets the system's ceiling.
 
 ## By the end of this chapter you can
 
-1. **Recognize in the world:** Name the three non-substitutable safeguards ($S\_{\mathrm{epi}}, S\_{\mathrm{vital}}, S\_{\mathrm{gov}}$) across Archive, World, and Institution, and spot where surplus charts or nominal committees fail to substitute for missing physical slack.
+1. **Recognize in the world:** Name the three safeguards that this book's verdict treats as non-substitutable ($S\_{\mathrm{epi}}, S\_{\mathrm{vital}}, S\_{\mathrm{gov}}$) across Archive, World, and Institution, and spot where surplus charts or nominal committees fail to substitute for missing physical slack.
 2. **Audit the record:** Contrast the Leontief minimum $M\_{\mathrm{Leontief}} = \min(S\_{\mathrm{epi}}, S\_{\mathrm{vital}}, S\_{\mathrm{gov}})$ against arithmetic and geometric means, evaluate overlapping joint confidence intervals without fake rankings, and read the three Collapse Propositions against historical failures.
 3. **Declare the institutional limit:** Explain why governance is not one reading among three, apply the four Goodhart brakes that keep the co-diagnostic pair $\mathcal{D}\_{\mathrm{diag}} = (M\_{\mathrm{Leontief}}, \Theta\_{\mathrm{basin}})$ strictly retrospective, and identify where soft bailouts or scale reversals defeat naive floors.
 
@@ -170,7 +170,7 @@ Picture a night-shift operator at a municipal water-treatment plant, standing in
 
 At 2:00 a.m. the chlorine tank runs bone dry and Light 2 turns solid red. Lights 1 and 3 glow green on paper, yet because the plant director retains override power over a nominal stop-work light, the director glances at the wall and declares: *"Two out of three lights are green, so the water plant is two-thirds safe."* The shutoff stays unpulled, and by sunrise the city faces a public-health crisis. Averaging the three lights hid the one safeguard that hit zero while exposing how nominal stop-work rules fail without binding protection against override or retaliation.
 
-The three lights generalize into three non-tradeable protections across **Archive**, **World**, and **Institution**. On an illustrative $0$-to-$1$ safety scale (where $0$ means total breakdown and $1$ means full safeguard), they form the **Nuclear Triad** ($\mathcal{T}\_{\mathrm{Stochology}}$):
+The three lights generalize into three protections that this book's verdict does not let trade across **Archive**, **World**, and **Institution**. On an illustrative $0$-to-$1$ safety scale (where $0$ means total breakdown and $1$ means full safeguard), they form the **Nuclear Triad** ($\mathcal{T}\_{\mathrm{Stochology}}$):
 
 1. **The Epistemic Margin ($S\_{\mathrm{epi}} \in [0, 1]$): What you know and what you admit not knowing.**
    An honest account of what the **Archive** supports, refusing to hide skewed recording ($\rho\_{R,Y} \ne 0$), clustered rows ($\mathrm{DEFF}$), or wide missing bands inside false point certainty.
@@ -225,7 +225,7 @@ One reflexive constraint closes the synthesis. The three protections can themsel
 
 ### Ex-post bounds, simple floors, and noisy minima
 
-Stripping one safeguard at a time tests non-substitutability (Leontief 1941); evaluating the minimum strictly after the fact over finished trajectories also avoids the live decision paralysis that John Harsanyi (1975) criticized in worst-case rules. Because the minimum function is concave, bending downward like an arch, estimation noise biases plug-in minima downward by Jensen's inequality for a concave function, requiring simultaneous confidence bands rather than dismissing low audit scores as noise. Real organizations also face soft bailouts that mask insolvency as a moral-hazard confounder by shifting losses onto external guarantors (Kornai 1986), polycentric commons that break down when spatially detached externalities outrun cross-scale monitoring (Ostrom 2010; Dietz, Ostrom, & Stern 2003), and simple structural floors that beat over-tuned models on short records yet flip effectiveness across bank sizes. For instance, Haldane and Madouros (2012) found unweighted leverage beat Basel Tier 1 risk weights across roughly $100$ large global banks above $\unicode{x24}100\text{ billion}$ (requiring leverage above $7\unicode{x25}$ versus an error-minimizing $4\unicode{x25}$ floor), yet reversed across $8{,}500$ smaller US regional banks nearly all below $\unicode{x24}100\text{ billion}$ where risk-based ratios passed at $1\unicode{x25}$ and simple leverage did not.
+Stripping one safeguard at a time tests the non-substitutability that this book's verdict assigns to the safeguards (Leontief 1941); evaluating the minimum strictly after the fact over finished trajectories also avoids the live decision paralysis that John Harsanyi (1975) criticized in worst-case rules. Because the minimum function is concave, bending downward like an arch, estimation noise biases plug-in minima downward by Jensen's inequality for a concave function, requiring simultaneous confidence bands rather than dismissing low audit scores as noise. Real organizations also face soft bailouts that mask insolvency as a moral-hazard confounder by shifting losses onto external guarantors (Kornai 1986), polycentric commons that break down when spatially detached externalities outrun cross-scale monitoring (Ostrom 2010; Dietz, Ostrom, & Stern 2003), and simple structural floors that beat over-tuned models on short records yet flip effectiveness across bank sizes. For instance, Haldane and Madouros (2012) found unweighted leverage beat Basel Tier 1 risk weights across roughly $100$ large global banks above $\unicode{x24}100\text{ billion}$ (requiring leverage above $7\unicode{x25}$ versus an error-minimizing $4\unicode{x25}$ floor), yet reversed across $8{,}500$ smaller US regional banks nearly all below $\unicode{x24}100\text{ billion}$ where risk-based capital was significant at the $1\unicode{x25}$ level and simple leverage was insignificant.
 
 ### When the axes cannot be told apart
 
@@ -237,4 +237,4 @@ What happens when we do not know each safeguard as one crisp number, only as an 
 
 ## Bridge
 
-Together, the Epistemic Margin, the Vital Margin, and Institutional Governance form a non-substitutable triad whose weakest axis bounds what the system can survive, while the co-diagnostic pair keeps cross-perimeter displacement visible strictly after the fact. [Part I — Conclusion](part-i-conclusion.md) gathers these opening intuitions before the turn to mathematical, philosophical, and scientific bases.
+Together, the Epistemic Margin, the Vital Margin, and Institutional Governance form a triad whose weakest axis bounds the retrospective verdict on what the system can survive, while the co-diagnostic pair keeps cross-perimeter displacement visible strictly after the fact. [Part I — Conclusion](part-i-conclusion.md) gathers these opening intuitions before the turn to mathematical, philosophical, and scientific bases.

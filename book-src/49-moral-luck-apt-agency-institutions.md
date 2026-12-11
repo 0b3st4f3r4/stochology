@@ -174,7 +174,7 @@ Institutions do not reason with a single mind. They combine specialist judgments
 
 ### 8.2.1 The List–Pettit Discursive Dilemma Matrix
 
-Christian List and Philip Pettit (2002, 2011) extended the legal *doctrinal paradox* into the **Discursive Dilemma**. Suppose launching an autonomous policy requires clearing all three axes of the Nuclear Triad ($C \iff P\_1 \land P\_2 \land P\_3$), where $P\_1$ stands for Epistemic Margin, $P\_2$ for Vital Margin, and $P\_3$ for Institutional Governance. Three specialists cast votes:
+Christian List and Philip Pettit (2002, 2011) extended the legal *doctrinal paradox* into the **Discursive Dilemma**. Suppose launching an autonomous policy requires clearing all three axes of the Nuclear Triad ($C \iff P\_1 \land P\_2 \land P\_3$), where $P\_1$ stands for Epistemic Margin, $P\_2$ for Vital Margin, and $P\_3$ for Institutional Governance (here logical propositions, distinct from Planes $P\_1$, $P\_2$, $P\_3$). Three specialists cast votes:
 
 | Voter / Specialist | Premise $P\_1$ (Epistemic) | Premise $P\_2$ (Vital) | Premise $P\_3$ (Governance) | Conclusion $C = P\_1 \land P\_2 \land P\_3$ |
 | :--- | :---: | :---: | :---: | :---: |

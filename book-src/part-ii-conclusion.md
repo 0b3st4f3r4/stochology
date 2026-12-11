@@ -18,7 +18,7 @@ That move is not available. A bound answers "how far can this be from the truth"
 
 No exchange rate exists because no two share a kind. A weighted sum needs a common unit, and the only unit available, a preference, is what each was built to constrain.
 
-Non-substitutable coordinates therefore join by a minimum rather than an exchange rate. The minimum is not a weighted sum, nor a concession to caution or an online control rule. Unlike a product of coordinates that contracts the balanced threshold box while still allowing surplus on two axes to subsidize weakness on the third, the minimum preserves each threshold independently without trading one axis's collapse for another's surplus, leaving bounded interior slack substitution open to pre-registered empirical testing.
+Non-substitutable coordinates therefore join by a minimum rather than an exchange rate. The minimum is not a weighted sum, nor a concession to caution or an online control rule. Unlike a product of coordinates, which at the minimum's own threshold contracts the balanced threshold box by making surplus on two axes subsidize the third, and which, once calibrated to accept that box, lets surplus on two axes buy back a failed threshold on the third, the minimum preserves each threshold independently without trading one axis's collapse for another's surplus, leaving bounded interior slack substitution open to pre-registered empirical testing.
 
 ## What remains unsettled
 
