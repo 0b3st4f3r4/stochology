@@ -88,9 +88,9 @@ Specimen preparation introduces metrological distortion before any policy loop a
 
 At signature `(1, 1, 1)`, `L12` guards each axis locally while inheriting `T4Formalization` (transducer gradient precision and network coupling) and `T7Liability` (irreversible developmental-exposure liability) from its lower-stratum ancestors, leaving `T2Severity` and `T3Archive` absent across all of $\mathrm{Cone}(L\_{12}) = \lbrace L\_{01}, L\_{02}, L\_{03}, L\_{12}\rbrace$:
 
-- **Blind Undersizing (`T1Framing`):** Unscaled frames, fixation shrinkage, or missed cryptic variants distort specification (*falsified if* unframed regimes pattern intact tissues cleanly).
-- **Impotent Lucidity (`T5Temporal`):** Early source cutoff, closed competence windows, or exhausted chaperones reducing barrier depth toward active noise ($\Delta V \sim D\_{\mathrm{eff}}$, outside the high-barrier canalization regime) break canalization (*falsified if* truncated clocks stabilize form unaided).
-- **Cynical Capture (`T6Performative`):** Reified boundary scores and teratological checklists dump developmental stress onto maternal, care, or ecological reception perimeters ($\Theta\_{\mathrm{basin}}$) (*falsified if* performative regimes hold integrity without perimeter spillover).
+- **Blind Undersizing (`T1Framing`):** Unscaled frames, fixation shrinkage, or missed cryptic variants distort specification (*falsified if* an unframed regime is observed to pattern intact tissues cleanly).
+- **Impotent Lucidity (`T5Temporal`):** Early source cutoff, closed competence windows, or exhausted chaperones reducing barrier depth toward active noise ($\Delta V \sim D\_{\mathrm{eff}}$, outside the high-barrier canalization regime) break canalization (*falsified if* a trajectory with truncated clocks is observed to stabilize form unaided).
+- **Cynical Capture (`T6Performative`):** Reified boundary scores and teratological checklists dump developmental stress onto maternal, care, or ecological reception perimeters ($\Theta\_{\mathrm{basin}}$) (*falsified if* a performative regime is observed to hold integrity without perimeter spillover).
 
 > **Where the model breaks in practice (Domain boundary):** Diffusive gradients stop where patterning builds via cell-autonomous lineages, Notch–Delta contact signaling, or mechanical buckling; in short ($L \le \lambda$) or starved flat tails; or after post-competence locks seal fate.
 

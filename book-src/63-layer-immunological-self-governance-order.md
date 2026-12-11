@@ -84,9 +84,9 @@ Signature `(1, 1, 1)` puts one non-substitutable guard on each axis ($k\_1 = k\_
 
 Removing any axis collapses immune regulation:
 
-- **Blind Undersizing (`T2Severity`):** Inflammatory saturation ($p\_c \to 1^-$) or unprojected peripheral epitopes ($q = 0$) break discrimination (*falsified if* self-attack stays absent without conjunctive checks).
-- **Impotent Lucidity (`T5Temporal`):** Allostatic erosion ($dm/dL < -1$), slow brake activation ($\gamma\_{\mathrm{eff}}\mkern3mu\tau\_{\mathrm{brake}} > m\_{\mathrm{crit}}$), or $T\_{\mathrm{imm}} > \mathrm{TTS}\_{\mathrm{pathogen}}$ drains reserves (*falsified if* overdue responses clear unaided).
-- **Cynical Capture (`T7Liability`):** Local architectural blindness ($p^\ast\_{\mathrm{loc}} < p^\ast\_{\mathrm{org}}$) lacking an out-of-band veto and clinical split ledgers ($p^\ast\_{\mathrm{inst}} > p^\ast\_{\mathrm{PK}}$) spill harm onto parenchymal and patient reception perimeters ($\Theta\_{\mathrm{basin}}$) (*falsified if* checkpoint blockade or split ledgers protect organs without pre-dose reserve caps or out-of-band halts).
+- **Blind Undersizing (`T2Severity`):** Inflammatory saturation ($p\_c \to 1^-$) or unprojected peripheral epitopes ($q = 0$) break discrimination (*falsified if* a trajectory without conjunctive checks is observed to keep self-attack absent).
+- **Impotent Lucidity (`T5Temporal`):** Allostatic erosion ($dm/dL < -1$), slow brake activation ($\gamma\_{\mathrm{eff}}\mkern3mu\tau\_{\mathrm{brake}} > m\_{\mathrm{crit}}$), or $T\_{\mathrm{imm}} > \mathrm{TTS}\_{\mathrm{pathogen}}$ drains reserves (*falsified if* a trajectory with overdue responses is observed to clear unaided).
+- **Cynical Capture (`T7Liability`):** Local architectural blindness ($p^\ast\_{\mathrm{loc}} < p^\ast\_{\mathrm{org}}$) lacking an out-of-band veto and clinical split ledgers ($p^\ast\_{\mathrm{inst}} > p^\ast\_{\mathrm{PK}}$) spill harm onto parenchymal and patient reception perimeters ($\Theta\_{\mathrm{basin}}$) (*falsified if* an institution using checkpoint blockade or split ledgers is observed to protect organs without pre-dose reserve caps or out-of-band halts).
 
 Across $\mathrm{Cone}(L\_{13})$, `L13` closes all seven guard sites despite omitting local `T3Archive`, which enters strictly through molecular-metrological ancestry rather than morphogenetic patterning, explaining why thymic `AIRE` sampling suffers $q = 0$ omissions unless peripherally buffered.
 

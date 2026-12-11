@@ -54,9 +54,9 @@ Thus **$T\_6$ (`T6Performative`)** governs metrology directly: rewarding low $u\
 
 Removing any axis breaks metrological trust, each with its own falsifier:
 
-- **Blind Undersizing (`T3Archive`):** Reporting $u\_A$ while zeroing $u\_B$, $\rho\_{R,Y}$, or $\Delta\_{\mathrm{id}}$ (*falsified if* uncalibrated bounds without estimation-free floors absorb tail shocks).
-- **Impotent Lucidity Before Ruin (`T4Formalization`):** Sizing at $\phi(\mathbb{E}[X])$ without $\Delta\_J$, or recalibrating slower than ruin ($\tau\_{\mathrm{recal}} > \mathrm{TTS}\_{\mathrm{survival}}$) (*falsified if* expired certificates survive surges when $\mathrm{TTS}\_{\mathrm{survival}} < \mathrm{TTR}\_{\mathrm{eff}}(\mathcal{I}\_t)$).
-- **Cynical Capture (`T6Performative`):** Stripping uncertainty intervals, ignoring witnesses, or gaming $u\_B$/CORP (*falsified if* capped-liability actors with silenced alarms protect reserves without spilling harm across external reception perimeters $\Theta\_{\mathrm{basin}}$).
+- **Blind Undersizing (`T3Archive`):** Reporting $u\_A$ while zeroing $u\_B$, $\rho\_{R,Y}$, or $\Delta\_{\mathrm{id}}$ (*falsified if* a system using uncalibrated bounds without estimation-free floors is observed to absorb tail shocks).
+- **Impotent Lucidity Before Ruin (`T4Formalization`):** Sizing at $\phi(\mathbb{E}[X])$ without $\Delta\_J$, or recalibrating slower than ruin ($\tau\_{\mathrm{recal}} > \mathrm{TTS}\_{\mathrm{survival}}$) (*falsified if* an expired certificate is observed to survive surges when $\mathrm{TTS}\_{\mathrm{survival}} < \mathrm{TTR}\_{\mathrm{eff}}(\mathcal{I}\_t)$).
+- **Cynical Capture (`T6Performative`):** Stripping uncertainty intervals, ignoring witnesses, or gaming $u\_B$/CORP (*falsified if* a capped-liability actor with silenced alarms is observed to protect reserves without spilling harm across external reception perimeters $\Theta\_{\mathrm{basin}}$).
 
 Three sharp limits bound uncertainty sums:
 

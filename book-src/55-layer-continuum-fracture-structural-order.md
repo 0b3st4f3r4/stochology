@@ -84,9 +84,9 @@ At signature `(1, 1, 1)`, `L05` populates every triad axis locally: `T2Severity`
 
 Removing any single axis triggers a distinct structural collapse, each testable and falsifiable:
 
-- **Blind Undersizing (`T2Severity`):** Certifying nominal loads, scalar $K\_c$, or ignoring liquefaction triggers (*fails if* point-sized brittle or upstream-raised structures routinely survive tail defects).
-- **Impotent Lucidity (`T4Formalization`):** Allowing $h^{2/3}$ knockdown, $N^{-1/m}$ size loss, contractive softening, or cleavage to collapse $\mathrm{TTS}\_{\mathrm{survival}}$ below $\mathrm{TTR}\_{\mathrm{eff}}(\mathcal{I}\_t)$ (*fails if* overdue repairs clear unaided).
-- **Cynical Capture (`T7Liability`):** Split-ledger liability caps, unlogged load raises, and silenced frontline alarms export collapse across external reception perimeters ($\Theta\_{\mathrm{basin}}$) (*fails if* split-ledger operators preserve margins without externalizing harm across $\Theta\_{\mathrm{basin}}$).
+- **Blind Undersizing (`T2Severity`):** Certifying nominal loads, scalar $K\_c$, or ignoring liquefaction triggers (*fails if* a point-sized brittle or upstream-raised structure is observed to survive tail defects).
+- **Impotent Lucidity (`T4Formalization`):** Allowing $h^{2/3}$ knockdown, $N^{-1/m}$ size loss, contractive softening, or cleavage to collapse $\mathrm{TTS}\_{\mathrm{survival}}$ below $\mathrm{TTR}\_{\mathrm{eff}}(\mathcal{I}\_t)$ (*fails if* a trajectory with overdue repairs is observed to clear unaided).
+- **Cynical Capture (`T7Liability`):** Split-ledger liability caps, unlogged load raises, and silenced frontline alarms export collapse across external reception perimeters ($\Theta\_{\mathrm{basin}}$) (*fails if* a split-ledger operator is observed to preserve margins without externalizing harm across $\Theta\_{\mathrm{basin}}$).
 
 > **Where the model breaks in practice (Domain boundary):** Griffith's isothermal formula fails under plasticity, $R$-curves, fatigue, fracture diodes, or thermal gradients; Weibull's $N^{-1/m}$ scaling fails under $r\_{u} > 0$, $\mathrm{DEFF} > 1$, or parallel redundancy; and contractive softening stops in drained or dense states. Under Canonical Operator II, ductile redundant structures inside reversible envelopes with `T3` inspection, $\mathrm{TTS}\_{\mathrm{survival}} \gg \mathrm{TTR}\_{\mathrm{eff}}$, and no spillover across external reception perimeters ($\Theta\_{\mathrm{basin}}$) avoid unwarranted hoarding flags under ex-post Brake 2.
 
