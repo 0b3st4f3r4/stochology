@@ -454,4 +454,4 @@ A falsifier paired with its selection-adjusted inversion band tells readers whet
 
 ## Bridge
 
-The operational sequence closes on the co-diagnostic pair $\mathcal{D}\_{\mathrm{diag}} = \bigl(M\_{\mathrm{Leontief}}, \Theta\_{\mathrm{basin}}\bigr)$, five methodological families, process tracing, four reflexive Goodhart brakes, and five pre-registered falsifiers. These per-step operators and retrospective bounds hand directly to [Part IV — Conclusion](part-iv-conclusion.md) to summarize what step-by-step execution established and what empirical cone-homomorphism questions remain open across the multilayer orders.
+The operational sequence closes on the co-diagnostic pair $\mathcal{D}\_{\mathrm{diag}} = \bigl(M\_{\mathrm{Leontief}}, \Theta\_{\mathrm{basin}}\bigr)$, five methodological families, process tracing, four reflexive Goodhart brakes, and five falsifiers designed for pre-registration. These per-step operators and retrospective bounds hand directly to [Part IV — Conclusion](part-iv-conclusion.md) to summarize what step-by-step execution established and what empirical cone-homomorphism questions remain open across the multilayer orders.
