@@ -179,19 +179,19 @@ A thousand people each flip a fair coin and are paid for heads. After one flip, 
 
 The room reacts one of two ways. Either the audience thinks there is a magic trick (a special flick of the wrist, a winning mindset, a proprietary algorithm), or it notices that a thousand coin-flippers is enough to produce one lucky streak no matter what anyone does.
 
-Put simple counts on a promotion room to see why luck dominates whenever reckless players outnumber careful ones. Suppose $1{,}000$ new managers start out: $100$ of them ($10\unicode{x25}$) are genuinely skilled, while $900$ ($90\unicode{x25}$) are reckless gamblers. Now two kinds of year can happen:
+Put simple counts on a promotion room to see when a large reckless majority outweighs the filter's discrimination. Suppose $1{,}000$ new managers start out: $100$ of them ($10\unicode{x25}$) are genuinely skilled, while $900$ ($90\unicode{x25}$) are reckless gamblers. Now two kinds of year can happen:
 
-- **A stormy filter:** Suppose $80\unicode{x25}$ of skilled managers survive ($80$ winners) and only $20\unicode{x25}$ of gamblers survive ($180$ winners). Look at the winners' stage: $80 + 180 = 260$ managers survived, yet $180 / 260 \approx 69\unicode{x25}$ (more than two-thirds) are lucky gamblers, purely because gamblers outnumbered skilled hands nine to one at the start.
+- **A stormy filter:** Suppose $80\unicode{x25}$ of skilled managers survive ($80$ winners) and only $20\unicode{x25}$ of gamblers survive ($180$ winners). Look at the winners' stage: $80 + 180 = 260$ managers survived, yet $180 / 260 \approx 69\unicode{x25}$ (more than two-thirds) are lucky gamblers, because the nine-to-one starting majority of gamblers outweighs the filter's discrimination ($s\_l / s\_h = 1/4$).
 - **A calm year:** Suppose calm weather lets $90\unicode{x25}$ of *both* groups pass ($90$ skilled and $810$ gamblers, $900$ winners total). Now $810 / 900 = 90\unicode{x25}$ of the stage are gamblers, the exact same $10\unicode{x25}$ skill rate you started with. A quiet season leaves zero trace of skill.
 
-Now write that exact counting rule in symbols. Write $\pi \in (0, 1)$ for the starting share of genuinely competent ("Adroit") agents, $s\_h \in (0, 1]$ for the survival rate of adroit agents, and $s\_l \in [0, 1]$ for the survival rate of reckless ("Inapt") gamblers. The chance that a winner on stage is genuinely skilled is:
+Now write that exact counting rule in symbols. Write $\pi \in (0, 1)$ for the starting share of genuinely competent ("Adroit") agents, $s\_h \in (0, 1]$ for the survival rate of adroit agents, and $s\_l \in [0, 1]$ for the survival rate of reckless ("Inapt") gamblers, with the screening ordering $0 \le s\_l \le s\_h \le 1$. The chance that a winner on stage is genuinely skilled is:
 
 $$\mathbb{P}(\text{Adroit}\mid\text{Success}) = \frac{\pi\mkern3mu s\_h}{\pi\mkern3mu s\_h + (1 - \pi)\mkern3mu s\_l} = \frac{1}{1 + \frac{1 - \pi}{\pi}\frac{s\_l}{s\_h}}$$
 
 In plain words, put the skilled survivors upstairs ($\pi s\_h$), and divide by all survivors, skilled plus lucky gamblers ($\pi s\_h + (1 - \pi)s\_l$). Every promotion room sits between two limits:
 
 1. **A quiet year ($s\_l = s\_h$):** When no storm arrives to test anyone, gamblers pass at the same rate as prudent stewards. The ratio $s\_l / s\_h = 1$ cancels out, leaving $\mathbb{P}(\text{Adroit}\mid\text{Success}) = \pi$. Outcomes add **zero information** about skill.
-2. **A test luck cannot pass ($s\_l \to 0^+$ with $s\_h > 0$):** As the chance of surviving by blind luck drops toward zero, the right-hand denominator shrinks to $1$ and $\mathbb{P}(\text{Adroit}\mid\text{Success}) \to 1$. Only when luck cannot pass the bar does winning signal real competence.
+2. **A test luck cannot pass ($s\_l \to 0^+$ with $s\_h > 0$):** As the chance of surviving by blind luck drops toward zero, the right-hand denominator shrinks to $1$ and $\mathbb{P}(\text{Adroit}\mid\text{Success}) \to 1$. Winning provides partial evidence whenever $s\_l < s\_h$, approaching certainty only as $s\_l \to 0^+$.
 
 **Survivorship bias** enters institutional life right here. Averaging only the active firms or surviving funds left standing while erasing collapsed peers makes reckless methods look brilliant on paper.
 
