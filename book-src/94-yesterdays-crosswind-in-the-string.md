@@ -76,9 +76,9 @@ Dropping unobserved extreme surges thus simultaneously inflates net yield ($\mu\
 
 Three errors then lock together across $T\_2 \oplus T\_3 \oplus T\_4 \oplus T\_5$.
 
-**1. Manski ceiling compression.** Under bounded physical support $[y\_0, y\_{\max}]$ ($y\_{\max} > y\_{\mathrm{cens}}$), infinite $y\_{\max}$ sends Manski's upper bound and $\mathrm{CVaR}\_{p,U}$ to $+\infty$ under tail saturation when storm logs go missing. Replacing $y\_{\max}$ by $y\_{\mathrm{cens}}$ and treating visible rows as exhaustive depresses Manski's (2003, 2026) upper bound:
+**1. Manski ceiling compression.** Under bounded physical support $[y\_0, y\_{\max}]$ ($y\_{\max} > y\_{\mathrm{cens}}$), infinite $y\_{\max}$ sends Manski's upper bound and $\mathrm{CVaR}\_{p,U}$ to $+\infty$ under tail saturation when storm logs go missing. Renormalizing the visible fraction for truncation at $y\_{\max}$ gives $p\_{\mathrm{vis}}^{\mathrm{bnd}} = \frac{1 - (y\_0/y\_{\mathrm{cens}})^\alpha}{1 - (y\_0/y\_{\max})^\alpha} \in (0, 1)$. Replacing $y\_{\max}$ by $y\_{\mathrm{cens}}$ and treating visible rows as exhaustive depresses Manski's (2003, 2026) upper bound:
 
-$$U\_t^{\mathrm{cens}} = \mathbb{E}\_{\mathrm{cens}}[Y] < p\_{\mathrm{vis}}\mathbb{E}\_{\mathrm{cens}}[Y] + (1 - p\_{\mathrm{vis}})y\_{\mathrm{cens}} < p\_{\mathrm{vis}}\mathbb{E}\_{\mathrm{cens}}[Y] + (1 - p\_{\mathrm{vis}})y\_{\max} = U\_t^{\mathrm{true}}.$$
+$$U\_t^{\mathrm{cens}} = \mathbb{E}\_{\mathrm{cens}}[Y] < p\_{\mathrm{vis}}^{\mathrm{bnd}}\mathbb{E}\_{\mathrm{cens}}[Y] + (1 - p\_{\mathrm{vis}}^{\mathrm{bnd}})y\_{\mathrm{cens}} < p\_{\mathrm{vis}}^{\mathrm{bnd}}\mathbb{E}\_{\mathrm{cens}}[Y] + (1 - p\_{\mathrm{vis}}^{\mathrm{bnd}})y\_{\max} = U\_t^{\mathrm{true}}.$$
 
 **2. Upward drift illusion.** Truncation inflates net drift ($\mu\_{\mathrm{cens}} > \mu\_{\mathrm{true}}$).
 
