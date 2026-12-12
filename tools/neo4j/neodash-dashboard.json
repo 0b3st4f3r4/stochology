@@ -1,0 +1,674 @@
+{
+  "title": "Stochology Knowledge Graph & Dual Atlas",
+  "uuid": "stochology-dual-atlas-v1",
+  "version": "2.4",
+  "settings": {
+    "pagenumber": 0,
+    "editable": true,
+    "fullscreenEnabled": true,
+    "downloadImageEnabled": true,
+    "parameters": {
+      "neodash_order_id": "L35",
+      "neodash_order_id_display": "L35"
+    }
+  },
+  "parameters": {},
+  "extensions": {
+    "active": true,
+    "activeReducers": [],
+    "advanced-charts": {
+      "active": true
+    }
+  },
+  "pages": [
+    {
+      "title": "Overview & Invariants",
+      "reports": [
+        {
+          "id": "10000000-0000-4000-8000-000000000101",
+          "title": "Part V Orders",
+          "query": "MATCH (o:Order)\nRETURN count(o) AS Orders",
+          "width": 6,
+          "height": 2,
+          "x": 0,
+          "y": 0,
+          "type": "value",
+          "fields": [],
+          "selection": {},
+          "settings": {
+            "fontSize": 44,
+            "color": "#0f4c81",
+            "textAlign": "center",
+            "verticalAlign": "middle"
+          },
+          "schema": []
+        },
+        {
+          "id": "10000000-0000-4000-8000-000000000102",
+          "title": "G1 Causal DAG Edges",
+          "query": "MATCH ()-[g:FEEDS]->()\nRETURN count(g) AS G1Edges",
+          "width": 6,
+          "height": 2,
+          "x": 6,
+          "y": 0,
+          "type": "value",
+          "fields": [],
+          "selection": {},
+          "settings": {
+            "fontSize": 44,
+            "color": "#1b7a58",
+            "textAlign": "center",
+            "verticalAlign": "middle"
+          },
+          "schema": []
+        },
+        {
+          "id": "10000000-0000-4000-8000-000000000103",
+          "title": "J(7,3) Couplings",
+          "query": "MATCH ()-[j:J73_COUPLES]->()\nRETURN count(j) AS J73Couplings",
+          "width": 6,
+          "height": 2,
+          "x": 12,
+          "y": 0,
+          "type": "value",
+          "fields": [],
+          "selection": {},
+          "settings": {
+            "fontSize": 44,
+            "color": "#6b4c9a",
+            "textAlign": "center",
+            "verticalAlign": "middle"
+          },
+          "schema": []
+        },
+        {
+          "id": "10000000-0000-4000-8000-000000000104",
+          "title": "Lateral Cross-Cone Bridges",
+          "query": "MATCH ()-[j:J73_COUPLES {lateral: true}]->()\nRETURN count(j) AS LateralBridges",
+          "width": 6,
+          "height": 2,
+          "x": 18,
+          "y": 0,
+          "type": "value",
+          "fields": [],
+          "selection": {},
+          "settings": {
+            "fontSize": 44,
+            "color": "#c05621",
+            "textAlign": "center",
+            "verticalAlign": "middle"
+          },
+          "schema": []
+        },
+        {
+          "id": "10000000-0000-4000-8000-000000000105",
+          "title": "Vandermonde Regime Partition (12+9+9+4+1=35)",
+          "query": "MATCH (o:Order)\nRETURN o.regime AS Regime, count(o) AS Orders\nORDER BY Orders DESC",
+          "width": 12,
+          "height": 5,
+          "x": 0,
+          "y": 2,
+          "type": "pie",
+          "fields": [],
+          "selection": {
+            "index": "Regime",
+            "value": "Orders",
+            "key": "(none)"
+          },
+          "settings": {
+            "innerRadius": 0.52,
+            "padAngle": 1.5,
+            "sortByValue": true,
+            "enableArcLabels": true,
+            "legend": true,
+            "colors": "dark2",
+            "fullscreenEnabled": true,
+            "downloadImageEnabled": true
+          },
+          "schema": []
+        },
+        {
+          "id": "10000000-0000-4000-8000-000000000106",
+          "title": "Architecture Hierarchy: Stratum -> Regime -> Order",
+          "query": "MATCH (o:Order)-[:IN_STRATUM]->(s:Stratum)\nRETURN [s.id, o.regime, o.id] AS Path, 1 AS Count\nORDER BY s.id, o.id",
+          "width": 12,
+          "height": 5,
+          "x": 12,
+          "y": 2,
+          "type": "sunburst",
+          "fields": [],
+          "selection": {
+            "index": "Path",
+            "value": "Count",
+            "key": "(none)"
+          },
+          "settings": {
+            "colors": "dark2",
+            "enableArcLabels": true,
+            "fullscreenEnabled": true,
+            "downloadImageEnabled": true
+          },
+          "schema": []
+        },
+        {
+          "id": "10000000-0000-4000-8000-000000000107",
+          "title": "Top 10 Causal Blast Radius (Downstream Orders in G1)",
+          "query": "MATCH (root:Order)-[:FEEDS*1..]->(desc:Order)\nRETURN root.id + ' · ' + root.stratum AS Order, count(DISTINCT desc) AS DownstreamOrders\nORDER BY DownstreamOrders DESC, Order\nLIMIT 10",
+          "width": 14,
+          "height": 4,
+          "x": 0,
+          "y": 7,
+          "type": "bar",
+          "fields": [],
+          "selection": {
+            "index": "Order",
+            "value": "DownstreamOrders",
+            "key": "(none)"
+          },
+          "settings": {
+            "layout": "horizontal",
+            "barValues": true,
+            "colors": "set2",
+            "marginLeft": 95,
+            "fullscreenEnabled": true,
+            "downloadImageEnabled": true
+          },
+          "schema": []
+        },
+        {
+          "id": "10000000-0000-4000-8000-000000000108",
+          "title": "Topological Gate Audit (PASS / FAIL)",
+          "query": "MATCH (o:Order)\nWITH count(o) AS n\nRETURN '35 Orders = C(7,3)' AS Invariant, toString(n) + ' / 35' AS Observed, CASE WHEN n = 35 THEN 'PASS' ELSE 'FAIL' END AS Verdict\nUNION ALL\nMATCH (o:Order)\nWITH o, COUNT { (o)-[:J73_COUPLES]-() } AS deg\nWITH count(CASE WHEN deg <> 12 THEN 1 END) AS bad\nRETURN 'J(7,3) 12-Regularity' AS Invariant, toString(bad) + ' violations' AS Observed, CASE WHEN bad = 0 THEN 'PASS' ELSE 'FAIL' END AS Verdict\nUNION ALL\nOPTIONAL MATCH p = (o:Order)-[:FEEDS*1..35]->(o)\nWITH count(p) AS cyc\nRETURN 'G1 DAG Acyclicity' AS Invariant, toString(cyc) + ' cycles' AS Observed, CASE WHEN cyc = 0 THEN 'PASS' ELSE 'FAIL' END AS Verdict\nUNION ALL\nMATCH (t1:GuardSite)<-[:GUARDS]-(o:Order)-[:GUARDS]->(t2:GuardSite)\nWHERE t1.id < t2.id\nWITH t1, t2, count(DISTINCT o) AS cnt\nWITH count(CASE WHEN cnt <> 5 THEN 1 END) AS badPairs, count(*) AS pairs\nRETURN 'Guard-Pair Coverage (=5)' AS Invariant, toString(pairs) + ' pairs (' + toString(badPairs) + ' bad)' AS Observed, CASE WHEN badPairs = 0 AND pairs = 21 THEN 'PASS' ELSE 'FAIL' END AS Verdict",
+          "width": 10,
+          "height": 4,
+          "x": 14,
+          "y": 7,
+          "type": "table",
+          "fields": [],
+          "selection": {},
+          "settings": {
+            "compact": true,
+            "pageSize": 5,
+            "allowDownload": true,
+            "fullscreenEnabled": true
+          },
+          "schema": []
+        }
+      ]
+    },
+    {
+      "title": "Dual Atlas (G1 & J(7,3))",
+      "reports": [
+        {
+          "id": "10000000-0000-4000-8000-000000000201",
+          "title": "Target Order ($neodash_order_id)",
+          "query": "MATCH (n:`Order`)\nWHERE toLower(toString(n.`id`)) CONTAINS toLower($input)\nRETURN DISTINCT n.`id` AS value, n.`id` AS display\nORDER BY value ASC\nLIMIT 35",
+          "width": 6,
+          "height": 2,
+          "x": 0,
+          "y": 0,
+          "type": "select",
+          "fields": [],
+          "selection": {},
+          "settings": {
+            "type": "Node Property",
+            "entityType": "Order",
+            "propertyType": "id",
+            "propertyTypeDisplay": "id",
+            "id": "",
+            "parameterName": "neodash_order_id",
+            "overridePropertyDisplayName": false,
+            "suggestionLimit": 35
+          },
+          "schema": []
+        },
+        {
+          "id": "10000000-0000-4000-8000-000000000202",
+          "title": "Selected Order Identity & Signature",
+          "query": "MATCH (o:Order {id: $neodash_order_id})\nRETURN o.id + ' (Ch. ' + toString(o.ch) + ', ' + o.stratum + ') · ' + o.name + ' · (' + toString(o.sigE) + ',' + toString(o.sigV) + ',' + toString(o.sigG) + ') [' + o.regime + ']' AS OrderSummary",
+          "width": 12,
+          "height": 2,
+          "x": 6,
+          "y": 0,
+          "type": "value",
+          "fields": [],
+          "selection": {},
+          "settings": {
+            "fontSize": 18,
+            "verticalAlign": "middle"
+          },
+          "schema": []
+        },
+        {
+          "id": "10000000-0000-4000-8000-000000000203",
+          "title": "Cone Size & Lateral Bridges",
+          "query": "MATCH (anc:Order)-[:FEEDS*0..]->(o:Order {id: $neodash_order_id})\nWITH o, count(DISTINCT anc) AS coneSz\nOPTIONAL MATCH (o)-[j:J73_COUPLES {lateral: true}]-()\nWITH coneSz, count(j) AS latCnt\nRETURN toString(coneSz) + ' cone · ' + toString(latCnt) + ' lateral' AS Reach",
+          "width": 6,
+          "height": 2,
+          "x": 18,
+          "y": 0,
+          "type": "value",
+          "fields": [],
+          "selection": {},
+          "settings": {
+            "fontSize": 22,
+            "color": "#0f4c81",
+            "textAlign": "center",
+            "verticalAlign": "middle"
+          },
+          "schema": []
+        },
+        {
+          "id": "10000000-0000-4000-8000-000000000204",
+          "title": "Causal Cone Cone($neodash_order_id) in G1 DAG",
+          "query": "MATCH p = (anc:Order)-[:FEEDS*0..]->(target:Order {id: $neodash_order_id})\nRETURN p",
+          "width": 14,
+          "height": 5,
+          "x": 0,
+          "y": 2,
+          "type": "graph",
+          "fields": [],
+          "selection": {
+            "Order": "id"
+          },
+          "settings": {
+            "layout": "tree-left-right",
+            "relationshipParticles": true,
+            "nodeColorScheme": "dark2",
+            "defaultNodeSize": 3,
+            "fullscreenEnabled": true,
+            "nodePositions": {}
+          },
+          "schema": [
+            [
+              "Order",
+              "id",
+              "name",
+              "stratum",
+              "regime"
+            ]
+          ]
+        },
+        {
+          "id": "10000000-0000-4000-8000-000000000205",
+          "title": "Local J(7,3) Neighborhood (12 Couplings)",
+          "query": "MATCH p = (o:Order {id: $neodash_order_id})-[r:J73_COUPLES]-(nbr:Order)\nRETURN p",
+          "width": 10,
+          "height": 5,
+          "x": 14,
+          "y": 2,
+          "type": "graph",
+          "fields": [],
+          "selection": {
+            "Order": "id"
+          },
+          "settings": {
+            "layout": "force-directed",
+            "nodeColorScheme": "set2",
+            "defaultNodeSize": 3,
+            "fullscreenEnabled": true,
+            "nodePositions": {}
+          },
+          "schema": [
+            [
+              "Order",
+              "id",
+              "name",
+              "stratum",
+              "regime"
+            ]
+          ]
+        },
+        {
+          "id": "10000000-0000-4000-8000-000000000206",
+          "title": "Cross-Stratum Lateral J(7,3) Bridges",
+          "query": "MATCH (a:Order)-[r:J73_COUPLES {lateral: true}]-(b:Order)\nWHERE elementId(a) < elementId(b)\nMATCH (a)-[:IN_STRATUM]->(sa:Stratum), (b)-[:IN_STRATUM]->(sb:Stratum)\nWHERE sa <> sb\nMATCH (a)-[:GUARDS]->(g:GuardSite)<-[:GUARDS]-(b)\nRETURN a.id AS OrderA, sa.id AS StratumA, b.id AS OrderB, sb.id AS StratumB, collect(DISTINCT g.id) AS SharedSites\nORDER BY StratumA, StratumB, OrderA",
+          "width": 14,
+          "height": 4,
+          "x": 0,
+          "y": 7,
+          "type": "table",
+          "fields": [],
+          "selection": {},
+          "settings": {
+            "compact": true,
+            "pageSize": 10,
+            "allowDownload": true,
+            "fullscreenEnabled": true
+          },
+          "schema": []
+        },
+        {
+          "id": "10000000-0000-4000-8000-000000000207",
+          "title": "Top 10 Orders by Lateral Degree",
+          "query": "MATCH (o:Order)-[r:J73_COUPLES {lateral: true}]-()\nRETURN o.id AS Order, count(r) AS LateralDegree\nORDER BY LateralDegree DESC, Order\nLIMIT 10",
+          "width": 10,
+          "height": 4,
+          "x": 14,
+          "y": 7,
+          "type": "bar",
+          "fields": [],
+          "selection": {
+            "index": "Order",
+            "value": "LateralDegree",
+            "key": "(none)"
+          },
+          "settings": {
+            "barValues": true,
+            "colors": "paired",
+            "fullscreenEnabled": true,
+            "downloadImageEnabled": true
+          },
+          "schema": []
+        }
+      ]
+    },
+    {
+      "title": "Guard Sites & Leontief",
+      "reports": [
+        {
+          "id": "10000000-0000-4000-8000-000000000301",
+          "title": "Seven Guard Sites (T1-T7) & Parts VI-VII Horizon",
+          "query": "MATCH (gs:GuardSite)\nOPTIONAL MATCH (gs)-[:LAMINAR_CH]->(cl:Chapter)\nOPTIONAL MATCH (gs)-[:SUPERPOSED_CH]->(cs:Chapter)\nOPTIONAL MATCH (o:Order)-[g:GUARDS]->(gs)\nRETURN gs.id AS Site, gs.window AS Window, gs.title AS Title, cl.num AS LaminarCh, cs.num AS SuperposedCh, count(DISTINCT CASE WHEN g.primary THEN o.id END) AS PrimaryOrders, count(DISTINCT o) AS PartVOrders\nORDER BY Site",
+          "width": 15,
+          "height": 4,
+          "x": 0,
+          "y": 0,
+          "type": "table",
+          "fields": [],
+          "selection": {},
+          "settings": {
+            "compact": true,
+            "pageSize": 10,
+            "allowDownload": true,
+            "fullscreenEnabled": true
+          },
+          "schema": []
+        },
+        {
+          "id": "10000000-0000-4000-8000-000000000302",
+          "title": "Triadic Axis Counts (E, V, G) by Stratum",
+          "query": "MATCH (o:Order)-[:IN_STRATUM]->(s:Stratum)\nRETURN s.id AS Stratum, sum(o.sigE) AS Epistemic, sum(o.sigV) AS Vital, sum(o.sigG) AS Governance\nORDER BY Stratum",
+          "width": 9,
+          "height": 4,
+          "x": 15,
+          "y": 0,
+          "type": "radar",
+          "fields": [],
+          "selection": {
+            "index": "Stratum",
+            "values": [
+              "Epistemic",
+              "Vital",
+              "Governance"
+            ]
+          },
+          "settings": {
+            "legend": true,
+            "colors": "dark2",
+            "fullscreenEnabled": true,
+            "downloadImageEnabled": true
+          },
+          "schema": []
+        },
+        {
+          "id": "10000000-0000-4000-8000-000000000303",
+          "title": "Regime Composition Across Strata (S1-S7)",
+          "query": "MATCH (o:Order)-[:IN_STRATUM]->(s:Stratum)\nRETURN s.id AS Stratum, o.regime AS Regime, count(o) AS Orders\nORDER BY Stratum, Regime",
+          "width": 12,
+          "height": 4,
+          "x": 0,
+          "y": 4,
+          "type": "bar",
+          "fields": [],
+          "selection": {
+            "index": "Stratum",
+            "value": "Orders",
+            "key": "Regime"
+          },
+          "settings": {
+            "showOptionalSelections": true,
+            "groupMode": "stacked",
+            "legend": true,
+            "barValues": true,
+            "colors": "dark2",
+            "fullscreenEnabled": true,
+            "downloadImageEnabled": true
+          },
+          "schema": []
+        },
+        {
+          "id": "10000000-0000-4000-8000-000000000304",
+          "title": "Entry Doors (d1-d5): Keystones (min=1) vs Axial Exposure (min=0)",
+          "query": "MATCH (d:EntryDoor)-[:INCLUDES]->(o:Order)\nWITH d, CASE WHEN o.sigMin = 1 THEN 'Keystone (min=1)' ELSE 'Axial Exposure (min=0)' END AS Status, count(o) AS Orders\nRETURN d.id + ' · ' + d.title AS Door, Status, Orders\nORDER BY Door, Status",
+          "width": 12,
+          "height": 4,
+          "x": 12,
+          "y": 4,
+          "type": "bar",
+          "fields": [],
+          "selection": {
+            "index": "Door",
+            "value": "Orders",
+            "key": "Status"
+          },
+          "settings": {
+            "showOptionalSelections": true,
+            "groupMode": "stacked",
+            "layout": "horizontal",
+            "legend": true,
+            "barValues": true,
+            "colors": "set2",
+            "marginLeft": 170,
+            "fullscreenEnabled": true,
+            "downloadImageEnabled": true
+          },
+          "schema": []
+        },
+        {
+          "id": "10000000-0000-4000-8000-000000000305",
+          "title": "Non-Compensatory Leontief Floor min(E, V, G) & Binding Axes per Order",
+          "query": "MATCH (o:Order)-[:IN_STRATUM]->(s:Stratum)\nWITH o, s, o.sigMin AS Floor,\n     [ax IN [\n       CASE WHEN o.sigE = o.sigMin THEN 'E' END,\n       CASE WHEN o.sigV = o.sigMin THEN 'V' END,\n       CASE WHEN o.sigG = o.sigMin THEN 'G' END\n     ] WHERE ax IS NOT NULL] AS BindingAxes\nRETURN s.id AS Stratum, o.id AS Order, o.name AS Name, o.regime AS Regime, o.sigE AS E, o.sigV AS V, o.sigG AS G, Floor, BindingAxes\nORDER BY Floor ASC, Order",
+          "width": 24,
+          "height": 5,
+          "x": 0,
+          "y": 8,
+          "type": "table",
+          "fields": [],
+          "selection": {},
+          "settings": {
+            "compact": true,
+            "pageSize": 25,
+            "allowDownload": true,
+            "fullscreenEnabled": true
+          },
+          "schema": []
+        }
+      ]
+    },
+    {
+      "title": "Provenance & Formal Proofs",
+      "reports": [
+        {
+          "id": "10000000-0000-4000-8000-000000000401",
+          "title": "Appendix C Sources",
+          "query": "MATCH (s:Source)\nRETURN count(s) AS Sources",
+          "width": 6,
+          "height": 2,
+          "x": 0,
+          "y": 0,
+          "type": "value",
+          "fields": [],
+          "selection": {},
+          "settings": {
+            "fontSize": 44,
+            "color": "#0f4c81",
+            "textAlign": "center",
+            "verticalAlign": "middle"
+          },
+          "schema": []
+        },
+        {
+          "id": "10000000-0000-4000-8000-000000000402",
+          "title": "Appendix D Claims",
+          "query": "MATCH (c:Claim)\nRETURN count(c) AS Claims",
+          "width": 6,
+          "height": 2,
+          "x": 6,
+          "y": 0,
+          "type": "value",
+          "fields": [],
+          "selection": {},
+          "settings": {
+            "fontSize": 44,
+            "color": "#1b7a58",
+            "textAlign": "center",
+            "verticalAlign": "middle"
+          },
+          "schema": []
+        },
+        {
+          "id": "10000000-0000-4000-8000-000000000403",
+          "title": "Colliding Symbols (G.2)",
+          "query": "MATCH (s:Symbol {collision: true})\nRETURN count(s) AS Collisions",
+          "width": 6,
+          "height": 2,
+          "x": 12,
+          "y": 0,
+          "type": "value",
+          "fields": [],
+          "selection": {},
+          "settings": {
+            "fontSize": 44,
+            "color": "#c05621",
+            "textAlign": "center",
+            "verticalAlign": "middle"
+          },
+          "schema": []
+        },
+        {
+          "id": "10000000-0000-4000-8000-000000000404",
+          "title": "Lean 4 Theorems",
+          "query": "MATCH (t:Theorem)\nRETURN count(t) AS Theorems",
+          "width": 6,
+          "height": 2,
+          "x": 18,
+          "y": 0,
+          "type": "value",
+          "fields": [],
+          "selection": {},
+          "settings": {
+            "fontSize": 44,
+            "color": "#6b4c9a",
+            "textAlign": "center",
+            "verticalAlign": "middle"
+          },
+          "schema": []
+        },
+        {
+          "id": "10000000-0000-4000-8000-000000000405",
+          "title": "Bibliographic Lineage by Decade (1900-2020s)",
+          "query": "MATCH (s:Source)\nWITH s, toInteger(substring(s.year, 0, 4)) AS yr\nWHERE yr >= 1900 AND yr <= 2030\nRETURN (yr / 10) * 10 AS Decade, count(s) AS Sources\nORDER BY Decade",
+          "width": 12,
+          "height": 4,
+          "x": 0,
+          "y": 2,
+          "type": "line",
+          "fields": [],
+          "selection": {
+            "x": "Decade",
+            "value": [
+              "Sources"
+            ]
+          },
+          "settings": {
+            "colors": "dark2",
+            "curve": "monotoneX",
+            "pointSize": 7,
+            "fullscreenEnabled": true,
+            "downloadImageEnabled": true
+          },
+          "schema": []
+        },
+        {
+          "id": "10000000-0000-4000-8000-000000000406",
+          "title": "Top 15 Cited Sources in Appendix D Claim Ledger",
+          "query": "MATCH (cl:Claim)-[:CITES]->(src:Source)\nRETURN src.author AS Author, src.year AS Year, src.doi AS DOI, count(cl) AS Claims\nORDER BY Claims DESC, Author\nLIMIT 15",
+          "width": 12,
+          "height": 4,
+          "x": 12,
+          "y": 2,
+          "type": "table",
+          "fields": [],
+          "selection": {},
+          "settings": {
+            "compact": true,
+            "pageSize": 15,
+            "allowDownload": true,
+            "fullscreenEnabled": true
+          },
+          "schema": []
+        },
+        {
+          "id": "10000000-0000-4000-8000-000000000407",
+          "title": "Lean 4 Theorems -> Chapters <- Part V Orders",
+          "query": "MATCH p = (t:Theorem)-[:VERIFIES]->(c:Chapter)\nOPTIONAL MATCH q = (o:Order)-[:ARGUED_IN]->(c)\nRETURN p, q",
+          "width": 14,
+          "height": 5,
+          "x": 0,
+          "y": 6,
+          "type": "graph",
+          "fields": [],
+          "selection": {
+            "Theorem": "name",
+            "Chapter": "num",
+            "Order": "id"
+          },
+          "settings": {
+            "nodeColorScheme": "category10",
+            "relationshipParticles": true,
+            "defaultNodeSize": 3,
+            "fullscreenEnabled": true,
+            "nodePositions": {}
+          },
+          "schema": [
+            [
+              "Theorem",
+              "name",
+              "plane"
+            ],
+            [
+              "Chapter",
+              "num",
+              "part"
+            ],
+            [
+              "Order",
+              "id",
+              "name"
+            ]
+          ]
+        },
+        {
+          "id": "10000000-0000-4000-8000-000000000408",
+          "title": "Colliding Symbols (Appendix G.2)",
+          "query": "MATCH (sym:Symbol {collision: true})\nRETURN sym.plain AS Symbol, sym.name AS Name, sym.role AS Role\nORDER BY sym.id",
+          "width": 10,
+          "height": 5,
+          "x": 14,
+          "y": 6,
+          "type": "table",
+          "fields": [],
+          "selection": {},
+          "settings": {
+            "compact": true,
+            "pageSize": 25,
+            "allowDownload": true,
+            "fullscreenEnabled": true
+          },
+          "schema": []
+        }
+      ]
+    }
+  ]
+}
