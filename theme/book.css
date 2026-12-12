@@ -13,15 +13,18 @@
      2. Rules, not shadows. Structure is drawn with 1px lines and ruled ticks. A
         plate has a frame, never a lift; only the modal zoom dialog is allowed to
         sit above the page, because it genuinely is a layer.
-     3. Semantics own the colour. The triad's three planes have fixed hues —
-        epistemic (sky), vital (emerald), governance (amber) — and those hues are
-        spent only where a plane is being named. Accent carries interaction.
+     3. Semantics own the colour. The triad rotates on an equilateral OKLCH circle
+        (`0° / +120° / +240°`) from the active spectrum stop, defaulting to **T3**
+        (`575 nm · Yellow`, `H = 90°`: `#715900` / `#006876` / `#8c2e87` Light on
+        `#ffffff`; `#d9ad09` / `#00c9e1` / `#e98ce1` Dark on `#000000`). Accent carries
+        interaction.
 
    theme/index.hbs publishes Auto / Light / Dark polarity alongside a continuous
-   Red-to-Ultraviolet light-spectrum color selector (700 nm–360 nm, mirrored in
-   book.toml). The pre-paint script writes `--sp-*` tokens in gamut-mapped OKLCH
-   onto `<html>`; `.light` and `.dark` bind those tokens into the semantic palette
-   contract so high-contrast mode and `@media print` still override cleanly.
+   Red-to-Ultraviolet light-spectrum color selector (700 nm–360 nm, 7 stops T1–T7,
+   defaulting to T3 / 575 nm, mirrored in book.toml). The pre-paint script writes `--sp-*`
+   tokens in gamut-mapped OKLCH onto `<html>`; `.light` and `.dark` bind those tokens
+   into the semantic palette contract so high-contrast mode and `@media print` still
+   override cleanly.
 
    Contract: every palette block defines the same colour tokens, in the same order,
    and every component reads tokens only — never a raw colour, never a theme name.

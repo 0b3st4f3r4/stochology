@@ -11,15 +11,15 @@
 # Stochology — Theory & Ethics of Aim (*Stókhos*) under Uncertainty
 
 <p align="center">
-  <a href="https://stochology.org"><img src="https://img.shields.io/badge/Read_Online-stochology.org-d97706?style=flat-square&amp;labelColor=0f172a" alt="Read Online: stochology.org" /></a>
-  <a href="https://stochology.org"><img src="https://img.shields.io/badge/PDF_Editions-12_Languages-0f766e?style=flat-square&amp;labelColor=0f172a" alt="PDF Editions: 12 Languages" /></a>
-  <a href="book-src/SUMMARY.md"><img src="https://img.shields.io/badge/Scope-100_Chapters_%C2%B7_7_Appendices-2563eb?style=flat-square&amp;labelColor=0f172a" alt="Scope: 100 Chapters · 7 Appendices" /></a>
-  <a href="https://github.com/0b3st4f3r4/stochology/actions/workflows/ci.yml"><img src="https://img.shields.io/github/actions/workflow/status/0b3st4f3r4/stochology/ci.yml?branch=main&amp;style=flat-square&amp;label=Verification&amp;labelColor=0f172a" alt="Verification Status" /></a>
+  <a href="https://stochology.org"><img src="https://img.shields.io/badge/Read_Online-stochology.org-715900?style=flat-square&amp;labelColor=161209" alt="Read Online: stochology.org" /></a>
+  <a href="https://stochology.org"><img src="https://img.shields.io/badge/PDF_Editions-12_Languages-006876?style=flat-square&amp;labelColor=161209" alt="PDF Editions: 12 Languages" /></a>
+  <a href="book-src/SUMMARY.md"><img src="https://img.shields.io/badge/Scope-100_Chapters_%C2%B7_7_Appendices-8c2e87?style=flat-square&amp;labelColor=161209" alt="Scope: 100 Chapters · 7 Appendices" /></a>
+  <a href="https://github.com/0b3st4f3r4/stochology/actions/workflows/ci.yml"><img src="https://img.shields.io/github/actions/workflow/status/0b3st4f3r4/stochology/ci.yml?branch=main&amp;style=flat-square&amp;label=Verification&amp;labelColor=161209" alt="Verification Status" /></a>
   <br />
-  <a href="AGENTS.md"><img src="https://img.shields.io/badge/Agent_Contract-AGENTS.md-e11d48?style=flat-square&amp;labelColor=0f172a" alt="Agent &amp; Governance Contract: AGENTS.md" /></a>
-  <a href="LICENSE-TEXT"><img src="https://img.shields.io/badge/Text_License-CC_BY_4.0-2563eb?style=flat-square&amp;labelColor=0f172a" alt="Manuscript License: CC BY 4.0" /></a>
-  <a href="LICENSE"><img src="https://img.shields.io/badge/Theme_License-MIT-059669?style=flat-square&amp;labelColor=0f172a" alt="Theme License: MIT" /></a>
-  <a href="CITATION.cff"><img src="https://img.shields.io/badge/Citation-CITATION.cff-475569?style=flat-square&amp;labelColor=0f172a" alt="Citation Metadata: CITATION.cff" /></a>
+  <a href="AGENTS.md"><img src="https://img.shields.io/badge/Agent_Contract-AGENTS.md-715900?style=flat-square&amp;labelColor=161209" alt="Agent &amp; Governance Contract: AGENTS.md" /></a>
+  <a href="LICENSE-TEXT"><img src="https://img.shields.io/badge/Text_License-CC_BY_4.0-8c2e87?style=flat-square&amp;labelColor=161209" alt="Manuscript License: CC BY 4.0" /></a>
+  <a href="LICENSE"><img src="https://img.shields.io/badge/Theme_License-MIT-006876?style=flat-square&amp;labelColor=161209" alt="Theme License: MIT" /></a>
+  <a href="CITATION.cff"><img src="https://img.shields.io/badge/Citation-CITATION.cff-534e40?style=flat-square&amp;labelColor=161209" alt="Citation Metadata: CITATION.cff" /></a>
 </p>
 
 **Stochology** (from Greek **στόχος, *stókhos***, aim or conjecture, and **λόγος, *lógos***, reasoned account) is an integrative framework and transversal research program for judgment and decision-making under structural uncertainty when action must precede the outcome. Honoring convergent lineages across Africa, Asia, the Islamic world, Abya Yala, the Mediterranean, and Oceania alongside contemporary international mathematics, statistics, and systems theory, it examines the indivisible mediation circuit across **World**, **Archive**, and **Institution** through three safeguards that are non-substitutable in its verdict: **Epistemic Margin**, **Vital Margin**, and **Institutional Governance**.

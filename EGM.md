@@ -27,7 +27,7 @@ This blueprint documents Stochology's first-party code subtrees alongside the ma
 - **Host Custody & Runtime State**: `stoch-custody` creates/mutates persistent `redb` databases (`CONTROL_TAPE`, `CONTINGENCY_TAPE`, `REOPEN_LOG`, `SPENT_UCANS`, `REFUSED_R2_TARGETS`, `R0_SNAPSHOTS`, `DELEGATION_SEQS`, `META`); `stoch-host` reads `HostConfig` TOML files and updates `AtomicU64` `LockFreeMetrics`, `HyParViewOverlay` peer sets, and (under `simulated-hsm-ffi`) heap `OpaqueHsmSlot` FFI state.
 - **WASM / AOT & Consumer Execution**: `stoch-abi` mutates its static `TRAJECTORY` buffer across `diagnose_at` calls; `stoch-aot` (`stoch_aot_repro`) reads `.wasm` and writes `.cwasm` files; `adapters/ts/mutation.mjs` writes/removes temporary mutant files and spawns `node --test` subprocesses; `consumers/node/run.mjs` spawns `cargo build` if `stoch_abi.wasm` is absent.
 - **Lean Axiom Audits & Edition Packaging**: `CheckAxioms.lean` and `CheckAxiomsMathlib.lean` print audit summaries via `IO.println` during elaboration; `tools/pack_edition.py` writes temporary work directories (`target/translation-work/<lang>/`) and deterministic archives (`translations/editions/<lang>.tar.xz`).
-- **PWA Client Caching**: `theme/pwa/sw.js` and `offline.html` read/write browser Cache Storage (`stochology-pwa-v1-*`), `localStorage` (`mdbook-theme`), and `html[data-theme]`.
+- **PWA Client Caching**: `theme/pwa/sw.js` and `offline.html` read/write browser Cache Storage (`stochology-pwa-v1-*`), `localStorage` (`mdbook-theme`, `stoch-spectrum`), and `html[data-theme]`.
 
 ## System Verification
 

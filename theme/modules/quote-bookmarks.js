@@ -471,11 +471,11 @@
     if (id && id !== "current" && SURFACES[id]) return SURFACES[id];
     var st = window.getComputedStyle(document.documentElement);
     return {
-      canvas: readTok(st, "--canvas", "#f4efe4"), surface: readTok(st, "--surface", "#fbf7ee"),
-      ink: readTok(st, "--ink", "#16120d"), muted: readTok(st, "--muted", "#584c3e"),
-      border: readTok(st, "--border", "#cdbfa6"), hairline: readTok(st, "--hairline", "#e3d9c7"),
-      accent: readTok(st, "--accent", "#aa752a"), planeE: readTok(st, "--plane-e", "#1d4ed8"),
-      planeV: readTok(st, "--plane-v", "#0f6236"), planeG: readTok(st, "--plane-g", "#a81238")
+      canvas: readTok(st, "--canvas", "#ffffff"), surface: readTok(st, "--surface", "#f9f8f3"),
+      ink: readTok(st, "--ink", "#161209"), muted: readTok(st, "--muted", "#534e40"),
+      border: readTok(st, "--border", "#c0baaa"), hairline: readTok(st, "--hairline", "#ddd9ce"),
+      accent: readTok(st, "--accent", "#715900"), planeE: readTok(st, "--plane-e", "#8c2e87"),
+      planeV: readTok(st, "--plane-v", "#006876"), planeG: readTok(st, "--plane-g", "#715900")
     };
   }
 
