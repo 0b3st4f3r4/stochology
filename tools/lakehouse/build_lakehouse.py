@@ -16,6 +16,7 @@ import argparse
 import glob
 import hashlib
 import json
+import os
 import re
 import subprocess
 import sys
@@ -31,6 +32,11 @@ BOOK_SRC = ROOT / "book-src"
 if str(TOOLS_DIR) not in sys.path:
     sys.path.insert(0, str(TOOLS_DIR))
 
+from _stoch_corpus import (  # noqa: E402
+    chapter_part as _chapter_part,
+    extract_claim_source_key,
+    group_source_aliases,
+)
 from build_web_assets import build_atlas_json, build_provenance_json  # noqa: E402
 
 _PART_MAP = {
@@ -43,26 +49,6 @@ _PART_MAP = {
     "VI": 6,
     "VII": 7,
 }
-
-
-def _chapter_part(num: int) -> str:
-    if num == 0:
-        return "Prologue"
-    if 1 <= num <= 8:
-        return "I"
-    if 9 <= num <= 26:
-        return "II"
-    if 27 <= num <= 41:
-        return "III"
-    if 42 <= num <= 50:
-        return "IV"
-    if 51 <= num <= 85:
-        return "V"
-    if 86 <= num <= 92:
-        return "VI"
-    if 93 <= num <= 99:
-        return "VII"
-    return "Other"
 
 
 def _sha256_text(text: str) -> str:
@@ -480,29 +466,17 @@ def build_lakehouse(out_dir: Path) -> dict:
         for o in atlas["orders"]
     ]
 
-    by_obj: dict[int, tuple[dict, list[str]]] = {}
-    for k, entry in prov["sources"].items():
-        eid = id(entry)
-        if eid not in by_obj:
-            by_obj[eid] = (entry, [])
-        by_obj[eid][1].append(k)
-
-    alias_to_id: dict[str, str] = {}
-    bronze_sources: list[dict] = []
-    for entry, keys in by_obj.values():
-        cid = sorted(keys)[0]
-        for k in keys:
-            alias_to_id[k] = cid
-        bronze_sources.append(
-            {
-                "id": cid,
-                "author": entry["author"],
-                "year_raw": entry["year"],
-                "entry": entry["entry"],
-                "doi": entry["doi"],
-            }
-        )
-    bronze_sources.sort(key=lambda r: r["id"])
+    canonical_sources, alias_to_id = group_source_aliases(prov["sources"])
+    bronze_sources: list[dict] = [
+        {
+            "id": cid,
+            "author": entry["author"],
+            "year_raw": entry["year"],
+            "entry": entry["entry"],
+            "doi": entry["doi"],
+        }
+        for cid, entry in canonical_sources
+    ]
 
     bronze_claims = [
         {
@@ -697,12 +671,8 @@ def build_lakehouse(out_dir: Path) -> dict:
     claim_count_by_src: dict[str, int] = {}
     silver_claims: list[dict] = []
     for row in bronze_claims:
-        ym = re.search(r"([12]\d{3}[a-z]?)", row["source_label"])
-        first_word = re.findall(r"[A-Za-zÀ-ÖØ-öø-ÿ\-]+", row["source_label"])
-        src_id = None
-        if ym and first_word:
-            key = f"{first_word[0].lower()}:{ym.group(1)}"
-            src_id = alias_to_id.get(key)
+        key = extract_claim_source_key(row["source_label"])
+        src_id = alias_to_id.get(key) if key else None
         if src_id:
             claim_count_by_src[src_id] = claim_count_by_src.get(src_id, 0) + 1
         silver_claims.append(
@@ -783,368 +753,373 @@ def build_lakehouse(out_dir: Path) -> dict:
     # --- Materialize into DuckDB + Parquet ---
     out_dir.mkdir(parents=True, exist_ok=True)
     catalog_path = out_dir / "catalog.duckdb"
-    if catalog_path.exists():
-        catalog_path.unlink()
+    tmp_catalog_path = out_dir / "catalog.duckdb.tmp"
+    if tmp_catalog_path.exists():
+        tmp_catalog_path.unlink()
 
-    con = duckdb.connect(str(catalog_path))
-    con.execute("CREATE SCHEMA bronze; CREATE SCHEMA silver; CREATE SCHEMA gold; CREATE SCHEMA meta;")
+    con = duckdb.connect(str(tmp_catalog_path))
+    try:
+        con.execute("CREATE SCHEMA bronze; CREATE SCHEMA silver; CREATE SCHEMA gold; CREATE SCHEMA meta;")
 
-    manifest_rows: list[dict] = []
+        manifest_rows: list[dict] = []
 
-    # Bronze
-    _materialize(
-        con, out_dir, "bronze", "chapters", bronze_chapters,
-        pa.schema([
-            ("num", pa.int32()), ("file", pa.string()), ("raw_markdown", pa.string()),
-            ("sha256", pa.string()), ("byte_count", pa.int64()), ("line_count", pa.int32()),
-            ("word_count", pa.int32()),
-        ]),
-        built_at, git_head, manifest_rows,
-    )
-    _materialize(
-        con, out_dir, "bronze", "orders", bronze_orders,
-        pa.schema([
-            ("id", pa.string()), ("ch", pa.int32()), ("file", pa.string()),
-            ("stratum", pa.string()), ("name", pa.string()), ("primary_site", pa.string()),
-            ("triple_json", pa.string()), ("sig_json", pa.string()),
-            ("regime", pa.string()), ("parents_json", pa.string()),
-        ]),
-        built_at, git_head, manifest_rows,
-    )
-    _materialize(
-        con, out_dir, "bronze", "sources", bronze_sources,
-        pa.schema([
-            ("id", pa.string()), ("author", pa.string()), ("year_raw", pa.string()),
-            ("entry", pa.string()), ("doi", pa.string()),
-        ]),
-        built_at, git_head, manifest_rows,
-    )
-    _materialize(
-        con, out_dir, "bronze", "claims", bronze_claims,
-        pa.schema([
-            ("id", pa.string()), ("claim", pa.string()),
-            ("source_label", pa.string()), ("report", pa.string()),
-        ]),
-        built_at, git_head, manifest_rows,
-    )
-    _materialize(
-        con, out_dir, "bronze", "glossary", bronze_glossary,
-        pa.schema([("id", pa.string()), ("term", pa.string()), ("definition", pa.string())]),
-        built_at, git_head, manifest_rows,
-    )
-    _materialize(
-        con, out_dir, "bronze", "symbols", bronze_symbols,
-        pa.schema([
-            ("id", pa.string()), ("plain", pa.string()), ("latex", pa.string()),
-            ("name", pa.string()), ("role", pa.string()), ("collision", pa.bool_()),
-        ]),
-        built_at, git_head, manifest_rows,
-    )
-    _materialize(
-        con, out_dir, "bronze", "theorems", bronze_theorems,
-        pa.schema([
-            ("id", pa.string()), ("plane", pa.string()), ("note", pa.string()),
-            ("sig", pa.string()), ("module", pa.string()), ("chapters_json", pa.string()),
-        ]),
-        built_at, git_head, manifest_rows,
-    )
-
-    # Silver
-    _materialize(
-        con, out_dir, "silver", "chapters", silver_chapters,
-        pa.schema([
-            ("num", pa.int32()), ("file", pa.string()), ("part", pa.string()),
-            ("title", pa.string()), ("word_count", pa.int32()), ("line_count", pa.int32()),
-            ("order_id", pa.string()), ("stratum", pa.string()), ("sha256", pa.string()),
-        ]),
-        built_at, git_head, manifest_rows,
-    )
-    _materialize(
-        con, out_dir, "silver", "orders", silver_orders,
-        pa.schema([
-            ("id", pa.string()), ("ch", pa.int32()), ("file", pa.string()),
-            ("stratum", pa.string()), ("stratum_rank", pa.int32()), ("name", pa.string()),
-            ("primary_site", pa.string()), ("regime", pa.string()),
-            ("sig_e", pa.int32()), ("sig_v", pa.int32()), ("sig_g", pa.int32()),
-            ("sig_min", pa.int32()), ("binding_axes", pa.string()),
-            ("cone_size", pa.int32()), ("downstream_count", pa.int32()), ("lateral_degree", pa.int32()),
-        ]),
-        built_at, git_head, manifest_rows,
-    )
-    _materialize(
-        con, out_dir, "silver", "guard_sites", silver_guard_sites,
-        pa.schema([
-            ("id", pa.string()), ("window_label", pa.string()), ("title", pa.string()),
-            ("note", pa.string()), ("laminar_ch", pa.int32()), ("superposed_ch", pa.int32()),
-            ("primary_order_count", pa.int32()), ("total_order_count", pa.int32()),
-        ]),
-        built_at, git_head, manifest_rows,
-    )
-    _materialize(
-        con, out_dir, "silver", "entry_doors", silver_entry_doors,
-        pa.schema([
-            ("id", pa.string()), ("title", pa.string()), ("order_count", pa.int32()),
-            ("keystone_count", pa.int32()), ("exposed_count", pa.int32()),
-        ]),
-        built_at, git_head, manifest_rows,
-    )
-    _materialize(
-        con, out_dir, "silver", "entry_door_orders", silver_entry_door_orders,
-        pa.schema([("door_id", pa.string()), ("order_id", pa.string())]),
-        built_at, git_head, manifest_rows,
-    )
-    _materialize(
-        con, out_dir, "silver", "edges_g1", silver_edges_g1,
-        pa.schema([("src", pa.string()), ("dst", pa.string())]),
-        built_at, git_head, manifest_rows,
-    )
-    _materialize(
-        con, out_dir, "silver", "edges_j73", silver_edges_j73,
-        pa.schema([
-            ("src", pa.string()), ("dst", pa.string()),
-            ("is_lateral", pa.bool_()), ("direct", pa.bool_()), ("cross_stratum", pa.bool_()),
-        ]),
-        built_at, git_head, manifest_rows,
-    )
-    _materialize(
-        con, out_dir, "silver", "sources", silver_sources,
-        pa.schema([
-            ("id", pa.string()), ("author", pa.string()), ("year_raw", pa.string()),
-            ("year_num", pa.int32()), ("decade", pa.int32()), ("entry", pa.string()),
-            ("doi", pa.string()), ("claim_count", pa.int32()),
-        ]),
-        built_at, git_head, manifest_rows,
-    )
-    _materialize(
-        con, out_dir, "silver", "claims", silver_claims,
-        pa.schema([
-            ("id", pa.string()), ("claim", pa.string()), ("source_label", pa.string()),
-            ("source_id", pa.string()), ("report", pa.string()),
-        ]),
-        built_at, git_head, manifest_rows,
-    )
-    _materialize(
-        con, out_dir, "silver", "glossary", silver_glossary,
-        pa.schema([("id", pa.string()), ("term", pa.string()), ("definition", pa.string())]),
-        built_at, git_head, manifest_rows,
-    )
-    _materialize(
-        con, out_dir, "silver", "symbols", silver_symbols,
-        pa.schema([
-            ("id", pa.string()), ("plain", pa.string()), ("latex", pa.string()),
-            ("name", pa.string()), ("role", pa.string()), ("collision", pa.bool_()),
-        ]),
-        built_at, git_head, manifest_rows,
-    )
-    _materialize(
-        con, out_dir, "silver", "theorems", silver_theorems,
-        pa.schema([
-            ("id", pa.string()), ("plane", pa.string()), ("note", pa.string()),
-            ("sig", pa.string()), ("module", pa.string()), ("chapter_count", pa.int32()),
-        ]),
-        built_at, git_head, manifest_rows,
-    )
-    _materialize(
-        con, out_dir, "silver", "theorem_chapters", silver_theorem_chapters,
-        pa.schema([("theorem_id", pa.string()), ("ch", pa.int32())]),
-        built_at, git_head, manifest_rows,
-    )
-    _materialize(
-        con, out_dir, "silver", "chunks", silver_chunks,
-        pa.schema([
-            ("chunk_id", pa.string()), ("source_type", pa.string()), ("source_ref", pa.string()),
-            ("title", pa.string()), ("section", pa.string()), ("text", pa.string()),
-            ("word_count", pa.int32()), ("sha256", pa.string()),
-        ]),
-        built_at, git_head, manifest_rows,
-    )
-
-    # Gold marts computed via DuckDB SQL from Silver
-    _materialize_sql(
-        con, out_dir, "gold", "leontief_orders",
-        """
-        SELECT id, ch, stratum, name, primary_site, regime,
-               sig_e, sig_v, sig_g, sig_min, binding_axes,
-               cone_size, downstream_count, lateral_degree
-        FROM silver.orders
-        ORDER BY sig_min ASC, id ASC
-        """,
-        built_at, git_head, manifest_rows,
-    )
-    _materialize_sql(
-        con, out_dir, "gold", "stratum_regime_mart",
-        """
-        SELECT stratum, stratum_rank, regime,
-               COUNT(*)::INTEGER AS order_count,
-               SUM(sig_e)::INTEGER AS sum_e,
-               SUM(sig_v)::INTEGER AS sum_v,
-               SUM(sig_g)::INTEGER AS sum_g
-        FROM silver.orders
-        GROUP BY stratum, stratum_rank, regime
-        ORDER BY stratum_rank ASC, order_count DESC, regime ASC
-        """,
-        built_at, git_head, manifest_rows,
-    )
-    _materialize_sql(
-        con, out_dir, "gold", "entry_door_mart",
-        """
-        SELECT id AS door_id, title, order_count, keystone_count, exposed_count
-        FROM silver.entry_doors
-        ORDER BY id ASC
-        """,
-        built_at, git_head, manifest_rows,
-    )
-
-    part_case = " ".join(f"WHEN '{k}' THEN {v}" for k, v in _PART_MAP.items())
-    _materialize_sql(
-        con, out_dir, "gold", "manuscript_parts_mart",
-        f"""
-        SELECT CASE part {part_case} ELSE 99 END AS part_order,
-               part,
-               COUNT(*)::INTEGER AS chapter_count,
-               SUM(word_count)::INTEGER AS total_words,
-               SUM(line_count)::INTEGER AS total_lines,
-               ROUND(AVG(word_count), 1)::DOUBLE AS avg_words_per_chapter
-        FROM silver.chapters
-        GROUP BY part
-        ORDER BY part_order ASC
-        """,
-        built_at, git_head, manifest_rows,
-    )
-    _materialize_sql(
-        con, out_dir, "gold", "bibliographic_decades_mart",
-        """
-        SELECT decade, COUNT(*)::INTEGER AS source_count
-        FROM silver.sources
-        WHERE decade BETWEEN 1900 AND 2020
-        GROUP BY decade
-        ORDER BY decade ASC
-        """,
-        built_at, git_head, manifest_rows,
-    )
-    _materialize_sql(
-        con, out_dir, "gold", "top_sources_mart",
-        """
-        SELECT id, author, year_raw, doi, claim_count
-        FROM silver.sources
-        WHERE claim_count > 0
-        ORDER BY claim_count DESC, author ASC
-        """,
-        built_at, git_head, manifest_rows,
-    )
-
-    # Guard-pair invariant check (= 5 per pair across all 21 pairs)
-    guard_pair_bad = 0
-    for i, a in enumerate(atlas["timeline"]):
-        for b in atlas["timeline"][i + 1 :]:
-            sa, sb = a["site"], b["site"]
-            cnt = sum(1 for o in atlas["orders"] if sa in o["triple"] and sb in o["triple"])
-            if cnt != 5:
-                guard_pair_bad += 1
-
-    # G1 acyclicity check (Kahn's algorithm)
-    in_deg = {o["order"]: len(o["parents"]) for o in atlas["orders"]}
-    q = [oid for oid, deg in in_deg.items() if deg == 0]
-    visited_cnt = 0
-    while q:
-        cur = q.pop()
-        visited_cnt += 1
-        for nxt in children_map[cur]:
-            in_deg[nxt] -= 1
-            if in_deg[nxt] == 0:
-                q.append(nxt)
-    g1_acyclic_ok = visited_cnt == len(atlas["orders"])
-
-    # J(7,3) 12-regularity check
-    j73_deg = {o["order"]: 0 for o in atlas["orders"]}
-    for e in atlas["j73Edges"]:
-        j73_deg[e["a"]] += 1
-        j73_deg[e["b"]] += 1
-    j73_deg_bad = sum(1 for d in j73_deg.values() if d != 12)
-
-    _materialize_sql(
-        con, out_dir, "gold", "audit_gates_mart",
-        f"""
-        SELECT '100 Chapters (00-99)' AS gate, COUNT(*)::INTEGER AS observed, 100 AS expected,
-               CASE WHEN COUNT(*) = 100 THEN 'PASS' ELSE 'FAIL' END AS verdict
-        FROM silver.chapters
-        UNION ALL
-        SELECT '35 Orders = C(7,3)' AS gate, COUNT(*)::INTEGER AS observed, 35 AS expected,
-               CASE WHEN COUNT(*) = 35 THEN 'PASS' ELSE 'FAIL' END AS verdict
-        FROM silver.orders
-        UNION ALL
-        SELECT '84 G1 DAG Edges (Acyclic)' AS gate, COUNT(*)::INTEGER AS observed, 84 AS expected,
-               CASE WHEN COUNT(*) = 84 AND {str(g1_acyclic_ok).upper()} THEN 'PASS' ELSE 'FAIL' END AS verdict
-        FROM silver.edges_g1
-        UNION ALL
-        SELECT '210 J(7,3) Couplings (12-Regular)' AS gate, COUNT(*)::INTEGER AS observed, 210 AS expected,
-               CASE WHEN COUNT(*) = 210 AND {j73_deg_bad} = 0 THEN 'PASS' ELSE 'FAIL' END AS verdict
-        FROM silver.edges_j73
-        UNION ALL
-        SELECT '83 Lateral Cross-Cone Bridges' AS gate, COUNT(*)::INTEGER AS observed, 83 AS expected,
-               CASE WHEN COUNT(*) = 83 THEN 'PASS' ELSE 'FAIL' END AS verdict
-        FROM silver.edges_j73 WHERE is_lateral
-        UNION ALL
-        SELECT 'Guard-Pair Violations (Expected 0)' AS gate, {guard_pair_bad}::INTEGER AS observed, 0 AS expected,
-               CASE WHEN {guard_pair_bad} = 0 THEN 'PASS' ELSE 'FAIL' END AS verdict
-        """,
-        built_at, git_head, manifest_rows,
-    )
-
-    # Meta manifest table (DuckDB)
-    _register_arrow(
-        con, "_tmp_meta_manifest", manifest_rows,
-        pa.schema([
-            ("built_at_utc", pa.string()), ("git_head", pa.string()),
-            ("layer", pa.string()), ("table_name", pa.string()),
-            ("parquet_path", pa.string()), ("row_count", pa.int32()),
-            ("file_bytes", pa.int64()), ("sha256", pa.string()),
-        ]),
-    )
-    con.execute("CREATE OR REPLACE TABLE meta.build_manifest AS SELECT * FROM _tmp_meta_manifest")
-    con.unregister("_tmp_meta_manifest")
-
-    # Postgres DDL + CSV export
-    pg_dir = out_dir / "postgres"
-    pg_csv_dir = pg_dir / "csv"
-    pg_csv_dir.mkdir(parents=True, exist_ok=True)
-    (pg_dir / "schema_postgres.sql").write_text(_postgres_schema_sql(), encoding="utf-8", newline="\n")
-
-    pg_tables = [
-        ("silver", t) for t in (
-            "chapters", "orders", "guard_sites", "entry_doors", "entry_door_orders",
-            "edges_g1", "edges_j73", "sources", "claims", "glossary", "symbols",
-            "theorems", "theorem_chapters", "chunks",
+        # Bronze
+        _materialize(
+            con, out_dir, "bronze", "chapters", bronze_chapters,
+            pa.schema([
+                ("num", pa.int32()), ("file", pa.string()), ("raw_markdown", pa.string()),
+                ("sha256", pa.string()), ("byte_count", pa.int64()), ("line_count", pa.int32()),
+                ("word_count", pa.int32()),
+            ]),
+            built_at, git_head, manifest_rows,
         )
-    ] + [
-        ("gold", t) for t in (
-            "leontief_orders", "stratum_regime_mart", "entry_door_mart",
-            "manuscript_parts_mart", "bibliographic_decades_mart",
-            "top_sources_mart", "audit_gates_mart",
+        _materialize(
+            con, out_dir, "bronze", "orders", bronze_orders,
+            pa.schema([
+                ("id", pa.string()), ("ch", pa.int32()), ("file", pa.string()),
+                ("stratum", pa.string()), ("name", pa.string()), ("primary_site", pa.string()),
+                ("triple_json", pa.string()), ("sig_json", pa.string()),
+                ("regime", pa.string()), ("parents_json", pa.string()),
+            ]),
+            built_at, git_head, manifest_rows,
         )
-    ] + [("meta", "build_manifest")]
+        _materialize(
+            con, out_dir, "bronze", "sources", bronze_sources,
+            pa.schema([
+                ("id", pa.string()), ("author", pa.string()), ("year_raw", pa.string()),
+                ("entry", pa.string()), ("doi", pa.string()),
+            ]),
+            built_at, git_head, manifest_rows,
+        )
+        _materialize(
+            con, out_dir, "bronze", "claims", bronze_claims,
+            pa.schema([
+                ("id", pa.string()), ("claim", pa.string()),
+                ("source_label", pa.string()), ("report", pa.string()),
+            ]),
+            built_at, git_head, manifest_rows,
+        )
+        _materialize(
+            con, out_dir, "bronze", "glossary", bronze_glossary,
+            pa.schema([("id", pa.string()), ("term", pa.string()), ("definition", pa.string())]),
+            built_at, git_head, manifest_rows,
+        )
+        _materialize(
+            con, out_dir, "bronze", "symbols", bronze_symbols,
+            pa.schema([
+                ("id", pa.string()), ("plain", pa.string()), ("latex", pa.string()),
+                ("name", pa.string()), ("role", pa.string()), ("collision", pa.bool_()),
+            ]),
+            built_at, git_head, manifest_rows,
+        )
+        _materialize(
+            con, out_dir, "bronze", "theorems", bronze_theorems,
+            pa.schema([
+                ("id", pa.string()), ("plane", pa.string()), ("note", pa.string()),
+                ("sig", pa.string()), ("module", pa.string()), ("chapters_json", pa.string()),
+            ]),
+            built_at, git_head, manifest_rows,
+        )
 
-    for schema_name, tbl in pg_tables:
-        csv_out = pg_csv_dir / f"{schema_name}__{tbl}.csv"
-        csv_sql = str(csv_out).replace("'", "''")
-        con.execute(f"COPY {schema_name}.{tbl} TO '{csv_sql}' (HEADER, FORMAT CSV)")
+        # Silver
+        _materialize(
+            con, out_dir, "silver", "chapters", silver_chapters,
+            pa.schema([
+                ("num", pa.int32()), ("file", pa.string()), ("part", pa.string()),
+                ("title", pa.string()), ("word_count", pa.int32()), ("line_count", pa.int32()),
+                ("order_id", pa.string()), ("stratum", pa.string()), ("sha256", pa.string()),
+            ]),
+            built_at, git_head, manifest_rows,
+        )
+        _materialize(
+            con, out_dir, "silver", "orders", silver_orders,
+            pa.schema([
+                ("id", pa.string()), ("ch", pa.int32()), ("file", pa.string()),
+                ("stratum", pa.string()), ("stratum_rank", pa.int32()), ("name", pa.string()),
+                ("primary_site", pa.string()), ("regime", pa.string()),
+                ("sig_e", pa.int32()), ("sig_v", pa.int32()), ("sig_g", pa.int32()),
+                ("sig_min", pa.int32()), ("binding_axes", pa.string()),
+                ("cone_size", pa.int32()), ("downstream_count", pa.int32()), ("lateral_degree", pa.int32()),
+            ]),
+            built_at, git_head, manifest_rows,
+        )
+        _materialize(
+            con, out_dir, "silver", "guard_sites", silver_guard_sites,
+            pa.schema([
+                ("id", pa.string()), ("window_label", pa.string()), ("title", pa.string()),
+                ("note", pa.string()), ("laminar_ch", pa.int32()), ("superposed_ch", pa.int32()),
+                ("primary_order_count", pa.int32()), ("total_order_count", pa.int32()),
+            ]),
+            built_at, git_head, manifest_rows,
+        )
+        _materialize(
+            con, out_dir, "silver", "entry_doors", silver_entry_doors,
+            pa.schema([
+                ("id", pa.string()), ("title", pa.string()), ("order_count", pa.int32()),
+                ("keystone_count", pa.int32()), ("exposed_count", pa.int32()),
+            ]),
+            built_at, git_head, manifest_rows,
+        )
+        _materialize(
+            con, out_dir, "silver", "entry_door_orders", silver_entry_door_orders,
+            pa.schema([("door_id", pa.string()), ("order_id", pa.string())]),
+            built_at, git_head, manifest_rows,
+        )
+        _materialize(
+            con, out_dir, "silver", "edges_g1", silver_edges_g1,
+            pa.schema([("src", pa.string()), ("dst", pa.string())]),
+            built_at, git_head, manifest_rows,
+        )
+        _materialize(
+            con, out_dir, "silver", "edges_j73", silver_edges_j73,
+            pa.schema([
+                ("src", pa.string()), ("dst", pa.string()),
+                ("is_lateral", pa.bool_()), ("direct", pa.bool_()), ("cross_stratum", pa.bool_()),
+            ]),
+            built_at, git_head, manifest_rows,
+        )
+        _materialize(
+            con, out_dir, "silver", "sources", silver_sources,
+            pa.schema([
+                ("id", pa.string()), ("author", pa.string()), ("year_raw", pa.string()),
+                ("year_num", pa.int32()), ("decade", pa.int32()), ("entry", pa.string()),
+                ("doi", pa.string()), ("claim_count", pa.int32()),
+            ]),
+            built_at, git_head, manifest_rows,
+        )
+        _materialize(
+            con, out_dir, "silver", "claims", silver_claims,
+            pa.schema([
+                ("id", pa.string()), ("claim", pa.string()), ("source_label", pa.string()),
+                ("source_id", pa.string()), ("report", pa.string()),
+            ]),
+            built_at, git_head, manifest_rows,
+        )
+        _materialize(
+            con, out_dir, "silver", "glossary", silver_glossary,
+            pa.schema([("id", pa.string()), ("term", pa.string()), ("definition", pa.string())]),
+            built_at, git_head, manifest_rows,
+        )
+        _materialize(
+            con, out_dir, "silver", "symbols", silver_symbols,
+            pa.schema([
+                ("id", pa.string()), ("plain", pa.string()), ("latex", pa.string()),
+                ("name", pa.string()), ("role", pa.string()), ("collision", pa.bool_()),
+            ]),
+            built_at, git_head, manifest_rows,
+        )
+        _materialize(
+            con, out_dir, "silver", "theorems", silver_theorems,
+            pa.schema([
+                ("id", pa.string()), ("plane", pa.string()), ("note", pa.string()),
+                ("sig", pa.string()), ("module", pa.string()), ("chapter_count", pa.int32()),
+            ]),
+            built_at, git_head, manifest_rows,
+        )
+        _materialize(
+            con, out_dir, "silver", "theorem_chapters", silver_theorem_chapters,
+            pa.schema([("theorem_id", pa.string()), ("ch", pa.int32())]),
+            built_at, git_head, manifest_rows,
+        )
+        _materialize(
+            con, out_dir, "silver", "chunks", silver_chunks,
+            pa.schema([
+                ("chunk_id", pa.string()), ("source_type", pa.string()), ("source_ref", pa.string()),
+                ("title", pa.string()), ("section", pa.string()), ("text", pa.string()),
+                ("word_count", pa.int32()), ("sha256", pa.string()),
+            ]),
+            built_at, git_head, manifest_rows,
+        )
 
-    manifest_doc = {
-        "built_at_utc": built_at,
-        "git_head": git_head,
-        "catalog": "catalog.duckdb",
-        "layers": manifest_rows,
-    }
-    (out_dir / "manifest.json").write_text(
-        json.dumps(manifest_doc, indent=2, ensure_ascii=False) + "\n",
-        encoding="utf-8",
-        newline="\n",
-    )
+        # Gold marts computed via DuckDB SQL from Silver
+        _materialize_sql(
+            con, out_dir, "gold", "leontief_orders",
+            """
+            SELECT id, ch, stratum, name, primary_site, regime,
+                   sig_e, sig_v, sig_g, sig_min, binding_axes,
+                   cone_size, downstream_count, lateral_degree
+            FROM silver.orders
+            ORDER BY sig_min ASC, id ASC
+            """,
+            built_at, git_head, manifest_rows,
+        )
+        _materialize_sql(
+            con, out_dir, "gold", "stratum_regime_mart",
+            """
+            SELECT stratum, stratum_rank, regime,
+                   COUNT(*)::INTEGER AS order_count,
+                   SUM(sig_e)::INTEGER AS sum_e,
+                   SUM(sig_v)::INTEGER AS sum_v,
+                   SUM(sig_g)::INTEGER AS sum_g
+            FROM silver.orders
+            GROUP BY stratum, stratum_rank, regime
+            ORDER BY stratum_rank ASC, order_count DESC, regime ASC
+            """,
+            built_at, git_head, manifest_rows,
+        )
+        _materialize_sql(
+            con, out_dir, "gold", "entry_door_mart",
+            """
+            SELECT id AS door_id, title, order_count, keystone_count, exposed_count
+            FROM silver.entry_doors
+            ORDER BY id ASC
+            """,
+            built_at, git_head, manifest_rows,
+        )
 
-    gate_fails = con.execute(
-        "SELECT count(*) FROM gold.audit_gates_mart WHERE verdict <> 'PASS'"
-    ).fetchone()[0]
-    con.close()
+        part_case = " ".join(f"WHEN '{k}' THEN {v}" for k, v in _PART_MAP.items())
+        _materialize_sql(
+            con, out_dir, "gold", "manuscript_parts_mart",
+            f"""
+            SELECT CASE part {part_case} ELSE 99 END AS part_order,
+                   part,
+                   COUNT(*)::INTEGER AS chapter_count,
+                   SUM(word_count)::INTEGER AS total_words,
+                   SUM(line_count)::INTEGER AS total_lines,
+                   ROUND(AVG(word_count), 1)::DOUBLE AS avg_words_per_chapter
+            FROM silver.chapters
+            GROUP BY part
+            ORDER BY part_order ASC
+            """,
+            built_at, git_head, manifest_rows,
+        )
+        _materialize_sql(
+            con, out_dir, "gold", "bibliographic_decades_mart",
+            """
+            SELECT decade, COUNT(*)::INTEGER AS source_count
+            FROM silver.sources
+            WHERE decade IS NOT NULL
+            GROUP BY decade
+            ORDER BY decade ASC
+            """,
+            built_at, git_head, manifest_rows,
+        )
+        _materialize_sql(
+            con, out_dir, "gold", "top_sources_mart",
+            """
+            SELECT id, author, year_raw, doi, claim_count
+            FROM silver.sources
+            WHERE claim_count > 0
+            ORDER BY claim_count DESC, author ASC
+            """,
+            built_at, git_head, manifest_rows,
+        )
+
+        # Guard-pair invariant check (= 5 per pair across all 21 pairs)
+        guard_pair_bad = 0
+        for i, a in enumerate(atlas["timeline"]):
+            for b in atlas["timeline"][i + 1 :]:
+                sa, sb = a["site"], b["site"]
+                cnt = sum(1 for o in atlas["orders"] if sa in o["triple"] and sb in o["triple"])
+                if cnt != 5:
+                    guard_pair_bad += 1
+
+        # G1 acyclicity check (Kahn's algorithm)
+        in_deg = {o["order"]: len(o["parents"]) for o in atlas["orders"]}
+        q = [oid for oid, deg in in_deg.items() if deg == 0]
+        visited_cnt = 0
+        while q:
+            cur = q.pop()
+            visited_cnt += 1
+            for nxt in children_map[cur]:
+                in_deg[nxt] -= 1
+                if in_deg[nxt] == 0:
+                    q.append(nxt)
+        g1_acyclic_ok = visited_cnt == len(atlas["orders"])
+
+        # J(7,3) 12-regularity check
+        j73_deg = {o["order"]: 0 for o in atlas["orders"]}
+        for e in atlas["j73Edges"]:
+            j73_deg[e["a"]] += 1
+            j73_deg[e["b"]] += 1
+        j73_deg_bad = sum(1 for d in j73_deg.values() if d != 12)
+
+        _materialize_sql(
+            con, out_dir, "gold", "audit_gates_mart",
+            f"""
+            SELECT '100 Chapters (00-99)' AS gate, COUNT(*)::INTEGER AS observed, 100 AS expected,
+                   CASE WHEN COUNT(*) = 100 THEN 'PASS' ELSE 'FAIL' END AS verdict
+            FROM silver.chapters
+            UNION ALL
+            SELECT '35 Orders = C(7,3)' AS gate, COUNT(*)::INTEGER AS observed, 35 AS expected,
+                   CASE WHEN COUNT(*) = 35 THEN 'PASS' ELSE 'FAIL' END AS verdict
+            FROM silver.orders
+            UNION ALL
+            SELECT '84 G1 DAG Edges (Acyclic)' AS gate, COUNT(*)::INTEGER AS observed, 84 AS expected,
+                   CASE WHEN COUNT(*) = 84 AND {str(g1_acyclic_ok).upper()} THEN 'PASS' ELSE 'FAIL' END AS verdict
+            FROM silver.edges_g1
+            UNION ALL
+            SELECT '210 J(7,3) Couplings (12-Regular)' AS gate, COUNT(*)::INTEGER AS observed, 210 AS expected,
+                   CASE WHEN COUNT(*) = 210 AND {j73_deg_bad} = 0 THEN 'PASS' ELSE 'FAIL' END AS verdict
+            FROM silver.edges_j73
+            UNION ALL
+            SELECT '83 Lateral Cross-Cone Bridges' AS gate, COUNT(*)::INTEGER AS observed, 83 AS expected,
+                   CASE WHEN COUNT(*) = 83 THEN 'PASS' ELSE 'FAIL' END AS verdict
+            FROM silver.edges_j73 WHERE is_lateral
+            UNION ALL
+            SELECT 'Guard-Pair Violations (Expected 0)' AS gate, {guard_pair_bad}::INTEGER AS observed, 0 AS expected,
+                   CASE WHEN {guard_pair_bad} = 0 THEN 'PASS' ELSE 'FAIL' END AS verdict
+            """,
+            built_at, git_head, manifest_rows,
+        )
+
+        # Meta manifest table (DuckDB)
+        _register_arrow(
+            con, "_tmp_meta_manifest", manifest_rows,
+            pa.schema([
+                ("built_at_utc", pa.string()), ("git_head", pa.string()),
+                ("layer", pa.string()), ("table_name", pa.string()),
+                ("parquet_path", pa.string()), ("row_count", pa.int32()),
+                ("file_bytes", pa.int64()), ("sha256", pa.string()),
+            ]),
+        )
+        con.execute("CREATE OR REPLACE TABLE meta.build_manifest AS SELECT * FROM _tmp_meta_manifest")
+        con.unregister("_tmp_meta_manifest")
+
+        # Postgres DDL + CSV export
+        pg_dir = out_dir / "postgres"
+        pg_csv_dir = pg_dir / "csv"
+        pg_csv_dir.mkdir(parents=True, exist_ok=True)
+        (pg_dir / "schema_postgres.sql").write_text(_postgres_schema_sql(), encoding="utf-8", newline="\n")
+
+        pg_tables = [
+            ("silver", t) for t in (
+                "chapters", "orders", "guard_sites", "entry_doors", "entry_door_orders",
+                "edges_g1", "edges_j73", "sources", "claims", "glossary", "symbols",
+                "theorems", "theorem_chapters", "chunks",
+            )
+        ] + [
+            ("gold", t) for t in (
+                "leontief_orders", "stratum_regime_mart", "entry_door_mart",
+                "manuscript_parts_mart", "bibliographic_decades_mart",
+                "top_sources_mart", "audit_gates_mart",
+            )
+        ] + [("meta", "build_manifest")]
+
+        for schema_name, tbl in pg_tables:
+            csv_out = pg_csv_dir / f"{schema_name}__{tbl}.csv"
+            csv_sql = str(csv_out).replace("'", "''")
+            con.execute(f"COPY {schema_name}.{tbl} TO '{csv_sql}' (HEADER, FORMAT CSV)")
+
+        manifest_doc = {
+            "built_at_utc": built_at,
+            "git_head": git_head,
+            "catalog": "catalog.duckdb",
+            "layers": manifest_rows,
+        }
+        (out_dir / "manifest.json").write_text(
+            json.dumps(manifest_doc, indent=2, ensure_ascii=False) + "\n",
+            encoding="utf-8",
+            newline="\n",
+        )
+
+        gate_fails = con.execute(
+            "SELECT count(*) FROM gold.audit_gates_mart WHERE verdict <> 'PASS'"
+        ).fetchone()[0]
+    finally:
+        con.close()
+
+    os.replace(tmp_catalog_path, catalog_path)
 
     return {
         "out_dir": out_dir,
@@ -1163,6 +1138,11 @@ def main() -> int:
         default="target/lakehouse",
         help="Target Lakehouse directory (default: target/lakehouse)",
     )
+    parser.add_argument(
+        "--allow-gate-fails",
+        action="store_true",
+        help="Exit 0 even when gold.audit_gates_mart reports FAIL verdicts",
+    )
     args = parser.parse_args()
 
     out_dir = Path(args.out_dir)
@@ -1180,6 +1160,8 @@ def main() -> int:
         f"silver={stats['silver_tables']}, gold={stats['gold_tables']}, "
         f"chunks={stats['chunks']}, gate_fails={stats['gate_fails']})"
     )
+    if stats["gate_fails"] > 0 and not args.allow_gate_fails:
+        return 1
     return 0
 
 

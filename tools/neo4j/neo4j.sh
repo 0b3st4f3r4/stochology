@@ -85,8 +85,9 @@ wait_for_neo4j() {
       docker logs --tail 40 "$NEO4J_CONTAINER" >&2 || true
       exit 1
     fi
-    if docker exec "$NEO4J_CONTAINER" cypher-shell \
-      -u "$NEO4J_USER" -p "$NEO4J_PASSWORD" "RETURN 1;" >/dev/null 2>&1; then
+    export NEO4J_USERNAME="$NEO4J_USER" NEO4J_PASSWORD="$NEO4J_PASSWORD"
+    if docker exec -e NEO4J_USERNAME -e NEO4J_PASSWORD "$NEO4J_CONTAINER" cypher-shell \
+      "RETURN 1;" >/dev/null 2>&1; then
       return 0
     fi
     sleep 1
@@ -99,8 +100,8 @@ wait_for_neo4j() {
 patch_neodash_pagesize() {
   local tmp
   tmp="$(mktemp)"
+  trap 'rm -f "${tmp:-}"' RETURN
   if ! docker cp "$NEODASH_CONTAINER:/usr/share/nginx/html/bundle.js" "$tmp" 2>/dev/null; then
-    rm -f "$tmp"
     echo "Warning: could not copy bundle.js from $NEODASH_CONTAINER; skipping pageSize patch." >&2
     return 0
   fi
@@ -193,7 +194,7 @@ Ready:
   NeoDash       : http://127.0.0.1:${NEODASH_PORT} (${mode_note})
   Neo4j Browser : http://127.0.0.1:${NEO4J_HTTP_PORT}
   Neo4j Bolt    : bolt://127.0.0.1:${NEO4J_BOLT_PORT}
-  Credentials   : ${NEO4J_USER} / ${NEO4J_PASSWORD}
+  Neo4j User    : ${NEO4J_USER}
 EOF
 }
 
@@ -204,8 +205,9 @@ cmd_seed() {
     exit 1
   fi
   python3 "$SCRIPT_DIR/export_neo4j.py" --out-dir "$DATA_ROOT" "$@"
-  docker exec -i "$NEO4J_CONTAINER" cypher-shell \
-    -u "$NEO4J_USER" -p "$NEO4J_PASSWORD" --fail-fast < "$DATA_ROOT/seed.cypher"
+  export NEO4J_USERNAME="$NEO4J_USER" NEO4J_PASSWORD="$NEO4J_PASSWORD"
+  docker exec -i -e NEO4J_USERNAME -e NEO4J_PASSWORD "$NEO4J_CONTAINER" cypher-shell \
+    --fail-fast < "$DATA_ROOT/seed.cypher"
   echo "Loaded seed into $NEO4J_CONTAINER from $DATA_ROOT/seed.cypher."
 }
 
@@ -226,7 +228,9 @@ cmd_down() {
 
 cmd_reset() {
   cmd_down
-  if [[ -z "$DATA_ROOT" || "$DATA_ROOT" == "/" ]]; then
+  local resolved_root
+  resolved_root="$(realpath -m "$DATA_ROOT" 2>/dev/null || printf '%s' "$DATA_ROOT")"
+  if [[ -z "$DATA_ROOT" || "$DATA_ROOT" != /* || "$DATA_ROOT" == "." || "$DATA_ROOT" == ".." || "$DATA_ROOT" == *".."* || "$resolved_root" == "/" || "$resolved_root" == "${HOME:-/}" || "$resolved_root" == "$REPO_ROOT" ]]; then
     echo "Error: refusing to remove unsafe DATA_ROOT='$DATA_ROOT'." >&2
     exit 1
   fi
@@ -263,17 +267,17 @@ cmd_shell() {
     echo "Error: Neo4j container '$NEO4J_CONTAINER' is not running. Run 'up' first." >&2
     exit 1
   fi
+  export NEO4J_USERNAME="$NEO4J_USER" NEO4J_PASSWORD="$NEO4J_PASSWORD"
   if [[ $# -gt 0 ]]; then
     local cypher_file="$1"
     if [[ ! -f "$cypher_file" ]]; then
       echo "Error: file not found: $cypher_file" >&2
       exit 1
     fi
-    docker exec -i "$NEO4J_CONTAINER" cypher-shell \
-      -u "$NEO4J_USER" -p "$NEO4J_PASSWORD" --fail-fast < "$cypher_file"
+    docker exec -i -e NEO4J_USERNAME -e NEO4J_PASSWORD "$NEO4J_CONTAINER" cypher-shell \
+      --fail-fast < "$cypher_file"
   else
-    docker exec -it "$NEO4J_CONTAINER" cypher-shell \
-      -u "$NEO4J_USER" -p "$NEO4J_PASSWORD"
+    docker exec -it -e NEO4J_USERNAME -e NEO4J_PASSWORD "$NEO4J_CONTAINER" cypher-shell
   fi
 }
 

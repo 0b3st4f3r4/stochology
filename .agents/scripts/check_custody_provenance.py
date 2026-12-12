@@ -119,14 +119,14 @@ SPEC_SHRINKING_PATTERNS = [_rc(p) for p in (
   r"\bDECLARED_(?:SKIPS|OPEN)\b", r"\binexpressible\b",
   r"\b(?:pytest\.mark\.skip|skip_unless)\b|\b(?:it|test|describe)\.(?:skip|only|todo)\b|\bt\.skip\s*\(|\bskip\s*:\s*true\b",
   r"\b(?:process\.(?:exit|exitCode)|MUTATIONS)\b|\bclean\s*=\s*true\b|\bassert\.(?:fail|equal|strictEqual|deepStrictEqual|throws|rejects|ok|match)\b|@ts-(?:ignore|expect-error|nocheck)|eslint-disable",
-  r"\b(?:EM_DASH_EXEMPT_FILES|QUOTE_MASK_ALLOWED_FILES|ATTESTED_LITERAL_EMDASH_QUOTES)\b",
+  r"\b(?:EM_DASH_EXEMPT_FILES|ATTESTED_LITERAL_EMDASH_QUOTES)\b",
   r"\b(?:PROSE_BLOAT|PER_FILE_BLOAT|GROSS_PROSE_ADDED|PER_FILE_GROSS_ADDED|GROSS_WORD_DIFF|PER_FILE_GROSS_WORD_DIFF|TOTAL_PROSE_LINE_CHURN|GOVERNANCE_(?:ADDED|CHURN|WORD_DIFF|ADDED_BYTES)|PER_FILE_GOVERNANCE_(?:ADDED|WORD_DIFF|ADDED_BYTES)|CODE_(?:ADDED|CHURN|WORD_DIFF|ADDED_BYTES)|PER_FILE_CODE_(?:ADDED|WORD_DIFF|ADDED_BYTES)|REVIEW_(?:TOTAL_ADDED|WORD_DIFF|ADDED_BYTES)|PER_FILE_REVIEW_(?:ADDED|WORD_DIFF|ADDED_BYTES))(?:_LINE|_WORD|_BYTES)?_THRESHOLD\b",
   r'"ADVISORY"|--strict-(?:trailers|bloat|online)|--verify-online\b|--github-(?:commit-)?pr-api\b|--(?:strict|offline|locked|staged)\b|fail-on-severity',
   r"\b(?:VALID_ORACLE_TOKENS|CANONICAL_SPECIALIST_NAMES|TARGET_FILES_HEADER_RE|NON_HUMAN_SIGNOFF_RE|CAMEL_BOT_RE|UPPER_AI_RE|CAMEL_AI_BRAND_RE|NUMBERED_BOT_SUFFIX_RE|AMBIGUOUS_SINGLE_AI_RE|AI_MODEL_COMBO_RE|PLACEHOLDER_RE|IDENTITY_QUOTE_RE|EMAIL_TOKEN_RE|CREDENTIAL_SUFFIX_RE|SUPPRESSION_COMMENT_RE|TIER1_PATTERNS|TIER1_DIFF_CONTENT_PATTERNS|SPEC_SHRINKING_PATTERNS)\b",
   r"\b(?:CONFUSABLE_LATIN_EXT_CODEPOINTS|CONFUSABLE_GREEK_CHARS|INVISIBLE_CHARS|COLLISION_FAMILIES|EXPECTED_SINKS)\b",
   r"\\Omega(?:\\?_)?\{?\\mathrm\{(?:spec|unspec)\}|U(?:\\?_)?\{?\\mathrm\{escape\}",
-  r"\bAPPARATUS\b|\b(?:structure|surface|build_pdf|wasm_gates|repro_aot|security_audit)\.py\b|\bcargo\s+(?:\+[^\s]+\s+)*(?:miri\s+)?test\b|\bnode\b[^\n]*\.m?js\b",
-  r"\b(?:def\s+)?(?:check_(?:apparatus|spine|links|figures|b1|ledger|citations|contents|concordance|guard_sites|math|notation|attribution|falsifiers|concordance_polarity|collapse_refutation|guard_footing|year_citation|ledger_coherence|ratio_limit|graphs|symbolic_math|style_and_citations|custody_provenance|crossrefs)|validate_commit_trailers|scan_text_file|_audit_commits|_audit_commit_msg_file|_commit_max_tier|_commit_tier_info|_is_non_human_reviewer|_should_ignore_extra_url|_extract_prose_from_svg_line|_fetch_github_pr_identities|_fetch_github_pr_bundle|_fetch_commit_pr_identities|_verify_merge_commit_against_pr|_build_push_pr_resolver|_check_online_url|_has_path_spec_shrinking|_enclosing_context_lines|_reviewer_equiv_key|_reviewer_identity_keys|_canonical_display_name|_find_author_reconstructing_tokens|_has_ambiguous_signoff_pair|_split_address_list|_read_git_blob_text|_validate_blind_review_artifact|_target_header_covers_path)\b|\bdef\s+(?:analyze|main)\s*\(|\b(?:analyze|main)\(",
+  r"\bAPPARATUS\b|\b(?:structure|surface|build_pdf|wasm_gates|repro_aot|security_audit|check_(?:graphs|symbolic_math|style_and_citations|custody_provenance|crossrefs))\.py\b|\bcargo\s+(?:\+[^\s]+\s+)*(?:miri\s+)?test\b|\bnode\b[^\n]*\.m?js\b",
+  r"\b(?:def\s+)?(?:check_(?:apparatus|spine|links|figures|b1|ledger|citations|contents|concordance|guard_sites|math|notation|attribution|falsifiers|concordance_polarity|collapse_refutation|guard_footing|year_citation|ledger_coherence|ratio_limit)|validate_commit_trailers|scan_text_file|_audit_commits|_audit_commit_msg_file|_commit_max_tier|_commit_tier_info|_is_non_human_reviewer|_should_ignore_extra_url|_extract_prose_from_svg_line|_fetch_github_pr_identities|_fetch_github_pr_bundle|_fetch_commit_pr_identities|_verify_merge_commit_against_pr|_build_push_pr_resolver|_check_online_url|_has_path_spec_shrinking|_enclosing_context_lines|_reviewer_equiv_key|_reviewer_identity_keys|_canonical_display_name|_find_author_reconstructing_tokens|_has_ambiguous_signoff_pair|_split_address_list|_read_git_blob_text|_validate_blind_review_artifact|_target_header_covers_path)\b|\bdef\s+(?:analyze|main)\s*\(|\b(?:analyze|main)\(",
   r"(?i)continue-on-error\s*:\s*true|\bfail-fast\s*:\s*false|\bif\s*:\s*(?:\$\{\{\s*)?(?:false|!\s*true|0\b|\d+\s*(?:==|!=)\s*\d+|[^\n]*(?:never|schedule|workflow_dispatch))|--trailer-cutoff-commit\b|--no-verify\b",
 )]
 _T1, _T2, _TL = "tier1-invariant-core", "tier2-reversible-periphery", "tooling-only"
@@ -1133,7 +1133,7 @@ def validate_commit_trailers(trailers,inferred_tier,*,author_name="",committer_n
         out.extend(ps)
         if len(ps)>=2 and (jn := "".join(ps)) not in out: out.append(jn)
       return list(dict.fromkeys([*out,*(f"{out[k]}{out[k+1]}" for k in range(len(out)-1))]))
-    def _frc(toks):
+    def _find_author_reconstructing_tokens(toks):
       if len(toks)<2: return set()
       bad,nms,wbs=set(),[_ni(t.strip()) for t in toks],[_wb(t) for t in toks]
       for i in range(len(toks)):
@@ -1141,9 +1141,16 @@ def validate_commit_trailers(trailers,inferred_tier,*,author_name="",committer_n
           for j in range(i+1,len(toks)):
             if wbs[j] and (_pairs_hit([nms[i]],[nms[j]],bk) or _pairs_hit(wbs[i][:24],wbs[j][:24],bk)): bad.update({i,j})
       return bad
+    def _has_ambiguous_signoff_pair(sns, actor_matcher, blocked_keys):
+      return any(actor_matcher(sn) for sn in sns) or (
+        len(sns)>=2 and any(
+          _pairs_hit([sns[i]],[sns[j]],blocked_keys) or _pairs_hit(sns[i].split()[:6],sns[j].split()[:6],blocked_keys)
+          for i in range(len(sns)) for j in range(i+1,len(sns))
+        )
+      )
     sr=trailers["Human-T1-Signoff"]
     revs=_parse_reviewers(sr)
-    if (amb := _frc(revs)): err(f"self-signoff in Human-T1-Signoff: split tokens match author in {sr!r}")
+    if (amb := _find_author_reconstructing_tokens(revs)): err(f"self-signoff in Human-T1-Signoff: split tokens match author in {sr!r}")
     vl=[]
     for idx,rev in enumerate(revs):
       if idx in amb: continue
@@ -1155,7 +1162,7 @@ def validate_commit_trailers(trailers,inferred_tier,*,author_name="",committer_n
       bws=[w for w in rn.split() if w]
       pb=any(_mb(c) for c in _ud(rev)) or any(_mb(pg) or _pairs_hit(bws,[pw for pw in _rsp(r"[\s,;]+",_ni(pg)) if pw],bk) for pg in pgs)
       sns=[sn for sn in (_ni(t) for t in _ru(r"<[^>]+>","",rc).replace('"',"").replace("'","").replace("`","").split(",")) if sn] if "," in rc else []
-      cb=any(_mb(sn) for sn in sns) or (len(sns)>=2 and any(_pairs_hit([sns[i]],[sns[j]],bk) or _pairs_hit(sns[i].split()[:6],sns[j].split()[:6],bk) for i in range(len(sns)) for j in range(i+1,len(sns))))
+      cb=_has_ambiguous_signoff_pair(sns,_mb,bk)
       if pb or cb or _mb(rev) or _mb(rc):
         err(f"self-signoff in Human-T1-Signoff: {rev!r} matches author")
         continue

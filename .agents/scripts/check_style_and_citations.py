@@ -10,14 +10,14 @@ _AC,_AG,_CT,_RM=_BS/"appendix-c-sources.md",ROOT/"AGENTS.md",ROOT/"CONTRIBUTING.
 _EM,_rc,_rm,_rs,_ru,_rf,_I,_B,_A,_U8="\u2014",re.compile,re.match,re.search,re.sub,re.findall,re.I,"BLOCKING","ADVISORY","utf-8"
 _fs=frozenset
 _CX={"SUMMARY.md","appendix-c-sources.md"}
-_EX=_CX|{"AGENTS.md"}
+EM_DASH_EXEMPT_FILES=_CX|{"AGENTS.md"}
 _CQ='"the cults of communicability and impartiality\u2014again, with or without accuracy"'
-_AQ={"45-world-to-archive-big-data-paradox.md":('"As the relevant evidence at our disposal increases, the magnitude of the probability of the argument may either decrease or increase, according as the new knowledge strengthens the unfavourable or the favourable evidence; but *something* seems to have increased in either case,\u2014we have a more substantial basis upon which to rest our conclusion."',),"50-methodological-families-reflexivity.md":(_CQ,),"appendix-d-claim-ledger.md":(_CQ,"*ISO 16:1975: Acoustics \u2014 Standard tuning frequency (Standard musical pitch)*")}
-_AM={c:("BOM / ZERO WIDTH NO-BREAK SPACE" if c=="\ufeff" else _ud.name(c,"FORMAT")) for c in "\u00ad\u034f\u115f\u1160\u17b4\u17b5\u180b\u180c\u180d\u180e\u180f\u200b\u200c\u200d\u200e\u200f\u202a\u202b\u202c\u202d\u202e\u2060\u2061\u2062\u2063\u2064\u2066\u2067\u2068\u2069\u3164\ufeff\uffa0"}
+ATTESTED_LITERAL_EMDASH_QUOTES={"45-world-to-archive-big-data-paradox.md":('"As the relevant evidence at our disposal increases, the magnitude of the probability of the argument may either decrease or increase, according as the new knowledge strengthens the unfavourable or the favourable evidence; but *something* seems to have increased in either case,\u2014we have a more substantial basis upon which to rest our conclusion."',),"50-methodological-families-reflexivity.md":(_CQ,),"appendix-d-claim-ledger.md":(_CQ,"*ISO 16:1975: Acoustics \u2014 Standard tuning frequency (Standard musical pitch)*")}
+INVISIBLE_CHARS={c:("BOM / ZERO WIDTH NO-BREAK SPACE" if c=="\ufeff" else _ud.name(c,"FORMAT")) for c in "\u00ad\u034f\u115f\u1160\u17b4\u17b5\u180b\u180c\u180d\u180e\u180f\u200b\u200c\u200d\u200e\u200f\u202a\u202b\u202c\u202d\u202e\u2060\u2061\u2062\u2063\u2064\u2066\u2067\u2068\u2069\u3164\ufeff\uffa0"}
 _AN={c:_ud.name(c,"SPACE") for c in "\u0085\u00a0\u1680\u2000\u2001\u2002\u2003\u2004\u2005\u2006\u2007\u2008\u2009\u200a\u2028\u2029\u202f\u205f\u2800\u3000"}
 _BA=_fs((0x02BE,0x02BF))
-_A1=_fs(ord(c) for c in "ıƖɑɡɢɩɪɴʀʋʏʙʜʟᴀᴄᴅᴇᴊᴋᴍᴏᴘᴛᴜᴠᴡᴢꜰꜱꞮꞯ")
-_A3=_fs("ΑΒΕΖΗΙΚΜΝΟΡΤΥΧακνορυχιϲϹϳͿ")
+CONFUSABLE_LATIN_EXT_CODEPOINTS=_fs(ord(c) for c in "ıƖɑɡɢɩɪɴʀʋʏʙʜʟᴀᴄᴅᴇᴊᴋᴍᴏᴘᴛᴜᴠᴡᴢꜰꜱꞮꞯ")
+CONFUSABLE_GREEK_CHARS=_fs("ΑΒΕΖΗΙΚΜΝΟΡΤΥΧακνορυχιϲϹϳͿ")
 _AU=_fs("ΑΒΕΖΗΙΚΜΝΟΡΤΥΧϲϹϳͿο")
 _A2=[(k,_rc((r"(?:^|\.\s+)" if k.endswith(",") else r"\b")+k.replace("underscores","underscores?").replace(" ",r"\s+")+("" if k.endswith(",") else r"\b"),_I)) for k in ("delve into","tapestry","testament to","cornerstone of","multifaceted","paramount","pivotal role","it is worth noting","it is important to note","underscores the importance","moreover,","furthermore,")]
 _AX=_rc(r"\[(?:Prologue|Part\s+[IVX]+|Stratum\s+[IVX]+|Chapter\s+\d{2}|Appendix\s+[A-G])\s+\u2014[^\u2014\]]*\]\([^)\s]+?\.md(?:#[^)\s]+)?\)")
@@ -70,9 +70,9 @@ def _ap(tok,ak=False):
    if (cp:=ord(ch))<128:continue
    cat=_ud.category(ch)
    if cat=="Lm" or not cat.startswith("L"):continue
-   if cp in _A1 or (not sok and ha and "LATIN" not in _ud.name(ch,"")):return True
+   if cp in CONFUSABLE_LATIN_EXT_CODEPOINTS or (not sok and ha and "LATIN" not in _ud.name(ch,"")):return True
   for p in sub.split("_"):
-   if (len(p)>=2 and all(c in _A3 for c in p)) or (len(p)==1 and p in _AU):return True
+   if (len(p)>=2 and all(c in CONFUSABLE_GREEK_CHARS for c in p)) or (len(p)==1 and p in _AU):return True
  return False
 def _al(s,p):
  q=p
@@ -212,7 +212,7 @@ def _aw(ln,ic_,sv=False,stk=(),ml=False,bsv=False,hb=False):
    _e("<")
    i=p+1
  return (*_r(),ic_,-1,"",0) if ml else (*_r(),ic_)
-def _as(ln,sv,stk=(),tln=None,bsv=False):
+def _extract_prose_from_svg_line(ln,sv,stk=(),tln=None,bsv=False):
  cs,p,s,i=[],0,ln if tln is None else tln,0
  while (k:=s.find("<",i))!=-1:
   if not (tg:=_ak(s,k) or (_an(s,k,sv,stk) if sv and bsv else None)):
@@ -241,7 +241,7 @@ def _ax(ln,nm,hb=False,ah=False):
  if nm=="index.md":
   for pat in (r'(<figcaption\b[^>]*class="[^"]*\bstoch-home-epigraph-attrib\b[^"]*"[^>]*>\s*)\u2014',r'(\bclass="[^"]*\bstoch-colophon-code\b[^"]*"[^>]*>App\.\s*[A-G]</span>\s*<a href="[^"]+">[^<]+</a>\s*)\u2014'):ln=_ru(pat,r"\1 ",ln)
  mk=_AR.sub("| ",_AX.sub(" ",_at(ln if hb else _ay(ln))))
- for q in _AQ.get(nm,()):mk=mk.replace(q," ")
+ for q in ATTESTED_LITERAL_EMDASH_QUOTES.get(nm,()):mk=mk.replace(q," ")
  return mk
 def scan_text_file(path:Path)->list[Finding]:
  fs:list[Finding]=[]
@@ -249,7 +249,7 @@ def scan_text_file(path:Path)->list[Finding]:
  _ai=lambda sev,kind,lno,msg:fs.append(Finding(sev,kind,rel,lno,msg))
  if b"\r\n" in raw:_ai(_B,"crlf-line-ending",1,"File contains CRLF line endings.")
  ak=path.suffix.lower()==".svg"
- em_ex=ak or path.name in _EX
+ em_ex=ak or path.name in EM_DASH_EXEMPT_FILES
  au,aw,ap,ay,fbq,fc,fr=False,"",0,0,0,0,()
  ad,ah,ao,ag=False,(),0,False
  av,aa,aq,ai,ab,ae,hbq,hlc,hr,bqd,lst=False,False,0,False,False,None,0,0,(),0,[]
@@ -275,7 +275,7 @@ def scan_text_file(path:Path)->list[Finding]:
    aq,ai=lno,blk and bool(_T2.match(cx) and _aq(cx,cx.find("<!--"))==-1)
    if ai:hbq,hlc,hr=bqd,_bs(),_rq(bqd)
   elif not aa:ai=False
-  pr,ad,ah=_as(u,ad,ah,t,ag)
+  pr,ad,ah=_extract_prose_from_svg_line(u,ad,ah,t,ag)
   if not ws and ad:
    t0=_ak(cx,cx.find("<")) if blk and (not ab or ae=="") and _S7.match(cx) else None
    ao,ag=lno,bool(t0 and not t0[1] and not t0[2] and not cx[t0[3]:].strip(" \t"))
@@ -301,8 +301,8 @@ def scan_text_file(path:Path)->list[Finding]:
  for lno,ln in enumerate(ar,1):
   for ch in ln:
    cat=_ud.category(ch)
-   if ch in _AM or _ao(ch) or cat=="Cf":
-    d=_AM.get(ch) or f"{_ud.name(ch,'FORMAT')} ({cat})"
+   if ch in INVISIBLE_CHARS or _ao(ch) or cat=="Cf":
+    d=INVISIBLE_CHARS.get(ch) or f"{_ud.name(ch,'FORMAT')} ({cat})"
     _ai(_B,"invisible-unicode",lno,f"Forbidden invisible/control character {d} (U+{ord(ch):04X}).")
    elif ch in _AN:_ai(_B,"anomalous-space",lno,f"Forbidden Unicode space {_AN[ch]} (U+{ord(ch):04X}).")
   if ak:ts=ln
@@ -442,7 +442,7 @@ def _hr(u,*,method="GET",headers=None,limit=None,opener=None,timeout=10,retries=
    time.sleep(min(10.0,max(0.0,float(ra))) if ra.isdigit() else 2.0*(at+1))
 _dq,_dc=lambda s,sf="":_up.quote(s,safe=sf),lambda b,e="replace":b.decode(_U8,e)
 def _em(x,pfx=""):return f"{pfx}HTTP {x.code}" if isinstance(x,_ue.HTTPError) else f"{pfx}{type(x).__name__}: {x}"
-def _cu(u,*,opener=None):
+def _check_online_url(u,*,opener=None):
  try:
   st,b=_hr(u,limit=16384,opener=opener)
   ok=200<=st<400
@@ -514,7 +514,7 @@ def _ac(raw):
   p,out=out,out.rstrip(".,;>\"'")
   while out.endswith(")") and out.count(")")>out.count("("):out=out[:-1]
   if out==p:return out
-def _au(url):
+def _should_ignore_extra_url(url):
  p=_up.urlparse(url)
  h,path=(p.hostname or "").lower(),p.path or ""
  return h in {"stochology.org","www.stochology.org"} or (h in {"w3.org","www.w3.org"} and path.startswith(("/2000/svg","/1999/"))) or (h in {"doi.org","dx.doi.org"} and bool(_AJ.search(url))) or (h in {"arxiv.org","www.arxiv.org"} and bool(_A7.fullmatch(path)))
@@ -533,7 +533,7 @@ def _af(rev):
    ds.update(_up.unquote(_ac(d)).lower() for d in _AJ.findall(b))
    ax.update(_ac(a).lower() for a in _AO.findall(b))
    for u in (_ac(r) for r in _AP.findall(b)):
-    if not _au(u) and (cur,u) not in seen:
+    if not _should_ignore_extra_url(u) and (cur,u) not in seen:
      seen.add((cur,u))
      ex.append((cur,max(1,lno),u))
    lno+=1
@@ -586,7 +586,7 @@ def analyze(files:list[Path]|None=None,verify_online:bool=False,strict_online:bo
   sev=_B if so else _A
   for k,its,fn,lb in (("doi-online-check",sorted((dd or set())-cs.get("checked_dois",set())),_vd,"Diff DOI"),("arxiv-online-check",sorted((da or set())-cs.get("checked_arxivs",set())),_va,"Diff arXiv")):
    for it in its:_ae(fs,sev,k,"book-src/",1,lb,fn,it)
-  for rf,lno,u in du:_ae(fs,sev,"external-url-online-check",rf,lno,"External URL",_cu,u)
+  for rf,lno,u in du:_ae(fs,sev,"external-url-online-check",rf,lno,"External URL",_check_online_url,u)
  blk,adv=[f for f in fs if f.severity==_B],[f for f in fs if f.severity==_A]
  return {"summary":{"files_scanned":len(tgts),"blocking_count":len(blk),"advisory_count":len(adv),"doi_count":cs["doi_count"],"arxiv_count":cs["arxiv_count"],"verdict":"PASS" if not blk else "FAIL"},"findings":[asdict(f) for f in fs]}
 def format_markdown(report:dict)->str:

@@ -16,7 +16,6 @@ Checks:
 from __future__ import annotations
 
 import argparse
-import glob
 import json
 import os
 import re
@@ -253,38 +252,45 @@ def run_full_deterministic_suite() -> int:
         cwd=ROOT,
         capture_output=True,
         text=True,
+        timeout=120,
     )
-    ci_tail = "\n".join(ci_proc.stdout.strip().splitlines()[-12:])
+    ci_out = ci_proc.stdout.strip() or ci_proc.stderr.strip()
+    ci_tail = "\n".join(ci_out.splitlines()[-12:])
 
     graphs_proc = subprocess.run(
         [sys.executable, str(Path(__file__).with_name("check_graphs.py")), "--markdown"],
         cwd=ROOT,
         capture_output=True,
         text=True,
+        timeout=120,
     )
     notation_proc = subprocess.run(
         [sys.executable, str(Path(__file__).with_name("check_notation.py")), "--markdown"],
         cwd=ROOT,
         capture_output=True,
         text=True,
+        timeout=120,
     )
     math_proc = subprocess.run(
         [sys.executable, str(Path(__file__).with_name("check_symbolic_math.py")), "--markdown"],
         cwd=ROOT,
         capture_output=True,
         text=True,
+        timeout=120,
     )
     style_proc = subprocess.run(
         [sys.executable, str(Path(__file__).with_name("check_style_and_citations.py")), "--markdown"],
         cwd=ROOT,
         capture_output=True,
         text=True,
+        timeout=120,
     )
     custody_proc = subprocess.run(
         [sys.executable, str(Path(__file__).with_name("check_custody_provenance.py")), "--strict-bloat", "--markdown"],
         cwd=ROOT,
         capture_output=True,
         text=True,
+        timeout=120,
     )
     crossref_report = analyze(None)
     crossref_md = format_markdown(crossref_report)
@@ -328,23 +334,23 @@ def run_full_deterministic_suite() -> int:
         "",
         "---",
         "",
-        graphs_proc.stdout.strip(),
+        graphs_proc.stdout.strip() or graphs_proc.stderr.strip(),
         "",
         "---",
         "",
-        notation_proc.stdout.strip(),
+        notation_proc.stdout.strip() or notation_proc.stderr.strip(),
         "",
         "---",
         "",
-        math_proc.stdout.strip(),
+        math_proc.stdout.strip() or math_proc.stderr.strip(),
         "",
         "---",
         "",
-        style_proc.stdout.strip(),
+        style_proc.stdout.strip() or style_proc.stderr.strip(),
         "",
         "---",
         "",
-        custody_proc.stdout.strip(),
+        custody_proc.stdout.strip() or custody_proc.stderr.strip(),
         "",
         "---",
         "",

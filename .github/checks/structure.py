@@ -51,8 +51,6 @@ with open(os.path.join(_CHECKS_DIR, "gates.toml"), "rb") as _gates_f:
 with open(os.path.join(_CHECKS_DIR, "publishing.toml"), "rb") as _pub_f:
     _PUB = tomllib.load(_pub_f)
 
-CHAPTERS = _GATES["chapters_glob"]
-APPENDICES = _GATES["appendices_glob"]
 ROOT_DOCS = list(_GATES["root_docs"])
 
 failures: list[str] = []
@@ -706,10 +704,11 @@ def check_math() -> None:
     # A display block is math, not a fence: an odd '$' inside one is a second
     # block opened and never closed.
     for path in sorted(glob.glob(os.path.join(ROOT, "book-src/*.md"))):
-        for match in DISPLAY_BLOCK.finditer(read(path)):
+        text = read(path)
+        for match in DISPLAY_BLOCK.finditer(text):
             inner = match.group(0)[2:-2]
             if inner.count("$") % 2:
-                line_no = read(path).count("\n", 0, match.start()) + 1
+                line_no = text.count("\n", 0, match.start()) + 1
                 fail("math", f"{rel(path)}:{line_no}: display block carries an odd number of '$'")
 
 
@@ -1210,7 +1209,7 @@ def paren_year_attributed(prose: str) -> bool:
         inside = re.split(r"\)", prose[match.end():match.end() + 100])[0]
         if not YEAR.search(inside):
             continue
-        before = re.split(r"[.;:!?]\s", prose[max(0, match.start() - 100):match.start()])[-1]
+        before = re.split(r"(?<!\bet al)[.;:!?]\s", prose[max(0, match.start() - 100):match.start()])[-1]
         for token in re.findall(YEAR_AUTHOR, before + " " + inside):
             if token not in YEAR_NOT_NAMES:
                 return True
@@ -1300,13 +1299,12 @@ def paragraph_attributes(prose: str) -> bool:
         if name in YEAR_NOT_NAMES:
             continue
         window = flat[match.end():match.end() + 90]
-        window = re.split(r"[.;:]\s", window)[0]
-        year = YEAR.search(window)
-        if not year:
-            continue
-        if YEAR_MONTHS.search(flat[max(0, year.start() - 20):year.start()]):
-            continue
-        return True
+        window = re.split(r"(?<!\bet al)[.;:]\s", window)[0]
+        for year in YEAR.finditer(window):
+            abs_start = match.end() + year.start()
+            if YEAR_MONTHS.search(flat[max(0, abs_start - 20):abs_start]):
+                continue
+            return True
     return False
 
 

@@ -108,7 +108,7 @@ def _name(data: bytes, offset: int) -> tuple[str, int]:
     return data[offset:offset + length].decode("utf-8", "replace"), offset + length
 
 
-def sections(data: bytes) -> list[dict]:
+def sections(data: bytes) -> tuple[int, list[dict[str, str]]]:
     """Every section of a module, header included, in file order."""
     if data[:4] != b"\0asm":
         raise ValueError("not a wasm module: missing \\0asm magic")
@@ -406,7 +406,8 @@ UNSAFE_CODE = re.compile(r"\bunsafe\s*(?:\{|fn\b|impl\b|trait\b|extern\b)")
 
 def unsafe_regions(text: str) -> int:
     """How many `unsafe` blocks, fns, impls, traits or externs a source has."""
-    stripped = "\n".join(re.sub(r"//.*$", "", line) for line in text.splitlines())
+    no_block_comments = re.sub(r"/\*.*?\*/", "", text, flags=re.DOTALL)
+    stripped = "\n".join(re.sub(r"//.*$", "", line) for line in no_block_comments.splitlines())
     return len(UNSAFE_CODE.findall(stripped))
 
 
@@ -587,92 +588,94 @@ def run(root: Path, tmpdir: Path, keep: bool) -> int:
         shutil.rmtree(scratch)
     scratch.mkdir(parents=True)
 
-    tree_a = clone_tree(root, scratch / "a")
-    tree_b = clone_tree(root, scratch / "b")
+    try:
+        tree_a = clone_tree(root, scratch / "a")
+        tree_b = clone_tree(root, scratch / "b")
 
-    # The manifest build, measured first so that the divergence is a number and
-    # not a memory: no [profile.release] is declared, so this is what a reader
-    # following the crate README gets.
-    plain = build(tree_a, scratch / "tmp", shipped=False)
-    plain_size = plain.stat().st_size
-    _, plain_module = sections(plain.read_bytes())
-    plain_customs = [s["custom"] for s in plain_module if s["id"] == 0]
+        # The manifest build, measured first so that the divergence is a number and
+        # not a memory: no [profile.release] is declared, so this is what a reader
+        # following the crate README gets.
+        plain = build(tree_a, scratch / "tmp", shipped=False)
+        plain_size = plain.stat().st_size
+        _, plain_module = sections(plain.read_bytes())
+        plain_customs = [s["custom"] for s in plain_module if s["id"] == 0]
 
-    shipped = gate_c1(report, root, tree_a, tree_b)
-    version, module = sections(shipped.read_bytes())
-    size = shipped.stat().st_size
+        shipped = gate_c1(report, root, tree_a, tree_b)
+        version, module = sections(shipped.read_bytes())
+        size = shipped.stat().st_size
 
-    gate_c2(report, module, size, plain_size, plain_customs)
-    gate_c3(report, module)
-    gate_c4(report, size, plain_size)
-    gate_c5(report, root, scratch / "tmp")
-    gate_c5b(report, root)
-    gate_c6(report, root)
+        gate_c2(report, module, size, plain_size, plain_customs)
+        gate_c3(report, module)
+        gate_c4(report, size, plain_size)
+        gate_c5(report, root, scratch / "tmp")
+        gate_c5b(report, root)
+        gate_c6(report, root)
 
-    report.open(
-        "C7", OPEN_ARTIFACT,
-        "no npm package is built by this repository yet: there is no `package.json`, no "
-        "`dist/` and no tarball to list. The allowlist check runs on the tarball the moment "
-        "`npm pack` produces one",
-    )
-    report.open(
-        "C8", OPEN_ARTIFACT,
-        "same missing artifact: no published `package.json` to require the absence of "
-        "`scripts`, `dependencies`, `optionalDependencies`, `bin` and `binary`",
-    )
-    report.open(
-        "C9", OPEN_ARTIFACT,
-        "no `dist/index.js` glue exists, so the no-I/O sweep has no subject",
-    )
-    report.open(
-        "C10", OPEN_ARTIFACT,
-        "no TypeScript sources and no `tsconfig`: `tsc --strict --noEmit` has nothing to "
-        "type-check and `tsc` is not installed here",
-    )
-    gate_c11(report, root, shipped)
-    gate_c12(report, root)
-    gate_c13(report, root, scratch / "tmp")
-    gate_c14(report, root, scratch / "tmp")
+        report.open(
+            "C7", OPEN_ARTIFACT,
+            "no npm package is built by this repository yet: there is no `package.json`, no "
+            "`dist/` and no tarball to list. The allowlist check runs on the tarball the moment "
+            "`npm pack` produces one",
+        )
+        report.open(
+            "C8", OPEN_ARTIFACT,
+            "same missing artifact: no published `package.json` to require the absence of "
+            "`scripts`, `dependencies`, `optionalDependencies`, `bin` and `binary`",
+        )
+        report.open(
+            "C9", OPEN_ARTIFACT,
+            "no `dist/index.js` glue exists, so the no-I/O sweep has no subject",
+        )
+        report.open(
+            "C10", OPEN_ARTIFACT,
+            "no TypeScript sources and no `tsconfig`: `tsc --strict --noEmit` has nothing to "
+            "type-check and `tsc` is not installed here",
+        )
+        gate_c11(report, root, shipped)
+        gate_c12(report, root)
+        gate_c13(report, root, scratch / "tmp")
+        gate_c14(report, root, scratch / "tmp")
 
-    report.open(
-        "C15", OPEN_REMOTE,
-        "post-publication: downloads from crates.io and npm and compares against the build job's "
-        "artifact. Needs the registries and a publish, neither of which a local run has",
-    )
-    report.open(
-        "C16", OPEN_REMOTE,
-        "cross-source: diffs `src/` of the extracted published `.crate` against the checkout. "
-        "Needs a published crate; the local half (what `cargo package` would put in it) is C14",
-    )
-    report.open(
-        "C17", OPEN_REMOTE,
-        "signed tag plus the SLSA attestation's `gitCommit`: `git verify-tag` needs the "
-        "maintainer's key and the attestation is produced by the publishing platform. A tag "
-        "made and verified on this machine would attest to nothing",
-    )
+        report.open(
+            "C15", OPEN_REMOTE,
+            "post-publication: downloads from crates.io and npm and compares against the build job's "
+            "artifact. Needs the registries and a publish, neither of which a local run has",
+        )
+        report.open(
+            "C16", OPEN_REMOTE,
+            "cross-source: diffs `src/` of the extracted published `.crate` against the checkout. "
+            "Needs a published crate; the local half (what `cargo package` would put in it) is C14",
+        )
+        report.open(
+            "C17", OPEN_REMOTE,
+            "signed tag plus the SLSA attestation's `gitCommit`: `git verify-tag` needs the "
+            "maintainer's key and the attestation is produced by the publishing platform. A tag "
+            "made and verified on this machine would attest to nothing",
+        )
 
-    width = max(len(gate) for gate, _, _ in report.rows)
-    print()
-    for gate, status, detail in report.rows:
-        print(f"{gate:<{width}}  {status:<12}  {detail}")
-
-    decided = sum(1 for _, status, _ in report.rows if status == "pass")
-    failed = sum(1 for _, status, _ in report.rows if status == "FAIL")
-    opened = len(report.rows) - decided - failed
-    print()
-    print(
-        f"{len(report.rows)} gates: {decided} decided here, {failed} failed, {opened} declared open "
-        f"(none of them marked pass)"
-    )
-    print(f"fixture: {root}")
-    print(f"scratch: {scratch}" + ("" if keep else " (removed)"))
-
-    if failed:
+        width = max(len(gate) for gate, _, _ in report.rows)
         print()
-        print("local gate(s) violated: " + ", ".join(g for g, status, _ in report.rows if status == "FAIL"))
-    if not keep:
-        shutil.rmtree(scratch, ignore_errors=True)
-    return 1 if failed else 0
+        for gate, status, detail in report.rows:
+            print(f"{gate:<{width}}  {status:<12}  {detail}")
+
+        decided = sum(1 for _, status, _ in report.rows if status == "pass")
+        failed = sum(1 for _, status, _ in report.rows if status == "FAIL")
+        opened = len(report.rows) - decided - failed
+        print()
+        print(
+            f"{len(report.rows)} gates: {decided} decided here, {failed} failed, {opened} declared open "
+            f"(none of them marked pass)"
+        )
+        print(f"fixture: {root}")
+        print(f"scratch: {scratch}" + ("" if keep else " (removed)"))
+
+        if failed:
+            print()
+            print("local gate(s) violated: " + ", ".join(g for g, status, _ in report.rows if status == "FAIL"))
+        return 1 if failed else 0
+    finally:
+        if not keep:
+            shutil.rmtree(scratch, ignore_errors=True)
 
 
 def main(argv: list[str]) -> int:

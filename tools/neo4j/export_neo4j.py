@@ -5,6 +5,7 @@ from __future__ import annotations
 import argparse
 import csv
 import json
+import math
 import re
 import sys
 from pathlib import Path
@@ -14,31 +15,16 @@ ROOT = TOOLS_DIR.parent
 if str(TOOLS_DIR) not in sys.path:
     sys.path.insert(0, str(TOOLS_DIR))
 
+from _stoch_corpus import (  # noqa: E402
+    chapter_part as _chapter_part,
+    extract_claim_source_key,
+    group_source_aliases,
+)
 from build_web_assets import build_atlas_json, build_provenance_json  # noqa: E402
 
 CHUNK_SIZE = 100
 DASHBOARD_JSON = Path(__file__).resolve().parent / "neodash-dashboard.json"
 _IDENT_RE = re.compile(r"^[A-Za-z_][A-Za-z0-9_]*$")
-
-
-def _chapter_part(num: int) -> str:
-    if num == 0:
-        return "Prologue"
-    if 1 <= num <= 8:
-        return "I"
-    if 9 <= num <= 26:
-        return "II"
-    if 27 <= num <= 41:
-        return "III"
-    if 42 <= num <= 50:
-        return "IV"
-    if 51 <= num <= 85:
-        return "V"
-    if 86 <= num <= 92:
-        return "VI"
-    if 93 <= num <= 99:
-        return "VII"
-    return "Other"
 
 
 def _cypher_lit(val: object) -> str:
@@ -47,7 +33,11 @@ def _cypher_lit(val: object) -> str:
         return "null"
     if isinstance(val, bool):
         return "true" if val else "false"
-    if isinstance(val, (int, float)):
+    if isinstance(val, float):
+        if math.isnan(val) or math.isinf(val):
+            return "null"
+        return repr(val)
+    if isinstance(val, int):
         return repr(val)
     if isinstance(val, str):
         return json.dumps(val, ensure_ascii=False)
@@ -172,18 +162,8 @@ def _collect_data(atlas_only: bool, include_dashboard: bool = True) -> dict:
     if not atlas_only:
         prov = build_provenance_json()
 
-        by_obj: dict[int, tuple[dict, list[str]]] = {}
-        for k, entry in prov["sources"].items():
-            eid = id(entry)
-            if eid not in by_obj:
-                by_obj[eid] = (entry, [])
-            by_obj[eid][1].append(k)
-
-        alias_to_id: dict[str, str] = {}
-        for entry, keys in by_obj.values():
-            cid = sorted(keys)[0]
-            for k in keys:
-                alias_to_id[k] = cid
+        canonical_sources, alias_to_id = group_source_aliases(prov["sources"])
+        for cid, entry in canonical_sources:
             sources.append(
                 {
                     "id": cid,
@@ -193,7 +173,6 @@ def _collect_data(atlas_only: bool, include_dashboard: bool = True) -> dict:
                     "doi": entry["doi"],
                 }
             )
-        sources.sort(key=lambda r: r["id"])
 
         for idx, row in enumerate(prov["ledger"], start=1):
             clid = f"CL{idx:03d}"
@@ -205,10 +184,8 @@ def _collect_data(atlas_only: bool, include_dashboard: bool = True) -> dict:
                     "report": row["report"],
                 }
             )
-            ym = re.search(r"([12]\d{3}[a-z]?)", row["source"])
-            first_word = re.findall(r"[A-Za-zÀ-ÖØ-öø-ÿ\-]+", row["source"])
-            if ym and first_word:
-                key = f"{first_word[0].lower()}:{ym.group(1)}"
+            key = extract_claim_source_key(row["source"])
+            if key:
                 src_id = alias_to_id.get(key)
                 if src_id:
                     edges_claim_cites.append({"claim": clid, "source": src_id})

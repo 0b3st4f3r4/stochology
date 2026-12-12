@@ -20,6 +20,7 @@ tier1_patterns = [
     '^book-src/figures/.*\.svg$',
     '^book-src/appendix-[abcd]-.*\.md$',
     '^crates/',
+    '^formal/',
     '^adapters/',
     '^consumers/',
     '^\.cargo/',

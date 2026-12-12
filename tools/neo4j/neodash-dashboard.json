@@ -261,7 +261,7 @@
         {
           "id": "10000000-0000-4000-8000-000000000204",
           "title": "Causal Cone Cone($neodash_order_id) in G1 DAG",
-          "query": "MATCH p = (anc:Order)-[:FEEDS*0..]->(target:Order {id: $neodash_order_id})\nRETURN p",
+          "query": "MATCH (anc:Order)-[:FEEDS*0..]->(target:Order {id: $neodash_order_id})\nWITH collect(DISTINCT anc) AS coneNodes\nUNWIND coneNodes AS a\nOPTIONAL MATCH (a)-[r:FEEDS]->(b:Order)\nWHERE b IN coneNodes\nRETURN a, r, b",
           "width": 14,
           "height": 5,
           "x": 0,
@@ -459,7 +459,7 @@
             "legend": true,
             "barValues": true,
             "colors": "set2",
-            "marginLeft": 170,
+            "marginLeft": 220,
             "fullscreenEnabled": true,
             "downloadImageEnabled": true
           },
@@ -593,7 +593,7 @@
         {
           "id": "10000000-0000-4000-8000-000000000406",
           "title": "Top 15 Cited Sources in Appendix D Claim Ledger",
-          "query": "MATCH (cl:Claim)-[:CITES]->(src:Source)\nRETURN src.author AS Author, src.year AS Year, src.doi AS DOI, count(cl) AS Claims\nORDER BY Claims DESC, Author\nLIMIT 15",
+          "query": "MATCH (cl:Claim)-[:CITES]->(src:Source)\nRETURN CASE WHEN size(src.author) > 48 THEN left(src.author, 45) + '...' ELSE src.author END AS Author, src.year AS Year, src.doi AS DOI, count(cl) AS Claims\nORDER BY Claims DESC, Author\nLIMIT 15",
           "width": 12,
           "height": 4,
           "x": 12,

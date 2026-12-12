@@ -3,15 +3,26 @@
 from __future__ import annotations
 
 import argparse
-import glob
 import json
 import os
 import re
 import shutil
 import subprocess
 import sys
-import tomllib
 from pathlib import Path
+
+_TOOLS_DIR = str(Path(__file__).resolve().parent)
+if _TOOLS_DIR not in sys.path:
+    sys.path.insert(0, _TOOLS_DIR)
+
+from _stoch_corpus import (  # noqa: E402
+    clean_md_inline as _clean_md_inline,
+    compute_g1_and_j73_edges,
+    extract_cite_keys as _extract_cite_keys,
+    extract_claim_source_key,
+    parse_table_b1_orders,
+    populate_part_v_parents,
+)
 
 ROOT = Path(__file__).resolve().parents[1]
 BOOK_SRC = ROOT / "book-src"
@@ -24,14 +35,6 @@ APP_G = BOOK_SRC / "appendix-g-glossary.md"
 WASM_TARGET = ROOT / "target" / "wasm32-unknown-unknown" / "release" / "stoch_abi.wasm"
 WASM_BUDGET = 16384
 
-B1_ROW_RE = re.compile(r"^\| `(L\d\d)` \| (\d+) \| `(S\d)` \|")
-BQ_RE = re.compile(
-    r"^>\s*Layer\s+(\d+)\s+of\s+Part\s+V\s+·\s+Stratum\s+([IVX]+)\s+·\s+"
-    r"(?:Chapter\s+(\d+)\s+·\s+)?Unique\s+Guard\s+Combination\s+`?\{([^}]+)\}`?\s+·\s+"
-    r"Signature\s+`?\(([^)]+)\)`?",
-    re.MULTILINE,
-)
-PARENT_LINK_RE = re.compile(r"\[Layer\s+(\d+)\]\([^)]+\)")
 CITE_YEAR_RE = re.compile(r"\*\*([^*]+)\*\*\s*\(([^)]+)\)\.?\s*(.*)$")
 DOI_RE = re.compile(r"<(https?://doi\.org/[^>]+)>|(https?://doi\.org/\S+)")
 TERM_RE = re.compile(r"^- \*\*([^*.]+?)(?:\.)?\*\*\s*(.+)$")
@@ -71,81 +74,11 @@ LEAN_CHAPTER_MAP = [
 ]
 
 
-def _clean_md_inline(s: str) -> str:
-    s = re.sub(r"\\([_\[\]{}*])", r"\1", s)
-    s = re.sub(r"\[([^\]]+)\]\([^)]+\)", r"\1", s)
-    return re.sub(r"\s+", " ", s).strip()
-
-
 def build_atlas_json() -> dict:
     """Parse Table B.1 and Part V chapters to produce dual-graph JSON."""
-    orders_map: dict[str, dict] = {}
-    for line in APP_B.read_text(encoding="utf-8").splitlines():
-        m = B1_ROW_RE.match(line)
-        if not m:
-            continue
-        cells = [c.strip() for c in line.strip("|").split("|")]
-        sig = [int(x) for x in re.findall(r"\d+", cells[6])]
-        orders_map[m.group(1)] = {
-            "order": m.group(1),
-            "ch": int(m.group(2)),
-            "file": "",
-            "stratum": m.group(3),
-            "name": _clean_md_inline(cells[3]),
-            "primary": cells[4].strip("`"),
-            "triple": sorted(re.findall(r"T\d", cells[5])),
-            "sig": sig,
-            "regime": cells[7].strip(),
-            "parents": [],
-        }
-
-    for path_str in sorted(glob.glob(str(BOOK_SRC / "[5-8][0-9]-*.md"))):
-        p = Path(path_str)
-        ch_num = int(p.name[:2])
-        if not (51 <= ch_num <= 85):
-            continue
-        order = f"L{ch_num - 50:02d}"
-        if order not in orders_map:
-            continue
-        orders_map[order]["file"] = p.name[:-3] + ".html"
-        bq_lines: list[str] = []
-        in_bq = False
-        for line in p.read_text(encoding="utf-8").splitlines():
-            if line.startswith("> Layer "):
-                in_bq = True
-                bq_lines.append(line)
-            elif in_bq and line.startswith(">"):
-                bq_lines.append(line)
-            elif in_bq:
-                break
-        orders_map[order]["parents"] = sorted({f"L{int(x):02d}" for x in PARENT_LINK_RE.findall("\n".join(bq_lines))})
-
-    orders = [orders_map[k] for k in sorted(orders_map)]
-    g1_edges = []
-    for o in orders:
-        for par in o["parents"]:
-            g1_edges.append([par, o["order"]])
-
-    ancestors: dict[str, set[str]] = {}
-    def get_anc(oid: str) -> set[str]:
-        if oid in ancestors:
-            return ancestors[oid]
-        res: set[str] = set()
-        for par in orders_map[oid]["parents"]:
-            res.add(par)
-            res.update(get_anc(par))
-        ancestors[oid] = res
-        return res
-
-    g1_set = {(a, b) for a, b in g1_edges}
-    j73_edges = []
-    for i in range(len(orders)):
-        for j in range(i + 1, len(orders)):
-            a, b = orders[i], orders[j]
-            if len(set(a["triple"]) & set(b["triple"])) == 2:
-                comparable = (b["order"] in get_anc(a["order"])) or (a["order"] in get_anc(b["order"]))
-                direct = ((a["order"], b["order"]) in g1_set) or ((b["order"], a["order"]) in g1_set)
-                j73_edges.append({"a": a["order"], "b": b["order"], "lateral": not comparable, "direct": direct})
+    orders_map = parse_table_b1_orders(APP_B)
+    populate_part_v_parents(orders_map, BOOK_SRC)
+    orders, g1_edges, j73_edges = compute_g1_and_j73_edges(orders_map)
 
     return {
         "orders": orders,
@@ -154,24 +87,6 @@ def build_atlas_json() -> dict:
         "doors": DOORS,
         "timeline": PART_VI_VII_PAIRS,
     }
-
-
-def _extract_cite_keys(lead: str, year: str) -> list[str]:
-    clean_lead = re.sub(r"[^A-Za-zÀ-ÖØ-öø-ÿ'\-\s,&]", " ", lead).strip()
-    parts = [p.strip() for p in re.split(r"\s*&\s*|,\s*", clean_lead) if p.strip()]
-    surnames = [p for p in parts if not re.match(r"^(?:[A-Z]\.?)+$", p)]
-    if not surnames:
-        surnames = parts[:1]
-    keys = []
-    ym = re.search(r"([12]\d{3}[a-z]?)", year)
-    y = ym.group(1) if ym else re.sub(r"\s+", "", year)
-    if surnames:
-        s0 = surnames[0].split()[0].lower()
-        keys.append(f"{s0}:{y}")
-        if len(surnames) >= 2:
-            s1 = surnames[1].split()[0].lower()
-            keys.append(f"{s0}+{s1}:{y}")
-    return keys
 
 
 def build_provenance_json() -> dict:
@@ -206,12 +121,9 @@ def build_provenance_json() -> dict:
             continue
         row = {"claim": _clean_md_inline(cells[0]), "source": _clean_md_inline(cells[1]), "report": _clean_md_inline(cells[2])}
         ledger_rows.append(row)
-        ym = re.search(r"([12]\d{3}[a-z]?)", row["source"])
-        first_word = re.findall(r"[A-Za-zÀ-ÖØ-öø-ÿ\-]+", row["source"])
-        if ym and first_word:
-            key = f"{first_word[0].lower()}:{ym.group(1)}"
-            if key in sources:
-                sources[key]["ledger"].append({"claim": row["claim"], "report": row["report"]})
+        key = extract_claim_source_key(row["source"])
+        if key and key in sources:
+            sources[key]["ledger"].append({"claim": row["claim"], "report": row["report"]})
 
     glossary = []
     in_g2 = False

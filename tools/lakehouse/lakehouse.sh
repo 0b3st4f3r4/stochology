@@ -132,7 +132,8 @@ cmd_seed() {
   fi
   cmd_build "$@"
 
-  docker exec -i "$PG_CONTAINER" psql -v ON_ERROR_STOP=1 -U "$PG_USER" -d "$PG_DB" \
+  export PGPASSWORD="$PG_PASSWORD"
+  docker exec -i -e PGPASSWORD "$PG_CONTAINER" psql -v ON_ERROR_STOP=1 -U "$PG_USER" -d "$PG_DB" \
     < "$DATA_ROOT/postgres/schema_postgres.sql" >/dev/null
 
   local csv_dir="$DATA_ROOT/postgres/csv"
@@ -148,22 +149,34 @@ cmd_seed() {
   )
 
   {
-    echo "BEGIN;"
+    local trunc_list=""
+    local fq schema tbl csv_file cols quoted_cols c
     for fq in "${tables[@]}"; do
-      echo "TRUNCATE TABLE ${fq};"
+      schema="${fq%%.*}"
+      tbl="${fq#*.}"
+      trunc_list+="${trunc_list:+, }\"${schema}\".\"${tbl}\""
     done
-    echo "COMMIT;"
-  } | docker exec -i "$PG_CONTAINER" psql -v ON_ERROR_STOP=1 -U "$PG_USER" -d "$PG_DB" >/dev/null
-
-  for fq in "${tables[@]}"; do
-    local schema="${fq%%.*}"
-    local tbl="${fq#*.}"
-    local csv_file="$csv_dir/${schema}__${tbl}.csv"
-    local cols
-    cols="$(head -n 1 "$csv_file" | tr -d '\r')"
-    docker exec -i "$PG_CONTAINER" psql -v ON_ERROR_STOP=1 -U "$PG_USER" -d "$PG_DB" \
-      -c "\copy ${fq} (${cols}) FROM STDIN WITH (FORMAT csv, HEADER true)" < "$csv_file" >/dev/null
-  done
+    printf 'TRUNCATE TABLE %s;\n' "$trunc_list"
+    for fq in "${tables[@]}"; do
+      schema="${fq%%.*}"
+      tbl="${fq#*.}"
+      csv_file="$csv_dir/${schema}__${tbl}.csv"
+      cols="$(head -n 1 "$csv_file" | tr -d '\r')"
+      quoted_cols=""
+      IFS=',' read -ra col_arr <<< "$cols"
+      for c in "${col_arr[@]}"; do
+        c="${c#\"}"
+        c="${c%\"}"
+        quoted_cols+="${quoted_cols:+,}\"${c//\"/\"\"}\""
+      done
+      printf '\\copy "%s"."%s" (%s) FROM STDIN WITH (FORMAT csv, HEADER true)\n' "$schema" "$tbl" "$quoted_cols"
+      cat "$csv_file"
+      if [[ -s "$csv_file" && -n "$(tail -c 1 "$csv_file" | tr -d '\n')" ]]; then
+        printf '\n'
+      fi
+      printf '\\.\n'
+    done
+  } | docker exec -i -e PGPASSWORD "$PG_CONTAINER" psql --single-transaction -v ON_ERROR_STOP=1 -U "$PG_USER" -d "$PG_DB" >/dev/null
   echo "Loaded Silver/Gold/Meta Lakehouse into $PG_CONTAINER ($PG_DB)."
 }
 
@@ -224,7 +237,7 @@ cmd_up() {
   cat <<EOF
 Ready:
   Grafana (Multi-DB) : http://127.0.0.1:${GRAFANA_PORT}
-  PostgreSQL+pgvector: postgresql://${PG_USER}:${PG_PASSWORD}@127.0.0.1:${PG_PORT}/${PG_DB}
+  PostgreSQL+pgvector: postgresql://${PG_USER}@127.0.0.1:${PG_PORT}/${PG_DB}
   DuckDB Catalog     : ${DATA_ROOT}/catalog.duckdb
   Parquet Layers     : ${DATA_ROOT}/{bronze,silver,gold}/
 EOF
@@ -257,7 +270,9 @@ cmd_down_all() {
 
 cmd_reset() {
   cmd_down
-  if [[ -z "$DATA_ROOT" || "$DATA_ROOT" == "/" ]]; then
+  local resolved_root
+  resolved_root="$(realpath -m "$DATA_ROOT" 2>/dev/null || printf '%s' "$DATA_ROOT")"
+  if [[ -z "$DATA_ROOT" || "$DATA_ROOT" != /* || "$DATA_ROOT" == "." || "$DATA_ROOT" == ".." || "$DATA_ROOT" == *".."* || "$resolved_root" == "/" || "$resolved_root" == "${HOME:-/}" || "$resolved_root" == "$REPO_ROOT" ]]; then
     echo "Error: refusing to remove unsafe DATA_ROOT='$DATA_ROOT'." >&2
     exit 1
   fi
@@ -294,15 +309,16 @@ cmd_psql() {
     echo "Error: PostgreSQL container '$PG_CONTAINER' is not running. Run 'up' first." >&2
     exit 1
   fi
+  export PGPASSWORD="$PG_PASSWORD"
   if [[ $# -gt 0 ]]; then
     local sql_file="$1"
     if [[ ! -f "$sql_file" ]]; then
       echo "Error: file not found: $sql_file" >&2
       exit 1
     fi
-    docker exec -i "$PG_CONTAINER" psql -v ON_ERROR_STOP=1 -U "$PG_USER" -d "$PG_DB" < "$sql_file"
+    docker exec -i -e PGPASSWORD "$PG_CONTAINER" psql -v ON_ERROR_STOP=1 -U "$PG_USER" -d "$PG_DB" < "$sql_file"
   else
-    docker exec -it "$PG_CONTAINER" psql -U "$PG_USER" -d "$PG_DB"
+    docker exec -it -e PGPASSWORD "$PG_CONTAINER" psql -U "$PG_USER" -d "$PG_DB"
   fi
 }
 

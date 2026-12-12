@@ -282,8 +282,18 @@
       "id": 8,
       "options": {
         "displayLabels": ["name", "value"],
-        "legend": { "displayMode": "list", "placement": "bottom", "showLegend": true },
-        "pieType": "donut"
+        "legend": {
+          "displayMode": "table",
+          "placement": "bottom",
+          "showLegend": true,
+          "values": ["value", "percent"]
+        },
+        "pieType": "donut",
+        "reduceOptions": {
+          "calcs": ["lastNotNull"],
+          "fields": "",
+          "values": true
+        }
       },
       "targets": [
         {
@@ -300,14 +310,31 @@
     },
     {
       "datasource": { "type": "postgres", "uid": "stochology-pg" },
-      "fieldConfig": { "defaults": {}, "overrides": [] },
+      "fieldConfig": {
+        "defaults": {},
+        "overrides": [
+          {
+            "matcher": { "id": "byName", "options": "keystone_count" },
+            "properties": [
+              { "id": "color", "value": { "fixedColor": "green", "mode": "fixed" } }
+            ]
+          },
+          {
+            "matcher": { "id": "byName", "options": "exposed_count" },
+            "properties": [
+              { "id": "color", "value": { "fixedColor": "orange", "mode": "fixed" } }
+            ]
+          }
+        ]
+      },
       "gridPos": { "h": 8, "w": 8, "x": 16, "y": 4 },
       "id": 9,
       "options": {
         "legend": { "displayMode": "list", "placement": "bottom", "showLegend": true },
         "orientation": "horizontal",
         "showValue": "always",
-        "stacking": "normal"
+        "stacking": "normal",
+        "xField": "door"
       },
       "targets": [
         {
@@ -331,7 +358,8 @@
         "legend": { "displayMode": "list", "placement": "bottom", "showLegend": false },
         "orientation": "vertical",
         "showValue": "always",
-        "stacking": "none"
+        "stacking": "none",
+        "xField": "part"
       },
       "targets": [
         {
@@ -355,7 +383,8 @@
         "legend": { "displayMode": "list", "placement": "bottom", "showLegend": false },
         "orientation": "vertical",
         "showValue": "auto",
-        "stacking": "none"
+        "stacking": "none",
+        "xField": "decade"
       },
       "targets": [
         {
@@ -382,7 +411,7 @@
           "editorMode": "code",
           "format": "table",
           "rawQuery": true,
-          "rawSql": "SELECT author, year_raw, claim_count, doi FROM gold.top_sources_mart ORDER BY claim_count DESC, author LIMIT 15;",
+          "rawSql": "SELECT CASE WHEN length(author) > 48 THEN left(author, 45) || '...' ELSE author END AS author, year_raw, claim_count, doi FROM gold.top_sources_mart ORDER BY claim_count DESC, author LIMIT 15;",
           "refId": "A"
         }
       ],
@@ -391,7 +420,29 @@
     },
     {
       "datasource": { "type": "postgres", "uid": "stochology-pg" },
-      "fieldConfig": { "defaults": {}, "overrides": [] },
+      "fieldConfig": {
+        "defaults": {},
+        "overrides": [
+          {
+            "matcher": { "id": "byName", "options": "sig_min" },
+            "properties": [
+              {
+                "id": "mappings",
+                "value": [
+                  {
+                    "options": {
+                      "0": { "color": "orange", "index": 0 },
+                      "1": { "color": "green", "index": 1 }
+                    },
+                    "type": "value"
+                  }
+                ]
+              },
+              { "id": "custom.cellOptions", "value": { "type": "color-text" } }
+            ]
+          }
+        ]
+      },
       "gridPos": { "h": 9, "w": 14, "x": 0, "y": 20 },
       "id": 13,
       "options": { "cellHeight": "sm", "showHeader": true },
