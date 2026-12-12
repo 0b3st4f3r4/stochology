@@ -150,7 +150,7 @@
       </div>
       <div>
         <dt>Topology</dt>
-        <dd>7 Strata × 5 Orders</dd>
+        <dd>7 Strata × 5 Regimes (245 Configs)</dd>
       </div>
       <div>
         <dt>Apparatus</dt>
@@ -417,34 +417,34 @@
 
   <div class="stoch-doors-grid">
     <article class="stoch-door-card">
-      <span class="stoch-door-kicker">Door 1 · Orders L06–L10, L25, L33</span>
+      <span class="stoch-door-kicker">Door 1 · Quotients S2R1–S2R5, S5R5, S7R4</span>
       <h3>Computing, Data &amp; Mathematical Systems</h3>
       <p>Separates finite-state decidability from full-program limits, selection bias, zero-knowledge custody, retrieval feedback, and Byzantine/SRE quorums.</p>
-      <div class="stoch-door-track"><strong>Short spiral:</strong> <a href="00-preface.html">Prologue</a> → <a href="part-i-introduction.html">Part I (01–08)</a> → <a href="29-aim-and-the-three-planes.html">Ch. 29</a> &amp; <a href="41-the-triad-and-the-minimum.html">Ch. 41</a> → <a href="56-layer-formal-computable-type-order.html">Ch. 56 (L06)</a> &amp; <a href="83-layer-distributed-consensus-sre-order.html">Ch. 83 (L33)</a> · Full span: 09–15, 56–60, 75, 83</div>
+      <div class="stoch-door-track"><strong>Short spiral:</strong> <a href="00-preface.html">Prologue</a> → <a href="part-i-introduction.html">Part I (01–08)</a> → <a href="29-aim-and-the-three-planes.html">Ch. 29</a> &amp; <a href="41-the-triad-and-the-minimum.html">Ch. 41</a> → <a href="56-s2-r1-formal-keystones.html">Ch. 56 (S2R1)</a> &amp; <a href="84-s7-r4-legal-epistemic-exposure.html">Ch. 84 (S7R4)</a> · Full span: 09–15, 56–60, 75, 84</div>
     </article>
     <article class="stoch-door-card">
-      <span class="stoch-door-kicker">Door 2 · Orders L01–L05, L34–L35</span>
+      <span class="stoch-door-kicker">Door 2 · Quotients S1R1–S1R5, S7R1, S7R4</span>
       <h3>Physical-Chemical &amp; High-Hazard Engineering</h3>
       <p>Couples reaction and recovery clocks, queues, continuum turbulence, structural fracture, hydraulic freeboard, and urban watershed bounds inside Θ<sub>basin</sub>.</p>
-      <div class="stoch-door-track"><strong>Short spiral:</strong> <a href="00-preface.html">Prologue</a> → <a href="part-i-introduction.html">Part I (01–08)</a> → <a href="29-aim-and-the-three-planes.html">Ch. 29</a> &amp; <a href="41-the-triad-and-the-minimum.html">Ch. 41</a> → <a href="51-layer-micro-kinetic-sensorimotor-order.html">Ch. 51 (L01)</a> &amp; <a href="84-layer-infrastructure-nuclear-hydraulic-safety-order.html">Ch. 84 (L34)</a> · Full span: 21–23, 51–55, 84–85</div>
+      <div class="stoch-door-track"><strong>Short spiral:</strong> <a href="00-preface.html">Prologue</a> → <a href="part-i-introduction.html">Part I (01–08)</a> → <a href="29-aim-and-the-three-planes.html">Ch. 29</a> &amp; <a href="41-the-triad-and-the-minimum.html">Ch. 41</a> → <a href="51-s1-r1-physical-keystones.html">Ch. 51 (S1R1)</a> &amp; <a href="84-s7-r4-legal-epistemic-exposure.html">Ch. 84 (S7R4)</a> · Full span: 21–23, 51–55, 81, 84</div>
     </article>
     <article class="stoch-door-card">
-      <span class="stoch-door-kicker">Door 3 · Orders L11–L18 (linking L19)</span>
+      <span class="stoch-door-kicker">Door 3 · Quotients S3R1–S3R5, S4R2–S4R5</span>
       <h3>Health, Clinical Judgment &amp; Biosciences</h3>
       <p>Follows biological proofreading, morphogenesis, immunity, diagnostics, outbreak lag, and pharmacovigilance while guarding confidential listening under Ethical Refusal <i>R</i><sub>1</sub> (<a href="27-what-judging-is.html">Ch. 27</a>, <a href="40-institution-incentive-metric.html">Ch. 40</a>) without forced biometric surveillance.</p>
-      <div class="stoch-door-track"><strong>Short spiral:</strong> <a href="00-preface.html">Prologue</a> → <a href="part-i-introduction.html">Part I (01–08)</a> → <a href="36-decision-loss-threshold.html">Ch. 36</a> &amp; <a href="45-world-to-archive-big-data-paradox.html">Ch. 45</a> → <a href="66-layer-pharmacological-clinical-diagnostic-order.html">Ch. 66 (L16)</a> &amp; <a href="68-layer-pharmacovigilance-regulatory-toxicology-order.html">Ch. 68 (L18)</a> · Full span: 05–06, 24–26, 61–68</div>
+      <div class="stoch-door-track"><strong>Short spiral:</strong> <a href="00-preface.html">Prologue</a> → <a href="part-i-introduction.html">Part I (01–08)</a> → <a href="36-decision-loss-threshold.html">Ch. 36</a> &amp; <a href="45-world-to-archive-big-data-paradox.html">Ch. 45</a> → <a href="67-s4-r2-clinical-governance-exposure.html">Ch. 67 (S4R2)</a> &amp; <a href="68-s4-r3-clinical-vital-exposure.html">Ch. 68 (S4R3)</a> · Full span: 05–06, 24–26, 61–70</div>
     </article>
     <article class="stoch-door-card">
-      <span class="stoch-door-kicker">Door 4 · Orders L20–L25 (linking L14–L15, L19)</span>
+      <span class="stoch-door-kicker">Door 4 · Quotients S3R2, S4R1, S5R1–S5R5</span>
       <h3>Humanities, Philology, Archives &amp; Pedagogy</h3>
-      <p>Connects didactic transposition, obligatory evidentiality, stemmatic philology, taphonomy, and transitional-justice custody with expressive autonomy (<a href="70-layer-acoustic-aesthetic-tragic-pedagogical-order.html">Ch. 70</a>) and community data sovereignty (<code>CARE</code> / <code>FPIC</code>, <a href="71-layer-linguistic-evidential-pragmatic-order.html">Ch. 71</a>).</p>
-      <div class="stoch-door-track"><strong>Short spiral:</strong> <a href="00-preface.html">Prologue</a> → <a href="part-i-introduction.html">Part I (01–08)</a> → <a href="27-what-judging-is.html">Ch. 27</a> &amp; <a href="40-institution-incentive-metric.html">Ch. 40</a> → <a href="70-layer-acoustic-aesthetic-tragic-pedagogical-order.html">Ch. 70 (L20)</a> &amp; <a href="74-layer-critical-archival-transitional-justice-order.html">Ch. 74 (L24)</a> · Full span: 00, 16–20, 70–75</div>
+      <p>Connects didactic transposition, obligatory evidentiality, stemmatic philology, taphonomy, and transitional-justice custody with expressive autonomy (<a href="66-s4-r1-clinical-keystones.html">Ch. 66</a>) and community data sovereignty (<code>CARE</code> / <code>FPIC</code>, <a href="73-s5-r3-archival-vital-exposure.html">Ch. 73</a>).</p>
+      <div class="stoch-door-track"><strong>Short spiral:</strong> <a href="00-preface.html">Prologue</a> → <a href="part-i-introduction.html">Part I (01–08)</a> → <a href="27-what-judging-is.html">Ch. 27</a> &amp; <a href="40-institution-incentive-metric.html">Ch. 40</a> → <a href="66-s4-r1-clinical-keystones.html">Ch. 66 (S4R1)</a> &amp; <a href="73-s5-r3-archival-vital-exposure.html">Ch. 73 (S5R3)</a> · Full span: 00, 16–20, 62, 66, 71–75</div>
     </article>
     <article class="stoch-door-card">
-      <span class="stoch-door-kicker">Door 5 · Orders L26–L32, L35</span>
+      <span class="stoch-door-kicker">Door 5 · Quotients S6R1–S6R5, S7R1–S7R3</span>
       <h3>Economics, Accounting, Governance &amp; Law</h3>
       <p>Examines bandits, strategic selection, actuarial ruin, double-entry physical satellite ledgers, corporate liability, criminal proof, civil tort, and polycentric commons.</p>
-      <div class="stoch-door-track"><strong>Short spiral:</strong> <a href="00-preface.html">Prologue</a> → <a href="part-i-introduction.html">Part I (01–08)</a> → <a href="48-reactive-worlds-performativity-goodhart.html">Ch. 48</a> &amp; <a href="41-the-triad-and-the-minimum.html">Ch. 41</a> → <a href="78-layer-macro-finance-econometrics-actuarial-order.html">Ch. 78 (L28)</a> &amp; <a href="82-layer-evidentiary-tort-constitutional-legal-order.html">Ch. 82 (L32)</a> · Full span: 27–50, 76–82, 85</div>
+      <div class="stoch-door-track"><strong>Short spiral:</strong> <a href="00-preface.html">Prologue</a> → <a href="part-i-introduction.html">Part I (01–08)</a> → <a href="48-reactive-worlds-performativity-goodhart.html">Ch. 48</a> &amp; <a href="41-the-triad-and-the-minimum.html">Ch. 41</a> → <a href="76-s6-r1-strategic-keystones.html">Ch. 76 (S6R1)</a> &amp; <a href="81-s7-r1-legal-keystones.html">Ch. 81 (S7R1)</a> · Full span: 27–50, 76–83, 85</div>
     </article>
   </div>
 
@@ -487,8 +487,8 @@
     <li class="stoch-atlas-row">
       <span class="stoch-atlas-code">Part V · 51–85</span>
       <div class="stoch-atlas-body">
-        <a href="part-v-introduction.html">Thirty-Five Orders of Knowledge</a>
-        <p>Seven strata of five chapters each (L01–L35), pairing every three-site guard combination with human inquiry.</p>
+        <a href="part-v-introduction.html">The Multilayer Architecture</a>
+        <p>Seven strata of five Vandermonde exposure regimes each (<code>S1R1</code>–<code>S7R5</code>), projecting 245 stratum–triple configurations into thirty-five quotient chapters.</p>
         <p class="stoch-atlas-strata"><strong>Strata:</strong> S1 Substrate (51–55) · S2 Instrument (56–60) · S3 Living (61–65) · S4 Clinical Interval (66–70) · S5 Record (71–75) · S6 Adversary (76–80) · S7 Irreversible Decision (81–85)</p>
       </div>
     </li>
@@ -511,7 +511,7 @@
   <h3 class="stoch-colophon-heading">Reference Appendices</h3>
   <ul class="stoch-colophon-list" role="list">
     <li><span class="stoch-colophon-code">App. A</span> <a href="appendix-a-mathematics.html">Mathematical Reference</a> — notation, definitions, and shared identities.</li>
-    <li><span class="stoch-colophon-code">App. B</span> <a href="appendix-b-architecture-verification.html">The Grammar of Aim and the Multilayer Architecture</a> — productions, acceptance predicate, and Table B.1 of all thirty-five orders.</li>
+    <li><span class="stoch-colophon-code">App. B</span> <a href="appendix-b-architecture-verification.html">The Grammar of Aim and the Multilayer Architecture</a> — productions, acceptance predicate, and Table B.1 of all thirty-five quotient chapters (245 configurations).</li>
     <li><span class="stoch-colophon-code">App. C</span> <a href="appendix-c-sources.html">Bibliography</a> — primary and secondary literature across the corpus.</li>
     <li><span class="stoch-colophon-code">App. D</span> <a href="appendix-d-claim-ledger.html">Claim Ledger</a> — contract-bearing audit table mapping empirical values to primary sources.</li>
     <li><span class="stoch-colophon-code">App. E</span> <a href="appendix-e-lexicon.html">Lexicon &amp; Architecture Map</a> — classical, technical, and political vocabulary with Table E.1 (<i>T</i><sub>1</sub>–<i>T</i><sub>7</sub>).</li>

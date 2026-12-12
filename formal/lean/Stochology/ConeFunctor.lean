@@ -1,119 +1,110 @@
-import Stochology.Basic
 import Stochology.ConeGraph
 import Stochology.Diagnose
 import Stochology.MathParaconsistentCodd
 
 namespace Stochology
 
-/-- Curried three-axis Leontief minimum matching `min a (min b c)`. -/
-def min3I (a b c : Int) : Int := min a (min b c)
+def min3I (a b c : Int) : Int :=
+  min a (min b c)
 
 theorem min3I_eq_min3 (a b c : Int) : min3I a b c = min3 a b c := by
   unfold min3I min3
   omega
 
-/-- The 7 orders outside `Cone(L35)` in the 35-order `G1` DAG (`L14, L18..L22, L25`). -/
-def externalOrders35 : List OrderId :=
-  [layer 14, layer 18, layer 19, layer 20, layer 21, layer 22, layer 25]
+/-- 11 quotient nodes external to `Cone(S7R5)` (`S1R3, S2R4, S3R3, S3R4, S3R5, S4R4, S4R5, S5R4, S6R4, S7R2, S7R4`). -/
+def externalOrders35 : List QuotientId :=
+  [layer 3, layer 9, layer 13, layer 14, layer 15, layer 19, layer 20, layer 24, layer 29, layer 32, layer 34]
 
-/-- The 4 terminal sink orders outside `Cone(L35)`. -/
-def externalSinks35 : List OrderId :=
-  [layer 20, layer 21, layer 22, layer 25]
+/-- 7 terminal sinks external to `Cone(S7R5)`. -/
+def externalSinks35 : List QuotientId :=
+  [layer 3, layer 13, layer 19, layer 20, layer 24, layer 32, layer 34]
 
-theorem cone35_partition_28_plus_7 :
-    (cone (layer 35)).length = 28 ∧ externalOrders35.length = 7 ∧
+theorem cone35_partition_24_plus_11 :
+    (cone (layer 35)).length = 24 ∧ externalOrders35.length = 11 ∧
     (cone (layer 35)).length + externalOrders35.length = 35 ∧
     allOrders.filter (fun o => !(cone (layer 35)).contains o) = externalOrders35 := by decide
 
-theorem externalSinks_subset_externalOrders {s : OrderId} (hs : s ∈ externalSinks35) :
-    s ∈ externalOrders35 := by
-  simp only [externalSinks35, externalOrders35, List.mem_cons] at hs ⊢
-  rcases hs with rfl | rfl | rfl | rfl | h
-  · exact Or.inr (Or.inr (Or.inr (Or.inl rfl)))
-  · exact Or.inr (Or.inr (Or.inr (Or.inr (Or.inl rfl))))
-  · exact Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inl rfl)))))
-  · exact Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inl rfl))))))
-  · simp at h
+theorem externalSinks_subset_externalOrders {s : QuotientId} (hs : s ∈ externalSinks35) :
+    s ∈ externalOrders35 :=
+  (by decide : ∀ x ∈ externalSinks35, x ∈ externalOrders35) s hs
 
-theorem externalOrders35_j73_1hop_to_cone35 :
-    externalOrders35.all (fun s => (cone (layer 35)).any (fun c => j73AdjOrder s c)) = true := by decide
+/-- Every external quotient node receives at least one incoming `G1` arrow from inside `Cone(S7R5)`. -/
+theorem externalOrders35_parent_in_cone35 :
+    externalOrders35.all (fun s => (g1Parents s).any (fun p => (cone (layer 35)).contains p)) = true := by decide
 
-/-- Cumulative Leontief minimum across all 35 orders (`L01`–`L35`). -/
-def cumMin35 (m : OrderId → Int) : Int :=
-  allOrders.foldl (fun acc o => min acc (m o)) (m (layer 35))
+def cumMin35 (m : QuotientId → Int) : Int :=
+  allOrders.foldl (fun acc j => min acc (m j)) (m (layer 35))
 
-theorem foldl_min_le_elem {m : OrderId → Int} {x : OrderId} :
-    ∀ (xs : List OrderId) (acc : Int), x ∈ xs →
-      xs.foldl (fun a j => min a (m j)) acc ≤ m x
-  | [], _, h => by simp at h
-  | y :: ys, acc, h => by
-    simp only [List.mem_cons] at h
-    rcases h with rfl | hys
-    · exact Int.le_trans (foldl_min_le_init m ys (min acc (m x))) (Int.min_le_right _ _)
-    · exact foldl_min_le_elem ys (min acc (m y)) hys
+private theorem foldl_min_le_elem (xs : List QuotientId) (init : Int) {x : QuotientId} (hx : x ∈ xs)
+    {m : QuotientId → Int} :
+    xs.foldl (fun acc j => min acc (m j)) init ≤ m x := by
+  induction xs generalizing init with
+  | nil => simp at hx
+  | cons y ys ih =>
+    simp only [List.mem_cons] at hx
+    rcases hx with rfl | hys
+    · exact Int.le_trans (foldl_min_le_init m ys (min init (m x))) (by omega)
+    · exact ih (min init (m y)) hys
 
-theorem foldl_min_nonneg {m : OrderId → Int} (hm : ∀ o, 0 ≤ m o) :
-    ∀ (xs : List OrderId) (acc : Int), 0 ≤ acc →
-      0 ≤ xs.foldl (fun a j => min a (m j)) acc
-  | [], _, hacc => hacc
-  | y :: ys, acc, hacc => by
-    apply foldl_min_nonneg hm ys
-    have hy : 0 ≤ m y := hm y
-    change 0 ≤ (if acc ≤ m y then acc else m y)
-    split <;> omega
+private theorem foldl_min_nonneg {m : QuotientId → Int} (hm : ∀ o, 0 ≤ m o)
+    (xs : List QuotientId) (init : Int) (hi : 0 ≤ init) :
+    0 ≤ xs.foldl (fun acc j => min acc (m j)) init := by
+  induction xs generalizing init with
+  | nil => exact hi
+  | cons y ys ih => exact ih (min init (m y)) (by have := hm y; omega)
 
-private theorem foldl_min_ge_const (m : OrderId → Int) (c : Int) :
-    ∀ (xs : List OrderId) (acc : Int),
-      c ≤ acc → (∀ x ∈ xs, c ≤ m x) →
-      c ≤ xs.foldl (fun a j => min a (m j)) acc
-  | [], _, hacc, _ => hacc
-  | y :: ys, acc, hacc, hxs => by
-    apply foldl_min_ge_const m c ys
-    · have hy : c ≤ m y := hxs y (by simp)
-      change c ≤ (if acc ≤ m y then acc else m y)
-      split <;> omega
-    · intro z hz
-      exact hxs z (by simp [hz])
+private theorem foldl_min_ge_const (m : QuotientId → Int) (c : Int)
+    (xs : List QuotientId) (init : Int)
+    (hi : c ≤ init) (hxs : ∀ x ∈ xs, c ≤ m x) :
+    c ≤ xs.foldl (fun acc j => min acc (m j)) init := by
+  induction xs generalizing init with
+  | nil => exact hi
+  | cons y ys ih =>
+    have hy : c ≤ m y := hxs y (by simp)
+    exact ih (min init (m y)) (by omega) (fun z hz => hxs z (by simp [hz]))
 
-theorem cumMin35_le_coneH35 (m : OrderId → Int) :
+theorem cumMin35_le_coneH35 (m : QuotientId → Int) :
     cumMin35 m ≤ coneH m (layer 35) := by
   unfold coneH
   apply foldl_min_ge_const m (cumMin35 m) (cone (layer 35)) (m (layer 35))
-  · exact foldl_min_le_init m allOrders (m (layer 35))
+  · unfold cumMin35
+    exact foldl_min_le_init m allOrders (m (layer 35))
   · intro x _
+    unfold cumMin35
     exact foldl_min_le_elem allOrders (m (layer 35)) (List.mem_finRange x)
 
-theorem cumMin35_external_order_collapse (epi vital gov : OrderId → Int)
+theorem cumMin35_external_order_collapse (epi vital gov : QuotientId → Int)
     (hNonneg : ∀ o, 0 ≤ epi o ∧ 0 ≤ vital o ∧ 0 ≤ gov o)
     (hExt : ∃ s ∈ externalOrders35, epi s = 0 ∨ vital s = 0 ∨ gov s = 0) :
     let m := fun o => min3I (epi o) (vital o) (gov o)
     cumMin35 m ≤ coneH m (layer 35) ∧ cumMin35 m = 0 := by
   intro m
-  have hm0 : ∀ o, 0 ≤ m o := by
-    intro o; obtain ⟨he, hv, hg⟩ := hNonneg o
-    dsimp [m, min3I]; omega
-  refine ⟨cumMin35_le_coneH35 m, ?_⟩
   rcases hExt with ⟨s, _, hs⟩
+  have hm0 : ∀ o, 0 ≤ m o := fun o => by
+    obtain ⟨he, hv, hg⟩ := hNonneg o
+    change 0 ≤ min3I (epi o) (vital o) (gov o)
+    unfold min3I; omega
   have hms : m s = 0 := by
     obtain ⟨he, hv, hg⟩ := hNonneg s
-    dsimp [m, min3I]
+    change min3I (epi s) (vital s) (gov s) = 0
+    unfold min3I
     rcases hs with h | h | h <;> omega
+  refine ⟨cumMin35_le_coneH35 m, ?_⟩
   have hle : cumMin35 m ≤ m s := foldl_min_le_elem allOrders (m (layer 35)) (List.mem_finRange s)
   have hge : 0 ≤ cumMin35 m := foldl_min_nonneg hm0 allOrders (m (layer 35)) (hm0 (layer 35))
   omega
 
-theorem cumMin35_le_coneH35_and_external_sink_collapse (epi vital gov : OrderId → Int)
+theorem cumMin35_le_coneH35_and_external_sink_collapse (epi vital gov : QuotientId → Int)
     (hNonneg : ∀ o, 0 ≤ epi o ∧ 0 ≤ vital o ∧ 0 ≤ gov o)
-    (hExtSink : ∃ s ∈ [layer 20, layer 21, layer 22, layer 25],
-      epi s = 0 ∨ vital s = 0 ∨ gov s = 0) :
+    (hExtSink : ∃ s ∈ externalSinks35, epi s = 0 ∨ vital s = 0 ∨ gov s = 0) :
     let m := fun o => min3I (epi o) (vital o) (gov o)
     cumMin35 m ≤ coneH m (layer 35) ∧ cumMin35 m = 0 := by
   rcases hExtSink with ⟨s, hs, hcol⟩
   exact cumMin35_external_order_collapse epi vital gov hNonneg ⟨s, externalSinks_subset_externalOrders hs, hcol⟩
 
 private theorem foldl_min_map_mono (f : Int → Int)
-    (hf : ∀ a b : Int, a ≤ b → f a ≤ f b) (m : OrderId → Int) :
-    ∀ (xs : List OrderId) (acc : Int),
+    (hf : ∀ a b : Int, a ≤ b → f a ≤ f b) (m : QuotientId → Int) :
+    ∀ (xs : List QuotientId) (acc : Int),
       f (xs.foldl (fun a j => min a (m j)) acc) =
         xs.foldl (fun a j => min a (f (m j))) (f acc)
   | [], _ => rfl
@@ -136,17 +127,17 @@ private theorem foldl_min_map_mono (f : Int → Int)
 
 /-- Functorial naturality of `coneH` under any monotone order-preserving map. -/
 theorem coneH_ordinal_homomorphism (f : Int → Int)
-    (hf : ∀ a b : Int, a ≤ b → f a ≤ f b) (m : OrderId → Int) (i : OrderId) :
+    (hf : ∀ a b : Int, a ≤ b → f a ≤ f b) (m : QuotientId → Int) (i : QuotientId) :
     f (coneH m i) = coneH (fun j => f (m j)) i := by
   unfold coneH
   exact foldl_min_map_mono f hf m (cone i) (m i)
 
 /-- Functorial contravariance of `coneH` along `G1Reach` arrows. -/
-theorem coneH_g1Reach_contravariant (m : OrderId → Int) {j i : OrderId} (h : G1Reach j i) :
+theorem coneH_g1Reach_contravariant (m : QuotientId → Int) {j i : QuotientId} (h : G1Reach j i) :
     coneH m i ≤ coneH m j :=
   coneH_monotone_cone m ((g1Reach_iff_mem_cone j i).mp h)
 
-/-- Scale-aware per-order observation record for `ConeDiag`. -/
+/-- Scale-aware per-quotient observation record for `ConeDiag`. -/
 structure OrderMeasure where
   scale : ScaleKind
   epi : Option Int
@@ -156,12 +147,12 @@ structure OrderMeasure where
   absorbed : Bool
   deriving DecidableEq, Repr
 
-/-- Per-order triadic collapse minimum respecting absorption (`vital` excluded when absorbed). -/
+/-- Per-quotient triadic collapse minimum respecting absorption (`vital` excluded when absorbed). -/
 def OrderMeasure.triadFold (o : OrderMeasure) : Option Int :=
   if o.absorbed then foldScores [o.epi, o.gov] else foldScores [o.epi, o.vital, o.gov]
 
-/-- Functorial cone diagnostic pair `(M_Leontief_cone, Theta_basin_cone)` over `Cone(i)`. -/
-def ConeDiag (obs : OrderId → OrderMeasure) (i : OrderId) : Option Int × Option Int :=
+/-- Functorial cone diagnostic pair `(M_Leontief_cone, Theta_basin_cone)` over `Cone(Q_i)`. -/
+def ConeDiag (obs : QuotientId → OrderMeasure) (i : QuotientId) : Option Int × Option Int :=
   let c := cone i
   (foldScores (c.map (fun j => (obs j).triadFold)),
    foldScores (c.map (fun j => (obs j).thetaBasin)))
@@ -232,7 +223,7 @@ private theorem foldScores_subset_le {xs ys : List (Option Int)} {vi vj : Int}
           omega
 
 /-- Cone functor monotonicity: along any `G1Reach j i` path, complete readings yield `ConeDiag obs i ≤ ConeDiag obs j`. -/
-theorem coneFunctor_mono {obs : OrderId → OrderMeasure} {j i : OrderId}
+theorem coneFunctor_mono {obs : QuotientId → OrderMeasure} {j i : QuotientId}
     (h : G1Reach j i)
     (hOk : ∀ k ∈ cone i, (obs k).epi.isSome ∧ (obs k).gov.isSome ∧
       ((obs k).absorbed = false → (obs k).vital.isSome) ∧ (obs k).thetaBasin.isSome) :
@@ -256,7 +247,7 @@ theorem coneFunctor_mono {obs : OrderId → OrderMeasure} {j i : OrderId}
     · simp only [↓reduceIte, heq, hgq, foldScores, Option.map_some, Option.isSome_some]
   have hiNe : cone i ≠ [] := fun he => by have := mem_cone_self i; rw [he] at this; simp at this
   have hjNe : cone j ≠ [] := fun he => by have := mem_cone_self j; rw [he] at this; simp at this
-  have hMapNe : ∀ {c : List OrderId} {f : OrderId → Option Int}, c ≠ [] → c.map f ≠ [] := by
+  have hMapNe : ∀ {c : List QuotientId} {f : QuotientId → Option Int}, c ≠ [] → c.map f ≠ [] := by
     intro c f hne hm; cases c with | nil => exact hne rfl | cons _ _ => simp at hm
   obtain ⟨mi, hmi⟩ := foldScores_eq_some_of_all (hMapNe hiNe)
     (fun x hx => by rcases List.mem_map.mp hx with ⟨k, hk, rfl⟩; exact hTriad k hk)

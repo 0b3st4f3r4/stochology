@@ -174,7 +174,7 @@
     S.fetchJson("provenance.json").then(function (d) { provData = d; render(); }).catch(function () {});
 
     var actions = [
-      ["Open 35-Order Atlas (G)", function () { mdl.close(); S.openFeature("atlas", "openAtlas", opener); }],
+      ["Open 35-Quotient Atlas (G)", function () { mdl.close(); S.openFeature("atlas", "openAtlas", opener); }],
       ["Open WASM Triad Lab", function () { mdl.close(); S.openFeature("wasm-lab", "openWasmLab", opener); }],
       ["Open Anagnórisis & Autopsy Vault", function () { mdl.close(); S.openFeature("anagnorisis", "openAnagnorisis", opener); }],
       ["Open Provenance & Lean 4 Proofs", function () { mdl.close(); S.openFeature("provenance", "openProofs", opener); }],

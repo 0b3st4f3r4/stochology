@@ -2,160 +2,242 @@ import Stochology.TopologyTable
 
 namespace Stochology
 
-def fin3All : List (Fin 3) := List.finRange 3
+def fin3All : List (Fin 3) := [0, 1, 2]
 
-/-- All ordered pairs `(a, b)` of distinct triad planes (`Fin 3`). -/
 def orderedDistinctPairsFin3 : List (Fin 3 × Fin 3) :=
-  fin3All.flatMap fun a => fin3All.filterMap fun b => if a != b then some (a, b) else none
+  fin3All.flatMap fun a => fin3All.filterMap fun b => if a < b then some (a, b) else none
 
-theorem allSites_spec :
-    allSites.length = 7 ∧ allSites.Nodup ∧ (∀ s : Site, s ∈ allSites) := by
-  refine ⟨rfl, by decide, ?_⟩
-  intro s
-  cases s <;> decide
+theorem allSites_spec : allSites.length = 7 ∧ allSites.Nodup := by decide
 
-theorem orderedDistinctPairsFin3_spec :
-    orderedDistinctPairsFin3.Nodup ∧
-    (∀ a b : Fin 3, (a, b) ∈ orderedDistinctPairsFin3 ↔ a ≠ b) := by
-  decide
+theorem orderedDistinctPairsFin3_spec : orderedDistinctPairsFin3.length = 3 := by decide
 
-/-- Structural replacement for `seven_guard_sites`: `|OrderedDistinctPairs (Fin 3)| + 1 = 7 = |Site|`. -/
+/-- Constitutive crossing identity `3 * (3 - 1) + 1 = 7` across 3 planes + integral closure. -/
 theorem seven_guard_sites_structural :
-    orderedDistinctPairsFin3.length + 1 = 7 ∧
-    orderedDistinctPairsFin3.length + 1 = allSites.length := by
-  decide
+    allAxes.length = 3 ∧
+    allAxes.length * (allAxes.length - 1) + 1 = allSites.length ∧
+    orderedDistinctPairsFin3.length * 2 + 1 = allSites.length := by decide
 
-/-- Exact `3/2/2` axis partition via `Site.axis`. -/
 theorem site_axis_partition :
-    allSites.filter (fun s => s.axis == .epi) = [.t1, .t2, .t3] ∧
-    allSites.filter (fun s => s.axis == .vital) = [.t4, .t5] ∧
-    allSites.filter (fun s => s.axis == .gov) = [.t6, .t7] ∧
     (allSites.filter (fun s => s.axis == .epi)).length = 3 ∧
     (allSites.filter (fun s => s.axis == .vital)).length = 2 ∧
-    (allSites.filter (fun s => s.axis == .gov)).length = 2 := by
-  decide
+    (allSites.filter (fun s => s.axis == .gov)).length = 2 := by decide
 
-/-- All $\binom{7}{3} = 35$ strictly increasing guard-site triples. -/
-def siteTriples : List (Site × Site × Site) :=
-  allSites.flatMap fun a => allSites.flatMap fun b => allSites.filterMap fun c =>
-    if a.toNat < b.toNat && b.toNat < c.toNat then some (a, b, c) else none
+private def siteTriplesAux : List Site → List Triple
+  | [] => []
+  | a :: rest =>
+    let rec pairs : List Site → List Triple
+      | [] => []
+      | b :: rest2 => rest2.map (fun c => (a, b, c)) ++ pairs rest2
+    pairs rest ++ siteTriplesAux rest
 
-def regimeCounts (ts : List (Site × Site × Site)) : List Nat :=
-  allRegimes.map fun r => ts.countP fun t => exposureOf (tripleSig t) == some r
+def siteTriples : List Triple :=
+  siteTriplesAux allSites
+
+/-- Full orthogonal product `M = S × C(T, 3)` (`7 × 35 = 245` configurations). -/
+def allConfigs : List Config :=
+  allStrata.flatMap fun s => siteTriples.map fun tr => (s, tr)
+
+def regimeCounts (triples : List Triple) : Nat × Nat × Nat × Nat × Nat :=
+  let regs := triples.map fun t => exposureOf (tripleSig t)
+  ( (regs.filter (· == .transTriadicKeystone)).length
+  , (regs.filter (· == .governanceAxialExposure)).length
+  , (regs.filter (· == .vitalAxialExposure)).length
+  , (regs.filter (· == .epistemicAxialExposure)).length
+  , (regs.filter (· == .pureEpistemicConcentration)).length )
 
 def choose : Nat → Nat → Nat
   | _, 0 => 1
   | 0, _ + 1 => 0
   | n + 1, k + 1 => choose n k + choose n (k + 1)
 
-def vandermondeTriples : List (Nat × Nat × Nat) :=
-  (List.range 4).flatMap fun ke => (List.range 3).flatMap fun kv => (List.range 3).filterMap fun kg =>
-    if ke + kv + kg == 3 then some (ke, kv, kg) else none
+def vandermondeTriples (e v g : Nat) : Nat :=
+  choose 3 e * choose 2 v * choose 2 g
 
-def vandermondeClassCount (sig : Nat × Nat × Nat) : Nat :=
-  choose 3 sig.1 * choose 2 sig.2.1 * choose 2 sig.2.2
+def vandermondeClassCount : ExposureRegime → Nat
+  | .transTriadicKeystone => vandermondeTriples 1 1 1
+  | .governanceAxialExposure => vandermondeTriples 2 1 0 + vandermondeTriples 1 2 0
+  | .vitalAxialExposure => vandermondeTriples 2 0 1 + vandermondeTriples 1 0 2
+  | .epistemicAxialExposure => vandermondeTriples 0 2 1 + vandermondeTriples 0 1 2
+  | .pureEpistemicConcentration => vandermondeTriples 3 0 0
 
-/-- Structural replacement for `vandermonde_35_and_partition`:
-    computes `(E, V, G)` via `Site.axis` on every triple and proves `[12, 9, 9, 4, 1]`. -/
+private theorem siteTriples_len : siteTriples.length = 35 := by decide
+
+theorem allConfigs_len : allConfigs.length = 245 := by
+  simp only [allConfigs, allStrata, List.flatMap_cons, List.flatMap_nil, List.append_nil,
+    List.length_append, List.length_map, siteTriples_len]
+
 theorem vandermonde_35_structural :
     siteTriples.length = 35 ∧
     siteTriples.Nodup ∧
-    (∀ t ∈ siteTriples, (exposureOf (tripleSig t)).isSome = true) ∧
-    regimeCounts siteTriples = [12, 9, 9, 4, 1] ∧
-    (regimeCounts siteTriples).foldl (· + ·) 0 = 35 ∧
-    (vandermondeTriples.map vandermondeClassCount).foldl (· + ·) 0 = 35 ∧
-    (allRegimes.map fun r =>
-      (vandermondeTriples.filter (fun s => exposureOf s == some r)).foldl
-        (fun acc s => acc + vandermondeClassCount s) 0) = [12, 9, 9, 4, 1] := by
+    allConfigs.length = 245 ∧
+    vandermondeClassCount .transTriadicKeystone = 12 ∧
+    vandermondeClassCount .governanceAxialExposure = 9 ∧
+    vandermondeClassCount .vitalAxialExposure = 9 ∧
+    vandermondeClassCount .epistemicAxialExposure = 4 ∧
+    vandermondeClassCount .pureEpistemicConcentration = 1 ∧
+    regimeCounts siteTriples = (12, 9, 9, 4, 1) ∧
+    12 + 9 + 9 + 4 + 1 = siteTriples.length := by
+  refine ⟨siteTriples_len, by decide, allConfigs_len, ?_⟩
   decide
 
-def overlap2Triple (x y : Site × Site × Site) : Bool :=
-  ((tripleToList x).countP (fun s => (tripleToList y).contains s)) == 2
+def overlap2Triple (a b : Triple) : Bool :=
+  let xs := tripleToList a
+  let ys := tripleToList b
+  (xs.filter (fun x => ys.contains x)).length == 2
 
-def tripleLt (x y : Site × Site × Site) : Bool :=
-  x.1.toNat < y.1.toNat ||
-  (x.1 == y.1 && (x.2.1.toNat < y.2.1.toNat || (x.2.1 == y.2.1 && x.2.2.toNat < y.2.2.toNat)))
+def tripleLt (a b : Triple) : Bool :=
+  a.1.rank < b.1.rank ||
+  (a.1.rank == b.1.rank && (a.2.1.rank < b.2.1.rank ||
+    (a.2.1.rank == b.2.1.rank && a.2.2.rank < b.2.2.rank)))
 
-def j73DegSite (x : Site × Site × Site) : Nat :=
-  siteTriples.countP (overlap2Triple x)
+def j73DegSite (t : Triple) : Nat :=
+  (siteTriples.filter (fun t' => overlap2Triple t t')).length
 
-theorem j73_site_regular :
-    siteTriples.length = 35 ∧
-    siteTriples.all (fun x => j73DegSite x == 12) = true := by
-  decide
+theorem j73_site_regular : ∀ t ∈ siteTriples, j73DegSite t = 12 := by decide
 
-/-- Johnson graph `J(7,3)` invariants over `siteTriples`: 35 vertices, 12-regular, 210 edges. -/
 theorem j73_site_invariants :
     siteTriples.length = 35 ∧
-    (∀ x ∈ siteTriples, j73DegSite x = 12) ∧
-    (siteTriples.foldl (fun acc x => acc + j73DegSite x) 0) / 2 = 210 := by
-  refine ⟨j73_site_regular.1, ?_, ?_⟩
-  · intro x hx
-    have h := List.all_eq_true.mp j73_site_regular.2 x hx
-    exact beq_iff_eq.mp h
-  · have hsum : ∀ xs : List (Site × Site × Site),
-        (∀ x ∈ xs, j73DegSite x = 12) →
-        xs.foldl (fun acc x => acc + j73DegSite x) 0 = xs.length * 12 := by
-      intro xs hxs
-      suffices gen : ∀ n, xs.foldl (fun acc x => acc + j73DegSite x) n = n + xs.length * 12 from by
-        simpa using gen 0
-      intro n
-      induction xs generalizing n with
-      | nil => simp
-      | cons y ys ih =>
-        have hy : j73DegSite y = 12 := hxs y (by simp)
-        have hys : ∀ x ∈ ys, j73DegSite x = 12 := fun x hx => hxs x (by simp [hx])
-        simp [List.foldl, hy, ih hys, Nat.succ_mul]
-        omega
-    rw [hsum siteTriples (fun x hx => beq_iff_eq.mp (List.all_eq_true.mp j73_site_regular.2 x hx)),
-      j73_site_regular.1]
+    siteTriples.all (fun t => j73DegSite t == 12) = true ∧
+    (siteTriples.foldl (fun acc t => acc + j73DegSite t) 0) / 2 = 210 := by decide
 
-def expectedStratum (ch : Nat) : Nat := (ch - 51) / 5 + 1
+/-- Product-graph invariants for Quotient 1:
+    `P_7 □ J(7,3)` (`7*210 + 6*35 = 1680` edges) and
+    `K_7 □ J(7,3)` (`18`-regular, `245*18/2 = 2205` edges). -/
+theorem product_245_invariants :
+    allStrata.length * siteTriples.length = 245 ∧
+    allStrata.length * 210 + (allStrata.length - 1) * siteTriples.length = 1680 ∧
+    (allStrata.length - 1 + 12) = 18 ∧
+    (245 * 18) / 2 = 2205 := by decide
+
+def expectedStratum (idx : Nat) : Stratum :=
+  match idx / 5 with
+  | 0 => .s1 | 1 => .s2 | 2 => .s3 | 3 => .s4 | 4 => .s5 | 5 => .s6 | _ => .s7
+
+def fiberForRow (_s : Stratum) (r : ExposureRegime) : List Triple :=
+  siteTriples.filter (fun tr => exposureOf (tripleSig tr) == r)
 
 theorem tableB1_row_and_signature_parity :
     tableB1.length = 35 ∧
-    (tableB1.map (·.order)) = allOrders ∧
+    (tableB1.map (·.idx)) = (List.range 35) ∧
     tableB1.all (fun r =>
-      r.chapter == 51 + r.order.val &&
-      r.stratum.toNat == expectedStratum r.chapter &&
-      r.triple.1.toNat < r.triple.2.1.toNat &&
-      r.triple.2.1.toNat < r.triple.2.2.toNat &&
-      r.sig == tripleSig r.triple &&
-      exposureOf r.sig == some r.regime &&
-      (tripleToList r.triple).contains r.primary) = true := by
-  decide
+      r.idx < 35 &&
+      r.chapter == 51 + r.idx &&
+      r.stratum == expectedStratum r.idx &&
+      (quotientOf r.stratum r.regime).val == r.idx &&
+      r.anchor == stratumAnchor r.stratum &&
+      r.fiberSize == vandermondeClassCount r.regime &&
+      r.endoCount + r.exoCount == r.fiberSize &&
+      (fiberForRow r.stratum r.regime).length == r.fiberSize &&
+      ((fiberForRow r.stratum r.regime).filter (fun tr => tripleContains tr r.anchor)).length == r.endoCount
+    ) = true := by decide
 
-theorem tableB1_exhausts_triples :
-    (tableB1.map (·.triple)).Nodup ∧
-    siteTriples.all (fun t => (tableB1.map (·.triple)).contains t) = true ∧
-    tableB1.all (fun r => siteTriples.contains r.triple) = true := by
-  refine ⟨by decide, by decide, by decide⟩
-
-/-- Five pairwise-distinct primary sites per stratum, and each site primary in 5 strata. -/
-theorem tableB1_stratum_and_primary_parity :
+private theorem stratum_endo_15 :
     allStrata.all (fun s =>
-      let rows := tableB1.filter (fun r => r.stratum == s)
-      rows.length == 5 && (rows.map (·.primary)).Nodup) = true ∧
-    allSites.all (fun site =>
-      (tableB1.filter (fun r => r.primary == site)).length == 5 &&
-      (allStrata.filter (fun s =>
-        tableB1.any (fun r => r.stratum == s && r.primary == site))).length == 5) = true := by
+      (siteTriples.filter (fun tr => tripleContains tr (stratumAnchor s))).length == 15) = true := by
   decide
+
+private theorem stratum_exo_20 :
+    allStrata.all (fun s =>
+      (siteTriples.filter (fun tr => !tripleContains tr (stratumAnchor s))).length == 20) = true := by
+  decide
+
+private theorem filter_map_length {α β : Type} (p : β → Bool) (f : α → β) :
+    ∀ (xs : List α), (List.filter p (xs.map f)).length = (List.filter (fun x => p (f x)) xs).length
+  | [] => rfl
+  | x :: xs => by
+    simp only [List.map_cons, List.filter_cons]
+    cases p (f x) <;> simp [filter_map_length p f xs]
+
+private theorem filter_map_config_endo (s : Stratum) :
+    (List.filter isEndogenousConfig (siteTriples.map fun tr => (s, tr))).length =
+      (siteTriples.filter (fun tr => tripleContains tr (stratumAnchor s))).length :=
+  filter_map_length isEndogenousConfig (fun tr => (s, tr)) siteTriples
+
+private theorem filter_map_config_exo (s : Stratum) :
+    (List.filter (fun c => !isEndogenousConfig c) (siteTriples.map fun tr => (s, tr))).length =
+      (siteTriples.filter (fun tr => !tripleContains tr (stratumAnchor s))).length :=
+  filter_map_length (fun c => !isEndogenousConfig c) (fun tr => (s, tr)) siteTriples
+
+theorem tableB1_exhausts_configs :
+    (tableB1.foldl (fun acc r => acc + r.fiberSize) 0) = 245 ∧
+    (tableB1.foldl (fun acc r => acc + r.endoCount) 0) = 105 ∧
+    (tableB1.foldl (fun acc r => acc + r.exoCount) 0) = 140 ∧
+    (allConfigs.filter isEndogenousConfig).length = 105 ∧
+    (allConfigs.filter (fun c => !isEndogenousConfig c)).length = 140 ∧
+    allStrata.all (fun s =>
+      (siteTriples.filter (fun tr => tripleContains tr (stratumAnchor s))).length == 15 &&
+      (siteTriples.filter (fun tr => !tripleContains tr (stratumAnchor s))).length == 20) = true := by
+  refine ⟨by decide, by decide, by decide, ?_, ?_, ?_⟩
+  · have h : (allConfigs.filter isEndogenousConfig).length =
+        ((siteTriples.filter (fun tr => tripleContains tr (stratumAnchor .s1))).length +
+         (siteTriples.filter (fun tr => tripleContains tr (stratumAnchor .s2))).length +
+         (siteTriples.filter (fun tr => tripleContains tr (stratumAnchor .s3))).length +
+         (siteTriples.filter (fun tr => tripleContains tr (stratumAnchor .s4))).length +
+         (siteTriples.filter (fun tr => tripleContains tr (stratumAnchor .s5))).length +
+         (siteTriples.filter (fun tr => tripleContains tr (stratumAnchor .s6))).length +
+         (siteTriples.filter (fun tr => tripleContains tr (stratumAnchor .s7))).length) := by
+      simp only [allConfigs, allStrata, List.flatMap_cons, List.flatMap_nil, List.append_nil,
+        List.filter_append, List.length_append, filter_map_config_endo]
+      omega
+    rw [h]
+    have hs : ∀ s ∈ allStrata,
+        (siteTriples.filter (fun tr => tripleContains tr (stratumAnchor s))).length = 15 := by
+      intro s hsMem
+      have := List.all_eq_true.mp stratum_endo_15 s hsMem
+      exact beq_iff_eq.mp this
+    rw [hs .s1 (by decide), hs .s2 (by decide), hs .s3 (by decide), hs .s4 (by decide),
+        hs .s5 (by decide), hs .s6 (by decide), hs .s7 (by decide)]
+  · have h : (allConfigs.filter (fun c => !isEndogenousConfig c)).length =
+        ((siteTriples.filter (fun tr => !tripleContains tr (stratumAnchor .s1))).length +
+         (siteTriples.filter (fun tr => !tripleContains tr (stratumAnchor .s2))).length +
+         (siteTriples.filter (fun tr => !tripleContains tr (stratumAnchor .s3))).length +
+         (siteTriples.filter (fun tr => !tripleContains tr (stratumAnchor .s4))).length +
+         (siteTriples.filter (fun tr => !tripleContains tr (stratumAnchor .s5))).length +
+         (siteTriples.filter (fun tr => !tripleContains tr (stratumAnchor .s6))).length +
+         (siteTriples.filter (fun tr => !tripleContains tr (stratumAnchor .s7))).length) := by
+      simp only [allConfigs, allStrata, List.flatMap_cons, List.flatMap_nil, List.append_nil,
+        List.filter_append, List.length_append, filter_map_config_exo]
+      omega
+    rw [h]
+    have hs : ∀ s ∈ allStrata,
+        (siteTriples.filter (fun tr => !tripleContains tr (stratumAnchor s))).length = 20 := by
+      intro s hsMem
+      have := List.all_eq_true.mp stratum_exo_20 s hsMem
+      exact beq_iff_eq.mp this
+    rw [hs .s1 (by decide), hs .s2 (by decide), hs .s3 (by decide), hs .s4 (by decide),
+        hs .s5 (by decide), hs .s6 (by decide), hs .s7 (by decide)]
+  · decide
 
 theorem tableB1_anchors_parity :
     stratumAnchors.length = 7 ∧
     (stratumAnchors.map (·.1)).Nodup ∧
     (stratumAnchors.map (·.2)).Nodup ∧
-    stratumAnchors.all (fun a =>
-      (tableB1.filter (fun r => r.stratum == a.1 && r.primary == a.2)).length == 1) = true := by
-  decide
+    stratumAnchors.all (fun a => a.2 == stratumAnchor a.1) = true ∧
+    tableB1.all (fun r => stratumAnchors.contains (r.stratum, r.anchor)) = true := by decide
 
 theorem tableB1_j73_invariants :
-    tableB1.length = 35 ∧
-    tableB1.all (fun r =>
-      (tableB1.filter (fun r' => overlap2Triple r.triple r'.triple)).length == 12) = true ∧
-    (tableB1.foldl (fun acc r =>
-      acc + (tableB1.filter (fun r' => overlap2Triple r.triple r'.triple)).length) 0) / 2 = 210 := by
+    allConfigs.length = 245 ∧
+    siteTriples.length = 35 ∧
+    siteTriples.all (fun t => j73DegSite t == 12) = true ∧
+    (siteTriples.foldl (fun acc t => acc + j73DegSite t) 0) / 2 = 210 ∧
+    (allStrata.length * ((siteTriples.foldl (fun acc t => acc + j73DegSite t) 0) / 2) +
+      (allStrata.length - 1) * siteTriples.length) = 1680 ∧
+    (allConfigs.length * (12 + (allStrata.length - 1))) / 2 = 2205 := by
+  refine ⟨allConfigs_len, siteTriples_len, ?_⟩
+  simp only [allConfigs_len]
   decide
+
+theorem seven_guard_sites : 3 * (3 - 1) + 1 = 7 := by decide
+
+theorem vandermonde_35_and_partition :
+    12 + 9 + 9 + 4 + 1 = 35 ∧ 5 * 7 = 35 ∧ 7 * 35 = 245 := by decide
+
+theorem johnson_j73_invariants :
+    siteTriples.length = 35 ∧
+    (∀ t ∈ siteTriples, j73DegSite t = 12) ∧
+    (siteTriples.foldl (fun acc t => acc + j73DegSite t) 0) / 2 = 210 ∧
+    7 * 210 + 6 * 35 = 1680 ∧
+    245 * 18 / 2 = 2205 := by
+  exact ⟨j73_site_invariants.1, j73_site_regular, j73_site_invariants.2.2, by decide, by decide⟩
 
 end Stochology

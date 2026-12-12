@@ -1,179 +1,252 @@
-"""Shared stdlib-only corpus parsing helpers for Stochology tooling."""
+#!/usr/bin/env python3
+"""Shared book-src parsing and Quotient 1 topology helpers for platform scripts."""
 from __future__ import annotations
 
-import glob
+import itertools
 import re
 from pathlib import Path
-from typing import Any
 
-B1_ROW_RE = re.compile(r"^\| `(L\d\d)` \| (\d+) \| `(S\d)` \|")
-PARENT_LINK_RE = re.compile(r"\[Layer\s+(\d+)\]\([^)]+\)")
-_CITE_KEY_YEAR_RE = re.compile(r"([12]\d{3}[a-z]?)")
-_CITE_KEY_WORD_RE = re.compile(r"[A-Za-zÀ-ÖØ-öø-ÿ\-]+")
+TABLE_B1_ROW_RE = re.compile(
+    r"^\|\s*`(S[1-7]R[1-5])`\s*\|\s*(\d+)\s*\|\s*`(S[1-7])`\s*\|\s*`(T[1-7])`\s*\|\s*"
+    r"([^|]+?)\s*\|\s*`([^`]+)`\s*\|\s*`(\d+)\s*\((\d+)/(\d+)\)`\s*\|"
+)
+QUOTIENT_BQ_RE = re.compile(
+    r"^>\s*Quotient `(S[1-7]R[1-5])` of Part V · Stratum ([IVX]+) \(`(T[1-7])\*`\) · "
+    r"Chapter (\d{2}) · Regime `([^`]+)` · Signatures `([^`]+)` · Fiber `(\d+)` triples? \(`(\d+)` endogenous, `(\d+)` exogenous\) · (.+)$",
+    re.MULTILINE,
+)
+PARENT_LINK_RE = re.compile(r"\[(S[1-7]R[1-5])\]\([^)]+\)")
+CITE_YEAR_RE = re.compile(r"\*\*([^*]+)\*\*\s*\(([^)]+)\)\.?\s*(.*)$")
+
+EPI_SITES = {"T1", "T2", "T3"}
+VITAL_SITES = {"T4", "T5"}
+GOV_SITES = {"T6", "T7"}
+ALL_SITES = tuple(f"T{i}" for i in range(1, 8))
 
 
-def chapter_part(num: int) -> str:
-    """Map chapter number 0..99 to its manuscript part label."""
-    if num == 0:
+def clean_md_inline(s: str) -> str:
+    """Strip inline Markdown escapes, code fences, and links while keeping label text."""
+    s = re.sub(r"\\_", "_", s)
+    s = re.sub(r"\[([^\]]+)\]\([^)]+\)", r"\1", s)
+    s = re.sub(r"[`*]", "", s)
+    return re.sub(r"\s+", " ", s).strip()
+
+
+def extract_cite_keys(author_raw: str, year: str) -> list[str]:
+    """Derive primary-author and author-pair citation lookup keys (`surname:year`)."""
+    yr_m = re.search(r"\b(\d{4}[a-z]?)\b", year)
+    if not yr_m:
+        return []
+    yr = yr_m.group(1)
+    first_tok = re.split(r"[,&]", author_raw)[0].strip().split()
+    keys: list[str] = []
+    if first_tok:
+        lead = re.sub(r"[^a-z0-9-]", "", first_tok[-1].lower())
+        if len(first_tok) >= 2 and first_tok[-1].endswith("."):
+            lead = re.sub(r"[^a-z0-9-]", "", first_tok[0].lower())
+        if lead:
+            keys.append(f"{lead}:{yr}")
+    parts = [p.strip() for p in re.split(r"\s*&\s*|\band\b", author_raw) if p.strip()]
+    if len(parts) == 2:
+        p1 = re.split(r"[,\s]", parts[0])[0].lower()
+        p2 = re.split(r"[,\s]", parts[1].strip())[0].lower()
+        p1 = re.sub(r"[^a-z0-9-]", "", p1)
+        p2 = re.sub(r"[^a-z0-9-]", "", p2)
+        if p1 and p2:
+            keys.append(f"{p1}+{p2}:{yr}")
+    return keys
+
+
+def extract_claim_source_key(src_str: str) -> str | None:
+    """Extract canonical lookup key from Appendix D's Source cell (`Surname ... YYYY`)."""
+    m = re.search(r"^([A-Z][A-Za-zÀ-ÿ'’-]+).*?(\d{4}[a-z]?)", src_str.strip())
+    if not m:
+        return None
+    return f"{m.group(1).lower()}:{m.group(2)}"
+
+
+def group_source_aliases(sources: dict[str, dict]) -> tuple[list[tuple[str, dict]], dict[str, str]]:
+    """Collapse alias lookup keys pointing to the same bibliography entry cleanly."""
+    canonical_entries: dict[int, tuple[str, dict]] = {}
+    key_to_canon: dict[str, str] = {}
+    seen_payloads: dict[tuple, str] = {}
+
+    for k, entry in sources.items():
+        sig = (entry["author"], entry["year"], entry.get("doi", ""), entry["entry"])
+        if id(entry) in canonical_entries:
+            canon_k, _ = canonical_entries[id(entry)]
+            if len(k) > len(canon_k):
+                canonical_entries[id(entry)] = (k, entry)
+                seen_payloads[sig] = k
+        elif sig in seen_payloads:
+            canon_k = seen_payloads[sig]
+            if len(k) > len(canon_k):
+                seen_payloads[sig] = k
+                canon_k = k
+            canonical_entries[id(entry)] = (canon_k, entry)
+        else:
+            canonical_entries[id(entry)] = (k, entry)
+            seen_payloads[sig] = k
+
+    for k, entry in sources.items():
+        sig = (entry["author"], entry["year"], entry.get("doi", ""), entry["entry"])
+        key_to_canon[k] = seen_payloads[sig]
+
+    unique_list = sorted(
+        {seen_payloads[(e["author"], e["year"], e.get("doi", ""), e["entry"])]: e for e in sources.values()}.items()
+    )
+    return unique_list, key_to_canon
+
+
+def chapter_part(ch: int) -> str:
+    """Map chapter number `0..99` to Part label (`Prologue`, `I`..`VII`, or `Other`)."""
+    if ch == 0:
         return "Prologue"
-    if 1 <= num <= 8:
+    if 1 <= ch <= 8:
         return "I"
-    if 9 <= num <= 26:
+    if 9 <= ch <= 26:
         return "II"
-    if 27 <= num <= 41:
+    if 27 <= ch <= 41:
         return "III"
-    if 42 <= num <= 50:
+    if 42 <= ch <= 50:
         return "IV"
-    if 51 <= num <= 85:
+    if 51 <= ch <= 85:
         return "V"
-    if 86 <= num <= 92:
+    if 86 <= ch <= 92:
         return "VI"
-    if 93 <= num <= 99:
+    if 93 <= ch <= 99:
         return "VII"
     return "Other"
 
 
-def clean_md_inline(s: str) -> str:
-    """Strip inline markdown escapes, links, and collapse whitespace."""
-    s = re.sub(r"\\([_\[\]{}*])", r"\1", s)
-    s = re.sub(r"\[([^\]]+)\]\([^)]+\)", r"\1", s)
-    return re.sub(r"\s+", " ", s).strip()
+def chapter_file(book_src: Path, ch: int) -> Path | None:
+    """Resolve `book-src/NN-*.md` for chapter integer `ch`."""
+    hits = sorted(book_src.glob(f"{ch:02d}-*.md"))
+    return hits[0] if hits else None
 
 
-def parse_table_b1_orders(app_b_path: Path) -> dict[str, dict[str, Any]]:
-    """Parse the 35-row Table B.1 order matrix from Appendix B."""
-    orders_map: dict[str, dict[str, Any]] = {}
-    for line in app_b_path.read_text(encoding="utf-8").splitlines():
-        m = B1_ROW_RE.match(line)
+def _sig(tr: frozenset[str]) -> tuple[int, int, int]:
+    return (
+        sum(1 for t in tr if t in EPI_SITES),
+        sum(1 for t in tr if t in VITAL_SITES),
+        sum(1 for t in tr if t in GOV_SITES),
+    )
+
+
+def _regime_of_sig(sig: tuple[int, int, int]) -> str:
+    if sig == (1, 1, 1):
+        return "Trans-Triadic Keystone"
+    if sig == (3, 0, 0):
+        return "Pure Epistemic Concentration"
+    if sig[2] == 0:
+        return "Governance Axial Exposure"
+    if sig[1] == 0:
+        return "Vital Axial Exposure"
+    return "Epistemic Axial Exposure"
+
+
+def parse_table_b1_orders(app_b: Path) -> dict[str, dict]:
+    """Parse Appendix B Table B.1 Quotient 1 rows into a dict keyed by `S1R1`..`S7R5`."""
+    all_triples = [frozenset(c) for c in itertools.combinations(ALL_SITES, 3)]
+    by_regime: dict[str, list[frozenset[str]]] = {}
+    for tr in all_triples:
+        by_regime.setdefault(_regime_of_sig(_sig(tr)), []).append(tr)
+
+    orders: dict[str, dict] = {}
+    for line in app_b.read_text(encoding="utf-8").splitlines():
+        m = TABLE_B1_ROW_RE.match(line.strip())
         if not m:
             continue
-        cells = [c.strip() for c in line.strip("|").split("|")]
-        sig = [int(x) for x in re.findall(r"\d+", cells[6])]
-        orders_map[m.group(1)] = {
-            "order": m.group(1),
-            "ch": int(m.group(2)),
+        qid, ch, stratum, anchor, regime, sig_text, fib, endo, exo = m.groups()
+        sigs = sorted({(int(e), int(v), int(g)) for e, v, g in re.findall(r"\((\d),\s*(\d),\s*(\d)\)", sig_text)})
+        fiber_triples = by_regime.get(regime.strip(), [])
+        fiber_sites = sorted({t for tr in fiber_triples for t in tr})
+        orders[qid] = {
+            "order": qid,
+            "ch": int(ch),
+            "stratum": stratum,
+            "primary": anchor,
+            "anchor": anchor,
+            "triple": fiber_sites,
+            "sig": list(sigs[0]) if sigs else [0, 0, 0],
+            "sigs": [list(s) for s in sigs],
+            "regime": regime.strip(),
+            "fiber": int(fib),
+            "endo": int(endo),
+            "exo": int(exo),
             "file": "",
-            "stratum": m.group(3),
-            "name": clean_md_inline(cells[3]),
-            "primary": cells[4].strip("`"),
-            "triple": sorted(re.findall(r"T\d", cells[5])),
-            "sig": sig,
-            "regime": cells[7].strip(),
+            "name": "",
             "parents": [],
         }
-    return orders_map
+    return orders
 
 
-def populate_part_v_parents(orders_map: dict[str, dict[str, Any]], book_src: Path) -> None:
-    """Attach chapter filenames and Cone(L_i) parent links from Part V chapter blockquotes."""
-    for path_str in sorted(glob.glob(str(book_src / "[5-8][0-9]-*.md"))):
-        p = Path(path_str)
-        ch_num = int(p.name[:2])
-        if not (51 <= ch_num <= 85):
+def populate_part_v_parents(orders_map: dict[str, dict], book_src: Path) -> None:
+    """Populate Part V chapter HTML filenames, titles, and G1 parent links from `book-src/51..85`."""
+    for ch in range(51, 86):
+        p = chapter_file(book_src, ch)
+        if not p:
             continue
-        order = f"L{ch_num - 50:02d}"
-        if order not in orders_map:
+        txt = p.read_text(encoding="utf-8")
+        title_m = re.search(r"^#\s+(.+)$", txt, re.MULTILINE)
+        title = title_m.group(1).strip() if title_m else p.stem
+        bq_m = QUOTIENT_BQ_RE.search(txt)
+        if not bq_m:
             continue
-        orders_map[order]["file"] = p.name[:-3] + ".html"
-        bq_lines: list[str] = []
-        in_bq = False
-        for line in p.read_text(encoding="utf-8").splitlines():
-            if line.startswith("> Layer "):
-                in_bq = True
-                bq_lines.append(line)
-            elif in_bq and line.startswith(">"):
-                bq_lines.append(line)
-            elif in_bq:
-                break
-        orders_map[order]["parents"] = sorted(
-            {f"L{int(x):02d}" for x in PARENT_LINK_RE.findall("\n".join(bq_lines))}
-        )
+        qid = bq_m.group(1)
+        tail = bq_m.group(10)
+        parents = PARENT_LINK_RE.findall(tail)
+        if qid in orders_map:
+            orders_map[qid]["file"] = p.with_suffix(".html").name
+            orders_map[qid]["name"] = re.sub(r"^S[1-7]R[1-5]:\s*", "", title)
+            orders_map[qid]["parents"] = parents
 
 
-def compute_g1_and_j73_edges(
-    orders_map: dict[str, dict[str, Any]],
-) -> tuple[list[dict[str, Any]], list[list[str]], list[dict[str, Any]]]:
-    """Compute sorted orders, directed G1 edges, and Johnson J(7,3) coupling edges."""
-    orders = [orders_map[k] for k in sorted(orders_map)]
+def _quotient_idx(qid: str) -> int:
+    return (int(qid[1]) - 1) * 5 + (int(qid[3]) - 1)
+
+
+def compute_g1_and_j73_edges(orders_map: dict[str, dict]) -> tuple[list[dict], list[list[str]], list[dict]]:
+    """Build deterministic `orders` list, 83-edge `G1` DAG, and `P_7 □ J(7,3)` quotient projection."""
+    orders = sorted(orders_map.values(), key=lambda r: r["ch"])
     g1_edges: list[list[str]] = []
+    ancestors: dict[str, set[str]] = {o["order"]: {o["order"]} for o in orders}
+
     for o in orders:
-        for par in o["parents"]:
-            g1_edges.append([par, o["order"]])
+        for parent in o["parents"]:
+            g1_edges.append([parent, o["order"]])
 
-    ancestors: dict[str, set[str]] = {}
+    changed = True
+    while changed:
+        changed = False
+        for o in orders:
+            oid = o["order"]
+            before = len(ancestors[oid])
+            for p in o["parents"]:
+                ancestors[oid] |= ancestors.get(p, set())
+            if len(ancestors[oid]) != before:
+                changed = True
 
-    def get_anc(oid: str) -> set[str]:
-        if oid in ancestors:
-            return ancestors[oid]
-        res: set[str] = set()
-        for par in orders_map[oid]["parents"]:
-            res.add(par)
-            res.update(get_anc(par))
-        ancestors[oid] = res
-        return res
+    # Project P_7 □ J(7,3) adjacency onto distinct quotient nodes:
+    # (1) same stratum with >= 1 J(7,3)-adjacent triple pair across fibers, or
+    # (2) adjacent strata S_i <-> S_{i+1} with same Vandermonde regime.
+    all_triples = [frozenset(c) for c in itertools.combinations(ALL_SITES, 3)]
+    by_regime: dict[str, list[frozenset[str]]] = {}
+    for tr in all_triples:
+        by_regime.setdefault(_regime_of_sig(_sig(tr)), []).append(tr)
 
-    g1_set = {(a, b) for a, b in g1_edges}
-    j73_edges: list[dict[str, Any]] = []
-    for i in range(len(orders)):
-        for j in range(i + 1, len(orders)):
-            a, b = orders[i], orders[j]
-            if len(set(a["triple"]) & set(b["triple"])) == 2:
-                comparable = (b["order"] in get_anc(a["order"])) or (a["order"] in get_anc(b["order"]))
-                direct = ((a["order"], b["order"]) in g1_set) or ((b["order"], a["order"]) in g1_set)
-                j73_edges.append({"a": a["order"], "b": b["order"], "lateral": not comparable, "direct": direct})
+    j73_edges: list[dict] = []
+    for i, a in enumerate(orders):
+        for b in orders[i + 1:]:
+            coupled = False
+            if a["stratum"] == b["stratum"]:
+                fa = by_regime[a["regime"]]
+                fb = by_regime[b["regime"]]
+                coupled = any(len(ta & tb) == 2 for ta in fa for tb in fb)
+            elif abs(int(a["stratum"][1]) - int(b["stratum"][1])) == 1 and a["regime"] == b["regime"]:
+                coupled = True
+            if coupled:
+                comparable = (a["order"] in ancestors[b["order"]]) or (b["order"] in ancestors[a["order"]])
+                j73_edges.append({"a": a["order"], "b": b["order"], "lateral": not comparable})
+
     return orders, g1_edges, j73_edges
-
-
-def extract_cite_keys(lead: str, year: str) -> list[str]:
-    """Generate normalized citation lookup keys from an Appendix C author lead and year."""
-    clean_lead = re.sub(r"[^A-Za-zÀ-ÖØ-öø-ÿ'\-\s,&]", " ", lead).strip()
-    parts = [p.strip() for p in re.split(r"\s*&\s*|,\s*", clean_lead) if p.strip()]
-    surnames = [p for p in parts if not re.match(r"^(?:[A-Z]\.?)+$", p)]
-    if not surnames:
-        surnames = parts[:1]
-    keys: list[str] = []
-    ym = _CITE_KEY_YEAR_RE.search(year)
-    y = ym.group(1) if ym else re.sub(r"\s+", "", year)
-    if surnames:
-        s0 = surnames[0].split()[0].lower()
-        keys.append(f"{s0}:{y}")
-        if len(surnames) >= 2:
-            s1 = surnames[1].split()[0].lower()
-            keys.append(f"{s0}+{s1}:{y}")
-    return keys
-
-
-def extract_claim_source_key(source_label: str) -> str | None:
-    """Extract the primary `surname:year` lookup key from an Appendix D source label."""
-    ym = _CITE_KEY_YEAR_RE.search(source_label)
-    first_word = _CITE_KEY_WORD_RE.findall(source_label)
-    if ym and first_word:
-        return f"{first_word[0].lower()}:{ym.group(1)}"
-    return None
-
-
-def group_source_aliases(
-    sources_map: dict[str, dict[str, Any]],
-) -> tuple[list[tuple[str, dict[str, Any]]], dict[str, str]]:
-    """Deduplicate aliased source entries deterministically by content key rather than object id()."""
-    by_content: dict[tuple[str, str, str, str], tuple[dict[str, Any], list[str]]] = {}
-    for k, entry in sources_map.items():
-        content_key = (
-            str(entry.get("author", "")),
-            str(entry.get("year", "")),
-            str(entry.get("doi", "")),
-            str(entry.get("entry", "")),
-        )
-        if content_key not in by_content:
-            by_content[content_key] = (entry, [])
-        by_content[content_key][1].append(k)
-
-    canonical_entries: list[tuple[str, dict[str, Any]]] = []
-    alias_to_id: dict[str, str] = {}
-    for entry, keys in by_content.values():
-        cid = sorted(keys)[0]
-        for k in keys:
-            alias_to_id[k] = cid
-        canonical_entries.append((cid, entry))
-    canonical_entries.sort(key=lambda pair: pair[0])
-    return canonical_entries, alias_to_id

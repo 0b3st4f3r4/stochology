@@ -1,36 +1,39 @@
 #!/usr/bin/env python3
-"""Deterministic Part V graph validator for Stochology (Layer 0).
+"""Deterministic Part V graph verifier for Quotient 1 (`S1R1`-`S7R5`, 245 configurations).
 
-Complements .github/checks/structure.py by validating properties that CI does not
-check: G1 DAG acyclicity, root/sink topology, transitive ancestor cones Cone(L_i),
-|Cone(L35)| == 28, zero-axis (E, V, G) inheritance across Cone(L_i), Johnson
-graph G2 = J(7,3) 12-regularity, and Vandermonde exposure partition (12+9+9+4+1).
+Validates:
+  1. Appendix B Table B.1 (35 quotient cells S1R1..S7R5 mapped monotonically to Ch. 51..85),
+     Vandermonde fiber decomposition (12+9+9+4+1 = 35 per stratum, 7 x 35 = 245 total),
+     and endogenous/exogenous bipartition (15+20 = 35 per stratum, 105+140 = 245 total).
+  2. Full parity between Table B.1 rows and each Part V chapter's `> Quotient` blockquote.
+  3. 35-node G1 dependency DAG: 83 directed edges, acyclicity, unique root S1R1,
+     exact 8 sinks (S1R3, S3R3, S4R4, S4R5, S5R4, S7R2, S7R4, S7R5),
+     |Cone(S7R1)| = 12, |Cone(S7R5)| = 24, 11 external nodes with direct parents in Cone(S7R5),
+     and zero-axis upstream inheritance across Cone(Q_i) for all R2/R3/R4/R5 nodes.
+  4. Johnson graph J(7,3) (35 triples, 12-regular, 210 undirected edges) and product graphs
+     P_7 □ J(7,3) (1,680 edges) and K_7 □ J(7,3) (18-regular, 2,205 edges).
 """
 
 from __future__ import annotations
 
 import argparse
-import glob
+import itertools
 import json
 import os
 import re
 import sys
-from collections import Counter, defaultdict, deque
+from collections import deque
 from pathlib import Path
 
 ROOT = Path(os.environ.get("STOCHOLOGY_REPO_ROOT") or Path(__file__).resolve().parents[2]).resolve()
 BOOK_SRC = ROOT / "book-src"
 APP_B = BOOK_SRC / "appendix-b-architecture-verification.md"
 
-ROMAN_TO_STRATUM = {
-    "I": "S1",
-    "II": "S2",
-    "III": "S3",
-    "IV": "S4",
-    "V": "S5",
-    "VI": "S6",
-    "VII": "S7",
-}
+EPI_SITES = {"T1", "T2", "T3"}
+VITAL_SITES = {"T4", "T5"}
+GOV_SITES = {"T6", "T7"}
+ALL_SITES = tuple(f"T{i}" for i in range(1, 8))
+
 STRATUM_ANCHORS = {
     "S1": "T5",
     "S2": "T1",
@@ -40,90 +43,104 @@ STRATUM_ANCHORS = {
     "S6": "T6",
     "S7": "T7",
 }
-AXES_SITES = {
-    "E": {"T1", "T2", "T3"},
-    "V": {"T4", "T5"},
-    "G": {"T6", "T7"},
-}
-EXPECTED_SINKS = {"L20", "L21", "L22", "L25", "L35"}
-EXPECTED_VANDERMONDE = Counter({
-    "Trans-Triadic Keystone": 12,
-    "Governance Axial Exposure": 9,
-    "Vital Axial Exposure": 9,
-    "Epistemic Axial Exposure": 4,
-    "Pure Epistemic Concentration": 1,
-})
+ROMAN_TO_STRATUM = {"I": "S1", "II": "S2", "III": "S3", "IV": "S4", "V": "S5", "VI": "S6", "VII": "S7"}
+EXPECTED_SINKS = {"S1R3", "S3R3", "S4R4", "S4R5", "S5R4", "S7R2", "S7R4", "S7R5"}
 
-B1_ROW_RE = re.compile(r"^\| `(L\d\d)` \| (\d+) \| `(S\d)` \|")
-BQ_RE = re.compile(
-    r"^>\s*Layer\s+(\d+)\s+of\s+Part\s+V\s+·\s+Stratum\s+([IVX]+)\s+·\s+"
-    r"(?:Chapter\s+(\d+)\s+·\s+)?Unique\s+Guard\s+Combination\s+`?\{([^}]+)\}`?\s+·\s+"
-    r"Signature\s+`?\(([^)]+)\)`?",
-    re.MULTILINE,
+REGIME_SPECS = {
+    "Trans-Triadic Keystone": (12, {(1, 1, 1)}),
+    "Governance Axial Exposure": (9, {(2, 1, 0), (1, 2, 0)}),
+    "Vital Axial Exposure": (9, {(2, 0, 1), (1, 0, 2)}),
+    "Epistemic Axial Exposure": (4, {(0, 2, 1), (0, 1, 2)}),
+    "Pure Epistemic Concentration": (1, {(3, 0, 0)}),
+}
+REGIME_ZERO_AXES = {
+    "Trans-Triadic Keystone": (),
+    "Governance Axial Exposure": ("G",),
+    "Vital Axial Exposure": ("V",),
+    "Epistemic Axial Exposure": ("E",),
+    "Pure Epistemic Concentration": ("V", "G"),
+}
+
+B1_ROW_RE = re.compile(
+    r"^\|\s*`(S[1-7]R[1-5])`\s*\|\s*(\d+)\s*\|\s*`(S[1-7])`\s*\|\s*`(T[1-7])`\s*\|\s*([^|]+?)\s*\|\s*`([^`]+)`\s*\|\s*`(\d+)\s*\((\d+)/(\d+)\)`\s*\|"
 )
-PARENT_LINK_RE = re.compile(r"\[Layer\s+(\d+)\]\([^)]+\)")
+BQ_RE = re.compile(
+    r"^>\s*Quotient `(S[1-7]R[1-5])` of Part V · Stratum ([IVX]+) \(`(T[1-7])\*`\) · Chapter (\d{2}) · "
+    r"Regime `([^`]+)` · Signatures `([^`]+)` · Fiber `(\d+)` triples? \(`(\d+)` endogenous, `(\d+)` exogenous\) · (.+)$"
+)
+SIG_RE = re.compile(r"\((\d),\s*(\d),\s*(\d)\)")
+PARENT_LINK_RE = re.compile(r"\[(S[1-7]R[1-5])\]\([^)]+\)")
+
+
+def quotient_idx(qid: str) -> int:
+    return (int(qid[1]) - 1) * 5 + (int(qid[3]) - 1)
+
+
+def triple_signature(triple: frozenset[str]) -> tuple[int, int, int]:
+    return (
+        sum(1 for t in triple if t in EPI_SITES),
+        sum(1 for t in triple if t in VITAL_SITES),
+        sum(1 for t in triple if t in GOV_SITES),
+    )
+
+
+def parse_signatures(text: str) -> list[tuple[int, int, int]]:
+    return sorted({(int(e), int(v), int(g)) for e, v, g in SIG_RE.findall(text)})
 
 
 def parse_table_b1() -> dict[str, dict]:
     rows: dict[str, dict] = {}
-    for line in APP_B.read_text(encoding="utf-8").splitlines():
-        m = B1_ROW_RE.match(line)
+    for line_no, line in enumerate(APP_B.read_text(encoding="utf-8").splitlines(), 1):
+        m = B1_ROW_RE.match(line.strip())
         if not m:
             continue
-        cells = [c.strip() for c in line.strip("|").split("|")]
-        sig_nums = tuple(int(x) for x in re.findall(r"\d+", cells[6]))
-        rows[m.group(1)] = {
-            "order": m.group(1),
-            "chapter": int(m.group(2)),
-            "stratum": m.group(3),
-            "name": cells[3],
-            "primary_site": cells[4].strip("`"),
-            "triple": sorted(re.findall(r"T\d", cells[5])),
-            "signature": sig_nums,
-            "regime": cells[7],
+        qid, ch, stratum, anchor, regime, sig_text, fib, endo, exo = m.groups()
+        rows[qid] = {
+            "quotient": qid,
+            "idx": quotient_idx(qid),
+            "chapter": int(ch),
+            "stratum": stratum,
+            "anchor": anchor,
+            "regime": regime.strip(),
+            "signatures": parse_signatures(sig_text),
+            "fiber": int(fib),
+            "endo": int(endo),
+            "exo": int(exo),
+            "line": line_no,
         }
     return rows
 
 
 def parse_part_v_chapters() -> dict[str, dict]:
     chapters: dict[str, dict] = {}
-    for path_str in sorted(glob.glob(str(BOOK_SRC / "[5-8][0-9]-*.md"))):
-        path = Path(path_str)
+    for path in sorted(BOOK_SRC.glob("[5-8][0-9]-*.md")):
         ch_num = int(path.name[:2])
         if not (51 <= ch_num <= 85):
             continue
         text = path.read_text(encoding="utf-8")
-        # Restrict parent parsing strictly to the opening > Layer NN blockquote line(s)
-        bq_lines: list[str] = []
-        in_bq = False
-        for line in text.splitlines():
-            if line.startswith("> Layer "):
-                in_bq = True
-                bq_lines.append(line)
-            elif in_bq and line.startswith(">"):
-                bq_lines.append(line)
-            elif in_bq:
+        title = next((ln[2:].strip() for ln in text.splitlines() if ln.startswith("# ")), "")
+        for line_no, line in enumerate(text.splitlines(), 1):
+            m = BQ_RE.match(line.strip())
+            if m:
+                qid, roman, anchor, ch_bq, regime, sig_text, fib, endo, exo, tail = m.groups()
+                parents = PARENT_LINK_RE.findall(tail)
+                chapters[qid] = {
+                    "quotient": qid,
+                    "chapter": int(ch_bq),
+                    "file_chapter": ch_num,
+                    "file": path.name,
+                    "title": title,
+                    "stratum": ROMAN_TO_STRATUM[roman],
+                    "anchor": anchor,
+                    "regime": regime.strip(),
+                    "signatures": parse_signatures(sig_text),
+                    "fiber": int(fib),
+                    "endo": int(endo),
+                    "exo": int(exo),
+                    "parents": parents,
+                    "line": line_no,
+                }
                 break
-        bq_block = "\n".join(bq_lines)
-        m = BQ_RE.search(bq_block)
-        if not m:
-            continue
-        order = f"L{int(m.group(1)):02d}"
-        parents = [f"L{int(p):02d}" for p in PARENT_LINK_RE.findall(bq_block)]
-        triple = sorted(re.findall(r"T\d", m.group(4)))
-        sig_nums = tuple(int(x) for x in re.findall(r"\d+", m.group(5)))
-        primary_svg = re.search(rf"CH{ch_num:02d}\s*·\s*(T\d)\*", text)
-        chapters[order] = {
-            "order": order,
-            "file": path.name,
-            "chapter": ch_num,
-            "declared_chapter": int(m.group(3)) if m.group(3) else ch_num,
-            "stratum": ROMAN_TO_STRATUM.get(m.group(2), m.group(2)),
-            "triple": triple,
-            "signature": sig_nums,
-            "parents": parents,
-            "primary_svg": primary_svg.group(1) if primary_svg else None,
-        }
     return chapters
 
 
@@ -131,262 +148,237 @@ def validate_graphs() -> dict:
     b1 = parse_table_b1()
     chs = parse_part_v_chapters()
     blocking: list[str] = []
-    advisory: list[str] = []
 
     if len(b1) != 35:
-        blocking.append(f"Table B.1 has {len(b1)} rows, expected 35.")
+        blocking.append(f"Appendix B Table B.1 has {len(b1)} quotient rows, expected 35.")
     if len(chs) != 35:
-        blocking.append(f"Found {len(chs)} Part V layer blockquotes, expected 35.")
+        blocking.append(f"Part V has {len(chs)} chapters carrying Quotient blockquotes, expected 35.")
 
-    orders = sorted(set(b1) | set(chs))
-    children: dict[str, list[str]] = {o: [] for o in orders}
-    parents: dict[str, list[str]] = {o: [] for o in orders}
+    all_triples = [frozenset(c) for c in itertools.combinations(ALL_SITES, 3)]
+    triples_by_sig: dict[tuple[int, int, int], list[frozenset[str]]] = {}
+    for tr in all_triples:
+        triples_by_sig.setdefault(triple_signature(tr), []).append(tr)
 
-    triples_seen: dict[tuple[str, ...], list[str]] = defaultdict(list)
-    stratum_primaries: dict[str, list[str]] = defaultdict(list)
-    regime_counts: Counter = Counter()
-
-    for o in orders:
-        row = b1.get(o)
-        ch = chs.get(o)
-        if not row or not ch:
-            blocking.append(f"Order {o} missing in {'Table B.1' if not row else 'chapter blockquote'}.")
+    total_fib = total_endo = total_exo = 0
+    for qid in sorted(b1, key=quotient_idx):
+        row = b1[qid]
+        if row["stratum"] in STRATUM_ANCHORS and row["anchor"] != STRATUM_ANCHORS[row["stratum"]]:
+            blocking.append(f"{qid}: Table B.1 anchor {row['anchor']} != designation {STRATUM_ANCHORS[row['stratum']]}")
+        if row["chapter"] != 51 + row["idx"]:
+            blocking.append(f"{qid}: chapter {row['chapter']} != {51 + row['idx']}")
+        if row["regime"] not in REGIME_SPECS:
+            blocking.append(f"{qid}: unknown regime {row['regime']!r}")
             continue
-        if row["chapter"] != ch["chapter"] or ch["chapter"] != 50 + int(o[1:]):
-            blocking.append(f"{o}: non-monotone chapter mapping B.1={row['chapter']} vs file={ch['chapter']}.")
-        if row["stratum"] != ch["stratum"]:
-            blocking.append(f"{o}: stratum mismatch B.1={row['stratum']} vs blockquote={ch['stratum']}.")
-        if row["triple"] != ch["triple"] or len(row["triple"]) != 3:
-            blocking.append(f"{o}: triple mismatch B.1={row['triple']} vs blockquote={ch['triple']}.")
-        if row["signature"] != ch["signature"] or sum(row["signature"]) != 3:
-            blocking.append(f"{o}: signature mismatch B.1={row['signature']} vs blockquote={ch['signature']}.")
-        expected_sig = tuple(len(set(row["triple"]) & AXES_SITES[a]) for a in ("E", "V", "G"))
-        if row["signature"] != expected_sig:
-            blocking.append(f"{o}: signature {row['signature']} != triple axis count {expected_sig}.")
-        if ch["primary_svg"] and ch["primary_svg"] != row["primary_site"]:
-            blocking.append(f"{o}: masthead primary {ch['primary_svg']} != B.1 {row['primary_site']}.")
-        if row["primary_site"] not in row["triple"]:
-            blocking.append(f"{o}: primary site {row['primary_site']} not in triple {row['triple']}.")
+        exp_fib, exp_sigs = REGIME_SPECS[row["regime"]]
+        if set(row["signatures"]) != exp_sigs:
+            blocking.append(f"{qid}: signatures {row['signatures']} != {sorted(exp_sigs)}")
+        fiber_triples = [tr for s in exp_sigs for tr in triples_by_sig.get(s, [])]
+        exp_endo = sum(1 for tr in fiber_triples if row["anchor"] in tr)
+        exp_exo = len(fiber_triples) - exp_endo
+        if (row["fiber"], row["endo"], row["exo"]) != (exp_fib, exp_endo, exp_exo):
+            blocking.append(f"{qid}: fiber ({row['fiber']}, {row['endo']}/{row['exo']}) != ({exp_fib}, {exp_endo}/{exp_exo})")
+        total_fib += row["fiber"]
+        total_endo += row["endo"]
+        total_exo += row["exo"]
 
-        triples_seen[tuple(row["triple"])].append(o)
-        stratum_primaries[row["stratum"]].append(row["primary_site"])
-        regime_counts[row["regime"]] += 1
+        if qid not in chs:
+            blocking.append(f"{qid}: missing chapter Quotient blockquote")
+            continue
+        ch = chs[qid]
+        if ch["chapter"] != ch["file_chapter"]:
+            blocking.append(f"{qid}: blockquote chapter {ch['chapter']} != filename {ch['file']}")
+        for key in ("chapter", "stratum", "anchor", "regime", "signatures", "fiber", "endo", "exo"):
+            if ch[key] != row[key]:
+                blocking.append(f"{qid}: Table B.1 {key}={row[key]!r} != chapter blockquote {ch[key]!r}")
 
-        for p in ch["parents"]:
-            if p not in orders:
-                blocking.append(f"{o}: unknown parent {p} in G1.")
-            elif p == o:
-                blocking.append(f"{o}: self-loop in G1.")
-            else:
-                parents[o].append(p)
-                children[p].append(o)
+    if (total_fib, total_endo, total_exo) != (245, 105, 140):
+        blocking.append(f"Global product counts {(total_fib, total_endo, total_exo)} != (245, 105, 140)")
 
-    if len(triples_seen) != 35 or any(len(v) != 1 for v in triples_seen.values()):
-        blocking.append(f"Part V triples do not form 35 unique 3-subsets (unique={len(triples_seen)}).")
+    # G1 DAG checks
+    nodes = sorted(chs.keys(), key=quotient_idx)
+    children: dict[str, list[str]] = {n: [] for n in nodes}
+    parents_map: dict[str, list[str]] = {n: list(chs[n]["parents"]) for n in nodes}
+    edge_count = 0
+    for qid in nodes:
+        seen_p: set[str] = set()
+        for p in parents_map[qid]:
+            if p not in chs:
+                blocking.append(f"{qid}: unknown parent {p}")
+                continue
+            if p == qid:
+                blocking.append(f"{qid}: self-loop in G1")
+            if p in seen_p:
+                blocking.append(f"{qid}: duplicate parent {p} in blockquote")
+            seen_p.add(p)
+            children[p].append(qid)
+            edge_count += 1
 
-    for s, sites in sorted(stratum_primaries.items()):
-        if len(sites) != 5 or len(set(sites)) != 5:
-            blocking.append(f"Stratum {s} primary sites are not 5 pairwise distinct sites: {sites}.")
+    if edge_count != 83:
+        blocking.append(f"G1 edge count is {edge_count}, expected 83.")
 
-    if regime_counts != EXPECTED_VANDERMONDE:
-        blocking.append(
-            f"Vandermonde exposure regime counts {dict(regime_counts)} != expected {dict(EXPECTED_VANDERMONDE)}."
-        )
-
-    # Topological sort (Kahn) for G1 acyclicity
-    in_deg = {o: len(parents[o]) for o in orders}
-    q = deque(sorted(o for o, d in in_deg.items() if d == 0))
-    topo: list[str] = []
+    # Topological sort for acyclicity
+    in_deg = {n: len(parents_map[n]) for n in nodes}
+    q = deque([n for n in nodes if in_deg[n] == 0])
+    topo_order: list[str] = []
     while q:
         u = q.popleft()
-        topo.append(u)
-        for v in sorted(children[u]):
+        topo_order.append(u)
+        for v in children[u]:
             in_deg[v] -= 1
             if in_deg[v] == 0:
                 q.append(v)
+    if len(topo_order) != len(nodes):
+        blocking.append(f"G1 contains a cycle (toposorted {len(topo_order)}/{len(nodes)} nodes).")
 
-    acyclic = len(topo) == len(orders)
-    if not acyclic:
-        cycle_nodes = sorted(set(orders) - set(topo))
-        blocking.append(f"G1 is NOT acyclic! Nodes involved in/below cycle: {cycle_nodes}.")
-
-    roots = sorted(o for o in orders if not parents[o])
-    sinks = sorted(o for o in orders if not children[o])
-    if roots != ["L01"]:
-        blocking.append(f"G1 roots {roots} != expected ['L01'].")
+    roots = sorted(n for n in nodes if not parents_map[n])
+    if roots != ["S1R1"]:
+        blocking.append(f"G1 roots {roots} != ['S1R1']")
+    sinks = sorted(n for n in nodes if not children[n])
     if set(sinks) != EXPECTED_SINKS:
-        blocking.append(f"G1 sinks {sinks} != expected {sorted(EXPECTED_SINKS)}.")
+        blocking.append(f"G1 sinks {sinks} != {sorted(EXPECTED_SINKS)}")
 
-    # Compute transitive ancestor cones Cone(L_i)
-    cones: dict[str, list[str]] = {}
-    if acyclic:
-        cone_sets: dict[str, set[str]] = {}
-        for o in topo:
-            anc = {o}
-            for p in parents[o]:
-                anc |= cone_sets[p]
-            cone_sets[o] = anc
-            cones[o] = sorted(anc)
-    else:
-        for o in orders:
-            seen: set[str] = set()
-            stack = [o]
-            while stack:
-                cur = stack.pop()
-                if cur in seen:
-                    continue
-                seen.add(cur)
-                stack.extend(parents[cur])
-            cones[o] = sorted(seen)
+    # Compute Cone(Q_i)
+    cones: dict[str, set[str]] = {}
+    for n in nodes:
+        vis = {n}
+        dq = deque([n])
+        while dq:
+            cur = dq.popleft()
+            for p in parents_map.get(cur, []):
+                if p not in vis:
+                    vis.add(p)
+                    dq.append(p)
+        cones[n] = vis
 
-    cone_l35 = cones.get("L35", [])
-    outside_l35 = sorted(set(orders) - set(cone_l35))
-    if len(cone_l35) != 28:
-        blocking.append(f"|Cone(L35)| = {len(cone_l35)}, expected 28 (outside: {outside_l35}).")
+    if "S7R1" in cones and len(cones["S7R1"]) != 12:
+        blocking.append(f"|Cone(S7R1)| = {len(cones['S7R1'])}, expected 12")
+    if "S7R5" in cones and len(cones["S7R5"]) != 24:
+        blocking.append(f"|Cone(S7R5)| = {len(cones['S7R5'])}, expected 24")
 
-    # Check zero-axis inheritance across Cone(L_i)
-    zero_axis_details: dict[str, dict] = {}
-    for o in orders:
-        if o not in b1:
+    # Zero-axis upstream inheritance
+    zero_axis_audit: list[dict] = []
+    for n in nodes:
+        reg = chs[n]["regime"]
+        zero_axes = REGIME_ZERO_AXES[reg]
+        if not zero_axes:
             continue
-        sig = b1[o]["signature"]
-        missing_local = [ax for ax, cnt in zip(("E", "V", "G"), sig) if cnt == 0]
-        if not missing_local:
-            continue
-        coverage: dict[str, list[str]] = {}
-        for ax in missing_local:
-            idx = ("E", "V", "G").index(ax)
-            suppliers = [a for a in cones[o] if a != o and a in b1 and b1[a]["signature"][idx] > 0]
-            coverage[ax] = suppliers
-            if not suppliers:
-                blocking.append(f"{o} has signature {sig} (zero {ax}) with NO upstream {ax} supplier in Cone({o}).")
-        zero_axis_details[o] = coverage
+        ancs = cones[n] - {n}
+        suppliers: dict[str, list[str]] = {}
+        for ax in zero_axes:
+            supp = sorted((a for a in ancs if ax not in REGIME_ZERO_AXES[chs[a]["regime"]]), key=quotient_idx)
+            suppliers[ax] = supp
+            if not supp:
+                blocking.append(f"{n} ({reg}) lacks upstream supplier in Cone({n}) for zero axis {ax}")
+        zero_axis_audit.append({"quotient": n, "zero_axes": list(zero_axes), "cone_size": len(cones[n]), "suppliers": suppliers})
 
-    # Build G2 = J(7,3) Johnson graph
-    j73_neighbors: dict[str, list[str]] = {o: [] for o in orders}
-    edge_count = 0
-    for i, u in enumerate(orders):
-        if u not in b1:
-            continue
-        su = set(b1[u]["triple"])
-        for v in orders[i + 1 :]:
-            if v not in b1:
-                continue
-            if len(su & set(b1[v]["triple"])) == 2:
-                j73_neighbors[u].append(v)
-                j73_neighbors[v].append(u)
-                edge_count += 1
-    for o in orders:
-        j73_neighbors[o].sort()
-        if o in b1 and len(j73_neighbors[o]) != 12:
-            blocking.append(f"{o} has J(7,3) degree {len(j73_neighbors[o])}, expected 12.")
-    if edge_count != 210:
-        blocking.append(f"J(7,3) total undirected edges = {edge_count}, expected 210.")
+    # External nodes relative to Cone(S7R5)
+    cone_s7r5 = cones.get("S7R5", set())
+    external_nodes = sorted((n for n in nodes if n not in cone_s7r5), key=quotient_idx)
+    if len(external_nodes) != 11:
+        blocking.append(f"External nodes outside Cone(S7R5) = {len(external_nodes)}, expected 11")
+    for ext in external_nodes:
+        in_cone_parents = [p for p in parents_map[ext] if p in cone_s7r5]
+        if not in_cone_parents:
+            blocking.append(f"External node {ext} has no parent inside Cone(S7R5)")
 
-    layer_records = {}
-    for o in orders:
-        if o not in b1 or o not in chs:
-            continue
-        layer_records[o] = {
-            **b1[o],
-            "file": chs[o]["file"],
-            "parents": sorted(parents[o]),
-            "children": sorted(children[o]),
-            "cone": cones[o],
-            "cone_size": len(cones[o]),
-            "j73_neighbors": j73_neighbors[o],
-            "zero_axis_suppliers": zero_axis_details.get(o, {}),
+    # J(7,3) and product graphs
+    j73_edges = sum(1 for a, b in itertools.combinations(all_triples, 2) if len(a & b) == 2)
+    j73_degs = {sum(1 for b in all_triples if len(a & b) == 2) for a in all_triples}
+    if j73_edges != 210 or j73_degs != {12}:
+        blocking.append(f"J(7,3) invariants broken: edges={j73_edges}, degrees={j73_degs}")
+    p7_j73_edges = 7 * j73_edges + 6 * len(all_triples)
+    k7_j73_edges = (245 * (12 + 6)) // 2
+
+    records: dict[str, dict] = {}
+    for n in nodes:
+        records[n] = {
+            **chs[n],
+            "children": sorted(children[n], key=quotient_idx),
+            "cone": sorted(cones[n], key=quotient_idx),
+            "cone_size": len(cones[n]),
         }
 
     return {
         "summary": {
-            "orders_count": len(layer_records),
-            "g1_acyclic": acyclic,
-            "g1_roots": roots,
-            "g1_sinks": sinks,
-            "cone_l35_size": len(cone_l35),
-            "outside_cone_l35": outside_l35,
-            "g2_edge_count": edge_count,
-            "g2_regular_12": all(len(j73_neighbors[o]) == 12 for o in layer_records),
-            "vandermonde_counts": dict(regime_counts),
+            "status": "PASS" if not blocking else "FAIL",
+            "quotients": len(nodes),
+            "configurations": total_fib,
+            "endogenous": total_endo,
+            "exogenous": total_exo,
+            "g1_edges": edge_count,
+            "roots": roots,
+            "sinks": sinks,
+            "cone_s7r1": len(cones.get("S7R1", set())),
+            "cone_s7r5": len(cone_s7r5),
+            "external_nodes": external_nodes,
+            "j73_edges": j73_edges,
+            "p7_j73_edges": p7_j73_edges,
+            "k7_j73_edges": k7_j73_edges,
             "blocking_count": len(blocking),
-            "advisory_count": len(advisory),
         },
         "blocking": blocking,
-        "advisory": advisory,
-        "layers": layer_records,
+        "zero_axis_inheritance": zero_axis_audit,
+        "quotients": records,
     }
 
 
-def format_markdown(report: dict, stratum: str | None = None, layer: str | None = None) -> str:
+def _resolve_target(report: dict, layer_tok: str | None, stratum_tok: str | None) -> tuple[list[str], str]:
+    qs = report["quotients"]
+    if stratum_tok:
+        s = stratum_tok.strip().upper()
+        if re.fullmatch(r"[1-7]", s):
+            s = f"S{s}"
+        sel = [k for k in sorted(qs, key=quotient_idx) if qs[k]["stratum"] == s]
+        return sel, f"Stratum {s}"
+    if layer_tok:
+        tok = layer_tok.strip().upper()
+        if tok in qs:
+            return [tok], tok
+        if re.fullmatch(r"\d{2}", tok):
+            ch = int(tok)
+            sel = [k for k, v in qs.items() if v["chapter"] == ch]
+            return sel, f"Chapter {ch}"
+    return sorted(qs, key=quotient_idx), "All 35 Quotient Chapters"
+
+
+def format_markdown(report: dict, layer_tok: str | None = None, stratum_tok: str | None = None) -> str:
     s = report["summary"]
-    lines = ["# Part V Graph Audit (`G1` DAG & `G2 = J(7,3)`)", ""]
-    status = "PASS" if s["blocking_count"] == 0 else "FAIL"
-    lines.append(f"- **Status:** `{status}` (`{s['blocking_count']}` blocking defects)")
-    lines.append(
-        f"- **G1 Topology:** Acyclic=`{s['g1_acyclic']}` · Roots=`{s['g1_roots']}` · "
-        f"Sinks=`{s['g1_sinks']}` · `|Cone(L35)|={s['cone_l35_size']}` (outside: `{s['outside_cone_l35']}`)"
-    )
-    lines.append(
-        f"- **G2 = J(7,3):** Orders=`{s['orders_count']}` · Edges=`{s['g2_edge_count']}` · "
-        f"12-Regular=`{s['g2_regular_12']}`"
-    )
-    vc = s["vandermonde_counts"]
-    lines.append(
-        "- **Vandermonde Regimes:** "
-        + ", ".join(f"{k}={v}" for k, v in sorted(vc.items(), key=lambda kv: -kv[1]))
-    )
+    sel, scope = _resolve_target(report, layer_tok, stratum_tok)
+    lines = [
+        f"# Stochology Part V Quotient-1 Graph Verification ({scope})",
+        "",
+        f"- **Status:** `{s['status']}` · Quotients: `{s['quotients']}` · Product: `{s['configurations']}` (`{s['endogenous']}` endo + `{s['exogenous']}` exo)",
+        f"- **G1 DAG:** `{s['g1_edges']}` edges · Root: `{', '.join(s['roots'])}` · Sinks (`{len(s['sinks'])}`): `{', '.join(s['sinks'])}`",
+        f"- **Cones:** `|Cone(S7R1)| = {s['cone_s7r1']}`, `|Cone(S7R5)| = {s['cone_s7r5']}`, External (`{len(s['external_nodes'])}`): `{', '.join(s['external_nodes'])}`",
+        f"- **Johnson & Product Graphs:** `J(7,3)` `{s['j73_edges']}` edges (12-reg) · `P7□J(7,3)` `{s['p7_j73_edges']}` edges · `K7□J(7,3)` `{s['k7_j73_edges']}` edges (18-reg)",
+    ]
     if report["blocking"]:
-        lines.extend(["", "## Blocking Graph Defects", ""])
-        for item in report["blocking"]:
-            lines.append(f"- `{item}`")
-
-    selected = sorted(report["layers"].values(), key=lambda r: r["order"])
-    if layer:
-        norm = f"L{int(layer.lstrip('Ll')):02d}"
-        selected = [r for r in selected if r["order"] == norm]
-    elif stratum:
-        norm_s = f"S{stratum.lstrip('Ss')}"
-        selected = [r for r in selected if r["stratum"] == norm_s]
-
-    if selected:
-        lines.extend([
-            "",
-            "## Selected Order Graph Neighborhood",
-            "",
-            "| Order | Ch | Stratum | Primary | Triple | Sig `(E,V,G)` | Parents (`G1`) | `|Cone|` | Zero-Axis Upstream Suppliers | `J(7,3)` Neighbors (12) |",
-            "| :--- | :---: | :---: | :---: | :--- | :---: | :--- | :---: | :--- | :--- |",
-        ])
-        for r in selected:
-            p_str = ", ".join(r["parents"]) if r["parents"] else "ROOT"
-            sup = (
-                "; ".join(f"{ax}: {len(v)} (`{', '.join(v[:3])}`{'...' if len(v) > 3 else ''})" for ax, v in r["zero_axis_suppliers"].items())
-                if r["zero_axis_suppliers"]
-                else "—"
-            )
-            j_str = ", ".join(r["j73_neighbors"])
-            lines.append(
-                f"| `{r['order']}` | {r['chapter']} | `{r['stratum']}` (anchor `{STRATUM_ANCHORS[r['stratum']]}`) | "
-                f"`{r['primary_site']}` | `{','.join(r['triple'])}` | `{r['signature']}` | "
-                f"{p_str} | {r['cone_size']} | {sup} | {j_str} |"
-            )
+        lines.extend(["", "## Blocking Defects", ""])
+        for b in report["blocking"]:
+            lines.append(f"- {b}")
+    lines.extend(["", "## Quotient Slice", "", "| Quotient | Ch | Stratum | Anchor | Fiber | Parents in G1 | `|Cone|` |", "| :--- | :---: | :---: | :---: | :---: | :--- | :---: |"])
+    for qid in sel:
+        q = report["quotients"][qid]
+        lines.append(
+            f"| `{qid}` | {q['chapter']} | `{q['stratum']}` | `{q['anchor']}*` | `{q['fiber']} ({q['endo']}/{q['exo']})` | `{', '.join(q['parents']) or '—'}` | {q['cone_size']} |"
+        )
     return "\n".join(lines) + "\n"
 
 
 def main() -> int:
-    parser = argparse.ArgumentParser(description="Validate Stochology Part V G1 DAG and G2 = J(7,3).")
-    parser.add_argument("--stratum", help="Filter output table to stratum S1..S7")
-    parser.add_argument("--layer", help="Filter output table to order L01..L35")
+    parser = argparse.ArgumentParser(description="Verify Part V Quotient 1 G1 DAG and product graphs.")
+    parser.add_argument("--layer", help="Target quotient (e.g. S1R1 or chapter 51)")
+    parser.add_argument("--stratum", help="Target stratum (e.g. S3)")
     parser.add_argument("--json", action="store_true", help="Emit JSON output")
-    parser.add_argument("--markdown", action="store_true", help="Emit Markdown summary (default)")
-    parser.add_argument("--out", help="Optional file path to write output")
+    parser.add_argument("--markdown", action="store_true", help="Emit Markdown summary")
+    parser.add_argument("--out", help="Optional output path")
     args = parser.parse_args()
 
     report = validate_graphs()
     if args.json:
         output = json.dumps(report, indent=2) + "\n"
     else:
-        output = format_markdown(report, stratum=args.stratum, layer=args.layer)
+        output = format_markdown(report, args.layer, args.stratum)
 
     if args.out:
         out_path = Path(args.out)

@@ -2,108 +2,119 @@ import Stochology.Topology
 
 namespace Stochology
 
-/-- All 84 directed edges `(parent, child)` of the `G1` ancestor DAG (`L01`–`L35`). -/
-def g1Edges : List (OrderId × OrderId) :=
-  [ (layer 1, layer 2), (layer 1, layer 3), (layer 2, layer 3), (layer 1, layer 4),
-    (layer 3, layer 4), (layer 1, layer 5), (layer 2, layer 5), (layer 1, layer 6),
-    (layer 5, layer 7), (layer 6, layer 7), (layer 4, layer 8), (layer 7, layer 8),
-    (layer 7, layer 9), (layer 8, layer 9), (layer 6, layer 10), (layer 7, layer 10),
-    (layer 1, layer 11), (layer 2, layer 11), (layer 8, layer 11), (layer 3, layer 12),
-    (layer 11, layer 13), (layer 12, layer 13), (layer 6, layer 14), (layer 12, layer 14),
-    (layer 4, layer 15), (layer 12, layer 15), (layer 9, layer 16), (layer 13, layer 16),
-    (layer 2, layer 17), (layer 3, layer 17), (layer 9, layer 17), (layer 16, layer 17),
-    (layer 9, layer 18), (layer 16, layer 18), (layer 17, layer 18), (layer 8, layer 19),
-    (layer 9, layer 19), (layer 18, layer 19), (layer 1, layer 20), (layer 8, layer 20),
-    (layer 16, layer 20), (layer 2, layer 21), (layer 6, layer 21), (layer 14, layer 21),
-    (layer 9, layer 22), (layer 14, layer 22), (layer 15, layer 23), (layer 9, layer 24),
-    (layer 3, layer 25), (layer 19, layer 25), (layer 1, layer 26), (layer 7, layer 26),
-    (layer 9, layer 26), (layer 7, layer 27), (layer 10, layer 27), (layer 26, layer 27),
-    (layer 3, layer 28), (layer 26, layer 28), (layer 27, layer 28), (layer 8, layer 29),
-    (layer 9, layer 29), (layer 23, layer 29), (layer 28, layer 29), (layer 27, layer 30),
-    (layer 28, layer 30), (layer 29, layer 30), (layer 9, layer 31), (layer 23, layer 31),
-    (layer 24, layer 31), (layer 5, layer 32), (layer 30, layer 32), (layer 31, layer 32),
-    (layer 2, layer 33), (layer 3, layer 33), (layer 10, layer 33), (layer 4, layer 34),
-    (layer 5, layer 34), (layer 32, layer 34), (layer 33, layer 34), (layer 15, layer 35),
-    (layer 17, layer 35), (layer 29, layer 35), (layer 32, layer 35), (layer 34, layer 35) ]
+/-- 83 directed edges `(parent, child)` of the 35-quotient Part V DAG `G1`
+    (`0..34` mapped monotonically to `S1R1..S7R5` / Chapters `51..85`),
+    parsed directly from each chapter's `> Quotient` blockquote. -/
+def g1Edges : List (QuotientId × QuotientId) :=
+  [ (layer 1, layer 2), (layer 1, layer 3), (layer 1, layer 4), (layer 1, layer 5)
+  , (layer 1, layer 6), (layer 1, layer 11), (layer 1, layer 16)
+  , (layer 2, layer 7), (layer 2, layer 32)
+  , (layer 4, layer 6), (layer 4, layer 9), (layer 4, layer 14), (layer 4, layer 19)
+  , (layer 4, layer 26), (layer 4, layer 29), (layer 4, layer 34)
+  , (layer 5, layer 10)
+  , (layer 6, layer 7), (layer 6, layer 8), (layer 6, layer 9), (layer 6, layer 10)
+  , (layer 6, layer 11), (layer 6, layer 16), (layer 6, layer 21), (layer 6, layer 26)
+  , (layer 7, layer 12), (layer 7, layer 27)
+  , (layer 8, layer 13), (layer 8, layer 28), (layer 8, layer 34)
+  , (layer 9, layer 24), (layer 9, layer 29)
+  , (layer 10, layer 15), (layer 10, layer 18), (layer 10, layer 20), (layer 10, layer 22)
+  , (layer 10, layer 25), (layer 10, layer 27), (layer 10, layer 30)
+  , (layer 11, layer 12), (layer 11, layer 13), (layer 11, layer 14), (layer 11, layer 15)
+  , (layer 11, layer 16), (layer 11, layer 17)
+  , (layer 12, layer 21), (layer 12, layer 22), (layer 12, layer 31)
+  , (layer 14, layer 32)
+  , (layer 15, layer 20)
+  , (layer 16, layer 17), (layer 16, layer 18), (layer 16, layer 19), (layer 16, layer 20)
+  , (layer 16, layer 24)
+  , (layer 17, layer 18), (layer 17, layer 19), (layer 17, layer 31)
+  , (layer 18, layer 23)
+  , (layer 21, layer 22), (layer 21, layer 23), (layer 21, layer 24), (layer 21, layer 25)
+  , (layer 21, layer 26), (layer 21, layer 31)
+  , (layer 22, layer 23), (layer 22, layer 25)
+  , (layer 23, layer 33)
+  , (layer 25, layer 30)
+  , (layer 26, layer 27), (layer 26, layer 28), (layer 26, layer 29), (layer 26, layer 30)
+  , (layer 26, layer 31)
+  , (layer 27, layer 28)
+  , (layer 28, layer 33)
+  , (layer 29, layer 34)
+  , (layer 30, layer 35)
+  , (layer 31, layer 32), (layer 31, layer 33), (layer 31, layer 34), (layer 31, layer 35)
+  , (layer 33, layer 35)
+  ]
 
-def g1Parents (o : OrderId) : List OrderId :=
-  g1Edges.filterMap fun e => if e.2 == o then some e.1 else none
+def g1Parents (q : QuotientId) : List QuotientId :=
+  g1Edges.filterMap fun e => if e.2 == q then some e.1 else none
 
-def g1Children (o : OrderId) : List OrderId :=
-  g1Edges.filterMap fun e => if e.1 == o then some e.2 else none
+def g1Children (q : QuotientId) : List QuotientId :=
+  g1Edges.filterMap fun e => if e.1 == q then some e.2 else none
 
-/-- Bottom-up transitive ancestor cone table `Cone(L_i)` computed from `g1Edges`. -/
-def coneTable : List (List OrderId) :=
-  allOrders.foldl (fun acc o =>
-    let parentCones := (g1Parents o).map (fun p => acc[p.val]?.getD [])
-    let c := allOrders.filter fun x =>
-      x == o || parentCones.any (fun pc => pc.contains x)
-    acc ++ [c]) []
+/-- Bottom-up transitive ancestor cone table `Cone(Q_i)` computed from `g1Edges`. -/
+def coneTable : List (List QuotientId) :=
+  allOrders.foldl (fun acc q =>
+    let ps := g1Parents q
+    let anc := allOrders.filter fun cand =>
+      cand == q || ps.any fun p => (acc[p.val]?.getD []).contains cand
+    acc ++ [anc]) []
 
-def cone (o : OrderId) : List OrderId :=
-  coneTable[o.val]?.getD [o]
+def cone (q : QuotientId) : List QuotientId :=
+  coneTable[q.val]?.getD [q]
 
-def orderTriple (o : OrderId) : Site × Site × Site :=
-  (tableB1[o.val]?.map (·.triple)).getD (.t1, .t2, .t3)
+def quotientRegime (q : QuotientId) : ExposureRegime :=
+  (tableB1[q.val]?.map (·.regime)).getD .transTriadicKeystone
 
-def orderSig (o : OrderId) : Nat × Nat × Nat :=
-  (tableB1[o.val]?.map (·.sig)).getD (0, 0, 0)
+def quotientFiber (q : QuotientId) : List Triple :=
+  match tableB1[q.val]? with
+  | some r => fiberForRow r.stratum r.regime
+  | none => []
 
-def j73AdjOrder (u v : OrderId) : Bool :=
-  overlap2Triple (orderTriple u) (orderTriple v)
+/-- Whether axis `a` has zero local guards across every triple in quotient `q`'s fiber (`R2/R3/R4/R5`). -/
+def regimeZeroAxis (a : Axis) (r : ExposureRegime) : Bool :=
+  match r, a with
+  | .governanceAxialExposure, .gov => true
+  | .vitalAxialExposure, .vital => true
+  | .epistemicAxialExposure, .epi => true
+  | .pureEpistemicConcentration, .vital => true
+  | .pureEpistemicConcentration, .gov => true
+  | _, _ => false
 
-def axisCountInSig (a : Axis) (sig : Nat × Nat × Nat) : Nat :=
-  match a with | .epi => sig.1 | .vital => sig.2.1 | .gov => sig.2.2
+/-- At least one local guard on axis `a` exists inside quotient `q`'s fiber. -/
+def quotientHasAxis (a : Axis) (q : QuotientId) : Bool :=
+  !regimeZeroAxis a (quotientRegime q)
 
-/-- Count unordered `J(7,3)` edges `(u, v)` (`u < v`) satisfying predicate `p`. -/
-def countJ73Pairs (p : OrderId → OrderId → Bool) : Nat :=
-  let rows := tableB1
-  rows.foldl (fun acc ru =>
-    acc + rows.countP (fun rv =>
-      ru.order < rv.order && overlap2Triple ru.triple rv.triple && p ru.order rv.order)) 0
-
-def isG1Comparable (u v : OrderId) : Bool :=
+def isG1Comparable (u v : QuotientId) : Bool :=
   (cone v).contains u || (cone u).contains v
 
-/-- Cone homomorphism $\mathcal{H}(L_i) = \min_{L_j \in \mathrm{Cone}(L_i)} M_{\mathrm{Leontief}}(L_j)$. -/
-def coneH (m : OrderId → Int) (i : OrderId) : Int :=
+/-- Cone homomorphism `H(Q_i) = min_{Q_j in Cone(Q_i)} m(Q_j)`. -/
+def coneH (m : QuotientId → Int) (i : QuotientId) : Int :=
   (cone i).foldl (fun acc j => min acc (m j)) (m i)
 
-theorem foldl_min_le_init (m : OrderId → Int) (xs : List OrderId) (acc : Int) :
-    xs.foldl (fun a j => min a (m j)) acc ≤ acc := by
-  induction xs generalizing acc with
-  | nil => exact Int.le_refl _
-  | cons y ys ih =>
-    have hstep : min acc (m y) ≤ acc := by
-      change (if acc ≤ m y then acc else m y) ≤ acc
-      split <;> omega
-    exact Int.le_trans (ih (min acc (m y))) hstep
+theorem foldl_min_le_init (m : QuotientId → Int) :
+    ∀ (xs : List QuotientId) (init : Int),
+      xs.foldl (fun acc j => min acc (m j)) init ≤ init
+  | [], _ => Int.le_refl _
+  | x :: xs, init =>
+    have hstep : min init (m x) ≤ init := by omega
+    Int.le_trans (foldl_min_le_init m xs (min init (m x))) hstep
 
-theorem foldl_min_le_mem (m : OrderId → Int) (xs : List OrderId) (acc : Int)
-    {j : OrderId} (hj : j ∈ xs) :
-    xs.foldl (fun a k => min a (m k)) acc ≤ m j := by
-  induction xs generalizing acc with
-  | nil => cases hj
-  | cons y ys ih =>
-    simp only [List.mem_cons] at hj
-    rcases hj with rfl | hys
-    · have hstep : min acc (m j) ≤ m j := by
-        change (if acc ≤ m j then acc else m j) ≤ m j
-        split <;> omega
-      exact Int.le_trans (foldl_min_le_init m ys (min acc (m j))) hstep
-    · exact ih (min acc (m y)) hys
+theorem foldl_min_le_mem (m : QuotientId → Int) :
+    ∀ (xs : List QuotientId) (init : Int) {x : QuotientId}, x ∈ xs →
+      xs.foldl (fun acc j => min acc (m j)) init ≤ m x
+  | [], _, _, hx => by simp at hx
+  | y :: ys, init, x, hx => by
+    simp only [List.mem_cons] at hx
+    rcases hx with rfl | hys
+    · exact Int.le_trans (foldl_min_le_init m ys (min init (m x))) (by omega)
+    · exact foldl_min_le_mem m ys (min init (m y)) hys
 
-theorem foldl_min_ge_of_all (m : OrderId → Int) (xs : List OrderId) (acc c : Int)
-    (hacc : c ≤ acc) (hxs : ∀ j ∈ xs, c ≤ m j) :
-    c ≤ xs.foldl (fun a k => min a (m k)) acc := by
-  induction xs generalizing acc with
-  | nil => exact hacc
-  | cons y ys ih =>
-    apply ih
-    · have hy : c ≤ m y := hxs y (by simp)
-      change c ≤ (if acc ≤ m y then acc else m y)
-      split <;> omega
-    · intro k hk
-      exact hxs k (by simp [hk])
+theorem foldl_min_ge_of_all (m : QuotientId → Int) (bound : Int) :
+    ∀ (xs : List QuotientId) (init : Int),
+      bound ≤ init → (∀ x ∈ xs, bound ≤ m x) →
+      bound ≤ xs.foldl (fun acc j => min acc (m j)) init
+  | [], _, hi, _ => hi
+  | y :: ys, init, hi, hall => by
+    have hy : bound ≤ m y := hall y (by simp)
+    exact foldl_min_ge_of_all m bound ys (min init (m y)) (by omega)
+      (fun z hz => hall z (by simp [hz]))
 
 end Stochology

@@ -1,37 +1,33 @@
 # Stratum I — The Substrate That Charges for Time
 
-Stratum I covers five basal physical orders: Micro-Kinetic & Sensorimotor (`L01`), Meso-Buffered Queue (`L02`), Macro-Coupled Topology (`L03`), Geophysical Fluid Dynamics, Lorenz Chaos & Data Assimilation (`L04`), and Continuum Fracture and Structural (`L05`).
+Stratum I (`T5*`, Chapters `51`–`55`) unfolds the full Vandermonde partition (`12 + 9 + 9 + 4 + 1 = 35`) across the physical substrate, organized canonically into five exposure-regime chapters: [S1R1 (Trans-Triadic Keystone)](51-s1-r1-physical-keystones.md), [S1R2 (Governance Axial Exposure)](52-s1-r2-physical-governance-exposure.md), [S1R3 (Vital Axial Exposure)](53-s1-r3-physical-vital-exposure.md), [S1R4 (Epistemic Axial Exposure)](54-s1-r4-physical-epistemic-exposure.md), and [S1R5 (Pure Epistemic Concentration)](55-s1-r5-physical-pure-epistemic.md).
 
-Together, these five orders state one shared rule at the physical scale: **every physical substrate runs on an irreversible clock while it is read, and every observation, assimilation, or intervention burns real time before a response takes effect.**
+Together, these five chapters state one shared rule at the physical scale: **every physical substrate runs on an irreversible clock while it is read, and every observation, assimilation, or intervention burns real time before a response takes effect.**
 
-## What the five orders share
+## What the five regimes reveal at the physical scale
 
-These are the orders closest to raw matter and furthest from human paperwork. Yet they all obey one race between two clocks: how long a physical buffer holds versus how quickly an observer detects trouble, decides, and acts.
+Across thirty-five triadic configurations (`15` endogenous containing `T5*` as a designation recorded rather than derived, and `20` exogenous), each regime isolates a distinct coupling between physical buffers and institutional judgment:
 
-Across Stratum I, the physical setup scales up step by step from a single contact point to an entire continuous solid:
+1. **Keystones (`S1R1`, `12` triples):** Micro-kinetic braking and two-tape *télos*/*skopós* separation (`L01`) beside Griffith crack thresholds, subcritical folds, Weibull weakest links, and contractive liquefaction (`L05`) hold all three axes simultaneously inside the Hamming cube $K\_3 \square K\_2 \square K\_2$, forming the unique basal root of $\mathcal{G}\_1$.
+2. **Governance exposure (`S1R2`, `9` triples):** Geophysical fluid dynamics, Lyapunov predictability horizons, subgrid discrepancy $\delta\_{\mathrm{KOH}}(x)$, and ensemble data assimilation (`L04`) carry sharp epistemic and vital structure ($k\_3 = 0$) yet suffer **Cynical Capture** when `"cone of uncertainty"` centerlines create $E\_{\mathrm{metric}}$ coupling or `"Act of God"` alibis excuse unbuffered siting.
+3. **Vital exposure (`S1R3`, `9` triples):** Target-driven engineering, anomaly dossiers, and compliance boards hold archives and liability charters ($k\_2 = 0$, all `9` exogenous to `T5*`) yet suffer **Impotent Lucidity** when normalization of deviance, tight coupling, and audit rituals outrun physical survival clocks.
+4. **Epistemic exposure (`S1R4`, `4` triples):** Meso-buffered queues (`L02`) and macro-coupled network topologies (`L03`) form the $K\_4$ clique over `{T4, T5, T6, T7}` ($k\_1 = 0$), suffering **Blind Undersizing** under censored balking ($\rho\_{R,Y} \ne 0$), retry storms, unmonitored links, and metric-created edges.
+5. **Pure epistemic concentration (`S1R5`, `1` triple):** Experimental physics and pure system identification (`{T1, T2, T3}`) reach maximal methodological severity in isolation yet incur **Impotent Lucidity** and **Cynical Capture** jointly when deployed outside continuum thresholds and liability boundaries.
 
-1. **One fast contact (`L01`):** A body or vehicle brakes on a surface faster than conscious thought can plan. Survival hangs on reaction delay and friction headroom.
-2. **One shared waiting room (`L02`):** Arrivals pile up at a single server or clinic desk. Near full utilization, wait times explode, and posted wait numbers feed back to change who joins the line.
-3. **A web of coupled nodes (`L03`):** Queues wire together into power grids and server meshes. A local fault cascades across edges, including hidden links created simply by sharing a target dashboard.
-4. **A chaotic fluid field (`L04`):** Winds and oceans mix continuously across scales. Tiny measurement gaps grow exponentially until the forecast horizon shuts.
-5. **A stressed solid or soil (`L05`):** Bridges and steel plates shatter at their worst unseen flaw through brittle cleavage or fold collapse, whereas loose saturated earthen and tailings dams can fail under tiny monotonic raises via undrained contractive liquefaction, both hidden behind nominal static load averages until the weakest flaw gives way.
+Notice how the dependency graph $\mathcal{G}\_1$ anchors Stratum I cleanly: every exposed physical chapter (`S1R2`–`S1R5`) inherits directly from Stratum I's root keystone [S1R1](51-s1-r1-physical-keystones.md), while projecting onto the emergence ladder $P\_7 \square J(7, 3)$ across Strata II–VII.
 
-In every step, physical failure arrives on the clock before spreadsheet averages notice. Anchored to `T5Temporal` as its designated stratum site, a designation recorded rather than derived, Stratum I shows that waiting for cleaner estimates never refunds lost physical time.
+## Where each regime is argued
 
-## Where each instance is argued
-
-| Order / Chapter | Primary & Triple | Problem Resolved |
+| Quotient / Chapter | Regime & Fiber (Endo/Exo) | Problem Resolved |
 | :--- | :--- | :--- |
-| [Layer 01 (Ch. 51)](51-layer-micro-kinetic-sensorimotor-order.md) | `T5*`, `{T1, T5, T7}` `(1, 1, 1)` | Two-tape command/outcome separation, survival vs. recovery clocks, and surface friction limits. |
-| [Layer 02 (Ch. 52)](52-layer-meso-buffered-queue-order.md) | `T7*`, `{T4, T6, T7}` `(0, 1, 2)` | Heavy-traffic delay bounds, wait-induced arrival feedback, and service headroom vs. liability truncation. |
-| [Layer 03 (Ch. 53)](53-layer-macro-coupled-topology-order.md) | `T6*`, `{T4, T5, T6}` `(0, 2, 1)` | Graph cascade tolerance, propagation-vs.-response latency, and metric-created coupling edges. |
-| [Layer 04 (Ch. 54)](54-layer-geophysical-chaos-data-assimilation-order.md) | `T3*`, `{T3, T4, T5}` `(1, 2, 0)` | Finite Lyapunov predictability horizons, subgrid discrepancy, and bitemporal ensemble assimilation. |
-| [Layer 05 (Ch. 55)](55-layer-continuum-fracture-structural-order.md) | `T4*`, `{T2, T4, T7}` `(1, 1, 1)` | Flaw energy thresholds, fold-and-weakest-link scaling across scales, contractive softening, and split inspection liability. |
-
-In $\mathcal{G}\_1$, orders carrying a zero coordinate rely on upstream ancestors in $\mathrm{Cone}(L\_i)$ (`L01` supplies `T1` and `T5` to `L02` and `L03`, while `L01`–`L03` supply `T1`, `T6`, and `T7` to `L04`). Even with those ancestors, **no Stratum I ancestor cone closes both `T2Severity` and `T3Archive` at once** (`L01`–`L03` omit both, `L04` omits `T2`, and `L05` omits `T3`), leaving statistical test severity and full archival closure to Strata II–VII.
+| [S1R1 (Ch. 51)](51-s1-r1-physical-keystones.md) | `R1` Keystone · `12 (6/6)` | Two-tape *télos*/*skopós* separation, $\mathrm{TTS}\_{\mathrm{survival}} \ge \mathrm{TTR}\_{\mathrm{eff}}$, friction circle, Griffith crack $a\_c$, fold $\mu\_{\mathrm{crit}}$, and Weibull $r\_1 = r\_0 N^{-1/m}$ (`L01`, `L05`). |
+| [S1R2 (Ch. 52)](52-s1-r2-physical-governance-exposure.md) | `R2` Gov Exposure · `9 (6/3)` | Lyapunov horizon $\tau\_{\mathrm{Lyap}}$, Kolmogorov cascade, $\delta\_{\mathrm{KOH}}(x)$, convex gusts $\Delta\_J$, 4D-Var/EnKF, and $w\_1 = 0$ under $k\_3 = 0$ (`L04`). |
+| [S1R3 (Ch. 53)](53-s1-r3-physical-vital-exposure.md) | `R3` Vital Exposure · `9 (0/9)` | Challenger O-ring normalization of deviance, Endsley projection lag, Leveson control drift, and Power audit rituals under $k\_2 = 0$. |
+| [S1R4 (Ch. 54)](54-s1-r4-physical-epistemic-exposure.md) | `R4` Epi Exposure · `4 (3/1)` | Kingman $GI/G/1$ hyperbola, retry $(u, v)$ metastability, Motter–Lai $\alpha\_{\mathrm{tol}, i}$, Wirtinger–RCC ceiling, and $E\_{\mathrm{metric}}$ under $k\_1 = 0$ (`L02`, `L03`). |
+| [S1R5 (Ch. 55)](55-s1-r5-physical-pure-epistemic.md) | `R5` Pure Epi · `1 (0/1)` | Persistent excitation, verification vs. validation, Kennedy–O'Hagan discrepancy, $\rho\_{R,Y} \ne 0$, and dual collapse under `(3, 0, 0)`. |
 
 ## Unsettled boundaries
 
-Physical currencies do not convert into one common price across these five substrates. A millisecond of braking latency, an hour of queue wait, a dropped network link, a forecast day, and a micrometer of steel crack have no shared exchange rate.
+Physical currencies do not convert into one common price across these substrates. A millisecond of braking latency, an hour of queue wait, a dropped network link, a forecast day, and a micrometer of steel crack have no shared exchange rate.
 
-What unites them is a common boundary geometry: physical thresholds, whether a remaining survival duration compared against an effective response duration or spatial flaw and softening thresholds (`L05`) coupled through upstream $\mathrm{Cone}(L\_i)$ survival clocks, cannot be cleared retrospectively once the margin expires. Better data analysis after the clock runs out cannot buy back a single second of lost margin.
+What unites them is a common boundary geometry: physical thresholds, whether a remaining survival duration compared against an effective response duration or spatial flaw and softening thresholds coupled through $\mathrm{Cone}(S\_1 R\_1)$ survival clocks, cannot be cleared retrospectively once the margin expires. Better data analysis after the clock runs out cannot buy back a single second of lost margin.

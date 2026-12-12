@@ -209,43 +209,43 @@ range = "APPENDICES A–G"
 
 [pdf.stratum_styles.1]
 roman = "I"
-orders = "L01–L05"
+orders = "S1R1–S1R5"
 accent = "#9a4108"
 tint = "#f8f0e6"
 
 [pdf.stratum_styles.2]
 roman = "II"
-orders = "L06–L10"
+orders = "S2R1–S2R5"
 accent = "#1b4db8"
 tint = "#edf2fb"
 
 [pdf.stratum_styles.3]
 roman = "III"
-orders = "L11–L15"
+orders = "S3R1–S3R5"
 accent = "#0a6e4c"
 tint = "#ebf6f1"
 
 [pdf.stratum_styles.4]
 roman = "IV"
-orders = "L16–L20"
+orders = "S4R1–S4R5"
 accent = "#0b6b6b"
 tint = "#ebf5f4"
 
 [pdf.stratum_styles.5]
 roman = "V"
-orders = "L21–L25"
+orders = "S5R1–S5R5"
 accent = "#663399"
 tint = "#f4eef9"
 
 [pdf.stratum_styles.6]
 roman = "VI"
-orders = "L26–L30"
+orders = "S6R1–S6R5"
 accent = "#9c5c04"
 tint = "#faf3e4"
 
 [pdf.stratum_styles.7]
 roman = "VII"
-orders = "L31–L35"
+orders = "S7R1–S7R5"
 accent = "#ad1839"
 tint = "#fbeff2"
 

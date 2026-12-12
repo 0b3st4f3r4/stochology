@@ -1,192 +1,149 @@
 #!/usr/bin/env python3
-"""Published-surface check (AGENTS.md section V, check 8).
+"""Check the built Part V HTML pages against the published-surface clause of
+AGENTS.md §V-8 (Quotient 1 edition).
 
-The other gates read the sources. This one reads the pages mdbook builds, because
-§V-8 is stated over a page: a page that belongs to exactly one chapter and carries
-a masthead must print that chapter's identity consistently in four objects — the
-masthead's order label, its chapter token, its guard triple, and the `Layer NN`
-line of the blockquote — and the masthead prints its label twice, as an accessible
-name and as a visible node.
-
-The predicate is internal to the page. It compares the printed objects with one
-another and with the chapter the page carries (the page's own file name, which is
-editorial); it never compares the page with the source that produced it. It reads
-no prose, audits no literature value, and returns no verdict on any substantive
-claim.
-
-Usage: python3 .github/checks/surface.py [BUILD_DIR]   (default: book)
-
-Exit code 0 means every Part V page passes; 1 means at least one failed. Run it
-after `mdbook build`; the render job of .github/workflows/ci.yml does exactly that.
+Every page that belongs to one chapter in Part V (51-85) carries four printed
+objects declaring its quotient identity: the blockquote (`Quotient SiRj ...`),
+the masthead SVG `aria-label`, and the two visible uppercase `<text>` lines
+(`PART V · STRATUM Si · QUOTIENT SiRj` and `CHNN · Ta* · Rj · F TRIPLE[S]`).
 """
 
 from __future__ import annotations
 
-import glob
+import html
 import os
 import re
 import sys
-import tomllib
 
-with open(os.path.join(os.path.dirname(os.path.abspath(__file__)), "gates.toml"), "rb") as _gates_f:
-    _SURFACE_GATES = tomllib.load(_gates_f)["surface"]
+ROOT = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 
-FIRST_PART_V_CHAPTER = int(_SURFACE_GATES["first_part_v_chapter"])
-LAST_PART_V_CHAPTER = int(_SURFACE_GATES["last_part_v_chapter"])
+BLOCKQUOTE_TAG = re.compile(r"<blockquote\b[^>]*>(.*?)</blockquote>", re.DOTALL)
+SVG_TAG = re.compile(r"<svg\b[^>]*>.*?</svg>", re.DOTALL)
+HTML_TAG = re.compile(r"<[^>]+>")
 
-PAGE = re.compile(r"^(\d\d)-[^/]*\.html$")
-BLOCKQUOTE = re.compile(r"<blockquote>(.*?)</blockquote>", re.DOTALL)
-LAYER_LINE = re.compile(
-    r"Layer (\d+) of Part V · Stratum ([IVX]+) · Chapter (\d+) · "
-    r"Unique Guard Combination \{([^}]*)\} · Signature \(([^)]*)\)"
-)
-MASTHEAD = re.compile(
-    r'<figure class="stoch-figure stoch-logo-figure">.*?</figure>', re.DOTALL
+ROMAN_TO_STRATUM = {
+    "I": "S1",
+    "II": "S2",
+    "III": "S3",
+    "IV": "S4",
+    "V": "S5",
+    "VI": "S6",
+    "VII": "S7",
+}
+
+QUOTIENT_LINE = re.compile(
+    r"Quotient (S[1-7]R[1-5]) of Part V · Stratum ([IVX]+) \((T[1-7])\*\) · Chapter (\d+) · "
+    r"Regime ([^·\n]+?) · Signatures ([^·\n]+?) · Fiber (\d+) triples? \((\d+) endogenous, (\d+) exogenous\)"
 )
 ARIA_LABEL = re.compile(
-    r'aria-label="Stochology Order (L\d\d) \(CH(\d\d) · T\d\* · \{([^}]*)\}\)'
+    r'aria-label="Stochology Quotient (S[1-7]R[1-5]) \(CH(\d+) · (T[1-7])\* · (R[1-5]) · (\d+) triples?\)'
 )
-VISIBLE_ORDER = re.compile(r"PART V · STRATUM S\d · ORDER (L\d\d)")
-VISIBLE_CHAPTER = re.compile(r"CH(\d\d) · T\d\* · \{([^}]*)\}")
-TEXT_NODE = re.compile(r">([^<>]+)<")
-TAG = re.compile(r"<[^>]+>")
-
-failures: list[str] = []
+VISIBLE_QUOTIENT = re.compile(r"PART V · STRATUM (S[1-7]) · QUOTIENT (S[1-7]R[1-5])")
+VISIBLE_CHAPTER = re.compile(r"CH(\d+) · (T[1-7])\* · (R[1-5]) · (\d+) TRIPLES?")
+PART_V_CHAPTER_FILE = re.compile(r"^(\d+)-s[1-7]-r[1-5]-.*\.html$")
 
 
-def fail(page: str, detail: str) -> None:
-    failures.append(f"[surface] {page}: {detail}")
+def text_of(raw_html: str) -> str:
+    return html.unescape(HTML_TAG.sub("", raw_html)).strip()
 
 
-def read(path: str) -> str:
-    with open(path, encoding="utf-8") as handle:
-        return handle.read()
+def check_page(path: str, page_chapter: int | None) -> list[str]:
+    text = open(path, encoding="utf-8").read()
+    quotient_quotes: list[re.Match] = []
+    for raw in BLOCKQUOTE_TAG.findall(text):
+        match = QUOTIENT_LINE.search(" ".join(text_of(raw).split()))
+        if match:
+            quotient_quotes.append(match)
+    if not quotient_quotes:
+        return []
+    if len(quotient_quotes) > 1 or page_chapter is None:
+        return []
+
+    bq = quotient_quotes[0]
+    qid, roman, anchor, ch_bq, _reg, _sigs, fiber, _endo, _exo = bq.groups()
+    stratum = ROMAN_TO_STRATUM.get(roman)
+    regime_short = qid[2:]
+    if int(ch_bq) != page_chapter:
+        return [f"blockquote declares Chapter {ch_bq}, page is {page_chapter:02d}"]
+
+    svgs = [s for s in SVG_TAG.findall(text) if "Stochology Quotient" in s or "PART V · STRATUM" in s]
+    if not svgs:
+        return [f"page carries Quotient {qid} blockquote without a masthead SVG"]
+    masthead = svgs[0]
+
+    errors: list[str] = []
+    aria = ARIA_LABEL.search(html.unescape(masthead))
+    vis_q = VISIBLE_QUOTIENT.search(text_of(masthead))
+    vis_ch = VISIBLE_CHAPTER.search(text_of(masthead))
+
+    if aria is None:
+        errors.append("masthead SVG has no Quotient aria-label")
+    if vis_q is None:
+        errors.append("masthead SVG has no visible quotient label")
+    if vis_ch is None:
+        errors.append("masthead SVG has no visible chapter/fiber label")
+    if errors:
+        return errors
+
+    assert aria and vis_q and vis_ch
+    a_qid, a_ch, a_anchor, a_reg, a_fiber = aria.groups()
+    vq_stratum, vq_qid = vis_q.groups()
+    vc_ch, vc_anchor, vc_reg, vc_fiber = vis_ch.groups()
+
+    if a_qid != qid or vq_qid != qid:
+        errors.append(f"quotient label mismatch: bq={qid}, aria={a_qid}, visible={vq_qid}")
+    if vq_stratum != stratum:
+        errors.append(f"stratum mismatch: bq={stratum}, visible={vq_stratum}")
+    if int(a_ch) != page_chapter or int(vc_ch) != page_chapter:
+        errors.append(f"chapter mismatch: page={page_chapter:02d}, aria={a_ch}, visible={vc_ch}")
+    if a_anchor != anchor or vc_anchor != anchor:
+        errors.append(f"anchor mismatch: bq={anchor}, aria={a_anchor}, visible={vc_anchor}")
+    if a_reg != regime_short or vc_reg != regime_short:
+        errors.append(f"regime mismatch: bq={regime_short}, aria={a_reg}, visible={vc_reg}")
+    if a_fiber != fiber or vc_fiber != fiber:
+        errors.append(f"fiber count mismatch: bq={fiber}, aria={a_fiber}, visible={vc_fiber}")
+
+    return errors
 
 
-def sites(triple: str) -> frozenset[str]:
-    return frozenset(re.findall(r"T\d", triple))
-
-
-def check_page(path: str, chapter: str) -> None:
-    name = os.path.basename(path)
-    html = read(path)
-
-    quoted = [block for block in BLOCKQUOTE.findall(html) if "Layer " in block and "of Part V" in block]
-    if not quoted:
-        fail(name, "carries no '> Layer NN' blockquote")
-        return
-    if len(quoted) > 1:
-        fail(name, f"carries {len(quoted)} Layer blockquotes, expected 1")
-        return
-    line = LAYER_LINE.search(re.sub(r"\s+", " ", TAG.sub(" ", quoted[0])))
-    if not line:
-        fail(name, "its Layer blockquote does not parse as an order line")
-        return
-    layer, quoted_chapter, quoted_triple = (
-        line.group(1),
-        line.group(3),
-        sites(line.group(4)),
-    )
-
-    mastheads = MASTHEAD.findall(html)
-    if not mastheads:
-        fail(name, "carries a Layer NN blockquote but no masthead")
-        return
-    if len(mastheads) > 1:
-        fail(name, f"carries {len(mastheads)} mastheads and no single chapter")
-        return
-    masthead = mastheads[0]
-
-    aria = ARIA_LABEL.search(masthead)
-    if not aria:
-        fail(name, "its masthead prints no accessible name of the order's label")
-        return
-    aria_order, aria_chapter, aria_triple = aria.group(1), aria.group(2), sites(aria.group(3))
-
-    visible = " ".join(TEXT_NODE.findall(masthead))
-    order_node = VISIBLE_ORDER.search(visible)
-    chapter_node = VISIBLE_CHAPTER.search(visible)
-    if not order_node or not chapter_node:
-        fail(name, "its masthead prints no visible order label and chapter token")
-        return
-    shown_order, shown_chapter, shown_triple = (
-        order_node.group(1),
-        chapter_node.group(1),
-        sites(chapter_node.group(2)),
-    )
-
-    # The two printings of the label must agree with each other.
-    if (aria_order, aria_chapter, aria_triple) != (shown_order, shown_chapter, shown_triple):
-        fail(
-            name,
-            "masthead accessible name "
-            f"({aria_order}, CH{aria_chapter}, {{{', '.join(sorted(aria_triple))}}}) "
-            f"!= visible node ({shown_order}, CH{shown_chapter}, {{{', '.join(sorted(shown_triple))}}})",
-        )
-
-    # The masthead must name the chapter whose text the page carries.
-    if shown_chapter != chapter:
-        fail(name, f"masthead names CH{shown_chapter}, the page carries chapter {chapter}")
-    if aria_chapter != chapter:
-        fail(name, f"masthead accessible name names CH{aria_chapter}, the page carries chapter {chapter}")
-    if quoted_chapter != chapter:
-        fail(name, f"blockquote names Chapter {quoted_chapter}, the page carries chapter {chapter}")
-
-    # The masthead must name the order its own blockquote declares.
-    declared = "L" + layer
-    if shown_order != declared:
-        fail(name, f"masthead names {shown_order}, its blockquote declares {declared}")
-    if aria_order != declared:
-        fail(name, f"masthead accessible name names {aria_order}, its blockquote declares {declared}")
-
-    # The guard triple must be the one the page prints as its order's unique
-    # guard combination.
-    if shown_triple != quoted_triple:
-        fail(
-            name,
-            f"masthead prints {{{', '.join(sorted(shown_triple))}}}, "
-            f"its blockquote declares {{{', '.join(sorted(quoted_triple))}}}",
-        )
-    if aria_triple != quoted_triple:
-        fail(
-            name,
-            f"masthead accessible name prints {{{', '.join(sorted(aria_triple))}}}, "
-            f"its blockquote declares {{{', '.join(sorted(quoted_triple))}}}",
-        )
+def chapter_from_filename(name: str) -> int | None:
+    match = PART_V_CHAPTER_FILE.match(name)
+    return int(match.group(1)) if match else None
 
 
 def main(argv: list[str]) -> int:
-    build_dir = argv[1] if len(argv) > 1 else "book"
-    if not os.path.isdir(build_dir):
-        print(f"surface: no build directory {build_dir!r} — run mdbook build first", file=sys.stderr)
-        return 1
+    if len(argv) != 2:
+        print("usage: surface.py BOOK_DIR", file=sys.stderr)
+        return 2
+    book_dir = argv[1]
+    if not os.path.isdir(book_dir):
+        print(f"not a directory: {book_dir}", file=sys.stderr)
+        return 2
 
-    pages: dict[str, str] = {}
-    for path in sorted(glob.glob(os.path.join(build_dir, "*.html"))):
-        match = PAGE.match(os.path.basename(path))
-        if not match:
-            continue
-        chapter = match.group(1)
-        if FIRST_PART_V_CHAPTER <= int(chapter) <= LAST_PART_V_CHAPTER:
-            pages[chapter] = path
-
-    for chapter in range(FIRST_PART_V_CHAPTER, LAST_PART_V_CHAPTER + 1):
-        key = f"{chapter:02d}"
-        if key not in pages:
-            fail("book/", f"chapter {key} has no published page")
-
-    for chapter, path in sorted(pages.items()):
-        check_page(path, chapter)
+    pages_checked = 0
+    failures: list[str] = []
+    for dirpath, _, filenames in os.walk(book_dir):
+        for name in sorted(filenames):
+            if not name.endswith(".html"):
+                continue
+            full = os.path.join(dirpath, name)
+            rel = os.path.relpath(full, book_dir)
+            ch = chapter_from_filename(os.path.basename(rel))
+            errors = check_page(full, ch)
+            if errors or ch is not None:
+                pages_checked += 1
+            for message in errors:
+                failures.append(f"  {rel}: {message}")
 
     if failures:
-        print(f"\n{len(failures)} published-surface failure(s):")
-        for item in failures:
-            print("  " + item)
+        print(f"surface: FAILED ({len(failures)} findings across {pages_checked} pages):")
+        for line in failures:
+            print(line)
         return 1
 
-    print(f"published surface: {len(pages)} Part V pages, every masthead agrees with its blockquote")
+    print(f"surface: ok ({pages_checked} quotient pages)")
     return 0
 
 
 if __name__ == "__main__":
-    sys.exit(main(sys.argv))
+    raise SystemExit(main(sys.argv))

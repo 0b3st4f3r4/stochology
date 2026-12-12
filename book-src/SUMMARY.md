@@ -101,72 +101,72 @@
 
 - [Part IV — Conclusion](part-iv-conclusion.md)
 
-# Part V — Thirty-Five Orders of Knowledge and Application ($\binom{7}{3} = 35$)
+# Part V — The Multilayer Architecture ($7 \times 35 = 245 \to 35$ Quotients)
 
 - [Part V — Introduction](part-v-introduction.md)
 
 ## Stratum I — Basal Physical-Dynamical, Thermodynamic, and Spatiotemporal Regimes
 
 - [Stratum I — The Substrate That Charges for Time](stratum-i-opening.md)
-- [Layer 01: Micro-Kinetic & Sensorimotor Order](51-layer-micro-kinetic-sensorimotor-order.md)
-- [Layer 02: Meso-Buffered Queue Order](52-layer-meso-buffered-queue-order.md)
-- [Layer 03: Macro-Coupled Topology Order](53-layer-macro-coupled-topology-order.md)
-- [Layer 04: Geophysical Fluid Dynamics, Lorenz Chaos & Data Assimilation Order](54-layer-geophysical-chaos-data-assimilation-order.md)
-- [Layer 05: Continuum Fracture and Structural Order](55-layer-continuum-fracture-structural-order.md)
+- [S1R1: Micro-Kinetic Control & Continuum Fracture](51-s1-r1-physical-keystones.md)
+- [S1R2: Geophysical Fluid Dynamics, Lorenz Chaos & Data Assimilation](52-s1-r2-physical-governance-exposure.md)
+- [S1R3: Target-Driven Engineering, Certification & Compliance Without Physical Slack](53-s1-r3-physical-vital-exposure.md)
+- [S1R4: Meso-Buffered Queues & Macro-Coupled Network Topologies](54-s1-r4-physical-epistemic-exposure.md)
+- [S1R5: Experimental Physics & Pure System Identification](55-s1-r5-physical-pure-epistemic.md)
 
 ## Stratum II — Formal, Computable, Cryptographic, Metrological, and Methodological Foundations
 
 - [Stratum II — The Instrument and Its Commitment](stratum-ii-opening.md)
-- [Layer 06: Formal Logic, Computability & Linear Resource-Type Order](56-layer-formal-computable-type-order.md)
-- [Layer 07: Probability, Credence and Measurement Order](57-layer-probability-credence-measurement-order.md)
-- [Layer 08: Metrological & Information-Geometric Order](58-layer-metrological-information-geometric-order.md)
-- [Layer 09: Experimental Design, Complex Survey Sampling & Causal Methodology Order](59-layer-experimental-sampling-causal-order.md)
-- [Layer 10: Cryptographic Protocols, Zero-Knowledge Proofs & Adversarial Verification Order](60-layer-cryptographic-zero-knowledge-adversarial-order.md)
+- [S2R1: Metrological Calibration & Information Geometry](56-s2-r1-formal-keystones.md)
+- [S2R2: Formal Logic, Resource Types, Credence & Measurement Scales](57-s2-r2-formal-governance-exposure.md)
+- [S2R3: Cryptographic Protocols, Zero-Knowledge Proofs & Adversarial Verification](58-s2-r3-formal-vital-exposure.md)
+- [S2R4: Real-Time Control Loops & Deterministic Automation](59-s2-r4-formal-epistemic-exposure.md)
+- [S2R5: Experimental Design, Complex Survey Sampling & Causal Methodology](60-s2-r5-formal-pure-epistemic.md)
 
 ## Stratum III — Molecular, Evolutionary, Immunological, and Deep-Time Living Systems
 
 - [Stratum III — The Living Substrate](stratum-iii-opening.md)
-- [Layer 11: Biochemical Kinetic & Molecular Order](61-layer-biochemical-kinetic-molecular-order.md)
-- [Layer 12: Morphogenetic & Developmental Order](62-layer-morphogenetic-developmental-order.md)
-- [Layer 13: Immunological Self-Governance Order](63-layer-immunological-self-governance-order.md)
-- [Layer 14: Taxonomy, Systematics & Ontology Order](64-layer-taxonomy-systematics-ontology-order.md)
-- [Layer 15: Stratigraphy, Paleobiology & Deep-Time Order](65-layer-stratigraphy-paleobiology-deep-time-order.md)
+- [S3R1: Biochemical Kinetics, Morphogenesis & Immunological Self-Governance](61-s3-r1-living-keystones.md)
+- [S3R2: Taxonomy, Systematics, Paleobiology & Population Dynamics](62-s3-r2-living-governance-exposure.md)
+- [S3R3: Biodiversity Governance, Genetic Patents & Bureaucratic Biosafety](63-s3-r3-living-vital-exposure.md)
+- [S3R4: Agroecology, Industrial Fisheries & Operational Bioengineering](64-s3-r4-living-epistemic-exposure.md)
+- [S3R5: Statistical Genomics & Pure Experimental Biology](65-s3-r5-living-pure-epistemic.md)
 
 ## Stratum IV — Clinical, Epidemiological, Pharmacovigilant, Metascientific, and Formative Praxis
 
 - [Stratum IV — The Interval Between the Decision and the Evidence](stratum-iv-opening.md)
-- [Layer 16: Pharmacological, Clinical & Diagnostic Order](66-layer-pharmacological-clinical-diagnostic-order.md)
-- [Layer 17: Infectious Disease Epidemiology, Phylodynamics & Outbreak Surveillance Order](67-layer-epidemiology-outbreak-surveillance-order.md)
-- [Layer 18: Pharmacovigilance, Regulatory Toxicology & Post-Market Safety Order](68-layer-pharmacovigilance-regulatory-toxicology-order.md)
-- [Layer 19: Metascience, Scientometrics, Publication Bias & Replication Order](69-layer-metascience-scientometrics-replication-order.md)
-- [Layer 20: Tragic & Pedagogical Formative Order](70-layer-acoustic-aesthetic-tragic-pedagogical-order.md)
+- [S4R1: Tragic Formation, Applied Aesthetics, Pedagogy & Clinical Judgment](66-s4-r1-clinical-keystones.md)
+- [S4R2: Clinical Diagnostics, Pharmacology & Outbreak Surveillance](67-s4-r2-clinical-governance-exposure.md)
+- [S4R3: Pharmacovigilance, Metascience & Replication Governance](68-s4-r3-clinical-vital-exposure.md)
+- [S4R4: Hospital Triage, Emergency Protocols & ICU Capacity Operations](69-s4-r4-clinical-epistemic-exposure.md)
+- [S4R5: Randomized Clinical Trials, Psychometrics & Diagnostic Severity](70-s4-r5-clinical-pure-epistemic.md)
 
-## Stratum V — Semiotic, Philological, Historiographical, Archival, and Media Orders
+## Stratum V — Archival, Philological, Taphonomic, Critical, and Information-Flow Quotients
 
 - [Stratum V — The Record and Its Author](stratum-v-opening.md)
-- [Layer 21: Linguistic, Evidential & Pragmatic Order](71-layer-linguistic-evidential-pragmatic-order.md)
-- [Layer 22: Philological, Epigraphic & Textual Order](72-layer-philological-epigraphic-textual-order.md)
-- [Layer 23: Taphonomic & Historiographical Order](73-layer-taphonomic-historiographical-order.md)
-- [Layer 24: Critical Archival Studies, Transitional Justice & Subaltern Testimony Order](74-layer-critical-archival-transitional-justice-order.md)
-- [Layer 25: Media Ecology, Information Retrieval & Performative Order](75-layer-media-ecology-information-retrieval-order.md)
+- [S5R1: Taphonomic Survival, Historical Custody & Archival Keystones](71-s5-r1-archival-keystones.md)
+- [S5R2: Philology, Epigraphy & Textual Recension](72-s5-r2-archival-governance-exposure.md)
+- [S5R3: Evidential Grammar, Critical Archives & Media Ecology](73-s5-r3-archival-vital-exposure.md)
+- [S5R4: Information-Flow Infrastructure, Visual Design & Automated Moderation](74-s5-r4-archival-epistemic-exposure.md)
+- [S5R5: Bibliometrics, Corpus Linguistics & Forensic Archival Science](75-s5-r5-archival-pure-epistemic.md)
 
-## Stratum VI — Strategic, Financial, Econometric, Accounting, and Fiduciary Orders
+## Stratum VI — Strategic, Actuarial, Economic, Organizational, and Decision Quotients
 
 - [Stratum VI — The Adversary Inside the Measurement](stratum-vi-opening.md)
-- [Layer 26: Sequential Decision Theory, Optimal Stopping, Bandits & Real Options Order](76-layer-sequential-decision-bandit-real-options-order.md)
-- [Layer 27: Game Theory, Strategic Classification & Adversarial Learning Order](77-layer-game-theory-strategic-adversarial-order.md)
-- [Layer 28: Macro-Finance, Econometrics, Actuarial Ruin & Endogenous Risk Order](78-layer-macro-finance-econometrics-actuarial-order.md)
-- [Layer 29: Official Statistics, Forensic Accounting, Double-Entry Ledger & Welfare Index Order](79-layer-official-statistics-forensic-accounting-order.md)
-- [Layer 30: Corporate Governance, Principal-Agent Theory & Mechanism Design Order](80-layer-corporate-governance-principal-agent-order.md)
+- [S6R1: Macro-Finance, Actuarial Ruin, Official Statistics & Forensic Accounting](76-s6-r1-strategic-keystones.md)
+- [S6R2: Sequential Decision, Multi-Armed Bandits & Real Options](77-s6-r2-strategic-governance-exposure.md)
+- [S6R3: Strategic Games, Performative Equilibria & Corporate Governance](78-s6-r3-strategic-vital-exposure.md)
+- [S6R4: Just-in-Time Supply Chains, Lean Logistics & High-Frequency Execution](79-s6-r4-strategic-epistemic-exposure.md)
+- [S6R5: Causal Econometrics & Pure Structural Identification](80-s6-r5-strategic-pure-epistemic.md)
 
-## Stratum VII — Legal, Constitutional, Cyber-Physical, High-Hazard, and Biospheric Commons Orders
+## Stratum VII — Constitutional, Environmental, Forensic, Critical-Infrastructure, and Jurimetric Quotients
 
 - [Stratum VII — The Irreversible Decision](stratum-vii-opening.md)
-- [Layer 31: Criminal Procedure, Standards of Proof & Forensic Epistemology Order](81-layer-criminal-proof-forensic-epistemology-order.md)
-- [Layer 32: Civil Evidentiary Law, Tort Liability & Constitutional Entrenchment Order](82-layer-evidentiary-tort-constitutional-legal-order.md)
-- [Layer 33: Distributed Consensus, Fault-Tolerant Computing & SRE Order](83-layer-distributed-consensus-sre-order.md)
-- [Layer 34: High-Hazard Infrastructure, Nuclear & Hydraulic Safety Engineering Order](84-layer-infrastructure-nuclear-hydraulic-safety-order.md)
-- [Layer 35: Polycentric Commons, Urban Metabolism & Planetary Biospheric Order](85-layer-polycentric-commons-urban-biospheric-order.md)
+- [S7R1: Civil Evidence, Tort Liability, Constitutional Bounds & Polycentric Commons](81-s7-r1-legal-keystones.md)
+- [S7R2: Environmental Risk Modeling, Non-Stationary Hydrology & Land-Use Planning](82-s7-r2-legal-governance-exposure.md)
+- [S7R3: Criminal Proof, Forensic Epistemology & Chain of Custody](83-s7-r3-legal-vital-exposure.md)
+- [S7R4: Distributed Consensus, Site Reliability & High-Hazard Infrastructure](84-s7-r4-legal-epistemic-exposure.md)
+- [S7R5: Jurimetrics, Evidentiary Auditing & Institutional Cybernetics](85-s7-r5-legal-pure-epistemic.md)
 
 - [Part V — Conclusion](part-v-conclusion.md)
 

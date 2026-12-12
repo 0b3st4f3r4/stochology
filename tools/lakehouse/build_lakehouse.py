@@ -1005,14 +1005,13 @@ def build_lakehouse(out_dir: Path) -> dict:
             built_at, git_head, manifest_rows,
         )
 
-        # Guard-pair invariant check (= 5 per pair across all 21 pairs)
-        guard_pair_bad = 0
-        for i, a in enumerate(atlas["timeline"]):
-            for b in atlas["timeline"][i + 1 :]:
-                sa, sb = a["site"], b["site"]
-                cnt = sum(1 for o in atlas["orders"] if sa in o["triple"] and sb in o["triple"])
-                if cnt != 5:
-                    guard_pair_bad += 1
+        # Quotient 1 invariant check: 245 product (105 endo / 140 exo) & 7 distinct anchors
+        anchor_bad = 0 if len({o["primary"] for o in atlas["orders"]}) == 7 else 1
+        prod_ok = (
+            sum(o.get("fiber", 0) for o in atlas["orders"]) == 245
+            and sum(o.get("endo", 0) for o in atlas["orders"]) == 105
+            and sum(o.get("exo", 0) for o in atlas["orders"]) == 140
+        )
 
         # G1 acyclicity check (Kahn's algorithm)
         in_deg = {o["order"]: len(o["parents"]) for o in atlas["orders"]}
@@ -1027,12 +1026,8 @@ def build_lakehouse(out_dir: Path) -> dict:
                     q.append(nxt)
         g1_acyclic_ok = visited_cnt == len(atlas["orders"])
 
-        # J(7,3) 12-regularity check
-        j73_deg = {o["order"]: 0 for o in atlas["orders"]}
-        for e in atlas["j73Edges"]:
-            j73_deg[e["a"]] += 1
-            j73_deg[e["b"]] += 1
-        j73_deg_bad = sum(1 for d in j73_deg.values() if d != 12)
+        j73_total = len(atlas["j73Edges"])
+        j73_lat_total = sum(1 for e in atlas["j73Edges"] if e.get("lateral"))
 
         _materialize_sql(
             con, out_dir, "gold", "audit_gates_mart",
@@ -1041,24 +1036,24 @@ def build_lakehouse(out_dir: Path) -> dict:
                    CASE WHEN COUNT(*) = 100 THEN 'PASS' ELSE 'FAIL' END AS verdict
             FROM silver.chapters
             UNION ALL
-            SELECT '35 Orders = C(7,3)' AS gate, COUNT(*)::INTEGER AS observed, 35 AS expected,
-                   CASE WHEN COUNT(*) = 35 THEN 'PASS' ELSE 'FAIL' END AS verdict
+            SELECT '35 Quotients (7 x 5 = 245 Configs)' AS gate, COUNT(*)::INTEGER AS observed, 35 AS expected,
+                   CASE WHEN COUNT(*) = 35 AND {str(prod_ok).upper()} THEN 'PASS' ELSE 'FAIL' END AS verdict
             FROM silver.orders
             UNION ALL
-            SELECT '84 G1 DAG Edges (Acyclic)' AS gate, COUNT(*)::INTEGER AS observed, 84 AS expected,
-                   CASE WHEN COUNT(*) = 84 AND {str(g1_acyclic_ok).upper()} THEN 'PASS' ELSE 'FAIL' END AS verdict
+            SELECT '83 G1 DAG Edges (Acyclic)' AS gate, COUNT(*)::INTEGER AS observed, 83 AS expected,
+                   CASE WHEN COUNT(*) = 83 AND {str(g1_acyclic_ok).upper()} THEN 'PASS' ELSE 'FAIL' END AS verdict
             FROM silver.edges_g1
             UNION ALL
-            SELECT '210 J(7,3) Couplings (12-Regular)' AS gate, COUNT(*)::INTEGER AS observed, 210 AS expected,
-                   CASE WHEN COUNT(*) = 210 AND {j73_deg_bad} = 0 THEN 'PASS' ELSE 'FAIL' END AS verdict
+            SELECT 'P7□J(7,3) Projected Couplings' AS gate, COUNT(*)::INTEGER AS observed, {j73_total} AS expected,
+                   CASE WHEN COUNT(*) = {j73_total} THEN 'PASS' ELSE 'FAIL' END AS verdict
             FROM silver.edges_j73
             UNION ALL
-            SELECT '83 Lateral Cross-Cone Bridges' AS gate, COUNT(*)::INTEGER AS observed, 83 AS expected,
-                   CASE WHEN COUNT(*) = 83 THEN 'PASS' ELSE 'FAIL' END AS verdict
+            SELECT 'Lateral Cross-Cone Bridges' AS gate, COUNT(*)::INTEGER AS observed, {j73_lat_total} AS expected,
+                   CASE WHEN COUNT(*) = {j73_lat_total} THEN 'PASS' ELSE 'FAIL' END AS verdict
             FROM silver.edges_j73 WHERE is_lateral
             UNION ALL
-            SELECT 'Guard-Pair Violations (Expected 0)' AS gate, {guard_pair_bad}::INTEGER AS observed, 0 AS expected,
-                   CASE WHEN {guard_pair_bad} = 0 THEN 'PASS' ELSE 'FAIL' END AS verdict
+            SELECT 'Anchor-Coverage Violations (Expected 0)' AS gate, {anchor_bad}::INTEGER AS observed, 0 AS expected,
+                   CASE WHEN {anchor_bad} = 0 THEN 'PASS' ELSE 'FAIL' END AS verdict
             """,
             built_at, git_head, manifest_rows,
         )

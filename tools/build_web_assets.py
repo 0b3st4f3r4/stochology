@@ -52,11 +52,11 @@ PART_VI_VII_PAIRS = [
 ]
 
 DOORS = [
-    {"id": "d1", "title": "Computing, Data & Math", "orders": ["L06", "L07", "L08", "L09", "L10", "L25", "L33"], "spiral": ["00-preface.html", "29-aim-and-the-three-planes.html", "41-the-triad-and-the-minimum.html", "56-layer-formal-computable-type-order.html", "83-layer-distributed-consensus-sre-order.html"]},
-    {"id": "d2", "title": "Physical & High-Hazard Eng.", "orders": ["L01", "L02", "L03", "L04", "L05", "L34", "L35"], "spiral": ["00-preface.html", "29-aim-and-the-three-planes.html", "41-the-triad-and-the-minimum.html", "51-layer-micro-kinetic-sensorimotor-order.html", "84-layer-infrastructure-nuclear-hydraulic-safety-order.html"]},
-    {"id": "d3", "title": "Health, Clinical & Bio", "orders": ["L11", "L12", "L13", "L14", "L15", "L16", "L17", "L18", "L19"], "spiral": ["00-preface.html", "36-decision-loss-threshold.html", "45-world-to-archive-big-data-paradox.html", "66-layer-pharmacological-clinical-diagnostic-order.html", "68-layer-pharmacovigilance-regulatory-toxicology-order.html"]},
-    {"id": "d4", "title": "Humanities, Archives & Law", "orders": ["L14", "L15", "L19", "L20", "L21", "L22", "L23", "L24", "L25"], "spiral": ["00-preface.html", "27-what-judging-is.html", "40-institution-incentive-metric.html", "70-layer-acoustic-aesthetic-tragic-pedagogical-order.html", "74-layer-critical-archival-transitional-justice-order.html"]},
-    {"id": "d5", "title": "Economics, Governance & Law", "orders": ["L26", "L27", "L28", "L29", "L30", "L31", "L32", "L35"], "spiral": ["00-preface.html", "48-reactive-worlds-performativity-goodhart.html", "41-the-triad-and-the-minimum.html", "78-layer-macro-finance-econometrics-actuarial-order.html", "82-layer-evidentiary-tort-constitutional-legal-order.html"]},
+    {"id": "d1", "title": "Computing, Data & Math", "orders": ["S2R1", "S2R2", "S2R3", "S2R4", "S2R5", "S5R5", "S7R4"], "spiral": ["00-preface.html", "29-aim-and-the-three-planes.html", "41-the-triad-and-the-minimum.html", "56-s2-r1-formal-keystones.html", "84-s7-r4-legal-epistemic-exposure.html"]},
+    {"id": "d2", "title": "Physical & High-Hazard Eng.", "orders": ["S1R1", "S1R2", "S1R3", "S1R4", "S1R5", "S7R4", "S7R1"], "spiral": ["00-preface.html", "29-aim-and-the-three-planes.html", "41-the-triad-and-the-minimum.html", "51-s1-r1-physical-keystones.html", "84-s7-r4-legal-epistemic-exposure.html"]},
+    {"id": "d3", "title": "Health, Clinical & Bio", "orders": ["S3R1", "S3R2", "S3R3", "S3R4", "S3R5", "S4R2", "S4R3", "S4R4", "S4R5"], "spiral": ["00-preface.html", "36-decision-loss-threshold.html", "45-world-to-archive-big-data-paradox.html", "67-s4-r2-clinical-governance-exposure.html", "68-s4-r3-clinical-vital-exposure.html"]},
+    {"id": "d4", "title": "Humanities, Archives & Law", "orders": ["S3R2", "S4R1", "S5R1", "S5R2", "S5R3", "S5R4", "S5R5"], "spiral": ["00-preface.html", "27-what-judging-is.html", "40-institution-incentive-metric.html", "66-s4-r1-clinical-keystones.html", "73-s5-r3-archival-vital-exposure.html"]},
+    {"id": "d5", "title": "Economics, Governance & Law", "orders": ["S6R1", "S6R2", "S6R3", "S6R4", "S6R5", "S7R1", "S7R2", "S7R3"], "spiral": ["00-preface.html", "48-reactive-worlds-performativity-goodhart.html", "41-the-triad-and-the-minimum.html", "76-s6-r1-strategic-keystones.html", "81-s7-r1-legal-keystones.html"]},
 ]
 
 LEAN_CHAPTER_MAP = [

@@ -121,7 +121,7 @@ end LundbergRuin
 
 section FrechetHoeffding
 
-/-- **Fréchet–Hoeffding two-signal conjunctive gate (`L13`)**:
+/-- **Fréchet–Hoeffding two-signal conjunctive gate (`S3R1` / legacy `L13`)**:
 `max(P(A) + P(B) - 1, 0) ≤ P(A ∩ B) ≤ min(P(A), P(B))`. -/
 theorem frechet_hoeffding_conjunctive {Ω : Type*} [MeasurableSpace Ω] {μ : Measure Ω}
     [IsProbabilityMeasure μ] {A B : Set Ω} (_hA : MeasurableSet A) (hB : MeasurableSet B) :
@@ -154,7 +154,7 @@ def cHumanDefault : ℝ := 10
 noncomputable def rhoCog (lam C_human : ℝ) : ℝ := lam / C_human
 noncomputable def cogMargin (rho : ℝ) : ℝ := (1 - rho)⁻¹
 
-/-- **Cognitive Queue Utilization Bound (`Ch. 95` / `L01`)**: `0 ≤ ρ_cog < 1` and `(1 - ρ_cog)⁻¹ ≥ 1`. -/
+/-- **Cognitive Queue Utilization Bound (`Ch. 95` / `S1R1` / legacy `L01`)**: `0 ≤ ρ_cog < 1` and `(1 - ρ_cog)⁻¹ ≥ 1`. -/
 theorem rhoCog_lt_one_and_margin_pos {lam C_human : ℝ}
     (hlam0 : 0 ≤ lam) (hC : 0 < C_human) (hlt : lam < C_human) :
     0 ≤ rhoCog lam C_human ∧ rhoCog lam C_human < 1 ∧
@@ -193,7 +193,7 @@ theorem replicator_logOdds_hasDerivAt {x : ℝ → ℝ} {c q t : ℝ} (hx0 : 0 <
   convert ((hdx.div (hdx.const_sub 1) h1x.ne').log (div_pos hx0 h1x).ne') using 1
   simp only [Pi.div_apply]; field_simp [hx0.ne', h1x.ne']; ring
 
-/-- **Replicator Selection Decay (`L35`)**: under `q ≥ c`, `x` is antitone; under `q > c`, `x t → 0`. -/
+/-- **Replicator Selection Decay (`S7R1` / legacy `L35`)**: under `q ≥ c`, `x` is antitone; under `q > c`, `x t → 0`. -/
 theorem replicator_nonamplification_and_extinction {x : ℝ → ℝ} {c q : ℝ}
     (hx : ∀ t, 0 < x t ∧ x t < 1) (hdx : ∀ t, HasDerivAt x (x t * (1 - x t) * gammaSelect c q) t) :
     (c ≤ q → Antitone x ∧ ∀ t ≥ 0, x t ≤ x 0) ∧ (c < q → Tendsto x atTop (𝓝 0)) := by

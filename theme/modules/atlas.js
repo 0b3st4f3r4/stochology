@@ -5,7 +5,7 @@
 
   var VISIT_KEY = "stoch-visited-v1";
   var STRATA = ["S1", "S2", "S3", "S4", "S5", "S6", "S7"];
-  var state = { graphMode: "g1", siteFilter: "", doorFilter: "", selected: "L01", data: null };
+  var state = { graphMode: "g1", siteFilter: "", doorFilter: "", selected: "S1R1", data: null };
 
   function readVisited() {
     try { return JSON.parse(localStorage.getItem(VISIT_KEY) || "{}") || {}; } catch (e) { return {}; }
@@ -37,7 +37,7 @@
   }
 
   function openAtlas(opener, focusArg) {
-    var mdl = S.createModal({ id: "stoch-atlas-dialog", title: S.mt("atlasTitle", "35-Order Dual Atlas"), cls: "stoch-wide-modal", opener: opener });
+    var mdl = S.createModal({ id: "stoch-atlas-dialog", title: S.mt("atlasTitle", "35-Quotient Dual Atlas"), cls: "stoch-wide-modal", opener: opener });
     var body = mdl.body;
     body.innerHTML = "";
 
@@ -51,19 +51,22 @@
     tabs.appendChild(t1); tabs.appendChild(t2);
     body.appendChild(tabs); body.appendChild(pDual); body.appendChild(pHorizon);
 
-    if (focusArg && /^L\d{2}$/i.test(focusArg)) state.selected = focusArg.toUpperCase();
+    if (focusArg && /^S[1-7]R[1-5]$/i.test(focusArg)) state.selected = focusArg.toUpperCase();
     else {
       var cm = S.getCurrentPageFile().match(/^(\d{2})-/);
       if (cm) {
         var n = parseInt(cm[1], 10);
-        if (n >= 51 && n <= 85) state.selected = "L" + String(n - 50).padStart(2, "0");
+        if (n >= 51 && n <= 85) {
+          var qidx = n - 51;
+          state.selected = "S" + (Math.floor(qidx / 5) + 1) + "R" + ((qidx % 5) + 1);
+        }
         else if (n >= 86 && n <= 99) { t2.click(); }
       }
     }
 
     var ctrl = S.makeEl("div", "stoch-atlas-controls");
     var gRow = S.makeEl("div", "stoch-quote-seg-row"), gBtns = [];
-    [["g1", "G1 DAG (84)"], ["j73", "J(7,3) (210 · 83 lateral)"], ["both", "Both"]].forEach(function (sp) {
+    [["g1", "G1 DAG (83)"], ["j73", "P7□J(7,3) Projection"], ["both", "Both"]].forEach(function (sp) {
       var b = S.makeEl("button", "stoch-quote-seg-btn", { type: "button", "aria-pressed": state.graphMode === sp[0] ? "true" : "false" }, sp[1]);
       b.addEventListener("click", function () { state.graphMode = sp[0]; gBtns.forEach(function (x) { x.setAttribute("aria-pressed", x === b ? "true" : "false"); }); renderAll(); });
       gBtns.push(b); gRow.appendChild(b);
@@ -115,7 +118,7 @@
         pos[o.order] = { x: 64 + col * 112, y: 46 + row * 68 };
       });
 
-      var svg = S.svgEl("svg", { viewBox: "0 0 800 370", class: "stoch-atlas-svg", role: "img", "aria-label": "35-Order Graph" });
+      var svg = S.svgEl("svg", { viewBox: "0 0 800 370", class: "stoch-atlas-svg", role: "img", "aria-label": "35-Quotient Graph" });
       STRATA.forEach(function (st, i) {
         svg.appendChild(S.svgEl("text", { x: 64 + i * 112, y: 18, "text-anchor": "middle", class: "stoch-atlas-col-lbl" }, st));
       });
@@ -177,8 +180,8 @@
           tripleRow.appendChild(S.makeEl("span", "stoch-mm-chip" + (ts === sel.primary ? " is-primary" : ""), { "data-site": ts }, ts + (ts === sel.primary ? "*" : "")));
         });
         detailBox.appendChild(tripleRow);
-        detailBox.appendChild(S.makeEl("p", "stoch-bm-local-note", null, "Stratum " + sel.stratum + " · Primary " + sel.primary + " · Triple {" + sel.triple.join(", ") + "} · Signature (" + sel.sig.join(", ") + ") · " + sel.regime));
-        detailBox.appendChild(S.makeEl("p", "stoch-bm-local-note", null, "Cone(" + sel.order + "): " + coneList.length + " orders (" + coneList.join(", ") + ")"));
+        detailBox.appendChild(S.makeEl("p", "stoch-bm-local-note", null, "Stratum " + sel.stratum + " · Anchor " + sel.primary + "* · Fiber " + (sel.fiber || "-") + " triples (" + (sel.endo !== undefined ? sel.endo + "/" + sel.exo : "") + ") · " + sel.regime));
+        detailBox.appendChild(S.makeEl("p", "stoch-bm-local-note", null, "Cone(" + sel.order + "): " + coneList.length + " quotients (" + coneList.join(", ") + ")"));
         var go = S.makeEl("a", "stoch-quote-action-btn is-primary", { href: chapterHref(sel.file) }, "Open Ch. " + sel.ch + " →");
         go.addEventListener("click", function () { mdl.close(); });
         detailBox.appendChild(go);

@@ -74,7 +74,7 @@ STYLE_BLOCK_RE = re.compile(r"<style\b.*?</style>", re.DOTALL | re.IGNORECASE)
 BEGIN_ENV_RE = re.compile(r"\\begin\{([^}]+)\}")
 END_ENV_RE = re.compile(r"\\end\{([^}]+)\}")
 PART_V_BQ_RE = re.compile(
-    r"^>\s*.*?\b(\d{2})\b.*?\b(\d{2})\b.*?`(\{[^}]+\})`.*?`(\([^)]+\))`",
+    r"^>\s*.*?\b(S[1-7]R[1-5])\b.*?\(`?(T[1-7])\*`?\).*?\b(\d{2})\b.*?`([^`]*(?:\(\d,\s*\d,\s*\d\))[^`]*)`.*?`(\d+)`.*?`(\d+)`.*?`(\d+)`",
     re.MULTILINE,
 )
 
@@ -481,27 +481,30 @@ def check_part_v_and_spine(
     if 51 <= ch_num <= 85:
         src_bq = PART_V_BQ_RE.search(src_text)
         if src_bq:
-            layer_num, bq_ch, guards, sig = src_bq.groups()
+            qid, anchor, bq_ch, sig, fib, endo, exo = src_bq.groups()
             norm_sig = sig.replace(" ", "")
             bq_lines = [ln for ln in tgt_text.splitlines() if ln.lstrip().startswith(">")]
             matched = False
             for ln in bq_lines:
                 if (
-                    re.search(rf"\b{re.escape(layer_num)}\b", ln)
+                    re.search(rf"\b{re.escape(qid)}\b", ln)
+                    and re.search(rf"\b{re.escape(anchor)}\*", ln)
                     and re.search(rf"\b{re.escape(bq_ch)}\b", ln)
-                    and guards in ln
                     and norm_sig in ln.replace(" ", "")
+                    and re.search(rf"\b{re.escape(fib)}\b", ln)
+                    and re.search(rf"\b{re.escape(endo)}\b", ln)
+                    and re.search(rf"\b{re.escape(exo)}\b", ln)
                 ):
                     matched = True
                     break
             if not matched:
                 report.add(
                     rel_path,
-                    f"Missing/corrupted Part V blockquote preserving Layer {layer_num}, Chapter {bq_ch}, {guards}, {sig}",
+                    f"Missing/corrupted Part V blockquote preserving Quotient {qid}, {anchor}*, Chapter {bq_ch}, {sig}, {fib} ({endo}/{exo})",
                 )
     elif 86 <= ch_num <= 99:
-        if re.search(r"^>\s*Layer\s+\d+\s+of\s+Part\s+V", tgt_text, re.MULTILINE):
-            report.add(rel_path, "Chapters 86-99 must not carry a Part V Layer blockquote")
+        if re.search(r"^>\s*(?:Quotient\s+`?S[1-7]R[1-5]|Layer\s+\d+\s+of\s+Part\s+V)\b", tgt_text, re.MULTILINE):
+            report.add(rel_path, "Chapters 86-99 must not carry a Part V Quotient or Layer blockquote")
 
 
 def check_index_html(

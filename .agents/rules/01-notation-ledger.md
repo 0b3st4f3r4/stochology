@@ -35,7 +35,7 @@ Derived from `book-src/appendix-g-glossary.md` (§G.2), `book-src/appendix-e-lex
 | $\theta\_{\mathrm{PS}}, \theta\_{\mathrm{PO}}, \mathrm{PRI}$ | Performative stable vs optimal equilibria; Premise Rigging Index | Ch. `43`, `48`, App. `A.3` |
 | $\delta\_{\mathrm{status}}, \mathrm{DB}\_t, B\_{\mathrm{solvency}}$ | Status testimonial discount, double-bind index, solvency buffer surcharge | Ch. `49`, App. `A.3` |
 | $R\_1$–$R\_3$, $F\_1$–$F\_5$ | Ethical refusals (`27`, `40`); pre-registered canonical falsifiers (`50`) | Ch. `27`, `40`, `50` |
-| `S1`–`S7`, `L01`–`L35`, $\mathcal{G}\_1, \mathcal{G}\_2, \mathcal{H}(L\_i)$ | Seven strata, 35 orders, dependency DAG, Johnson graph $J(7,3)$, cone homomorphism | App. `B.2`, `A.6` |
+| `S1`–`S7`, `S1R1`–`S7R5`, $\mathcal{G}\_1, \mathcal{G}\_2, \mathcal{H}(Q\_i)$ | Seven strata, 35 quotient chapters (245 configs across $P\_7 \square J(7,3)$), 83-edge DAG, Johnson graph $J(7,3)$, cone homomorphism | App. `B.2`, `A.6` |
 | $A^\circ, \circ A, ⊬\_{\mathcal{L}}, O(p)$ | LFI consistency operators, paraconsistent non-explosive entailment, deontic obligation | Ch. `41`, `56`, `82` |
 | $\beta\_{\sup}, \pi\_{\mathrm{prime}}(x)$ | Zeta-zero real-part supremum (distinct from $\Theta\_{\mathrm{basin}}$); prime-counting function (distinct from priors $\pi\_0, \pi\_i$) | Ch. `17`, `41` |
 

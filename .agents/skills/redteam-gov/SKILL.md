@@ -20,7 +20,7 @@ Before auditing any target, read:
 ## 2. Primary Audit Scope
 
 - **Core Governance & Political Economy:** Part I (`07`–`08`), Part II (`19`–`20`), Part III (`40`, `41`), Part IV (`48`, `49`, `50`), Part VI (`91`, `92`), Part VII (`93`–`98`).
-- **Strata S6 & S7 Orders:** `76`–`85` (`L26` Sequential Decision/Real Options, `L27` Strategic/Adversarial Game Theory, `L28` Macro-Finance/Actuarial Ruin, `L29` Forensic Accounting/Official Statistics, `L30` Principal–Agent/Corporate Governance, `L31` Criminal Proof, `L32` Tort/Constitutional Law, `L33` Distributed Consensus/SRE, `L34` High-Hazard Safety, `L35` Polycentric Commons).
+- **Strata S6 & S7 Quotients:** `76`–`85` (`S6R1` Macro-Finance/Actuarial/Forensic Accounting, `S6R2` Sequential Decision/Real Options, `S6R3` Game Theory/Performative/Corporate Governance, `S6R4` JIT Logistics/HFT Operations, `S6R5` Causal Econometrics/Official Statistics; `S7R1` Constitutional/Tort/Polycentric Commons, `S7R2` Environmental/Hydrological Planning, `S7R3` Criminal Proof/Forensics, `S7R4` Distributed Consensus/SRE/High-Hazard Safety, `S7R5` Jurimetrics/Evidentiary Auditing/Cybernetics).
 
 ## 3. Red-Team Operating Stance
 

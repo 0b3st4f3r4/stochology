@@ -74,7 +74,11 @@ def L01ClockHandoff.dtnBudgetOk (h : L01ClockHandoff) : Bool :=
 def L01ClockHandoff.handoffSafe (h : L01ClockHandoff) : Bool :=
   decide (0 ≤ h.ttsSurvival ∧ 0 ≤ h.ttrEff ∧ h.ttrEff ≤ h.ttsSurvival) && h.dtnBudgetOk
 
+/-- Root cone singleton (`S1R1`, absorbing legacy `L01`). -/
 theorem l01_cone_is_singleton : cone (layer 1) = [layer 1] := by decide
+
+/-- Quotient 1 alias for `l01_cone_is_singleton` (`S1R1 = layer 1`). -/
+abbrev s1r1_cone_is_singleton := l01_cone_is_singleton
 
 theorem l01_handoff_safe_implies_survival (h : L01ClockHandoff)
     (hs : h.handoffSafe = true) :

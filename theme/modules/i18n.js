@@ -4,7 +4,7 @@
     en: {
       toolsTitle: "Instruments & Studio",
       cmdPalette: "Command Palette",
-      atlasTitle: "35-Order Dual Atlas",
+      atlasTitle: "35-Quotient Dual Atlas",
       wasmTitle: "WASM Triad & Grammar Lab",
       autopsyTitle: "Anagnórisis & Autopsy Vault",
       provTitle: "Provenance & Lean 4 Proofs",

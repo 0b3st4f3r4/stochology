@@ -1,37 +1,33 @@
 # Stratum V — The Record and Its Author
 
-Where the record is the only access, the record's author, its witnesses, and its retrieval order are part of the evidence. Across spoken evidential grammar, manuscript stemmata, fossil taphonomy, transitional-justice archives, and ranked search indices, the underlying state or event cannot be observed directly, only inferred through what speech, writing, rock, archive, or index preserves. An obligatory evidential grammar decides what source category a speaker must mark. A manuscript tradition decides how many independent witnesses a text really has. A fossil bed decides which organisms a period seems to contain. An archive decides whose harm is documented, and a ranking decides what a corpus will contain after it has been ranked. Read separately, they are five historical, humanistic, and media disciplines. Read together, they state one problem five times: **the record is not a window on the past but a residue of it, produced or filtered by grammatical, scribal, physical, institutional, or ranking rules that decide what it retains.**
+Stratum V (`T3*`, Chapters `71`–`75`) unfolds the full Vandermonde partition (`12 + 9 + 9 + 4 + 1 = 35`) across the archival and media substrate, organized canonically into five exposure-regime chapters: [S5R1 (Trans-Triadic Keystone)](71-s5-r1-archival-keystones.md), [S5R2 (Governance Axial Exposure)](72-s5-r2-archival-governance-exposure.md), [S5R3 (Vital Axial Exposure)](73-s5-r3-archival-vital-exposure.md), [S5R4 (Epistemic Axial Exposure)](74-s5-r4-archival-epistemic-exposure.md), and [S5R5 (Pure Epistemic Concentration)](75-s5-r5-archival-pure-epistemic.md).
 
-## What the five orders share
+Together, these five chapters state one shared rule across historical, linguistic, critical-archival, and digital records: **the record is not a window on the world but a filtered residue of it, produced by taphonomic, scribal, grammatical, institutional, visual, and ranking rules that belong to the evidence before any inference begins.**
 
-Stratum V is anchored to `T3Archive` by designation recorded rather than derived, governing how events enter, survive, and get weighted in an archive. Whenever preservation correlates with the outcome ($\rho\_{R,Y} \ne 0$, registration–value correlation), larger corpora sharpen precision around a biased mirror.
+## What the five regimes reveal at the archival scale
 
-Every corpus consumer stands downstream of an unchosen filter, so custody rules precede world inference. In the dependency graph $\mathcal{G}\_1$, `L21`, `L22`, and `L25` end as parallel sinks, `L24` feeds criminal proof (`L31`), and `L23` feeds forensic ledgers (`L29`) and `L31`.
+Across thirty-five triadic configurations (`15` endogenous containing `T3*` and `20` exogenous), each regime isolates a distinct coupling between record custody and institutional judgment:
 
-## How the five orders build step by step
+1. **Keystones (`S5R1`, `12` triples):** Nested taphonomic survival (`L23`), exponential window decay $S(T) = e^{-\lambda T}$, ancient-DNA thermal cleavage bounds, Hájek inverse-survival reweighting, and offline inclusion-rule seals hold all three axes simultaneously inside the Hamming cube $K\_3 \square K\_2 \square K\_2$.
+2. **Governance exposure (`S5R2`, `9` triples):** Lachmannian stemmatics (`L22`), additive design-effect witness counts $n\_{\mathrm{eff}}^{\mathrm{var}}$, fixed-point $(\tau, \sigma)$ error grading, Leiden epigraphic brackets, and material conservation clocks carry sharp epistemic and vital structure ($k\_3 = 0$) yet suffer **Cynical Capture** whenever bracket stripping or silent emendations lack bitemporal custody.
+3. **Vital exposure (`S5R3`, `9` triples):** Obligatory evidential grammar (`L21`), critical transitional-justice archives (`L24`), and media-ecology retrieval rankings (`L25`) carry epistemic audits and legal/performative governance ($k\_2 = 0$) yet suffer **Impotent Lucidity** when live translation queues, conflict inquiries, or recursive synthetic loops outrun physical and human survival clocks.
+4. **Epistemic exposure (`S5R4`, `4` triples):** Information-flow infrastructure, visual-architectural design (OECD FORD 6.4), and automated content moderation form the $K\_4$ clique over `{T4, T5, T6, T7}` ($k\_1 = 0$, all `4` exogenous to `T3*`), suffering **Blind Undersizing** whenever interfaces exceed the $10\text{ bits/s}$ conscious ceiling or classifiers ignore unmeasured archival exclusions ($\rho\_{R,Y} \ne 0$).
+5. **Pure epistemic concentration (`S5R5`, `1` triple):** Bibliometrics, multi-dimensional corpus linguistics, and forensic archival science (`{T1, T2, T3}`, endogenous to `T3*`) reach maximal epistemic precision inside the archive yet incur **Impotent Lucidity** and **Cynical Capture** jointly when decoupled from physical conservation clocks and anti-Goodhart custodial vetoes.
 
-Archival distortion scales outward from inside a single spoken verb to automated digital feeds:
+Notice how the dependency graph $\mathcal{G}\_1$ closes zero-axis gaps across Stratum V: every exposed chapter (`S5R2`–`S5R5`) builds on Stratum V's keystone [S5R1](71-s5-r1-archival-keystones.md) alongside upstream formal, living, and clinical ancestors ([S2R1](56-s2-r1-formal-keystones.md), [S2R4](59-s2-r4-formal-epistemic-exposure.md), [S2R5](60-s2-r5-formal-pure-epistemic.md), [S3R2](62-s3-r2-living-governance-exposure.md), [S4R1](66-s4-r1-clinical-keystones.md), [S4R3](68-s4-r3-clinical-vital-exposure.md)), while projecting onto the emergence ladder $P\_7 \square J(7, 3)$.
 
-1. **Spoken grammar (`L21`):** Begins inside a single utterance, where obligatory evidential markers lock claimed source category into the verb at creation while multi-hop relays strip provenance away.
-2. **Copied manuscripts and carved stone (`L22`):** Moves to scribal traditions, where shared copying mistakes reveal clustered witnesses and physical bracket conventions mark broken stone.
-3. **Deep time and material rot (`L23`):** Widens to fossil beds and historical fragments, where uneven decay over long time windows makes durable materials look artificially common.
-4. **Power and archival silence (`L24`):** Confronts deliberate institutional curation, where narrow mandates make harms unaskable and culpable keepers reverse reporting bias.
-5. **Search rankings and synthetic loops (`L25`):** Closes in digital retrieval, where ranking rules and recursive AI training rewrite the future corpus they index.
+## Where each regime is argued
 
-## Where each instance is argued
-
-In the table below, the `(E, V, G)` signature counts how many of each order's three local guards sit on the Epistemic, Vital, and Governance axes.
-
-| Order | Chapter | Primary, Guard Triple & Signature | Specific Instance Argued |
-| :--- | :--- | :--- | :--- |
-| `L21` | [Chapter 71](71-layer-linguistic-evidential-pragmatic-order.md) | `T7*` · `{T3, T6, T7}` · `(1, 0, 2)` | Obligatory evidential morphemes, multi-hop relay attrition, and attribution liability |
-| `L22` | [Chapter 72](72-layer-philological-epigraphic-textual-order.md) | `T3*` · `{T2, T3, T4}` · `(2, 1, 0)` | Stemmatic witness clustering, fixed-point error grading, and Leiden bracket and recension limits |
-| `L23` | [Chapter 73](73-layer-taphonomic-historiographical-order.md) | `T5*` · `{T3, T5, T7}` · `(1, 1, 1)` | Taphonomic survival windows, exponential attrition, and corpus-to-population claims |
-| `L24` | [Chapter 74](74-layer-critical-archival-transitional-justice-order.md) | `T1*` · `{T1, T3, T7}` · `(2, 0, 1)` | Mandate framing, alibi archives with negative selection, and escrow custody |
-| `L25` | [Chapter 75](75-layer-media-ecology-information-retrieval-order.md) | `T6*` · `{T1, T3, T6}` · `(2, 0, 1)` | Index coverage ceilings, retrieval selection bias, and performative synthetic collapse |
+| Quotient / Chapter | Regime & Fiber (Endo/Exo) | Problem Resolved |
+| :--- | :--- | :--- |
+| [S5R1 (Ch. 71)](71-s5-r1-archival-keystones.md) | `R1` Keystone · `12 (4/8)` | Efremov taphonomic chain, window decay $e^{-\lambda T}$, ancient-DNA slopes, Hájek weights, and inclusion seals (`L23`). |
+| [S5R2 (Ch. 72)](72-s5-r2-archival-governance-exposure.md) | `R2` Gov Exposure · `9 (5/4)` | Clustered stemmata $n\_{\mathrm{eff}}^{\mathrm{var}}$, fixed-point $(\tau, \sigma)$, Leiden combinatorics $A^k$, and conservation clocks under $k\_3 = 0$ (`L22`). |
+| [S5R3 (Ch. 73)](73-s5-r3-archival-vital-exposure.md) | `R3` Vital Exposure · `9 (5/4)` | Grammatical evidentials, alibi archives ($\rho\_{R,Y} < 0$), `HMAC` escrow, retrieval rankings, and `MAD` vintages under $k\_2 = 0$ (`L21`, `L24`, `L25`). |
+| [S5R4 (Ch. 74)](74-s5-r4-archival-epistemic-exposure.md) | `R4` Epi Exposure · `4 (0/4)` | Visual integrity, $10\text{ bits/s}$ cognitive ceiling, and automated platform moderation under $k\_1 = 0$. |
+| [S5R5 (Ch. 75)](75-s5-r5-archival-pure-epistemic.md) | `R5` Pure Epi · `1 (1/0)` | Biber register dimensions, Meng's data-defect floor, Garfield citation graphs, and dual exposure under `(3, 0, 0)`. |
 
 ## Unsettled boundaries
 
-There is no exchange rate between a grammatical evidential, a variant reading, a fossil gap, a deposition, and a ranking weight. Each is a residue produced under a filter, not convertible into the others.
+There is no exchange rate between a taphonomic decay rate, a stemmatic error weight, a grammatical evidential, a dark-figure imputation interval, a visual affordance, and a citation link. Each is a residue or channel produced under a specific filter, not convertible into a single currency.
 
-Nor is every archive equally distorted. The claim is conditional, and therefore checkable: where single-stage selection correlates with the outcome, the record's average is displaced in proportion to $\rho\_{R,Y}\sigma\_Y\sqrt{(1 - f)/f}$ for inclusion share $f \in (0, 1)$ and outcome spread $\sigma\_Y > 0$; where single-stage selection is independent across units ($\rho\_{R,Y} = 0$, with positive inclusion), mean selection bias disappears, though multi-hop provenance stripping, dependent witness clustering ($\mathrm{DEFF}\_{\mathrm{cluster}} > 1$), privacy noise, and unbiased finite recursive resampling can still distort precision, attribution, and distribution tails. Across all five domains, the record is evidence about its own production before it is evidence about the world.
+Nor is every archive equally distorted. Where single-stage selection correlates with the outcome, the record's average is displaced in proportion to $\rho\_{R,Y}\sigma\_Y\sqrt{(1 - f)/f}$ for inclusion share $f \in (0, 1)$ and outcome spread $\sigma\_Y > 0$; where single-stage selection is independent across units ($\rho\_{R,Y} = 0$, with positive inclusion), mean selection bias disappears, though multi-hop provenance stripping, dependent witness clustering ($\mathrm{DEFF}\_{\mathrm{cluster}} > 1$), privacy noise, and unbiased finite recursive resampling still distort precision, attribution, and distribution tails. Across all five regimes, the record is evidence about its own production before it is evidence about the world.

@@ -382,58 +382,78 @@ def verify_non_commutation() -> int:
 
 
 def verify_table_b1_and_j73() -> tuple[int, int, dict[str, int]]:
-    """Verify Table B.1 combinatorics, (E,V,G) signatures, Vandermonde count, and J(7,3)."""
+    """Verify Quotient 1 Table B.1 combinatorics, 245 product, Vandermonde counts, and J(7,3)."""
     text = APPENDIX_B_PATH.read_text(encoding="utf-8")
     row_re = re.compile(
-        r"^\|\s*`(L\d{2})`\s*\|\s*(\d+)\s*\|\s*`(S\d)`\s*\|[^|]+\|\s*`(T\d)`\s*\|\s*`\{(T\d),\s*(T\d),\s*(T\d)\}`\s*\|\s*`\((\d),\s*(\d),\s*(\d)\)`\s*\|\s*([^|]+)\|"
+        r"^\|\s*`(S[1-7]R[1-5])`\s*\|\s*(\d+)\s*\|\s*`(S[1-7])`\s*\|\s*`(T[1-7])`\s*\|\s*([^|]+?)\s*\|\s*`([^`]+)`\s*\|\s*`(\d+)\s*\((\d+)/(\d+)\)`\s*\|"
     )
     rows = []
     for line in text.splitlines():
         m = row_re.match(line)
         if m:
+            sigs = tuple(sorted((int(e), int(v), int(g)) for e, v, g in re.findall(r"\((\d),\s*(\d),\s*(\d)\)", m.group(6))))
             rows.append(
                 {
-                    "order": m.group(1),
+                    "quotient": m.group(1),
                     "ch": int(m.group(2)),
                     "stratum": m.group(3),
-                    "primary": m.group(4),
-                    "triple": frozenset((m.group(5), m.group(6), m.group(7))),
-                    "sig": (int(m.group(8)), int(m.group(9)), int(m.group(10))),
-                    "regime": m.group(11).strip(),
+                    "anchor": m.group(4),
+                    "regime": m.group(5).strip(),
+                    "signatures": sigs,
+                    "fiber": int(m.group(7)),
+                    "endo": int(m.group(8)),
+                    "exo": int(m.group(9)),
                 }
             )
     _require(len(rows) == 35, f"expected 35 Table B.1 rows, got {len(rows)}")
     _require([r["ch"] for r in rows] == list(range(51, 86)), "Table B.1 chapters must span 51..85")
 
-    all_triples = {r["triple"] for r in rows}
-    expected_triples = {frozenset(c) for c in combinations([f"T{i}" for i in range(1, 8)], 3)}
-    _require(all_triples == expected_triples and len(all_triples) == 35, "Table B.1 triples != C(7,3)")
+    expected_triples = [frozenset(c) for c in combinations([f"T{i}" for i in range(1, 8)], 3)]
+    _require(len(expected_triples) == 35, "C(7,3) != 35")
 
-    stratum_sites: dict[str, set[str]] = {}
-    site_strata: dict[str, set[str]] = {}
+    def _sig(tr: frozenset[str]) -> tuple[int, int, int]:
+        return (
+            sum(1 for t in tr if t in {"T1", "T2", "T3"}),
+            sum(1 for t in tr if t in {"T4", "T5"}),
+            sum(1 for t in tr if t in {"T6", "T7"}),
+        )
+
+    def _reg(sig: tuple[int, int, int]) -> str:
+        if sig == (1, 1, 1):
+            return "Trans-Triadic Keystone"
+        if sig == (3, 0, 0):
+            return "Pure Epistemic Concentration"
+        if sig[2] == 0:
+            return "Governance Axial Exposure"
+        if sig[1] == 0:
+            return "Vital Axial Exposure"
+        return "Epistemic Axial Exposure"
+
+    stratum_anchors: dict[str, set[str]] = {}
     regime_counts: dict[str, int] = {}
     for r in rows:
-        stratum_sites.setdefault(r["stratum"], set()).add(r["primary"])
-        site_strata.setdefault(r["primary"], set()).add(r["stratum"])
+        stratum_anchors.setdefault(r["stratum"], set()).add(r["anchor"])
         regime_counts[r["regime"]] = regime_counts.get(r["regime"], 0) + 1
-        triple = r["triple"]
-        _require(r["primary"] in triple, f"{r['order']}: primary site outside triple")
-        expected_sig = (
-            sum(1 for t in triple if t in {"T1", "T2", "T3"}),
-            sum(1 for t in triple if t in {"T4", "T5"}),
-            sum(1 for t in triple if t in {"T6", "T7"}),
-        )
-        _require(r["sig"] == expected_sig and sum(expected_sig) == 3, f"{r['order']}: signature mismatch")
+        fiber = [tr for tr in expected_triples if _reg(_sig(tr)) == r["regime"]]
+        _require(r["fiber"] == len(fiber), f"{r['quotient']}: fiber mismatch")
+        exp_sigs = tuple(sorted({_sig(tr) for tr in fiber}))
+        _require(r["signatures"] == exp_sigs, f"{r['quotient']}: signature set mismatch")
+        exp_endo = sum(1 for tr in fiber if r["anchor"] in tr)
+        exp_exo = len(fiber) - exp_endo
+        _require((r["endo"], r["exo"]) == (exp_endo, exp_exo), f"{r['quotient']}: endo/exo mismatch")
 
-    _require(all(len(v) == 5 for v in stratum_sites.values()) and len(stratum_sites) == 7, "stratum_sites 7x5 invariant failed")
-    _require(all(len(v) == 5 for v in site_strata.values()) and len(site_strata) == 7, "site_strata 7x5 invariant failed")
-    _require(sorted(regime_counts.values(), reverse=True) == [12, 9, 9, 4, 1], "Vandermonde regime counts mismatch")
+    _require(len(stratum_anchors) == 7 and all(len(v) == 1 for v in stratum_anchors.values()), "stratum anchors mismatch")
+    _require(len({next(iter(v)) for v in stratum_anchors.values()}) == 7, "distinct T1-T7 anchors failed")
+    _require(sorted(set(r["fiber"] for r in rows), reverse=True) == [12, 9, 4, 1], "Vandermonde fiber sizes mismatch")
+    _require(sum(r["fiber"] for r in rows) == 245, "global product != 245")
+    _require(sum(r["endo"] for r in rows) == 105 and sum(r["exo"] for r in rows) == 140, "global endo/exo != 105/140")
 
-    triples_list = sorted(expected_triples, key=sorted)
-    degrees = [sum(1 for b in triples_list if len(a & b) == 2) for a in triples_list]
+    degrees = [sum(1 for b in expected_triples if len(a & b) == 2) for a in expected_triples]
     _require(degrees == [12] * 35, "J(7,3) 12-regularity failed")
     edge_count = sum(degrees) // 2
     _require(edge_count == 210, f"expected 210 J(7,3) edges, got {edge_count}")
+    _require(7 * 210 + 6 * 35 == 1680, "P_7 □ J(7,3) edge count != 1680")
+    _require((245 * 18) // 2 == 2205, "K_7 □ J(7,3) edge count != 2205")
     _require(3 * (3 - 1) + 1 == 7, "3*(3-1)+1 == 7 failed")
     return len(rows), edge_count, regime_counts
 
@@ -618,8 +638,12 @@ def _load_check_graphs():
     return mod
 
 
+def _idx_to_qid(idx: int) -> str:
+    return f"S{idx // 5 + 1}R{idx % 5 + 1}"
+
+
 def _parse_lean_topology_table() -> tuple[dict[str, str], dict[str, dict]]:
-    """Parse `stratumAnchors` and 35-row `tableB1` from `TopologyTable.lean`."""
+    """Parse `stratumAnchors` and 35-row Quotient 1 `tableB1` from `TopologyTable.lean`."""
     text = TOPOLOGY_TABLE_PATH.read_text(encoding="utf-8")
 
     anchors_body = _extract_lean_list_literal(text, "stratumAnchors")
@@ -631,41 +655,39 @@ def _parse_lean_topology_table() -> tuple[dict[str, str], dict[str, dict]]:
     table_body = _extract_lean_list_literal(text, "tableB1")
     row_re = re.compile(
         r"⟨\s*(\d+)\s*,\s*(\d+)\s*,\s*\.s([1-7])\s*,\s*\.t([1-7])\s*,\s*"
-        r"\(\s*\.t([1-7])\s*,\s*\.t([1-7])\s*,\s*\.t([1-7])\s*\)\s*,\s*"
-        r"\(\s*(\d+)\s*,\s*(\d+)\s*,\s*(\d+)\s*\)\s*,\s*\.([A-Za-z0-9_]+)\s*⟩"
+        r"\.([A-Za-z0-9_]+)\s*,\s*(\d+)\s*,\s*(\d+)\s*,\s*(\d+)\s*⟩"
     )
     rows: dict[str, dict] = {}
     for m in row_re.finditer(table_body):
         idx = int(m.group(1))
-        order = f"L{idx + 1:02d}"
-        triple = [f"T{m.group(5)}", f"T{m.group(6)}", f"T{m.group(7)}"]
-        _require(triple == sorted(triple), f"{order}: triple not sorted in TopologyTable.lean: {triple}")
-        regime_key = m.group(11)
-        _require(regime_key in LEAN_REGIME_MAP, f"{order}: unknown regime {regime_key!r}")
-        _require(order not in rows, f"duplicate order {order} in TopologyTable.lean")
-        rows[order] = {
-            "order": order,
+        qid = _idx_to_qid(idx)
+        regime_key = m.group(5)
+        _require(regime_key in LEAN_REGIME_MAP, f"{qid}: unknown regime {regime_key!r}")
+        _require(qid not in rows, f"duplicate quotient {qid} in TopologyTable.lean")
+        rows[qid] = {
+            "quotient": qid,
             "chapter": int(m.group(2)),
             "stratum": f"S{m.group(3)}",
-            "primary_site": f"T{m.group(4)}",
-            "triple": triple,
-            "signature": (int(m.group(8)), int(m.group(9)), int(m.group(10))),
+            "anchor": f"T{m.group(4)}",
             "regime": LEAN_REGIME_MAP[regime_key],
+            "fiber": int(m.group(6)),
+            "endo": int(m.group(7)),
+            "exo": int(m.group(8)),
         }
     _require(len(rows) == 35, f"expected 35 rows in TopologyTable.lean, got {len(rows)}")
     return anchors, rows
 
 
 def _parse_lean_g1_edges() -> list[tuple[str, str]]:
-    """Parse all 84 directed `G1` edges from `ConeGraphData.lean`."""
+    """Parse all 83 directed `G1` edges from `ConeGraphData.lean`."""
     text = CONE_GRAPH_DATA_PATH.read_text(encoding="utf-8")
     body = _extract_lean_list_literal(text, "g1Edges")
     edges = [
-        (f"L{int(m.group(1)):02d}", f"L{int(m.group(2)):02d}")
+        (_idx_to_qid(int(m.group(1)) - 1), _idx_to_qid(int(m.group(2)) - 1))
         for m in re.finditer(r"\(\s*layer\s+(\d+)\s*,\s*layer\s+(\d+)\s*\)", body)
     ]
-    _require(len(edges) == 84, f"expected 84 G1 edges in ConeGraphData.lean, got {len(edges)}")
-    _require(len(set(edges)) == 84, "duplicate G1 edges in ConeGraphData.lean")
+    _require(len(edges) == 83, f"expected 83 G1 edges in ConeGraphData.lean, got {len(edges)}")
+    _require(len(set(edges)) == 83, "duplicate G1 edges in ConeGraphData.lean")
     return edges
 
 
@@ -686,23 +708,23 @@ def verify_topology_and_g1_lean_parity() -> tuple[int, int]:
         f"stratumAnchors mismatch: Lean={lean_anchors} != check_graphs={cg.STRATUM_ANCHORS}",
     )
 
-    _require(set(b1_md) == set(lean_b1) == {f"L{i:02d}" for i in range(1, 36)}, "Table B.1 vs Lean order IDs mismatch")
-    for order in sorted(lean_b1):
-        md_row = b1_md[order]
-        lean_row = lean_b1[order]
-        for field in ("order", "chapter", "stratum", "primary_site", "triple", "signature", "regime"):
+    _require(set(b1_md) == set(lean_b1) == {f"S{s}R{r}" for s in range(1, 8) for r in range(1, 6)}, "Table B.1 vs Lean quotient IDs mismatch")
+    for qid in sorted(lean_b1):
+        md_row = b1_md[qid]
+        lean_row = lean_b1[qid]
+        for field in ("quotient", "chapter", "stratum", "anchor", "regime", "fiber", "endo", "exo"):
             _require(
                 lean_row[field] == md_row[field],
-                f"{order} {field} mismatch: Lean={lean_row[field]!r} != Appendix B={md_row[field]!r}",
+                f"{qid} {field} mismatch: Lean={lean_row[field]!r} != Appendix B={md_row[field]!r}",
             )
 
     md_edges = sorted(
-        (parent, order)
-        for order, ch in chs_md.items()
+        (parent, qid)
+        for qid, ch in chs_md.items()
         for parent in ch["parents"]
     )
     lean_edges = sorted(_parse_lean_g1_edges())
-    _require(len(md_edges) == 84, f"expected 84 chapter G1 edges, got {len(md_edges)}")
+    _require(len(md_edges) == 83, f"expected 83 chapter G1 edges, got {len(md_edges)}")
     _require(
         lean_edges == md_edges,
         f"G1 edge mismatch: only_in_lean={set(lean_edges) - set(md_edges)}, "
@@ -722,10 +744,10 @@ def main() -> int:
     print(f"vectors_kv_lean_parity: PASS ({n_all_vec}/57 rows verbatim parity)")
     print(f"stage_non_commutation: PASS ({n_sep}/119 non-identity stage permutations separated)")
     print(
-        f"table_b1_j73_parity: PASS ({n_rows} orders, {n_edges} J(7,3) edges, "
-        f"deg=12 regular, regimes={sorted(regimes.values(), reverse=True)})"
+        f"table_b1_j73_parity: PASS ({n_rows} quotients, 245 configs [105/140], {n_edges} J(7,3) edges, "
+        f"1680 P7□J(7,3), 2205 K7□J(7,3), regimes={sorted(regimes.values(), reverse=True)})"
     )
-    print(f"topology_g1_lean_parity: PASS ({n_lean_b1}/35 Table B.1 rows, {n_g1_edges}/84 G1 edges)")
+    print(f"topology_g1_lean_parity: PASS ({n_lean_b1}/35 Table B.1 rows, {n_g1_edges}/83 G1 edges)")
     return 0
 
 

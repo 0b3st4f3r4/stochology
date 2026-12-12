@@ -210,57 +210,82 @@ def check_figures() -> None:
 # ------------------------------------------------------------ 5. table B.1
 
 ROMAN = dict(_GATES["roman_to_stratum"])
-B1_ROW = re.compile(r"^\| `(L\d\d)` \| (\d+) \| `(S\d)` \|")
+B1_ROW = re.compile(r"^\| `(S[1-7]R[1-5])` \| (\d+) \| `(S[1-7])` \| `(T[1-7])` \|")
 BLOCKQUOTE = re.compile(
-    r"> Layer (\d+) of Part V · Stratum ([IVX]+) · (?:Chapter (\d+) · )?"
-    r"Unique Guard Combination `\{([^}]*)\}` · Signature `\(([^)]*)\)`"
+    r"> Quotient `(S[1-7]R[1-5])` of Part V · Stratum ([IVX]+) \(`(T[1-7])\*`\) · Chapter (\d+) · "
+    r"Regime `([^`]*)` · Signatures `([^`]*)` · Fiber `(\d+)` triples? \(`(\d+)` endogenous, `(\d+)` exogenous\)"
 )
+_REGIME_EXPECTED_SIGS = {
+    "Trans-Triadic Keystone": ["(1,1,1)"],
+    "Governance Axial Exposure": ["(1,2,0)", "(2,1,0)"],
+    "Vital Axial Exposure": ["(1,0,2)", "(2,0,1)"],
+    "Epistemic Axial Exposure": ["(0,1,2)", "(0,2,1)"],
+    "Pure Epistemic Concentration": ["(3,0,0)"],
+}
+_REGIME_EXPECTED_FIBER = {
+    "Trans-Triadic Keystone": 12,
+    "Governance Axial Exposure": 9,
+    "Vital Axial Exposure": 9,
+    "Epistemic Axial Exposure": 4,
+    "Pure Epistemic Concentration": 1,
+}
+
+
+def _norm_sigs(text: str) -> tuple[str, ...]:
+    return tuple(sorted(f"({m.group(1)},{m.group(2)},{m.group(3)})" for m in re.finditer(r"\((\d),\s*(\d),\s*(\d)\)", text)))
 
 
 def check_b1() -> None:
-    table: dict[str, tuple[str, str, set[str], str]] = {}
+    table: dict[str, tuple[str, str, str, str, tuple[str, ...], str, str, str]] = {}
     for line in read(os.path.join(ROOT, "book-src/appendix-b-architecture-verification.md")).splitlines():
         match = B1_ROW.match(line)
         if match:
             cells = [cell.strip() for cell in line.strip("|").split("|")]
+            fb = re.search(r"(\d+)\s*\((\d+)/(\d+)\)", cells[6])
+            if not fb:
+                fail("b1", f"{match.group(1)}: malformed fiber column {cells[6]!r}")
+                continue
             table[match.group(1)] = (
                 match.group(2),
                 match.group(3),
-                set(re.findall(r"T\d", cells[5])),
-                cells[6].strip("`").replace(" ", ""),
+                match.group(4),
+                cells[4].strip(),
+                _norm_sigs(cells[5]),
+                fb.group(1),
+                fb.group(2),
+                fb.group(3),
             )
     if len(table) != 35:
         fail("b1", f"table has {len(table)} rows, expected 35")
 
-    quoted: dict[str, tuple[str, str, set[str], str]] = {}
-    for path in sorted(glob.glob(os.path.join(ROOT, "book-src/[5-8][0-9]-*.md"))):
-        chapter = os.path.basename(path)[:2]
-        for match in BLOCKQUOTE.finditer(read(path)):
-            quoted["L" + match.group(1)] = (
-                match.group(3) or chapter,
+    quoted: dict[str, tuple[str, str, str, str, tuple[str, ...], str, str, str]] = {}
+    for path in sorted(glob.glob(os.path.join(ROOT, "book-src/[5-9][0-9]-*.md"))):
+        ch_num = int(os.path.basename(path)[:2])
+        content = read(path)
+        if 86 <= ch_num <= 99:
+            if re.search(r"^>\s*(?:Quotient|Layer\s+\d+\s+of\s+Part\s+V)\b", content, re.MULTILINE):
+                fail("b1", f"{rel(path)}: Chapters 86-99 must not carry a Part V Quotient or Layer blockquote")
+            continue
+        if not (51 <= ch_num <= 85):
+            continue
+        for match in BLOCKQUOTE.finditer(content):
+            quoted[match.group(1)] = (
+                match.group(4),
                 ROMAN[match.group(2)],
-                set(re.findall(r"T\d", match.group(4))),
-                "(" + match.group(5).replace(" ", "") + ")",
+                match.group(3),
+                match.group(5).strip(),
+                _norm_sigs(match.group(6)),
+                match.group(7),
+                match.group(8),
+                match.group(9),
             )
 
-    for code, (chapter, stratum, guards, signature) in sorted(table.items()):
-        if code in quoted:
-            q = quoted[code]
-            if (chapter, stratum, guards, signature) != (q[0], q[1], q[2], q[3]):
-                fail("b1", f"{code}: table {chapter}/{stratum}/{sorted(guards)}/{signature} "
-                           f"!= blockquote {q[0]}/{q[1]}/{sorted(q[2])}/{q[3]}")
+    for code, row_val in sorted(table.items()):
+        if code not in quoted:
+            fail("b1", f"{code}: missing Quotient blockquote in chapter {row_val[0]}")
             continue
-        chapter_file = glob.glob(os.path.join(ROOT, f"book-src/{chapter}-*.md"))
-        if not chapter_file:
-            fail("b1", f"{code}: no chapter file for chapter {chapter}")
-            continue
-        text = read(chapter_file[0])
-        if not [
-            line
-            for line in text.splitlines()
-            if code in line and all(guard in line for guard in guards)
-        ]:
-            fail("b1", f"{code}: not folded into chapter {chapter}'s order list")
+        if quoted[code] != row_val:
+            fail("b1", f"{code}: table {row_val} != blockquote {quoted[code]}")
 
 
 # ----------------------------------------------------------- 6. ledger parity
@@ -530,13 +555,16 @@ def parse_b1_rows() -> dict[str, dict]:
         if not match:
             continue
         cells = [cell.strip() for cell in line.strip("|").split("|")]
-        primary = re.search(r"T\d", cells[4])
+        fb = re.search(r"(\d+)\s*\((\d+)/(\d+)\)", cells[6])
         rows[match.group(1)] = {
             "chapter": match.group(2),
             "stratum": match.group(3),
-            "primary": primary.group(0) if primary else None,
-            "triple": frozenset(re.findall(r"T\d", cells[5])),
-            "signature": cells[6].strip("`").replace(" ", ""),
+            "anchor": match.group(4),
+            "regime": cells[4].strip(),
+            "signatures": _norm_sigs(cells[5]),
+            "fiber": int(fb.group(1)) if fb else -1,
+            "endo": int(fb.group(2)) if fb else -1,
+            "exo": int(fb.group(3)) if fb else -1,
         }
     return rows
 
@@ -573,73 +601,87 @@ def check_guard_sites() -> None:
             if site not in SITES:
                 fail("guard-sites", f"appendix E: Table E.1 names an eighth site -> '{site}' ({count})")
 
-    # (b) every triple is a three-element subset of the seven, all 35 distinct,
-    #     and each carried by exactly one order.
+    # (b) 35 quotient rows exhaust the 7 × 35 = 245 product (`105` endo + `140` exo)
+    #     with exact C(7,3) Vandermonde fibers (12+9+9+4+1) per stratum.
     if len(rows) != 35:
         fail("guard-sites", f"table B.1 has {len(rows)} rows, expected 35")
-    claimed: dict[frozenset[str], list[str]] = {}
-    for code, row in rows.items():
-        triple = row["triple"]
-        if len(triple) != 3:
-            fail("guard-sites", f"{code}: triple {{{', '.join(sorted(triple))}}} has {len(triple)} elements, expected 3")
-            continue
-        if not triple <= set(SITES):
-            fail("guard-sites", f"{code}: triple {{{', '.join(sorted(triple))}}} names a site outside T1-T7")
-            continue
-        claimed.setdefault(triple, []).append(code)
-    for triple, codes in sorted(claimed.items(), key=lambda item: sorted(item[0])):
-        if len(codes) != 1:
-            fail("guard-sites", f"triple {{{', '.join(sorted(triple))}}} carried by {len(codes)} orders: {', '.join(sorted(codes))}")
-    expected = {frozenset(combo) for combo in itertools.combinations(SITES, 3)}
-    for triple in sorted(expected - set(claimed), key=lambda item: sorted(item)):
-        fail("guard-sites", f"triple {{{', '.join(sorted(triple))}}} is carried by no order")
+    all_triples = [frozenset(c) for c in itertools.combinations(SITES, 3)]
+    epi_sites = {"T1", "T2", "T3"}
+    vital_sites = {"T4", "T5"}
+    gov_sites = {"T6", "T7"}
 
-    # (c) each stratum carries five distinct primary sites, each site primary in
-    #     exactly five strata.
-    by_stratum: dict[str, list[tuple[str, str | None]]] = {}
-    for code, row in rows.items():
-        by_stratum.setdefault(row["stratum"], []).append((code, row["primary"]))
-    site_strata: dict[str, set[str]] = {site: set() for site in SITES}
-    site_orders: Counter = Counter()
+    def triple_regime(tr: frozenset[str]) -> str:
+        e = sum(1 for x in tr if x in epi_sites)
+        v = sum(1 for x in tr if x in vital_sites)
+        g = sum(1 for x in tr if x in gov_sites)
+        if (e, v, g) == (1, 1, 1):
+            return "Trans-Triadic Keystone"
+        if (e, v, g) == (3, 0, 0):
+            return "Pure Epistemic Concentration"
+        if g == 0:
+            return "Governance Axial Exposure"
+        if v == 0:
+            return "Vital Axial Exposure"
+        return "Epistemic Axial Exposure"
+
+    by_stratum: dict[str, list[tuple[str, dict]]] = {}
+    total_fiber = total_endo = total_exo = 0
+    for code, row in sorted(rows.items()):
+        by_stratum.setdefault(row["stratum"], []).append((code, row))
+        reg = row["regime"]
+        if reg not in _REGIME_EXPECTED_FIBER:
+            fail("guard-sites", f"{code}: unknown regime {reg!r}")
+            continue
+        if row["signatures"] != tuple(_REGIME_EXPECTED_SIGS[reg]):
+            fail("guard-sites", f"{code}: signatures {row['signatures']} != expected {_REGIME_EXPECTED_SIGS[reg]}")
+        fiber_triples = [tr for tr in all_triples if triple_regime(tr) == reg]
+        exp_fiber = len(fiber_triples)
+        exp_endo = sum(1 for tr in fiber_triples if row["anchor"] in tr)
+        exp_exo = exp_fiber - exp_endo
+        if (row["fiber"], row["endo"], row["exo"]) != (exp_fiber, exp_endo, exp_exo):
+            fail("guard-sites", f"{code}: fiber/endo/exo {(row['fiber'], row['endo'], row['exo'])} != {(exp_fiber, exp_endo, exp_exo)}")
+        total_fiber += row["fiber"]
+        total_endo += row["endo"]
+        total_exo += row["exo"]
+    if (total_fiber, total_endo, total_exo) != (245, 105, 140):
+        fail("guard-sites", f"global product bipartition {(total_fiber, total_endo, total_exo)} != (245, 105, 140)")
+
+    # (c) each stratum carries 5 regimes (12+9+9+4+1 = 35, 15 endo + 20 exo) and a distinct anchor T1-T7.
+    anchor_sites: set[str] = set()
     for stratum, items in sorted(by_stratum.items()):
-        primaries = [primary for _, primary in items]
         if len(items) != 5:
-            fail("guard-sites", f"stratum {stratum}: {len(items)} orders, expected 5")
-        if len(set(primaries)) != len(items):
-            fail("guard-sites", f"stratum {stratum}: primary sites are not pairwise distinct -> {sorted(primaries)}")
-        for code, primary in items:
-            if primary is None:
-                fail("guard-sites", f"{code}: no primary site in the table row")
-                continue
-            site_orders[primary] += 1
-            site_strata.setdefault(primary, set()).add(stratum)
-    for site in SITES:
-        if site_orders[site] != 5:
-            fail("guard-sites", f"{site} is primary in {site_orders[site]} orders, expected 5")
-        if len(site_strata.get(site, set())) != 5:
-            fail("guard-sites", f"{site} is primary in {len(site_strata.get(site, set()))} strata, expected 5")
+            fail("guard-sites", f"stratum {stratum}: {len(items)} quotients, expected 5")
+        anchors = {row["anchor"] for _, row in items}
+        if len(anchors) != 1:
+            fail("guard-sites", f"stratum {stratum}: multiple anchors declared -> {sorted(anchors)}")
+        anchor_sites |= anchors
+        s_fiber = sum(row["fiber"] for _, row in items)
+        s_endo = sum(row["endo"] for _, row in items)
+        s_exo = sum(row["exo"] for _, row in items)
+        if (s_fiber, s_endo, s_exo) != (35, 15, 20):
+            fail("guard-sites", f"stratum {stratum}: (fiber, endo, exo)={(s_fiber, s_endo, s_exo)} != (35, 15, 20)")
+    if anchor_sites != set(SITES):
+        fail("guard-sites", f"stratum anchors {sorted(anchor_sites)} != {sorted(SITES)}")
 
-    # (d) each Part V chapter's blockquote prints the triple its row carries.
+    # (d) each Part V chapter's blockquote declares the same quotient/stratum/anchor/fiber as its Table B.1 row.
     for code, row in sorted(rows.items()):
         files = sorted(glob.glob(os.path.join(ROOT, f"book-src/{row['chapter']}-*.md")))
         if not files:
             fail("guard-sites", f"{code}: no chapter file for chapter {row['chapter']}")
             continue
         text = read(files[0])
-        lines = [line for line in text.splitlines() if line.startswith("> Layer ")]
+        lines = [line for line in text.splitlines() if line.startswith("> Quotient ")]
         if len(lines) != 1:
-            fail("guard-sites", f"{rel(files[0])}: {len(lines)} '> Layer' blockquotes, expected 1")
+            fail("guard-sites", f"{rel(files[0])}: {len(lines)} '> Quotient' blockquotes, expected 1")
             continue
         match = BLOCKQUOTE.search(lines[0])
         if not match:
-            fail("guard-sites", f"{rel(files[0])}: blockquote does not parse as a Layer line")
+            fail("guard-sites", f"{rel(files[0])}: blockquote does not parse as a Quotient line")
             continue
-        if "L" + match.group(1) != code:
-            fail("guard-sites", f"{rel(files[0])}: blockquote declares {'L' + match.group(1)}, row {code} points here")
-        quoted = frozenset(re.findall(r"T\d", match.group(4)))
-        if quoted != row["triple"]:
-            fail("guard-sites", f"{code}: chapter {row['chapter']} prints {{{', '.join(sorted(quoted))}}}, "
-                                f"row carries {{{', '.join(sorted(row['triple']))}}}")
+        if match.group(1) != code:
+            fail("guard-sites", f"{rel(files[0])}: blockquote declares {match.group(1)}, row {code} points here")
+        if match.group(3) != row["anchor"] or int(match.group(7)) != row["fiber"]:
+            fail("guard-sites", f"{code}: chapter {row['chapter']} anchor/fiber mismatch")
 
     # (e) no file derives the count from a second source: the footing is that the
     #     binomial ratio is injective, not that two counts meet.
@@ -1062,8 +1104,9 @@ def report_undefined_symbols() -> list[str]:
 
 
 NEAR_DUPLICATE_TEMPLATE = (
-    "It builds on [Layer", "It presupposes >", "The order this chapter carries",
-    "> Layer ", "This chapter's guard", "stoch-logo-figure",
+    "It builds on [Layer", "It builds on [S", "Unique root of",
+    "It presupposes >", "The order this chapter carries",
+    "> Layer ", "> Quotient ", "This chapter's guard", "stoch-logo-figure",
 )
 
 

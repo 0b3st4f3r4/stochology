@@ -9,7 +9,7 @@
 // A. Topological Invariants (Sanity Checks)
 // ----------------------------------------------------------------------------
 
-// A1. Combinatorial inventory: 35 orders, 84 G1 DAG edges, 210 J(7,3) couplings, 83 lateral bridges
+// A1. Combinatorial inventory: 35 quotients, 83 G1 DAG edges, 79 projected P7□J(7,3) couplings
 MATCH (o:Order)
 WITH count(o) AS orders
 MATCH ()-[g:FEEDS]->()
@@ -42,7 +42,7 @@ ORDER BY sharedOrders ASC, siteA, siteB;
 // B. Causal Cone Cone(L_i) & Propagation of Impact
 // ----------------------------------------------------------------------------
 
-// B1. Full ancestral causal cone Cone($orderId) (set :param orderId => 'L35')
+// B1. Full ancestral causal cone Cone($orderId) (set :param orderId => 'S7R5')
 MATCH p = (anc:Order)-[:FEEDS*0..]->(target:Order {id: $orderId})
 RETURN p;
 
@@ -53,7 +53,7 @@ RETURN root.id, root.name,
        collect(DISTINCT s.id) AS affectedStrata
 ORDER BY downstreamOrders DESC, root.id;
 
-// B3. Shortest J(7,3) coupling path between two orders (set :param fromId => 'L01', :param toId => 'L35')
+// B3. Shortest J(7,3) coupling path between two quotients (set :param fromId => 'S1R1', :param toId => 'S7R5')
 MATCH p = shortestPath((a:Order {id: $fromId})-[:J73_COUPLES*]-(b:Order {id: $toId}))
 RETURN [n IN nodes(p) | n.id + ' (' + n.name + ')'] AS path,
        length(p) AS hops;

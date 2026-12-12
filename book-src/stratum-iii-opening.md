@@ -1,37 +1,33 @@
 # Stratum III — The Living Substrate
 
-Stratum III covers five living and historical-earth orders: Biochemical Kinetic & Molecular (`L11`), Morphogenetic & Developmental (`L12`), Immunological Self-Governance (`L13`), Taxonomy, Systematics & Ontology (`L14`), and Stratigraphy, Paleobiology & Deep-Time (`L15`).
+Stratum III (`T4*`, Chapters `61`–`65`) unfolds the full Vandermonde partition (`12 + 9 + 9 + 4 + 1 = 35`) across the living substrate, organized canonically into five exposure-regime chapters: [S3R1 (Trans-Triadic Keystone)](61-s3-r1-living-keystones.md), [S3R2 (Governance Axial Exposure)](62-s3-r2-living-governance-exposure.md), [S3R3 (Vital Axial Exposure)](63-s3-r3-living-vital-exposure.md), [S3R4 (Epistemic Axial Exposure)](64-s3-r4-living-epistemic-exposure.md), and [S3R5 (Pure Epistemic Concentration)](65-s3-r5-living-pure-epistemic.md).
 
-Together, these five orders state one shared rule at the living scale: **living systems (and the archival practices that classify and date them) spend irreversible energy and time to tell things apart, leaving behind records that cannot separate the choice from the delay.**
+Together, these five chapters state one shared rule at the living scale: **living systems (and the human archives, treaties, harvests, and genomic models built over them) spend irreversible energy and time to tell things apart, leaving behind structures where removing any axis triggers a characteristic collapse.**
 
-## What the five orders share
+## What the five regimes reveal at the living scale
 
-Living systems do not escape physical constraints; they build on them. Across five escalating biological scales, each order solves a harder problem of identity and survival:
+Across thirty-five triadic configurations (`15` endogenous containing `T4*` and `20` exogenous), each regime isolates a distinct coupling between organismic boundaries and institutional judgment:
 
-1. **Single-molecule sorting (`L11`):** An enzyme or ribosome burns fuel to double-check chemical matches, trading reaction speed and energy for accuracy.
-2. **Embryonic body building (`L12`):** Developing tissues decode noisy chemical gradients and lock cells into durable fates before transient signals fade.
-3. **Self-versus-danger policing (`L13`):** The immune system screens developing T cells centrally against an incomplete thymic sample of body proteins, and then requires two orthogonal peripheral signals (antigen recognition plus danger co-stimulation) before unleashing lethal effector force.
-4. **Naming living kinds (`L14`):** Taxonomists pin species names to single physical museum specimens while biomedical ontologies formalize realist class-and-relation axioms, with both leaving unplaced edge variation hidden in residual buckets.
-5. **Reading deep time (`L15`):** Paleontologists reconstruct mass extinctions from selective rock horizons where eroded strata and missing core runs (`T3Archive`) truncate the fossil envelope alongside radiometric uncertainty and outcrop loss (`T5Temporal`).
+1. **Keystones (`S3R1`, `12` triples):** Molecular proofreading (`L11`), embryonic morphogen canalization (`L12`), immunological two-signal self-governance (`L13`), and custodial ecological archives hold all three axes simultaneously inside the Hamming cube $K\_3 \square K\_2 \square K\_2$.
+2. **Governance exposure (`S3R2`, `9` triples):** Cladistic taxonomy, formal `BFO` ontologies (`L14`), deep-time stratigraphy (`L15`), and mathematical population ecology carry sharp epistemic and vital structure ($k\_3 = 0$) yet suffer **Cynical Capture** whenever allocative quotas or boundaries lack bitemporal custody and moratoria.
+3. **Vital exposure (`S3R3`, `9` triples):** International biodiversity treaties (CITES/IUCN lags), genetic benefit-sharing protocols, and bureaucratic biosafety boards hold archives and legal authority ($k\_2 = 0$, all `9` exogenous to `T4*`) yet suffer **Impotent Lucidity** when biological depletion or invasion outruns administrative clocks.
+4. **Epistemic exposure (`S3R4`, `4` triples):** Agroecology, industrial fisheries, and operational bioengineering form the $K\_4$ clique over `{T4, T5, T6, T7}` ($k\_1 = 0$), suffering **Blind Undersizing** under commercial catchability bias, shifting baselines, and monoculture covariance loss.
+5. **Pure epistemic concentration (`S3R5`, `1` triple):** Statistical genomics and pure experimental biology (`{T1, T2, T3}`) reach maximal methodological severity in isolation yet incur **Impotent Lucidity** and **Cynical Capture** jointly when translated outside physiological and governance guardrails.
 
-Notice how the living orders link internally and hand off upward along the dependency graph $\mathcal{G}\_1$. Molecular proofreading (`L11`) and embryonic tissue framing (`L12`) meet inside immune self-governance (`L13`), while developmental sameness feeds biological classification (`L14`, carrying primary site `T4*` for Stratum III's `S3 ↔ T4` anchor, a designation recorded rather than derived) and deep-time stratigraphy (`L15`). From there, living-body limits enter clinical care in Stratum IV solely through immune self-governance (`L13 -> L16`, feeding `L17`, `L18`, and `L20`). Meanwhile, deep time (`L15 -> L23, L35`) exports directly into Strata V and VII, whereas classification (`L14 -> L21, L22`) terminates at parallel communication and textual sinks outside $\mathrm{Cone}(L\_{35})$, coupling laterally into census and biospheric orders (`L15`, `L29`, `L32`) across $\mathcal{G}\_2 = J(7, 3)$.
+Notice how the dependency graph $\mathcal{G}\_1$ closes zero-axis gaps across Stratum III: every exposed chapter (`S3R2`–`S3R5`) inherits directly from Stratum III's keystone [S3R1](61-s3-r1-living-keystones.md) alongside upstream physical, formal, and statistical ancestors ([S1R4](54-s1-r4-physical-epistemic-exposure.md), [S2R2](57-s2-r2-formal-governance-exposure.md), [S2R3](58-s2-r3-formal-vital-exposure.md), [S2R5](60-s2-r5-formal-pure-epistemic.md)), while projecting onto the emergence ladder $P\_7 \square J(7, 3)$.
 
-Every living process or historical record (burning cellular NTP `ATP`/`GTP`, dividing embryonic cells, sampling thymic proteins, curating museum holotypes, or burying mineralized fossils) stamps its framing and survival filter into the downstream archive.
+## Where each regime is argued
 
-## Where each instance is argued
-
-In the table below, the `(E, V, G)` signature counts how many of each order's three local guards sit on the Epistemic, Vital, and Governance axes.
-
-| Order / Chapter | Primary & Triple | Problem Resolved |
+| Quotient / Chapter | Regime & Fiber (Endo/Exo) | Problem Resolved |
 | :--- | :--- | :--- |
-| [Layer 11 (Ch. 61)](61-layer-biochemical-kinetic-molecular-order.md) | `T2*`, `{T2, T5, T6}` `(1, 1, 1)` | Kinetic proofreading specificity-vs.-delay trade, free-energy dissipation, and performative covalent marks. |
-| [Layer 12 (Ch. 62)](62-layer-morphogenetic-developmental-order.md) | `T5*`, `{T1, T5, T6}` `(1, 1, 1)` | Developmental sameness, active gradients and bistable latches, Kramers escape, and readout saturation. |
-| [Layer 13 (Ch. 63)](63-layer-immunological-self-governance-order.md) | `T7*`, `{T2, T5, T7}` `(1, 1, 1)` | Conjunctive two-signal discrimination, sampled thymic self-coverage, and in-band vs. out-of-band braking. |
-| [Layer 14 (Ch. 64)](64-layer-taxonomy-systematics-ontology-order.md) | `T4*`, `{T1, T3, T4}` `(2, 1, 0)` | Character framing, type-specimen onomatophores, mereological vs. taxonomic subsumption, and edge truncation. |
-| [Layer 15 (Ch. 65)](65-layer-stratigraphy-paleobiology-deep-time-order.md) | `T1*`, `{T1, T3, T5}` `(2, 1, 0)` | Designated horizons, incomplete stratigraphic ranges, radiometric error budgets, and depositional-perimeter framing traps. |
+| [S3R1 (Ch. 61)](61-s3-r1-living-keystones.md) | `R1` Keystone · `12 (6/6)` | Kinetic proofreading, morphogenetic latches, two-signal immune veto, and custodial biobanks (`L11–L13`). |
+| [S3R2 (Ch. 62)](62-s3-r2-living-governance-exposure.md) | `R2` Gov Exposure · `9 (6/3)` | Cladistic framing, holotype bias, `BFO` parthood, Strauss–Sadler range bounds, and population `MSY` under $k\_3 = 0$ (`L14–L15`). |
+| [S3R3 (Ch. 63)](63-s3-r3-living-vital-exposure.md) | `R3` Vital Exposure · `9 (0/9)` | CITES/Red List treaty lag, Nagoya benefit sharing, and bureaucratic biosafety under $k\_2 = 0$. |
+| [S3R4 (Ch. 64)](64-s3-r4-living-epistemic-exposure.md) | `R4` Epi Exposure · `4 (3/1)` | Marine food-web depletion, `CPUE` hyperstability, monoculture variance, and bioengineering blind spots under $k\_1 = 0$. |
+| [S3R5 (Ch. 65)](65-s3-r5-living-pure-epistemic.md) | `R5` Pure Epi · `1 (0/1)` | GWAS winner's curse, ancestry-skewed genomic catalogs, and joint vital-governance exposure under `(3, 0, 0)`. |
 
 ## Unsettled boundaries
 
-Biological timescales carry no shared price tag. Molecular proofreading pays in NTP (`ATP`/`GTP`) molecules, tissue patterning pays in cell divisions, and stratigraphy pays in millions of years.
+Biological timescales carry no shared price tag. Molecular proofreading pays in NTP (`ATP`/`GTP`) molecules, tissue patterning pays in cell divisions, fisheries pay in trophic collapse, and stratigraphy pays in millions of years.
 
-Nothing converts those units into a single coin. What unites all five is the same structural trade: living matter buys accuracy with time, and its archives always entangle the two.
+Nothing converts those units into a single coin. What unites all thirty-five configurations across Stratum III is the same structural trade: living matter buys accuracy with time, and every human archive or institution built over it inherits the entanglement.

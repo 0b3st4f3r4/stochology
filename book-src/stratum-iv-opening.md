@@ -1,41 +1,33 @@
 # Stratum IV — The Interval Between the Decision and the Evidence
 
-In clinical care, epidemics, drug regulation, scientific publishing, and formative education, the decision is taken before conclusive evidence exists, and the interval between the two is the object being governed. Action precedes conclusive confirmation while interim records remain incomplete or skewed: dose precedes response, case definition precedes counts, approval precedes rare harm, publication precedes replication, and narrow grids or tragic blindness precede late recognition (*anagnórisis*) and long-term mastery. Five orders confront one temporal predicament: **decisive evidence arrives late, under incumbent authorship of clinical, surveillance, regulatory, publication, or high-stakes testing archives (`L16`–`L19` and `L20`), or across frame-bound arithmetic residues and tragic *hamartía*.**
+Stratum IV (`T2*`, Chapters `66`–`70`) unfolds the full Vandermonde partition (`12 + 9 + 9 + 4 + 1 = 35`) across clinical, epidemiological, pharmacological, pedagogical, and diagnostic judgment, organized canonically into five exposure-regime chapters: [S4R1 (Trans-Triadic Keystone)](66-s4-r1-clinical-keystones.md), [S4R2 (Governance Axial Exposure)](67-s4-r2-clinical-governance-exposure.md), [S4R3 (Vital Axial Exposure)](68-s4-r3-clinical-vital-exposure.md), [S4R4 (Epistemic Axial Exposure)](69-s4-r4-clinical-epistemic-exposure.md), and [S4R5 (Pure Epistemic Concentration)](70-s4-r5-clinical-pure-epistemic.md).
 
-## What the five orders share
+Together, these five chapters state one shared rule at the clinical and cognitive scale: **when action must precede conclusive evidence, keeping early commitments corrigible depends on separating frame-bound mismatches from split institutional ledgers, survival clocks, and archival blind spots.**
 
-Across bedside dosing, epidemic surveillance, post-market safety, selective publication, and formative assessment, action cannot wait for completed proof. Anchored by recorded designation (`S4 ↔ T2`) at guard site `T2Severity`, Stratum IV demands tests strong enough to rule out harm rather than mistaking noisy null studies for safety (`L16`–`L19` carry `T2Severity` directly, while `L20` inherits it upstream through $\mathrm{Cone}(L\_{20})$ via `L16` and `L07`–`L08`).
+## What the five regimes reveal at the clinical and formative scale
 
-Left unchecked, early commitments either let the acting party shape the clinical, surveillance, regulatory, publication, or high-stakes testing record in its own favor (through under-powered trials, shifting case definitions, voluntary under-reporting, significance filters, and test-score inflation) or trap learners and agents inside rigid grids, time-crowding drills, and unexamined frames until tragic reversal arrives.
+Across thirty-five triadic configurations (`15` endogenous containing `T2*` and `20` exogenous), each regime isolates a distinct coupling across bedside care, public health, research literature, hospital logistics, and formative judgment:
 
-To keep early choices corrigible, live action cannot lean on the retrospective co-diagnostic pair $\mathcal{D}\_{\mathrm{diag}}$, which evaluates finished trajectories strictly *ex post*. Instead, commitments are structured *ex ante*, before outcomes arrive, using pre-sealed thresholds open to attested `CounterInductiveReopen`, reversible fractional probes strictly confined to divisible, linear, non-ruinous regimes, and unannounced low-stakes audits kept off ranking tables and bounded against mandatory time-crowding.
+1. **Keystones (`S4R1`, `12` triples):** Applied aesthetics and acoustic tuning commas (`OECD FORD 6.4`), tragic *hamartía* and *anagnórisis*, Vygotsky `ZPD` formation (`L20`), and integral clinical *phrónēsis* hold all three axes simultaneously inside the Hamming cube $K\_3 \square K\_2 \square K\_2$ while shielding expressive arts and dialogical learning from compulsory archival reduction.
+2. **Governance exposure (`S4R2`, `9` triples):** Clinical pharmacology (`L16`) and infectious-disease outbreak surveillance (`L17`) pair sharp diagnostic severity and vital clearance or generation clocks ($k\_3 = 0$) yet fall to **Cynical Capture** whenever split error ledgers ($p^\ast\_{\mathrm{inst,treat}} < p^\ast\_{\mathrm{PK}}$, $p^\ast\_{\mathrm{inst,halt}} > p^\ast\_{\mathrm{PK,halt}}$), shifting case definitions, or unpriced carer burnout offload harm across $\Theta\_{\mathrm{basin}}$.
+3. **Vital exposure (`S4R3`, `9` triples):** Post-market pharmacovigilance (`L18`) and metascientific replication governance (`L19`) combine anytime *e*-processes, `Chao2` bounds, *e*-BH discovery control, and recall or publication rules ($k\_2 = 0$), yet suffer **Impotent Lucidity** whenever regulatory or multi-year replication clocks outrun patient survival headroom.
+4. **Epistemic exposure (`S4R4`, `4` triples):** Hospital triage, emergency protocols, and ICU bed-capacity operations form the $K\_4$ clique over `{T4, T5, T6, T7}` ($k\_1 = 0$, all `4` exogenous to `T2*`), suffering **Blind Undersizing** under heavy-traffic nurse-staffing compression, expenditure-proxy labels, and EHR timestamp artifacts.
+5. **Pure epistemic concentration (`S4R5`, `1` triple):** Randomized clinical trials, actuarial psychometrics, and diagnostic severity (`{T1, T2, T3}`, endogenous to `T2*`) reach peak internal rigor and enforce the **Arrow Test**, yet trigger **Impotent Lucidity** and **Cynical Capture** jointly when deployed outside physiological tails and recourse safeguards.
 
-## How the five orders build step by step
+Notice how the dependency graph $\mathcal{G}\_1$ closes zero-axis gaps across Stratum IV: every exposed chapter (`S4R2`–`S4R5`) inherits directly from Stratum IV's keystone [S4R1](66-s4-r1-clinical-keystones.md) alongside upstream physical, formal, and living ancestors ([S1R1](51-s1-r1-physical-keystones.md), [S1R4](54-s1-r4-physical-epistemic-exposure.md), [S2R1](56-s2-r1-formal-keystones.md), [S2R5](60-s2-r5-formal-pure-epistemic.md), [S3R1](61-s3-r1-living-keystones.md), [S3R5](65-s3-r5-living-pure-epistemic.md)), while projecting onto the emergence ladder $P\_7 \square J(7, 3)$.
 
-The five orders walk outward from one patient at the bedside to an entire scientific field and tragic or formative judgment:
+## Where each regime is argued
 
-1. **Bedside dosing (`L16`):** Starts with one patient and one drug, where clearance lags and split hospital-versus-patient error costs make fixed doses unsafe.
-2. **Outbreak surveillance (`L17`):** Scales that timing lag to a population, where contagion doubles faster than reporting lines and shifting case definitions hide spread.
-3. **Post-market safety (`L18`):** Follows approved therapies into millions of prescriptions, where rare injuries surface inside biased voluntary filings and delayed recalls.
-4. **Scientific literature (`L19`):** Steps back to research communities, where file-drawer omissions and career metrics distort what gets published and replicated.
-5. **Tragic and formative order (`L20`):** Completes the stratum as a balanced keystone, tracing fixed-grid mismatches from acoustic tuning and Attic tragedy to classroom assessment.
-
-That one-to-five walk is pedagogical rather than a linear dependency edge: in $\mathcal{G}\_1$, `L16` feeds `{L17, L18, L20}`, `L17 -> L18 -> L19` chains forward alongside upward exports `L17 -> L35` and `L19 -> L25`, and `L20` closes as a global sink (`out-degree = 0`) with no `L19 -> L20` edge.
-
-## Where each instance is argued
-
-In the table below, the `(E, V, G)` signature counts how many of each order's three local guards sit on the Epistemic, Vital, and Governance axes.
-
-| Order / Chapter | Primary & Triple | Problem Resolved |
+| Quotient / Chapter | Regime & Fiber (Endo/Exo) | Problem Resolved |
 | :--- | :--- | :--- |
-| [Chapter 66 (L16)](66-layer-pharmacological-clinical-diagnostic-order.md) | `T4*`, `{T2, T4, T5}` `(1, 2, 0)` | Four-coordinate dosing claims, drug accumulation windows, and split clinical error ledgers. |
-| [Chapter 67 (L17)](67-layer-epidemiology-outbreak-surveillance-order.md) | `T3*`, `{T2, T3, T5}` `(2, 1, 0)` | Transmission versus reporting clocks, case-definition edges, and bitemporal outbreak nowcasting. |
-| [Chapter 68 (L18)](68-layer-pharmacovigilance-regulatory-toxicology-order.md) | `T2*`, `{T2, T3, T7}` `(2, 0, 1)` | Sequential post-market safety *e*-processes, voluntary reporting skew, and recall vetoes. |
-| [Chapter 69 (L19)](69-layer-metascience-scientometrics-replication-order.md) | `T6*`, `{T2, T3, T6}` `(2, 0, 1)` | Publication-selection bias, career effort drift, and anytime *e*-BH discovery control. |
-| [Chapter 70 (L20)](70-layer-acoustic-aesthetic-tragic-pedagogical-order.md) | `T1*`, `{T1, T4, T6}` `(1, 1, 1)` | Frame-bound tuning commas, tragic *hamartía*/*anagnórisis*, didactic transposition, and ZPD probing. |
+| [S4R1 (Ch. 66)](66-s4-r1-clinical-keystones.md) | `R1` Keystone · `12 (4/8)` | Acoustic commas, tragic *hamartía*/*anagnórisis*, applied aesthetics (`6.4`), Chevallard–Messick ZPD pedagogy (`L20`), and clinical *phrónēsis*. |
+| [S4R2 (Ch. 67)](67-s4-r2-clinical-governance-exposure.md) | `R2` Gov Exposure · `9 (5/4)` | Four-coordinate dosing, `CAST` surrogates, $\mathrm{AUC}\_{24}/\mathrm{MIC}$, split ledgers, superspreading, and $d/T$ tracing under $k\_3 = 0$ (`L16–L17`). |
+| [S4R3 (Ch. 68)](68-s4-r3-clinical-vital-exposure.md) | `R3` Vital Exposure · `9 (5/4)` | Sequential *e*-processes, `Chao1`/`Chao2`, $\mathrm{PRR}$/$\mathrm{ROR}$, Ioannidis $\mathrm{PPV}$, *e*-BH, and scientometric drift under $k\_2 = 0$ (`L18–L19`). |
+| [S4R4 (Ch. 69)](69-s4-r4-clinical-epistemic-exposure.md) | `R4` Epi Exposure · `4 (0/4)` | ICU heavy-traffic saturation, nurse-to-patient mortality gradients, expenditure-proxy triage, and EHR ordering bias under $k\_1 = 0$. |
+| [S4R5 (Ch. 70)](70-s4-r5-clinical-pure-epistemic.md) | `R5` Pure Epi · `1 (1/0)` | Arrow Test construct contestation, Cronbach–Meehl–Messick validity, actuarial prediction, and dual vital-governance exposure under `(3, 0, 0)`. |
 
 ## Unsettled boundaries
 
-These intervals carry no shared unit. An organ clearance lag (`L16`), a day of epidemic reporting delay (`L17`), a rare post-market adverse event (`L18`), a selected publication effect size (`L19`), and a framing mismatch or formative breakthrough (`L20`) are not convertible. The common structure is a lag between decision and evidence, not a shared currency.
+These intervals carry no shared unit. A frame-bound tuning comma or formative breakthrough (`S4R1`), an organ clearance lag or epidemic reporting delay (`S4R2`), a post-market recall latency or multi-year replication lag (`S4R3`), an ICU boarding queue (`S4R4`), and a trial eligibility exclusion (`S4R5`) are not convertible into a single coin.
 
-Nor does every delayed verdict fail: the interval is structural, leaving open whether, once late evidence arrives, the sealed record can still overturn the early decision.
+What unites all thirty-five configurations across Stratum IV is one structural test: once delayed evidence arrives, can the sealed clinical, pedagogical, or scientific record still overturn the early decision without shifting uncompensated wear onto patients, learners, or caregivers?
