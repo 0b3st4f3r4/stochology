@@ -176,7 +176,7 @@ Before a predictive model guides live action, its deployment protocol must pass 
 
 Because static rulebooks cannot anticipate every physiological or operational anomaly (Canguilhem 1943/1966), Questions 1 and 3 require pairing live deployment with an undiscounted frontline override. Operators must be able to halt an automated prompt whenever unrecorded threats emerge, regardless of their organizational rank.
 
-Question 2 turns directly on the cost–loss balance, drawing on Pauker & Kassirer's (1975) clinical regret ratio. Suppose an affected resident suffers catastrophic harm while the institution faces only a modest fine ($L\_{\mathrm{affected}} \gg L\_{\mathrm{inst}}$). The exposed resident triggers precaution at a far lower hazard probability than the institution does, so the exact same model forecast produces opposite decisions across that loss divide.
+Question 2 turns directly on the cost–loss balance, drawing on Pauker & Kassirer's (1975) clinical regret ratio. Suppose an affected resident suffers catastrophic harm while the institution faces only a modest fine ($L\_{\mathrm{affected}} \gg L\_{\mathrm{inst}}$) at comparable precaution cost. The exposed resident triggers precaution at a far lower hazard probability threshold than the institution does, so whenever the model forecast falls between those two cutoffs, the exact same forecast produces opposite decisions across that loss divide.
 
 ### Name the cost pair before the accusation
 
