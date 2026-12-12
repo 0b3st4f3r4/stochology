@@ -1,0 +1,339 @@
+#!/usr/bin/env python3
+"""Idempotently configure ~/.openclaw/openclaw.json and ~/.openclaw/portals.json
+for the unified k3s stochology-stack Helm deployment.
+
+Preserves all existing agents, models, credentials, plugins, and gateway.auth.token,
+and strictly keeps plugins.allow unset.
+"""
+
+from __future__ import annotations
+
+import argparse
+import json
+import os
+import shutil
+import sys
+import tempfile
+from pathlib import Path
+from typing import Any
+
+DEFAULT_OPENCLAW_DIR = Path.home() / ".openclaw"
+DEFAULT_REPO_ROOT = Path(__file__).resolve().parents[2]
+
+ALLOWED_ORIGINS = [
+    "http://localhost:18789",
+    "http://127.0.0.1:18789",
+    "http://openclaw.stochology.local",
+]
+
+AGENT_SKILLS_MAP: dict[str, list[str]] = {
+    "main": [
+        "audit-deterministic",
+        "review-chapter",
+        "cross-check-stratum",
+        "synthesize-triage",
+    ],
+    "manuscript-editor": [
+        "coherence-editor",
+        "review-chapter",
+    ],
+    "formal-auditor": [
+        "formal-stat",
+        "logic-systems",
+        "orders-homomorphism",
+        "cross-check-stratum",
+    ],
+    "redteam-auditor": [
+        "redteam-gov",
+        "philosophy-sources",
+        "cross-check-stratum",
+    ],
+    "ci-custody": [
+        "audit-deterministic",
+        "synthesize-triage",
+    ],
+    "rust-core": [
+        "logic-systems",
+        "audit-deterministic",
+    ],
+    "lean-formal": [
+        "formal-stat",
+        "logic-systems",
+    ],
+}
+
+HARNESS_TOOLS = [
+    "stochology_harness_analyze",
+    "stochology_harness_rollup_verdict",
+    "stochology_harness_get_forks",
+    "stochology_harness_corpus_status",
+]
+
+STOCHOLOGY_AGENTS = set(AGENT_SKILLS_MAP.keys())
+
+DEFAULT_PORTALS = [
+    {
+        "id": "stochology-grafana",
+        "title": "Stochology Grafana (Lakehouse & OpenClaw Observability)",
+        "port": 3000,
+        "path": "/",
+        "description": "Multi-DB Grafana dashboards for PostgreSQL Lakehouse, Neo4j HTTP, and Loki OpenClaw logs.",
+    },
+    {
+        "id": "stochology-neodash",
+        "title": "Stochology NeoDash (Dual Atlas)",
+        "port": 5005,
+        "path": "/",
+        "description": "Standalone NeoDash interactive dashboard for the 35-order Knowledge Graph.",
+    },
+    {
+        "id": "stochology-neo4j",
+        "title": "Stochology Neo4j 5 Browser",
+        "port": 7474,
+        "path": "/browser/",
+        "description": "Neo4j 5 Community HTTP & Cypher query browser.",
+    },
+    {
+        "id": "stochology-loki",
+        "title": "Stochology Grafana Loki API",
+        "port": 3100,
+        "path": "/ready",
+        "description": "Grafana Loki 3.4.2 log aggregation backend for OpenClaw JSONL streams.",
+    },
+    {
+        "id": "stochology-hub",
+        "title": "Stochology Services Hub",
+        "port": 8088,
+        "path": "/hub",
+        "description": "Central Services Hub with live status and one-click links to Grafana, NeoDash, OpenClaw, Data Catalog, Neo4j, and Prometheus.",
+    },
+    {
+        "id": "stochology-catalog",
+        "title": "Stochology Data Catalog & Query Gateway",
+        "port": 8088,
+        "path": "/",
+        "description": "Interactive offline Data Catalog, OpenAPI 3.1 discovery, and read-only federated DuckDB + Cypher query gateway.",
+    },
+    {
+        "id": "stochology-prometheus",
+        "title": "Stochology Prometheus (Host & k3s Metrics)",
+        "port": 9090,
+        "path": "/",
+        "description": "Prometheus metrics TSDB scraping node-exporter, kube-state-metrics, kubelet cAdvisor, Loki, and Alloy.",
+    },
+]
+
+
+def _merge_unique(existing: list[str] | None, additions: list[str]) -> list[str]:
+    result: list[str] = []
+    seen: set[str] = set()
+    for item in (existing or []):
+        if isinstance(item, str) and item not in seen:
+            result.append(item)
+            seen.add(item)
+    for item in additions:
+        if item not in seen:
+            result.append(item)
+            seen.add(item)
+    return result
+
+
+def _atomic_write_json(path: Path, payload: Any, mode: int = 0o600) -> None:
+    path.parent.mkdir(parents=True, exist_ok=True)
+    fd, tmp_name = tempfile.mkstemp(prefix=f".{path.name}.", dir=str(path.parent))
+    tmp_path = Path(tmp_name)
+    try:
+        with os.fdopen(fd, "w", encoding="utf-8", newline="\n") as fh:
+            json.dump(payload, fh, indent=2, ensure_ascii=False)
+            fh.write("\n")
+        os.chmod(tmp_path, mode)
+        os.replace(tmp_path, path)
+    except Exception:
+        if tmp_path.exists():
+            tmp_path.unlink(missing_ok=True)
+        raise
+
+
+def _ensure_dict(parent: dict[str, Any], key: str) -> dict[str, Any]:
+    val = parent.get(key)
+    if not isinstance(val, dict):
+        val = {}
+        parent[key] = val
+    return val
+
+
+def update_openclaw_config(
+    config: dict[str, Any],
+    skills_dir: str,
+    bind: str = "loopback",
+) -> dict[str, Any]:
+    updated = json.loads(json.dumps(config)) if isinstance(config, dict) else {}
+
+    # Strictly keep plugins.allow unset so bundled & stochology-harness plugins stay active.
+    plugins = updated.get("plugins")
+    if isinstance(plugins, dict) and "allow" in plugins:
+        plugins.pop("allow", None)
+
+    gateway = _ensure_dict(updated, "gateway")
+    gateway["bind"] = bind
+    control_ui = _ensure_dict(gateway, "controlUi")
+    control_ui["enabled"] = True
+    control_ui["allowExternalEmbedUrls"] = True
+    control_ui["allowedOrigins"] = _merge_unique(
+        control_ui.get("allowedOrigins"),
+        ALLOWED_ORIGINS,
+    )
+
+    skills_cfg = _ensure_dict(updated, "skills")
+    load_cfg = _ensure_dict(skills_cfg, "load")
+    load_cfg["extraDirs"] = _merge_unique(
+        load_cfg.get("extraDirs"),
+        [skills_dir],
+    )
+
+    agents_cfg = updated.get("agents")
+    entries = agents_cfg.get("entries") if isinstance(agents_cfg, dict) else None
+    if isinstance(entries, dict):
+        for agent_id, extra_skills in AGENT_SKILLS_MAP.items():
+            entry = entries.get(agent_id)
+            if not isinstance(entry, dict):
+                continue
+            entry["skills"] = _merge_unique(entry.get("skills"), extra_skills)
+
+        for agent_id in STOCHOLOGY_AGENTS:
+            entry = entries.get(agent_id)
+            if not isinstance(entry, dict):
+                continue
+            tools = _ensure_dict(entry, "tools")
+            # OpenClaw Zod schema forbids setting both allow and alsoAllow in the same scope.
+            if "allow" in tools:
+                tools["allow"] = _merge_unique(tools.get("allow"), HARNESS_TOOLS)
+            else:
+                tools["alsoAllow"] = _merge_unique(tools.get("alsoAllow"), HARNESS_TOOLS)
+
+    return updated
+
+
+def update_portals_config(existing: Any) -> dict[str, Any]:
+    if isinstance(existing, dict) and isinstance(existing.get("portals"), list):
+        base = json.loads(json.dumps(existing))
+        portals = base["portals"]
+    else:
+        base = {"version": 1, "portals": []}
+        portals = base["portals"]
+
+    by_id: dict[str, int] = {}
+    for idx, item in enumerate(portals):
+        if isinstance(item, dict) and isinstance(item.get("id"), str):
+            by_id[item["id"]] = idx
+
+    for portal in DEFAULT_PORTALS:
+        pid = portal["id"]
+        if pid in by_id:
+            portals[by_id[pid]] = {**portals[by_id[pid]], **portal}
+        else:
+            portals.append(dict(portal))
+
+    return base
+
+
+def main() -> int:
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument(
+        "--openclaw-dir",
+        type=Path,
+        default=DEFAULT_OPENCLAW_DIR,
+        help="Path to ~/.openclaw directory",
+    )
+    parser.add_argument(
+        "--repo-root",
+        type=Path,
+        default=DEFAULT_REPO_ROOT,
+        help="Path to stochology repository root",
+    )
+    parser.add_argument(
+        "--bind",
+        choices=("loopback", "lan"),
+        default=os.environ.get("OPENCLAW_GATEWAY_BIND", "loopback"),
+        help="Gateway bind mode (default: loopback)",
+    )
+    parser.add_argument(
+        "--dry-run",
+        action="store_true",
+        help="Compute changes without writing files",
+    )
+    parser.add_argument(
+        "--check",
+        action="store_true",
+        help="Exit non-zero if files are not already up to date",
+    )
+    args = parser.parse_args()
+
+    cfg_path = args.openclaw_dir / "openclaw.json"
+    portals_path = args.openclaw_dir / "portals.json"
+    skills_dir = str((args.repo_root / ".agents" / "skills").resolve())
+
+    if not cfg_path.is_file():
+        print(f"Error: OpenClaw config not found at {cfg_path}", file=sys.stderr)
+        return 1
+
+    orig_cfg = json.loads(cfg_path.read_text(encoding="utf-8"))
+    new_cfg = update_openclaw_config(orig_cfg, skills_dir, bind=args.bind)
+    cfg_changed = orig_cfg != new_cfg
+
+    if portals_path.is_file():
+        orig_portals = json.loads(portals_path.read_text(encoding="utf-8"))
+    else:
+        orig_portals = None
+    new_portals = update_portals_config(orig_portals)
+    portals_changed = orig_portals != new_portals
+
+    if args.check:
+        if cfg_changed or portals_changed:
+            print(
+                f"Drift detected: openclaw.json={'changed' if cfg_changed else 'ok'}, "
+                f"portals.json={'changed' if portals_changed else 'ok'}"
+            )
+            return 2
+        print("OpenClaw config and portals.json are up to date.")
+        return 0
+
+    if args.dry_run:
+        print(
+            json.dumps(
+                {
+                    "openclaw_json_changed": cfg_changed,
+                    "portals_json_changed": portals_changed,
+                    "gateway_bind": new_cfg["gateway"]["bind"],
+                    "allowed_origins": new_cfg["gateway"]["controlUi"]["allowedOrigins"],
+                    "skills_extra_dirs": new_cfg["skills"]["load"]["extraDirs"],
+                    "plugins_allow_present": isinstance(new_cfg.get("plugins"), dict) and "allow" in new_cfg["plugins"],
+                    "agents_count": len(new_cfg["agents"]["entries"]) if isinstance(new_cfg.get("agents"), dict) and isinstance(new_cfg["agents"].get("entries"), dict) else 0,
+                    "portals_count": len(new_portals["portals"]),
+                },
+                indent=2,
+            )
+        )
+        return 0
+
+    if cfg_changed:
+        bak_path = args.openclaw_dir / "openclaw.json.pre-helm.bak"
+        if not bak_path.exists():
+            shutil.copy2(cfg_path, bak_path)
+            os.chmod(bak_path, 0o600)
+        _atomic_write_json(cfg_path, new_cfg, mode=0o600)
+        print(f"Updated {cfg_path} (gateway.bind={args.bind}, allowedOrigins, skills.load.extraDirs, agent skills/alsoAllow).")
+    else:
+        print(f"No changes needed in {cfg_path}.")
+
+    if portals_changed:
+        _atomic_write_json(portals_path, new_portals, mode=0o644)
+        print(f"Updated {portals_path} ({len(new_portals['portals'])} portals declared).")
+    else:
+        print(f"No changes needed in {portals_path}.")
+
+    return 0
+
+
+if __name__ == "__main__":
+    raise SystemExit(main())
