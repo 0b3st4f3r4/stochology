@@ -99,7 +99,7 @@
       atlasTitle: "Atlas Dual de 35 Órdenes",
       wasmTitle: "Laboratorio WASM de la Tríada",
       autopsyTitle: "Anagnórisis y Bóveda de Autopsia",
-      provTitle: "Proveniência y Pruebas Lean 4",
+      provTitle: "Proveniencia y Pruebas Lean 4",
       parallelTitle: "Comparar Edición (12 idiomas)",
       voiceTitle: "Escuchar Capítulo",
       bookmarks: "Marcadores",

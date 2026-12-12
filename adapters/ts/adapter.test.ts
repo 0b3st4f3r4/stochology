@@ -13,6 +13,7 @@ import { fileURLToPath } from "node:url";
 import {
   ABI_VERSION,
   AbiError,
+  type Core,
   MAX_STEPS,
   actionSet,
   arenaBase,
@@ -30,7 +31,8 @@ const root = join(here, "..", "..");
 const wasmPath =
   process.env.STOCH_WASM_PATH ||
   join(root, "target/wasm32-unknown-unknown/release/stoch_abi.wasm");
-const fixturePath = join(root, "crates/stoch-core/vectors.kv");
+const fixturePath =
+  process.env.STOCH_FIXTURE_PATH || join(root, "crates/stoch-core/vectors.kv");
 const bytes = new Uint8Array(await readFile(wasmPath));
 
 const BASE_STATE: StateRecord = {
@@ -64,9 +66,11 @@ const BASE_STATE: StateRecord = {
 
 const state = (patch: Partial<StateRecord> = {}): StateRecord => ({ ...BASE_STATE, ...patch });
 
-const core = open(bytes);
+let cachedCore: Core | null = null;
+const getCore = (): Core => (cachedCore ??= open(bytes));
 
 test("D1 — i64 crosses as bigint, and the one declared conversion refuses 2**53", () => {
+  const core = getCore();
   assert.equal(typeof core.version, "bigint");
   assert.equal(core.version, ABI_VERSION);
   assert.equal(toSafeNumber(9007199254740991n), 9007199254740991);
@@ -86,6 +90,7 @@ test("D1 — i64 crosses as bigint, and the one declared conversion refuses 2**5
 });
 
 test("D2 — the fraction comes from the module, truncating: 714285", () => {
+  const core = getCore();
   const regime = core.step(state({ l: 0n, u: 1400n, c: 400n }));
   assert.equal(regime.tag, 1);
   assert.equal(regime.fraction, 714_285n);
@@ -93,6 +98,7 @@ test("D2 — the fraction comes from the module, truncating: 714285", () => {
 });
 
 test("D3 — the record is little-endian; a big-endian read would answer differently", () => {
+  const core = getCore();
   const regime = core.step(state({ l: 1n, u: 3n, c: 2n }));
   assert.equal(regime.tag, 1);
   assert.equal(regime.fraction, 500_000n);
@@ -109,6 +115,7 @@ test("D3 — the record is little-endian; a big-endian read would answer differe
 });
 
 test("D4 — -1 is Missing on the wire, and it is not zero", () => {
+  const core = getCore();
   const missing = [(-1n), (-1n), (-1n), (-1n), (-1n), (-1n), (-1n)];
   const verdict = core.accept(state({ guard: missing }));
   assert.equal(verdict.tag, 3, "no readings is unparsable, not interior");
@@ -132,6 +139,7 @@ test("D5 — a tag outside 0..=5 is refused, never coerced", () => {
 });
 
 test("D6 — after memory grows the view is rebuilt and the next call still works", () => {
+  const core = getCore();
   const before = core.memoryBytes();
   const pages = core.reserve(1024);
   assert.ok(core.memoryBytes() > before, "the arena for 1024 steps needs more memory");
@@ -141,6 +149,7 @@ test("D6 — after memory grows the view is rebuilt and the next call still work
 });
 
 test("D7 — the arena sits at the top of memory, above the module's image", () => {
+  const core = getCore();
   const bytes1 = arenaBytes(1);
   assert.equal(core.base % 8, 0, "the base is 8-aligned");
   assert.ok(
@@ -166,6 +175,7 @@ test("D7 — the arena sits at the top of memory, above the module's image", () 
 });
 
 test("D8 — negative return throws with core code; Ch. 41 boundaries answer tags", () => {
+  const core = getCore();
   assert.equal(core.step(state({ l: 5n, u: 10n, c: 5n })).tag, 0);
   assert.equal(core.step(state({ l: 1n, u: 5n, c: 5n })).tag, 5);
   assert.equal(core.step(state({ l: 5n, u: 5n, c: 5n })).tag, 5);
@@ -183,6 +193,7 @@ test("D8 — negative return throws with core code; Ch. 41 boundaries answer tag
 });
 
 test("D9 — survival latency and channel corruption pre-empt quarantine; intact channel quarantines incomplete slot", () => {
+  const core = getCore();
   const halt = core.step(state({ instrument: 1, missingSlot: 3, tts: 5n, ttrEff: 10n }));
   assert.equal(halt.tag, 4, "AlgedonicHalt pre-empts Quarantine");
   assert.equal(halt.cause, 0);
@@ -198,6 +209,7 @@ test("D9 — survival latency and channel corruption pre-empt quarantine; intact
 });
 
 test("D10 — the band is half-open: threshold+width is interior, one below is boundary", () => {
+  const core = getCore();
   const atUpper = core.accept(
     state({ guard: [150_000n, 150_000n, 150_000n, 150_000n, 150_000n, 150_000n, 150_000n], site: 1 }),
   );
@@ -213,14 +225,17 @@ test("D10 — the band is half-open: threshold+width is interior, one below is b
 test("D11 — the module declares no import, and instantiates against {}", () => {
   const module = new WebAssembly.Module(bytes);
   assert.deepEqual(WebAssembly.Module.imports(module), []);
+  const core = open(bytes);
   const names = core.exportNames();
   for (const name of ["memory", "abi_version", "vectors_hash", "step", "accept", "diagnose"]) {
     assert.ok(names.includes(name), `missing export ${name}`);
   }
   assert.equal(names.length, 6);
+  core.close();
 });
 
 test("D12 — the digest the module carries is the digest of the fixture on disk", async () => {
+  const core = getCore();
   const fixture = await readFile(fixturePath);
   const expected = createHash("sha256").update(fixture).digest("hex");
   assert.equal(core.digestHex(), expected);
@@ -248,6 +263,7 @@ test("D14 — an unknown payload is refused, never defaulted to the first case",
 });
 
 test("ESC-03 wire extensions: lethal_omission, reopen_sealed, and theta_basin", () => {
+  const core = getCore();
   const impasse = core.step(state({ l: 200n, u: 400n, c: 300n, reversible: 0, lethalOmission: 1 }));
   assert.equal(impasse.tag, 4);
   assert.equal(impasse.cause, 4);

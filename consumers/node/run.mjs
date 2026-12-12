@@ -37,12 +37,17 @@ function flagValue(flag) {
   return resolve(value);
 }
 const vectorsPath = flagValue("--vectors") ?? defaultVectors;
-const wasmPath = flagValue("--wasm") ?? defaultWasmPath;
+const explicitWasmPath = flagValue("--wasm");
+const wasmPath = explicitWasmPath ?? defaultWasmPath;
 
 // ---- the module ----------------------------------------------------------
 
 function loadWasm() {
   if (!existsSync(wasmPath)) {
+    if (explicitWasmPath !== null) {
+      console.error(`explicit --wasm path not found: ${wasmPath}`);
+      process.exit(2);
+    }
     if (!process.env.TMPDIR) mkdirSync(tmpFallback, { recursive: true });
     const built = spawnSync(
       "cargo",
@@ -103,11 +108,11 @@ function loadFixtureToml() {
       }
       continue;
     }
-    const num = Number(val.replace(/_/g, ""));
-    if (!Number.isInteger(num)) {
+    const cleaned = val.replace(/_/g, "");
+    if (!/^-?\d+$/.test(cleaned)) {
       throw new Error(`fixture.toml: invalid integer for ${section}.${key}`);
     }
-    out[section][key] = num;
+    out[section][key] = BigInt(cleaned);
   }
   return out;
 }
@@ -165,11 +170,10 @@ function parse(text) {
         id = spelling;
         continue;
       }
-      const value = Number(spelling);
-      if (!Number.isInteger(value)) {
+      if (!/^-?\d+$/.test(spelling)) {
         throw new Error(`line ${index + 1}: key ${key} is not an integer: ${spelling}`);
       }
-      values[column] = value;
+      values[column] = BigInt(spelling);
     }
     if (id === "") throw new Error(`line ${index + 1}: record without an id`);
     rows.push({ id, values });
@@ -178,15 +182,15 @@ function parse(text) {
 }
 
 const at = (row, column) => row.values[column];
-const flag = (row, column) => (at(row, column) === 1 ? 1 : 0);
-const score = (value) => (value < 0 ? -1n : BigInt(value));
-const dash = (value) => (value < 0 ? "-" : String(value));
+const flag = (row, column) => (at(row, column) === 1n ? 1 : 0);
+const score = (value) => (value < 0n ? -1n : value);
+const dash = (value) => (value < 0n ? "-" : value.toString());
 
 /** The fixture's own declaration, spelled as the Rust harness spells it. */
 function expectedLine(row) {
   const fn = at(row, C.fn);
   const error = at(row, C.expectError);
-  if (error !== 0) {
+  if (error !== 0n) {
     const name = Object.keys(FN).find((key) => FN[key] === fn) ?? `fn=${fn}`;
     return `${name} err=${error}`;
   }
@@ -195,19 +199,19 @@ function expectedLine(row) {
     return `step regime=${variant} cause=${dash(at(row, C.expectCause))} constraint=${dash(
       at(row, C.expectConstraint),
     )} fraction=${dash(at(row, C.expectFraction))} missing=${
-      variant === 3 ? at(row, C.missingSlot) : "-"
+      variant === 3n ? at(row, C.missingSlot) : "-"
     }`;
   }
   if (fn === FN.accept) {
     const verdict = at(row, C.expectVerdict);
-    if (verdict === 0) return "accept verdict=0";
-    if (verdict === 1) {
+    if (verdict === 0n) return "accept verdict=0";
+    if (verdict === 1n) {
       const site = at(row, C.site);
       const margin =
-        site <= 3 ? at(row, C.mEpi) : site <= 5 ? at(row, C.mVital) : at(row, C.mGov);
+        site <= 3n ? at(row, C.mEpi) : site <= 5n ? at(row, C.mVital) : at(row, C.mGov);
       return `accept verdict=1 site=${site} margin=${margin}`;
     }
-    if (verdict === 2) {
+    if (verdict === 2n) {
       return `accept verdict=2 proposition=${at(row, C.proposition)} site=${at(
         row,
         C.site,
@@ -216,11 +220,12 @@ function expectedLine(row) {
     return `accept verdict=${verdict} reason=${at(row, C.expectReason)}`;
   }
   if (fn === FN.diagnose) {
-    const absorbed = at(row, C.absorbed) === 1;
+    const absorbed = at(row, C.absorbed) === 1n;
     const binding = at(row, C.expectBinding);
-    return `diagnose binding=${binding <= 0 ? "-" : binding} absorbed=${absorbed ? 1 : 0} ruin=${
+    const r = at(row, C.r);
+    return `diagnose binding=${binding <= 0n ? "-" : binding} absorbed=${absorbed ? 1 : 0} ruin=${
       absorbed ? "0" : "-"
-    } reserve=${Math.max(at(row, C.r), 0)} epi=${dash(at(row, C.epi))} vital=${
+    } reserve=${r > 0n ? r : 0n} epi=${dash(at(row, C.epi))} vital=${
       absorbed ? "-" : dash(at(row, C.vital))
     } gov=${dash(at(row, C.gov))} basin=${dash(at(row, C.basin))}`;
   }
@@ -240,19 +245,19 @@ const BASE = {
   r: 0n,
   tts: 0n,
   ttrEff: 0n,
-  nEff: BigInt(FIXTURE_CFG.defaults.n_eff),
-  defect: BigInt(FIXTURE_CFG.defaults.defect),
+  nEff: FIXTURE_CFG.defaults.n_eff,
+  defect: FIXTURE_CFG.defaults.defect,
   reversible: 1,
   govCorrupt: 0,
   vitalFloor: 0,
   govFloor: 0,
   tape: 1,
   site: 0,
-  acceptThreshold: BigInt(FIXTURE_CFG.defaults.accept_threshold),
-  bandWidth: BigInt(FIXTURE_CFG.defaults.band_width),
+  acceptThreshold: FIXTURE_CFG.defaults.accept_threshold,
+  bandWidth: FIXTURE_CFG.defaults.band_width,
   guard: [-1n, -1n, -1n, -1n, -1n, -1n, -1n],
-  budget: 1000n,
-  elapsed: 10n,
+  budget: FIXTURE_CFG.defaults.budget_limit,
+  elapsed: FIXTURE_CFG.defaults.budget_elapsed,
   proposition: 0,
   stepIndex: -1,
   lethalOmission: 0,
@@ -261,41 +266,45 @@ const BASE = {
 
 function stateOf(row) {
   const fn = at(row, C.fn);
-  const instrument = at(row, C.instrument) === 1 ? 1 : 0;
+  const instrument = at(row, C.instrument) === 1n ? 1 : 0;
   const sealedAll = (value) => Array.from({ length: 7 }, () => value);
   // A step row carries one margin, read on all seven sites; a seal row declares the
   // flat 500_000 the core's seal vectors use; an accept row derives the axis
   // readings from the counts and the per-axis margins it declares.
-  let guard = sealedAll(BigInt(Math.max(at(row, C.mEpi), 0)));
+  const mEpi = at(row, C.mEpi);
+  let guard = sealedAll(mEpi > 0n ? mEpi : 0n);
   if (fn === FN.seal) guard = sealedAll(500_000n);
   if (fn === FN.accept) {
     guard = [-1n, -1n, -1n, -1n, -1n, -1n, -1n];
     const axis = (count, margin, first, last) => {
-      if (count >= 1) guard[first] = score(margin);
+      if (count >= 1n) guard[first] = score(margin);
       for (let k = first + 1; k <= last; k += 1) guard[k] = -1n;
     };
     axis(at(row, C.epi), at(row, C.mEpi), 0, 2);
     axis(at(row, C.vital), at(row, C.mVital), 3, 4);
     axis(at(row, C.gov), at(row, C.mGov), 5, 6);
   }
+  const rVal = at(row, C.r);
+  const siteVal = at(row, C.site);
+  const propVal = at(row, C.proposition);
   return {
     ...BASE,
     instrument,
-    missingSlot: instrument === 1 ? at(row, C.missingSlot) : 0,
-    l: BigInt(at(row, C.l)),
-    u: BigInt(at(row, C.u)),
-    c: BigInt(at(row, C.c)),
-    r: fn === FN.accept || fn === FN.step ? BigInt(Math.max(at(row, C.r), 0)) : BigInt(at(row, C.r)),
-    tts: BigInt(at(row, C.tts)),
-    ttrEff: BigInt(at(row, C.ttr)),
+    missingSlot: instrument === 1 ? toSafeNumber(at(row, C.missingSlot)) : 0,
+    l: at(row, C.l),
+    u: at(row, C.u),
+    c: at(row, C.c),
+    r: fn === FN.accept || fn === FN.step ? (rVal > 0n ? rVal : 0n) : rVal,
+    tts: at(row, C.tts),
+    ttrEff: at(row, C.ttr),
     reversible: flag(row, C.reversible),
     govCorrupt: flag(row, C.govCorrupt),
     vitalFloor: flag(row, C.vitalFloor),
     govFloor: flag(row, C.govFloor),
-    tape: at(row, C.tape) === 0 ? 0 : 1,
-    site: Math.max(at(row, C.site), 0),
-    proposition: Math.max(at(row, C.proposition), 0),
-    stepIndex: at(row, C.stepIndex),
+    tape: at(row, C.tape) === 0n ? 0 : 1,
+    site: siteVal > 0n ? toSafeNumber(siteVal) : 0,
+    proposition: propVal > 0n ? toSafeNumber(propVal) : 0,
+    stepIndex: toSafeNumber(at(row, C.stepIndex)),
     lethalOmission: flag(row, C.lethalOmission),
     reopenSealed: flag(row, C.reopenSealed),
     guard,
@@ -313,11 +322,11 @@ function inexpressible(row) {
   for (const [name, countColumn, marginColumn] of axes) {
     const count = at(row, countColumn);
     const margin = at(row, marginColumn);
-    if (count > 1) return `${name} count ${count} > 1 is not derivable from seven readings`;
-    if (count === 1 && margin < 0) {
+    if (count > 1n) return `${name} count ${count} > 1 is not derivable from seven readings`;
+    if (count === 1n && margin < 0n) {
       return `${name} count 1 with an absent reading: the wire derives the count from the readings`;
     }
-    if (count === 0 && margin >= 0) {
+    if (count === 0n && margin >= 0n) {
       return `${name} count 0 with a present reading: the wire derives the count from the readings`;
     }
   }
@@ -330,9 +339,9 @@ function observedLine(core, row) {
     if (fn === FN.step || fn === FN.seal) {
       const regime = core.step(stateOf(row));
       if (fn === FN.seal) return "seal sealed";
-      return `step regime=${regime.tag} cause=${dash(regime.cause ?? -1)} constraint=${dash(
-        regime.constraint ?? -1,
-      )} fraction=${dash(regime.fraction === null ? -1 : toSafeNumber(regime.fraction))} missing=${
+      return `step regime=${regime.tag} cause=${dash(BigInt(regime.cause ?? -1))} constraint=${dash(
+        BigInt(regime.constraint ?? -1),
+      )} fraction=${regime.fraction === null ? "-" : regime.fraction.toString()} missing=${
         regime.missing === null ? "-" : regime.missing
       }`;
     }
@@ -340,17 +349,16 @@ function observedLine(core, row) {
       const verdict = core.accept(stateOf(row));
       if (verdict.tag === 0) return "accept verdict=0";
       if (verdict.tag === 1) {
-        return `accept verdict=1 site=${verdict.site} margin=${toSafeNumber(verdict.margin)}`;
+        return `accept verdict=1 site=${verdict.site} margin=${verdict.margin.toString()}`;
       }
       if (verdict.tag === 2) {
-        return `accept verdict=2 proposition=${verdict.proposition} site=${verdict.site} step=${toSafeNumber(
-          verdict.atStep,
-        )}`;
+        return `accept verdict=2 proposition=${verdict.proposition} site=${verdict.site} step=${verdict.atStep.toString()}`;
       }
       return `accept verdict=${verdict.tag} reason=${verdict.reason}`;
     }
     if (fn === FN.diagnose) {
-      const absorbed = at(row, C.absorbed) === 1;
+      const absorbed = at(row, C.absorbed) === 1n;
+      const rVal = at(row, C.r);
       const view = core.diagnose([
         {
           sEpi: score(at(row, C.epi)),
@@ -358,7 +366,7 @@ function observedLine(core, row) {
           sGov: score(at(row, C.gov)),
           thetaBasin: score(at(row, C.basin)),
           absorbed: absorbed ? 1 : 0,
-          reserve: Math.max(at(row, C.r), 0),
+          reserve: rVal > 0n ? toSafeNumber(rVal) : 0,
         },
       ]);
       const value = (big) => (big < 0n ? "-" : big.toString());
@@ -374,7 +382,9 @@ function observedLine(core, row) {
   } catch (error) {
     const name =
       fn === FN.seal ? "seal" : fn === FN.accept ? "accept" : fn === FN.diagnose ? "diagnose" : "step";
-    if (error instanceof AbiError && error.abiCode === "E_CORE") return `${name} err=${error.coreCode}`;
+    if (error instanceof AbiError && error.abiCode === "E_CORE" && error.coreCode !== null) {
+      return `${name} err=${error.coreCode}`;
+    }
     throw error;
   }
 }

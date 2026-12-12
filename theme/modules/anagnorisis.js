@@ -9,7 +9,7 @@
     try { return JSON.parse(localStorage.getItem(VAULT_KEY) || "[]") || []; } catch (e) { return []; }
   }
   function writeVault(v) {
-    try { localStorage.setItem(VAULT_KEY, JSON.stringify((v || []).slice(0, 100))); } catch (e) {}
+    try { localStorage.setItem(VAULT_KEY, JSON.stringify((v || []).slice(0, 200))); } catch (e) {}
   }
 
   function sha256Hex(str) {
@@ -18,7 +18,7 @@
         return Array.from(new Uint8Array(buf)).map(function (b) { return b.toString(16).padStart(2, "0"); }).join("");
       });
     }
-    return Promise.resolve("subtle-crypto-unavailable");
+    return Promise.resolve(null);
   }
 
   function makeSlider(lbl, min, max, step, val, onCh) {
@@ -176,10 +176,12 @@
       if (!items.length) { listEl.appendChild(S.makeEl("p", "stoch-bm-empty", null, "No sealed pre-registrations stored yet.")); return; }
       items.forEach(function (it) {
         var card = S.makeEl("article", "stoch-bm-item");
-        card.appendChild(S.makeEl("strong", null, null, it.title + (it.sites.length ? " · {" + it.sites.join(",") + "}" : "")));
-        card.appendChild(S.makeEl("p", "stoch-bm-local-note", null, "Sealed " + it.sealedAt + " · SHA-256: " + it.sha256.slice(0, 24) + "…"));
-        card.appendChild(S.makeEl("p", "stoch-bm-local-note", null, "P1: " + it.p1 + " | P2: " + it.p2 + " | P3: " + it.p3));
-        if (it.reopenings && it.reopenings.length) {
+        var sites = Array.isArray(it.sites) ? it.sites : [];
+        var shaLabel = typeof it.sha256 === "string" && it.sha256 ? it.sha256.slice(0, 24) + "…" : "unavailable";
+        card.appendChild(S.makeEl("strong", null, null, (it.title || "Untitled") + (sites.length ? " · {" + sites.join(",") + "}" : "")));
+        card.appendChild(S.makeEl("p", "stoch-bm-local-note", null, "Sealed " + (it.sealedAt || "—") + " · SHA-256: " + shaLabel));
+        card.appendChild(S.makeEl("p", "stoch-bm-local-note", null, "P1: " + (it.p1 || "") + " | P2: " + (it.p2 || "") + " | P3: " + (it.p3 || "")));
+        if (Array.isArray(it.reopenings) && it.reopenings.length) {
           it.reopenings.forEach(function (rp) {
             card.appendChild(S.makeEl("blockquote", "stoch-bm-quote", null, "[Reopened " + rp.at + "] " + rp.note));
           });
@@ -187,7 +189,10 @@
         var row = S.makeEl("div", "stoch-bm-item-actions");
         var vBtn = S.makeEl("button", "stoch-bm-mini-btn", { type: "button" }, "Verify SHA");
         vBtn.addEventListener("click", function () {
-          sha256Hex(canonicalPayload(it)).then(function (h) { vBtn.textContent = h === it.sha256 ? "✓ Valid" : "✕ Tampered"; });
+          sha256Hex(canonicalPayload(it)).then(function (h) {
+            if (h === null) vBtn.textContent = "⚠ Unverifiable (WebCrypto unavailable)";
+            else vBtn.textContent = (typeof it.sha256 === "string" && it.sha256 && h === it.sha256) ? "✓ Valid" : "✕ Tampered";
+          });
         });
         var rpBtn = S.makeEl("button", "stoch-bm-mini-btn", { type: "button" }, "+ Append Reopening");
         rpBtn.addEventListener("click", function () {
@@ -223,7 +228,7 @@
         sealedAt: new Date().toISOString(), sha256: "", reopenings: []
       };
       sha256Hex(canonicalPayload(rec)).then(function (h) {
-        rec.sha256 = h;
+        rec.sha256 = h || "";
         var all = readVault(); all.unshift(rec); writeVault(all);
         titleI.value = p1I.value = p2I.value = p3I.value = "";
         renderVault();
@@ -250,5 +255,5 @@
     mdl.open(opener);
   }
 
-  S.registerFeature("anagnorisis", { openAnagnorisis: openAnagnorisis });
+  S.registerFeature("anagnorisis", { openAnagnorisis: openAnagnorisis, sha256Hex: sha256Hex });
 })();

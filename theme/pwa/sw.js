@@ -1,10 +1,11 @@
 /* Stochology Service Worker — Offline Shell, Chapter Cache & Asset Strategy */
 "use strict";
 
-var SHELL_CACHE = "stochology-pwa-v1-shell";
-var PAGES_CACHE = "stochology-pwa-v1-pages";
-var ASSETS_CACHE = "stochology-pwa-v1-assets";
+var SHELL_CACHE = "stochology-pwa-v2-shell";
+var PAGES_CACHE = "stochology-pwa-v2-pages";
+var ASSETS_CACHE = "stochology-pwa-v2-assets";
 var VALID_CACHES = [SHELL_CACHE, PAGES_CACHE, ASSETS_CACHE];
+var cacheGeneration = 0;
 
 var PRECACHE_PATHS = [
   "./",
@@ -20,7 +21,7 @@ var PRECACHE_PATHS = [
 var HASHED_OR_STATIC_RE =
   /(?:-[0-9a-f]{8}\.(?:css|js|woff2?|svg|png|jpe?g)$|\/(?:mathjax|fonts|plates|figures|icons)\/)/i;
 var MUTABLE_ASSET_RE =
-  /(?:\/(?:mathjax\.js|theme\/book\.css|toc\.js|searchindex[^/]*\.js|manifest\.webmanifest)|\/assets\/(?:modules\/|data\/|offline-manifest\.json)).*$/i;
+  /(?:\/(?:mathjax\.js|theme\/book\.css|toc\.js|searchindex[^/]*\.js|manifest\.webmanifest)|\/assets\/(?:modules\/|data\/|offline-manifest\.json|stoch_abi\.wasm)).*$/i;
 
 function scopeUrl(rel) {
   return new URL(rel, self.registration.scope).href;
@@ -127,22 +128,35 @@ function handleNavigationFetch(event, request) {
             return shellCache.match(request.url, { ignoreSearch: true });
           }).then(function (shellHit) {
             if (shellHit) return shellHit;
-            return shellCache.match(scopeUrl("./offline.html"));
+            return shellCache.match(scopeUrl("./offline.html")).then(function (off) {
+              return off || new Response("Offline", {
+                status: 503,
+                statusText: "Service Unavailable",
+                headers: { "Content-Type": "text/plain; charset=utf-8" }
+              });
+            });
           });
         });
       });
     });
 }
 
-function handleCacheFirst(request, cacheName) {
+function handleCacheFirst(event, request, cacheName) {
   return caches.open(cacheName).then(function (cache) {
     return cache.match(request.url).then(function (cached) {
       if (cached) return cached;
-      return fetch(request).then(function (response) {
-        if (isCacheableBasic(response)) {
-          cache.put(request.url, response.clone());
-        }
-        return response;
+      var shellLookup = cacheName === SHELL_CACHE
+        ? Promise.resolve(null)
+        : caches.open(SHELL_CACHE).then(function (sc) { return sc.match(request.url); });
+      return shellLookup.then(function (shellCached) {
+        if (shellCached) return shellCached;
+        return fetch(request).then(function (response) {
+          if (isCacheableBasic(response)) {
+            var copy = response.clone();
+            event.waitUntil(cache.put(request.url, copy).catch(function () {}));
+          }
+          return response;
+        });
       });
     });
   });
@@ -152,7 +166,9 @@ function handleStaleWhileRevalidate(event, request) {
   var targetCacheName =
     request.url.indexOf("/mathjax.js") !== -1 ||
     request.url.indexOf("/theme/book.css") !== -1 ||
-    request.url.indexOf("/manifest.webmanifest") !== -1
+    request.url.indexOf("/manifest.webmanifest") !== -1 ||
+    request.url.indexOf("/favicon.svg") !== -1 ||
+    request.url.indexOf("/icons/icon-192.png") !== -1
       ? SHELL_CACHE
       : ASSETS_CACHE;
 
@@ -160,7 +176,8 @@ function handleStaleWhileRevalidate(event, request) {
     return cache.match(request.url).then(function (cached) {
       var networkPromise = fetch(request).then(function (response) {
         if (isCacheableBasic(response)) {
-          cache.put(request.url, response.clone());
+          var copy = response.clone();
+          event.waitUntil(cache.put(request.url, copy).catch(function () {}));
         }
         return response;
       });
@@ -193,7 +210,7 @@ self.addEventListener("fetch", function (event) {
   }
 
   if (HASHED_OR_STATIC_RE.test(url.pathname)) {
-    event.respondWith(handleCacheFirst(request, ASSETS_CACHE));
+    event.respondWith(handleCacheFirst(event, request, ASSETS_CACHE));
     return;
   }
 
@@ -202,10 +219,11 @@ self.addEventListener("fetch", function (event) {
     return;
   }
 
-  event.respondWith(handleCacheFirst(request, ASSETS_CACHE));
+  event.respondWith(handleCacheFirst(event, request, ASSETS_CACHE));
 });
 
 function cacheUrlsInBatches(event, rawUrls) {
+  var gen = ++cacheGeneration;
   var seen = {};
   var urls = [];
   for (var i = 0; i < rawUrls.length; i++) {
@@ -229,10 +247,12 @@ function cacheUrlsInBatches(event, rawUrls) {
   var index = 0;
 
   function nextBatch() {
+    if (gen !== cacheGeneration) return Promise.resolve();
     if (index >= total) {
       return caches.open(PAGES_CACHE).then(function (c) {
         return c.keys();
       }).then(function (keys) {
+        if (gen !== cacheGeneration) return;
         return postReply(event, {
           type: "CACHE_COMPLETE",
           cachedPages: keys.length,
@@ -248,6 +268,7 @@ function cacheUrlsInBatches(event, rawUrls) {
         return caches.open(cacheName).then(function (cache) {
           return fetch(new Request(href, { credentials: "same-origin" }))
             .then(function (res) {
+              if (gen !== cacheGeneration) return;
               if (isCacheableBasic(res)) {
                 return cache.put(href, res);
               }
@@ -261,6 +282,7 @@ function cacheUrlsInBatches(event, rawUrls) {
         });
       })
     ).then(function () {
+      if (gen !== cacheGeneration) return;
       return postReply(event, {
         type: "CACHE_PROGRESS",
         done: done,
@@ -296,6 +318,7 @@ self.addEventListener("message", function (event) {
   }
 
   if (data.type === "CLEAR_OFFLINE_CACHE") {
+    cacheGeneration += 1;
     event.waitUntil(
       Promise.all([
         caches.delete(PAGES_CACHE),

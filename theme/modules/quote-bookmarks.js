@@ -7,6 +7,74 @@
   var HL_KEY = "stoch-highlights-v1";
   var AUTOPSY_KEY = "stoch-autopsies-v1";
   var MAX_ITEMS = 200;
+  var ALLOWED_LANGS = { en: 1, "pt-BR": 1, es: 1, "zh-CN": 1, hi: 1, ru: 1, ar: 1, af: 1, fr: 1, it: 1, de: 1, ja: 1 };
+  var SAFE_PAGE_FILE_RE = /^[a-z0-9][a-z0-9._-]*\.html$/i;
+  var SAFE_FRAGMENT_RE = /^#(?:[a-zA-Z0-9._:-]+|:~:text=[a-zA-Z0-9%._,~()'!*+-]+)$/;
+
+  function sanitizeFragment(frag) {
+    if (frag === undefined || frag === null || frag === "") return "";
+    if (typeof frag !== "string") return null;
+    if (/javascript:|\/\//i.test(frag)) return null;
+    return SAFE_FRAGMENT_RE.test(frag) ? frag : null;
+  }
+
+  function sanitizeImportedRecord(raw, kind) {
+    if (!raw || typeof raw !== "object" || Array.isArray(raw)) return null;
+    if (typeof raw.id !== "string" || !raw.id || raw.id.length > 128) return null;
+    if (kind === "autopsy") {
+      if (typeof raw.title !== "string" || !raw.title) return null;
+      if (!Array.isArray(raw.sites) || !raw.sites.every(function (s) { return typeof s === "string"; })) return null;
+      if (typeof raw.sha256 !== "string" || (raw.sha256 !== "" && !/^[0-9a-f]{64}$/i.test(raw.sha256))) return null;
+      if (raw.anchors !== undefined && (!Array.isArray(raw.anchors) || !raw.anchors.every(function (a) { return typeof a === "string"; }))) return null;
+      var reopenings = [];
+      if (raw.reopenings !== undefined) {
+        if (!Array.isArray(raw.reopenings)) return null;
+        for (var ri = 0; ri < raw.reopenings.length; ri++) {
+          var rp = raw.reopenings[ri];
+          if (!rp || typeof rp !== "object" || typeof rp.at !== "string" || typeof rp.note !== "string") return null;
+          reopenings.push({ at: rp.at, note: rp.note });
+        }
+      }
+      var recOut = {
+        id: raw.id,
+        title: raw.title,
+        p1: typeof raw.p1 === "string" ? raw.p1 : "",
+        p2: typeof raw.p2 === "string" ? raw.p2 : "",
+        p3: typeof raw.p3 === "string" ? raw.p3 : "",
+        sites: raw.sites.slice(),
+        sealedAt: typeof raw.sealedAt === "string" ? raw.sealedAt : "",
+        sha256: raw.sha256,
+        reopenings: reopenings
+      };
+      if (raw.anchors !== undefined) recOut.anchors = raw.anchors.slice();
+      return recOut;
+    }
+    if (typeof raw.lang !== "string" || !ALLOWED_LANGS[raw.lang]) return null;
+    if (typeof raw.pageFile !== "string" || !SAFE_PAGE_FILE_RE.test(raw.pageFile)) return null;
+    var frag = sanitizeFragment(raw.fragment);
+    if (frag === null) return null;
+    if (kind === "bm" && raw.type !== "page" && raw.type !== "quote") return null;
+    var optStr = ["chapterTitle", "orderTag", "quote", "note", "createdAt"];
+    for (var si = 0; si < optStr.length; si++) {
+      if (raw[optStr[si]] !== undefined && typeof raw[optStr[si]] !== "string") return null;
+    }
+    var clean = {
+      id: raw.id,
+      lang: raw.lang,
+      pageFile: raw.pageFile,
+      fragment: frag,
+      chapterTitle: raw.chapterTitle || "",
+      quote: raw.quote || "",
+      createdAt: raw.createdAt || ""
+    };
+    if (kind === "bm") {
+      clean.type = raw.type;
+      clean.orderTag = raw.orderTag || "";
+    } else {
+      clean.note = raw.note || "";
+    }
+    return clean;
+  }
 
   var CARD_TEXT = {
     en: { barAria: "Share selected excerpt", cardBtn: "Card", dialogTitle: "Quote Card", formatLabel: "Format", surfaceLabel: "Surface", surfCurrent: "Current", downloadPng: "Download PNG", copyImg: "Copy image", imgCopied: "Image copied", imgFallback: "Image clipboard unavailable; PNG downloaded", shareImg: "Share card", socialRow: "Share", quoteClipped: "Condensed for card; full text preserved for copy & links.", linkedinNote: "Quote copied — paste in your LinkedIn post.", emptyBm: "No local bookmarks or highlights yet. Select any passage or save this chapter.", filterAll: "All", filterQuotes: "Excerpts", filterPages: "Chapters", filterHl: "Highlights", hlBtn: "Highlight", notePrompt: "Add / edit margin note:", citeTitle: "Academic Citation", localNote: "Stored locally in this browser." },
@@ -281,37 +349,63 @@
   function locateQuoteRangeInMain(quoteText) {
     var mainEl = document.querySelector("main");
     if (!mainEl || !quoteText) return null;
-    var needle = String(quoteText).replace(/\s+/g, " ").trim().slice(0, 72);
+    var needle = String(quoteText).replace(/\s+/g, " ").trim();
     if (needle.length < 8) return null;
+    var BLOCK_RE = /^(?:P|BLOCKQUOTE|LI|H[1-6]|DT|DD|FIGCAPTION|DIV|TR|SECTION|ARTICLE)$/;
+    function blockOf(node) {
+      var el = node && node.parentElement;
+      while (el && el !== mainEl) {
+        if (BLOCK_RE.test(el.tagName || "")) return el;
+        el = el.parentElement;
+      }
+      return mainEl;
+    }
     var walker = document.createTreeWalker(mainEl, NodeFilter.SHOW_TEXT, {
       acceptNode: function (n) {
-        if (!n.nodeValue || !n.nodeValue.trim()) return NodeFilter.FILTER_REJECT;
+        if (!n.nodeValue) return NodeFilter.FILTER_REJECT;
         if (n.parentElement && n.parentElement.closest("mjx-container, script, style, svg")) return NodeFilter.FILTER_REJECT;
         return NodeFilter.FILTER_ACCEPT;
       }
     });
-    var normAcc = "";
-    var segs = [];
-    var node;
+    var normStr = "";
+    var posNode = [], posStart = [], posEnd = [];
+    var prevWasSpace = false, prevBlock = null, node;
     while ((node = walker.nextNode())) {
       var txt = node.nodeValue;
-      var start = normAcc.length;
-      normAcc += txt.replace(/\s+/g, " ");
-      segs.push({ node: node, start: start, end: normAcc.length, raw: txt });
+      var blk = blockOf(node);
+      if (prevBlock && blk !== prevBlock && normStr.length > 0 && !prevWasSpace) {
+        normStr += " ";
+        posNode.push(node); posStart.push(0); posEnd.push(0);
+        prevWasSpace = true;
+      }
+      prevBlock = blk;
+      for (var j = 0; j < txt.length; j++) {
+        var ch = txt.charAt(j);
+        if (/\s/.test(ch)) {
+          if (normStr.length > 0) {
+            if (!prevWasSpace) {
+              normStr += " ";
+              posNode.push(node); posStart.push(j); posEnd.push(j + 1);
+              prevWasSpace = true;
+            } else if (posNode[posNode.length - 1] === node) {
+              posEnd[posEnd.length - 1] = j + 1;
+            }
+          }
+        } else {
+          normStr += ch;
+          posNode.push(node); posStart.push(j); posEnd.push(j + 1);
+          prevWasSpace = false;
+        }
+      }
     }
-    var idx = normAcc.indexOf(needle);
+    var idx = normStr.indexOf(needle);
     if (idx === -1) return null;
-    var endIdx = idx + Math.min(quoteText.length, needle.length + 24);
-    var startSeg = null, endSeg = null;
-    for (var s = 0; s < segs.length; s++) {
-      if (!startSeg && segs[s].end > idx) startSeg = segs[s];
-      if (segs[s].start < endIdx) endSeg = segs[s];
-    }
-    if (!startSeg || !endSeg) return null;
+    var endIdx = idx + needle.length - 1;
+    if (endIdx >= posNode.length) return null;
     try {
       var r = document.createRange();
-      r.setStart(startSeg.node, Math.min(startSeg.raw.length, Math.max(0, idx - startSeg.start)));
-      r.setEnd(endSeg.node, Math.min(endSeg.raw.length, Math.max(0, endIdx - endSeg.start)));
+      r.setStart(posNode[idx], posStart[idx]);
+      r.setEnd(posNode[endIdx], posEnd[endIdx]);
       return r;
     } catch (e) { return null; }
   }
@@ -740,7 +834,11 @@
 
   // --- Bookmarks & Highlights Dialog ---
   function bmHref(it) {
-    return S.getSiteRoot() + (it.lang && it.lang !== "en" ? it.lang + "/" : "") + (it.pageFile || "index.html") + (it.fragment || "");
+    if (!it || typeof it !== "object") return S.getSiteRoot() + "index.html";
+    var lang = typeof it.lang === "string" && ALLOWED_LANGS[it.lang] ? it.lang : "en";
+    var page = typeof it.pageFile === "string" && SAFE_PAGE_FILE_RE.test(it.pageFile) ? it.pageFile : "index.html";
+    var frag = sanitizeFragment(it.fragment);
+    return S.getSiteRoot() + (lang !== "en" ? lang + "/" : "") + page + (frag || "");
   }
 
   function renderBmList() {
@@ -862,9 +960,16 @@
       reader.onload = function () {
         try {
           var p = JSON.parse(String(reader.result || "{}"));
-          if (Array.isArray(p.bookmarks)) writeStore(BM_KEY, p.bookmarks);
-          if (Array.isArray(p.highlights)) { writeStore(HL_KEY, p.highlights); applyPageHighlights(); }
-          if (Array.isArray(p.autopsies)) writeStore(AUTOPSY_KEY, p.autopsies);
+          if (Array.isArray(p.bookmarks)) {
+            writeStore(BM_KEY, p.bookmarks.map(function (r) { return sanitizeImportedRecord(r, "bm"); }).filter(Boolean));
+          }
+          if (Array.isArray(p.highlights)) {
+            writeStore(HL_KEY, p.highlights.map(function (r) { return sanitizeImportedRecord(r, "hl"); }).filter(Boolean));
+            applyPageHighlights();
+          }
+          if (Array.isArray(p.autopsies)) {
+            writeStore(AUTOPSY_KEY, p.autopsies.map(function (r) { return sanitizeImportedRecord(r, "autopsy"); }).filter(Boolean));
+          }
           renderBmList();
         } catch (e) {}
       };
@@ -1002,7 +1107,10 @@
     init: init,
     toggleBookmarks: toggleBmDialog,
     getTotalCount: function () { return readBookmarks().length + readHighlights().length; },
-    refreshHighlights: applyPageHighlights
+    refreshHighlights: applyPageHighlights,
+    sanitizeImportedRecord: sanitizeImportedRecord,
+    bmHref: bmHref,
+    locateQuoteRangeInMain: locateQuoteRangeInMain
   });
   init();
 })();

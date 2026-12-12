@@ -78,7 +78,14 @@
     ctrl.appendChild(siteSel);
 
     var doorSel = S.makeEl("select", "stoch-atlas-select", { "aria-label": "Filter door" });
-    doorSel.appendChild(S.makeEl("option", null, { value: "" }, "All 5 Entry Doors"));
+    doorSel.addEventListener("change", function () { state.doorFilter = doorSel.value; renderAll(); });
+    function populateDoors(data) {
+      doorSel.innerHTML = "";
+      doorSel.appendChild(S.makeEl("option", null, { value: "" }, "All 5 Entry Doors"));
+      (data && data.doors ? data.doors : []).forEach(function (dr) { doorSel.appendChild(S.makeEl("option", null, { value: dr.id }, dr.title)); });
+      doorSel.value = state.doorFilter;
+    }
+    populateDoors(state.data);
     ctrl.appendChild(doorSel);
 
     var layout = S.makeEl("div", "stoch-atlas-layout");
@@ -90,6 +97,7 @@
     function renderAll() {
       var data = state.data;
       if (!data) return;
+      var hadFocus = svgWrap.contains(document.activeElement);
       svgWrap.innerHTML = "";
       var byOrder = {};
       data.orders.forEach(function (o) { byOrder[o.order] = o; });
@@ -115,6 +123,7 @@
       if (state.graphMode === "j73" || state.graphMode === "both") {
         data.j73Edges.forEach(function (e) {
           var p1 = pos[e.a], p2 = pos[e.b];
+          if (!p1 || !p2) return;
           var hit = e.a === state.selected || e.b === state.selected;
           svg.appendChild(S.svgEl("line", {
             x1: p1.x, y1: p1.y, x2: p2.x, y2: p2.y,
@@ -125,6 +134,7 @@
       if (state.graphMode === "g1" || state.graphMode === "both") {
         data.g1Edges.forEach(function (e) {
           var p1 = pos[e[0]], p2 = pos[e[1]];
+          if (!p1 || !p2) return;
           var inCone = !!(cone[e[0]] && cone[e[1]]);
           svg.appendChild(S.svgEl("line", {
             x1: p1.x, y1: p1.y, x2: p2.x, y2: p2.y,
@@ -135,12 +145,13 @@
 
       data.orders.forEach(function (o) {
         var pt = pos[o.order];
+        if (!pt) return;
         var matchSite = !state.siteFilter || o.triple.indexOf(state.siteFilter) !== -1;
         var matchDoor = !doorOrders || !!doorOrders[o.order];
         var active = matchSite && matchDoor;
         var g = S.svgEl("g", {
           class: "stoch-atlas-node" + (o.order === state.selected ? " is-selected" : "") + (cone[o.order] ? " is-in-cone" : "") + (!active ? " is-dim" : ""),
-          "data-primary": o.primary,
+          "data-primary": o.primary, "data-order": o.order,
           tabindex: "0", role: "button", "aria-label": o.order + " " + o.name
         });
         g.appendChild(S.svgEl("circle", { cx: pt.x, cy: pt.y, r: o.order === state.selected ? 21 : 17 }));
@@ -151,6 +162,10 @@
         svg.appendChild(g);
       });
       svgWrap.appendChild(svg);
+      if (hadFocus) {
+        var focusNode = svg.querySelector('[data-order="' + state.selected + '"]');
+        if (focusNode && typeof focusNode.focus === "function") focusNode.focus();
+      }
 
       var sel = byOrder[state.selected];
       detailBox.innerHTML = "";
@@ -192,7 +207,7 @@
     svgWrap.textContent = "Loading 35-order graph...";
     S.fetchJson("atlas.json").then(function (d) {
       state.data = d;
-      d.doors.forEach(function (dr) { doorSel.appendChild(S.makeEl("option", null, { value: dr.id }, dr.title)); });
+      populateDoors(d);
       renderAll();
     }).catch(function () { svgWrap.textContent = "Could not load atlas.json"; });
   }

@@ -3,7 +3,7 @@
   var S = window.__stochShell;
   if (!S) return;
 
-  var cache = null, popEl = null, wired = false;
+  var cache = null, popEl = null, popAnchor = null, wired = false;
   var CITE_INLINE_RE = /\b([A-ZÀ-ÖØ-Þ][A-Za-zÀ-ÖØ-öø-ÿ'\-]+)(?:\s+et al\.?)?(?:\s+(?:&amp;|&|and|e|y|und)\s+[A-ZÀ-ÖØ-Þ][A-Za-zÀ-ÖØ-öø-ÿ'\-]+)?\s+\(?([12]\d{3}[a-z]?)\)?/g;
 
   function loadProv() {
@@ -16,11 +16,12 @@
   }
 
   function showCitationPopover(anchorEl, entry) {
+    popAnchor = anchorEl;
     if (!popEl) {
       popEl = S.makeEl("div", "stoch-prov-pop", { role: "dialog", "aria-label": "Source & Ledger" });
       document.body.appendChild(popEl);
       document.addEventListener("pointerdown", function (e) {
-        if (popEl && !popEl.hidden && !popEl.contains(e.target) && e.target !== anchorEl) closePop();
+        if (popEl && !popEl.hidden && !popEl.contains(e.target) && e.target !== popAnchor && !(popAnchor && popAnchor.contains(e.target))) closePop();
       }, true);
       document.addEventListener("keydown", function (e) { if (e.key === "Escape" && popEl && !popEl.hidden) closePop(); }, true);
     }
@@ -32,7 +33,7 @@
     head.appendChild(cls);
     popEl.appendChild(head);
     popEl.appendChild(S.makeEl("p", "stoch-prov-entry", null, entry.entry));
-    if (entry.doi) {
+    if (entry.doi && /^https?:\/\//i.test(String(entry.doi))) {
       var a = S.makeEl("a", "stoch-bm-mini-btn", { href: entry.doi, target: "_blank", rel: "noopener noreferrer" }, "DOI ↗");
       popEl.appendChild(a);
     }

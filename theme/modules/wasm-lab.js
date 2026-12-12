@@ -28,6 +28,13 @@
     ["— (none)", "ContingencyTape (skopós)", "ARCHITECTURALLY ABSENT — ContingencyTape::new(0) in accept()"]
   ];
 
+  function toI64(val) {
+    if (typeof val === "bigint") return val;
+    var n = Number(val);
+    if (!Number.isSafeInteger(n)) throw new Error("Invalid integer for i64: " + val);
+    return BigInt(n);
+  }
+
   var corePromise = null;
   function loadWasmCore() {
     if (corePromise) return corePromise;
@@ -59,21 +66,21 @@
           }
           function writeRec(at, st) {
             var v = refresh();
-            v.setInt32(at + 0, st.instrument, true); v.setInt32(at + 4, st.missingSlot, true);
-            v.setBigInt64(at + 8, BigInt(st.l), true); v.setBigInt64(at + 16, BigInt(st.u), true);
-            v.setBigInt64(at + 24, BigInt(st.c), true); v.setBigInt64(at + 32, BigInt(st.b), true);
-            v.setBigInt64(at + 40, BigInt(st.r), true); v.setBigInt64(at + 48, BigInt(st.tts), true);
-            v.setBigInt64(at + 56, BigInt(st.ttrEff), true); v.setBigInt64(at + 64, BigInt(st.nEff), true);
-            v.setBigInt64(at + 72, BigInt(st.defect), true);
-            v.setInt32(at + 80, st.reversible, true); v.setInt32(at + 84, st.govCorrupt, true);
-            v.setInt32(at + 88, st.vitalFloor, true); v.setInt32(at + 92, st.govFloor, true);
-            v.setInt32(at + 96, st.tape, true); v.setInt32(at + 100, st.site, true);
-            v.setBigInt64(at + 104, BigInt(st.acceptThreshold), true); v.setBigInt64(at + 112, BigInt(st.bandWidth), true);
-            for (var k = 0; k < 7; k++) v.setBigInt64(at + 120 + k * 8, BigInt(st.guard[k]), true);
-            v.setBigInt64(at + 176, BigInt(st.budget), true); v.setBigInt64(at + 184, BigInt(st.elapsed), true);
-            v.setInt32(at + 192, st.proposition, true); v.setInt32(at + 196, st.stepIndex, true);
-            v.setInt32(at + 200, st.lethalOmission, true); v.setInt32(at + 204, st.reopenSealed, true);
-            v.setInt32(at + 208, st.clocksMissing || 0, true); v.setInt32(at + 212, 0, true);
+            v.setInt32(at + 0, st.instrument | 0, true); v.setInt32(at + 4, st.missingSlot | 0, true);
+            v.setBigInt64(at + 8, toI64(st.l), true); v.setBigInt64(at + 16, toI64(st.u), true);
+            v.setBigInt64(at + 24, toI64(st.c), true); v.setBigInt64(at + 32, toI64(st.b), true);
+            v.setBigInt64(at + 40, toI64(st.r), true); v.setBigInt64(at + 48, toI64(st.tts), true);
+            v.setBigInt64(at + 56, toI64(st.ttrEff), true); v.setBigInt64(at + 64, toI64(st.nEff), true);
+            v.setBigInt64(at + 72, toI64(st.defect), true);
+            v.setInt32(at + 80, st.reversible ? 1 : 0, true); v.setInt32(at + 84, st.govCorrupt ? 1 : 0, true);
+            v.setInt32(at + 88, st.vitalFloor ? 1 : 0, true); v.setInt32(at + 92, st.govFloor ? 1 : 0, true);
+            v.setInt32(at + 96, st.tape ? 1 : 0, true); v.setInt32(at + 100, st.site | 0, true);
+            v.setBigInt64(at + 104, toI64(st.acceptThreshold), true); v.setBigInt64(at + 112, toI64(st.bandWidth), true);
+            for (var k = 0; k < 7; k++) v.setBigInt64(at + 120 + k * 8, toI64(st.guard[k]), true);
+            v.setBigInt64(at + 176, toI64(st.budget), true); v.setBigInt64(at + 184, toI64(st.elapsed), true);
+            v.setInt32(at + 192, st.proposition | 0, true); v.setInt32(at + 196, st.stepIndex | 0, true);
+            v.setInt32(at + 200, st.lethalOmission ? 1 : 0, true); v.setInt32(at + 204, st.reopenSealed ? 1 : 0, true);
+            v.setInt32(at + 208, st.clocksMissing ? 1 : 0, true); v.setInt32(at + 212, 0, true);
             for (var p = 216; p < 256; p += 8) v.setBigInt64(at + p, 0n, true);
           }
           return {
@@ -93,18 +100,21 @@
               var v = refresh();
               return {
                 rTag: rTag, regime: rTag >= 0 ? (REGIMES[rTag] || ("Tag " + rTag)) : ("Err " + rTag),
-                payload0: v.getBigInt64(at + 256, true).toString(), payload1: v.getInt32(at + 264, true),
+                payload0: rTag >= 0 ? v.getBigInt64(at + 256, true).toString() : "—",
+                payload1: rTag >= 0 ? v.getInt32(at + 264, true) : 0,
                 aTag: aTag, verdict: aTag >= 0 ? (VERDICTS[aTag] || ("Tag " + aTag)) : ("Err " + aTag),
-                prop: v.getInt32(at + 320, true), site: v.getInt32(at + 324, true),
-                margin: v.getBigInt64(at + 328, true).toString(), reason: v.getInt32(at + 344, true)
+                prop: aTag >= 0 ? v.getInt32(at + 320, true) : 0,
+                site: aTag >= 0 ? v.getInt32(at + 324, true) : 0,
+                margin: aTag >= 0 ? v.getBigInt64(at + 328, true).toString() : "—",
+                reason: aTag >= 0 ? v.getInt32(at + 344, true) : 0
               };
             },
             diagnose: function (triples) {
               var at = ensure(triples.length), out = at + 384, stride = at + 472, v = refresh();
               triples.forEach(function (tr, i) {
                 var off = stride + i * 40;
-                v.setBigInt64(off + 0, BigInt(tr.e), true); v.setBigInt64(off + 8, BigInt(tr.v), true);
-                v.setBigInt64(off + 16, BigInt(tr.g), true); v.setBigInt64(off + 24, BigInt(tr.theta), true);
+                v.setBigInt64(off + 0, toI64(tr.e), true); v.setBigInt64(off + 8, toI64(tr.v), true);
+                v.setBigInt64(off + 16, toI64(tr.g), true); v.setBigInt64(off + 24, toI64(tr.theta), true);
                 v.setInt32(off + 32, tr.absorbed ? 1 : 0, true); v.setInt32(off + 36, tr.reserve | 0, true);
               });
               var rc = ex.diagnose(stride, triples.length, out);
@@ -120,7 +130,7 @@
             }
           };
         });
-      });
+      }).catch(function (err) { corePromise = null; throw err; });
     return corePromise;
   }
 
@@ -172,17 +182,23 @@
       var wrap = S.makeEl("label", "stoch-wasm-field", { "data-site": "T" + (idx + 1) });
       wrap.appendChild(S.makeEl("span", null, null, lbl));
       var inp = S.makeEl("input", null, { type: "number", step: "50000", value: String(curState.guard[idx]) });
-      inp.addEventListener("change", function () { curState.guard[idx] = parseInt(inp.value || "-1", 10); runProbe(); });
+      inp.addEventListener("change", function () {
+        var parsed = parseInt(inp.value, 10);
+        curState.guard[idx] = Number.isSafeInteger(parsed) ? parsed : -1;
+        inp.value = String(curState.guard[idx]);
+        runProbe();
+      });
       var missB = S.makeEl("button", "stoch-bm-mini-btn", { type: "button" }, "Missing (-1)");
       missB.addEventListener("click", function () { curState.instrument = 1; curState.missingSlot = idx + 1; curState.guard[idx] = -1; inp.value = "-1"; runProbe(); });
       wrap.appendChild(inp); wrap.appendChild(missB); grid.appendChild(wrap);
       guardInputs.push(inp);
     });
 
-    var flagsRow = S.makeEl("div", "stoch-quote-seg-row");
+    var flagsRow = S.makeEl("div", "stoch-quote-seg-row"), flagBtns = [];
     [["reopenSealed", "reopen_sealed"], ["clocksMissing", "clocks_missing"], ["govCorrupt", "gov_corrupt"], ["vitalFloor", "vital_floor"]].forEach(function (fl) {
       var cb = S.makeEl("button", "stoch-quote-seg-btn", { type: "button", "aria-pressed": "false" }, fl[1]);
       cb.addEventListener("click", function () { curState[fl[0]] = curState[fl[0]] ? 0 : 1; cb.setAttribute("aria-pressed", curState[fl[0]] ? "true" : "false"); runProbe(); });
+      flagBtns.push([fl[0], cb]);
       flagsRow.appendChild(cb);
     });
 
@@ -216,6 +232,7 @@
     }
     function refreshProbe() {
       guardInputs.forEach(function (inp, i) { inp.value = String(curState.guard[i]); });
+      flagBtns.forEach(function (fb) { fb[1].setAttribute("aria-pressed", curState[fb[0]] ? "true" : "false"); });
       runProbe();
     }
     function renderFold() {

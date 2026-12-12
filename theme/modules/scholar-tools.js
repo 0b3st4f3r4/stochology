@@ -10,7 +10,7 @@
   ];
   var DOOR_KEY = "stoch-active-door-v1";
   var LAST_KEY = "stoch-last-read-v1";
-  var eqWired = false, eqPop = null;
+  var eqWired = false, eqPop = null, eqAnchor = null;
 
   // --- 1. Equation Inspector (`MathJax.startup.document.math`) ---
   function wireEquationInspector() {
@@ -45,12 +45,16 @@
   }
 
   function decodeEquationSymbols(anchor, tex) {
+    eqAnchor = anchor;
     S.fetchJson("provenance.json").then(function (data) {
       if (!eqPop) {
         eqPop = S.makeEl("div", "stoch-prov-pop", { role: "dialog", "aria-label": "Formula symbols" });
         document.body.appendChild(eqPop);
         document.addEventListener("pointerdown", function (e) {
-          if (eqPop && !eqPop.hidden && !eqPop.contains(e.target) && e.target !== anchor) eqPop.hidden = true;
+          if (eqPop && !eqPop.hidden && !eqPop.contains(e.target) && e.target !== eqAnchor && !(eqAnchor && eqAnchor.contains(e.target))) eqPop.hidden = true;
+        }, true);
+        document.addEventListener("keydown", function (e) {
+          if (e.key === "Escape" && eqPop && !eqPop.hidden) eqPop.hidden = true;
         }, true);
       }
       eqPop.innerHTML = "";
@@ -74,8 +78,42 @@
   }
 
   // --- 2. Same-Origin 12-Language Parallel Reader ---
+  function sanitizeHtmlFragment(rootNode) {
+    if (!rootNode) return null;
+    var clone = rootNode.cloneNode(true);
+    clone.querySelectorAll("script, iframe, object, embed, style, .stoch-eq-tools, .stoch-mm-atlas-btn").forEach(function (x) { x.remove(); });
+    var all = clone.querySelectorAll("*");
+    for (var i = 0; i < all.length; i++) {
+      var el = all[i];
+      el.removeAttribute("id");
+      var attrs = Array.from(el.attributes || []);
+      for (var j = 0; j < attrs.length; j++) {
+        var name = attrs[j].name.toLowerCase();
+        if (name.indexOf("on") === 0) { el.removeAttribute(attrs[j].name); continue; }
+        if (name === "href" || name === "src" || name === "xlink:href" || name === "action" || name === "formaction") {
+          var v = String(attrs[j].value || "").replace(/[\u0000-\u0020]+/g, "");
+          if (/^(?:javascript|vbscript|data\s*:\s*text\/html):/i.test(v)) el.removeAttribute(attrs[j].name);
+        }
+      }
+    }
+    return clone;
+  }
+
+  function moveChildren(target, source) {
+    target.innerHTML = "";
+    if (!source) return;
+    while (source.firstChild) target.appendChild(source.firstChild);
+  }
+
   function openParallel(opener) {
-    var mdl = S.createModal({ id: "stoch-parallel-dialog", title: S.mt("parallelTitle", "Compare Edition (12 langs)"), cls: "stoch-wide-modal", opener: opener });
+    var parCtrl = null, parSeq = 0;
+    var mdl = S.createModal({
+      id: "stoch-parallel-dialog",
+      title: S.mt("parallelTitle", "Compare Edition (12 langs)"),
+      cls: "stoch-wide-modal",
+      opener: opener,
+      onClose: function () { if (parCtrl) { try { parCtrl.abort(); } catch (e) {} parCtrl = null; } }
+    });
     var body = mdl.body; body.innerHTML = "";
     var bar = S.makeEl("div", "stoch-bm-toolbar"), curLang = S.getCurrentLang();
     var sel = S.makeEl("select", "stoch-atlas-select", { "aria-label": "Target edition language" });
@@ -84,32 +122,36 @@
     });
     if (curLang !== "pt-BR") sel.value = "pt-BR";
     var grid = S.makeEl("div", "stoch-parallel-grid");
-    var left = S.makeEl("div", "stoch-parallel-pane"), right = S.makeEl("div", "stoch-parallel-pane");
+    var left = S.makeEl("div", "stoch-parallel-pane", { id: "stoch-par-left" }), right = S.makeEl("div", "stoch-parallel-pane", { id: "stoch-par-right" });
     left.dir = curLang === "ar" ? "rtl" : "ltr";
 
     function loadOther() {
+      var seq = ++parSeq;
+      if (parCtrl) { try { parCtrl.abort(); } catch (e) {} }
+      parCtrl = typeof AbortController === "function" ? new AbortController() : null;
       var target = sel.value, page = S.getCurrentPageFile();
       var url = S.getSiteRoot() + (target === "en" ? "" : target + "/") + page;
       right.dir = target === "ar" ? "rtl" : "ltr";
       right.textContent = "Loading " + target + "...";
-      window.fetch(url, { credentials: "same-origin" })
+      var opts = parCtrl ? { credentials: "same-origin", signal: parCtrl.signal } : { credentials: "same-origin" };
+      window.fetch(url, opts)
         .then(function (r) { if (!r.ok) throw new Error(r.status); return r.text(); })
         .then(function (html) {
+          if (seq !== parSeq) return;
           var doc = new DOMParser().parseFromString(html, "text/html");
           var rm = doc.querySelector("main");
-          right.innerHTML = rm ? rm.innerHTML : "Empty edition";
-          left.innerHTML = "";
+          if (rm) moveChildren(right, sanitizeHtmlFragment(rm));
+          else right.textContent = "Empty edition";
           var curMain = document.querySelector("main");
-          if (curMain) {
-            var clone = curMain.cloneNode(true);
-            clone.querySelectorAll(".stoch-eq-tools, .stoch-mm-atlas-btn").forEach(function (x) { x.remove(); });
-            left.appendChild(clone);
-          }
+          if (curMain) moveChildren(left, sanitizeHtmlFragment(curMain));
           if (window.MathJax && typeof window.MathJax.typesetPromise === "function") {
             window.MathJax.typesetPromise([right]).catch(function () {});
           }
         })
-        .catch(function () { right.textContent = "Translated edition unavailable locally (" + target + "). Full multilingual build runs on publishing."; });
+        .catch(function (err) {
+          if (seq !== parSeq || (err && err.name === "AbortError")) return;
+          right.textContent = "Translated edition unavailable locally (" + target + "). Full multilingual build runs on publishing.";
+        });
     }
     sel.addEventListener("change", loadOther);
     bar.appendChild(S.makeEl("span", "stoch-bm-local-note", null, curLang + " ⇄ ")); bar.appendChild(sel);
@@ -243,7 +285,7 @@
       try {
         var saved = JSON.parse(localStorage.getItem(LAST_KEY) || "null");
         var mainEl = document.querySelector("main");
-        if (saved && saved.file && saved.lang === S.getCurrentLang() && mainEl && !mainEl.querySelector(".stoch-resume-pill")) {
+        if (saved && typeof saved.file === "string" && /^[a-z0-9][a-z0-9._-]*\.html(?:#[a-zA-Z0-9._:-]+)?$/i.test(saved.file) && saved.lang === S.getCurrentLang() && mainEl && !mainEl.querySelector(".stoch-resume-pill")) {
           var pill = S.makeEl("a", "stoch-resume-pill", { href: saved.file }, S.mt("resumeReading", "Resume") + ": " + saved.title + " →");
           var h1El = mainEl.querySelector("h1");
           if (h1El && h1El.nextSibling) h1El.parentNode.insertBefore(pill, h1El.nextSibling);
@@ -256,8 +298,11 @@
         var id = "d" + (idx + 1);
         var btn = S.makeEl("button", "stoch-bm-mini-btn stoch-door-follow", { type: "button", "aria-pressed": activeDoor === id ? "true" : "false" }, S.mt(activeDoor === id ? "followingDoor" : "followDoor", activeDoor === id ? "Following door" : "Follow this door"));
         btn.addEventListener("click", function () {
-          var cur = localStorage.getItem(DOOR_KEY) === id ? "" : id;
-          localStorage.setItem(DOOR_KEY, cur);
+          var cur = "";
+          try {
+            cur = localStorage.getItem(DOOR_KEY) === id ? "" : id;
+            localStorage.setItem(DOOR_KEY, cur);
+          } catch (e) {}
           cards.forEach(function (oc, oi) {
             var ob = oc.querySelector(".stoch-door-follow"), on = cur === ("d" + (oi + 1));
             if (ob) { ob.setAttribute("aria-pressed", on ? "true" : "false"); ob.textContent = S.mt(on ? "followingDoor" : "followDoor", on ? "Following door" : "Follow this door"); }
@@ -281,7 +326,7 @@
             bar.appendChild(S.makeEl("span", "stoch-bm-local-note", null, door.title));
             bar.appendChild(S.makeEl("a", "stoch-bm-mini-btn", { href: S.getSiteRoot() + (S.getCurrentLang() === "en" ? "" : S.getCurrentLang() + "/") + nextFile }, S.mt("nextInDoor", "Next in door") + " →"));
             var stp = S.makeEl("button", "stoch-bm-mini-btn", { type: "button" }, S.mt("stopDoor", "Exit"));
-            stp.addEventListener("click", function () { localStorage.removeItem(DOOR_KEY); bar.remove(); });
+            stp.addEventListener("click", function () { try { localStorage.removeItem(DOOR_KEY); } catch (e) {} bar.remove(); });
             bar.appendChild(stp); nav.insertBefore(bar, nav.firstChild);
           }
         }).catch(function () {});
@@ -290,7 +335,7 @@
   }
 
   // --- 6. Offline Math-Aware Voice Reader ---
-  var voiceDock = null, voiceIdx = 0, voiceQueue = [];
+  var voiceDock = null, voiceIdx = 0, voiceQueue = [], voiceCanceling = false, activeUtterance = null;
   function openVoice() {
     if (!("speechSynthesis" in window)) { S.announceStatus("Speech synthesis unavailable in this browser."); return; }
     var mainEl = document.querySelector("main");
@@ -313,8 +358,23 @@
         else if (window.speechSynthesis.speaking) { window.speechSynthesis.pause(); playBtn.textContent = S.mt("voiceResume", "Resume"); }
         else speakNext();
       });
-      spdSel.addEventListener("change", function () { if (window.speechSynthesis.speaking) { window.speechSynthesis.cancel(); speakNext(); } });
-      stopBtn.addEventListener("click", function () { window.speechSynthesis.cancel(); clearActiveVoice(); voiceDock.hidden = true; });
+      spdSel.addEventListener("change", function () {
+        if (window.speechSynthesis.speaking || window.speechSynthesis.paused) {
+          voiceCanceling = true;
+          activeUtterance = null;
+          window.speechSynthesis.cancel();
+          voiceCanceling = false;
+          playBtn.textContent = S.mt("voicePause", "Pause");
+          speakNext();
+        }
+      });
+      stopBtn.addEventListener("click", function () {
+        voiceCanceling = true;
+        activeUtterance = null;
+        window.speechSynthesis.cancel();
+        clearActiveVoice();
+        voiceDock.hidden = true;
+      });
       voiceDock.appendChild(status); voiceDock.appendChild(playBtn); voiceDock.appendChild(spdSel); voiceDock.appendChild(stopBtn);
       document.body.appendChild(voiceDock);
       voiceDock._status = status; voiceDock._spd = spdSel; voiceDock._play = playBtn;
@@ -324,19 +384,32 @@
       mainEl.querySelectorAll(".stoch-voice-active").forEach(function (n) { n.classList.remove("stoch-voice-active"); });
     }
     function speakNext() {
-      if (voiceIdx >= voiceQueue.length) { clearActiveVoice(); voiceDock.hidden = true; return; }
+      if (voiceIdx >= voiceQueue.length) { activeUtterance = null; clearActiveVoice(); voiceDock.hidden = true; return; }
       var item = voiceQueue[voiceIdx];
       clearActiveVoice(); item.el.classList.add("stoch-voice-active");
       if (item.el.scrollIntoView) item.el.scrollIntoView({ behavior: "smooth", block: "center" });
       voiceDock._status.textContent = (voiceIdx + 1) + "/" + voiceQueue.length;
       var u = new SpeechSynthesisUtterance(item.text);
+      activeUtterance = u;
+      voiceCanceling = false;
       u.lang = S.getCurrentLang();
       u.rate = parseFloat(voiceDock._spd.value || "1.0");
-      u.onend = function () { if (!voiceDock.hidden) { voiceIdx++; speakNext(); } };
+      u.onend = function () {
+        if (voiceCanceling || u !== activeUtterance || voiceDock.hidden) return;
+        voiceIdx++; speakNext();
+      };
+      u.onerror = function (ev) {
+        if (voiceCanceling || u !== activeUtterance || voiceDock.hidden) return;
+        if (ev && (ev.error === "canceled" || ev.error === "interrupted")) return;
+        voiceIdx++; speakNext();
+      };
       window.speechSynthesis.speak(u);
     }
 
+    voiceCanceling = true;
+    activeUtterance = null;
     window.speechSynthesis.cancel();
+    voiceCanceling = false;
     voiceDock.hidden = false;
     voiceDock._play.textContent = S.mt("voicePause", "Pause");
     speakNext();
@@ -345,7 +418,8 @@
   S.registerFeature("scholar-tools", {
     openCommandPalette: openCommandPalette,
     openParallel: openParallel,
-    openVoice: openVoice
+    openVoice: openVoice,
+    sanitizeHtmlFragment: sanitizeHtmlFragment
   });
 
   S.onMathReady(wireEquationInspector);

@@ -316,8 +316,11 @@
         ja: ["オフライン — ストコロジー", "ストコロジー · オフライン", "現在オフラインです", "このページはまだオフライン閲覧用に保存されていません。", "再試行", "ホーム", "保存済みの章", "保存された章はまだありません。", "ホーム"]
       };
       var mPath = (location.pathname || "").match(/\/(pt-BR|es|zh-CN|hi|ru|ar|af|fr|it|de|ja)(\/|$)/i);
+      var CANON_LANG = { "pt-br": "pt-BR", "zh-cn": "zh-CN" };
+      var rawPathLang = mPath ? mPath[1].toLowerCase() : "";
+      var pathLang = rawPathLang ? (CANON_LANG[rawPathLang] || rawPathLang) : "";
       var nav = String(navigator.language || "").toLowerCase();
-      var lang = mPath ? mPath[1] : (nav.indexOf("pt") === 0 ? "pt-BR" : Object.keys(L10N).filter(function (k) { return nav.indexOf(k.toLowerCase().slice(0, 2)) === 0; })[0]);
+      var lang = pathLang || (nav.indexOf("pt") === 0 ? "pt-BR" : Object.keys(L10N).filter(function (k) { return nav.indexOf(k.toLowerCase().slice(0, 2)) === 0; })[0]);
       var row = lang && L10N[lang];
       if (row) {
         document.documentElement.lang = lang;
@@ -380,6 +383,10 @@
               seen[u] = true;
               urls.push(u);
             }
+          }
+          if (!urls.length && document.getElementById("off-home")) {
+            var homeEl = document.getElementById("off-home");
+            if (homeEl.getAttribute("href") === "./index.html" && pathLang) homeEl.setAttribute("href", "../index.html");
           }
           renderCached(urls);
         }).catch(function () {
