@@ -169,7 +169,7 @@
     var grid = S.makeEl("div", "stoch-wasm-grid");
     var guardInputs = [];
     ["T1 Frame", "T2 Severity", "T3 Archive", "T4 Form.", "T5 Clock", "T6 Perf.", "T7 Liab."].forEach(function (lbl, idx) {
-      var wrap = S.makeEl("label", "stoch-wasm-field");
+      var wrap = S.makeEl("label", "stoch-wasm-field", { "data-site": "T" + (idx + 1) });
       wrap.appendChild(S.makeEl("span", null, null, lbl));
       var inp = S.makeEl("input", null, { type: "number", step: "50000", value: String(curState.guard[idx]) });
       inp.addEventListener("change", function () { curState.guard[idx] = parseInt(inp.value || "-1", 10); runProbe(); });

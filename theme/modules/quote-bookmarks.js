@@ -733,7 +733,7 @@
     mdl.open(opener);
     if (window.MutationObserver && !state.observer) {
       state.observer = new window.MutationObserver(function () { if (state.surface === "current") renderCard(); });
-      state.observer.observe(document.documentElement, { attributes: true, attributeFilter: ["class"] });
+      state.observer.observe(document.documentElement, { attributes: true, attributeFilter: ["class", "style", "data-stoch-spectrum"] });
     }
     renderCard();
   }

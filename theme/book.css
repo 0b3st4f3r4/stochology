@@ -17,31 +17,11 @@
         epistemic (sky), vital (emerald), governance (amber) — and those hues are
         spent only where a plane is being named. Accent carries interaction.
 
-   theme/index.hbs publishes twelve Stochology palettes directly in the menu
-   (mirrored in book.toml). Each name is the material or pigment the palette is
-   built from, so the menu reads as a shelf of surfaces rather than a list of modes:
-
-     verdigris  pale cool sheet    · emerald patina
-     porcelain  pale cool sheet    · ultramarine accent, crimson alert
-     claret     warm cream sheet   · wine accent
-     celadon    pale petrol sheet  · teal accent
-     amethyst   pale violet sheet  · violet accent
-     sienna     burnt oxide paper  · oxide accent        (default light)
-     malachite  near-black stone   · emerald accent
-     lapis      deep blue stone    · sky accent
-     carmine    dark ink           · rose accent
-     kyanite    deep petrol stone  · aqua accent
-     porphyry   imperial aubergine · orchid accent
-     ember      candlelit vellum   · amber accent        (default dark)
-
-   Menu order: Auto, then every light sheet, then every dark one, with a gold
-   closing each block:
-
-     light   Verdigris, Porcelain, Claret, Celadon, Amethyst, Sienna (gold of the lights)
-     dark    Malachite, Lapis, Carmine, Kyanite, Porphyry, Ember (gold of the darks)
-
-   Verdigris stays before Porcelain and Claret after it, and the four petrel/violet
-   palettes stay before both golds, which is what pins this order.
+   theme/index.hbs publishes Auto / Light / Dark polarity alongside a continuous
+   Red-to-Ultraviolet light-spectrum color selector (700 nm–360 nm, mirrored in
+   book.toml). The pre-paint script writes `--sp-*` tokens in gamut-mapped OKLCH
+   onto `<html>`; `.light` and `.dark` bind those tokens into the semantic palette
+   contract so high-contrast mode and `@media print` still override cleanly.
 
    Contract: every palette block defines the same colour tokens, in the same order,
    and every component reads tokens only — never a raw colour, never a theme name.
@@ -124,8 +104,6 @@
   --tick-gap: calc(var(--u) * 2);
   --focus-ring: var(--rule-heavy) solid var(--accent);
 
-  scrollbar-width: thin;
-  scrollbar-color: var(--scroll-thumb) var(--scroll-track);
   accent-color: var(--accent);
 }
 
@@ -142,213 +120,83 @@
   }
 }
 
-/* ---------- Palettes ------------------------------------------------------ */
+/* ---------- Polarity & Spectrum Palettes ----------------------------------- */
 
-/* Porcelain — pale cool sheet · fallback default. Cold neutral, ultramarine signal. */
+/* Light — continuous spectral paper (575 nm Yellow (T3) default, 700 nm Red -> 360 nm UV). */
 :root,
-.porcelain {
+.light {
   color-scheme: light;
-  --plate-hue: 182deg;
-  --canvas: #f3f5f8; --surface: #ffffff; --elevated: #e9eef4;
-  --ink: #0a1020; --muted: #465569; --border: #b5c0cd; --hairline: #dde4ec;
-  --accent: #0a3f9e; --accent-2: #b01238; --on-accent: #ffffff;
-  --code-bg: #eef1f5; --code-border: #c3cdd9; --code-ink: #0a1020;
-  --sky: #6f4c0a; --sky-bg: #eeeae2;
-  --emerald: #a12362; --emerald-bg: #f4e5ec;
-  --amber: #1e5aa2; --amber-bg: #e4ebf4;
-  --rose: #075033; --rose-bg: #e1eae7;
-  --scroll-thumb: #8d9bab; --scroll-track: #e9eef4;
-  --logo-blue: #6f4c0a; --logo-green: #a12362; --logo-crimson: #075033; --logo-gold: #1e5aa2;
+  --plate-hue: var(--sp-plate-hue, 12deg);
+  --canvas: var(--sp-canvas, #ffffff);
+  --surface: var(--sp-surface, #f9f8f3);
+  --elevated: var(--sp-elevated, #f0ede4);
+  --ink: var(--sp-ink, #161209);
+  --muted: var(--sp-muted, #534e40);
+  --border: var(--sp-border, #c0baaa);
+  --hairline: var(--sp-hairline, #ddd9ce);
+  --accent: var(--sp-accent, #715900);
+  --accent-2: var(--sp-accent-2, #006876);
+  --accent-3: var(--sp-accent-3, #8c2e87);
+  --on-accent: var(--sp-on-accent, #fdfcf8);
+  --code-bg: var(--sp-code-bg, #f2f0e9);
+  --code-border: var(--sp-code-border, #c1bcad);
+  --code-ink: var(--sp-code-ink, #1a1608);
+  --sky: var(--sp-sky, #8c2e87); --sky-bg: #dfe8f8; --sky-bg: color-mix(in oklab, var(--sky) 12%, var(--canvas));
+  --emerald: var(--sp-emerald, #006876); --emerald-bg: #dcf0e2; --emerald-bg: color-mix(in oklab, var(--emerald) 12%, var(--canvas));
+  --amber: var(--sp-amber, #715900); --amber-bg: #f9ebcd; --amber-bg: color-mix(in oklab, var(--amber) 13%, var(--canvas));
+  --rose: var(--sp-rose, #715900); --rose-bg: #fbe2e7; --rose-bg: color-mix(in oklab, var(--rose) 12%, var(--canvas));
+  --scroll-thumb: var(--sp-scroll-thumb, #9a9586);
+  --scroll-track: var(--sp-scroll-track, #f4f2ec);
+  --logo-blue: var(--sky); --logo-green: var(--emerald); --logo-crimson: var(--rose); --logo-gold: var(--amber);
+  --site-on: #ffffff;
+  --site-t1: #b91c1c; --site-t1-bg: #f8e5e5; --site-t1-bg: color-mix(in oklab, var(--site-t1) 13%, var(--canvas));
+  --site-t2: #b54008; --site-t2-bg: #f9ebe2; --site-t2-bg: color-mix(in oklab, var(--site-t2) 13%, var(--canvas));
+  --site-t3: #825b00; --site-t3-bg: #f5efd8; --site-t3-bg: color-mix(in oklab, var(--site-t3) 13%, var(--canvas));
+  --site-t4: #11723e; --site-t4-bg: #e2f2e8; --site-t4-bg: color-mix(in oklab, var(--site-t4) 13%, var(--canvas));
+  --site-t5: #03669c; --site-t5-bg: #e0eef7; --site-t5-bg: color-mix(in oklab, var(--site-t5) 13%, var(--canvas));
+  --site-t6: #3730a3; --site-t6-bg: #e7e6f7; --site-t6-bg: color-mix(in oklab, var(--site-t6) 13%, var(--canvas));
+  --site-t7: #6d28d9; --site-t7-bg: #eee6fa; --site-t7-bg: color-mix(in oklab, var(--site-t7) 13%, var(--canvas));
+  --mira-hi: #ffffff;
+  --mira-mid: #cbd5e1;
+  --mira-lo: #94a3b8;
+  --mira-core-hi: #ffffff;
+  --mira-pupil-rim: #475569;
+  --paper-grain: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='220' height='220' viewBox='0 0 220 220'%3E%3Cfilter id='n' x='0' y='0' width='100%25' height='100%25' color-interpolation-filters='sRGB'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.75' numOctaves='2' stitchTiles='stitch' seed='7'/%3E%3CfeColorMatrix type='matrix' values='0 0 0 0 1 0 0 0 0 1 0 0 0 0 1 3.4 0 0 0 -1.25'/%3E%3C/filter%3E%3Crect width='220' height='220' filter='url(%23n)'/%3E%3C/svg%3E");
 }
 
-/* Sienna — burnt oxide paper · solar gold shelved for oxide (default light). */
-.sienna {
-  color-scheme: light;
-  --plate-hue: 0deg;
-  --canvas: #f4efe4; --surface: #fbf7ee; --elevated: #eae2d2;
-  --ink: #16120d; --muted: #584c3e; --border: #cdbfa6; --hairline: #e3d9c7;
-  --accent: #aa752a; --accent-2: #a04e5c; --on-accent: #ffffff;
-  --code-bg: #ece3d1; --code-border: #cdbfa6; --code-ink: #1c150d;
-  --sky: #1d4ed8; --sky-bg: #dfe8f8;
-  --emerald: #0f6236; --emerald-bg: #dcf0e2;
-  --amber: #8a4a05; --amber-bg: #f9ebcd;
-  --rose: #a81238; --rose-bg: #fbe2e7;
-  --scroll-thumb: #a8a29e; --scroll-track: #eae2d2;
-  --logo-blue: #1d4ed8; --logo-green: #15803d; --logo-crimson: #be123c; --logo-gold: #b06606;
-}
-
-/* Malachite — near-black stone · emerald signal. */
-.malachite {
+/* Dark — continuous spectral stone (575 nm Yellow (T3) default, 700 nm Red -> 360 nm UV). */
+.dark {
   color-scheme: dark;
-  --plate-hue: 122deg;
-  --canvas: #070a0f; --surface: #0e151e; --elevated: #17212d;
-  --ink: #e7eef6; --muted: #a3b1bf; --border: #2b3947; --hairline: #1b2632;
-  --accent: #35e0a1; --accent-2: #6cc7ff; --on-accent: #04140e;
-  --code-bg: #111a23; --code-border: #26323f; --code-ink: #e7eef6;
-  --sky: #f898ac; --sky-bg: #291e25;
-  --emerald: #d7acfa; --emerald-bg: #242130;
-  --amber: #3edfc8; --amber-bg: #0f2829;
-  --rose: #68d34e; --rose-bg: #152618;
-  --scroll-thumb: #4a5866; --scroll-track: #0d1219;
-  --logo-blue: #f898ac; --logo-green: #d7acfa; --logo-crimson: #68d34e; --logo-gold: #3edfc8;
-}
-
-/* Lapis — deep blue stone · sky signal. */
-.lapis {
-  color-scheme: dark;
-  --plate-hue: 166deg;
-  --canvas: #04080f; --surface: #0c182a; --elevated: #14243d;
-  --ink: #e2ecf8; --muted: #9fb2c7; --border: #24374f; --hairline: #16233a;
-  --accent: #4fc3ff; --accent-2: #ffc861; --on-accent: #03121d;
-  --code-bg: #0e1826; --code-border: #1b2b41; --code-ink: #dee9f6;
-  --sky: #eda068; --sky-bg: #251d1b;
-  --emerald: #f9a2e0; --emerald-bg: #261e2c;
-  --amber: #73c7f6; --amber-bg: #14232f;
-  --rose: #45d09e; --rose-bg: #0d2423;
-  --scroll-thumb: #43536a; --scroll-track: #0a1220;
-  --logo-blue: #eda068; --logo-green: #f9a2e0; --logo-crimson: #45d09e; --logo-gold: #73c7f6;
-}
-
-/* Carmine — dark ink · rose signal. */
-.carmine {
-  color-scheme: dark;
-  --plate-hue: -46deg;
-  --canvas: #0a0c11; --surface: #131820; --elevated: #1b222c;
-  --ink: #ece8dc; --muted: #a6afb9; --border: #333c49; --hairline: #222a36;
-  --accent: #ff7a94; --accent-2: #ffc861; --on-accent: #1a0509;
-  --code-bg: #141a22; --code-border: #262e3a; --code-ink: #ffc98a;
-  --sky: #46d1d1; --sky-bg: #12282c;
-  --emerald: #87d861; --emerald-bg: #1c291c;
-  --amber: #f9a19a; --amber-bg: #2b2124;
-  --rose: #ea8fe2; --rose-bg: #291e2e;
-  --scroll-thumb: #6c7380; --scroll-track: #10141b;
-  --logo-blue: #46d1d1; --logo-green: #87d861; --logo-crimson: #ea8fe2; --logo-gold: #f9a19a;
-}
-
-/* Verdigris — cool pale sheet · emerald signal. The dark neutral turned to daylight: the
-   greys stay cool and the signal is the same emerald, inked dark enough to read on paper. */
-.verdigris {
-  color-scheme: light;
-  --plate-hue: 124deg;
-  --canvas: #eef1f4; --surface: #f9fbfc; --elevated: #e1e7ed;
-  --ink: #0b1118; --muted: #45525f; --border: #b3bec9; --hairline: #d8e0e7;
-  --accent: #05704f; --accent-2: #0b5ea8; --on-accent: #ffffff;
-  --code-bg: #e6ebf0; --code-border: #bcc7d1; --code-ink: #0b1118;
-  --sky: #d02324; --sky-bg: #f4e1e2;
-  --emerald: #5525ab; --emerald-bg: #e5e1f2;
-  --amber: #09664c; --amber-bg: #dce9e7;
-  --rose: #064b06; --rose-bg: #dce6de;
-  --scroll-thumb: #7f8b97; --scroll-track: #e1e7ed;
-  --logo-blue: #d02324; --logo-green: #5525ab; --logo-crimson: #064b06; --logo-gold: #09664c;
-}
-
-/* Claret — warm cream sheet · rose signal. The ink palette inverted without going cold:
-   the canvas keeps a trace of the nocturne's warmth and the rose is inked for daylight. */
-.claret {
-  color-scheme: light;
-  --plate-hue: -48deg;
-  --canvas: #f7f4f1; --surface: #ffffff; --elevated: #ece7e2;
-  --ink: #14161b; --muted: #545a66; --border: #c6c1bd; --hairline: #e4e0dc;
-  --accent: #b0123a; --accent-2: #8a5a05; --on-accent: #ffffff;
-  --code-bg: #efeae6; --code-border: #c6c1bd; --code-ink: #6b2f0a;
-  --sky: #0b697b; --sky-bg: #e2edef;
-  --emerald: #355b0f; --emerald-bg: #e7ebe2;
-  --amber: #bf2a3e; --amber-bg: #f7e5e8;
-  --rose: #7f168d; --rose-bg: #f0e3f1;
-  --scroll-thumb: #9a928c; --scroll-track: #ece7e2;
-  --logo-blue: #0b697b; --logo-green: #355b0f; --logo-crimson: #7f168d; --logo-gold: #bf2a3e;
-}
-
-/* Ember — candlelit vellum · oxide signal (default dark). The warm paper at night: the sheet
-   keeps its earth undertone, the oxide accent is lifted to a lamp's amber, and the code ink
-   stays the warm amber a scribe's margin would carry. */
-.ember {
-  color-scheme: dark;
-  --plate-hue: 0deg;
-  --canvas: #14110c; --surface: #1c1811; --elevated: #262019;
-  --ink: #f0e7d6; --muted: #b6a992; --border: #3d3427; --hairline: #2a2318;
-  --accent: #e9a13b; --accent-2: #ff8095; --on-accent: #1a1108;
-  --code-bg: #201a12; --code-border: #362d21; --code-ink: #f4d7a8;
-  --sky: #7fb2ff; --sky-bg: #101f3a;
-  --emerald: #5fd6a4; --emerald-bg: #082a1f;
-  --amber: #f2b64a; --amber-bg: #33240a;
-  --rose: #ff8fa1; --rose-bg: #3a1018;
-  --scroll-thumb: #6b6252; --scroll-track: #191510;
-  --logo-blue: #7fb2ff; --logo-green: #5fd6a4; --logo-crimson: #ff8fa1; --logo-gold: #f2b64a;
-}
-
-/* Celadon — pale petrol sheet · teal signal. The glaze the name comes from: a paper
-   with a green undertone instead of a blue one, and a signal dark enough to sit on it
-   as a rule rather than a glow. The second signal is terracotta, the pair the potter
-   actually fires. */
-.celadon {
-  color-scheme: light;
-  --plate-hue: 144deg;
-  --canvas: #eef3f2; --surface: #fbfdfc; --elevated: #dfeae8;
-  --ink: #07191a; --muted: #41585a; --border: #b2c6c4; --hairline: #d7e4e2;
-  --accent: #0b6b6b; --accent-2: #a04d18; --on-accent: #ffffff;
-  --code-bg: #e3ecea; --code-border: #b8cbc9; --code-ink: #07191a;
-  --sky: #b63a10; --sky-bg: #f3e6e0;
-  --emerald: #7f239e; --emerald-bg: #ece3f1;
-  --amber: #096368; --amber-bg: #deebea;
-  --rose: #075007; --rose-bg: #dee8df;
-  --scroll-thumb: #7c8f8d; --scroll-track: #dfeae8;
-  --logo-blue: #b63a10; --logo-green: #7f239e; --logo-crimson: #075007; --logo-gold: #096368;
-}
-
-/* Kyanite — deep petrol stone · aqua signal. The same material at night: the canvas
-   keeps the green cast, the signal is the stone's own sheen raised to a lamp, and the
-   warm second signal is the one thing in the palette allowed to be orange. */
-.kyanite {
-  color-scheme: dark;
-  --plate-hue: 141deg;
-  --canvas: #060f10; --surface: #0c1a1b; --elevated: #122527;
-  --ink: #dff4f1; --muted: #9fb9b7; --border: #2a4244; --hairline: #16292b;
-  --accent: #3fd6cf; --accent-2: #ff9d6b; --on-accent: #04100f;
-  --code-bg: #0d1d1e; --code-border: #24403f; --code-ink: #b7f2ec;
-  --sky: #f89c90; --sky-bg: #282322;
-  --emerald: #eea7f9; --emerald-bg: #262431;
-  --amber: #49d8f0; --amber-bg: #0f2b2f;
-  --rose: #50d36e; --rose-bg: #102a1d;
-  --scroll-thumb: #52706f; --scroll-track: #0a1617;
-  --logo-blue: #f89c90; --logo-green: #eea7f9; --logo-crimson: #50d36e; --logo-gold: #49d8f0;
-}
-
-/* Amethyst — pale violet sheet · violet signal. The gem at its palest: a lavender paper
-   with the ink kept neutral rather than purple, so the signal carries the hue alone and
-   the prose does not read as tinted. Gold is the second signal, as on the stone. */
-.amethyst {
-  color-scheme: light;
-  --plate-hue: 236deg;
-  --canvas: #f5f1f8; --surface: #ffffff; --elevated: #eae2f0;
-  --ink: #150f1e; --muted: #574c66; --border: #c8bcd4; --hairline: #e5dcec;
-  --accent: #6b2ea0; --accent-2: #8a5a05; --on-accent: #ffffff;
-  --code-bg: #ede6f2; --code-border: #cabfd6; --code-ink: #150f1e;
-  --sky: #096a09; --sky-bg: #e1ede1;
-  --emerald: #8b3d1f; --emerald-bg: #f1e8e4;
-  --amber: #732ac2; --amber-bg: #eee5f8;
-  --rose: #0c4186; --rose-bg: #e2e8f0;
-  --scroll-thumb: #8b7f99; --scroll-track: #eae2f0;
-  --logo-blue: #096a09; --logo-green: #8b3d1f; --logo-crimson: #0c4186; --logo-gold: #732ac2;
-}
-
-/* Porphyry — imperial aubergine · orchid signal. The stone the purple was named for:
-   the canvas is nearly black with a red-violet cast, the signal is lifted to an orchid
-   that can be read as text, and the code ink stays in the same family so a listing
-   does not look pasted onto the page. */
-.porphyry {
-  color-scheme: dark;
-  --plate-hue: 238deg;
-  --canvas: #0f0a14; --surface: #171020; --elevated: #211730;
-  --ink: #efe6f8; --muted: #b3a6c6; --border: #3a2c4b; --hairline: #241a30;
-  --accent: #d59bff; --accent-2: #ffb86b; --on-accent: #150a20;
-  --code-bg: #1a1224; --code-border: #33243f; --code-ink: #e9d7ff;
-  --sky: #7bd24b; --sky-bg: #1e261c;
-  --emerald: #f7ad7c; --emerald-bg: #2f2123;
-  --amber: #f8a2f9; --amber-bg: #301f34;
-  --rose: #80acf6; --rose-bg: #1f2134;
-  --scroll-thumb: #5d4c72; --scroll-track: #130d1a;
-  --logo-blue: #7bd24b; --logo-green: #f7ad7c; --logo-crimson: #80acf6; --logo-gold: #f8a2f9;
+  --plate-hue: var(--sp-plate-hue, 12deg);
+  --canvas: var(--sp-canvas, #000000);
+  --surface: var(--sp-surface, #110e07);
+  --elevated: var(--sp-elevated, #1d190d);
+  --ink: var(--sp-ink, #ebe7dc);
+  --muted: var(--sp-muted, #aea99a);
+  --border: var(--sp-border, #3e3726);
+  --hairline: var(--sp-hairline, #242014);
+  --accent: var(--sp-accent, #d9ad09);
+  --accent-2: var(--sp-accent-2, #00c9e1);
+  --accent-3: var(--sp-accent-3, #e98ce1);
+  --on-accent: var(--sp-on-accent, #110d02);
+  --code-bg: var(--sp-code-bg, #131008);
+  --code-border: var(--sp-code-border, #373122);
+  --code-ink: var(--sp-code-ink, #e5d7af);
+  --sky: var(--sp-sky, #e98ce1); --sky-bg: #101f3a; --sky-bg: color-mix(in oklab, var(--sky) 16%, var(--canvas));
+  --emerald: var(--sp-emerald, #00c9e1); --emerald-bg: #082a1f; --emerald-bg: color-mix(in oklab, var(--emerald) 16%, var(--canvas));
+  --amber: var(--sp-amber, #d9ad09); --amber-bg: #33240a; --amber-bg: color-mix(in oklab, var(--amber) 17%, var(--canvas));
+  --rose: var(--sp-rose, #d9ad09); --rose-bg: #3a1018; --rose-bg: color-mix(in oklab, var(--rose) 16%, var(--canvas));
+  --scroll-thumb: var(--sp-scroll-thumb, #605a4b);
+  --scroll-track: var(--sp-scroll-track, #090704);
+  --logo-blue: var(--sky); --logo-green: var(--emerald); --logo-crimson: var(--rose); --logo-gold: var(--amber);
+  --site-on: #121014;
+  --site-t1: #ff8078; --site-t1-bg: #361d1d; --site-t1-bg: color-mix(in oklab, var(--site-t1) 17%, var(--canvas));
+  --site-t2: #ffa14d; --site-t2-bg: #362417; --site-t2-bg: color-mix(in oklab, var(--site-t2) 17%, var(--canvas));
+  --site-t3: #f2cb4b; --site-t3-bg: #332c16; --site-t3-bg: color-mix(in oklab, var(--site-t3) 17%, var(--canvas));
+  --site-t4: #52d98c; --site-t4-bg: #152e22; --site-t4-bg: color-mix(in oklab, var(--site-t4) 17%, var(--canvas));
+  --site-t5: #4cc9ff; --site-t5-bg: #142b38; --site-t5-bg: color-mix(in oklab, var(--site-t5) 17%, var(--canvas));
+  --site-t6: #96adff; --site-t6-bg: #1f2338; --site-t6-bg: color-mix(in oklab, var(--site-t6) 17%, var(--canvas));
+  --site-t7: #c79eff; --site-t7-bg: #2a1f38; --site-t7-bg: color-mix(in oklab, var(--site-t7) 17%, var(--canvas));
 }
 
 /* ---------- Derived tokens & mdBook chrome (declared once) --------------- */
@@ -445,17 +293,107 @@
   }
 }
 
-@supports not (scrollbar-color: auto) {
-  :where(html, .sidebar-scrollbox, .table-wrapper, pre)::-webkit-scrollbar {
-    inline-size: 10px;
-    block-size: 10px;
+@supports not selector(::-webkit-scrollbar) {
+  :root,
+  html,
+  .sidebar,
+  .sidebar-scrollbox,
+  .table-wrapper,
+  pre,
+  dialog,
+  [popover] {
+    scrollbar-width: thin;
+    scrollbar-color: var(--scroll-thumb) transparent;
+    scrollbar-color: color-mix(in oklab, var(--muted) 50%, transparent) transparent;
   }
-  :where(html, .sidebar-scrollbox, .table-wrapper, pre)::-webkit-scrollbar-thumb {
-    background: var(--scroll-thumb);
+}
+
+@supports selector(::-webkit-scrollbar) {
+  :root,
+  html,
+  .sidebar,
+  .sidebar-scrollbox {
+    scrollbar-width: auto;
+    scrollbar-color: auto;
+  }
+
+  *::-webkit-scrollbar,
+  .sidebar::-webkit-scrollbar,
+  .sidebar-scrollbox::-webkit-scrollbar {
+    width: 8px;
+    height: 8px;
+    background: transparent;
+  }
+
+  html::-webkit-scrollbar {
+    width: 8px;
+    height: 8px;
+    background: var(--canvas);
+  }
+
+  html::-webkit-scrollbar-track,
+  html::-webkit-scrollbar-corner {
+    background: var(--canvas);
+  }
+
+  *::-webkit-scrollbar-track,
+  *::-webkit-scrollbar-corner,
+  .sidebar::-webkit-scrollbar-track,
+  .sidebar::-webkit-scrollbar-corner,
+  .sidebar-scrollbox::-webkit-scrollbar-track,
+  .sidebar-scrollbox::-webkit-scrollbar-corner {
+    background: transparent;
+  }
+
+  html::-webkit-scrollbar-button,
+  *::-webkit-scrollbar-button,
+  .sidebar::-webkit-scrollbar-button,
+  .sidebar-scrollbox::-webkit-scrollbar-button {
+    display: none;
+    width: 0;
+    height: 0;
+  }
+
+  html::-webkit-scrollbar-thumb,
+  *::-webkit-scrollbar-thumb,
+  .sidebar::-webkit-scrollbar-thumb,
+  .sidebar-scrollbox::-webkit-scrollbar-thumb {
+    background-color: var(--scroll-thumb);
+    background-color: color-mix(in oklab, var(--muted) 42%, transparent);
+    border: 2px solid transparent;
+    background-clip: content-box;
     border-radius: 0;
+    min-height: 36px;
+    min-width: 36px;
   }
-  :where(html, .sidebar-scrollbox, .table-wrapper, pre)::-webkit-scrollbar-track {
-    background: var(--scroll-track);
+
+  html::-webkit-scrollbar-thumb:hover,
+  *::-webkit-scrollbar-thumb:hover,
+  .sidebar::-webkit-scrollbar-thumb:hover,
+  .sidebar-scrollbox::-webkit-scrollbar-thumb:hover {
+    background-color: var(--accent);
+    background-color: color-mix(in oklab, var(--accent) 75%, transparent);
+    border: 1px solid transparent;
+    background-clip: content-box;
+  }
+
+  html::-webkit-scrollbar-thumb:active,
+  *::-webkit-scrollbar-thumb:active,
+  .sidebar::-webkit-scrollbar-thumb:active,
+  .sidebar-scrollbox::-webkit-scrollbar-thumb:active {
+    background-color: var(--accent);
+    border: 1px solid transparent;
+    background-clip: content-box;
+  }
+}
+
+@media (forced-colors: active) {
+  :root,
+  html,
+  .sidebar,
+  .sidebar-scrollbox {
+    scrollbar-width: auto;
+    scrollbar-color: auto;
   }
 }
 
@@ -616,6 +554,52 @@ body {
   font-feature-settings: "tnum" 1, "zero" 1;
 }
 
+.page-wrapper {
+  background-color: transparent;
+}
+
+body::before {
+  content: "";
+  position: fixed;
+  inset: -110px;
+  z-index: -1;
+  pointer-events: none;
+  background-color: var(--accent);
+  -webkit-mask-image: var(--paper-grain);
+  mask-image: var(--paper-grain);
+  -webkit-mask-repeat: repeat;
+  mask-repeat: repeat;
+  -webkit-mask-size: 220px 220px;
+  mask-size: 220px 220px;
+  -webkit-mask-mode: alpha;
+  mask-mode: alpha;
+  opacity: 0.16;
+  will-change: transform;
+  animation: stoch-grain-shift 1.4s steps(1, end) infinite;
+}
+
+.dark body::before {
+  opacity: 0.22;
+}
+
+@keyframes stoch-grain-shift {
+  0% { transform: translate3d(0, 0, 0); }
+  12.5% { transform: translate3d(-37px, 29px, 0); }
+  25% { transform: translate3d(53px, -41px, 0); }
+  37.5% { transform: translate3d(-67px, -23px, 0); }
+  50% { transform: translate3d(29px, 61px, 0); }
+  62.5% { transform: translate3d(-47px, 53px, 0); }
+  75% { transform: translate3d(71px, 19px, 0); }
+  87.5% { transform: translate3d(-19px, -63px, 0); }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  body::before {
+    animation: none;
+    transform: none;
+  }
+}
+
 ::selection {
   background-color: rgba(79, 195, 255, 0.24);
   background-color: color-mix(in oklab, var(--accent) 24%, transparent);
@@ -638,22 +622,125 @@ body {
   padding-block: calc(var(--u) * 3) calc(var(--u) * 16);
 }
 
-#mdbook-content {
+.stoch-margin-ruler {
+  position: absolute;
+  inset-block: calc(var(--u) * 3) calc(var(--u) * 16);
+  inset-inline-start: 0;
+  inline-size: calc(var(--u) * 12);
+  pointer-events: none;
+  user-select: none;
+  z-index: 0;
   background-image:
     linear-gradient(var(--rule-soft), var(--rule-soft)),
     repeating-linear-gradient(to bottom, var(--border) 0 var(--rule), transparent var(--rule) var(--tick-gap));
   background-size: var(--rule) 100%, calc(var(--u) * 1.5) 100%;
   background-position: calc(var(--u) * 2.5) 0, calc(var(--u) * 2) 0;
   background-repeat: no-repeat, no-repeat;
-  background-clip: padding-box, padding-box;
-  background-origin: padding-box, padding-box;
+}
+
+[dir="rtl"] .stoch-margin-ruler {
+  background-position: calc(100% - var(--u) * 2.5) 0, calc(100% - var(--u) * 2) 0;
+}
+
+.stoch-ruler-mark {
+  position: absolute;
+  inset-block-start: calc(var(--p) * 100%);
+  inset-inline-start: 0;
+  transform: translateY(-50%);
+  display: inline-flex;
+  align-items: center;
+  padding-inline-start: calc(var(--u) * 5);
+  font-family: var(--font-label);
+  font-size: 10px;
+  font-variant-numeric: tabular-nums;
+  font-weight: 500;
+  line-height: 1;
+  letter-spacing: 0.02em;
+  color: var(--muted);
+  opacity: 0.72;
+  white-space: nowrap;
+}
+
+.stoch-ruler-mark::before {
+  content: "";
+  position: absolute;
+  inset-block-start: 50%;
+  inset-inline-start: calc(var(--u) * 1.5);
+  inline-size: calc(var(--u) * 2.75);
+  block-size: var(--rule);
+  transform: translateY(-50%);
+  background-color: var(--muted);
+}
+
+.stoch-ruler-mark.is-anchor {
+  font-weight: 700;
+  color: var(--accent);
+  opacity: 0.92;
+}
+
+.stoch-ruler-mark.is-anchor::before {
+  inset-inline-start: var(--u);
+  inline-size: calc(var(--u) * 3.5);
+  block-size: var(--rule-heavy);
+  background-color: var(--accent);
+}
+
+.stoch-book-ruler[hidden] {
+  display: none !important;
+}
+
+.stoch-book-ruler {
+  inset-inline-start: auto;
+  inset-inline-end: 0;
+  inline-size: calc(var(--u) * 16);
+  background-position: calc(100% - var(--u) * 2.5) 0, calc(100% - var(--u) * 2) 0;
+}
+
+[dir="rtl"] .stoch-book-ruler {
+  background-position: calc(var(--u) * 2.5) 0, calc(var(--u) * 2) 0;
+}
+
+.stoch-book-ruler .stoch-ruler-mark {
+  inset-inline-start: auto;
+  inset-inline-end: 0;
+  justify-content: flex-end;
+  padding-inline-start: 0;
+  padding-inline-end: calc(var(--u) * 5);
+  font-size: 9.5px;
+  letter-spacing: 0;
+}
+
+.stoch-book-ruler .stoch-ruler-mark::before {
+  inset-inline-start: auto;
+  inset-inline-end: calc(var(--u) * 1.5);
+}
+
+.stoch-book-ruler .stoch-ruler-mark.is-anchor::before {
+  inset-inline-start: auto;
+  inset-inline-end: var(--u);
 }
 
 /* 1180px is where the measure (under 912px at any reading face) plus a 60px gutter still fits beside the sidebar. */
 @media (max-width: 1179px) {
-  #mdbook-content {
-    background-image: none;
+  .stoch-margin-ruler {
+    display: none;
   }
+}
+
+/* Right book ruler carries 4-decimal labels (~56px), so hide it below 1250px while the sidebar is open. */
+@media (max-width: 1249px) {
+  :root:has(#mdbook-sidebar-toggle-anchor:checked) .stoch-book-ruler {
+    display: none;
+  }
+}
+
+.nav-chapters.next {
+  right: 0;
+}
+
+[dir="rtl"] .nav-chapters.next {
+  right: unset;
+  left: 0;
 }
 
 .content :is(h1, h2, h3, h4, h5, h6) {
@@ -871,6 +958,103 @@ mjx-container[jax="CHTML"][display="true"]::after {
 .stoch-logo-figure::before,
 .stoch-logo-figure::after {
   content: none;
+}
+
+/* Bind all three spherical emblem nodes, bridges, tail, and halo to the active rotated triad. */
+:is(.stoch-logo-figure, .stoch-loader-emblem) :is([id$="-ring-l2"], [id$="-core-l2"], [id$="-ring-epi"], [id$="-core-epi"]) stop:nth-child(1) {
+  stop-color: var(--logo-blue);
+  stop-color: color-mix(in oklab, var(--logo-blue) 42%, white);
+}
+:is(.stoch-logo-figure, .stoch-loader-emblem) :is([id$="-ring-l2"], [id$="-core-l2"], [id$="-ring-epi"], [id$="-core-epi"]) stop:nth-child(2) {
+  stop-color: var(--logo-blue);
+}
+:is(.stoch-logo-figure, .stoch-loader-emblem) :is([id$="-ring-l2"], [id$="-core-l2"], [id$="-ring-epi"], [id$="-core-epi"]) stop:nth-child(3) {
+  stop-color: var(--logo-blue);
+  stop-color: color-mix(in oklab, var(--logo-blue) 64%, black);
+}
+
+:is(.stoch-logo-figure, .stoch-loader-emblem) :is([id$="-ring-l1"], [id$="-core-l1"], [id$="-ring-vital"], [id$="-core-vital"]) stop:nth-child(1) {
+  stop-color: var(--logo-green);
+  stop-color: color-mix(in oklab, var(--logo-green) 42%, white);
+}
+:is(.stoch-logo-figure, .stoch-loader-emblem) :is([id$="-ring-l1"], [id$="-core-l1"], [id$="-ring-vital"], [id$="-core-vital"]) stop:nth-child(2) {
+  stop-color: var(--logo-green);
+}
+:is(.stoch-logo-figure, .stoch-loader-emblem) :is([id$="-ring-l1"], [id$="-core-l1"], [id$="-ring-vital"], [id$="-core-vital"]) stop:nth-child(3) {
+  stop-color: var(--logo-green);
+  stop-color: color-mix(in oklab, var(--logo-green) 64%, black);
+}
+
+:is(.stoch-logo-figure, .stoch-loader-emblem) :is([id$="-ring-l3"], [id$="-core-l3"], [id$="-ring-gov"], [id$="-core-gov"]) stop:nth-child(1) {
+  stop-color: var(--logo-crimson);
+  stop-color: color-mix(in oklab, var(--logo-crimson) 42%, white);
+}
+:is(.stoch-logo-figure, .stoch-loader-emblem) :is([id$="-ring-l3"], [id$="-core-l3"], [id$="-ring-gov"], [id$="-core-gov"]) stop:nth-child(2) {
+  stop-color: var(--logo-crimson);
+}
+:is(.stoch-logo-figure, .stoch-loader-emblem) :is([id$="-ring-l3"], [id$="-core-l3"], [id$="-ring-gov"], [id$="-core-gov"]) stop:nth-child(3) {
+  stop-color: var(--logo-crimson);
+  stop-color: color-mix(in oklab, var(--logo-crimson) 64%, black);
+}
+
+:is(.stoch-logo-figure, .stoch-loader-emblem) [id$="-bridge-l1-l2"] stop:nth-child(1) {
+  stop-color: var(--logo-green);
+}
+:is(.stoch-logo-figure, .stoch-loader-emblem) :is([id$="-tail"], [id$="-tail-fill"]) stop:nth-child(1) {
+  stop-color: var(--logo-green);
+}
+:is(.stoch-logo-figure, .stoch-loader-emblem) :is([id$="-tail"], [id$="-tail-fill"]) stop:nth-child(2) {
+  stop-color: var(--logo-blue);
+}
+:is(.stoch-logo-figure, .stoch-loader-emblem) :is([id$="-tail"], [id$="-tail-fill"]) stop:nth-child(3) {
+  stop-color: var(--logo-gold);
+}
+:is(.stoch-logo-figure, .stoch-loader-emblem) :is([id$="-tail"], [id$="-tail-fill"]) stop:nth-child(4) {
+  stop-color: var(--logo-crimson);
+}
+:is(.stoch-logo-figure, .stoch-loader-emblem) [id$="-glow"] stop:nth-child(1) {
+  stop-color: var(--logo-gold);
+}
+:is(.stoch-logo-figure, .stoch-loader-emblem) [id$="-glow"] stop:nth-child(2) {
+  stop-color: var(--logo-blue);
+}
+:is(.stoch-logo-figure, .stoch-loader-emblem) [id$="-glow"] stop:nth-child(3) {
+  stop-color: var(--logo-crimson);
+}
+
+/* Mode-adaptive silver Stókhos reticle (darker brushed silver on light paper, luminous silver on dark stone). */
+:is(.stoch-logo-figure, .stoch-loader-emblem) [id$="-gold-mira"] stop:nth-child(1) {
+  stop-color: var(--mira-hi);
+}
+:is(.stoch-logo-figure, .stoch-loader-emblem) [id$="-gold-mira"] stop:nth-child(2) {
+  stop-color: var(--mira-mid);
+}
+:is(.stoch-logo-figure, .stoch-loader-emblem) [id$="-gold-mira"] stop:nth-child(3) {
+  stop-color: var(--mira-lo);
+}
+
+:is(.stoch-logo-figure, .stoch-loader-emblem) [id$="-gold-axes"] stop:nth-child(1) {
+  stop-color: var(--mira-lo);
+}
+:is(.stoch-logo-figure, .stoch-loader-emblem) [id$="-gold-axes"] stop:nth-child(2) {
+  stop-color: var(--mira-mid);
+}
+:is(.stoch-logo-figure, .stoch-loader-emblem) [id$="-gold-axes"] stop:nth-child(3) {
+  stop-color: var(--mira-hi);
+}
+
+:is(.stoch-logo-figure, .stoch-loader-emblem) [id$="-gold-core"] stop:nth-child(1) {
+  stop-color: var(--mira-core-hi);
+}
+:is(.stoch-logo-figure, .stoch-loader-emblem) [id$="-gold-core"] stop:nth-child(2) {
+  stop-color: var(--mira-hi);
+}
+:is(.stoch-logo-figure, .stoch-loader-emblem) [id$="-gold-core"] stop:nth-child(3) {
+  stop-color: var(--mira-mid);
+}
+
+:is(.stoch-logo-figure, .stoch-loader-emblem) :is([id$="-pupil"], [id$="-pupil-abyss"]) stop:nth-child(3) {
+  stop-color: var(--mira-pupil-rim);
 }
 
 .stoch-figure > img[src*="figures/"][src$=".svg"] {
@@ -1345,6 +1529,20 @@ blockquote.stoch-callout--praxis > p:first-child > strong:first-child {
   background-color: color-mix(in oklab, var(--amber-bg) 38%, var(--surface));
   color: var(--amber);
   border-color: color-mix(in oklab, var(--plane-g) 22%, var(--hairline));
+}
+
+.stoch-mm-chip[data-site="T1"] { --chip-color: var(--site-t1); --chip-bg: var(--site-t1-bg); }
+.stoch-mm-chip[data-site="T2"] { --chip-color: var(--site-t2); --chip-bg: var(--site-t2-bg); }
+.stoch-mm-chip[data-site="T3"] { --chip-color: var(--site-t3); --chip-bg: var(--site-t3-bg); }
+.stoch-mm-chip[data-site="T4"] { --chip-color: var(--site-t4); --chip-bg: var(--site-t4-bg); }
+.stoch-mm-chip[data-site="T5"] { --chip-color: var(--site-t5); --chip-bg: var(--site-t5-bg); }
+.stoch-mm-chip[data-site="T6"] { --chip-color: var(--site-t6); --chip-bg: var(--site-t6-bg); }
+.stoch-mm-chip[data-site="T7"] { --chip-color: var(--site-t7); --chip-bg: var(--site-t7-bg); }
+.stoch-mm-chip[data-site] {
+  color: var(--chip-color);
+  background-color: var(--chip-bg);
+  background-color: color-mix(in oklab, var(--chip-bg) 55%, var(--surface));
+  border-color: color-mix(in oklab, var(--chip-color) 36%, var(--hairline));
 }
 
 .stoch-mm-chip.is-primary {
@@ -2618,6 +2816,7 @@ dialog.stoch-svg-zoom-dialog::backdrop {
 .stoch-svg-zoom-stage {
   display: block;
   isolation: isolate;
+  background-color: var(--canvas);
   inline-size: 100%;
   max-inline-size: none;
   margin-inline: auto;
@@ -3542,7 +3741,7 @@ dialog.stoch-svg-zoom-dialog::backdrop {
     color-scheme: light;
     --canvas: #ffffff; --surface: #ffffff; --elevated: #f4f6f8;
     --ink: #0f172a; --muted: #414b57; --border: #b7bfc9; --hairline: #d8dde3;
-    --accent: #17418f; --accent-2: #a2102f; --on-accent: #ffffff;
+    --accent: #17418f; --accent-2: #a2102f; --accent-3: #05603a; --on-accent: #ffffff;
     --code-bg: #f4f5f7; --code-border: #ccd3da; --code-ink: #0f172a;
     --sky: #17418f; --sky-bg: #eaf0f9;
     --emerald: #05603a; --emerald-bg: #e8f4ee;
@@ -3550,6 +3749,16 @@ dialog.stoch-svg-zoom-dialog::backdrop {
     --rose: #a2102f; --rose-bg: #fcecef;
     --scroll-thumb: #b7bfc9; --scroll-track: #ffffff;
     --shadow: none; --shadow-lift: none; --state-hover: #eef1f5;
+    --site-on: #ffffff;
+    --site-t1: #b91c1c; --site-t1-bg: #f8e5e5;
+    --site-t2: #b54008; --site-t2-bg: #f9ebe2;
+    --site-t3: #825b00; --site-t3-bg: #f5efd8;
+    --site-t4: #11723e; --site-t4-bg: #e2f2e8;
+    --site-t5: #03669c; --site-t5-bg: #e0eef7;
+    --site-t6: #3730a3; --site-t6-bg: #e7e6f7;
+    --site-t7: #6d28d9; --site-t7-bg: #eee6fa;
+    --mira-hi: #94a3b8; --mira-mid: #475569; --mira-lo: #1e293b;
+    --mira-core-hi: #f1f5f9; --mira-pupil-rim: #334155;
   }
 
   /* Page geometry and the running head. CSS Paged Media puts the head in `@page` margin boxes.
@@ -3590,7 +3799,7 @@ dialog.stoch-svg-zoom-dialog::backdrop {
 
   /* mdBook's highlight themes colour spans for a dark canvas; on paper those colours are a
      wash. Every dark palette falls back to its own print code ink. */
-  :is(.malachite, .lapis, .carmine, .ember, .kyanite, .porphyry) :is(pre, pre code, .hljs, .hljs *) {
+  .dark :is(pre, pre code, .hljs, .hljs *) {
     background-color: var(--code-bg) !important;
     color: var(--code-ink) !important;
   }
@@ -3635,6 +3844,15 @@ dialog.stoch-svg-zoom-dialog::backdrop {
   /* The gutter rule and the crop marks are screen furniture; paper keeps its own margins. */
   #mdbook-content {
     background-image: none !important;
+  }
+
+  .stoch-margin-ruler {
+    display: none !important;
+  }
+
+  body::before {
+    display: none !important;
+    animation: none !important;
   }
 
   .stoch-figure::before,
@@ -3685,6 +3903,7 @@ dialog.stoch-svg-zoom-dialog::backdrop {
   border-radius: var(--radius-lg);
   --hero-accent: var(--accent);
   --hero-accent-2: var(--accent-2);
+  --hero-accent-3: var(--accent-3);
   border: var(--rule) solid var(--border);
   border: var(--rule) solid color-mix(in oklab, var(--hero-accent) 28%, var(--border));
   background: var(--surface);
@@ -3701,8 +3920,9 @@ dialog.stoch-svg-zoom-dialog::backdrop {
   block-size: 4px;
   background: linear-gradient(
     to right,
-    var(--hero-accent) 0 72%,
-    color-mix(in oklab, var(--hero-accent-2) 85%, var(--hero-accent)) 100%
+    var(--hero-accent) 0 46%,
+    var(--hero-accent-2) 46% 78%,
+    var(--hero-accent-3) 78% 100%
   );
   pointer-events: none;
   z-index: 3;
@@ -3712,8 +3932,9 @@ dialog.stoch-svg-zoom-dialog::backdrop {
 .stoch-art-plate--prologue::before {
   background: linear-gradient(
     to right,
-    var(--hero-accent) 0 55%,
-    var(--hero-accent-2) 55% 100%
+    var(--hero-accent) 0 34%,
+    var(--hero-accent-2) 34% 67%,
+    var(--hero-accent-3) 67% 100%
   );
 }
 
@@ -3724,8 +3945,9 @@ dialog.stoch-svg-zoom-dialog::backdrop {
 .stoch-art-plate--closing::before {
   background: linear-gradient(
     to right,
-    var(--hero-accent-2) 0 45%,
-    var(--hero-accent) 45% 100%
+    var(--hero-accent-3) 0 33%,
+    var(--hero-accent-2) 33% 66%,
+    var(--hero-accent) 66% 100%
   );
 }
 
@@ -3752,8 +3974,8 @@ dialog.stoch-svg-zoom-dialog::backdrop {
   background: linear-gradient(
     155deg,
     color-mix(in oklab, var(--hero-accent) 10%, transparent) 0%,
-    transparent 45%,
-    color-mix(in oklab, var(--hero-accent-2) 7%, transparent) 100%
+    color-mix(in oklab, var(--hero-accent-2) 4%, transparent) 48%,
+    color-mix(in oklab, var(--hero-accent-3) 7%, transparent) 100%
   );
   mix-blend-mode: multiply;
   box-shadow: inset 0 0 0 1px color-mix(in oklab, var(--hero-accent) 18%, transparent);
@@ -3771,7 +3993,6 @@ dialog.stoch-svg-zoom-dialog::backdrop {
 
 .stoch-art-plate-media img,
 .stoch-svg-zoom-stage > img[src*="plates/"] {
-  filter: brightness(1.05) contrast(1.08) hue-rotate(var(--plate-hue, 0deg)) saturate(1.08);
   mix-blend-mode: multiply;
 }
 
@@ -3779,7 +4000,7 @@ dialog.stoch-svg-zoom-dialog::backdrop {
   cursor: zoom-in;
 }
 
-:is(.malachite, .lapis, .carmine, .kyanite, .porphyry, .ember) .stoch-art-plate-media {
+.dark .stoch-art-plate-media {
   background: var(--surface);
   background: radial-gradient(
     circle at 72% 28%,
@@ -3788,17 +4009,16 @@ dialog.stoch-svg-zoom-dialog::backdrop {
   );
 }
 
-:is(.malachite, .lapis, .carmine, .kyanite, .porphyry, .ember) :is(.stoch-art-plate-media img, .stoch-svg-zoom-stage > img[src*="plates/"]) {
-  filter: brightness(1.07) contrast(1.10) invert(1) hue-rotate(calc(180deg + var(--plate-hue, 0deg))) saturate(1.18) brightness(0.95);
+.dark :is(.stoch-art-plate-media img, .stoch-svg-zoom-stage > img[src*="plates/"]) {
   mix-blend-mode: screen;
 }
 
-:is(.malachite, .lapis, .carmine, .kyanite, .porphyry, .ember) .stoch-art-plate-media::after {
+.dark .stoch-art-plate-media::after {
   background: linear-gradient(
     155deg,
     color-mix(in oklab, var(--hero-accent) 8%, transparent) 0%,
-    transparent 52%,
-    color-mix(in oklab, var(--hero-accent-2) 6%, transparent) 100%
+    color-mix(in oklab, var(--hero-accent-2) 4%, transparent) 52%,
+    color-mix(in oklab, var(--hero-accent-3) 6%, transparent) 100%
   );
   mix-blend-mode: normal;
   box-shadow: inset 0 0 0 1px color-mix(in oklab, var(--hero-accent) 28%, transparent);
@@ -3879,10 +4099,16 @@ dialog.stoch-svg-zoom-dialog::backdrop {
   gap: calc(var(--u) * 4);
   padding: calc(var(--u) * 5) calc(var(--u) * 5) calc(var(--u) * 6);
   background: var(--surface);
-  background: radial-gradient(
+  background:
+    radial-gradient(
       circle at 0% 100%,
       color-mix(in oklab, var(--hero-accent) 12%, transparent),
-      transparent 64%
+      transparent 62%
+    ),
+    radial-gradient(
+      circle at 100% 0%,
+      color-mix(in oklab, var(--hero-accent-3) 8%, transparent),
+      transparent 55%
     ),
     var(--surface);
   text-align: start;
@@ -3976,6 +4202,15 @@ dialog.stoch-svg-zoom-dialog::backdrop {
 @media (forced-colors: active) {
   /* The measurement furniture is decoration in a forced palette: structure must survive
      without it, so only real borders and text remain. */
+  body::before {
+    display: none !important;
+    animation: none !important;
+  }
+
+  .stoch-margin-ruler {
+    display: none !important;
+  }
+
   #mdbook-content,
   .stoch-figure::before,
   .stoch-figure::after,
@@ -4171,7 +4406,7 @@ dialog.stoch-svg-zoom-dialog::backdrop {
   margin: 0;
   padding: calc(var(--u) * 1) calc(var(--u) * 2);
   border: 0;
-  border-radius: var(--radius-sm);
+  border-radius: 0;
   background: transparent;
   color: var(--muted);
   font-family: var(--font-label);
@@ -4210,6 +4445,8 @@ dialog.stoch-svg-zoom-dialog::backdrop {
 
 #mdbook-menu-bar {
   --bar-control: calc(var(--u) * 11);
+  position: sticky !important;
+  top: 0 !important;
   display: flex;
   flex-wrap: nowrap;
   align-items: center;
@@ -4219,9 +4456,26 @@ dialog.stoch-svg-zoom-dialog::backdrop {
   padding-inline: calc(var(--u) * 2);
   gap: calc(var(--u) * 1.5);
   box-sizing: border-box;
+  transition: transform 0.24s cubic-bezier(0.22, 1, 0.36, 1), opacity 0.2s ease;
 }
 
-#mdbook-menu-bar :is(.left-buttons, .right-buttons) {
+html[data-stoch-scroll="down"]:not(:has(#mdbook-search-wrapper:not(.hidden))) #mdbook-menu-bar:not(:hover):not(:focus-within):not(:has([aria-haspopup][aria-expanded="true"], :popover-open)) {
+  transform: translate3d(0, calc(-100% - 16px), 0);
+  opacity: 0;
+  pointer-events: none;
+}
+
+html[data-stoch-scroll="down"]:not(:has(#mdbook-search-wrapper:not(.hidden))) #mdbook-menu-bar:not(:hover):not(:focus-within):not(:has([aria-haspopup][aria-expanded="true"], :popover-open)) :is(.left-buttons, .right-buttons, .stoch-bar-title) {
+  pointer-events: none !important;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  #mdbook-menu-bar {
+    transition: none;
+  }
+}
+
+:is(#mdbook-menu-bar, #stoch-bottom-bar) :is(.left-buttons, .right-buttons) {
   display: flex;
   flex-wrap: nowrap;
   align-items: center;
@@ -4232,7 +4486,7 @@ dialog.stoch-svg-zoom-dialog::backdrop {
   block-size: 100%;
 }
 
-#mdbook-menu-bar :is(label#mdbook-sidebar-toggle, button.icon-button, a.stoch-repo-link, .right-buttons > a) {
+:is(#mdbook-menu-bar, #stoch-bottom-bar) :is(label#mdbook-sidebar-toggle, button.icon-button, a.stoch-repo-link, .right-buttons > a) {
   box-sizing: border-box;
   display: inline-flex;
   align-items: center;
@@ -4245,7 +4499,7 @@ dialog.stoch-svg-zoom-dialog::backdrop {
   margin: 0;
   padding: 0;
   border: 0;
-  border-radius: var(--radius);
+  border-radius: 0;
   background: transparent;
   line-height: 1;
   vertical-align: middle;
@@ -4256,7 +4510,7 @@ dialog.stoch-svg-zoom-dialog::backdrop {
   transition: color 0.15s ease, background-color 0.15s ease;
 }
 
-#mdbook-menu-bar .fa-svg {
+:is(#mdbook-menu-bar, #stoch-bottom-bar) .fa-svg {
   display: inline-flex;
   align-items: center;
   justify-content: center;
@@ -4268,7 +4522,7 @@ dialog.stoch-svg-zoom-dialog::backdrop {
   color: inherit !important;
 }
 
-#mdbook-menu-bar .fa-svg svg {
+:is(#mdbook-menu-bar, #stoch-bottom-bar) .fa-svg svg {
   display: block;
   inline-size: 18px;
   block-size: 18px;
@@ -4287,21 +4541,21 @@ dialog.stoch-svg-zoom-dialog::backdrop {
   color: inherit;
 }
 
-#mdbook-menu-bar :is(label#mdbook-sidebar-toggle, button.icon-button, a.stoch-repo-link, .right-buttons > a):is(:hover, [aria-expanded="true"]) {
+:is(#mdbook-menu-bar, #stoch-bottom-bar) :is(label#mdbook-sidebar-toggle, button.icon-button, a.stoch-repo-link, .right-buttons > a):is(:hover, [aria-expanded="true"]) {
   background-color: var(--state-hover);
   color: var(--accent) !important;
 }
 
-#mdbook-menu-bar :is(label#mdbook-sidebar-toggle, button.icon-button, a.stoch-repo-link, .right-buttons > a):is(:hover, [aria-expanded="true"]) :is(.fa-svg, .stoch-bar-glyph) {
+:is(#mdbook-menu-bar, #stoch-bottom-bar) :is(label#mdbook-sidebar-toggle, button.icon-button, a.stoch-repo-link, .right-buttons > a):is(:hover, [aria-expanded="true"]) :is(.fa-svg, .stoch-bar-glyph) {
   color: var(--accent) !important;
 }
 
-#mdbook-menu-bar :is(label#mdbook-sidebar-toggle, button.icon-button, a.stoch-repo-link, .right-buttons > a):active {
+:is(#mdbook-menu-bar, #stoch-bottom-bar) :is(label#mdbook-sidebar-toggle, button.icon-button, a.stoch-repo-link, .right-buttons > a):active {
   background-color: color-mix(in oklab, var(--accent) 12%, var(--state-hover));
   color: var(--accent) !important;
 }
 
-#mdbook-menu-bar :is(label#mdbook-sidebar-toggle, button.icon-button, a.stoch-repo-link, .right-buttons > a):focus-visible {
+:is(#mdbook-menu-bar, #stoch-bottom-bar) :is(label#mdbook-sidebar-toggle, button.icon-button, a.stoch-repo-link, .right-buttons > a):focus-visible {
   outline: var(--focus-ring);
   outline-offset: 2px;
 }
@@ -4310,7 +4564,7 @@ dialog.stoch-svg-zoom-dialog::backdrop {
   display: none !important;
 }
 
-:is(.theme-popup, .stoch-reading-popup, .stoch-outline-popup, .stoch-more-popup, .stoch-lang-popup, .stoch-pdf-popup) {
+:is(.theme-popup, .stoch-reading-popup, .stoch-outline-popup, .stoch-more-popup, .stoch-tools-popup, .stoch-lang-popup, .stoch-pdf-popup) {
   position: fixed;
   inset-block-start: var(--menu-bar-height);
   inset-inline-start: auto;
@@ -4322,15 +4576,16 @@ dialog.stoch-svg-zoom-dialog::backdrop {
   box-sizing: border-box;
 }
 
-:is(.theme-popup, .stoch-reading-popup, .stoch-outline-popup, .stoch-more-popup, .stoch-lang-popup, .stoch-pdf-popup)[popover]:popover-open {
+:is(.theme-popup, .stoch-reading-popup, .stoch-outline-popup, .stoch-more-popup, .stoch-tools-popup, .stoch-lang-popup, .stoch-pdf-popup)[popover]:popover-open {
   display: block;
 }
 
 @supports (anchor-name: --stoch-menu) {
   #stoch-outline-toggle { anchor-name: --stoch-outline-toggle; }
   #stoch-more-toggle { anchor-name: --stoch-more-toggle; }
+  #stoch-tools-toggle { anchor-name: --stoch-tools-toggle; }
 
-  :is(.theme-popup, .stoch-reading-popup, .stoch-outline-popup, .stoch-more-popup, .stoch-lang-popup, .stoch-pdf-popup) {
+  :is(.theme-popup, .stoch-reading-popup, .stoch-outline-popup, .stoch-more-popup, .stoch-tools-popup, .stoch-lang-popup, .stoch-pdf-popup) {
     position-area: block-end span-inline-start;
     position-try-fallbacks: --stoch-menu-inline-end, --stoch-menu-block-start;
     justify-self: end;
@@ -4340,89 +4595,482 @@ dialog.stoch-svg-zoom-dialog::backdrop {
   }
 
   .stoch-reading-popup { position-anchor: --stoch-typeface-toggle; }
-  .stoch-outline-popup { position-anchor: --stoch-outline-toggle; }
+  .stoch-outline-popup {
+    position-anchor: --stoch-outline-toggle;
+    position-area: block-start span-inline-start;
+    position-try-fallbacks: flip-inline, flip-block;
+    justify-self: end;
+    margin-block-start: 0;
+    margin-block-end: var(--u);
+  }
   .stoch-more-popup { position-anchor: --stoch-more-toggle; }
+  .stoch-tools-popup { position-anchor: --stoch-tools-toggle; }
   .stoch-lang-popup { position-anchor: --stoch-lang-toggle; }
   .stoch-pdf-popup { position-anchor: --stoch-pdf-toggle; }
 }
 
-#mdbook-theme-list {
-  min-inline-size: 13.5em;
-  max-block-size: min(74vh, 520px);
+@media (min-width: 900px) {
+  #mdbook-menu-bar-hover-placeholder {
+    pointer-events: none;
+  }
+
+  #mdbook-menu-bar {
+    --bar-control: calc(var(--u) * 9.5);
+    background: transparent;
+    border-block-end: 0;
+    box-shadow: none !important;
+    animation: none !important;
+    -webkit-backdrop-filter: none;
+    backdrop-filter: none;
+    pointer-events: none;
+    block-size: auto;
+    min-block-size: 0;
+    padding: calc(var(--u) * 2.5) calc(var(--u) * 3.5) 0;
+  }
+
+  #mdbook-menu-bar :is(.left-buttons, .right-buttons) {
+    position: relative;
+    isolation: isolate;
+    pointer-events: auto;
+    block-size: calc(var(--u) * 11);
+    padding: 3px;
+    gap: calc(var(--u) * 0.5);
+    border-radius: 0;
+    box-sizing: border-box;
+  }
+
+  #mdbook-menu-bar :is(.left-buttons, .right-buttons)::before,
+  #mdbook-menu-bar .stoch-bar-title.is-visible {
+    background-color: color-mix(in oklab, var(--surface) 78%, transparent);
+    -webkit-backdrop-filter: saturate(170%) blur(18px);
+    backdrop-filter: saturate(170%) blur(18px);
+    border: var(--rule) solid color-mix(in oklab, var(--border) 78%, transparent);
+    box-shadow:
+      0 1px 0 0 color-mix(in oklab, var(--canvas) 45%, transparent) inset,
+      0 10px 24px -14px color-mix(in oklab, var(--shadow-ink) 50%, transparent);
+  }
+
+  #mdbook-menu-bar :is(.left-buttons, .right-buttons)::before {
+    content: "";
+    position: absolute;
+    inset: 0;
+    z-index: -1;
+    border-radius: inherit;
+    pointer-events: none;
+  }
+
+  @supports not ((-webkit-backdrop-filter: blur(1px)) or (backdrop-filter: blur(1px))) {
+    #mdbook-menu-bar :is(.left-buttons, .right-buttons)::before,
+    #mdbook-menu-bar .stoch-bar-title.is-visible {
+      background-color: var(--surface);
+    }
+  }
+
+  @media (prefers-reduced-transparency: reduce) {
+    #mdbook-menu-bar :is(.left-buttons, .right-buttons)::before,
+    #mdbook-menu-bar .stoch-bar-title.is-visible {
+      background-color: var(--surface);
+      -webkit-backdrop-filter: none;
+      backdrop-filter: none;
+    }
+  }
+
+  #mdbook-menu-bar :is(label#mdbook-sidebar-toggle, button.icon-button, a.stoch-repo-link, .right-buttons > a) {
+    border-radius: 0;
+  }
+
+  #mdbook-menu-bar .stoch-bar-title {
+    max-inline-size: min(44ch, 100%);
+    padding: calc(var(--u) * 1.25) calc(var(--u) * 3);
+    border-radius: 0;
+  }
+
+  @media (forced-colors: active) {
+    #mdbook-menu-bar :is(.left-buttons, .right-buttons)::before,
+    #mdbook-menu-bar .stoch-bar-title.is-visible {
+      background-color: Canvas;
+      border-color: CanvasText;
+      -webkit-backdrop-filter: none;
+      backdrop-filter: none;
+      box-shadow: none;
+    }
+  }
+}
+
+/* Floating Bottom Bar: mirrors the floating glass island grammar of the top bar,
+   aligned to the reading viewport (respecting sidebar open/resize state) and shown on scroll-down. */
+#stoch-bottom-bar {
+  --bar-control: calc(var(--u) * 9.5);
+  position: fixed;
+  inset-block-end: 0;
+  inset-inline: 0;
+  z-index: 101;
+  pointer-events: none;
+  display: flex;
+  flex-wrap: nowrap;
+  align-items: center;
+  justify-content: space-between;
+  padding: 0 calc(var(--u) * 3.5) calc(var(--u) * 2.5);
+  box-sizing: border-box;
+  transition: inset-inline-start 0.3s ease, transform 0.3s ease, opacity 0.2s ease;
+}
+
+html.sidebar-resizing #stoch-bottom-bar {
+  transition: opacity 0.2s ease;
+}
+
+@media (min-width: 620px) {
+  #mdbook-sidebar-toggle-anchor:checked ~ #stoch-bottom-bar {
+    inset-inline-start: calc(var(--sidebar-width) + var(--sidebar-resize-indicator-width));
+  }
+}
+
+@media (max-width: 619px) {
+  #mdbook-sidebar-toggle-anchor:checked ~ #stoch-bottom-bar {
+    transform: translateX(calc(var(--sidebar-width) + var(--sidebar-resize-indicator-width)));
+  }
+
+  [dir="rtl"] #mdbook-sidebar-toggle-anchor:checked ~ #stoch-bottom-bar {
+    transform: translateX(calc(0px - var(--sidebar-width) - var(--sidebar-resize-indicator-width)));
+  }
+}
+
+@media (max-width: 640px) {
+  #stoch-bottom-bar {
+    padding: 0 12px 12px;
+  }
+}
+
+#stoch-bottom-bar :is(.left-buttons, .right-buttons) {
+  position: relative;
+  isolation: isolate;
+  pointer-events: none;
+  block-size: calc(var(--u) * 11);
+  padding: 3px;
+  gap: calc(var(--u) * 0.5);
+  border-radius: 0;
+  box-sizing: border-box;
+  transform: translate3d(0, calc(100% + 20px), 0);
+  opacity: 0;
+  transition: transform 0.24s cubic-bezier(0.22, 1, 0.36, 1), opacity 0.2s ease;
+}
+
+html:is([data-stoch-scroll="down"], [data-stoch-scroll="both"]) #stoch-bottom-bar :is(.left-buttons, .right-buttons),
+#stoch-bottom-bar :is(.left-buttons, .right-buttons):is(:hover, :focus-within),
+#stoch-bottom-bar :is(.left-buttons, .right-buttons):has([aria-haspopup][aria-expanded="true"], :popover-open) {
+  transform: none;
+  opacity: 1;
+  pointer-events: auto;
+}
+
+#stoch-bottom-bar :is(.left-buttons, .right-buttons)::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  border-radius: inherit;
+  pointer-events: none;
+  background-color: color-mix(in oklab, var(--surface) 78%, transparent);
+  -webkit-backdrop-filter: saturate(170%) blur(18px);
+  backdrop-filter: saturate(170%) blur(18px);
+  border: var(--rule) solid color-mix(in oklab, var(--border) 78%, transparent);
+  box-shadow:
+    0 1px 0 0 color-mix(in oklab, var(--canvas) 45%, transparent) inset,
+    0 10px 24px -14px color-mix(in oklab, var(--shadow-ink) 50%, transparent);
+}
+
+#stoch-bottom-bar :is(button.icon-button, a.stoch-repo-link, .right-buttons > a) {
+  border-radius: 0;
+}
+
+@supports not ((-webkit-backdrop-filter: blur(1px)) or (backdrop-filter: blur(1px))) {
+  #stoch-bottom-bar :is(.left-buttons, .right-buttons)::before {
+    background-color: var(--surface);
+  }
+}
+
+@media (prefers-reduced-transparency: reduce) {
+  #stoch-bottom-bar :is(.left-buttons, .right-buttons)::before {
+    background-color: var(--surface);
+    -webkit-backdrop-filter: none;
+    backdrop-filter: none;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  #stoch-bottom-bar,
+  #stoch-bottom-bar :is(.left-buttons, .right-buttons) {
+    transition: none;
+  }
+}
+
+@media (forced-colors: active) {
+  #stoch-bottom-bar :is(.left-buttons, .right-buttons)::before {
+    background-color: Canvas;
+    border-color: CanvasText;
+    -webkit-backdrop-filter: none;
+    backdrop-filter: none;
+    box-shadow: none;
+  }
+}
+
+#mdbook-theme-list.stoch-spectrum-popup {
+  inline-size: min(304px, calc(100vw - 24px));
+  max-block-size: min(82vh, 520px);
   overflow-y: auto;
   overscroll-behavior: contain;
-  padding-block: var(--u);
+  padding: calc(var(--u) * 3);
 }
 
-#mdbook-theme-list li:has(> #mdbook-theme-sienna) {
-  margin-block-end: var(--u);
-  padding-block-end: var(--u);
-  border-block-end: var(--rule) solid var(--hairline);
+.stoch-mode-segmented {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  border: var(--rule) solid var(--border);
+  border-radius: var(--radius-sm);
+  overflow: hidden;
+  background-color: var(--canvas);
 }
 
-#mdbook-theme-list button.theme {
-  box-sizing: border-box;
+.stoch-mode-segmented li {
+  margin: 0;
+  padding: 0;
   display: flex;
-  align-items: center;
-  gap: calc(var(--u) * 2);
-  inline-size: 100%;
-  padding: calc(var(--u) * 1.25) calc(var(--u) * 3.5);
-  line-height: var(--leading-ui);
-  font-family: var(--font-sans);
-  font-size: 1em;
-  color: var(--ink);
-  background: transparent;
 }
 
-#mdbook-theme-list button.theme:hover,
-#mdbook-theme-list button.theme:focus-visible {
+#mdbook-theme-list .stoch-mode-segmented button.theme {
+  box-sizing: border-box;
+  inline-size: 100%;
+  min-block-size: 34px;
+  padding: calc(var(--u) * 1) calc(var(--u) * 1.5);
+  border: 0;
+  border-inline-end: var(--rule) solid var(--hairline);
+  border-radius: 0;
+  background: transparent;
+  color: var(--ink);
+  font-family: var(--font-label);
+  font-size: 0.8em;
+  font-weight: 600;
+  line-height: 1.2;
+  text-align: center;
+  cursor: pointer;
+}
+
+#mdbook-theme-list .stoch-mode-segmented li:last-child button.theme {
+  border-inline-end: 0;
+}
+
+#mdbook-theme-list .stoch-mode-segmented button.theme::before,
+#mdbook-theme-list .stoch-mode-segmented button.theme::after,
+#mdbook-theme-list .stoch-mode-segmented button.theme.theme-selected::before {
+  content: none;
+}
+
+#mdbook-theme-list .stoch-mode-segmented button.theme:hover {
   background-color: var(--state-hover);
   color: var(--ink);
 }
 
-#mdbook-theme-list button.theme:focus-visible {
+#mdbook-theme-list .stoch-mode-segmented button.theme:focus-visible {
   outline: var(--focus-ring);
   outline-offset: calc(var(--rule-heavy) * -1);
 }
 
-#mdbook-theme-list button.theme::before {
-  content: "";
+#mdbook-theme-list .stoch-mode-segmented button.theme.theme-selected {
+  background-color: var(--accent);
+  color: var(--on-accent);
+}
+
+.stoch-spectrum-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: calc(var(--u) * 2);
+  margin-block-end: calc(var(--u) * 2);
+}
+
+.stoch-spectrum-head .stoch-studio-label {
+  margin-block-end: 0;
+}
+
+.stoch-spectrum-readout {
+  display: inline-flex;
+  align-items: center;
+  gap: calc(var(--u) * 1.5);
+  font-family: var(--font-label);
+  font-size: 0.78em;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+  color: var(--ink);
+  white-space: nowrap;
+}
+
+.stoch-spectrum-triad {
+  display: inline-flex;
+  align-items: center;
+  gap: 2px;
+  flex: 0 0 auto;
+}
+
+.stoch-spectrum-swatch {
   display: inline-block;
-  flex: 0 0 auto;
-  inline-size: 1em;
-  margin-inline-start: 0;
-  text-align: center;
-}
-
-#mdbook-theme-list button.theme.theme-selected::before {
-  content: "✓";
-  color: var(--accent);
-  font-weight: 700;
-}
-
-#mdbook-theme-list button.theme::after {
-  content: "";
-  flex: 0 0 auto;
-  margin-inline-start: auto;
-  inline-size: 20px;
-  block-size: 12px;
+  inline-size: 11px;
+  block-size: 11px;
   border-radius: var(--radius-sm);
   border: var(--rule) solid var(--border);
+  background-color: var(--accent);
+  flex: 0 0 auto;
 }
 
-#mdbook-theme-default_theme::after { background: linear-gradient(135deg, #f4efe4 0 50%, #14110c 50% 100%); }
-#mdbook-theme-verdigris::after { background: linear-gradient(135deg, #f9fbfc 0 55%, #05704f 55% 100%); }
-#mdbook-theme-porcelain::after { background: linear-gradient(135deg, #ffffff 0 55%, #0a3f9e 55% 100%); }
-#mdbook-theme-claret::after { background: linear-gradient(135deg, #ffffff 0 55%, #b0123a 55% 100%); }
-#mdbook-theme-celadon::after { background: linear-gradient(135deg, #fbfdfc 0 55%, #0b6b6b 55% 100%); }
-#mdbook-theme-amethyst::after { background: linear-gradient(135deg, #ffffff 0 55%, #6b2ea0 55% 100%); }
-#mdbook-theme-sienna::after { background: linear-gradient(135deg, #fbf7ee 0 55%, #aa752a 55% 100%); }
-#mdbook-theme-malachite::after { background: linear-gradient(135deg, #0e151e 0 55%, #35e0a1 55% 100%); }
-#mdbook-theme-lapis::after { background: linear-gradient(135deg, #0c182a 0 55%, #4fc3ff 55% 100%); }
-#mdbook-theme-carmine::after { background: linear-gradient(135deg, #131820 0 55%, #ff7a94 55% 100%); }
-#mdbook-theme-kyanite::after { background: linear-gradient(135deg, #0c1a1b 0 55%, #3fd6cf 55% 100%); }
-#mdbook-theme-porphyry::after { background: linear-gradient(135deg, #171020 0 55%, #d59bff 55% 100%); }
-#mdbook-theme-ember::after { background: linear-gradient(135deg, #1c1811 0 55%, #e9a13b 55% 100%); }
+#stoch-spectrum-swatch-2 { background-color: var(--accent-2); }
+#stoch-spectrum-swatch-3 { background-color: var(--accent-3); }
+
+.stoch-spectrum-control {
+  position: relative;
+  display: flex;
+  align-items: center;
+  min-block-size: 36px;
+}
+
+.stoch-spectrum-track {
+  position: absolute;
+  inset-inline: 0;
+  block-size: 16px;
+  border-radius: var(--radius-sm);
+  border: var(--rule) solid var(--border);
+  pointer-events: none;
+  background: linear-gradient(
+    to right,
+    #b91c1c 0%,
+    #dc2626 10%,
+    #ea580c 22%,
+    #d97706 31%,
+    #eab308 38%,
+    #22c55e 52%,
+    #06b6d4 64%,
+    #2563eb 76%,
+    #4f46e5 85%,
+    #7c3aed 93%,
+    #9333ea 97%,
+    #6d28d9 100%
+  );
+}
+
+.stoch-spectrum-slider {
+  -webkit-appearance: none;
+  appearance: none;
+  position: relative;
+  z-index: 1;
+  inline-size: 100%;
+  block-size: 36px;
+  margin: 0;
+  padding: 0;
+  background: transparent;
+  cursor: pointer;
+}
+
+.stoch-spectrum-slider::-webkit-slider-runnable-track {
+  height: 16px;
+  background: transparent;
+  border: 0;
+}
+
+.stoch-spectrum-slider::-moz-range-track {
+  height: 16px;
+  background: transparent;
+  border: 0;
+}
+
+.stoch-spectrum-slider::-webkit-slider-thumb {
+  -webkit-appearance: none;
+  appearance: none;
+  box-sizing: border-box;
+  inline-size: 14px;
+  block-size: 24px;
+  margin-block-start: -4px;
+  border-radius: var(--radius-sm);
+  background: var(--surface);
+  border: 2px solid var(--ink);
+  box-shadow: 0 0 0 1px var(--canvas);
+}
+
+.stoch-spectrum-slider::-moz-range-thumb {
+  box-sizing: border-box;
+  inline-size: 14px;
+  block-size: 24px;
+  border-radius: var(--radius-sm);
+  background: var(--surface);
+  border: 2px solid var(--ink);
+  box-shadow: 0 0 0 1px var(--canvas);
+}
+
+.stoch-spectrum-slider:focus-visible {
+  outline: var(--focus-ring);
+  outline-offset: 2px;
+}
+
+.stoch-spectrum-stops {
+  display: grid;
+  grid-template-columns: repeat(7, minmax(0, 1fr));
+  gap: var(--u);
+  margin-block-start: calc(var(--u) * 1.5);
+}
+
+.stoch-spectrum-stop {
+  box-sizing: border-box;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-block-size: 24px;
+  padding: 0;
+  border: var(--rule) solid var(--border);
+  border-radius: var(--radius-sm);
+  font-family: var(--font-label);
+  font-size: 0.68em;
+  font-weight: 700;
+  letter-spacing: 0.02em;
+  line-height: 1;
+  color: var(--site-on);
+  cursor: pointer;
+  transition: transform 0.1s ease, border-color 0.1s ease;
+}
+
+.stoch-spectrum-stop[data-site="T1"] { background-color: var(--site-t1); }
+.stoch-spectrum-stop[data-site="T2"] { background-color: var(--site-t2); }
+.stoch-spectrum-stop[data-site="T3"] { background-color: var(--site-t3); }
+.stoch-spectrum-stop[data-site="T4"] { background-color: var(--site-t4); }
+.stoch-spectrum-stop[data-site="T5"] { background-color: var(--site-t5); }
+.stoch-spectrum-stop[data-site="T6"] { background-color: var(--site-t6); }
+.stoch-spectrum-stop[data-site="T7"] { background-color: var(--site-t7); }
+
+.stoch-spectrum-stop:hover,
+.stoch-spectrum-stop:focus-visible {
+  transform: translateY(-1px);
+  border-color: var(--ink);
+}
+
+.stoch-spectrum-stop:focus-visible {
+  outline: var(--focus-ring);
+  outline-offset: 1px;
+}
+
+.stoch-spectrum-stop[aria-pressed="true"] {
+  outline: var(--rule-heavy) solid var(--ink);
+  outline-offset: 1px;
+  border-color: var(--surface);
+}
+
+.stoch-spectrum-bounds {
+  display: flex;
+  justify-content: space-between;
+  gap: calc(var(--u) * 2);
+  margin-block-start: calc(var(--u) * 1.5);
+  font-family: var(--font-label);
+  font-size: 0.72em;
+  color: var(--muted);
+}
 
 .stoch-font-popup.stoch-reading-popup {
   inline-size: min(320px, calc(100vw - 24px));
@@ -4764,7 +5412,7 @@ dialog.stoch-svg-zoom-dialog::backdrop {
   #mdbook-menu-bar .stoch-bar-overflow-item { display: none !important; }
   #stoch-more-toggle { display: inline-flex !important; }
 
-  :is(.theme-popup, .stoch-reading-popup, .stoch-outline-popup, .stoch-more-popup, .stoch-lang-popup, .stoch-pdf-popup) {
+  :is(.theme-popup, .stoch-reading-popup, .stoch-outline-popup, .stoch-more-popup, .stoch-tools-popup, .stoch-lang-popup, .stoch-pdf-popup) {
     position: fixed;
     inset-block-start: calc(var(--menu-bar-height) + 4px) !important;
     inset-inline: 8px !important;
@@ -4778,12 +5426,22 @@ dialog.stoch-svg-zoom-dialog::backdrop {
     justify-self: stretch !important;
     margin: 0 !important;
   }
+
+  .stoch-outline-popup {
+    inset-block-start: auto !important;
+    inset-block-end: calc(var(--u) * 16) !important;
+    max-block-size: calc(100dvh - var(--menu-bar-height) - 80px) !important;
+  }
 }
 
 html[data-stoch-focus="on"] #mdbook-content { background-image: none; }
-html[data-stoch-focus="on"] #mdbook-menu-bar { opacity: 0.84; transition: opacity 0.2s ease; }
+html[data-stoch-focus="on"] .stoch-margin-ruler { display: none; }
+html[data-stoch-focus="on"] body::before { display: none; animation: none; }
+html[data-stoch-focus="on"] #mdbook-menu-bar { opacity: 0.84; transition: opacity 0.2s ease, transform 0.24s cubic-bezier(0.22, 1, 0.36, 1); }
 html[data-stoch-focus="on"] #mdbook-menu-bar:is(:hover, :focus-within),
 html[data-stoch-focus="on"] #mdbook-menu-bar:has([aria-expanded="true"]) { opacity: 1; }
+html[data-stoch-focus="on"] #stoch-bottom-bar { opacity: 0.84; transition: opacity 0.2s ease, inset-inline-start 0.3s ease, transform 0.3s ease; }
+html[data-stoch-focus="on"] #stoch-bottom-bar:is(:hover, :focus-within) { opacity: 1; }
 html[data-stoch-focus="on"] .nav-chapters { opacity: 0.25; transition: opacity 0.2s ease, color 0.15s ease, background-color 0.15s ease; }
 html[data-stoch-focus="on"] .nav-chapters:is(:hover, :focus-visible) { opacity: 1; }
 html[data-stoch-focus="on"] :is(.stoch-circuit-minimap, .stoch-door-bar) { opacity: 0.45; transition: opacity 0.2s ease; }
@@ -5321,14 +5979,12 @@ dialog#stoch-help-dialog.stoch-help-dialog::backdrop {
   position: relative;
 }
 
-.stoch-bookmarks-toggle svg {
-  display: block;
-  inline-size: 16px;
-  block-size: 16px;
+:is(#mdbook-menu-bar, #stoch-bottom-bar) .stoch-bookmarks-toggle.is-page-saved {
+  color: var(--accent) !important;
 }
 
-.stoch-bookmarks-toggle.is-page-saved {
-  color: var(--accent);
+:is(#mdbook-menu-bar, #stoch-bottom-bar) .stoch-bookmarks-toggle.is-page-saved path {
+  fill: color-mix(in oklab, var(--accent) 20%, transparent);
 }
 
 .stoch-bm-badge {
@@ -5338,7 +5994,7 @@ dialog#stoch-help-dialog.stoch-help-dialog::backdrop {
   min-inline-size: 15px;
   block-size: 15px;
   padding-inline: 3px;
-  border-radius: var(--radius-pill);
+  border-radius: 0;
   background-color: var(--accent);
   color: var(--on-accent);
   font-family: var(--font-label);
@@ -5805,7 +6461,6 @@ dialog#stoch-bookmarks-dialog.stoch-bookmarks-dialog::backdrop {
 /* Tracks D/A/B/C: Tabs, Tools, Highlights, WASM, Atlas, Provenance, Probes, Scholar */
 ::highlight(stoch-hl) { background-color: color-mix(in oklab, var(--accent) 26%, transparent); color: inherit; }
 .stoch-tools-popup { min-inline-size: 18em; }
-.stoch-tools-toggle svg { display: block; inline-size: 16px; block-size: 16px; }
 .stoch-circuit-minimap-kicker-row { display: flex; align-items: center; justify-content: space-between; gap: var(--u); flex-wrap: wrap; }
 .stoch-mm-atlas-btn {
   padding: 2px calc(var(--u) * 2); border: var(--rule) solid var(--border); border-radius: var(--radius-sm);
@@ -5859,6 +6514,30 @@ dialog#stoch-bookmarks-dialog.stoch-bookmarks-dialog::backdrop {
 .stoch-atlas-node.is-dim { opacity: 0.25; }
 .stoch-atlas-node-lbl { fill: var(--ink); font-family: var(--font-label); font-size: 10px; font-weight: 700; pointer-events: none; }
 .stoch-atlas-node.is-selected .stoch-atlas-node-lbl { fill: var(--on-accent); }
+.stoch-atlas-node[data-primary="T1"] { --node-site: var(--site-t1); }
+.stoch-atlas-node[data-primary="T2"] { --node-site: var(--site-t2); }
+.stoch-atlas-node[data-primary="T3"] { --node-site: var(--site-t3); }
+.stoch-atlas-node[data-primary="T4"] { --node-site: var(--site-t4); }
+.stoch-atlas-node[data-primary="T5"] { --node-site: var(--site-t5); }
+.stoch-atlas-node[data-primary="T6"] { --node-site: var(--site-t6); }
+.stoch-atlas-node[data-primary="T7"] { --node-site: var(--site-t7); }
+.stoch-atlas-node[data-primary] circle:first-child { stroke: var(--node-site); stroke-width: 2; }
+.stoch-atlas-node.is-in-cone[data-primary] circle:first-child { stroke: var(--node-site); stroke-width: 2.4; }
+.stoch-atlas-node.is-selected[data-primary] circle:first-child { fill: var(--node-site); stroke: var(--node-site); }
+.stoch-atlas-node.is-selected[data-primary] .stoch-atlas-node-lbl { fill: var(--site-on); }
+.stoch-atlas-triples { display: flex; flex-wrap: wrap; gap: var(--u); }
+.stoch-wasm-field[data-site="T1"], .stoch-horizon-card[data-site="T1"], .stoch-site-toggle[data-site="T1"] { --site-color: var(--site-t1); }
+.stoch-wasm-field[data-site="T2"], .stoch-horizon-card[data-site="T2"], .stoch-site-toggle[data-site="T2"] { --site-color: var(--site-t2); }
+.stoch-wasm-field[data-site="T3"], .stoch-horizon-card[data-site="T3"], .stoch-site-toggle[data-site="T3"] { --site-color: var(--site-t3); }
+.stoch-wasm-field[data-site="T4"], .stoch-horizon-card[data-site="T4"], .stoch-site-toggle[data-site="T4"] { --site-color: var(--site-t4); }
+.stoch-wasm-field[data-site="T5"], .stoch-horizon-card[data-site="T5"], .stoch-site-toggle[data-site="T5"] { --site-color: var(--site-t5); }
+.stoch-wasm-field[data-site="T6"], .stoch-horizon-card[data-site="T6"], .stoch-site-toggle[data-site="T6"] { --site-color: var(--site-t6); }
+.stoch-wasm-field[data-site="T7"], .stoch-horizon-card[data-site="T7"], .stoch-site-toggle[data-site="T7"] { --site-color: var(--site-t7); }
+.stoch-wasm-field[data-site], .stoch-horizon-card[data-site] { border-inline-start: 3px solid var(--site-color); }
+.stoch-wasm-field[data-site] > span { color: var(--site-color); font-weight: 700; }
+.stoch-site-toggle[data-site] { border-inline-start: 3px solid var(--site-color); }
+.stoch-site-toggle[data-site][aria-pressed="true"] { background-color: var(--site-color); border-color: var(--site-color); color: var(--site-on); }
+.stoch-horizon-card-head { display: flex; flex-wrap: wrap; align-items: center; gap: var(--u); }
 .stoch-atlas-visited { fill: var(--plane-v); stroke: none; }
 .stoch-atlas-detail, .stoch-horizon-grid { display: flex; flex-direction: column; gap: calc(var(--u) * 1.5); }
 .stoch-cite-hit {
@@ -5961,6 +6640,7 @@ dialog#stoch-bookmarks-dialog.stoch-bookmarks-dialog::backdrop {
   dialog.stoch-modal,
   dialog#stoch-quote-dialog.stoch-quote-dialog,
   dialog#stoch-bookmarks-dialog.stoch-bookmarks-dialog,
+  #stoch-bottom-bar,
   #stoch-bookmarks-toggle,
   #stoch-tools-toggle,
   .stoch-eq-tools,

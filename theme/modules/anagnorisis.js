@@ -158,7 +158,7 @@
 
     var sitesRow = S.makeEl("div", "stoch-quote-seg-row"), activeSites = {};
     ["T1", "T2", "T3", "T4", "T5", "T6", "T7"].forEach(function (ts) {
-      var b = S.makeEl("button", "stoch-quote-seg-btn", { type: "button", "aria-pressed": "false" }, ts);
+      var b = S.makeEl("button", "stoch-quote-seg-btn stoch-site-toggle", { type: "button", "data-site": ts, "aria-pressed": "false" }, ts);
       b.addEventListener("click", function () { activeSites[ts] = !activeSites[ts]; b.setAttribute("aria-pressed", activeSites[ts] ? "true" : "false"); });
       sitesRow.appendChild(b);
     });

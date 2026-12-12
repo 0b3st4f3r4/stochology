@@ -83,6 +83,48 @@
         </div>
     </div>
     <div id="mdbook-body-container">
+        <svg id="stoch-plate-filters" aria-hidden="true" focusable="false" width="0" height="0" style="position:fixed;width:0;height:0;overflow:hidden;pointer-events:none">
+            <defs>
+                <filter id="stoch-plate-triad" color-interpolation-filters="sRGB" x="0" y="0" width="100%" height="100%">
+                    <feComponentTransfer result="p">
+                        <feFuncR type="linear" slope="1.0811" intercept="-0.0324"/>
+                        <feFuncG type="linear" slope="1.1050" intercept="-0.0331"/>
+                        <feFuncB type="linear" slope="1.1628" intercept="-0.0349"/>
+                    </feComponentTransfer>
+                    <feColorMatrix in="p" type="matrix" values="0 0 0 0 1 0 0 0 0 1 0 0 0 0 1 6 0 -6 0 -0.12" result="m1"/>
+                    <feColorMatrix in="p" type="matrix" values="0 0 0 0 1 0 0 0 0 1 0 0 0 0 1 0 8 -8 0 -0.08" result="m2"/>
+                    <feComposite in="m1" in2="m2" operator="in" result="mask"/>
+                    <feColorMatrix id="stoch-pm-triad" in="p" type="matrix" values="1 0 0 0 0 0 1 0 0 0 0 0 1 0 0 0 0 0 1 0" result="prism"/>
+                    <feColorMatrix id="stoch-pm-triad-brass" in="p" type="matrix" values="1 0 0 0 0 0 1 0 0 0 0 0 1 0 0 0 0 0 1 0" result="brass"/>
+                    <feComposite in="brass" in2="mask" operator="in" result="brassMasked"/>
+                    <feComposite in="brassMasked" in2="prism" operator="over"/>
+                </filter>
+                <filter id="stoch-plate-brass" color-interpolation-filters="sRGB" x="0" y="0" width="100%" height="100%">
+                    <feComponentTransfer>
+                        <feFuncR type="linear" slope="1.0811" intercept="-0.0324"/>
+                        <feFuncG type="linear" slope="1.1050" intercept="-0.0331"/>
+                        <feFuncB type="linear" slope="1.1628" intercept="-0.0349"/>
+                    </feComponentTransfer>
+                    <feColorMatrix id="stoch-pm-brass" type="matrix" values="1 0 0 0 0 0 1 0 0 0 0 0 1 0 0 0 0 0 1 0"/>
+                </filter>
+                <filter id="stoch-plate-emerald" color-interpolation-filters="sRGB" x="0" y="0" width="100%" height="100%">
+                    <feComponentTransfer>
+                        <feFuncR type="linear" slope="1.0811" intercept="-0.0324"/>
+                        <feFuncG type="linear" slope="1.1050" intercept="-0.0331"/>
+                        <feFuncB type="linear" slope="1.1628" intercept="-0.0349"/>
+                    </feComponentTransfer>
+                    <feColorMatrix id="stoch-pm-emerald" type="matrix" values="1 0 0 0 0 0 1 0 0 0 0 0 1 0 0 0 0 0 1 0"/>
+                </filter>
+                <filter id="stoch-plate-cobalt" color-interpolation-filters="sRGB" x="0" y="0" width="100%" height="100%">
+                    <feComponentTransfer>
+                        <feFuncR type="linear" slope="1.0811" intercept="-0.0324"/>
+                        <feFuncG type="linear" slope="1.1050" intercept="-0.0331"/>
+                        <feFuncB type="linear" slope="1.1628" intercept="-0.0349"/>
+                    </feComponentTransfer>
+                    <feColorMatrix id="stoch-pm-cobalt" type="matrix" values="1 0 0 0 0 0 1 0 0 0 0 0 1 0 0 0 0 0 1 0"/>
+                </filter>
+            </defs>
+        </svg>
         <!-- Work around some values being stored in localStorage wrapped in quotes -->
         <script>
             try {
@@ -102,7 +144,412 @@
         <!-- Set the theme before any content is loaded, prevents flash -->
         <script>
             const default_theme = window.matchMedia("(prefers-color-scheme: dark)").matches ? default_dark_theme : default_light_theme;
-            const valid_themes = ["verdigris", "porcelain", "claret", "celadon", "amethyst", "sienna", "malachite", "lapis", "carmine", "kyanite", "porphyry", "ember"];
+            const valid_themes = ["light", "dark"];
+            (function () {
+                const MIN = 0;
+                const MAX = 340;
+                const DEFAULT_POS = 125;
+                const STORAGE_KEY = "stoch-spectrum";
+                const STOPS = [
+                    [0, 25], [60, 46], [105, 74], [135, 98], [175, 148],
+                    [215, 198], [255, 256], [290, 276], [315, 294], [340, 312]
+                ];
+                const PLATE_HUE_STOPS = [
+                    [0, -48], [65, -13], [105, 0], [125, 12], [175, 92],
+                    [245, 159], [285, 199], [340, 238]
+                ];
+                const LEGACY = {
+                    claret: { mode: "light", pos: 0 },
+                    carmine: { mode: "dark", pos: 0 },
+                    sienna: { mode: "light", pos: 105 },
+                    ember: { mode: "dark", pos: 105 },
+                    verdigris: { mode: "light", pos: 178 },
+                    malachite: { mode: "dark", pos: 178 },
+                    celadon: { mode: "light", pos: 212 },
+                    kyanite: { mode: "dark", pos: 212 },
+                    porcelain: { mode: "light", pos: 255 },
+                    lapis: { mode: "dark", pos: 255 },
+                    amethyst: { mode: "light", pos: 332 },
+                    porphyry: { mode: "dark", pos: 332 }
+                };
+
+                function clampPos(pos) {
+                    const n = Math.round(Number(pos));
+                    if (!Number.isFinite(n)) return DEFAULT_POS;
+                    return Math.max(MIN, Math.min(MAX, n));
+                }
+
+                function posToNm(pos) {
+                    return 700 - clampPos(pos);
+                }
+
+                function interpStops(stops, pos) {
+                    const p = clampPos(pos);
+                    for (let i = 0; i < stops.length - 1; i++) {
+                        const p0 = stops[i][0], v0 = stops[i][1];
+                        const p1 = stops[i + 1][0], v1 = stops[i + 1][1];
+                        if (p <= p1) {
+                            const t = (p - p0) / (p1 - p0);
+                            return v0 + t * (v1 - v0);
+                        }
+                    }
+                    return stops[stops.length - 1][1];
+                }
+
+                function posToHue(pos) {
+                    return interpStops(STOPS, pos);
+                }
+
+                function posToPlateHue(pos) {
+                    return interpStops(PLATE_HUE_STOPS, pos);
+                }
+
+                function oklchToLinear(L, C, Hdeg) {
+                    const h = (Hdeg * Math.PI) / 180;
+                    const a = C * Math.cos(h);
+                    const b = C * Math.sin(h);
+                    const l_ = L + 0.3963377774 * a + 0.2158037573 * b;
+                    const m_ = L - 0.1055613458 * a - 0.0638541728 * b;
+                    const s_ = L - 0.0894841775 * a - 1.2914855480 * b;
+                    const l = l_ * l_ * l_;
+                    const m = m_ * m_ * m_;
+                    const s = s_ * s_ * s_;
+                    return [
+                        +4.0767416621 * l - 3.3077115913 * m + 0.2309699292 * s,
+                        -1.2684380046 * l + 2.6097574011 * m - 0.3413193965 * s,
+                        -0.0041960863 * l - 0.7034186147 * m + 1.7076147010 * s
+                    ];
+                }
+
+                function inGamut(rgb) {
+                    const eps = 1e-6;
+                    return rgb[0] >= -eps && rgb[0] <= 1 + eps &&
+                           rgb[1] >= -eps && rgb[1] <= 1 + eps &&
+                           rgb[2] >= -eps && rgb[2] <= 1 + eps;
+                }
+
+                function linToSrgb01(linear) {
+                    const x = Math.max(0, Math.min(1, linear));
+                    return x <= 0.0031308 ? 12.92 * x : 1.055 * Math.pow(x, 1 / 2.4) - 0.055;
+                }
+
+                function oklchSrgb(L, C, H) {
+                    let rgb = oklchToLinear(L, C, H);
+                    if (!inGamut(rgb)) {
+                        let lo = 0, hi = C;
+                        for (let i = 0; i < 18; i++) {
+                            const mid = (lo + hi) * 0.5;
+                            const cand = oklchToLinear(L, mid, H);
+                            if (inGamut(cand)) { lo = mid; rgb = cand; }
+                            else hi = mid;
+                        }
+                        rgb = oklchToLinear(L, lo, H);
+                    }
+                    return [linToSrgb01(rgb[0]), linToSrgb01(rgb[1]), linToSrgb01(rgb[2])];
+                }
+
+                function toHexByte(srgb) {
+                    const b = Math.round(Math.max(0, Math.min(1, srgb)) * 255);
+                    return (b < 16 ? "0" : "") + b.toString(16);
+                }
+
+                function oklchHex(L, C, H) {
+                    const rgb = oklchSrgb(L, C, H);
+                    return "#" + toHexByte(rgb[0]) + toHexByte(rgb[1]) + toHexByte(rgb[2]);
+                }
+
+                const LUMA = [0.2126, 0.7152, 0.0722];
+                const U_NORM = (function () {
+                    let sum = 0;
+                    for (let i = 0; i < 3; i++) {
+                        let sq = 0;
+                        for (let j = 0; j < 3; j++) {
+                            const d = (i === j ? 1 : 0) - LUMA[i];
+                            sq += d * d;
+                        }
+                        sum += Math.sqrt(sq);
+                    }
+                    return sum / 3;
+                })();
+                const PLATE_GROUPS = [
+                    ["stoch-pm-triad", 0],
+                    ["stoch-pm-triad-brass", 36],
+                    ["stoch-pm-brass", 36],
+                    ["stoch-pm-emerald", 140],
+                    ["stoch-pm-cobalt", 215]
+                ];
+                const B_PRISM = [
+                    [0.377131, -0.360475, -0.016656],
+                    [-0.330583, 0.739876, -0.409293],
+                    [-0.263301, -0.676658, 0.939959]
+                ];
+
+                function w3cHueMatrix(deg) {
+                    const rad = (deg * Math.PI) / 180;
+                    const c = Math.cos(rad);
+                    const s = Math.sin(rad);
+                    return [
+                        [0.213 + c * 0.787 - s * 0.213, 0.715 - c * 0.715 - s * 0.715, 0.072 - c * 0.072 + s * 0.928],
+                        [0.213 - c * 0.213 + s * 0.143, 0.715 + c * 0.285 + s * 0.140, 0.072 - c * 0.072 - s * 0.283],
+                        [0.213 - c * 0.213 - s * 0.787, 0.715 - c * 0.715 + s * 0.715, 0.072 + c * 0.928 + s * 0.072]
+                    ];
+                }
+
+                function mul3(A, B) {
+                    const out = [[0, 0, 0], [0, 0, 0], [0, 0, 0]];
+                    for (let i = 0; i < 3; i++) {
+                        for (let j = 0; j < 3; j++) {
+                            out[i][j] = A[i][0] * B[0][j] + A[i][1] * B[1][j] + A[i][2] * B[2][j];
+                        }
+                    }
+                    return out;
+                }
+
+                function formatPlateFeMatrix(M, isDark) {
+                    const nums = [];
+                    if (isDark) {
+                        const k = 0.93;
+                        for (let r = 0; r < 3; r++) {
+                            for (let c = 0; c < 3; c++) {
+                                nums.push((k * (M[r][c] - 2 * LUMA[c])).toFixed(5));
+                            }
+                            nums.push("0", k.toFixed(5));
+                        }
+                    } else {
+                        for (let r = 0; r < 3; r++) {
+                            nums.push(M[r][0].toFixed(5), M[r][1].toFixed(5), M[r][2].toFixed(5), "0", "0");
+                        }
+                    }
+                    nums.push("0", "0", "0", "1", "0");
+                    return nums.join(" ");
+                }
+
+                function buildPrismTriadMatrixStr(H, isDark) {
+                    const sat = isDark ? 1.18 : 1.05;
+                    const vs = [
+                        oklchSrgb(0.475, 0.165, H),
+                        oklchSrgb(0.475, 0.165, (H + 120) % 360),
+                        oklchSrgb(0.475, 0.165, (H + 240) % 360)
+                    ];
+                    const Tu = [[0, 0, 0], [0, 0, 0], [0, 0, 0]];
+                    for (let k = 0; k < 3; k++) {
+                        const dot = vs[k][0] * LUMA[0] + vs[k][1] * LUMA[1] + vs[k][2] * LUMA[2];
+                        const c0 = vs[k][0] - dot;
+                        const c1 = vs[k][1] - dot;
+                        const c2 = vs[k][2] - dot;
+                        const norm = Math.sqrt(c0 * c0 + c1 * c1 + c2 * c2) || 1;
+                        Tu[0][k] = c0 / norm;
+                        Tu[1][k] = c1 / norm;
+                        Tu[2][k] = c2 / norm;
+                    }
+                    const Mc = mul3(Tu, B_PRISM);
+                    const M = [[0, 0, 0], [0, 0, 0], [0, 0, 0]];
+                    for (let r = 0; r < 3; r++) {
+                        for (let c = 0; c < 3; c++) {
+                            M[r][c] = LUMA[c] + sat * Mc[r][c];
+                        }
+                    }
+                    return formatPlateFeMatrix(M, isDark);
+                }
+
+                function buildPlateMatrixStr(H, preRot, isDark) {
+                    const sat = isDark ? 1.24 : 1.12;
+                    const vs = [
+                        oklchSrgb(0.58, 0.18, H),
+                        oklchSrgb(0.58, 0.18, (H + 120) % 360),
+                        oklchSrgb(0.58, 0.18, (H + 240) % 360)
+                    ];
+                    const mean = [
+                        (vs[0][0] + vs[1][0] + vs[2][0]) / 3,
+                        (vs[0][1] + vs[1][1] + vs[2][1]) / 3,
+                        (vs[0][2] + vs[1][2] + vs[2][2]) / 3
+                    ];
+                    const dsIso = [];
+                    let normSum = 0;
+                    for (let k = 0; k < 3; k++) {
+                        const d0 = vs[k][0] - mean[0];
+                        const d1 = vs[k][1] - mean[1];
+                        const d2 = vs[k][2] - mean[2];
+                        const dot = d0 * LUMA[0] + d1 * LUMA[1] + d2 * LUMA[2];
+                        const iso = [d0 - dot, d1 - dot, d2 - dot];
+                        dsIso.push(iso);
+                        normSum += Math.sqrt(iso[0] * iso[0] + iso[1] * iso[1] + iso[2] * iso[2]);
+                    }
+                    const avgNorm = normSum / 3;
+                    const scale = (U_NORM / (avgNorm || 1)) * sat;
+                    let M = [[0, 0, 0], [0, 0, 0], [0, 0, 0]];
+                    for (let r = 0; r < 3; r++) {
+                        for (let c = 0; c < 3; c++) {
+                            M[r][c] = LUMA[c] + scale * dsIso[c][r];
+                        }
+                    }
+                    if (preRot !== 0) {
+                        M = mul3(M, w3cHueMatrix(-preRot));
+                    }
+                    return formatPlateFeMatrix(M, isDark);
+                }
+
+                function syncPlateFilters(H, isDark) {
+                    if (typeof document === "undefined") return;
+                    const cache = {};
+                    for (let i = 0; i < PLATE_GROUPS.length; i++) {
+                        const id = PLATE_GROUPS[i][0];
+                        const preRot = PLATE_GROUPS[i][1];
+                        const el = document.getElementById(id);
+                        if (el) {
+                            if (!Object.prototype.hasOwnProperty.call(cache, preRot)) {
+                                cache[preRot] = preRot === 0
+                                    ? buildPrismTriadMatrixStr(H, isDark)
+                                    : buildPlateMatrixStr(H, preRot, isDark);
+                            }
+                            el.setAttribute("values", cache[preRot]);
+                        }
+                    }
+                }
+
+                function readPos() {
+                    try {
+                        const raw = localStorage.getItem(STORAGE_KEY);
+                        if (raw === null || raw === "") return DEFAULT_POS;
+                        return clampPos(raw);
+                    } catch (e) {
+                        return DEFAULT_POS;
+                    }
+                }
+
+                function writePos(pos) {
+                    const p = clampPos(pos);
+                    try { localStorage.setItem(STORAGE_KEY, String(p)); } catch (e) {}
+                    return p;
+                }
+
+                function clearPos() {
+                    try { localStorage.removeItem(STORAGE_KEY); } catch (e) {}
+                    return DEFAULT_POS;
+                }
+
+                function compute(pos, isDark) {
+                    const p = clampPos(pos);
+                    const H = posToHue(p);
+                    const H2 = (H + 120) % 360;
+                    const H3 = (H + 240) % 360;
+                    const plateHue = Math.round(posToPlateHue(p)) + "deg";
+                    if (isDark) {
+                        const v1 = oklchHex(0.765, 0.155, H);
+                        const v2 = oklchHex(0.765, 0.155, H2);
+                        const v3 = oklchHex(0.765, 0.155, H3);
+                        return {
+                            pos: p, nm: 700 - p, hue: H,
+                            canvas: "#000000",
+                            surface: oklchHex(0.165, 0.015, H),
+                            elevated: oklchHex(0.215, 0.022, H),
+                            ink: oklchHex(0.928, 0.015, H),
+                            muted: oklchHex(0.735, 0.022, H),
+                            border: oklchHex(0.340, 0.030, H),
+                            hairline: oklchHex(0.245, 0.022, H),
+                            accent: v1,
+                            accent2: v2,
+                            accent3: v3,
+                            sky: v3,
+                            emerald: v2,
+                            rose: v1,
+                            amber: v1,
+                            onAccent: oklchHex(0.160, 0.025, H),
+                            codeBg: oklchHex(0.175, 0.016, H),
+                            codeBorder: oklchHex(0.315, 0.026, H),
+                            codeInk: oklchHex(0.880, 0.055, H),
+                            scrollThumb: oklchHex(0.470, 0.025, H),
+                            scrollTrack: oklchHex(0.130, 0.010, H),
+                            plateHue: plateHue
+                        };
+                    }
+                    const v1 = oklchHex(0.475, 0.165, H);
+                    const v2 = oklchHex(0.475, 0.165, H2);
+                    const v3 = oklchHex(0.475, 0.165, H3);
+                    return {
+                        pos: p, nm: 700 - p, hue: H,
+                        canvas: "#ffffff",
+                        surface: oklchHex(0.978, 0.007, H),
+                        elevated: oklchHex(0.946, 0.012, H),
+                        ink: oklchHex(0.185, 0.018, H),
+                        muted: oklchHex(0.425, 0.024, H),
+                        border: oklchHex(0.790, 0.024, H),
+                        hairline: oklchHex(0.885, 0.015, H),
+                        accent: v1,
+                        accent2: v2,
+                        accent3: v3,
+                        sky: v3,
+                        emerald: v2,
+                        rose: v1,
+                        amber: v1,
+                        onAccent: oklchHex(0.990, 0.005, H),
+                        codeBg: oklchHex(0.955, 0.009, H),
+                        codeBorder: oklchHex(0.795, 0.022, H),
+                        codeInk: oklchHex(0.200, 0.025, H),
+                        scrollThumb: oklchHex(0.670, 0.022, H),
+                        scrollTrack: oklchHex(0.960, 0.008, H),
+                        plateHue: plateHue
+                    };
+                }
+
+                function apply(pos, isDark) {
+                    const tok = compute(pos, isDark);
+                    const style = document.documentElement.style;
+                    style.setProperty("--sp-canvas", tok.canvas);
+                    style.setProperty("--sp-surface", tok.surface);
+                    style.setProperty("--sp-elevated", tok.elevated);
+                    style.setProperty("--sp-ink", tok.ink);
+                    style.setProperty("--sp-muted", tok.muted);
+                    style.setProperty("--sp-border", tok.border);
+                    style.setProperty("--sp-hairline", tok.hairline);
+                    style.setProperty("--sp-accent", tok.accent);
+                    style.setProperty("--sp-accent-2", tok.accent2);
+                    style.setProperty("--sp-accent-3", tok.accent3);
+                    style.setProperty("--sp-sky", tok.sky);
+                    style.setProperty("--sp-emerald", tok.emerald);
+                    style.setProperty("--sp-rose", tok.rose);
+                    style.setProperty("--sp-amber", tok.amber);
+                    style.setProperty("--sp-on-accent", tok.onAccent);
+                    style.setProperty("--sp-code-bg", tok.codeBg);
+                    style.setProperty("--sp-code-border", tok.codeBorder);
+                    style.setProperty("--sp-code-ink", tok.codeInk);
+                    style.setProperty("--sp-scroll-thumb", tok.scrollThumb);
+                    style.setProperty("--sp-scroll-track", tok.scrollTrack);
+                    style.setProperty("--sp-plate-hue", tok.plateHue);
+                    syncPlateFilters(tok.hue, isDark);
+                    document.documentElement.setAttribute("data-stoch-spectrum", String(tok.nm));
+                    return tok;
+                }
+
+                window.__stochSpectrum = {
+                    MIN: MIN,
+                    MAX: MAX,
+                    DEFAULT_POS: DEFAULT_POS,
+                    STORAGE_KEY: STORAGE_KEY,
+                    posToNm: posToNm,
+                    posToHue: posToHue,
+                    posToPlateHue: posToPlateHue,
+                    oklchHex: oklchHex,
+                    syncPlateFilters: syncPlateFilters,
+                    readPos: readPos,
+                    writePos: writePos,
+                    clearPos: clearPos,
+                    compute: compute,
+                    apply: apply
+                };
+
+                try {
+                    const oldTheme = localStorage.getItem("mdbook-theme");
+                    if (oldTheme && Object.prototype.hasOwnProperty.call(LEGACY, oldTheme)) {
+                        const mapped = LEGACY[oldTheme];
+                        localStorage.setItem("mdbook-theme", mapped.mode);
+                        if (localStorage.getItem(STORAGE_KEY) === null) {
+                            localStorage.setItem(STORAGE_KEY, String(mapped.pos));
+                        }
+                    }
+                } catch (e) {}
+            })();
+
             let theme;
             try { theme = localStorage.getItem('mdbook-theme'); } catch(e) { }
             if (!valid_themes.includes(theme)) { theme = default_theme; }
@@ -110,6 +557,7 @@
             html.classList.remove('{{ default_theme }}');
             html.classList.add(theme);
             html.classList.add("js");
+            window.__stochSpectrum.apply(window.__stochSpectrum.readPos(), theme === "dark");
         </script>
 
         <input type="checkbox" id="mdbook-sidebar-toggle-anchor" class="hidden">
@@ -153,24 +601,45 @@
                         <label id="mdbook-sidebar-toggle" class="icon-button" for="mdbook-sidebar-toggle-anchor" title="Toggle Table of Contents" aria-label="Toggle Table of Contents" aria-controls="mdbook-sidebar">
                             {{fa "solid" "bars"}}
                         </label>
-                        <button id="mdbook-theme-toggle" class="icon-button" type="button" title="Change palette" aria-label="Change palette" aria-haspopup="true" aria-expanded="false" aria-controls="mdbook-theme-list">
+                        <button id="mdbook-theme-toggle" class="icon-button" type="button" title="Appearance &amp; light spectrum" aria-label="Appearance &amp; light spectrum" aria-haspopup="dialog" aria-expanded="false" aria-controls="mdbook-theme-list">
                             {{fa "solid" "paintbrush"}}
                         </button>
-                        <ul id="mdbook-theme-list" class="theme-popup" aria-label="Palettes" role="menu">
-                            <li role="none"><button role="menuitemradio" class="theme" id="mdbook-theme-default_theme">Auto</button></li>
-                            <li role="none"><button role="menuitemradio" class="theme" id="mdbook-theme-verdigris">Verdigris</button></li>
-                            <li role="none"><button role="menuitemradio" class="theme" id="mdbook-theme-porcelain">Porcelain</button></li>
-                            <li role="none"><button role="menuitemradio" class="theme" id="mdbook-theme-claret">Claret</button></li>
-                            <li role="none"><button role="menuitemradio" class="theme" id="mdbook-theme-celadon">Celadon</button></li>
-                            <li role="none"><button role="menuitemradio" class="theme" id="mdbook-theme-amethyst">Amethyst</button></li>
-                            <li role="none"><button role="menuitemradio" class="theme" id="mdbook-theme-sienna">Sienna</button></li>
-                            <li role="none"><button role="menuitemradio" class="theme" id="mdbook-theme-malachite">Malachite</button></li>
-                            <li role="none"><button role="menuitemradio" class="theme" id="mdbook-theme-lapis">Lapis</button></li>
-                            <li role="none"><button role="menuitemradio" class="theme" id="mdbook-theme-carmine">Carmine</button></li>
-                            <li role="none"><button role="menuitemradio" class="theme" id="mdbook-theme-kyanite">Kyanite</button></li>
-                            <li role="none"><button role="menuitemradio" class="theme" id="mdbook-theme-porphyry">Porphyry</button></li>
-                            <li role="none"><button role="menuitemradio" class="theme" id="mdbook-theme-ember">Ember</button></li>
-                        </ul>
+                        <div id="mdbook-theme-list" class="theme-popup stoch-spectrum-popup" role="dialog" aria-label="Appearance and light spectrum">
+                            <div class="stoch-studio-section">
+                                <span class="stoch-studio-label" id="stoch-mode-label">Appearance</span>
+                                <ul class="stoch-mode-segmented" role="radiogroup" aria-labelledby="stoch-mode-label">
+                                    <li role="none"><button type="button" role="radio" class="theme" id="mdbook-theme-default_theme" aria-checked="false">Auto</button></li>
+                                    <li role="none"><button type="button" role="radio" class="theme" id="mdbook-theme-light" aria-checked="false">Light</button></li>
+                                    <li role="none"><button type="button" role="radio" class="theme" id="mdbook-theme-dark" aria-checked="false">Dark</button></li>
+                                </ul>
+                            </div>
+                            <div class="stoch-studio-section">
+                                <div class="stoch-spectrum-head">
+                                    <label class="stoch-studio-label" for="stoch-spectrum-slider" id="stoch-spectrum-label">Light spectrum</label>
+                                    <span class="stoch-spectrum-readout" id="stoch-spectrum-readout"><span class="stoch-spectrum-triad" aria-hidden="true"><span class="stoch-spectrum-swatch" id="stoch-spectrum-swatch"></span><span class="stoch-spectrum-swatch" id="stoch-spectrum-swatch-2"></span><span class="stoch-spectrum-swatch" id="stoch-spectrum-swatch-3"></span></span><span id="stoch-spectrum-value">575 nm · Yellow · T3</span></span>
+                                </div>
+                                <div class="stoch-spectrum-control" dir="ltr">
+                                    <div class="stoch-spectrum-track" aria-hidden="true"></div>
+                                    <input type="range" id="stoch-spectrum-slider" class="stoch-spectrum-slider" min="0" max="340" step="1" value="125" aria-labelledby="stoch-spectrum-label">
+                                </div>
+                                <div class="stoch-spectrum-stops" dir="ltr" role="group" aria-label="Spectral bands">
+                                    <button type="button" class="stoch-spectrum-stop" data-pos="0" data-site="T1" data-band="red" aria-pressed="false" title="T1 · 700 nm · Red" aria-label="T1 700 nm Red">T1</button>
+                                    <button type="button" class="stoch-spectrum-stop" data-pos="65" data-site="T2" data-band="orange" aria-pressed="false" title="T2 · 635 nm · Orange" aria-label="T2 635 nm Orange">T2</button>
+                                    <button type="button" class="stoch-spectrum-stop" data-pos="125" data-site="T3" data-band="yellow" aria-pressed="true" title="T3 · 575 nm · Yellow" aria-label="T3 575 nm Yellow">T3</button>
+                                    <button type="button" class="stoch-spectrum-stop" data-pos="175" data-site="T4" data-band="green" aria-pressed="false" title="T4 · 525 nm · Green" aria-label="T4 525 nm Green">T4</button>
+                                    <button type="button" class="stoch-spectrum-stop" data-pos="245" data-site="T5" data-band="blue" aria-pressed="false" title="T5 · 455 nm · Blue" aria-label="T5 455 nm Blue">T5</button>
+                                    <button type="button" class="stoch-spectrum-stop" data-pos="285" data-site="T6" data-band="indigo" aria-pressed="false" title="T6 · 415 nm · Indigo" aria-label="T6 415 nm Indigo">T6</button>
+                                    <button type="button" class="stoch-spectrum-stop" data-pos="340" data-site="T7" data-band="violet" aria-pressed="false" title="T7 · 360 nm · Violet" aria-label="T7 360 nm Violet">T7</button>
+                                </div>
+                                <div class="stoch-spectrum-bounds" dir="ltr">
+                                    <span id="stoch-spectrum-min-lbl">700 nm · Red</span>
+                                    <span id="stoch-spectrum-max-lbl">360 nm · UV</span>
+                                </div>
+                            </div>
+                            <div class="stoch-studio-section">
+                                <button type="button" class="stoch-studio-reset stoch-spectrum-reset" id="stoch-spectrum-reset">Reset defaults</button>
+                            </div>
+                        </div>
                         {{#if search_enabled}}
                         <button id="mdbook-search-toggle" class="icon-button" type="button" title="Search (`/`)" aria-label="Toggle Searchbar" aria-expanded="false" aria-keyshortcuts="/ s" aria-controls="mdbook-searchbar">
                             {{fa "solid" "magnifying-glass"}}
@@ -228,6 +697,20 @@
                 </script>
 
                 <div id="mdbook-content" class="content">
+                    <div class="stoch-margin-ruler" aria-hidden="true">
+                        <span class="stoch-ruler-mark is-anchor" style="--p:0">0</span>
+                        <span class="stoch-ruler-mark" style="--p:0.1">0.1</span>
+                        <span class="stoch-ruler-mark" style="--p:0.2">0.2</span>
+                        <span class="stoch-ruler-mark" style="--p:0.3">0.3</span>
+                        <span class="stoch-ruler-mark" style="--p:0.4">0.4</span>
+                        <span class="stoch-ruler-mark is-anchor" style="--p:0.5">0.5</span>
+                        <span class="stoch-ruler-mark" style="--p:0.6">0.6</span>
+                        <span class="stoch-ruler-mark" style="--p:0.7">0.7</span>
+                        <span class="stoch-ruler-mark" style="--p:0.8">0.8</span>
+                        <span class="stoch-ruler-mark" style="--p:0.9">0.9</span>
+                        <span class="stoch-ruler-mark is-anchor" style="--p:1">1</span>
+                    </div>
+                    <div class="stoch-margin-ruler stoch-book-ruler" id="stoch-book-ruler" aria-hidden="true" hidden></div>
                     <main>
                         {{{ content }}}
                     </main>

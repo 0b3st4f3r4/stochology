@@ -43,58 +43,18 @@
     display: flex;
     align-items: center;
     justify-content: center;
-    background-color: var(--canvas, #f3f5f8);
-    color: var(--ink, #0a1020);
+    background-color: var(--canvas, #ffffff);
+    color: var(--ink, #16120d);
     opacity: 1;
     visibility: visible;
   }
-  :where(html.malachite) #stoch-page-loader {
-    background-color: var(--canvas, #070a0f);
-    color: var(--ink, #e7eef6);
-  }
-  :where(html.lapis) #stoch-page-loader {
-    background-color: var(--canvas, #04080f);
-    color: var(--ink, #e2ecf8);
-  }
-  :where(html.carmine) #stoch-page-loader {
-    background-color: var(--canvas, #0a0c11);
-    color: var(--ink, #ece8dc);
-  }
-  :where(html.ember) #stoch-page-loader {
-    background-color: var(--canvas, #14110c);
+  :where(html.dark) #stoch-page-loader {
+    background-color: var(--canvas, #000000);
     color: var(--ink, #f0e7d6);
   }
-  :where(html.kyanite) #stoch-page-loader {
-    background-color: var(--canvas, #060f10);
-    color: var(--ink, #dff4f1);
-  }
-  :where(html.porphyry) #stoch-page-loader {
-    background-color: var(--canvas, #0f0a14);
-    color: var(--ink, #efe6f8);
-  }
-  :where(html.sienna) #stoch-page-loader {
-    background-color: var(--canvas, #f4efe4);
-    color: var(--ink, #16120d);
-  }
-  :where(html.verdigris) #stoch-page-loader {
-    background-color: var(--canvas, #eef1f4);
-    color: var(--ink, #0b1118);
-  }
-  :where(html.claret) #stoch-page-loader {
-    background-color: var(--canvas, #f7f4f1);
-    color: var(--ink, #14161b);
-  }
-  :where(html.celadon) #stoch-page-loader {
-    background-color: var(--canvas, #eef3f2);
-    color: var(--ink, #07191a);
-  }
-  :where(html.amethyst) #stoch-page-loader {
-    background-color: var(--canvas, #f5f1f8);
-    color: var(--ink, #150f1e);
-  }
   @media (prefers-color-scheme: dark) {
-    :where(html:not(.porcelain):not(.sienna):not(.verdigris):not(.claret):not(.celadon):not(.amethyst)) #stoch-page-loader {
-      background-color: var(--canvas, #14110c);
+    :where(html:not(.light)) #stoch-page-loader {
+      background-color: var(--canvas, #000000);
       color: var(--ink, #f0e7d6);
     }
   }
@@ -106,6 +66,30 @@
   @media (prefers-reduced-motion: reduce) {
     #stoch-page-loader {
       display: none !important;
+    }
+  }
+</style>
+<style id="stoch-plate-filter-style">
+  .stoch-art-plate-media img,
+  .stoch-svg-zoom-stage > img[src*="plates/"] {
+    filter: url(#stoch-plate-triad);
+  }
+  :is(.stoch-art-plate-media img, .stoch-svg-zoom-stage > img[src*="plates/"])[src*="part-i-plate"],
+  :is(.stoch-art-plate-media img, .stoch-svg-zoom-stage > img[src*="plates/"])[src*="part-v-plate"],
+  :is(.stoch-art-plate-media img, .stoch-svg-zoom-stage > img[src*="plates/"])[src*="part-vi-plate"] {
+    filter: url(#stoch-plate-brass);
+  }
+  :is(.stoch-art-plate-media img, .stoch-svg-zoom-stage > img[src*="plates/"])[src*="part-iii-plate"],
+  :is(.stoch-art-plate-media img, .stoch-svg-zoom-stage > img[src*="plates/"])[src*="part-iv-plate"] {
+    filter: url(#stoch-plate-emerald);
+  }
+  :is(.stoch-art-plate-media img, .stoch-svg-zoom-stage > img[src*="plates/"])[src*="part-ii-plate"] {
+    filter: url(#stoch-plate-cobalt);
+  }
+  @media print, (forced-colors: active) {
+    .stoch-art-plate-media img,
+    .stoch-svg-zoom-stage > img[src*="plates/"] {
+      filter: none !important;
     }
   }
 </style>

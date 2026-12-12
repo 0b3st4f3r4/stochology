@@ -97,7 +97,7 @@
     zoomIn: ["Zoom in", "Aumentar zoom"],
     zoomClose: ["✕ Close", "✕ Fechar"],
     zoomCloseAria: ["Close zoom modal", "Fechar janela de ampliação"],
-    announcePalette: ["Palette: {v}", "Paleta: {v}"],
+    announcePalette: ["Appearance: {v}", "Aparência: {v}"],
     announceScale: ["Text size {v}%", "Tamanho do texto {v}%"],
     announceFont: ["Typeface: {v}", "Tipografia: {v}"],
     announceLeading: ["Line spacing: {v}", "Entrelinha: {v}"],
@@ -125,7 +125,7 @@
     helpArchApp: ["Appendices A–G — Quantitative derivations, grammar & Table B.1, primary sources, claim ledger, lexicon, audit map, and glossary.", "Apêndices A–G — Derivações quantitativas, gramática e Tabela B.1, fontes primárias, registro de alegações, léxico, mapa de auditoria e glossário."],
     helpLayerHeading: ["Part V Layer Tag Decoder", "Decodificador da Parte V"],
     helpLayerDesc: ["Each Part V header (L01–L35) pairs a unique guard triple from sites T1–T7 with an (E, V, G) functional signature across strata S1–S7.", "Cada cabeçalho da Parte V (L01–L35) combina uma trinca única de sítios de guarda T1–T7 com uma assinatura funcional (E, V, G) nos estratos S1–S7."],
-    helpCtrlPalette: ["Palettes (12 + Auto): Switch across 6 light and 6 dark mineral/pigment surfaces or follow OS preference.", "Paletas (12 + Auto): Alterne entre 6 superfícies claras e 6 escuras ou siga a preferência do sistema."],
+    helpCtrlPalette: ["Appearance & Light Spectrum: Switch between Auto, Light, and Dark polarity, tune the continuous spectral gradient from Red (700 nm) to Ultraviolet (360 nm), or jump to the T1–T7 rainbow guard presets.", "Aparência e Espectro da Luz: Alterne entre Auto, Claro e Escuro, ajuste o gradiente espectral contínuo do Vermelho (700 nm) ao Ultravioleta (360 nm) ou selecione os preajustes arco-íris T1–T7."],
     helpCtrlStudio: ["Aa Reading & Accessibility Studio: Adjust text scale (85%–130%), 7 reading typefaces, line spacing, alignment, focus mode, and high contrast.", "Aa Estúdio de Leitura e Acessibilidade: Ajuste escala (85%–130%), 7 tipografias, entrelinha, alinhamento, modo foco e alto contraste."],
     helpCtrlOutline: ["On This Page: Jump between section headings (h2, h3) and track current reading position.", "Nesta página: Navegue entre seções (h2, h3) e acompanhe a posição atual de leitura."],
     helpCtrlSearch: ["Search (/): Full-text book search across chapters and headings.", "Busca (/): Pesquisa textual em todos os capítulos e cabeçalhos."],
@@ -486,7 +486,6 @@
     }
 
     var anchor =
-      document.getElementById("stoch-help-toggle") ||
       rightButtons.querySelector(".stoch-repo-link, a[href*='github.com']") ||
       document.getElementById("stoch-more-toggle") ||
       rightButtons.firstChild;
@@ -1012,26 +1011,307 @@
     }
   }
 
-  // theme/index.hbs ships all twelve Stochology palettes directly in #mdbook-theme-list.
-  // mdBook's built-in book.js manages persistence, class swapping, and Auto polarity, while
-  // this file keeps highlight.js stylesheets, native popover placement, aria-checked, and
-  // meta[name="theme-color"] aligned with each palette's polarity.
-  var DARK_PALETTES = {
-    malachite: true,
-    lapis: true,
-    carmine: true,
-    kyanite: true,
-    porphyry: true,
-    ember: true
+  // theme/index.hbs ships Auto / Light / Dark polarity + a continuous Red-to-Ultraviolet
+  // light-spectrum picker (700 nm–360 nm) inside #mdbook-theme-list. mdBook's built-in
+  // book.js manages polarity persistence and class swapping, while this file drives the
+  // spectral OKLCH tokens via window.__stochSpectrum, highlight.js stylesheets, native
+  // popover placement, aria-checked, and meta[name="theme-color"].
+  var SPECTRUM_L10N = {
+    en: {
+      toggleTitle: "Appearance & light spectrum",
+      modeLabel: "Appearance",
+      auto: "Auto",
+      light: "Light",
+      dark: "Dark",
+      spectrumLabel: "Light spectrum",
+      bandsAria: "Spectral bands",
+      minLbl: "700 nm · Red",
+      maxLbl: "360 nm · UV",
+      reset: "Reset defaults",
+      red: "Red",
+      orange: "Orange",
+      amber: "Amber",
+      yellow: "Yellow",
+      green: "Green",
+      cyan: "Cyan",
+      blue: "Blue",
+      indigo: "Indigo",
+      violet: "Violet",
+      uv: "Ultraviolet"
+    },
+    "pt-BR": {
+      toggleTitle: "Aparência e espectro da luz",
+      modeLabel: "Aparência",
+      auto: "Auto",
+      light: "Claro",
+      dark: "Escuro",
+      spectrumLabel: "Espectro da luz",
+      bandsAria: "Faixas espectrais",
+      minLbl: "700 nm · Vermelho",
+      maxLbl: "360 nm · UV",
+      reset: "Restaurar padrão",
+      red: "Vermelho",
+      orange: "Laranja",
+      amber: "Âmbar",
+      yellow: "Amarelo",
+      green: "Verde",
+      cyan: "Ciano",
+      blue: "Azul",
+      indigo: "Anil",
+      violet: "Violeta",
+      uv: "Ultravioleta"
+    },
+    es: {
+      toggleTitle: "Apariencia y espectro de la luz",
+      modeLabel: "Apariencia",
+      auto: "Auto",
+      light: "Claro",
+      dark: "Oscuro",
+      spectrumLabel: "Espectro de la luz",
+      bandsAria: "Bandas espectrales",
+      minLbl: "700 nm · Rojo",
+      maxLbl: "360 nm · UV",
+      reset: "Restaurar",
+      red: "Rojo",
+      orange: "Naranja",
+      amber: "Ámbar",
+      yellow: "Amarillo",
+      green: "Verde",
+      cyan: "Cian",
+      blue: "Azul",
+      indigo: "Índigo",
+      violet: "Violeta",
+      uv: "Ultravioleta"
+    },
+    "zh-CN": {
+      toggleTitle: "外观与光谱色",
+      modeLabel: "外观模式",
+      auto: "自动",
+      light: "浅色",
+      dark: "深色",
+      spectrumLabel: "光谱色",
+      bandsAria: "光谱波段",
+      minLbl: "700 nm · 红",
+      maxLbl: "360 nm · 紫外",
+      reset: "恢复默认",
+      red: "红",
+      orange: "橙",
+      amber: "琥珀",
+      yellow: "黄",
+      green: "绿",
+      cyan: "青",
+      blue: "蓝",
+      indigo: "靛",
+      violet: "紫",
+      uv: "紫外"
+    },
+    hi: {
+      toggleTitle: "रूप और प्रकाश स्पेक्ट्रम",
+      modeLabel: "रूप",
+      auto: "स्वतः",
+      light: "हल्का",
+      dark: "गहरा",
+      spectrumLabel: "प्रकाश स्पेक्ट्रम",
+      bandsAria: "स्पेक्ट्रल बैंड",
+      minLbl: "700 nm · लाल",
+      maxLbl: "360 nm · UV",
+      reset: "डिफ़ॉल्ट रीसेट",
+      red: "लाल",
+      orange: "नारंगी",
+      amber: "अंबर",
+      yellow: "पीला",
+      green: "हरा",
+      cyan: "सियान",
+      blue: "नीला",
+      indigo: "जामुनी",
+      violet: "बैंगनी",
+      uv: "पराबैंगनी"
+    },
+    ru: {
+      toggleTitle: "Оформление и спектр света",
+      modeLabel: "Оформление",
+      auto: "Авто",
+      light: "Светлая",
+      dark: "Тёмная",
+      spectrumLabel: "Спектр света",
+      bandsAria: "Спектральные полосы",
+      minLbl: "700 нм · Красный",
+      maxLbl: "360 нм · УФ",
+      reset: "Сбросить",
+      red: "Красный",
+      orange: "Оранжевый",
+      amber: "Янтарный",
+      yellow: "Жёлтый",
+      green: "Зелёный",
+      cyan: "Голубой",
+      blue: "Синий",
+      indigo: "Индиго",
+      violet: "Фиолетовый",
+      uv: "Ультрафиолет"
+    },
+    ar: {
+      toggleTitle: "المظهر وطيف الضوء",
+      modeLabel: "المظهر",
+      auto: "تلقائي",
+      light: "فاتح",
+      dark: "داكن",
+      spectrumLabel: "طيف الضوء",
+      bandsAria: "نطاقات الطيف",
+      minLbl: "700 nm · أحمر",
+      maxLbl: "360 nm · UV",
+      reset: "استعادة الافتراضي",
+      red: "أحمر",
+      orange: "برتقالي",
+      amber: "كهرماني",
+      yellow: "أصفر",
+      green: "أخضر",
+      cyan: "سماوي",
+      blue: "أزرق",
+      indigo: "نيلي",
+      violet: "بنفسجي",
+      uv: "فوق بنفسجي"
+    },
+    af: {
+      toggleTitle: "Voorkoms en ligspektrum",
+      modeLabel: "Voorkoms",
+      auto: "Outo",
+      light: "Lig",
+      dark: "Donker",
+      spectrumLabel: "Ligspektrum",
+      bandsAria: "Spektrumbande",
+      minLbl: "700 nm · Rooi",
+      maxLbl: "360 nm · UV",
+      reset: "Herstel verstek",
+      red: "Rooi",
+      orange: "Oranje",
+      amber: "Amber",
+      yellow: "Geel",
+      green: "Groen",
+      cyan: "Siaan",
+      blue: "Blou",
+      indigo: "Indigo",
+      violet: "Violet",
+      uv: "Ultraviolet"
+    },
+    fr: {
+      toggleTitle: "Apparence et spectre lumineux",
+      modeLabel: "Apparence",
+      auto: "Auto",
+      light: "Clair",
+      dark: "Sombre",
+      spectrumLabel: "Spectre lumineux",
+      bandsAria: "Bandes spectrales",
+      minLbl: "700 nm · Rouge",
+      maxLbl: "360 nm · UV",
+      reset: "Réinitialiser",
+      red: "Rouge",
+      orange: "Orange",
+      amber: "Ambre",
+      yellow: "Jaune",
+      green: "Vert",
+      cyan: "Cyan",
+      blue: "Bleu",
+      indigo: "Indigo",
+      violet: "Violet",
+      uv: "Ultraviolet"
+    },
+    it: {
+      toggleTitle: "Aspetto e spettro della luce",
+      modeLabel: "Aspetto",
+      auto: "Auto",
+      light: "Chiaro",
+      dark: "Scuro",
+      spectrumLabel: "Spettro della luce",
+      bandsAria: "Bande spettrali",
+      minLbl: "700 nm · Rosso",
+      maxLbl: "360 nm · UV",
+      reset: "Ripristina",
+      red: "Rosso",
+      orange: "Arancione",
+      amber: "Ambra",
+      yellow: "Giallo",
+      green: "Verde",
+      cyan: "Ciano",
+      blue: "Blu",
+      indigo: "Indaco",
+      violet: "Viola",
+      uv: "Ultravioletto"
+    },
+    de: {
+      toggleTitle: "Darstellung & Lichtspektrum",
+      modeLabel: "Darstellung",
+      auto: "Auto",
+      light: "Hell",
+      dark: "Dunkel",
+      spectrumLabel: "Lichtspektrum",
+      bandsAria: "Spektralbereiche",
+      minLbl: "700 nm · Rot",
+      maxLbl: "360 nm · UV",
+      reset: "Zurücksetzen",
+      red: "Rot",
+      orange: "Orange",
+      amber: "Bernstein",
+      yellow: "Gelb",
+      green: "Grün",
+      cyan: "Cyan",
+      blue: "Blau",
+      indigo: "Indigo",
+      violet: "Violett",
+      uv: "Ultraviolett"
+    },
+    ja: {
+      toggleTitle: "外観と光スペクトル",
+      modeLabel: "外観",
+      auto: "自動",
+      light: "ライト",
+      dark: "ダーク",
+      spectrumLabel: "光スペクトル",
+      bandsAria: "スペクトル帯",
+      minLbl: "700 nm · 赤",
+      maxLbl: "360 nm · 紫外",
+      reset: "初期値に戻す",
+      red: "赤",
+      orange: "橙",
+      amber: "琥珀",
+      yellow: "黄",
+      green: "緑",
+      cyan: "シアン",
+      blue: "青",
+      indigo: "藍",
+      violet: "紫",
+      uv: "紫外線"
+    }
   };
-  var LIGHT_PALETTES = {
-    verdigris: true,
-    porcelain: true,
-    claret: true,
-    celadon: true,
-    amethyst: true,
-    sienna: true
-  };
+
+  function stext(key) {
+    var lang = getCurrentLang();
+    var dict = SPECTRUM_L10N[lang] || SPECTRUM_L10N.en;
+    return dict[key] || SPECTRUM_L10N.en[key] || key;
+  }
+
+  function bandKeyForNm(nm) {
+    if (nm >= 645) return "red";
+    if (nm >= 605) return "orange";
+    if (nm >= 555) return "yellow";
+    if (nm >= 490) return "green";
+    if (nm >= 435) return "blue";
+    if (nm >= 402) return "indigo";
+    return "violet";
+  }
+
+  function siteKeyForNm(nm) {
+    if (nm >= 645) return "T1";
+    if (nm >= 605) return "T2";
+    if (nm >= 555) return "T3";
+    if (nm >= 490) return "T4";
+    if (nm >= 435) return "T5";
+    if (nm >= 402) return "T6";
+    return "T7";
+  }
+
+  function formatSpectrumLabel(nm) {
+    return nm + " nm · " + stext(bandKeyForNm(nm)) + " · " + siteKeyForNm(nm);
+  }
 
   // Native menu plumbing. Both menus are popovers, which puts them in the top layer (the
   // stacking order costs no z-index), hands light dismissal and Escape to the browser, and
@@ -1205,7 +1485,7 @@
     return true;
   }
 
-  // mdBook persists the palette id under `mdbook-theme`; no key means Auto (`default_theme`).
+  // mdBook persists the polarity under `mdbook-theme`; no key means Auto (`default_theme`).
   function paletteActiveSlot() {
     var saved = null;
     try {
@@ -1213,7 +1493,8 @@
     } catch (e) {
       saved = null;
     }
-    return saved || "default_theme";
+    if (saved === "light" || saved === "dark") return saved;
+    return "default_theme";
   }
 
   function isDarkOS() {
@@ -1249,10 +1530,78 @@
     }, 1);
   }
 
-  function syncActivePaletteChrome(list) {
-    applyPaletteHighlight(isDarkThemeActive());
-    if (list) syncPaletteMenuState(list);
+  function syncSpectrumUI(list) {
+    var dark = isDarkThemeActive();
+    var spec = typeof window !== "undefined" ? window.__stochSpectrum : null;
+    var pos = spec ? spec.readPos() : 105;
+    var tok = spec ? spec.apply(pos, dark) : { pos: pos, nm: 700 - pos, accent: "" };
+    var siteKey = siteKeyForNm(tok.nm);
+    var labelText = formatSpectrumLabel(tok.nm);
+
+    if (list) {
+      syncPaletteMenuState(list);
+      var slider = list.querySelector("#stoch-spectrum-slider");
+      if (slider) {
+        slider.value = String(tok.pos);
+        slider.setAttribute("aria-valuetext", labelText);
+      }
+      var valEl = list.querySelector("#stoch-spectrum-value");
+      if (valEl) valEl.textContent = labelText;
+      var swatchEl = list.querySelector("#stoch-spectrum-swatch");
+      if (swatchEl && tok.accent) swatchEl.style.backgroundColor = tok.accent;
+      var swatchEl2 = list.querySelector("#stoch-spectrum-swatch-2");
+      if (swatchEl2 && tok.accent2) swatchEl2.style.backgroundColor = tok.accent2;
+      var swatchEl3 = list.querySelector("#stoch-spectrum-swatch-3");
+      if (swatchEl3 && tok.accent3) swatchEl3.style.backgroundColor = tok.accent3;
+
+      var stops = list.querySelectorAll(".stoch-spectrum-stop");
+      for (var i = 0; i < stops.length; i++) {
+        var stopSite = stops[i].getAttribute("data-site");
+        var active = stopSite === siteKey;
+        stops[i].setAttribute("aria-pressed", active ? "true" : "false");
+      }
+    }
+
+    applyPaletteHighlight(dark);
     refreshThemeColorMeta();
+  }
+
+  function localizeSpectrumPopover(toggle, list) {
+    var title = stext("toggleTitle");
+    toggle.title = title;
+    toggle.setAttribute("aria-label", title);
+    list.setAttribute("aria-label", title);
+
+    var modeLabel = list.querySelector("#stoch-mode-label");
+    if (modeLabel) modeLabel.textContent = stext("modeLabel");
+    var btnAuto = list.querySelector("#mdbook-theme-default_theme");
+    if (btnAuto) btnAuto.textContent = stext("auto");
+    var btnLight = list.querySelector("#mdbook-theme-light");
+    if (btnLight) btnLight.textContent = stext("light");
+    var btnDark = list.querySelector("#mdbook-theme-dark");
+    if (btnDark) btnDark.textContent = stext("dark");
+
+    var specLabel = list.querySelector("#stoch-spectrum-label");
+    if (specLabel) specLabel.textContent = stext("spectrumLabel");
+    var stopsGroup = list.querySelector(".stoch-spectrum-stops");
+    if (stopsGroup) stopsGroup.setAttribute("aria-label", stext("bandsAria"));
+    var minLbl = list.querySelector("#stoch-spectrum-min-lbl");
+    if (minLbl) minLbl.textContent = stext("minLbl");
+    var maxLbl = list.querySelector("#stoch-spectrum-max-lbl");
+    if (maxLbl) maxLbl.textContent = stext("maxLbl");
+    var resetBtn = list.querySelector("#stoch-spectrum-reset");
+    if (resetBtn) resetBtn.textContent = stext("reset");
+
+    var stops = list.querySelectorAll(".stoch-spectrum-stop");
+    for (var i = 0; i < stops.length; i++) {
+      var stopPos = Number(stops[i].getAttribute("data-pos"));
+      var stopNm = 700 - stopPos;
+      var stopSite = stops[i].getAttribute("data-site") || siteKeyForNm(stopNm);
+      var bandKey = stops[i].getAttribute("data-band") || bandKeyForNm(stopNm);
+      var tip = stopSite + " · " + stopNm + " nm · " + stext(bandKey);
+      stops[i].title = tip;
+      stops[i].setAttribute("aria-label", tip);
+    }
   }
 
   function initThemeLabels() {
@@ -1260,31 +1609,89 @@
     if (!list) return;
     var toggle = document.getElementById("mdbook-theme-toggle");
     if (!toggle) return;
-    toggle.title = "Change palette";
-    toggle.setAttribute("aria-label", "Change palette");
+
+    localizeSpectrumPopover(toggle, list);
+
     var nativeMenu = setupNativeMenu(toggle, list, function () {
-      syncPaletteMenuState(list);
+      syncSpectrumUI(list);
       var selected = list.querySelector(".theme-selected");
       if (selected) selected.focus();
     });
-    syncActivePaletteChrome(list);
+
+    syncSpectrumUI(list);
+
     if (window.matchMedia) {
       var scheme = window.matchMedia("(prefers-color-scheme: dark)");
       var onSchemeChange = function () {
-        syncActivePaletteChrome(list);
+        setTimeout(function () {
+          syncSpectrumUI(list);
+        }, 0);
       };
       if (typeof scheme.addEventListener === "function") scheme.addEventListener("change", onSchemeChange);
       else if (typeof scheme.addListener === "function") scheme.addListener(onSchemeChange);
     }
+
     list.addEventListener("click", function (event) {
-      var button = event.target.closest(".theme");
-      if (!button) return;
-      syncActivePaletteChrome(list);
-      announceStatus(t("announcePalette", button.textContent.trim()));
-      hideMenu(list);
-      toggle.setAttribute("aria-expanded", "false");
-      toggle.focus();
+      var modeBtn = event.target.closest("button.theme");
+      if (modeBtn) {
+        setTimeout(function () {
+          syncSpectrumUI(list);
+          announceStatus(t("announcePalette", modeBtn.textContent.trim()));
+        }, 0);
+        return;
+      }
+
+      var stopBtn = event.target.closest(".stoch-spectrum-stop");
+      if (stopBtn) {
+        var pos = Number(stopBtn.getAttribute("data-pos"));
+        if (window.__stochSpectrum) window.__stochSpectrum.writePos(pos);
+        syncSpectrumUI(list);
+        var nm = 700 - pos;
+        var stopSite = stopBtn.getAttribute("data-site") || siteKeyForNm(nm);
+        var bandKey = stopBtn.getAttribute("data-band") || bandKeyForNm(nm);
+        announceStatus(stext("spectrumLabel") + ": " + stopSite + " · " + nm + " nm · " + stext(bandKey));
+        return;
+      }
+
+      var resetBtn = event.target.closest("#stoch-spectrum-reset");
+      if (resetBtn) {
+        if (window.__stochSpectrum) window.__stochSpectrum.clearPos();
+        var defaultBtn = list.querySelector("#mdbook-theme-default_theme");
+        if (defaultBtn && !defaultBtn.classList.contains("theme-selected")) {
+          defaultBtn.click();
+        }
+        setTimeout(function () {
+          syncSpectrumUI(list);
+          announceStatus(t("announceReset"));
+        }, 0);
+      }
     });
+
+    var slider = list.querySelector("#stoch-spectrum-slider");
+    if (slider) {
+      slider.addEventListener("input", function () {
+        var pos = Number(slider.value);
+        if (window.__stochSpectrum) window.__stochSpectrum.writePos(pos);
+        syncSpectrumUI(list);
+      });
+      slider.addEventListener("change", function () {
+        var nm = 700 - Number(slider.value);
+        announceStatus(stext("spectrumLabel") + ": " + formatSpectrumLabel(nm));
+      });
+      slider.addEventListener("keydown", function (event) {
+        if (
+          event.key === "ArrowLeft" ||
+          event.key === "ArrowRight" ||
+          event.key === "ArrowUp" ||
+          event.key === "ArrowDown" ||
+          event.key === "Home" ||
+          event.key === "End"
+        ) {
+          event.stopPropagation();
+        }
+      });
+    }
+
     if (!nativeMenu) {
       registerMenuEntry(toggle, list, function () {
         list.style.display = "none";
@@ -1447,10 +1854,16 @@
     menu.style.right = "auto";
 
     var bar = document.getElementById("mdbook-menu-bar");
-    var anchorBottom = rect.height > 0 ? rect.bottom : (bar ? bar.getBoundingClientRect().bottom : 52);
+    var isBottom = Boolean(anchor.closest && anchor.closest("#stoch-bottom-bar"));
     menu.style.top = "0px";
     var topOrigin = menu.getBoundingClientRect().top;
-    menu.style.top = Math.max(4, anchorBottom - topOrigin + 4) + "px";
+    if (isBottom) {
+      var menuHeight = menu.offsetHeight || menu.getBoundingClientRect().height || 240;
+      menu.style.top = Math.max(8, rect.top - topOrigin - menuHeight - 6) + "px";
+    } else {
+      var anchorBottom = rect.height > 0 ? rect.bottom : (bar ? bar.getBoundingClientRect().bottom : 52);
+      menu.style.top = Math.max(4, anchorBottom - topOrigin + 4) + "px";
+    }
   }
 
   var syncReadingStudioUI = null;
@@ -1470,7 +1883,6 @@
     if (!host) return;
     var anchor =
       document.getElementById("stoch-pdf-download") ||
-      document.getElementById("stoch-help-toggle") ||
       host.querySelector(".stoch-repo-link, a[href*='github.com']") ||
       document.getElementById("stoch-more-toggle") ||
       host.firstChild;
@@ -1769,17 +2181,54 @@
     return items;
   }
 
+  function ensureBottomBar() {
+    if (typeof document === "undefined") return null;
+    var host = document.getElementById("mdbook-body-container") || document.body;
+    if (!host) return null;
+    var bar = document.getElementById("stoch-bottom-bar");
+    if (!bar) {
+      bar = document.createElement("div");
+      bar.id = "stoch-bottom-bar";
+      bar.className = "stoch-bottom-bar";
+      host.appendChild(bar);
+    }
+    var left = bar.querySelector(".left-buttons");
+    if (!left) {
+      left = document.createElement("div");
+      left.className = "left-buttons";
+      bar.appendChild(left);
+    }
+    var right = bar.querySelector(".right-buttons");
+    if (!right) {
+      right = document.createElement("div");
+      right.className = "right-buttons";
+      bar.appendChild(right);
+    }
+    return { bar: bar, left: left, right: right };
+  }
+
+  function relocateBottomRepoLink() {
+    if (typeof document === "undefined") return;
+    var bottom = ensureBottomBar();
+    if (!bottom) return;
+    var repoLink = document.querySelector("#mdbook-menu-bar .right-buttons .stoch-repo-link, #mdbook-menu-bar .right-buttons a[href*='github.com']");
+    if (!repoLink) return;
+    repoLink.classList.remove("stoch-bar-overflow-item");
+    bottom.right.appendChild(repoLink);
+  }
+
   function injectOutlineMenu(root) {
     if (typeof document === "undefined" || document.getElementById("stoch-outline-toggle")) return;
-    var rightButtons = document.querySelector("#mdbook-menu-bar .right-buttons");
-    if (!rightButtons) return;
+    var bottom = ensureBottomBar();
+    if (!bottom) return;
+    var rightButtons = bottom.right;
 
     outlineItems = collectOutlineHeadings(root || document.querySelector("main"));
 
     var toggle = document.createElement("button");
     toggle.type = "button";
     toggle.id = "stoch-outline-toggle";
-    toggle.className = "icon-button stoch-outline-toggle stoch-bar-overflow-item";
+    toggle.className = "icon-button stoch-outline-toggle";
     toggle.title = t("outlineTitle");
     toggle.setAttribute("aria-label", t("outlineTitle"));
     toggle.setAttribute("aria-haspopup", "true");
@@ -1801,10 +2250,9 @@
     list.setAttribute("aria-label", t("outlineHeader"));
 
     var anchor =
-      document.getElementById("stoch-lang-toggle") ||
-      document.getElementById("stoch-font-toggle") ||
-      document.getElementById("stoch-pdf-download") ||
-      rightButtons.firstChild;
+      document.getElementById("stoch-bookmarks-toggle") ||
+      rightButtons.querySelector(".stoch-repo-link, a[href*='github.com']") ||
+      null;
     rightButtons.insertBefore(toggle, anchor);
     rightButtons.insertBefore(list, anchor);
 
@@ -2178,8 +2626,9 @@
     installGlobalShortcuts();
     ensureHelpDialog();
     if (document.getElementById("stoch-help-toggle")) return;
-    var rightButtons = document.querySelector("#mdbook-menu-bar .right-buttons");
-    if (!rightButtons) return;
+    var bottom = ensureBottomBar();
+    if (!bottom) return;
+    var leftButtons = bottom.left;
 
     var toggle = document.createElement("button");
     toggle.type = "button";
@@ -2203,17 +2652,7 @@
       toggleHelpDialog(toggle);
     });
 
-    var pdfList = document.getElementById("stoch-pdf-list");
-    var pdfToggle = document.getElementById("stoch-pdf-download");
-    var repoLink = rightButtons.querySelector(".stoch-repo-link, a[href*='github.com']");
-    var moreToggle = document.getElementById("stoch-more-toggle");
-    var anchor =
-      (pdfList && pdfList.nextSibling) ||
-      (pdfToggle && pdfToggle.nextSibling) ||
-      repoLink ||
-      moreToggle ||
-      null;
-    rightButtons.insertBefore(toggle, anchor);
+    leftButtons.appendChild(toggle);
   }
 
   function injectMoreMenu() {
@@ -2295,7 +2734,7 @@
       var pdfItem = createMoreItem("button", "↓", t("morePdf"), null);
       pdfItem.setAttribute("data-more-action", "pdf");
 
-      var repoLink = rightButtons.querySelector(".stoch-repo-link, a[href*='github.com']");
+      var repoLink = document.querySelector(".stoch-repo-link, #mdbook-menu-bar a[href*='github.com']");
       if (repoLink && repoLink.getAttribute("href")) {
         var repoItem = createMoreItem("a", "↗", t("moreRepo"), null);
         repoItem.href = repoLink.getAttribute("href");
@@ -2408,6 +2847,107 @@
         });
       });
     }
+  }
+
+  function setupBookRuler() {
+    if (typeof document === "undefined") return;
+    var ruler = document.getElementById("stoch-book-ruler");
+    if (!ruler) return;
+
+    var links = document.querySelectorAll("#mdbook-sidebar li.chapter-item > .chapter-link-wrapper > a[href]");
+    var bookPages = [];
+    var seen = Object.create(null);
+
+    for (var i = 0; i < links.length; i++) {
+      var href = links[i].getAttribute("href");
+      if (!href || href.charAt(0) === "#" || /^([a-z][a-z0-9+.-]*:|\/\/)/i.test(href)) continue;
+      var clean = href.split("#")[0].split("?")[0];
+      if (!clean) continue;
+      var seg = clean.slice(clean.lastIndexOf("/") + 1);
+      if (!seg || seg === "index.html" || seg === "print.html" || seg.indexOf("appendix-") === 0) continue;
+      if (seen[seg]) continue;
+      seen[seg] = true;
+      bookPages.push(seg);
+    }
+
+    var currentFile = getCurrentPageFile();
+    var idx = bookPages.indexOf(currentFile);
+    if (idx < 0 || bookPages.length === 0) {
+      ruler.hidden = true;
+      while (ruler.firstChild) ruler.removeChild(ruler.firstChild);
+      return;
+    }
+
+    var N = bookPages.length;
+    var frag = document.createDocumentFragment();
+    for (var step = 0; step <= 10; step++) {
+      var p = step / 10;
+      var val = (idx + p) / N;
+      var span = document.createElement("span");
+      span.className = "stoch-ruler-mark" + (step === 0 || step === 5 || step === 10 ? " is-anchor" : "");
+      span.style.setProperty("--p", String(p));
+      if (idx === 0 && step === 0) {
+        span.textContent = "0";
+      } else if (idx === N - 1 && step === 10) {
+        span.textContent = "1";
+      } else {
+        span.textContent = val.toFixed(4);
+      }
+      frag.appendChild(span);
+    }
+
+    while (ruler.firstChild) ruler.removeChild(ruler.firstChild);
+    ruler.appendChild(frag);
+    ruler.hidden = false;
+  }
+
+  var scrollBarsWired = false;
+
+  function setupScrollBars() {
+    if (typeof window === "undefined" || typeof document === "undefined") return;
+    var root = document.documentElement;
+    function getScrollY() {
+      var se = document.scrollingElement;
+      return Math.max(0, window.scrollY || window.pageYOffset || (se ? se.scrollTop : 0) || 0);
+    }
+    var lastY = getScrollY();
+
+    function sync(isScrollEvent) {
+      var se = document.scrollingElement || root;
+      var maxScroll = Math.max(0, (se.scrollHeight || 0) - (window.innerHeight || root.clientHeight || 0));
+      var y = getScrollY();
+      if (maxScroll <= 24) {
+        root.setAttribute("data-stoch-scroll", "both");
+        lastY = y;
+        return;
+      }
+      if (y <= 24) {
+        root.setAttribute("data-stoch-scroll", "top");
+        lastY = y;
+        return;
+      }
+      if (!isScrollEvent) {
+        if (!root.getAttribute("data-stoch-scroll") || root.getAttribute("data-stoch-scroll") === "both") {
+          root.setAttribute("data-stoch-scroll", "top");
+        }
+        lastY = y;
+        return;
+      }
+      var delta = y - lastY;
+      if (delta > 6) {
+        root.setAttribute("data-stoch-scroll", "down");
+        lastY = y;
+      } else if (delta < -6) {
+        root.setAttribute("data-stoch-scroll", "up");
+        lastY = y;
+      }
+    }
+
+    sync(false);
+    if (scrollBarsWired) return;
+    scrollBarsWired = true;
+    window.addEventListener("scroll", function () { sync(true); }, { passive: true });
+    window.addEventListener("resize", function () { sync(false); }, { passive: true });
   }
 
   var domPrepared = false;
@@ -2701,9 +3241,12 @@
       injectOutlineMenu(document.querySelector("main") || root);
       injectToolsMenu();
       injectBookmarksButton();
+      relocateBottomRepoLink();
       injectHelpButton();
       injectMoreMenu();
       setupBarTitle();
+      setupScrollBars();
+      setupBookRuler();
       initPwaController();
 
       var sidebar = document.getElementById("mdbook-sidebar");
@@ -2771,13 +3314,13 @@
   }
 
   var CIRCUIT_SITES = {
-    T1: { label: "T1 Framing", crossing: "P₃→P₂", axis: "epi", color: "var(--plane-e)" },
-    T2: { label: "T2 Severity", crossing: "P₂→P₁", axis: "epi", color: "var(--plane-e)" },
-    T3: { label: "T3 Archive", crossing: "P₁→P₂", axis: "epi", color: "var(--plane-e)" },
-    T4: { label: "T4 Formalization", crossing: "P₂→P₃", axis: "vital", color: "var(--plane-v)" },
-    T5: { label: "T5 Temporal", crossing: "P₁→P₃", axis: "vital", color: "var(--plane-v)" },
-    T6: { label: "T6 Performative", crossing: "P₃→P₁", axis: "gov", color: "var(--plane-g)" },
-    T7: { label: "T7 Liability", crossing: "Closure", axis: "gov", color: "var(--plane-g)" }
+    T1: { label: "T1 Framing", crossing: "P₃→P₂", axis: "epi", color: "var(--site-t1)" },
+    T2: { label: "T2 Severity", crossing: "P₂→P₁", axis: "epi", color: "var(--site-t2)" },
+    T3: { label: "T3 Archive", crossing: "P₁→P₂", axis: "epi", color: "var(--site-t3)" },
+    T4: { label: "T4 Formalization", crossing: "P₂→P₃", axis: "vital", color: "var(--site-t4)" },
+    T5: { label: "T5 Temporal", crossing: "P₁→P₃", axis: "vital", color: "var(--site-t5)" },
+    T6: { label: "T6 Performative", crossing: "P₃→P₁", axis: "gov", color: "var(--site-t6)" },
+    T7: { label: "T7 Liability", crossing: "Closure", axis: "gov", color: "var(--site-t7)" }
   };
 
   function svgEl(tag, attrs, text) {
@@ -2875,6 +3418,7 @@
 
     var t7On = !!activeSet.T7;
     var t7Prim = primarySite === "T7";
+    var t7Color = CIRCUIT_SITES.T7.color;
     var spokes = [
       [120, 42, 120, 82],
       [58, 128, 108, 100],
@@ -2887,7 +3431,7 @@
           y1: spokes[s][1],
           x2: spokes[s][2],
           y2: spokes[s][3],
-          stroke: t7On ? "var(--plane-g)" : "var(--muted)",
+          stroke: t7On ? t7Color : "var(--muted)",
           "stroke-width": t7On ? "1.3" : "0.9",
           "stroke-opacity": t7On ? "0.8" : "0.2"
         })
@@ -2899,7 +3443,7 @@
         cy: 95,
         r: t7On ? 13 : 10,
         fill: "var(--surface)",
-        stroke: t7On ? "var(--plane-g)" : "var(--border)",
+        stroke: t7On ? t7Color : "var(--border)",
         "stroke-width": t7Prim ? "2.1" : t7On ? "1.6" : "1"
       })
     );
@@ -2910,7 +3454,7 @@
           x: 120,
           y: 98.5,
           "text-anchor": "middle",
-          fill: t7On ? "var(--plane-g)" : "var(--muted)",
+          fill: t7On ? t7Color : "var(--muted)",
           "font-family": "var(--mono-font)",
           "font-size": "9",
           "font-weight": t7On ? "700" : "600"
@@ -3074,7 +3618,7 @@
       var chip = makeEl(
         "span",
         "stoch-mm-chip stoch-mm-chip--" + sMeta.axis + (siteId === primarySite ? " is-primary" : ""),
-        null,
+        { "data-site": siteId },
         sMeta.label + " (" + sMeta.crossing + ")"
       );
       guardRow.appendChild(chip);
@@ -3336,32 +3880,16 @@
 
   function isDarkThemeActive() {
     var cl = document.documentElement.classList;
-    for (var darkId in DARK_PALETTES) {
-      if (Object.prototype.hasOwnProperty.call(DARK_PALETTES, darkId) && cl.contains(darkId)) {
-        return true;
-      }
-    }
-    for (var lightId in LIGHT_PALETTES) {
-      if (Object.prototype.hasOwnProperty.call(LIGHT_PALETTES, lightId) && cl.contains(lightId)) {
-        return false;
-      }
-    }
+    if (cl.contains("dark")) return true;
+    if (cl.contains("light")) return false;
     return isDarkOS();
   }
 
   function getActivePaletteKey() {
-    var cl = document.documentElement.classList;
-    for (var darkId in DARK_PALETTES) {
-      if (Object.prototype.hasOwnProperty.call(DARK_PALETTES, darkId) && cl.contains(darkId)) {
-        return "dark:" + darkId + ":" + (document.documentElement.getAttribute("data-stoch-contrast") || "standard");
-      }
-    }
-    for (var lightId in LIGHT_PALETTES) {
-      if (Object.prototype.hasOwnProperty.call(LIGHT_PALETTES, lightId) && cl.contains(lightId)) {
-        return "light:" + lightId + ":" + (document.documentElement.getAttribute("data-stoch-contrast") || "standard");
-      }
-    }
-    return "auto:" + (isDarkOS() ? "dark" : "light") + ":" + (document.documentElement.getAttribute("data-stoch-contrast") || "standard");
+    var dark = isDarkThemeActive();
+    var nm = document.documentElement.getAttribute("data-stoch-spectrum") || "575";
+    var contrast = document.documentElement.getAttribute("data-stoch-contrast") || "standard";
+    return (dark ? "dark" : "light") + ":" + nm + ":" + contrast;
   }
 
   function readCssToken(style, name, fallback) {
@@ -3753,18 +4281,24 @@
 
   function injectBookmarksButton() {
     if (typeof document === "undefined" || document.getElementById("stoch-bookmarks-toggle")) return;
-    var rightButtons = document.querySelector("#mdbook-menu-bar .right-buttons");
-    if (!rightButtons) return;
-    var btn = makeEl("button", "icon-button stoch-bookmarks-toggle stoch-bar-overflow-item", {
+    var bottom = ensureBottomBar();
+    if (!bottom) return;
+    var rightButtons = bottom.right;
+    var btn = makeEl("button", "icon-button stoch-bookmarks-toggle", {
       id: "stoch-bookmarks-toggle",
       type: "button",
       title: mt("bookmarks", "Bookmarks") + " (B)",
       "aria-label": mt("bookmarks", "Bookmarks")
     });
-    btn.innerHTML = '<span class="fa-svg"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" aria-hidden="true"><path d="M6 3h12a1 1 0 0 1 1 1v17l-7-4.2L5 21V4a1 1 0 0 1 1-1z"/></svg></span>';
+    btn.innerHTML =
+      '<span class="fa-svg">' +
+      '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" aria-hidden="true" focusable="false">' +
+      '<path d="M6.5 4.25h11a1.25 1.25 0 0 1 1.25 1.25v14.75l-6.75-4.1-6.75 4.1V5.5a1.25 1.25 0 0 1 1.25-1.25z" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/>' +
+      "</svg>" +
+      "</span>";
     btn.appendChild(makeEl("span", "stoch-bm-badge", { hidden: "hidden" }, "0"));
     btn.addEventListener("click", function () { openFeature("quote-bookmarks", "toggleBookmarks", btn); });
-    var anchor = document.getElementById("stoch-tools-toggle") || document.getElementById("stoch-help-toggle") || rightButtons.lastElementChild;
+    var anchor = rightButtons.querySelector(".stoch-repo-link, a[href*='github.com']") || null;
     rightButtons.insertBefore(btn, anchor);
   }
 
@@ -3776,9 +4310,17 @@
       id: "stoch-tools-toggle", type: "button", title: mt("toolsTitle", "Instruments & Studio"),
       "aria-label": mt("toolsTitle", "Instruments & Studio"), "aria-haspopup": "true", "aria-expanded": "false", "aria-controls": "stoch-tools-list"
     });
-    toggle.innerHTML = '<span class="fa-svg"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><polygon points="12 3 21 19 3 19"/><circle cx="12" cy="13.5" r="2.2"/></svg></span>';
+    toggle.innerHTML =
+      '<span class="fa-svg">' +
+      '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" aria-hidden="true" focusable="false">' +
+      '<rect x="4" y="4" width="6.5" height="6.5" rx="1.4" fill="none" stroke="currentColor" stroke-width="1.8"/>' +
+      '<rect x="13.5" y="4" width="6.5" height="6.5" rx="1.4" fill="none" stroke="currentColor" stroke-width="1.8"/>' +
+      '<rect x="4" y="13.5" width="6.5" height="6.5" rx="1.4" fill="none" stroke="currentColor" stroke-width="1.8"/>' +
+      '<circle cx="16.75" cy="16.75" r="3.25" fill="none" stroke="currentColor" stroke-width="1.8"/>' +
+      "</svg>" +
+      "</span>";
     var list = makeEl("ul", "theme-popup stoch-more-popup stoch-tools-popup", { id: "stoch-tools-list", role: "menu" });
-    var anchor = document.getElementById("stoch-help-toggle") || rightButtons.lastElementChild;
+    var anchor = document.getElementById("stoch-more-toggle") || null;
     rightButtons.insertBefore(toggle, anchor);
     rightButtons.insertBefore(list, anchor);
 

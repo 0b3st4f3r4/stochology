@@ -8,8 +8,8 @@
   <script>
     (function () {
       try {
-        var darkPalettes = { malachite: 1, lapis: 1, carmine: 1, kyanite: 1, porphyry: 1, ember: 1 };
-        var lightPalettes = { verdigris: 1, porcelain: 1, claret: 1, celadon: 1, amethyst: 1, sienna: 1 };
+        var darkPalettes = { dark: 1, malachite: 1, lapis: 1, carmine: 1, kyanite: 1, porphyry: 1, ember: 1 };
+        var lightPalettes = { light: 1, verdigris: 1, porcelain: 1, claret: 1, celadon: 1, amethyst: 1, sienna: 1 };
         var saved = localStorage.getItem("mdbook-theme");
         if (saved && saved.charAt(0) === '"' && saved.charAt(saved.length - 1) === '"') {
           saved = saved.slice(1, -1);
@@ -20,58 +20,117 @@
           ? false
           : !!(window.matchMedia && window.matchMedia("(prefers-color-scheme: dark)").matches);
         document.documentElement.setAttribute("data-theme", dark ? "dark" : "light");
+
+        var rawPos = localStorage.getItem("stoch-spectrum");
+        if (rawPos !== null && rawPos !== "") {
+          var pos = Math.max(0, Math.min(340, Math.round(Number(rawPos))));
+          if (isFinite(pos)) {
+            var stops = [[0,25],[60,46],[105,74],[135,98],[175,148],[215,198],[255,256],[290,276],[315,294],[340,312]];
+            var H = 90;
+            for (var i = 0; i < stops.length - 1; i++) {
+              if (pos <= stops[i + 1][0]) {
+                H = stops[i][1] + ((pos - stops[i][0]) / (stops[i + 1][0] - stops[i][0])) * (stops[i + 1][1] - stops[i][1]);
+                break;
+              }
+            }
+            var L = dark ? 0.765 : 0.475;
+            var C = dark ? 0.155 : 0.165;
+            var toLin = function (l, c, hdeg) {
+              var h = (hdeg * Math.PI) / 180;
+              var a = c * Math.cos(h), b = c * Math.sin(h);
+              var l_ = l + 0.3963377774 * a + 0.2158037573 * b;
+              var m_ = l - 0.1055613458 * a - 0.0638541728 * b;
+              var s_ = l - 0.0894841775 * a - 1.2914855480 * b;
+              var lm = l_ * l_ * l_, mm = m_ * m_ * m_, sm = s_ * s_ * s_;
+              return [
+                +4.0767416621 * lm - 3.3077115913 * mm + 0.2309699292 * sm,
+                -1.2684380046 * lm + 2.6097574011 * mm - 0.3413193965 * sm,
+                -0.0041960863 * lm - 0.7034186147 * mm + 1.7076147010 * sm
+              ];
+            };
+            var ok = function (r) { return r[0] >= -1e-6 && r[0] <= 1 + 1e-6 && r[1] >= -1e-6 && r[1] <= 1 + 1e-6 && r[2] >= -1e-6 && r[2] <= 1 + 1e-6; };
+            var hex = function (v) {
+              var x = Math.max(0, Math.min(1, v));
+              var s = x <= 0.0031308 ? 12.92 * x : 1.055 * Math.pow(x, 1 / 2.4) - 0.055;
+              var n = Math.round(Math.max(0, Math.min(1, s)) * 255);
+              return (n < 16 ? "0" : "") + n.toString(16);
+            };
+            var oklchHex = function (l, c, hdeg) {
+              var rgb = toLin(l, c, hdeg);
+              if (!ok(rgb)) {
+                var lo = 0, hi = c;
+                for (var k = 0; k < 14; k++) {
+                  var mid = (lo + hi) * 0.5;
+                  var cand = toLin(l, mid, hdeg);
+                  if (ok(cand)) { lo = mid; rgb = cand; } else hi = mid;
+                }
+              }
+              return "#" + hex(rgb[0]) + hex(rgb[1]) + hex(rgb[2]);
+            };
+            var v1 = oklchHex(L, C, H);
+            var v2 = oklchHex(L, C, (H + 120) % 360);
+            var v3 = oklchHex(L, C, (H + 240) % 360);
+            var st = document.documentElement.style;
+            st.setProperty("--accent", v1);
+            st.setProperty("--fav-crimson", v1);
+            st.setProperty("--fav-gold", v1);
+            st.setProperty("--fav-green", v2);
+            st.setProperty("--fav-blue", v3);
+          }
+        }
       } catch (e) {}
     })();
   </script>
   <style>
     :root {
-      --bg: #f4efe4;
-      --surface: #fbf7ee;
-      --ink: #16120d;
-      --muted: #584c3e;
-      --border: #cdbfa6;
-      --hairline: #e3d9c7;
-      --accent: #aa752a;
-      --on-accent: #ffffff;
-      --fav-ink: #16120d;
-      --fav-node-bg: #fbf7ee;
-      --fav-blue: #1d4ed8;
-      --fav-green: #0f6236;
-      --fav-crimson: #a81238;
-      --fav-gold: #aa752a;
+      --bg: #ffffff;
+      --surface: #f9f8f3;
+      --ink: #161209;
+      --muted: #534e40;
+      --border: #c0baaa;
+      --hairline: #ddd9ce;
+      --accent: #715900;
+      --on-accent: #fdfcf8;
+      --fav-ink: #161209;
+      --fav-node-bg: #f9f8f3;
+      --fav-blue: #8c2e87;
+      --fav-green: #006876;
+      --fav-crimson: #715900;
+      --fav-gold: #715900;
+      --fav-silver: #cbd5e1;
     }
     html[data-theme="dark"] {
-      --bg: #14110c;
-      --surface: #1c1811;
-      --ink: #f0e7d6;
-      --muted: #b6a992;
-      --border: #3d3427;
-      --hairline: #2a2318;
-      --accent: #e9a13b;
-      --on-accent: #1a1108;
-      --fav-ink: #f0e7d6;
-      --fav-node-bg: #1c1811;
-      --fav-blue: #7fb2ff;
-      --fav-green: #5fd6a4;
-      --fav-crimson: #ff8fa1;
-      --fav-gold: #e9a13b;
+      --bg: #000000;
+      --surface: #110e07;
+      --ink: #ebe7dc;
+      --muted: #aea99a;
+      --border: #3e3726;
+      --hairline: #242014;
+      --accent: #d9ad09;
+      --on-accent: #110d02;
+      --fav-ink: #ebe7dc;
+      --fav-node-bg: #110e07;
+      --fav-blue: #e98ce1;
+      --fav-green: #00c9e1;
+      --fav-crimson: #d9ad09;
+      --fav-gold: #d9ad09;
     }
     @media (prefers-color-scheme: dark) {
       html:not([data-theme="light"]) {
-        --bg: #14110c;
-        --surface: #1c1811;
-        --ink: #f0e7d6;
-        --muted: #b6a992;
-        --border: #3d3427;
-        --hairline: #2a2318;
-        --accent: #e9a13b;
-        --on-accent: #1a1108;
-        --fav-ink: #f0e7d6;
-        --fav-node-bg: #1c1811;
-        --fav-blue: #7fb2ff;
-        --fav-green: #5fd6a4;
-        --fav-crimson: #ff8fa1;
-        --fav-gold: #e9a13b;
+        --bg: #000000;
+        --surface: #110e07;
+        --ink: #ebe7dc;
+        --muted: #aea99a;
+        --border: #3e3726;
+        --hairline: #242014;
+        --accent: #d9ad09;
+        --on-accent: #110d02;
+        --fav-ink: #ebe7dc;
+        --fav-node-bg: #110e07;
+        --fav-blue: #e98ce1;
+        --fav-green: #00c9e1;
+        --fav-crimson: #d9ad09;
+        --fav-gold: #d9ad09;
       }
     }
     * { box-sizing: border-box; }
@@ -216,8 +275,8 @@
         <path d="M 43.90 97.32 L 35.90 97.21 L 37.72 105.00" stroke="var(--fav-crimson)" stroke-width="4.0" stroke-linecap="round" stroke-linejoin="round"/>
         <polygon points="64,24 100.37,87 27.63,87" stroke="#64748b" stroke-width="2.4" stroke-dasharray="3.64 3.64" stroke-linejoin="round" opacity="0.7"/>
         <path d="M 31 85 C 40 85, 45 46, 54 46 C 63 46, 68 74, 96 84" stroke="var(--fav-ink)" stroke-width="2.6" stroke-linecap="round"/>
-        <circle cx="72" cy="66.65" r="6.4" fill="var(--fav-node-bg)" stroke="var(--fav-gold)" stroke-width="2.4"/>
-        <circle cx="72" cy="66.65" r="2.2" fill="var(--fav-gold)"/>
+        <circle cx="72" cy="66.65" r="6.4" fill="var(--fav-node-bg)" stroke="var(--fav-silver)" stroke-width="2.4"/>
+        <circle cx="72" cy="66.65" r="2.2" fill="var(--fav-silver)"/>
         <circle cx="64" cy="24" r="9.2" fill="var(--fav-node-bg)" stroke="var(--fav-blue)" stroke-width="3.4"/>
         <circle cx="64" cy="24" r="4.0" fill="var(--fav-blue)"/>
         <circle cx="27.63" cy="87" r="9.2" fill="var(--fav-node-bg)" stroke="var(--fav-green)" stroke-width="3.4"/>

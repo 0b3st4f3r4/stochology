@@ -140,6 +140,7 @@
         var active = matchSite && matchDoor;
         var g = S.svgEl("g", {
           class: "stoch-atlas-node" + (o.order === state.selected ? " is-selected" : "") + (cone[o.order] ? " is-in-cone" : "") + (!active ? " is-dim" : ""),
+          "data-primary": o.primary,
           tabindex: "0", role: "button", "aria-label": o.order + " " + o.name
         });
         g.appendChild(S.svgEl("circle", { cx: pt.x, cy: pt.y, r: o.order === state.selected ? 21 : 17 }));
@@ -156,6 +157,11 @@
       if (sel) {
         var coneList = Object.keys(cone).sort();
         detailBox.appendChild(S.makeEl("h4", null, null, sel.order + " (Ch. " + sel.ch + ") · " + sel.name));
+        var tripleRow = S.makeEl("div", "stoch-atlas-triples");
+        sel.triple.forEach(function (ts) {
+          tripleRow.appendChild(S.makeEl("span", "stoch-mm-chip" + (ts === sel.primary ? " is-primary" : ""), { "data-site": ts }, ts + (ts === sel.primary ? "*" : "")));
+        });
+        detailBox.appendChild(tripleRow);
         detailBox.appendChild(S.makeEl("p", "stoch-bm-local-note", null, "Stratum " + sel.stratum + " · Primary " + sel.primary + " · Triple {" + sel.triple.join(", ") + "} · Signature (" + sel.sig.join(", ") + ") · " + sel.regime));
         detailBox.appendChild(S.makeEl("p", "stoch-bm-local-note", null, "Cone(" + sel.order + "): " + coneList.length + " orders (" + coneList.join(", ") + ")"));
         var go = S.makeEl("a", "stoch-quote-action-btn is-primary", { href: chapterHref(sel.file) }, "Open Ch. " + sel.ch + " →");
@@ -166,8 +172,11 @@
       pHorizon.innerHTML = "";
       var hGrid = S.makeEl("div", "stoch-horizon-grid");
       data.timeline.forEach(function (w) {
-        var card = S.makeEl("div", "stoch-bm-item");
-        card.appendChild(S.makeEl("strong", null, null, w.site + " · " + w.window + " · " + w.title));
+        var card = S.makeEl("div", "stoch-bm-item stoch-horizon-card", { "data-site": w.site });
+        var head = S.makeEl("div", "stoch-horizon-card-head");
+        head.appendChild(S.makeEl("span", "stoch-mm-chip is-primary", { "data-site": w.site }, w.site));
+        head.appendChild(S.makeEl("strong", null, null, w.window + " · " + w.title));
+        card.appendChild(head);
         card.appendChild(S.makeEl("p", "stoch-bm-local-note", null, w.note));
         var links = S.makeEl("div", "stoch-quote-seg-row");
         var a1 = S.makeEl("a", "stoch-bm-mini-btn", { href: chapterHref(w.laminarFile) }, "Part VI · Ch. " + w.laminar + " (Laminar)");
