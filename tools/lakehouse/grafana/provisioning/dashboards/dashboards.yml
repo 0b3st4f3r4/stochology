@@ -1,0 +1,13 @@
+apiVersion: 1
+
+providers:
+  - name: Stochology Lakehouse
+    orgId: 1
+    folder: Stochology Lakehouse
+    type: file
+    disableDeletion: false
+    updateIntervalSeconds: 15
+    allowUiUpdates: true
+    options:
+      path: /etc/grafana/provisioning/dashboards/json
+      foldersFromFilesStructure: false

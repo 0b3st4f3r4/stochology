@@ -1,0 +1,524 @@
+{
+  "annotations": {
+    "list": [
+      {
+        "builtIn": 1,
+        "datasource": {
+          "type": "grafana",
+          "uid": "-- Grafana --"
+        },
+        "enable": true,
+        "hide": true,
+        "iconColor": "rgba(0, 211, 255, 1)",
+        "name": "Annotations & Alerts",
+        "type": "dashboard"
+      }
+    ]
+  },
+  "editable": true,
+  "fiscalYearStartMonth": 0,
+  "graphTooltip": 0,
+  "id": null,
+  "links": [],
+  "panels": [
+    {
+      "datasource": { "type": "postgres", "uid": "stochology-pg" },
+      "fieldConfig": {
+        "defaults": {
+          "color": { "mode": "thresholds" },
+          "thresholds": {
+            "mode": "absolute",
+            "steps": [{ "color": "blue", "value": null }]
+          }
+        },
+        "overrides": []
+      },
+      "gridPos": { "h": 4, "w": 4, "x": 0, "y": 0 },
+      "id": 1,
+      "options": {
+        "colorMode": "value",
+        "graphMode": "none",
+        "justifyMode": "center",
+        "orientation": "auto",
+        "reduceOptions": { "calcs": ["lastNotNull"], "fields": "", "values": false },
+        "textMode": "auto"
+      },
+      "targets": [
+        {
+          "datasource": { "type": "postgres", "uid": "stochology-pg" },
+          "editorMode": "code",
+          "format": "table",
+          "rawQuery": true,
+          "rawSql": "SELECT COUNT(*)::INTEGER AS chapters FROM silver.chapters;",
+          "refId": "A"
+        }
+      ],
+      "title": "Chapters (00-99)",
+      "type": "stat"
+    },
+    {
+      "datasource": { "type": "postgres", "uid": "stochology-pg" },
+      "fieldConfig": {
+        "defaults": {
+          "color": { "mode": "thresholds" },
+          "thresholds": {
+            "mode": "absolute",
+            "steps": [{ "color": "green", "value": null }]
+          }
+        },
+        "overrides": []
+      },
+      "gridPos": { "h": 4, "w": 4, "x": 4, "y": 0 },
+      "id": 2,
+      "options": {
+        "colorMode": "value",
+        "graphMode": "none",
+        "justifyMode": "center",
+        "orientation": "auto",
+        "reduceOptions": { "calcs": ["lastNotNull"], "fields": "", "values": false },
+        "textMode": "auto"
+      },
+      "targets": [
+        {
+          "datasource": { "type": "postgres", "uid": "stochology-pg" },
+          "editorMode": "code",
+          "format": "table",
+          "rawQuery": true,
+          "rawSql": "SELECT COUNT(*)::INTEGER AS orders FROM silver.orders;",
+          "refId": "A"
+        }
+      ],
+      "title": "Part V Orders",
+      "type": "stat"
+    },
+    {
+      "datasource": { "type": "postgres", "uid": "stochology-pg" },
+      "fieldConfig": {
+        "defaults": {
+          "color": { "mode": "thresholds" },
+          "thresholds": {
+            "mode": "absolute",
+            "steps": [{ "color": "purple", "value": null }]
+          }
+        },
+        "overrides": []
+      },
+      "gridPos": { "h": 4, "w": 4, "x": 8, "y": 0 },
+      "id": 3,
+      "options": {
+        "colorMode": "value",
+        "graphMode": "none",
+        "justifyMode": "center",
+        "orientation": "auto",
+        "reduceOptions": { "calcs": ["lastNotNull"], "fields": "", "values": false },
+        "textMode": "auto"
+      },
+      "targets": [
+        {
+          "datasource": { "type": "postgres", "uid": "stochology-pg" },
+          "editorMode": "code",
+          "format": "table",
+          "rawQuery": true,
+          "rawSql": "SELECT COUNT(*)::INTEGER AS sources FROM silver.sources;",
+          "refId": "A"
+        }
+      ],
+      "title": "Appendix C Sources",
+      "type": "stat"
+    },
+    {
+      "datasource": { "type": "postgres", "uid": "stochology-pg" },
+      "fieldConfig": {
+        "defaults": {
+          "color": { "mode": "thresholds" },
+          "thresholds": {
+            "mode": "absolute",
+            "steps": [{ "color": "orange", "value": null }]
+          }
+        },
+        "overrides": []
+      },
+      "gridPos": { "h": 4, "w": 4, "x": 12, "y": 0 },
+      "id": 4,
+      "options": {
+        "colorMode": "value",
+        "graphMode": "none",
+        "justifyMode": "center",
+        "orientation": "auto",
+        "reduceOptions": { "calcs": ["lastNotNull"], "fields": "", "values": false },
+        "textMode": "auto"
+      },
+      "targets": [
+        {
+          "datasource": { "type": "postgres", "uid": "stochology-pg" },
+          "editorMode": "code",
+          "format": "table",
+          "rawQuery": true,
+          "rawSql": "SELECT COUNT(*)::INTEGER AS claims FROM silver.claims;",
+          "refId": "A"
+        }
+      ],
+      "title": "Appendix D Claims",
+      "type": "stat"
+    },
+    {
+      "datasource": { "type": "postgres", "uid": "stochology-pg" },
+      "fieldConfig": {
+        "defaults": {
+          "color": { "mode": "thresholds" },
+          "thresholds": {
+            "mode": "absolute",
+            "steps": [{ "color": "semi-dark-purple", "value": null }]
+          }
+        },
+        "overrides": []
+      },
+      "gridPos": { "h": 4, "w": 4, "x": 16, "y": 0 },
+      "id": 5,
+      "options": {
+        "colorMode": "value",
+        "graphMode": "none",
+        "justifyMode": "center",
+        "orientation": "auto",
+        "reduceOptions": { "calcs": ["lastNotNull"], "fields": "", "values": false },
+        "textMode": "auto"
+      },
+      "targets": [
+        {
+          "datasource": { "type": "postgres", "uid": "stochology-pg" },
+          "editorMode": "code",
+          "format": "table",
+          "rawQuery": true,
+          "rawSql": "SELECT COUNT(*)::INTEGER AS theorems FROM silver.theorems;",
+          "refId": "A"
+        }
+      ],
+      "title": "Lean 4 Theorems",
+      "type": "stat"
+    },
+    {
+      "datasource": { "type": "postgres", "uid": "stochology-pg" },
+      "fieldConfig": {
+        "defaults": {
+          "color": { "mode": "thresholds" },
+          "thresholds": {
+            "mode": "absolute",
+            "steps": [{ "color": "super-light-blue", "value": null }]
+          }
+        },
+        "overrides": []
+      },
+      "gridPos": { "h": 4, "w": 4, "x": 20, "y": 0 },
+      "id": 6,
+      "options": {
+        "colorMode": "value",
+        "graphMode": "none",
+        "justifyMode": "center",
+        "orientation": "auto",
+        "reduceOptions": { "calcs": ["lastNotNull"], "fields": "", "values": false },
+        "textMode": "auto"
+      },
+      "targets": [
+        {
+          "datasource": { "type": "postgres", "uid": "stochology-pg" },
+          "editorMode": "code",
+          "format": "table",
+          "rawQuery": true,
+          "rawSql": "SELECT COUNT(*)::INTEGER AS chunks FROM silver.chunks;",
+          "refId": "A"
+        }
+      ],
+      "title": "Indexed Text Chunks",
+      "type": "stat"
+    },
+    {
+      "datasource": { "type": "postgres", "uid": "stochology-pg" },
+      "fieldConfig": {
+        "defaults": {},
+        "overrides": [
+          {
+            "matcher": { "id": "byName", "options": "verdict" },
+            "properties": [
+              {
+                "id": "mappings",
+                "value": [
+                  {
+                    "options": {
+                      "FAIL": { "color": "red", "index": 1 },
+                      "PASS": { "color": "green", "index": 0 }
+                    },
+                    "type": "value"
+                  }
+                ]
+              },
+              { "id": "custom.cellOptions", "value": { "type": "color-text" } }
+            ]
+          }
+        ]
+      },
+      "gridPos": { "h": 8, "w": 8, "x": 0, "y": 4 },
+      "id": 7,
+      "options": {
+        "cellHeight": "sm",
+        "showHeader": true
+      },
+      "targets": [
+        {
+          "datasource": { "type": "postgres", "uid": "stochology-pg" },
+          "editorMode": "code",
+          "format": "table",
+          "rawQuery": true,
+          "rawSql": "SELECT gate, observed, expected, verdict FROM gold.audit_gates_mart ORDER BY gate;",
+          "refId": "A"
+        }
+      ],
+      "title": "Gold Audit Gates (PASS / FAIL)",
+      "type": "table"
+    },
+    {
+      "datasource": { "type": "postgres", "uid": "stochology-pg" },
+      "fieldConfig": { "defaults": {}, "overrides": [] },
+      "gridPos": { "h": 8, "w": 8, "x": 8, "y": 4 },
+      "id": 8,
+      "options": {
+        "displayLabels": ["name", "value"],
+        "legend": { "displayMode": "list", "placement": "bottom", "showLegend": true },
+        "pieType": "donut"
+      },
+      "targets": [
+        {
+          "datasource": { "type": "postgres", "uid": "stochology-pg" },
+          "editorMode": "code",
+          "format": "table",
+          "rawQuery": true,
+          "rawSql": "SELECT regime, COUNT(*)::INTEGER AS orders FROM gold.leontief_orders GROUP BY regime ORDER BY orders DESC;",
+          "refId": "A"
+        }
+      ],
+      "title": "Vandermonde Regime Partition (12+9+9+4+1=35)",
+      "type": "piechart"
+    },
+    {
+      "datasource": { "type": "postgres", "uid": "stochology-pg" },
+      "fieldConfig": { "defaults": {}, "overrides": [] },
+      "gridPos": { "h": 8, "w": 8, "x": 16, "y": 4 },
+      "id": 9,
+      "options": {
+        "legend": { "displayMode": "list", "placement": "bottom", "showLegend": true },
+        "orientation": "horizontal",
+        "showValue": "always",
+        "stacking": "normal"
+      },
+      "targets": [
+        {
+          "datasource": { "type": "postgres", "uid": "stochology-pg" },
+          "editorMode": "code",
+          "format": "table",
+          "rawQuery": true,
+          "rawSql": "SELECT door_id || ' - ' || title AS door, keystone_count, exposed_count FROM gold.entry_door_mart ORDER BY door_id;",
+          "refId": "A"
+        }
+      ],
+      "title": "Entry Doors (d1-d5): Keystones vs Axial Exposure",
+      "type": "barchart"
+    },
+    {
+      "datasource": { "type": "postgres", "uid": "stochology-pg" },
+      "fieldConfig": { "defaults": {}, "overrides": [] },
+      "gridPos": { "h": 8, "w": 8, "x": 0, "y": 12 },
+      "id": 10,
+      "options": {
+        "legend": { "displayMode": "list", "placement": "bottom", "showLegend": false },
+        "orientation": "vertical",
+        "showValue": "always",
+        "stacking": "none"
+      },
+      "targets": [
+        {
+          "datasource": { "type": "postgres", "uid": "stochology-pg" },
+          "editorMode": "code",
+          "format": "table",
+          "rawQuery": true,
+          "rawSql": "SELECT part, total_words FROM gold.manuscript_parts_mart ORDER BY part_order;",
+          "refId": "A"
+        }
+      ],
+      "title": "Manuscript Word Count by Part",
+      "type": "barchart"
+    },
+    {
+      "datasource": { "type": "postgres", "uid": "stochology-pg" },
+      "fieldConfig": { "defaults": {}, "overrides": [] },
+      "gridPos": { "h": 8, "w": 8, "x": 8, "y": 12 },
+      "id": 11,
+      "options": {
+        "legend": { "displayMode": "list", "placement": "bottom", "showLegend": false },
+        "orientation": "vertical",
+        "showValue": "auto",
+        "stacking": "none"
+      },
+      "targets": [
+        {
+          "datasource": { "type": "postgres", "uid": "stochology-pg" },
+          "editorMode": "code",
+          "format": "table",
+          "rawQuery": true,
+          "rawSql": "SELECT decade::TEXT AS decade, source_count FROM gold.bibliographic_decades_mart ORDER BY decade;",
+          "refId": "A"
+        }
+      ],
+      "title": "Bibliographic Lineage by Decade (1900-2020s)",
+      "type": "barchart"
+    },
+    {
+      "datasource": { "type": "postgres", "uid": "stochology-pg" },
+      "fieldConfig": { "defaults": {}, "overrides": [] },
+      "gridPos": { "h": 8, "w": 8, "x": 16, "y": 12 },
+      "id": 12,
+      "options": { "cellHeight": "sm", "showHeader": true },
+      "targets": [
+        {
+          "datasource": { "type": "postgres", "uid": "stochology-pg" },
+          "editorMode": "code",
+          "format": "table",
+          "rawQuery": true,
+          "rawSql": "SELECT author, year_raw, claim_count, doi FROM gold.top_sources_mart ORDER BY claim_count DESC, author LIMIT 15;",
+          "refId": "A"
+        }
+      ],
+      "title": "Top 15 Cited Sources in Appendix D Ledger",
+      "type": "table"
+    },
+    {
+      "datasource": { "type": "postgres", "uid": "stochology-pg" },
+      "fieldConfig": { "defaults": {}, "overrides": [] },
+      "gridPos": { "h": 9, "w": 14, "x": 0, "y": 20 },
+      "id": 13,
+      "options": { "cellHeight": "sm", "showHeader": true },
+      "targets": [
+        {
+          "datasource": { "type": "postgres", "uid": "stochology-pg" },
+          "editorMode": "code",
+          "format": "table",
+          "rawQuery": true,
+          "rawSql": "SELECT stratum, id, name, regime, sig_e, sig_v, sig_g, sig_min, binding_axes, cone_size, downstream_count, lateral_degree FROM gold.leontief_orders ORDER BY sig_min ASC, id ASC;",
+          "refId": "A"
+        }
+      ],
+      "title": "Non-Compensatory Leontief Floor min(E, V, G) (All 35 Orders)",
+      "type": "table"
+    },
+    {
+      "datasource": { "type": "yesoreyeram-infinity-datasource", "uid": "stochology-neo4j-http" },
+      "fieldConfig": { "defaults": {}, "overrides": [] },
+      "gridPos": { "h": 4, "w": 10, "x": 14, "y": 20 },
+      "id": 14,
+      "options": { "cellHeight": "sm", "showHeader": true },
+      "targets": [
+        {
+          "columns": [
+            { "selector": "orders", "text": "orders", "type": "number" },
+            { "selector": "g1_edges", "text": "g1_edges", "type": "number" },
+            { "selector": "j73_edges", "text": "j73_edges", "type": "number" },
+            { "selector": "lateral_bridges", "text": "lateral_bridges", "type": "number" }
+          ],
+          "datasource": { "type": "yesoreyeram-infinity-datasource", "uid": "stochology-neo4j-http" },
+          "format": "table",
+          "global_query_id": "",
+          "parser": "backend",
+          "refId": "A",
+          "root_selector": "data.values.0",
+          "source": "url",
+          "type": "json",
+          "url": "http://stochology-neo4j:7474/db/neo4j/query/v2",
+          "url_options": {
+            "body_content_type": "application/json",
+            "body_type": "raw",
+            "data": "{\"statement\":\"MATCH (o:Order) WITH count(o) AS orders MATCH ()-[g:FEEDS]->() WITH orders, count(g) AS g1 MATCH ()-[j:J73_COUPLES]->() WITH orders, g1, count(j) AS j73, count(CASE WHEN j.lateral THEN 1 END) AS lateral RETURN {orders: orders, g1_edges: g1, j73_edges: j73, lateral_bridges: lateral} AS metrics\"}",
+            "method": "POST"
+          }
+        }
+      ],
+      "title": "Live Neo4j 5 HTTP Query API Check",
+      "type": "table"
+    },
+    {
+      "datasource": { "type": "postgres", "uid": "stochology-pg" },
+      "fieldConfig": { "defaults": {}, "overrides": [] },
+      "gridPos": { "h": 5, "w": 10, "x": 14, "y": 24 },
+      "id": 15,
+      "options": { "cellHeight": "sm", "showHeader": true },
+      "targets": [
+        {
+          "datasource": { "type": "postgres", "uid": "stochology-pg" },
+          "editorMode": "code",
+          "format": "table",
+          "rawQuery": true,
+          "rawSql": "SELECT source_type, total_chunks, fts_ready_chunks, embedded_chunks FROM gold.v_vector_readiness;",
+          "refId": "A"
+        }
+      ],
+      "title": "pgvector & Full-Text Search Readiness",
+      "type": "table"
+    },
+    {
+      "datasource": { "type": "postgres", "uid": "stochology-pg" },
+      "fieldConfig": { "defaults": {}, "overrides": [] },
+      "gridPos": { "h": 9, "w": 14, "x": 0, "y": 29 },
+      "id": 16,
+      "options": { "cellHeight": "sm", "showHeader": true },
+      "targets": [
+        {
+          "datasource": { "type": "postgres", "uid": "stochology-pg" },
+          "editorMode": "code",
+          "format": "table",
+          "rawQuery": true,
+          "rawSql": "SELECT chunk_id, source_type, source_ref, title, section, word_count, ROUND(ts_rank_cd(tsv, websearch_to_tsquery('english', '$search'))::numeric, 4) AS rank, LEFT(text, 220) AS snippet FROM silver.chunks WHERE tsv @@ websearch_to_tsquery('english', '$search') ORDER BY rank DESC, chunk_id LIMIT 20;",
+          "refId": "A"
+        }
+      ],
+      "title": "Lakehouse Full-Text Search (Chapters, Claims & Glossary)",
+      "type": "table"
+    },
+    {
+      "datasource": { "type": "postgres", "uid": "stochology-pg" },
+      "fieldConfig": { "defaults": {}, "overrides": [] },
+      "gridPos": { "h": 9, "w": 10, "x": 14, "y": 29 },
+      "id": 17,
+      "options": { "cellHeight": "sm", "showHeader": true },
+      "targets": [
+        {
+          "datasource": { "type": "postgres", "uid": "stochology-pg" },
+          "editorMode": "code",
+          "format": "table",
+          "rawQuery": true,
+          "rawSql": "SELECT layer, table_name, row_count, file_bytes, parquet_path FROM meta.build_manifest ORDER BY CASE layer WHEN 'bronze' THEN 1 WHEN 'silver' THEN 2 WHEN 'gold' THEN 3 ELSE 4 END, table_name;",
+          "refId": "A"
+        }
+      ],
+      "title": "Medallion Lakehouse Manifest (Parquet Inventory)",
+      "type": "table"
+    }
+  ],
+  "schemaVersion": 39,
+  "tags": ["stochology", "lakehouse", "pgvector", "neo4j"],
+  "templating": {
+    "list": [
+      {
+        "current": { "selected": false, "text": "Leontief", "value": "Leontief" },
+        "hide": 0,
+        "label": "Search",
+        "name": "search",
+        "options": [{ "selected": true, "text": "Leontief", "value": "Leontief" }],
+        "query": "Leontief",
+        "skipUrlSync": false,
+        "type": "textbox"
+      }
+    ]
+  },
+  "time": { "from": "now-6h", "to": "now" },
+  "timezone": "browser",
+  "title": "Stochology Medallion Lakehouse & Multi-DB Monitor",
+  "uid": "stochology-lakehouse",
+  "version": 1
+}
