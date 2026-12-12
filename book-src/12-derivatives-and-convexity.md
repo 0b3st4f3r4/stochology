@@ -231,7 +231,7 @@ The quadratic estimate $\frac{1}{2}\phi''(\mu)\sigma^2$ is exact for quadratic $
 
 $$|\gamma\_1|\mkern2mu\sigma > \frac{3\mkern2mu|\phi''(\mu)|}{|\phi'''(\mu)|}.$$
 
-In plain words, the quadratic estimate breaks whenever skewness times spread exceeds three times the ratio of second derivative to third derivative (and when $\gamma\_1 = 0$ with $\mathbb{E}[X^4] < \infty$, the fourth-order term $\frac{1}{24}|\phi^{(4)}(\mu)|\mathbb{E}[(X-\mu)^4]$ takes over).
+In plain words, this inequality compares the formal cubic and quadratic terms rather than guaranteeing approximation failure without remainder control; when $\gamma\_1 = 0$, $\phi$ is four-times differentiable at $\mu$, $\mathbb{E}[X^4] < \infty$, and the remainder is controlled, the fourth-order term $\frac{1}{24}\phi^{(4)}(\mu)\mathbb{E}[(X-\mu)^4]$ is the next potential correction.
 
 Risk theory and living regulation share this exact curvature logic. *Coherent* risk measures (Artzner et al. 1999) combine subadditivity with positive homogeneity, rewarding diversification unlike Value-at-Risk; the same paper lists convexity of the acceptance set (Axiom 2.3) separately from the positively homogeneous cone (Axiom 2.4, called *"a less natural requirement"*) and handles illiquidity by folding liquidation effects into future net worth (Remark 1). Likewise, Georges Canguilhem (1943/1966) argued that living health amidst environmental inconstancy (*infidélité du milieu*) demands generous physiological slack rather than a fragile setpoint, the intuition behind the vital margin and the concave weakest-link minimum.
 
