@@ -162,7 +162,7 @@ Real-time macroeconomic vintages make temporal leakage concrete (Croushore & Sta
 
 Once a deployed model steers decisions, it stops reading an independent world passively. Publishing parameter $\theta$ shifts the data distribution $\mathcal{D}(\theta)$ itself, what Juan Perdomo, Tijana Zrnic, Celestine Mendler-Dünner, and Moritz Hardt (2020) formalize as **performative prediction**. That shift spans self-fulfilling *Barnesian* conformity and destabilizing *counter-performativity* (MacKenzie 2006) across the four variants of **Goodhart's Law** (Manheim & Garrabrant 2018).
 
-Here lies the boundary between standard statistics and institutional dynamics: exogenous drift responds to better out-of-sample splits, whereas endogenous feedback loops require checking reactivity contraction bounds. Otherwise, repeated retraining diverges or locks into inferior equilibria that push strain onto unconsenting external reception perimeters.
+Here lies the boundary between standard statistics and institutional dynamics: exogenous drift responds to better out-of-sample splits, whereas endogenous feedback loops require checking reactivity contraction bounds. Under the contraction bound, repeated retraining converges to a unique performatively stable point (which can still differ from performative optimality); outside that bound, it can oscillate or diverge, pushing strain onto unconsenting external reception perimeters.
 
 ## 4. Kennedy-O'Hagan model discrepancy and isotonic calibration
 
@@ -191,7 +191,7 @@ giving $\mathrm{BS}(p) = \mathrm{REL}\_{\mathrm{CORP}} - \mathrm{RES}\_{\mathrm{
 1. **Zero-resolution climatology ($\mathrm{RES}\_{\mathrm{CORP}} = 0$):** Predicting constant probability $p\_i \equiv \bar{y}$ yields zero miscalibration ($\mathrm{REL}\_{\mathrm{CORP}} = 0$) yet zero resolution ($\mathrm{BS} = \mathrm{UNC}\_0$), perfectly calibrated and useless.
 2. **Perfect calibration ($\mathrm{REL}\_{\mathrm{CORP}} = 0$):** When raw forecasts match isotonic calibrated probabilities ($p\_i = \pi\_i$), $\mathrm{BS} = \mathrm{UNC}\_0 - \mathrm{RES}\_{\mathrm{CORP}}$, so further gain requires sharper predictors rather than recalibration.
 
-Across domains, comparing small in-sample $\delta(x)$ against exploding out-of-sample $\delta(x)$ signals regime shift immediately (Kennedy & O'Hagan 2001). Because PAV fits $\pi$ to $y$ in-sample, $\mathrm{BS}(\pi)$ runs optimistically low and inflates apparent $\mathrm{RES}\_{\mathrm{CORP}}$ and $\mathrm{REL}\_{\mathrm{CORP}}$; split-half cross-validation or an independent calibration fold must verify PAV out-of-fold.
+Across domains, growing estimated out-of-sample discrepancy $\delta(x)$ relative to in-sample fit is a possible warning of regime shift rather than proof on its own, because $\delta(x)$ is not directly observed and growth can also reflect poor extrapolation; confirming a shift requires identifiable discrepancy estimates and independent evidence. Because PAV fits $\pi$ to $y$ in-sample, $\mathrm{BS}(\pi)$ runs optimistically low and inflates apparent $\mathrm{RES}\_{\mathrm{CORP}}$ and $\mathrm{REL}\_{\mathrm{CORP}}$; split-half cross-validation or an independent calibration fold must verify PAV out-of-fold.
 
 ## 5. The tabular zoo, read through approximation and estimation error
 
