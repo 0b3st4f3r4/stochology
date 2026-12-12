@@ -6,7 +6,7 @@
 use core::sync::atomic::{AtomicU64, Ordering};
 
 /// Contention-free host metrics registry backed exclusively by `AtomicU64`.
-#[derive(Debug, Default)]
+#[derive(Debug)]
 pub struct LockFreeMetrics {
     /// Total durable `redb` two-phase checkpoints completed.
     pub redb_checkpoints_total: AtomicU64,
@@ -51,6 +51,12 @@ pub struct MetricsSnapshot {
     pub local_halt_triggers_total: u64,
 }
 
+impl Default for LockFreeMetrics {
+    fn default() -> Self {
+        Self::new()
+    }
+}
+
 impl LockFreeMetrics {
     /// Constructs a zeroed lock-free metrics registry (nominal solar scale = `1_000_000`).
     #[must_use]
@@ -68,7 +74,8 @@ impl LockFreeMetrics {
         }
     }
 
-    /// Atomically reads all metric gauges and counters without locking.
+    /// Reads each metric gauge and counter lock-free (`Ordering::Relaxed`) into a point-in-time
+    /// summary without guaranteeing cross-metric transactional atomicity.
     #[must_use]
     pub fn snapshot(&self) -> MetricsSnapshot {
         MetricsSnapshot {
@@ -94,7 +101,7 @@ impl LockFreeMetrics {
         let s = self.snapshot();
         format!(
             concat!(
-                "# TYPE stoch_redb_checkpoints_total counter\n",
+                "# TYPE stoch_redb_checkpoints counter\n",
                 "stoch_redb_checkpoints_total {}\n",
                 "# TYPE stoch_anchors_active gauge\n",
                 "stoch_anchors_active {}\n",
@@ -102,15 +109,15 @@ impl LockFreeMetrics {
                 "stoch_anchors_configured {}\n",
                 "# TYPE stoch_solar_kappa_scale_millionths gauge\n",
                 "stoch_solar_kappa_scale_millionths {}\n",
-                "# TYPE stoch_r0_rollbacks_total counter\n",
+                "# TYPE stoch_r0_rollbacks counter\n",
                 "stoch_r0_rollbacks_total {}\n",
-                "# TYPE stoch_hsm_fault_injections_total counter\n",
+                "# TYPE stoch_hsm_fault_injections counter\n",
                 "stoch_hsm_fault_injections_total {}\n",
-                "# TYPE stoch_ocap_violations_total counter\n",
+                "# TYPE stoch_ocap_violations counter\n",
                 "stoch_ocap_violations_total {}\n",
                 "# TYPE stoch_fleet_brownout_ratio_millionths gauge\n",
                 "stoch_fleet_brownout_ratio_millionths {}\n",
-                "# TYPE stoch_local_halt_triggers_total counter\n",
+                "# TYPE stoch_local_halt_triggers counter\n",
                 "stoch_local_halt_triggers_total {}\n",
                 "# EOF\n",
             ),

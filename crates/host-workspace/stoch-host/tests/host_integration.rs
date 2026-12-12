@@ -517,8 +517,15 @@ fn solar_watchdog_maps_lvd_blackout_to_codd_and_checkpoints_without_fraud() {
         metrics: metrics.snapshot(),
     };
     let om = metrics.render_openmetrics();
+    assert!(om.contains("# TYPE stoch_redb_checkpoints counter"));
     assert!(om.contains("stoch_redb_checkpoints_total 1"));
     assert!(om.ends_with("# EOF\n"));
+    assert_eq!(
+        LockFreeMetrics::default()
+            .solar_kappa_scale_millionths
+            .load(Ordering::Relaxed),
+        1_000_000
+    );
 }
 
 #[test]
@@ -555,8 +562,9 @@ fn leases_contestation_allostatic_care_and_correlated_brownout_regime_iiib() {
         Err(HostError::LeaseViolation(_))
     ));
 
-    // Frontline ContestationRecord (*Philoctetes*) requires delta_status_zero=true.
-    let c_payload = ContestationRecord::signing_payload(42, &[0x99; 32], b"telemetry-undercount");
+    // Frontline ContestationRecord (*Philoctetes*) requires delta_status_zero=true bound in signature.
+    let c_payload =
+        ContestationRecord::signing_payload(42, &[0x99; 32], true, b"telemetry-undercount");
     let c_sig = custodian_sk.sign(&c_payload).to_bytes();
     let rec = ContestationRecord {
         issuer_pk: custodian_sk.verifying_key().to_bytes(),
@@ -567,6 +575,20 @@ fn leases_contestation_allostatic_care_and_correlated_brownout_regime_iiib() {
         signature: c_sig,
     };
     rec.verify().expect("valid contestation");
+
+    let forged_payload =
+        ContestationRecord::signing_payload(42, &[0x99; 32], false, b"telemetry-undercount");
+    let forged_rec = ContestationRecord {
+        signature: custodian_sk.sign(&forged_payload).to_bytes(),
+        ..rec
+    };
+    assert!(matches!(
+        forged_rec.verify(),
+        Err(HostError::LeaseViolation(_))
+    ));
+    assert_eq!(lease.lease_id(), [0x01; 32]);
+    assert_eq!(lease.sunset_epoch(), 90);
+    assert_eq!(lease.renewals_used(), 1);
 
     // Allostatic caregiver wear drives Params.vital_floor_breached -> LocalEmergencyController.
     let mut care = AllostaticCareLedger::new(100);
@@ -720,4 +742,131 @@ pre_lvd_shutdown = 50_000
         HostConfig::from_toml_str(&custom_toml.replace("caution = 700_000", "caution = 250_000")),
         Err(HostError::InvalidConfiguration(_))
     ));
+}
+
+#[test]
+fn track_b_hardening_invariants_hold() {
+    use std::error::Error as _;
+
+    // 1. HostError::source forwards CustodyError.
+    let err = HostError::from(stoch_custody::CustodyError::ZeroEscrow);
+    assert!(err.source().is_some());
+    assert!(HostError::MalformedSignature.source().is_none());
+
+    // 2. SingleUseNonceStore evicts superseded unconsumed attempt and enforces attempt match.
+    let tmp = TempDb::new("hardening");
+    let ledger = CustodyLedger::open_with_key(&tmp.path, [0x5A_u8; 32]).expect("open");
+    let mut rng = ChaCha20Rng::seed_from_u64(0xDEAD_BEEF_CAFE_0001);
+    let dkg = run_dkg_3_rounds(2, 3, &mut rng).expect("dkg");
+    let mut store1 = SingleUseNonceStore::new();
+    let mut store2 = SingleUseNonceStore::new();
+    let k1 = CeremonyKey {
+        assembly_id: [0x01; 32],
+        ucan_cid: [0x02; 32],
+        attempt: 1,
+    };
+    let k2 = CeremonyKey { attempt: 2, ..k1 };
+    let c1_a1 = store1
+        .commit_round1(k1, &dkg.key_packages[&id_from(1)], &ledger, &mut rng)
+        .expect("c1_a1");
+    let c2_a1 = store2
+        .commit_round1(k1, &dkg.key_packages[&id_from(2)], &ledger, &mut rng)
+        .expect("c2_a1");
+    let pkg1 = SigningPackage::new(
+        BTreeMap::from([(id_from(1), c1_a1), (id_from(2), c2_a1)]),
+        b"msg",
+    );
+    // Supersede attempt 1 before consuming -> attempt 1 must be evicted & rejected.
+    let _c1_a2 = store1
+        .commit_round1(k2, &dkg.key_packages[&id_from(1)], &ledger, &mut rng)
+        .expect("c1_a2");
+    assert!(matches!(
+        store1.consume_and_sign_round2(k1, &pkg1, &dkg.key_packages[&id_from(1)], &ledger),
+        Err(HostError::NonceReplayRejected(_))
+    ));
+
+    // 3. SolarWatchdogEngine commit-then-publish: failed durability never suppresses pre-LVD checkpoint.
+    let metrics = LockFreeMetrics::new();
+    let mut solar = SolarWatchdogEngine::new(SolarWatchdogConfig::default_calibrated()).expect("cfg");
+    assert!(solar
+        .step_reading(
+            SolarReading {
+                voltage_scaled: 0,
+                soc_scaled: 0,
+                bus_powered: false,
+            },
+            100, // invalid bitemporal order (valid_ts > tx_ts) -> ledger fails
+            50,
+            &ledger,
+            &metrics,
+        )
+        .is_err());
+    assert_eq!(solar.state(), SolarState::Nominal);
+    let ok = solar
+        .step_reading(
+            SolarReading {
+                voltage_scaled: 0,
+                soc_scaled: 0,
+                bus_powered: false,
+            },
+            100,
+            100,
+            &ledger,
+            &metrics,
+        )
+        .expect("retry succeeds");
+    assert!(ok.checkpoint_written);
+    assert_eq!(metrics.redb_checkpoints_total.load(Ordering::Relaxed), 1);
+
+    // 4. OCap denial metrics on overflow, same key, and invalid keys.
+    let sov_sk = SigningKey::from_bytes(&[0x11; 32]);
+    let trn_sk = SigningKey::from_bytes(&[0x22; 32]);
+    let base = TransportDelegationCert {
+        sovereign_pk: sov_sk.verifying_key().to_bytes(),
+        transport_pk: trn_sk.verifying_key().to_bytes(),
+        delegation_seq: 1,
+        issued_at: u64::MAX - 10,
+        ttl_secs: 60,
+        sovereign_sig: [0; 64],
+        transport_pop_sig: [0; 64],
+    };
+    assert!(base.verify_and_activate(u64::MAX - 5, &ledger, &metrics).is_err());
+    let same_key = TransportDelegationCert {
+        issued_at: 100,
+        transport_pk: sov_sk.verifying_key().to_bytes(),
+        ..base
+    };
+    assert!(same_key.verify_and_activate(110, &ledger, &metrics).is_err());
+    let bad_sov = TransportDelegationCert {
+        issued_at: 100,
+        sovereign_pk: [0; 32],
+        ..base
+    };
+    // Note: [0; 32] in curve25519 is identity (valid compressed point? check non-canonical or use invalid y).
+    // Even if valid/invalid, verifying_key or sig check records violation.
+    assert!(bad_sov.verify_and_activate(110, &ledger, &metrics).is_err());
+    assert_eq!(metrics.ocap_violations_total.load(Ordering::Relaxed), 3);
+
+    // 5. HyParView checks active candidate, phase_b1_locked, and voter membership.
+    let mut ov = HyParViewOverlay::new(2, 2).expect("overlay");
+    let p1 = [1; 32];
+    let p2 = [2; 32];
+    let p3 = [3; 32];
+    let outsider = [9; 32];
+    assert!(ov.seed_peer(p1));
+    assert!(matches!(
+        ov.propose_phase_a(1, p1, None),
+        Err(HostError::HyParViewConflict(_))
+    ));
+    ov.propose_phase_a(1, p2, None).expect("propose p2");
+    assert!(matches!(
+        ov.vote_phase_b1(1, p1, true),
+        Err(HostError::HyParViewConflict(_))
+    ));
+    ov.acquire_phase_b1_locks(1).expect("lock");
+    assert!(matches!(
+        ov.vote_phase_b1(1, outsider, true),
+        Err(HostError::HyParViewConflict(_))
+    ));
+    let _ = p3;
 }

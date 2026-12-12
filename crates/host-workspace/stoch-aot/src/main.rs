@@ -1,4 +1,4 @@
-//! Deterministic offline Wasmtime AOT `.cwasm` precompiler (`parallel_compilation(false)`).
+//! Deterministic offline Wasmtime AOT `.cwasm` precompiler (single-threaded compilation).
 //!
 //! Outputs `sha256` and `blake3` hexadecimal digests of both the input `.wasm` artifact and the
 //! precompiled `.cwasm` image across target triples (`x86_64-unknown-linux-gnu`,
@@ -46,7 +46,6 @@ fn run() -> Result<(), String> {
         .map_err(|e| format!("failed reading {}: {e}", wasm_path.display()))?;
 
     let mut config = Config::new();
-    config.parallel_compilation(false);
     if let Some(ref triple) = target_triple {
         config
             .target(triple)

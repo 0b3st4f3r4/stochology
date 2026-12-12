@@ -93,7 +93,14 @@ impl core::fmt::Display for HostError {
     }
 }
 
-impl std::error::Error for HostError {}
+impl std::error::Error for HostError {
+    fn source(&self) -> Option<&(dyn std::error::Error + 'static)> {
+        match self {
+            Self::Custody(err) => Some(err),
+            _ => None,
+        }
+    }
+}
 
 /// Strictly ex-post retrospective audit envelope wrapping `stoch_core::DiagnosisView` (BS-1).
 ///

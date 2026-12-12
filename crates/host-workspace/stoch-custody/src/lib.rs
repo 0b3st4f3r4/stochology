@@ -15,22 +15,24 @@ mod error;
 mod hmac_sha256;
 mod tables;
 
+use std::collections::BTreeMap;
 use std::path::Path;
 
-use redb::{Database, Durability, ReadableTable};
+use redb::{Database, Durability, ReadableTable, ReadableTableMetadata};
+use zeroize::Zeroizing;
 
 pub use crate::codec::{CounterInductiveReopen, CustodyHeads, TapeRecord};
 pub use crate::error::CustodyError;
 pub use crate::tables::{
     CONTINGENCY_TAPE, CONTROL_TAPE, DELEGATION_SEQS, META, R0_SNAPSHOTS, REFUSED_R2_TARGETS,
-    REOPEN_LOG, SPENT_UCANS,
+    REOPEN_COUNTS, REOPEN_LOG, SPENT_UCANS,
 };
 
 use crate::codec::{
-    build_reopen_record, build_tape_record, compute_key_tag, decode_heads, decode_reopen_record,
-    decode_snapshot, decode_tape_record, encode_deleg_seq, encode_heads, encode_reopen_record,
-    encode_snapshot, encode_tape_record, ensure_bitemporal, verify_deleg_seq, verify_prev_link,
-    verify_tag, SnapshotRecord,
+    build_reopen_record, build_tape_record, compute_key_tag, decode_heads, decode_reopen_count,
+    decode_reopen_record, decode_snapshot, decode_tape_record, encode_deleg_seq, encode_heads,
+    encode_reopen_count, encode_reopen_record, encode_snapshot, encode_tape_record,
+    ensure_bitemporal, verify_deleg_seq, verify_prev_link, verify_tag, SnapshotRecord,
 };
 use crate::error::map_storage;
 use crate::tables::{
@@ -43,7 +45,14 @@ const DEFAULT_LOCAL_MAC_KEY: [u8; 32] = *b"stoch-custody:default-mac-key-v1";
 /// Host custody ledger wrapping `redb` (2PC + `Durability::Immediate`) and keyed `HMAC-SHA256`.
 pub struct CustodyLedger {
     db: Database,
-    mac_key: [u8; 32],
+    mac_key: Zeroizing<[u8; 32]>,
+}
+
+fn begin_durable_write_on(db: &Database) -> Result<redb::WriteTransaction, CustodyError> {
+    let mut tx = db.begin_write().map_err(map_storage)?;
+    tx.set_durability(Durability::Immediate);
+    tx.set_two_phase_commit(true);
+    Ok(tx)
 }
 
 impl CustodyLedger {
@@ -57,15 +66,15 @@ impl CustodyLedger {
     /// Opens or initializes a custody database at `path` authenticated with `mac_key`
     /// (`RFC 2104` `HMAC-SHA256`), verifying existing metadata integrity under that key.
     pub fn open_with_key(path: impl AsRef<Path>, mac_key: [u8; 32]) -> Result<Self, CustodyError> {
+        let mac_key = Zeroizing::new(mac_key);
         let db = Database::create(path.as_ref()).map_err(map_storage)?;
         {
-            let mut tx = db.begin_write().map_err(map_storage)?;
-            tx.set_durability(Durability::Immediate);
-            tx.set_two_phase_commit(true);
+            let tx = begin_durable_write_on(&db)?;
             {
                 let _ = tx.open_table(CONTROL_TAPE).map_err(map_storage)?;
                 let _ = tx.open_table(CONTINGENCY_TAPE).map_err(map_storage)?;
                 let _ = tx.open_table(REOPEN_LOG).map_err(map_storage)?;
+                let _ = tx.open_table(REOPEN_COUNTS).map_err(map_storage)?;
                 let _ = tx.open_table(SPENT_UCANS).map_err(map_storage)?;
                 let _ = tx.open_table(REFUSED_R2_TARGETS).map_err(map_storage)?;
                 let _ = tx.open_table(R0_SNAPSHOTS).map_err(map_storage)?;
@@ -99,10 +108,7 @@ impl CustodyLedger {
     }
 
     fn begin_durable_write(&self) -> Result<redb::WriteTransaction, CustodyError> {
-        let mut tx = self.db.begin_write().map_err(map_storage)?;
-        tx.set_durability(Durability::Immediate);
-        tx.set_two_phase_commit(true);
-        Ok(tx)
+        begin_durable_write_on(&self.db)
     }
 
     /// Reads and `HMAC`-verifies the current operational heads and seal totals.
@@ -208,7 +214,7 @@ impl CustodyLedger {
                 prev_hash,
                 payload,
             )?;
-            let encoded = encode_tape_record(&record);
+            let encoded = encode_tape_record(&record)?;
             tape.insert(new_seq, encoded.as_slice())
                 .map_err(map_storage)?;
 
@@ -427,8 +433,15 @@ impl CustodyLedger {
                 contingency_head_seq: heads.contingency_active_seq,
                 contingency_head_hash: contingency_hash,
             };
-            let encoded = encode_snapshot(&self.mac_key, &snap)?;
             let mut snapshots = tx.open_table(R0_SNAPSHOTS).map_err(map_storage)?;
+            if snapshots
+                .get(snapshot_id)
+                .map_err(map_storage)?
+                .is_some()
+            {
+                return Err(CustodyError::DuplicateSnapshot(snapshot_id));
+            }
+            let encoded = encode_snapshot(&self.mac_key, &snap)?;
             snapshots
                 .insert(snapshot_id, encoded.as_slice())
                 .map_err(map_storage)?;
@@ -555,18 +568,14 @@ impl CustodyLedger {
                 });
             }
 
-            let mut reopen_log = tx.open_table(REOPEN_LOG).map_err(map_storage)?;
-            let mut r_same_seal = 0_u64;
-            for seq in 1..=heads.reopen_total {
-                let raw_entry = reopen_log
-                    .get(seq)
-                    .map_err(map_storage)?
-                    .ok_or(CustodyError::IntegrityCorruption("prior reopen entry absent"))?;
-                let existing = decode_reopen_record(&self.mac_key, seq, raw_entry.value())?;
-                if existing.prior_control_seq == prior_control_seq {
-                    r_same_seal = r_same_seal.checked_add(1).ok_or(CustodyError::Overflow)?;
-                }
-            }
+            let mut reopen_counts = tx.open_table(REOPEN_COUNTS).map_err(map_storage)?;
+            let r_same_seal = match reopen_counts
+                .get(prior_control_seq)
+                .map_err(map_storage)?
+            {
+                Some(raw) => decode_reopen_count(&self.mac_key, prior_control_seq, raw.value())?,
+                None => 0,
+            };
             let shift = u32::try_from(r_same_seal.min(20)).unwrap_or(20);
             let min_escrow = 1_u64 << shift;
             if escrow_deposit < min_escrow {
@@ -575,7 +584,14 @@ impl CustodyLedger {
                     provided: escrow_deposit,
                 });
             }
+            let next_same_seal = r_same_seal.checked_add(1).ok_or(CustodyError::Overflow)?;
+            let encoded_count =
+                encode_reopen_count(&self.mac_key, prior_control_seq, next_same_seal)?;
+            reopen_counts
+                .insert(prior_control_seq, &encoded_count)
+                .map_err(map_storage)?;
 
+            let mut reopen_log = tx.open_table(REOPEN_LOG).map_err(map_storage)?;
             let prev_seq = heads.reopen_total;
             let prev_hash = if prev_seq == 0 {
                 [0_u8; 32]
@@ -602,7 +618,7 @@ impl CustodyLedger {
                 prev_hash,
                 rationale,
             )?;
-            let bytes = encode_reopen_record(&rec);
+            let bytes = encode_reopen_record(&rec)?;
             reopen_log
                 .insert(new_seq, bytes.as_slice())
                 .map_err(map_storage)?;
@@ -627,7 +643,8 @@ impl CustodyLedger {
     }
 
     /// Walks and cryptographically verifies every record across `CONTROL_TAPE`,
-    /// `CONTINGENCY_TAPE`, `REOPEN_LOG`, `SPENT_UCANS`, `REFUSED_R2_TARGETS`, and `R0_SNAPSHOTS`.
+    /// `CONTINGENCY_TAPE`, `REOPEN_LOG`, `REOPEN_COUNTS`, `SPENT_UCANS`,
+    /// `REFUSED_R2_TARGETS`, `R0_SNAPSHOTS`, and `DELEGATION_SEQS`.
     pub fn verify_full_chain(&self) -> Result<CustodyHeads, CustodyError> {
         let tx = self.db.begin_read().map_err(map_storage)?;
         let meta = tx.open_table(META).map_err(map_storage)?;
@@ -638,34 +655,30 @@ impl CustodyLedger {
         let heads = decode_heads(&self.mac_key, raw_heads.value())?;
 
         let control_tape = tx.open_table(CONTROL_TAPE).map_err(map_storage)?;
-        let mut control_hashes = Vec::with_capacity(
-            usize::try_from(heads.control_total_sealed).unwrap_or(0),
-        );
-        for seq in 1..=heads.control_total_sealed {
-            let guard = control_tape
-                .get(seq)
-                .map_err(map_storage)?
-                .ok_or(CustodyError::IntegrityCorruption("missing control seal in chain"))?;
-            let rec = decode_tape_record(&self.mac_key, DOMAIN_CONTROL, seq, guard.value())?;
-            verify_prev_link(rec.prev_seq, rec.prev_hash, seq, &control_hashes)?;
-            control_hashes.push(rec.seal_hash);
-        }
+        let control_hashes = verify_tape_chain(
+            &self.mac_key,
+            DOMAIN_CONTROL,
+            &control_tape,
+            heads.control_total_sealed,
+            heads.control_active_seq,
+        )?;
 
         let contingency_tape = tx.open_table(CONTINGENCY_TAPE).map_err(map_storage)?;
-        let mut contingency_hashes = Vec::with_capacity(
-            usize::try_from(heads.contingency_total_sealed).unwrap_or(0),
-        );
-        for seq in 1..=heads.contingency_total_sealed {
-            let guard = contingency_tape
-                .get(seq)
-                .map_err(map_storage)?
-                .ok_or(CustodyError::IntegrityCorruption("missing contingency seal in chain"))?;
-            let rec = decode_tape_record(&self.mac_key, DOMAIN_CONTINGENCY, seq, guard.value())?;
-            verify_prev_link(rec.prev_seq, rec.prev_hash, seq, &contingency_hashes)?;
-            contingency_hashes.push(rec.seal_hash);
-        }
+        let contingency_hashes = verify_tape_chain(
+            &self.mac_key,
+            DOMAIN_CONTINGENCY,
+            &contingency_tape,
+            heads.contingency_total_sealed,
+            heads.contingency_active_seq,
+        )?;
 
         let reopen_log = tx.open_table(REOPEN_LOG).map_err(map_storage)?;
+        if reopen_log.len().map_err(map_storage)? != heads.reopen_total {
+            return Err(CustodyError::IntegrityCorruption(
+                "reopen log table length mismatch",
+            ));
+        }
+        let mut expected_reopen_counts: BTreeMap<u64, u64> = BTreeMap::new();
         let mut prev_reopen_hash = [0_u8; 32];
         for seq in 1..=heads.reopen_total {
             let guard = reopen_log
@@ -688,7 +701,28 @@ impl CustodyLedger {
                     "reopen prior_control_hash mismatch",
                 ));
             }
+            let entry_count = expected_reopen_counts
+                .entry(rec.prior_control_seq)
+                .or_insert(0);
+            *entry_count = entry_count.checked_add(1).ok_or(CustodyError::Overflow)?;
             prev_reopen_hash = rec.seal_hash;
+        }
+
+        let reopen_counts = tx.open_table(REOPEN_COUNTS).map_err(map_storage)?;
+        for entry in reopen_counts.iter().map_err(map_storage)? {
+            let (k, v) = entry.map_err(map_storage)?;
+            let prior_seq = k.value();
+            let count = decode_reopen_count(&self.mac_key, prior_seq, v.value())?;
+            if count == 0 || expected_reopen_counts.remove(&prior_seq) != Some(count) {
+                return Err(CustodyError::IntegrityCorruption(
+                    "reopen_counts parity mismatch",
+                ));
+            }
+        }
+        if !expected_reopen_counts.is_empty() {
+            return Err(CustodyError::IntegrityCorruption(
+                "missing reopen_counts entry",
+            ));
         }
 
         let spent_ucans = tx.open_table(SPENT_UCANS).map_err(map_storage)?;
@@ -706,7 +740,19 @@ impl CustodyLedger {
         let snapshots = tx.open_table(R0_SNAPSHOTS).map_err(map_storage)?;
         for entry in snapshots.iter().map_err(map_storage)? {
             let (k, v) = entry.map_err(map_storage)?;
-            let _ = decode_snapshot(&self.mac_key, k.value(), v.value())?;
+            let snap = decode_snapshot(&self.mac_key, k.value(), v.value())?;
+            verify_snapshot_head(
+                snap.control_head_seq,
+                snap.control_head_hash,
+                &control_hashes,
+                "snapshot control head mismatch",
+            )?;
+            verify_snapshot_head(
+                snap.contingency_head_seq,
+                snap.contingency_head_hash,
+                &contingency_hashes,
+                "snapshot contingency head mismatch",
+            )?;
         }
 
         let deleg_seqs = tx.open_table(DELEGATION_SEQS).map_err(map_storage)?;
@@ -717,4 +763,57 @@ impl CustodyLedger {
 
         Ok(heads)
     }
+}
+
+fn verify_tape_chain(
+    mac_key: &[u8; 32],
+    domain: &[u8],
+    table: &impl ReadableTable<u64, &'static [u8]>,
+    total_sealed: u64,
+    active_seq: u64,
+) -> Result<Vec<[u8; 32]>, CustodyError> {
+    if active_seq > total_sealed {
+        return Err(CustodyError::IntegrityCorruption(
+            "active head exceeds total_sealed",
+        ));
+    }
+    if table.len().map_err(map_storage)? != total_sealed {
+        return Err(CustodyError::IntegrityCorruption(
+            "tape table length mismatch",
+        ));
+    }
+    let cap = usize::try_from(total_sealed).map_err(|_| CustodyError::Overflow)?;
+    let mut hashes = Vec::with_capacity(cap);
+    for seq in 1..=total_sealed {
+        let guard = table
+            .get(seq)
+            .map_err(map_storage)?
+            .ok_or(CustodyError::IntegrityCorruption("missing tape seal in chain"))?;
+        let rec = decode_tape_record(mac_key, domain, seq, guard.value())?;
+        verify_prev_link(rec.prev_seq, rec.prev_hash, seq, &hashes)?;
+        hashes.push(rec.seal_hash);
+    }
+    Ok(hashes)
+}
+
+fn verify_snapshot_head(
+    seq: u64,
+    expected_hash: [u8; 32],
+    hashes: &[[u8; 32]],
+    err_msg: &'static str,
+) -> Result<(), CustodyError> {
+    if seq == 0 {
+        if expected_hash != [0_u8; 32] {
+            return Err(CustodyError::IntegrityCorruption(err_msg));
+        }
+        return Ok(());
+    }
+    let idx = usize::try_from(seq - 1).map_err(|_| CustodyError::Overflow)?;
+    let sealed = hashes
+        .get(idx)
+        .ok_or(CustodyError::IntegrityCorruption(err_msg))?;
+    if *sealed != expected_hash {
+        return Err(CustodyError::IntegrityCorruption(err_msg));
+    }
+    Ok(())
 }

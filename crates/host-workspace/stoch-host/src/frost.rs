@@ -16,7 +16,7 @@ use frost_ed25519::round2::{self, SignatureShare};
 use frost_ed25519::rand_core::{CryptoRng, RngCore};
 use frost_ed25519::{aggregate, Identifier, Signature, SigningPackage};
 use stoch_custody::CustodyLedger;
-use zeroize::Zeroize;
+use zeroize::Zeroizing;
 
 use crate::HostError;
 
@@ -48,12 +48,21 @@ impl CeremonyKey {
     }
 }
 
+type CeremonyPair = ([u8; 32], [u8; 32]);
+
+struct ActiveAttempt {
+    attempt: u64,
+    nonces: Option<Zeroizing<SigningNonces>>,
+}
+
 /// Strictly single-use signing-nonce store preventing two-signature key extraction under
 /// retries or power-loss flash rollbacks (`R0`).
+///
+/// Tracks at most one active `(attempt, Zeroizing<SigningNonces>)` per `(assembly_id, ucan_cid)`
+/// pair so newer `commit_round1` attempts immediately evict and zeroize any superseded nonce.
 #[derive(Default)]
 pub struct SingleUseNonceStore {
-    nonces: BTreeMap<CeremonyKey, SigningNonces>,
-    highest_attempt: BTreeMap<([u8; 32], [u8; 32]), u64>,
+    active: BTreeMap<CeremonyPair, ActiveAttempt>,
 }
 
 impl SingleUseNonceStore {
@@ -65,8 +74,9 @@ impl SingleUseNonceStore {
 
     /// Generates and stores round-one commitments/nonces for a strictly increasing attempt.
     ///
-    /// Rejects non-monotonic attempts and rejects ceremonies whose consumption marker already
-    /// exists on `ledger` (e.g., after an `R0` rollback).
+    /// Rejects non-monotonic attempts, immediately evicts and zeroizes any superseded unconsumed
+    /// nonce for `(assembly_id, ucan_cid)`, and rejects ceremonies whose consumption marker
+    /// already exists on `ledger` (e.g., after an `R0` rollback).
     pub fn commit_round1<R: RngCore + CryptoRng>(
         &mut self,
         ceremony: CeremonyKey,
@@ -75,8 +85,8 @@ impl SingleUseNonceStore {
         rng: &mut R,
     ) -> Result<SigningCommitments, HostError> {
         let pair = (ceremony.assembly_id, ceremony.ucan_cid);
-        if let Some(&prev) = self.highest_attempt.get(&pair) {
-            if ceremony.attempt <= prev {
+        if let Some(prev) = self.active.get(&pair) {
+            if ceremony.attempt <= prev.attempt {
                 return Err(HostError::NonceReplayRejected(ceremony));
             }
         }
@@ -85,8 +95,13 @@ impl SingleUseNonceStore {
             return Err(HostError::NonceReplayRejected(ceremony));
         }
         let (nonces, commitments) = round1::commit(key_package.signing_share(), rng);
-        self.highest_attempt.insert(pair, ceremony.attempt);
-        self.nonces.insert(ceremony, nonces);
+        self.active.insert(
+            pair,
+            ActiveAttempt {
+                attempt: ceremony.attempt,
+                nonces: Some(Zeroizing::new(nonces)),
+            },
+        );
         Ok(commitments)
     }
 
@@ -100,18 +115,23 @@ impl SingleUseNonceStore {
         key_package: &KeyPackage,
         ledger: &CustodyLedger,
     ) -> Result<SignatureShare, HostError> {
-        let mut nonces = self
+        let pair = (ceremony.assembly_id, ceremony.ucan_cid);
+        let entry = self
+            .active
+            .get_mut(&pair)
+            .ok_or(HostError::NonceReplayRejected(ceremony))?;
+        if entry.attempt != ceremony.attempt {
+            return Err(HostError::NonceReplayRejected(ceremony));
+        }
+        let nonces = entry
             .nonces
-            .remove(&ceremony)
+            .take()
             .ok_or(HostError::NonceReplayRejected(ceremony))?;
         let cid = ceremony.nonce_consumption_id(*key_package.identifier());
         // Durable commit MUST succeed before emitting any round-two signature share.
-        if let Err(err) = ledger.consume_ucan(&cid) {
-            nonces.zeroize();
-            return Err(err.into());
-        }
+        ledger.consume_ucan(&cid)?;
         let share_res = round2::sign(signing_package, &nonces, key_package);
-        nonces.zeroize();
+        drop(nonces);
         share_res.map_err(|e| HostError::FrostProtocol(e.to_string()))
     }
 }
@@ -232,8 +252,15 @@ pub fn run_dkg_3_rounds<R: RngCore + CryptoRng>(
         let (key_pkg, pub_pkg) = part3(sec2, &others_r1, inbox)
             .map_err(|e| HostError::FrostProtocol(e.to_string()))?;
         key_packages.insert(id, key_pkg);
-        if group_public.is_none() {
-            group_public = Some(pub_pkg);
+        match &group_public {
+            None => group_public = Some(pub_pkg),
+            Some(expected) => {
+                if expected != &pub_pkg {
+                    return Err(HostError::FrostProtocol(
+                        "DKG participants derived divergent PublicKeyPackages".to_string(),
+                    ));
+                }
+            }
         }
     }
 

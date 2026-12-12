@@ -89,6 +89,7 @@ mod ffi {
 
     pub const HSM_OK: c_int = 0;
     pub const HSM_ERR_ARG: c_int = -1;
+    pub const HSM_ERR_PANIC: c_int = -2;
 
     /// Allocates an opaque non-extractable Ed25519 key slot from 32-byte seed material.
     ///
@@ -96,63 +97,89 @@ mod ffi {
     /// Caller must ensure `seed_ptr` is null or points to at least 32 valid initialized bytes.
     #[no_mangle]
     pub unsafe extern "C" fn stoch_hsm_create_slot(seed_ptr: *const u8) -> *mut OpaqueHsmSlot {
-        if seed_ptr.is_null() {
-            return core::ptr::null_mut();
-        }
-        // SAFETY: caller guarantees `seed_ptr` points to 32 readable bytes.
-        let seed_slice = unsafe { core::slice::from_raw_parts(seed_ptr, 32) };
-        let Ok(seed_arr) = <[u8; 32]>::try_from(seed_slice) else {
-            return core::ptr::null_mut();
-        };
-        let slot = Box::new(OpaqueHsmSlot {
-            signing_key: SigningKey::from_bytes(&seed_arr),
-            inject_next_fault: AtomicBool::new(false),
-        });
-        Box::into_raw(slot)
+        std::panic::catch_unwind(std::panic::AssertUnwindSafe(|| {
+            if seed_ptr.is_null() {
+                return core::ptr::null_mut();
+            }
+            // SAFETY: caller guarantees `seed_ptr` points to 32 readable bytes.
+            let seed_slice = unsafe { core::slice::from_raw_parts(seed_ptr, 32) };
+            let mut seed_arr = zeroize::Zeroizing::new([0_u8; 32]);
+            seed_arr.copy_from_slice(seed_slice);
+            let slot = Box::new(OpaqueHsmSlot {
+                signing_key: SigningKey::from_bytes(&seed_arr),
+                inject_next_fault: AtomicBool::new(false),
+            });
+            Box::into_raw(slot)
+        }))
+        .unwrap_or(core::ptr::null_mut())
     }
 
     /// Destroys a previously created [`OpaqueHsmSlot`].
+    ///
+    /// # Safety
+    /// Caller must ensure `slot` is null or a valid, unfreed pointer returned by
+    /// [`stoch_hsm_create_slot`] with exclusive ownership.
     #[no_mangle]
     pub unsafe extern "C" fn stoch_hsm_destroy_slot(slot: *mut OpaqueHsmSlot) {
-        if !slot.is_null() {
-            // SAFETY: `slot` originated from `Box::into_raw` and is freed once on Drop.
-            unsafe {
-                drop(Box::from_raw(slot));
+        let _ = std::panic::catch_unwind(std::panic::AssertUnwindSafe(|| {
+            if !slot.is_null() {
+                // SAFETY: `slot` originated from `Box::into_raw` and is freed once on Drop.
+                unsafe {
+                    drop(Box::from_raw(slot));
+                }
             }
-        }
+        }));
     }
 
     /// Reads the 32-byte public verifying key without exposing private scalar bytes.
+    ///
+    /// # Safety
+    /// Caller must ensure `slot` is null or points to a valid live [`OpaqueHsmSlot`], and
+    /// `out_pk` is null or points to at least 32 writable bytes.
     #[no_mangle]
     pub unsafe extern "C" fn stoch_hsm_public_key(
         slot: *const OpaqueHsmSlot,
         out_pk: *mut u8,
     ) -> c_int {
-        if slot.is_null() || out_pk.is_null() {
-            return HSM_ERR_ARG;
-        }
-        // SAFETY: both pointers validated non-null for caller lifetime; slot carries 32B vk.
-        let slot_ref = unsafe { &*slot };
-        let vk_bytes = slot_ref.signing_key.verifying_key().to_bytes();
-        // SAFETY: caller guarantees `out_pk` points to 32 writable bytes.
-        let out_slice = unsafe { core::slice::from_raw_parts_mut(out_pk, 32) };
-        out_slice.copy_from_slice(&vk_bytes);
-        HSM_OK
+        std::panic::catch_unwind(std::panic::AssertUnwindSafe(|| {
+            if slot.is_null() || out_pk.is_null() {
+                return HSM_ERR_ARG;
+            }
+            // SAFETY: both pointers validated non-null for caller lifetime; slot carries 32B vk.
+            let slot_ref = unsafe { &*slot };
+            let vk_bytes = slot_ref.signing_key.verifying_key().to_bytes();
+            // SAFETY: caller guarantees `out_pk` points to 32 writable bytes.
+            let out_slice = unsafe { core::slice::from_raw_parts_mut(out_pk, 32) };
+            out_slice.copy_from_slice(&vk_bytes);
+            HSM_OK
+        }))
+        .unwrap_or(HSM_ERR_PANIC)
     }
 
     /// Arms a one-shot simulated physical fault glitch inside the HSM module for self-check tests.
+    ///
+    /// # Safety
+    /// Caller must ensure `slot` is null or points to a valid live [`OpaqueHsmSlot`].
     #[no_mangle]
     pub unsafe extern "C" fn stoch_hsm_arm_fault_glitch(slot: *const OpaqueHsmSlot) -> c_int {
-        if slot.is_null() {
-            return HSM_ERR_ARG;
-        }
-        // SAFETY: pointer checked non-null; field is lock-free `AtomicBool`.
-        let slot_ref = unsafe { &*slot };
-        slot_ref.inject_next_fault.store(true, Ordering::Release);
-        HSM_OK
+        std::panic::catch_unwind(std::panic::AssertUnwindSafe(|| {
+            if slot.is_null() {
+                return HSM_ERR_ARG;
+            }
+            // SAFETY: pointer checked non-null; field is lock-free `AtomicBool`.
+            let slot_ref = unsafe { &*slot };
+            slot_ref.inject_next_fault.store(true, Ordering::Release);
+            HSM_OK
+        }))
+        .unwrap_or(HSM_ERR_PANIC)
     }
 
     /// Signs `msg_ptr[..msg_len]` across the C ABI boundary (`out_sig` must hold 64 bytes).
+    ///
+    /// # Safety
+    /// Caller must ensure `slot` is null or points to a valid live [`OpaqueHsmSlot`],
+    /// `out_sig` is null or points to at least 64 writable bytes, and when `msg_len > 0`
+    /// `msg_ptr` points to `msg_len` valid initialized bytes (`msg_len <= isize::MAX`).
     #[no_mangle]
     pub unsafe extern "C" fn stoch_hsm_sign_ed25519(
         slot: *const OpaqueHsmSlot,
@@ -160,26 +187,33 @@ mod ffi {
         msg_len: usize,
         out_sig: *mut u8,
     ) -> c_int {
-        if slot.is_null() || out_sig.is_null() || (msg_len > 0 && msg_ptr.is_null()) {
-            return HSM_ERR_ARG;
-        }
-        // SAFETY: validated non-null pointers and slice extents for the FFI call duration.
-        let slot_ref = unsafe { &*slot };
-        let msg = if msg_len == 0 {
-            &[]
-        } else {
-            // SAFETY: caller guarantees `msg_ptr` spans `msg_len` initialized bytes.
-            unsafe { core::slice::from_raw_parts(msg_ptr, msg_len) }
-        };
-        let mut sig_bytes = slot_ref.signing_key.sign(msg).to_bytes();
-        if slot_ref.inject_next_fault.swap(false, Ordering::AcqRel) {
-            // Simulate hardware bit-flip glitch inside signing arithmetic.
-            sig_bytes[17] ^= 0x80;
-        }
-        // SAFETY: caller guarantees `out_sig` points to 64 writable bytes.
-        let out_slice = unsafe { core::slice::from_raw_parts_mut(out_sig, 64) };
-        out_slice.copy_from_slice(&sig_bytes);
-        HSM_OK
+        std::panic::catch_unwind(std::panic::AssertUnwindSafe(|| {
+            if slot.is_null()
+                || out_sig.is_null()
+                || msg_len > isize::MAX as usize
+                || (msg_len > 0 && msg_ptr.is_null())
+            {
+                return HSM_ERR_ARG;
+            }
+            // SAFETY: validated non-null pointers and slice extents for the FFI call duration.
+            let slot_ref = unsafe { &*slot };
+            let msg = if msg_len == 0 {
+                &[]
+            } else {
+                // SAFETY: caller guarantees `msg_ptr` spans `msg_len` initialized bytes.
+                unsafe { core::slice::from_raw_parts(msg_ptr, msg_len) }
+            };
+            let mut sig_bytes = slot_ref.signing_key.sign(msg).to_bytes();
+            if slot_ref.inject_next_fault.swap(false, Ordering::AcqRel) {
+                // Simulate hardware bit-flip glitch inside signing arithmetic.
+                sig_bytes[17] ^= 0x80;
+            }
+            // SAFETY: caller guarantees `out_sig` points to 64 writable bytes.
+            let out_slice = unsafe { core::slice::from_raw_parts_mut(out_sig, 64) };
+            out_slice.copy_from_slice(&sig_bytes);
+            HSM_OK
+        }))
+        .unwrap_or(HSM_ERR_PANIC)
     }
 }
 
@@ -198,25 +232,33 @@ mod simulated_ffi {
         inner: StrictHsmSigner<SimulatedFfiBackend>,
     }
 
-    pub(super) struct SimulatedFfiBackend {
-        handle: NonNull<ffi::OpaqueHsmSlot>,
-        verifying_key: VerifyingKey,
-    }
+    pub(super) struct SlotHandle(NonNull<ffi::OpaqueHsmSlot>);
 
     // SAFETY: `OpaqueHsmSlot` holds immutable `SigningKey` bytes and lock-free `AtomicBool`.
     #[allow(unsafe_code)]
-    unsafe impl Send for SimulatedFfiBackend {}
+    unsafe impl Send for SlotHandle {}
     // SAFETY: `OpaqueHsmSlot` uses exclusively immutable reads plus atomic `swap`/`store`.
     #[allow(unsafe_code)]
-    unsafe impl Sync for SimulatedFfiBackend {}
+    unsafe impl Sync for SlotHandle {}
 
-    impl Drop for SimulatedFfiBackend {
+    impl Drop for SlotHandle {
         fn drop(&mut self) {
             #[allow(unsafe_code)]
             unsafe {
-                ffi::stoch_hsm_destroy_slot(self.handle.as_ptr());
+                ffi::stoch_hsm_destroy_slot(self.0.as_ptr());
             }
         }
+    }
+
+    impl SlotHandle {
+        const fn as_ptr(&self) -> *mut ffi::OpaqueHsmSlot {
+            self.0.as_ptr()
+        }
+    }
+
+    pub(super) struct SimulatedFfiBackend {
+        handle: SlotHandle,
+        verifying_key: VerifyingKey,
     }
 
     impl HsmBackend for SimulatedFfiBackend {
@@ -245,19 +287,18 @@ mod simulated_ffi {
     impl HsmSigner {
         /// Initializes an opaque HSM slot from 32-byte seed bytes (non-extractable afterwards).
         pub fn from_seed(seed: [u8; 32]) -> Result<Self, HostError> {
+            let seed = zeroize::Zeroizing::new(seed);
             #[allow(unsafe_code)]
             let raw = unsafe { ffi::stoch_hsm_create_slot(seed.as_ptr()) };
-            let handle = NonNull::new(raw)
-                .ok_or(HostError::HsmFfi("HSM slot allocation returned null"))?;
+            let handle = SlotHandle(
+                NonNull::new(raw)
+                    .ok_or(HostError::HsmFfi("HSM slot allocation returned null"))?,
+            );
 
             let mut pk_bytes = [0_u8; 32];
             #[allow(unsafe_code)]
             let rc = unsafe { ffi::stoch_hsm_public_key(handle.as_ptr(), pk_bytes.as_mut_ptr()) };
             if rc != ffi::HSM_OK {
-                #[allow(unsafe_code)]
-                unsafe {
-                    ffi::stoch_hsm_destroy_slot(handle.as_ptr());
-                }
                 return Err(HostError::HsmFfi("failed reading HSM public key"));
             }
             let verifying_key = VerifyingKey::from_bytes(&pk_bytes)
@@ -300,3 +341,29 @@ mod simulated_ffi {
 
 #[cfg(feature = "simulated-hsm-ffi")]
 pub use simulated_ffi::HsmSigner;
+
+#[cfg(all(test, feature = "simulated-hsm-ffi"))]
+mod tests {
+    use super::ffi;
+
+    #[test]
+    fn ffi_rejects_oversized_msg_len_and_nulls_without_panicking() {
+        #[allow(unsafe_code)]
+        unsafe {
+            assert!(ffi::stoch_hsm_create_slot(core::ptr::null()).is_null());
+            ffi::stoch_hsm_destroy_slot(core::ptr::null_mut());
+            let slot = ffi::stoch_hsm_create_slot([0x11_u8; 32].as_ptr());
+            assert!(!slot.is_null());
+            let mut sig = [0_u8; 64];
+            let byte = 0xAA_u8;
+            let rc = ffi::stoch_hsm_sign_ed25519(
+                slot,
+                &raw const byte,
+                (isize::MAX as usize).saturating_add(1),
+                sig.as_mut_ptr(),
+            );
+            assert_eq!(rc, ffi::HSM_ERR_ARG);
+            ffi::stoch_hsm_destroy_slot(slot);
+        }
+    }
+}

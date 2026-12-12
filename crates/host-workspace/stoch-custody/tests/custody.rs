@@ -6,7 +6,7 @@ use std::path::PathBuf;
 use std::sync::atomic::{AtomicU64, Ordering};
 
 use redb::{Database, Durability, ReadableTable};
-use stoch_custody::{CustodyError, CustodyLedger, CONTROL_TAPE};
+use stoch_custody::{CustodyError, CustodyLedger, CONTROL_TAPE, REOPEN_COUNTS};
 
 static SEQ: AtomicU64 = AtomicU64::new(0);
 
@@ -298,4 +298,64 @@ fn keyed_hmac_rejects_opening_or_reading_under_wrong_mac_key() {
     ));
     let reopened = CustodyLedger::open_with_key(&tmp.db_path, key_a).expect("reopen with key A");
     assert_eq!(reopened.read_control(1).expect("read").payload, b"authenticated-seal");
+}
+
+#[test]
+fn duplicate_r0_snapshot_rejected_and_verify_full_chain_catches_orphans_and_reopen_count_desync() {
+    let tmp = TempDb::new("parity_checks");
+    let key = [0x5A_u8; 32];
+    {
+        let ledger = CustodyLedger::open_with_key(&tmp.db_path, key).expect("open");
+        let c1 = ledger.append_control(10, 10, b"seal-1").expect("c1");
+        ledger.create_r0_snapshot(1).expect("snapshot 1");
+        assert_eq!(
+            ledger.create_r0_snapshot(1),
+            Err(CustodyError::DuplicateSnapshot(1))
+        );
+        ledger
+            .append_counter_inductive_reopen(20, 20, 1, c1.seq, b"reopen-1")
+            .expect("reopen");
+        assert_eq!(ledger.verify_full_chain().expect("verified").reopen_total, 1);
+    }
+
+    // Remove REOPEN_COUNTS entry via raw redb write -> verify_full_chain catches desync.
+    {
+        let raw_db = Database::open(&tmp.db_path).expect("raw redb open");
+        let mut wtx = raw_db.begin_write().expect("begin write");
+        wtx.set_durability(Durability::Immediate);
+        {
+            let mut tbl = wtx.open_table(REOPEN_COUNTS).expect("open reopen_counts");
+            let _ = tbl.remove(1).expect("remove count");
+        }
+        wtx.commit().expect("commit");
+    }
+    {
+        let ledger = CustodyLedger::open_with_key(&tmp.db_path, key).expect("reopen");
+        assert!(matches!(
+            ledger.verify_full_chain(),
+            Err(CustodyError::IntegrityCorruption(_))
+        ));
+    }
+
+    // Separate DB: insert unsealed orphan row into CONTROL_TAPE -> table.len() != total_sealed caught.
+    let tmp2 = TempDb::new("orphan_row");
+    {
+        let ledger = CustodyLedger::open_with_key(&tmp2.db_path, key).expect("open2");
+        let _ = ledger.append_control(10, 10, b"seal-1").expect("c1");
+    }
+    {
+        let raw_db = Database::open(&tmp2.db_path).expect("raw redb open2");
+        let mut wtx = raw_db.begin_write().expect("begin write");
+        wtx.set_durability(Durability::Immediate);
+        {
+            let mut tbl = wtx.open_table(CONTROL_TAPE).expect("open control");
+            tbl.insert(99, b"orphan-unsealed".as_slice()).expect("insert orphan");
+        }
+        wtx.commit().expect("commit");
+    }
+    let ledger2 = CustodyLedger::open_with_key(&tmp2.db_path, key).expect("reopen2");
+    assert!(matches!(
+        ledger2.verify_full_chain(),
+        Err(CustodyError::IntegrityCorruption(_))
+    ));
 }

@@ -5,6 +5,8 @@
 //! caller-provided or default custody MAC key.
 
 use crate::error::CustodyError;
+use subtle::ConstantTimeEq;
+use zeroize::{Zeroize, Zeroizing};
 
 const K: [u32; 64] = [
     0x428a2f98, 0x71374491, 0xb5c0fbcf, 0xe9b5dba5, 0x3956c25b, 0x59f111f1, 0x923f82a4, 0xab1c5ed5,
@@ -27,6 +29,13 @@ struct Sha256 {
     buf: [u8; 64],
     buf_len: usize,
     total_bits: u64,
+}
+
+impl Drop for Sha256 {
+    fn drop(&mut self) {
+        self.state.zeroize();
+        self.buf.zeroize();
+    }
 }
 
 impl Sha256 {
@@ -166,41 +175,37 @@ fn sha256_digest(data: &[u8]) -> Result<[u8; 32], CustodyError> {
 
 /// Computes RFC 2104 `HMAC-SHA256(key, parts[0] || parts[1] || ...)`.
 pub(crate) fn hmac_sha256(key: &[u8], parts: &[&[u8]]) -> Result<[u8; 32], CustodyError> {
-    let mut block_key = [0_u8; 64];
+    let mut block_key = Zeroizing::new([0_u8; 64]);
     if key.len() > 64 {
-        let hashed = sha256_digest(key)?;
-        block_key[..32].copy_from_slice(&hashed);
+        let hashed = Zeroizing::new(sha256_digest(key)?);
+        block_key[..32].copy_from_slice(&*hashed);
     } else {
         block_key[..key.len()].copy_from_slice(key);
     }
 
-    let mut ipad = [0x36_u8; 64];
-    let mut opad = [0x5c_u8; 64];
+    let mut ipad = Zeroizing::new([0x36_u8; 64]);
+    let mut opad = Zeroizing::new([0x5c_u8; 64]);
     for i in 0..64 {
         ipad[i] ^= block_key[i];
         opad[i] ^= block_key[i];
     }
 
     let mut inner = Sha256::new();
-    inner.update(&ipad)?;
+    inner.update(&*ipad)?;
     for part in parts {
         inner.update(part)?;
     }
     let inner_hash = inner.finalize();
 
     let mut outer = Sha256::new();
-    outer.update(&opad)?;
+    outer.update(&*opad)?;
     outer.update(&inner_hash)?;
     Ok(outer.finalize())
 }
 
 /// Constant-time 32-byte tag equality check.
 pub(crate) fn ct_eq(a: &[u8; 32], b: &[u8; 32]) -> bool {
-    let mut diff = 0_u8;
-    for i in 0..32 {
-        diff |= a[i] ^ b[i];
-    }
-    diff == 0
+    bool::from(a.ct_eq(b))
 }
 
 #[cfg(test)]

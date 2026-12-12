@@ -14,20 +14,13 @@ const DOMAIN_CONTESTATION: &[u8] = b"stoch-host/contestation/v1";
 /// Constitutional time-bounded emergency authorization lease (`sunset` strictly finite).
 #[derive(Clone, Copy, PartialEq, Eq, Debug)]
 pub struct EmergencyLease {
-    /// Unique lease identifier.
-    pub lease_id: [u8; 32],
-    /// Epoch when the lease enters force.
-    pub issued_epoch: u64,
-    /// Hard expiration epoch (`sunset_epoch > issued_epoch`).
-    pub sunset_epoch: u64,
-    /// Maximum externally counter-signed renewals allowed (`0` for non-renewable).
-    pub max_renewals: u8,
-    /// Renewals consumed so far (`renewals_used <= max_renewals`).
-    pub renewals_used: u8,
-    /// Sovereign/custodian public key prohibited from self-extending this lease.
-    pub custodian_pk: [u8; 32],
-    /// Independent external accountability forum public key required to co-sign renewals.
-    pub external_forum_pk: [u8; 32],
+    lease_id: [u8; 32],
+    issued_epoch: u64,
+    sunset_epoch: u64,
+    max_renewals: u8,
+    renewals_used: u8,
+    custodian_pk: [u8; 32],
+    external_forum_pk: [u8; 32],
 }
 
 impl EmergencyLease {
@@ -57,6 +50,48 @@ impl EmergencyLease {
             custodian_pk,
             external_forum_pk,
         })
+    }
+
+    /// Unique lease identifier.
+    #[must_use]
+    pub const fn lease_id(&self) -> [u8; 32] {
+        self.lease_id
+    }
+
+    /// Epoch when the lease enters force.
+    #[must_use]
+    pub const fn issued_epoch(&self) -> u64 {
+        self.issued_epoch
+    }
+
+    /// Hard expiration epoch (`sunset_epoch > issued_epoch`).
+    #[must_use]
+    pub const fn sunset_epoch(&self) -> u64 {
+        self.sunset_epoch
+    }
+
+    /// Maximum externally counter-signed renewals allowed (`0` for non-renewable).
+    #[must_use]
+    pub const fn max_renewals(&self) -> u8 {
+        self.max_renewals
+    }
+
+    /// Renewals consumed so far (`renewals_used <= max_renewals`).
+    #[must_use]
+    pub const fn renewals_used(&self) -> u8 {
+        self.renewals_used
+    }
+
+    /// Sovereign/custodian public key prohibited from self-extending this lease.
+    #[must_use]
+    pub const fn custodian_pk(&self) -> [u8; 32] {
+        self.custodian_pk
+    }
+
+    /// Independent external accountability forum public key required to co-sign renewals.
+    #[must_use]
+    pub const fn external_forum_pk(&self) -> [u8; 32] {
+        self.external_forum_pk
     }
 
     /// Returns `true` strictly while `issued_epoch <= now_epoch < sunset_epoch`.
@@ -110,24 +145,30 @@ pub struct ContestationRecord {
     pub issuer_pk: [u8; 32],
     /// Epoch in which contestation is filed.
     pub epoch: u64,
-    /// `BLAKE3` digest of the challenged sealed tape record or institutional directive.
+    /// `HMAC-SHA256` seal tag of the challenged sealed tape record or institutional directive.
     pub target_seal_hash: [u8; 32],
     /// Constitutional guarantee that testimonial weight carries zero status discounting (`delta = 0`).
     pub delta_status_zero: bool,
     /// Contestation text / technical grounds.
     pub statement: Vec<u8>,
-    /// Strict Ed25519 signature over `(DOMAIN_CONTESTATION || epoch || target_seal_hash || statement)`.
+    /// Strict Ed25519 signature over `(DOMAIN_CONTESTATION || epoch || target_seal_hash || delta_status_zero || statement)`.
     pub signature: [u8; 64],
 }
 
 impl ContestationRecord {
     /// Canonical byte payload authenticated by `signature`.
     #[must_use]
-    pub fn signing_payload(epoch: u64, target_seal_hash: &[u8; 32], statement: &[u8]) -> Vec<u8> {
-        let mut msg = Vec::with_capacity(DOMAIN_CONTESTATION.len() + 40 + statement.len());
+    pub fn signing_payload(
+        epoch: u64,
+        target_seal_hash: &[u8; 32],
+        delta_status_zero: bool,
+        statement: &[u8],
+    ) -> Vec<u8> {
+        let mut msg = Vec::with_capacity(DOMAIN_CONTESTATION.len() + 41 + statement.len());
         msg.extend_from_slice(DOMAIN_CONTESTATION);
         msg.extend_from_slice(&epoch.to_le_bytes());
         msg.extend_from_slice(target_seal_hash);
+        msg.push(u8::from(delta_status_zero));
         msg.extend_from_slice(statement);
         msg
     }
@@ -141,7 +182,12 @@ impl ContestationRecord {
         }
         let vk = VerifyingKey::from_bytes(&self.issuer_pk)
             .map_err(|_| HostError::LeaseViolation("invalid contestation issuer public key"))?;
-        let payload = Self::signing_payload(self.epoch, &self.target_seal_hash, &self.statement);
+        let payload = Self::signing_payload(
+            self.epoch,
+            &self.target_seal_hash,
+            self.delta_status_zero,
+            &self.statement,
+        );
         let sig = Signature::from_bytes(&self.signature);
         vk.verify_strict(&payload, &sig)
             .map_err(|_| HostError::LeaseViolation("invalid contestation signature"))

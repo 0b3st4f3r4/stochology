@@ -2,7 +2,9 @@
 
 use crate::error::CustodyError;
 use crate::hmac_sha256::{ct_eq, hmac_sha256};
-use crate::tables::{DOMAIN_DELEG_SEQ, DOMAIN_META, DOMAIN_REOPEN, DOMAIN_SNAPSHOT};
+use crate::tables::{
+    DOMAIN_DELEG_SEQ, DOMAIN_META, DOMAIN_REOPEN, DOMAIN_REOPEN_COUNT, DOMAIN_SNAPSHOT,
+};
 
 /// Decoded and HMAC-SHA256-verified entry on either [`crate::CONTROL_TAPE`] or [`crate::CONTINGENCY_TAPE`].
 #[derive(Clone, PartialEq, Eq, Debug)]
@@ -127,18 +129,48 @@ pub(crate) fn verify_tag(
     }
 }
 
+fn encode_u64_mac(
+    mac_key: &[u8; 32],
+    domain: &[u8],
+    key_bytes: &[u8],
+    value: u64,
+) -> Result<[u8; 40], CustodyError> {
+    let val_bytes = value.to_le_bytes();
+    let tag = hmac_sha256(mac_key, &[domain, key_bytes, &val_bytes])?;
+    let mut out = [0_u8; 40];
+    out[0..8].copy_from_slice(&val_bytes);
+    out[8..40].copy_from_slice(&tag);
+    Ok(out)
+}
+
+fn verify_u64_mac(
+    mac_key: &[u8; 32],
+    domain: &[u8],
+    key_bytes: &[u8],
+    stored: &[u8; 40],
+    err_msg: &'static str,
+) -> Result<u64, CustodyError> {
+    let value = read_u64(&stored[0..8])?;
+    let expected = encode_u64_mac(mac_key, domain, key_bytes, value)?;
+    let stored_tag: [u8; 32] = stored[8..40]
+        .try_into()
+        .map_err(|_| CustodyError::IntegrityCorruption(err_msg))?;
+    let expected_tag: [u8; 32] = expected[8..40]
+        .try_into()
+        .map_err(|_| CustodyError::IntegrityCorruption(err_msg))?;
+    if ct_eq(&stored_tag, &expected_tag) {
+        Ok(value)
+    } else {
+        Err(CustodyError::IntegrityCorruption(err_msg))
+    }
+}
+
 pub(crate) fn encode_deleg_seq(
     mac_key: &[u8; 32],
     sovereign_id: &[u8; 32],
     seq: u64,
 ) -> Result<[u8; 40], CustodyError> {
-    let seq_bytes = seq.to_le_bytes();
-    let tag = hmac_sha256(mac_key, &[DOMAIN_DELEG_SEQ, sovereign_id, &seq_bytes])?;
-
-    let mut out = [0_u8; 40];
-    out[0..8].copy_from_slice(&seq_bytes);
-    out[8..40].copy_from_slice(&tag);
-    Ok(out)
+    encode_u64_mac(mac_key, DOMAIN_DELEG_SEQ, sovereign_id, seq)
 }
 
 pub(crate) fn verify_deleg_seq(
@@ -146,19 +178,40 @@ pub(crate) fn verify_deleg_seq(
     sovereign_id: &[u8; 32],
     stored: &[u8; 40],
 ) -> Result<u64, CustodyError> {
-    let seq = read_u64(&stored[0..8])?;
-    let expected = encode_deleg_seq(mac_key, sovereign_id, seq)?;
-    let stored_tag: [u8; 32] = stored[8..40]
-        .try_into()
-        .map_err(|_| CustodyError::IntegrityCorruption("delegation tag width"))?;
-    let expected_tag: [u8; 32] = expected[8..40]
-        .try_into()
-        .map_err(|_| CustodyError::IntegrityCorruption("delegation tag width"))?;
-    if ct_eq(&stored_tag, &expected_tag) {
-        Ok(seq)
-    } else {
-        Err(CustodyError::IntegrityCorruption("delegation_seq HMAC mismatch"))
-    }
+    verify_u64_mac(
+        mac_key,
+        DOMAIN_DELEG_SEQ,
+        sovereign_id,
+        stored,
+        "delegation_seq HMAC mismatch",
+    )
+}
+
+pub(crate) fn encode_reopen_count(
+    mac_key: &[u8; 32],
+    prior_control_seq: u64,
+    count: u64,
+) -> Result<[u8; 40], CustodyError> {
+    encode_u64_mac(
+        mac_key,
+        DOMAIN_REOPEN_COUNT,
+        &prior_control_seq.to_le_bytes(),
+        count,
+    )
+}
+
+pub(crate) fn decode_reopen_count(
+    mac_key: &[u8; 32],
+    prior_control_seq: u64,
+    stored: &[u8; 40],
+) -> Result<u64, CustodyError> {
+    verify_u64_mac(
+        mac_key,
+        DOMAIN_REOPEN_COUNT,
+        &prior_control_seq.to_le_bytes(),
+        stored,
+        "reopen_count HMAC mismatch",
+    )
 }
 
 #[allow(clippy::too_many_arguments)]
@@ -212,9 +265,13 @@ pub(crate) fn build_tape_record(
     })
 }
 
-pub(crate) fn encode_tape_record(rec: &TapeRecord) -> Vec<u8> {
-    let payload_len = u32::try_from(rec.payload.len()).unwrap_or(u32::MAX);
-    let mut out = Vec::with_capacity(68 + rec.payload.len() + 32);
+pub(crate) fn encode_tape_record(rec: &TapeRecord) -> Result<Vec<u8>, CustodyError> {
+    let payload_len = u32::try_from(rec.payload.len()).map_err(|_| CustodyError::Overflow)?;
+    let total_len = 68_usize
+        .checked_add(rec.payload.len())
+        .and_then(|n| n.checked_add(32))
+        .ok_or(CustodyError::Overflow)?;
+    let mut out = Vec::with_capacity(total_len);
     out.extend_from_slice(&rec.seq.to_le_bytes());
     out.extend_from_slice(&rec.valid_ts.to_le_bytes());
     out.extend_from_slice(&rec.tx_ts.to_le_bytes());
@@ -223,7 +280,7 @@ pub(crate) fn encode_tape_record(rec: &TapeRecord) -> Vec<u8> {
     out.extend_from_slice(&payload_len.to_le_bytes());
     out.extend_from_slice(&rec.payload);
     out.extend_from_slice(&rec.seal_hash);
-    out
+    Ok(out)
 }
 
 pub(crate) fn decode_tape_record(
@@ -244,7 +301,13 @@ pub(crate) fn decode_tape_record(
         .map_err(|_| CustodyError::IntegrityCorruption("invalid prev_hash width"))?;
     let payload_len = usize::try_from(read_u32(&bytes[64..68])?)
         .map_err(|_| CustodyError::Overflow)?;
-    if bytes.len() != 68 + payload_len + 32 {
+    let payload_end = 68_usize
+        .checked_add(payload_len)
+        .ok_or(CustodyError::IntegrityCorruption("tape payload length overflow"))?;
+    let total_len = payload_end
+        .checked_add(32)
+        .ok_or(CustodyError::IntegrityCorruption("tape record length overflow"))?;
+    if bytes.len() != total_len {
         return Err(CustodyError::IntegrityCorruption("tape record length mismatch"));
     }
     if seq != expected_seq {
@@ -253,8 +316,8 @@ pub(crate) fn decode_tape_record(
     ensure_bitemporal(valid_ts, tx_ts)
         .map_err(|_| CustodyError::IntegrityCorruption("bitemporal invariant broken on disk"))?;
 
-    let payload = &bytes[68..68 + payload_len];
-    let stored_hash: [u8; 32] = bytes[68 + payload_len..100 + payload_len]
+    let payload = &bytes[68..payload_end];
+    let stored_hash: [u8; 32] = bytes[payload_end..total_len]
         .try_into()
         .map_err(|_| CustodyError::IntegrityCorruption("invalid seal_hash width"))?;
     let expected_hash =
@@ -344,9 +407,13 @@ pub(crate) fn build_reopen_record(
     })
 }
 
-pub(crate) fn encode_reopen_record(rec: &CounterInductiveReopen) -> Vec<u8> {
-    let r_len = u32::try_from(rec.rationale.len()).unwrap_or(u32::MAX);
-    let mut out = Vec::with_capacity(116 + rec.rationale.len() + 32);
+pub(crate) fn encode_reopen_record(rec: &CounterInductiveReopen) -> Result<Vec<u8>, CustodyError> {
+    let r_len = u32::try_from(rec.rationale.len()).map_err(|_| CustodyError::Overflow)?;
+    let total_len = 116_usize
+        .checked_add(rec.rationale.len())
+        .and_then(|n| n.checked_add(32))
+        .ok_or(CustodyError::Overflow)?;
+    let mut out = Vec::with_capacity(total_len);
     out.extend_from_slice(&rec.seq.to_le_bytes());
     out.extend_from_slice(&rec.valid_ts.to_le_bytes());
     out.extend_from_slice(&rec.tx_ts.to_le_bytes());
@@ -358,7 +425,7 @@ pub(crate) fn encode_reopen_record(rec: &CounterInductiveReopen) -> Vec<u8> {
     out.extend_from_slice(&r_len.to_le_bytes());
     out.extend_from_slice(&rec.rationale);
     out.extend_from_slice(&rec.seal_hash);
-    out
+    Ok(out)
 }
 
 pub(crate) fn decode_reopen_record(
@@ -383,7 +450,13 @@ pub(crate) fn decode_reopen_record(
         .map_err(|_| CustodyError::IntegrityCorruption("invalid reopen prev_hash width"))?;
     let r_len = usize::try_from(read_u32(&bytes[112..116])?)
         .map_err(|_| CustodyError::Overflow)?;
-    if bytes.len() != 116 + r_len + 32 {
+    let rationale_end = 116_usize
+        .checked_add(r_len)
+        .ok_or(CustodyError::IntegrityCorruption("reopen rationale length overflow"))?;
+    let total_len = rationale_end
+        .checked_add(32)
+        .ok_or(CustodyError::IntegrityCorruption("reopen record length overflow"))?;
+    if bytes.len() != total_len {
         return Err(CustodyError::IntegrityCorruption("reopen record length mismatch"));
     }
     if seq != expected_seq || escrow_deposit == 0 || prior_control_seq == 0 {
@@ -391,8 +464,8 @@ pub(crate) fn decode_reopen_record(
     }
     ensure_bitemporal(valid_ts, tx_ts)
         .map_err(|_| CustodyError::IntegrityCorruption("reopen bitemporal invariant broken"))?;
-    let rationale = &bytes[116..116 + r_len];
-    let stored_hash: [u8; 32] = bytes[116 + r_len..148 + r_len]
+    let rationale = &bytes[116..rationale_end];
+    let stored_hash: [u8; 32] = bytes[rationale_end..total_len]
         .try_into()
         .map_err(|_| CustodyError::IntegrityCorruption("invalid reopen seal_hash width"))?;
     let expected_hash = compute_reopen_hash(

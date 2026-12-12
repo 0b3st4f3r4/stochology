@@ -77,39 +77,41 @@ pub struct SolarWatchdogConfig {
 }
 
 impl SolarWatchdogConfig {
+    const DEFAULT_CALIBRATED: Self = Self {
+        alpha_num: const_toml_i64(DEFAULT_HOST_TOML, "solar", "alpha_num"),
+        alpha_den: const_toml_i64(DEFAULT_HOST_TOML, "solar", "alpha_den"),
+        lvd_enter: const_toml_i64(DEFAULT_HOST_TOML, "solar", "lvd_enter"),
+        lvd_recover: const_toml_i64(DEFAULT_HOST_TOML, "solar", "lvd_recover"),
+        conserve_enter: const_toml_i64(DEFAULT_HOST_TOML, "solar", "conserve_enter"),
+        conserve_recover: const_toml_i64(DEFAULT_HOST_TOML, "solar", "conserve_recover"),
+        caution_enter: const_toml_i64(DEFAULT_HOST_TOML, "solar", "caution_enter"),
+        caution_recover: const_toml_i64(DEFAULT_HOST_TOML, "solar", "caution_recover"),
+        kappa_nominal: const_toml_i64(
+            DEFAULT_HOST_TOML,
+            "solar.kappa_scale_millionths",
+            "nominal",
+        ),
+        kappa_caution: const_toml_i64(
+            DEFAULT_HOST_TOML,
+            "solar.kappa_scale_millionths",
+            "caution",
+        ),
+        kappa_conserve: const_toml_i64(
+            DEFAULT_HOST_TOML,
+            "solar.kappa_scale_millionths",
+            "conserve",
+        ),
+        kappa_pre_lvd_shutdown: const_toml_i64(
+            DEFAULT_HOST_TOML,
+            "solar.kappa_scale_millionths",
+            "pre_lvd_shutdown",
+        ),
+    };
+
     /// Validated default physical watchdog thresholds loaded at compile time from `host.toml`.
     #[must_use]
     pub const fn default_calibrated() -> Self {
-        Self {
-            alpha_num: const_toml_i64(DEFAULT_HOST_TOML, "solar", "alpha_num"),
-            alpha_den: const_toml_i64(DEFAULT_HOST_TOML, "solar", "alpha_den"),
-            lvd_enter: const_toml_i64(DEFAULT_HOST_TOML, "solar", "lvd_enter"),
-            lvd_recover: const_toml_i64(DEFAULT_HOST_TOML, "solar", "lvd_recover"),
-            conserve_enter: const_toml_i64(DEFAULT_HOST_TOML, "solar", "conserve_enter"),
-            conserve_recover: const_toml_i64(DEFAULT_HOST_TOML, "solar", "conserve_recover"),
-            caution_enter: const_toml_i64(DEFAULT_HOST_TOML, "solar", "caution_enter"),
-            caution_recover: const_toml_i64(DEFAULT_HOST_TOML, "solar", "caution_recover"),
-            kappa_nominal: const_toml_i64(
-                DEFAULT_HOST_TOML,
-                "solar.kappa_scale_millionths",
-                "nominal",
-            ),
-            kappa_caution: const_toml_i64(
-                DEFAULT_HOST_TOML,
-                "solar.kappa_scale_millionths",
-                "caution",
-            ),
-            kappa_conserve: const_toml_i64(
-                DEFAULT_HOST_TOML,
-                "solar.kappa_scale_millionths",
-                "conserve",
-            ),
-            kappa_pre_lvd_shutdown: const_toml_i64(
-                DEFAULT_HOST_TOML,
-                "solar.kappa_scale_millionths",
-                "pre_lvd_shutdown",
-            ),
-        }
+        Self::DEFAULT_CALIBRATED
     }
 
     /// Returns the configured outgoing conductance multiplier in millionths (`0..=UNIT`) for `state`.
@@ -227,18 +229,13 @@ impl SolarWatchdogEngine {
                 })?
             }
         };
-        self.ema_floor = Some(ema);
-
         let prev_state = self.state;
-        self.state = next_schmitt_state(prev_state, ema, &self.config);
-        let kappa = self.config.kappa_scale_millionths(self.state);
-        metrics.solar_kappa_scale_millionths.store(
-            u64::try_from(kappa.max(0)).unwrap_or(0),
-            Ordering::Relaxed,
-        );
+        let next_state = next_schmitt_state(prev_state, ema, &self.config);
+        let kappa = self.config.kappa_scale_millionths(next_state);
 
+        // Commit durability checkpoint BEFORE publishing EMA, state, or metrics.
         let mut checkpoint_written = false;
-        if self.state == SolarState::PreLvdShutdown && prev_state != SolarState::PreLvdShutdown {
+        if next_state == SolarState::PreLvdShutdown && prev_state != SolarState::PreLvdShutdown {
             let mut payload = [0_u8; 16];
             payload[0..8].copy_from_slice(&ema.to_le_bytes());
             payload[8..16].copy_from_slice(&soc.to_le_bytes());
@@ -247,11 +244,18 @@ impl SolarWatchdogEngine {
             checkpoint_written = true;
         }
 
+        self.ema_floor = Some(ema);
+        self.state = next_state;
+        metrics.solar_kappa_scale_millionths.store(
+            u64::try_from(kappa.max(0)).unwrap_or(0),
+            Ordering::Relaxed,
+        );
+
         Ok(WatchdogStepOutcome {
             voltage_codd,
             raw_vital_floor,
             ema_vital_floor: ema,
-            state: self.state,
+            state: next_state,
             energy_kappa_scale_millionths: kappa,
             checkpoint_written,
         })

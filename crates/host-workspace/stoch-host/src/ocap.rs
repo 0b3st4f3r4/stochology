@@ -168,42 +168,55 @@ impl TransportDelegationCert {
         metrics: &LockFreeMetrics,
     ) -> Result<(), HostError> {
         policy.validate()?;
-        if self.ttl_secs == 0 || self.ttl_secs > policy.max_transport_deleg_ttl_secs {
+        let record_violation = || {
             metrics.ocap_violations_total.fetch_add(1, Ordering::Relaxed);
+        };
+        if self.ttl_secs == 0 || self.ttl_secs > policy.max_transport_deleg_ttl_secs {
+            record_violation();
             return Err(HostError::OcapDenied(
                 "delegation TTL outside configured 1..=max_transport_deleg_ttl_secs",
             ));
         }
-        let expires_at = self
-            .issued_at
-            .checked_add(self.ttl_secs)
-            .ok_or(HostError::OcapDenied("delegation expiry timestamp overflow"))?;
+        let Some(expires_at) = self.issued_at.checked_add(self.ttl_secs) else {
+            record_violation();
+            return Err(HostError::OcapDenied("delegation expiry timestamp overflow"));
+        };
         if now_secs < self.issued_at || now_secs >= expires_at {
-            metrics.ocap_violations_total.fetch_add(1, Ordering::Relaxed);
+            record_violation();
             return Err(HostError::OcapDenied("delegation expired or not yet active"));
         }
+        if self.sovereign_pk == self.transport_pk {
+            record_violation();
+            return Err(HostError::OcapDenied(
+                "transport public key must differ from sovereign public key",
+            ));
+        }
 
-        let sov_vk = VerifyingKey::from_bytes(&self.sovereign_pk)
-            .map_err(|_| HostError::OcapDenied("invalid sovereign public key"))?;
-        let trn_vk = VerifyingKey::from_bytes(&self.transport_pk)
-            .map_err(|_| HostError::OcapDenied("invalid transport public key"))?;
+        let sov_vk = VerifyingKey::from_bytes(&self.sovereign_pk).map_err(|_| {
+            record_violation();
+            HostError::OcapDenied("invalid sovereign public key")
+        })?;
+        let trn_vk = VerifyingKey::from_bytes(&self.transport_pk).map_err(|_| {
+            record_violation();
+            HostError::OcapDenied("invalid transport public key")
+        })?;
 
         let payload = self.canonical_payload();
         let sov_sig = Signature::from_bytes(&self.sovereign_sig);
         if sov_vk.verify_strict(&payload, &sov_sig).is_err() {
-            metrics.ocap_violations_total.fetch_add(1, Ordering::Relaxed);
+            record_violation();
             return Err(HostError::OcapDenied("invalid sovereign delegation signature"));
         }
 
         let pop_msg = self.pop_message();
         let pop_sig = Signature::from_bytes(&self.transport_pop_sig);
         if trn_vk.verify_strict(&pop_msg, &pop_sig).is_err() {
-            metrics.ocap_violations_total.fetch_add(1, Ordering::Relaxed);
+            record_violation();
             return Err(HostError::OcapDenied("invalid mutual transport Proof-of-Possession"));
         }
 
         if let Err(err) = ledger.advance_delegation_seq(&self.sovereign_pk, self.delegation_seq) {
-            metrics.ocap_violations_total.fetch_add(1, Ordering::Relaxed);
+            record_violation();
             return Err(err.into());
         }
         Ok(())

@@ -5,8 +5,9 @@ edition.workspace = true
 license.workspace = true
 repository.workspace = true
 publish = false
-description = "Host-only bitemporal two-tape custody storage using redb 2PC and BLAKE3 verification"
+description = "Host-only bitemporal two-tape custody storage using redb 2PC and HMAC-SHA256 verification"
 
 [dependencies]
-blake3 = "1"
 redb = "2"
+subtle = "2"
+zeroize = { version = "1", features = ["derive"] }

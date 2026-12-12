@@ -591,7 +591,7 @@ fn wasmtime_parity_matches_core_and_abi_contract() {
 
     let blob = load_wasm_bytes();
     let declared = data_end(&blob);
-    assert!(declared > 0 && declared % 8 == 0);
+    assert!(declared > 0 && declared.is_multiple_of(8));
 
     let mut port = Port::new(&blob);
     assert_eq!(port.abi_version(), ABI_VERSION);
@@ -780,7 +780,7 @@ fn wasmtime_parity_matches_core_and_abi_contract() {
     );
     port.write(
         triples + 2 * STEP_TRIPLE_BYTES,
-        &encode_triple(500_000, -1, 400_000, 1, -1, 180_000),
+        &encode_triple(500_000, -1, 400_000, 1, 0, 180_000),
     );
     assert_eq!(port.diagnose(triples_i32, 3, diagnosis_i32), 0);
     assert_eq!(port.read_i32(diagnosis), 3);
@@ -789,8 +789,15 @@ fn wasmtime_parity_matches_core_and_abi_contract() {
     assert_eq!(port.read_i64(diagnosis + 16), 300_000);
     assert_eq!(port.read_i64(diagnosis + 24), 400_000);
     assert_eq!(port.read_i64(diagnosis + 32), 2);
-    assert_eq!(port.read_i64(diagnosis + 40), -1);
+    assert_eq!(port.read_i64(diagnosis + 40), 0);
     assert_eq!(port.read_i64(diagnosis + 48), 120_000);
+
+    // Negative sentinel-colliding step reserve must be refused.
+    port.write(
+        triples,
+        &encode_triple(500_000, -1, 400_000, 1, -1, 180_000),
+    );
+    assert_eq!(port.diagnose(triples_i32, 1, diagnosis_i32), E_CALLER_CONTRACT);
 
     // Two live steps: theta_basin never alters binding_axis.
     port.write(triples, &encode_triple(900_000, 111_000, 800_000, 0, 950_000, 50_000));

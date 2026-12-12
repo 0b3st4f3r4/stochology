@@ -7,7 +7,7 @@ Wasmtime runtime/AOT verification.
 ## Members
 
 - `stoch-custody` — `redb` (2PC + `Durability::Immediate`) bitemporal two-tape custody
-  ledger with per-read `BLAKE3` integrity verification, monotonic anti-replay tables
+  ledger with per-read `HMAC-SHA256` integrity verification, monotonic anti-replay tables
   (`SPENT_UCANS`, `DELEGATION_SEQS`), `R0` snapshots, and escrowed `REOPEN_LOG`.
 - `stoch-host` — ephemeral 3-round DKG + 2-round FROST (`frost-ed25519`), `HyParView`
   two-phase membership rewiring, peaceful lineage branching, two-level OCap firewall,

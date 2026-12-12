@@ -102,13 +102,16 @@ impl HyParViewOverlay {
         if self.pending.contains_key(&proposal_id) {
             return Err(HostError::HyParViewConflict("duplicate proposal_id"));
         }
+        if self.active.contains(&candidate) {
+            return Err(HostError::HyParViewConflict("candidate peer already active"));
+        }
         if let Some(d) = displace {
             if d == candidate || !self.active.contains(&d) {
                 return Err(HostError::HyParViewConflict(
                     "displaced peer must be an active peer distinct from candidate",
                 ));
             }
-        } else if self.active.len() >= self.max_active && !self.active.contains(&candidate) {
+        } else if self.active.len() >= self.max_active {
             return Err(HostError::HyParViewConflict(
                 "active view full requires displace target",
             ));
@@ -168,10 +171,20 @@ impl HyParViewOverlay {
         voter: PeerId,
         approve: bool,
     ) -> Result<(), HostError> {
+        if !self.active.contains(&voter) && !self.passive.contains(&voter) {
+            return Err(HostError::HyParViewConflict(
+                "voter must belong to active or passive view",
+            ));
+        }
         let entry = self
             .pending
             .get_mut(&proposal_id)
             .ok_or(HostError::HyParViewConflict("unknown proposal_id"))?;
+        if !entry.phase_b1_locked {
+            return Err(HostError::HyParViewConflict(
+                "cannot vote before Phase B1 locks are acquired",
+            ));
+        }
         if approve {
             entry.rejections.remove(&voter);
             entry.approvals.insert(voter);

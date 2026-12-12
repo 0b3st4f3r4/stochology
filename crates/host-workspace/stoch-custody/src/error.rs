@@ -14,6 +14,8 @@ pub enum CustodyError {
     IntegrityCorruption(&'static str),
     /// Requested sequence number or snapshot identifier does not exist.
     MissingRecord(&'static str),
+    /// Attempted to overwrite an existing immutable `R0` snapshot identifier.
+    DuplicateSnapshot(u64),
     /// Linear capability identifier was already spent and cannot be replayed.
     ReplayRejected([u8; 32]),
     /// Counter-inductive reopening requires strictly positive custodian escrow.
@@ -52,6 +54,7 @@ impl core::fmt::Display for CustodyError {
             }
             Self::IntegrityCorruption(msg) => write!(f, "custody integrity corruption: {msg}"),
             Self::MissingRecord(msg) => write!(f, "missing custody record: {msg}"),
+            Self::DuplicateSnapshot(id) => write!(f, "duplicate r0 snapshot_id: {id}"),
             Self::ReplayRejected(_) => write!(f, "spent linear authorization rejected on replay"),
             Self::ZeroEscrow => write!(f, "counter-inductive reopening requires escrow > 0"),
             Self::EmptyRationale => {

@@ -15,9 +15,10 @@ simulated-hsm-ffi = []
 blake3 = "1"
 ed25519-dalek = { version = "2", features = ["rand_core"] }
 frost-ed25519 = "2"
-rand = "0.8"
-rand_chacha = "0.3"
 stoch-core = { path = "../../stoch-core" }
 stoch-custody = { path = "../stoch-custody" }
 stoch-math = { path = "../../stoch-math" }
 zeroize = { version = "1", features = ["derive"] }
+
+[dev-dependencies]
+rand_chacha = "0.3"

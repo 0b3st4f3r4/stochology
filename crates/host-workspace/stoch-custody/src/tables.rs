@@ -23,6 +23,9 @@ pub const R0_SNAPSHOTS: TableDefinition<'static, u64, &'static [u8]> =
 /// Monotonic transport delegation sequence numbers per sovereign identity (`seq` LE + `RFC 2104 HMAC-SHA256`).
 pub const DELEGATION_SEQS: TableDefinition<'static, &'static [u8; 32], &'static [u8; 40]> =
     TableDefinition::new("delegation_seqs");
+/// Authenticated per-control-seal counter-inductive reopening counts (`count` LE + `RFC 2104 HMAC-SHA256`).
+pub const REOPEN_COUNTS: TableDefinition<'static, u64, &'static [u8; 40]> =
+    TableDefinition::new("reopen_counts");
 /// Authenticated metadata pointers tracking active heads and total immutable seal counts.
 pub const META: TableDefinition<'static, &'static str, &'static [u8]> =
     TableDefinition::new("custody_meta");
@@ -32,6 +35,7 @@ pub(crate) const META_HEADS_KEY: &str = "heads_v1";
 pub(crate) const DOMAIN_CONTROL: &[u8] = b"stoch-custody/control/v1";
 pub(crate) const DOMAIN_CONTINGENCY: &[u8] = b"stoch-custody/contingency/v1";
 pub(crate) const DOMAIN_REOPEN: &[u8] = b"stoch-custody/reopen/v1";
+pub(crate) const DOMAIN_REOPEN_COUNT: &[u8] = b"stoch-custody/reopen-count/v1";
 pub(crate) const DOMAIN_UCAN: &[u8] = b"stoch-custody/ucan-spent/v1";
 pub(crate) const DOMAIN_R2_REFUSAL: &[u8] = b"stoch-custody/r2-refusal/v1";
 pub(crate) const DOMAIN_DELEG_SEQ: &[u8] = b"stoch-custody/deleg-seq/v1";
