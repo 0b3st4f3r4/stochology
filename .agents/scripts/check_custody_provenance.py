@@ -109,7 +109,7 @@ TIER1_DIFF_CONTENT_PATTERNS = [_rc(p) for p in (
   r"(?i)\b(?:Nuclear Triad|co-diagnostic|non-substitutable|never an optimization objective|strictly diagnostic|not a control law|Waiver-Reopening|Sunset Separation|Counter-?Inductive Reopen|Leontief|lexicographic|algedonic|status-blind|non-self-certifiab\w*|binding constitutional|binding liability|premise rigging)\b",
   r"\bT_?\{?[1-7]\}?\b|`T[1-7]`|\bT[1-7](?:Framing|Severity|Archive|Formalization|Temporal|Performative|Liability)\b",
   r"\b(?:[ST](?:0|[89]|[1-9]\d+)|L(?:00|3[6-9]|[4-9]\d|\d{3,}))\b",
-  r"^>\s*Layer\s+\d{2}\b", r"^#{1,6}\s+(?:By the end of this chapter you can|Bridge)\b",
+  r"^>\s*Layer\s+\d{2}\b", r"^>\s*Quotient\s+`?S[1-7]R[1-5]\b", r"^#{1,6}\s+(?:By the end of this chapter you can|Bridge)\b",
   r"(?i)The minimum is not a weighted sum|the exact composition is additive|not one reading among three|designation recorded rather than derived",
   r"\\Omega(?:\\?_)?\{?\\mathrm\{(?:spec|unspec|harm)\}|U(?:\\?_)?\{?\\mathrm\{escape\}",
   rf"\({_CITE_LEAD_RE}{_CITE_AUTHOR_RE}(?:[^()\n]{{0,80}}?)\s+{_CITATION_YEAR_RE}(?:\s*[,;]\s*[^)\n]+)?\)|\bet al\.?,?\s*\(?{_CITATION_YEAR_RE}|\b{_CITE_AUTHOR_RE}(?:\s+(?:&|and|v\.?)\s+{_CITE_AUTHOR_RE})?\s+(?:\({_CITATION_YEAR_RE}(?:\s*[,;]\s*[^)\n]+)?\)|\[[12]\d{{3}}[a-z]?\])",
@@ -497,10 +497,11 @@ def _extract_diff_changed_lines(git_diff_args,out_linenos=None,out_added_bytes=N
   return bf,nw
 def _has_path_spec_shrinking(p,rl,cl):
   if _is_rev_md(p): return False
+  bn=posixpath.basename(p)
+  elig=(p in ("AGENTS.md","CONTRIBUTING.md",".gitmessage",".pre-commit-config.yaml","book.toml","book-src/SUMMARY.md",".github/CODEOWNERS","rust-toolchain","rust-toolchain.toml","mathjax.js","CITATION.cff") or bn in (".gitignore",".gitattributes") or p.endswith(("Cargo.toml","Cargo.lock")) or p.startswith((".cargo/",".github/checks/",".github/workflows/",".agents/scripts/",".agents/rules/",".agents/skills/","crates/","adapters/","consumers/","theme/","book-src/figures/","reports/reviews/")) or (p.startswith("book-src/") and not _ipf(p)))
+  if not elig: return False
   if _has_spec_shrinking(cl): return True
   if not rl: return False
-  bn=posixpath.basename(p)
-  if not (p in ("AGENTS.md","CONTRIBUTING.md",".gitmessage",".pre-commit-config.yaml","book.toml","book-src/SUMMARY.md",".github/CODEOWNERS","rust-toolchain","rust-toolchain.toml","mathjax.js","CITATION.cff") or bn in (".gitignore",".gitattributes") or p.endswith(("Cargo.toml","Cargo.lock")) or p.startswith((".cargo/",".github/checks/",".github/workflows/",".agents/scripts/",".agents/rules/",".agents/skills/","crates/","adapters/","consumers/","theme/","book-src/figures/","reports/reviews/")) or (p.startswith("book-src/") and not _ipf(p))): return False
   if p.endswith(".md"): return any(ln.strip() for ln in rl)
   if p.endswith((".ts",".mjs",".js",".rs")): return any(ln.strip() and (SUPPRESSION_COMMENT_RE.search(ln) or not _rm(r"^\s*(?://.*|/\*(?:(?!\*/).)*\*/\s*)$",ln)) for ln in rl)
   hok=p.endswith((".py",".yml",".yaml",".toml",".sh",".cff")) or bn in (".gitignore",".gitattributes",".gitmessage","CODEOWNERS") or p=="rust-toolchain"
