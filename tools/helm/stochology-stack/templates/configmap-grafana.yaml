@@ -1,0 +1,115 @@
+{{- if .Values.grafana.enabled }}
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: stochology-grafana-provisioning
+  namespace: {{ include "stochology-stack.namespace" . }}
+  labels:
+    {{- include "stochology-stack.componentLabels" (list . "grafana") | nindent 4 }}
+data:
+  datasources.yml: |
+    apiVersion: 1
+
+    datasources:
+      - name: Stochology Lakehouse (PostgreSQL + pgvector)
+        uid: stochology-pg
+        type: postgres
+        access: proxy
+        url: {{ .Values.postgres.serviceName }}:{{ .Values.postgres.port }}
+        user: {{ .Values.postgres.user }}
+        database: {{ .Values.postgres.database }}
+        isDefault: true
+        editable: true
+        jsonData:
+          database: {{ .Values.postgres.database }}
+          sslmode: disable
+          maxOpenConns: 20
+          maxIdleConns: 5
+          connMaxLifetime: 14400
+          postgresVersion: 1700
+          timescaledb: false
+        secureJsonData:
+          password: $__env{POSTGRES_PASSWORD}
+
+      - name: Stochology Graph (Neo4j 5 HTTP)
+        uid: stochology-neo4j-http
+        type: yesoreyeram-infinity-datasource
+        access: proxy
+        basicAuth: true
+        basicAuthUser: {{ .Values.neo4j.user }}
+        editable: true
+        jsonData:
+          auth_method: basicAuth
+          allowedHosts:
+            - http://{{ .Values.neo4j.serviceName }}:{{ .Values.neo4j.httpPort }}
+        secureJsonData:
+          basicAuthPassword: $__env{NEO4J_PASSWORD}
+
+      - name: Stochology Logs (Grafana Loki)
+        uid: stochology-loki
+        type: loki
+        access: proxy
+        url: http://{{ .Values.loki.serviceName }}:{{ .Values.loki.port }}
+        editable: true
+        jsonData:
+          maxLines: 1000
+      {{- if .Values.prometheus.enabled }}
+
+      - name: Stochology Prometheus
+        uid: stochology-prom
+        type: prometheus
+        access: proxy
+        url: http://{{ .Values.prometheus.serviceName }}:{{ .Values.prometheus.port }}
+        editable: true
+        jsonData:
+          httpMethod: POST
+          timeInterval: {{ .Values.prometheus.scrapeInterval | quote }}
+      {{- end }}
+      {{- if .Values.queryGateway.enabled }}
+
+      - name: Stochology Federated Query Gateway
+        uid: stochology-query-gateway
+        type: yesoreyeram-infinity-datasource
+        access: proxy
+        url: http://{{ .Values.queryGateway.serviceName }}:{{ .Values.queryGateway.port }}
+        editable: true
+        jsonData:
+          auth_method: none
+          customHealthCheckEnabled: true
+          customHealthCheckUrl: http://{{ .Values.queryGateway.serviceName }}:{{ .Values.queryGateway.port }}/health
+          allowedHosts:
+            - http://{{ .Values.queryGateway.serviceName }}:{{ .Values.queryGateway.port }}
+      {{- end }}
+
+  dashboards.yml: |
+    apiVersion: 1
+
+    providers:
+      - name: Stochology Lakehouse
+        orgId: 1
+        folder: Stochology Lakehouse
+        type: file
+        disableDeletion: false
+        updateIntervalSeconds: 15
+        allowUiUpdates: true
+        options:
+          path: /etc/grafana/provisioning/dashboards/json
+          foldersFromFilesStructure: false
+---
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: stochology-grafana-dashboards
+  namespace: {{ include "stochology-stack.namespace" . }}
+  labels:
+    {{- include "stochology-stack.componentLabels" (list . "grafana") | nindent 4 }}
+data:
+  lakehouse-overview.json: |
+{{ .Files.Get "dashboards/lakehouse-overview.json" | indent 4 }}
+  openclaw-observability.json: |
+{{ .Files.Get "dashboards/openclaw-observability.json" | indent 4 }}
+  {{- if .Values.prometheus.enabled }}
+  k3s-host-optimization.json: |
+{{ .Files.Get "dashboards/k3s-host-optimization.json" | indent 4 }}
+  {{- end }}
+{{- end }}

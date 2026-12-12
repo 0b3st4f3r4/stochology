@@ -1,0 +1,63 @@
+{{- if .Values.prometheus.enabled }}
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: stochology-prometheus-config
+  namespace: {{ include "stochology-stack.namespace" . }}
+  labels:
+    {{- include "stochology-stack.componentLabels" (list . "prometheus") | nindent 4 }}
+data:
+  prometheus.yml: |
+    global:
+      scrape_interval: {{ .Values.prometheus.scrapeInterval }}
+      evaluation_interval: {{ .Values.prometheus.scrapeInterval }}
+
+    scrape_configs:
+      - job_name: prometheus
+        static_configs:
+          - targets: ["{{ .Values.prometheus.serviceName }}:{{ .Values.prometheus.port }}"]
+
+      {{- if .Values.nodeExporter.enabled }}
+      - job_name: node-exporter
+        static_configs:
+          - targets: ["{{ .Values.nodeExporter.serviceName }}:{{ .Values.nodeExporter.port }}"]
+      {{- end }}
+
+      {{- if .Values.kubeStateMetrics.enabled }}
+      - job_name: kube-state-metrics
+        static_configs:
+          - targets: ["{{ .Values.kubeStateMetrics.serviceName }}:{{ .Values.kubeStateMetrics.port }}"]
+      {{- end }}
+
+      - job_name: kubelet-cadvisor
+        scheme: https
+        tls_config:
+          ca_file: /var/run/secrets/kubernetes.io/serviceaccount/ca.crt
+        authorization:
+          credentials_file: /var/run/secrets/kubernetes.io/serviceaccount/token
+        kubernetes_sd_configs:
+          - role: node
+        relabel_configs:
+          - action: labelmap
+            regex: __meta_kubernetes_node_label_(.+)
+          - target_label: __address__
+            replacement: kubernetes.default.svc:443
+          - source_labels: [__meta_kubernetes_node_name]
+            regex: (.+)
+            target_label: __metrics_path__
+            replacement: /api/v1/nodes/${1}/proxy/metrics/cadvisor
+
+      {{- if .Values.loki.enabled }}
+      - job_name: loki
+        metrics_path: /metrics
+        static_configs:
+          - targets: ["{{ .Values.loki.serviceName }}:{{ .Values.loki.port }}"]
+      {{- end }}
+
+      {{- if .Values.alloy.enabled }}
+      - job_name: alloy
+        metrics_path: /metrics
+        static_configs:
+          - targets: ["{{ .Values.alloy.serviceName }}:{{ .Values.alloy.uiPort }}"]
+      {{- end }}
+{{- end }}

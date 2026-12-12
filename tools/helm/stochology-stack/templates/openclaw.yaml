@@ -1,0 +1,142 @@
+{{- if .Values.openclaw.enabled }}
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: {{ .Values.openclaw.serviceName }}
+  namespace: {{ include "stochology-stack.namespace" . }}
+  labels:
+    {{- include "stochology-stack.componentLabels" (list . "openclaw") | nindent 4 }}
+spec:
+  replicas: 1
+  strategy:
+    type: Recreate
+  selector:
+    matchLabels:
+      {{- include "stochology-stack.selectorLabels" (list "openclaw") | nindent 6 }}
+  template:
+    metadata:
+      labels:
+        {{- include "stochology-stack.componentLabels" (list . "openclaw") | nindent 8 }}
+    spec:
+      {{- if .Values.openclaw.hostPID }}
+      hostPID: true
+      {{- end }}
+      {{- if .Values.openclaw.hostNetwork }}
+      hostNetwork: true
+      dnsPolicy: ClusterFirstWithHostNet
+      {{- end }}
+      terminationGracePeriodSeconds: {{ .Values.openclaw.terminationGracePeriodSeconds }}
+      securityContext:
+        runAsUser: {{ .Values.runAs.uid }}
+        runAsGroup: {{ .Values.runAs.gid }}
+        fsGroup: {{ .Values.runAs.gid }}
+        appArmorProfile:
+          type: Unconfined
+      containers:
+        - name: openclaw
+          image: {{ .Values.openclaw.image }}
+          imagePullPolicy: {{ .Values.openclaw.imagePullPolicy }}
+          args:
+            - node
+            - --max-old-space-size={{ .Values.openclaw.maxOldSpaceSizeMb }}
+            - openclaw.mjs
+            - gateway
+            - --port
+            - {{ .Values.openclaw.port | quote }}
+          ports:
+            - name: gateway
+              containerPort: {{ .Values.openclaw.port }}
+              {{- if and .Values.hostBind.enabled (not .Values.openclaw.hostNetwork) }}
+              hostPort: {{ .Values.openclaw.port }}
+              hostIP: {{ .Values.hostBind.hostIP | quote }}
+              {{- end }}
+          env:
+            - name: HOME
+              value: {{ .Values.hostPaths.homeDir | quote }}
+            - name: MALLOC_ARENA_MAX
+              value: "2"
+            - name: NODE_EXTRA_CA_CERTS
+              value: /etc/ssl/certs/ca-certificates.crt
+            - name: OPENCLAW_GATEWAY_PORT
+              value: {{ .Values.openclaw.port | quote }}
+            - name: STOCHOLOGY_REVIEW_ROOT
+              value: {{ .Values.hostPaths.stochologyReview | quote }}
+            - name: STOCHOLOGY_PG_HOST
+              value: {{ .Values.postgres.serviceName | quote }}
+            - name: STOCHOLOGY_NEO4J_HOST
+              value: {{ .Values.neo4j.serviceName | quote }}
+            - name: STOCHOLOGY_LOKI_URL
+              value: {{ printf "http://%s:%d" .Values.loki.serviceName (int .Values.loki.port) | quote }}
+            - name: STOCHOLOGY_GRAFANA_URL
+              value: {{ printf "http://%s:%d" .Values.grafana.serviceName (int .Values.grafana.port) | quote }}
+          envFrom:
+            - secretRef:
+                name: {{ .Values.openclaw.envSecretName }}
+                optional: true
+          readinessProbe:
+            httpGet:
+              path: /healthz
+              port: gateway
+            initialDelaySeconds: 10
+            periodSeconds: 5
+            timeoutSeconds: 3
+            failureThreshold: 30
+          livenessProbe:
+            httpGet:
+              path: /healthz
+              port: gateway
+            initialDelaySeconds: 30
+            periodSeconds: 20
+            timeoutSeconds: 5
+            failureThreshold: 5
+          volumeMounts:
+            - name: openclaw-state
+              mountPath: {{ .Values.hostPaths.openclawState }}
+            - name: openclaw-cache
+              mountPath: {{ .Values.hostPaths.openclawCache }}
+            - name: openclaw-config
+              mountPath: {{ .Values.hostPaths.openclawConfig }}
+            - name: stochology-review
+              mountPath: {{ .Values.hostPaths.stochologyReview }}
+            - name: documents
+              mountPath: {{ .Values.hostPaths.documents }}
+          resources:
+            {{- toYaml .Values.openclaw.resources | nindent 12 }}
+      volumes:
+        - name: openclaw-state
+          hostPath:
+            path: {{ .Values.hostPaths.openclawState }}
+            type: DirectoryOrCreate
+        - name: openclaw-cache
+          hostPath:
+            path: {{ .Values.hostPaths.openclawCache }}
+            type: DirectoryOrCreate
+        - name: openclaw-config
+          hostPath:
+            path: {{ .Values.hostPaths.openclawConfig }}
+            type: DirectoryOrCreate
+        - name: stochology-review
+          hostPath:
+            path: {{ .Values.hostPaths.stochologyReview }}
+            type: DirectoryOrCreate
+        - name: documents
+          hostPath:
+            path: {{ .Values.hostPaths.documents }}
+            type: DirectoryOrCreate
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: {{ .Values.openclaw.serviceName }}
+  namespace: {{ include "stochology-stack.namespace" . }}
+  labels:
+    {{- include "stochology-stack.componentLabels" (list . "openclaw") | nindent 4 }}
+spec:
+  type: ClusterIP
+  selector:
+    {{- include "stochology-stack.selectorLabels" (list "openclaw") | nindent 4 }}
+  ports:
+    - name: gateway
+      port: {{ .Values.openclaw.port }}
+      targetPort: gateway
+{{- end }}

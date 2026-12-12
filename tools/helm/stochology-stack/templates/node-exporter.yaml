@@ -1,0 +1,99 @@
+{{- if .Values.nodeExporter.enabled }}
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: {{ .Values.nodeExporter.serviceName }}
+  namespace: {{ include "stochology-stack.namespace" . }}
+  labels:
+    {{- include "stochology-stack.componentLabels" (list . "node-exporter") | nindent 4 }}
+spec:
+  replicas: 1
+  strategy:
+    type: Recreate
+  selector:
+    matchLabels:
+      {{- include "stochology-stack.selectorLabels" (list "node-exporter") | nindent 6 }}
+  template:
+    metadata:
+      labels:
+        {{- include "stochology-stack.componentLabels" (list . "node-exporter") | nindent 8 }}
+    spec:
+      automountServiceAccountToken: false
+      hostPID: true
+      {{- if .Values.nodeExporter.hostNetwork }}
+      hostNetwork: true
+      dnsPolicy: ClusterFirstWithHostNet
+      {{- end }}
+      securityContext:
+        runAsNonRoot: true
+        runAsUser: 65534
+      containers:
+        - name: node-exporter
+          image: {{ .Values.nodeExporter.image }}
+          imagePullPolicy: {{ .Values.nodeExporter.imagePullPolicy }}
+          args:
+            - --path.procfs=/host/proc
+            - --path.sysfs=/host/sys
+            - --path.rootfs=/rootfs
+            - --web.listen-address=0.0.0.0:{{ .Values.nodeExporter.port }}
+            - --collector.filesystem.mount-points-exclude=^/(dev|proc|sys|var/lib/docker/.+|var/lib/kubelet/.+|run/k3s/.+)($|/)
+            - --collector.filesystem.fs-types-exclude=^(autofs|binfmt_misc|bpf|cgroup2?|configfs|debugfs|devpts|devtmpfs|fusectl|hugetlbfs|iso9660|mqueue|nsfs|overlay|proc|procfs|pstore|rpc_pipefs|securityfs|selinuxfs|squashfs|sysfs|tracefs)$
+          ports:
+            - name: metrics
+              containerPort: {{ .Values.nodeExporter.port }}
+          readinessProbe:
+            httpGet:
+              path: /metrics
+              port: metrics
+            initialDelaySeconds: 5
+            periodSeconds: 10
+            timeoutSeconds: 3
+          livenessProbe:
+            httpGet:
+              path: /metrics
+              port: metrics
+            initialDelaySeconds: 15
+            periodSeconds: 20
+            timeoutSeconds: 3
+          volumeMounts:
+            - name: host-proc
+              mountPath: /host/proc
+              readOnly: true
+            - name: host-sys
+              mountPath: /host/sys
+              readOnly: true
+            - name: host-root
+              mountPath: /rootfs
+              readOnly: true
+          resources:
+            {{- toYaml .Values.nodeExporter.resources | nindent 12 }}
+      volumes:
+        - name: host-proc
+          hostPath:
+            path: /proc
+            type: Directory
+        - name: host-sys
+          hostPath:
+            path: /sys
+            type: Directory
+        - name: host-root
+          hostPath:
+            path: /
+            type: Directory
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: {{ .Values.nodeExporter.serviceName }}
+  namespace: {{ include "stochology-stack.namespace" . }}
+  labels:
+    {{- include "stochology-stack.componentLabels" (list . "node-exporter") | nindent 4 }}
+spec:
+  type: ClusterIP
+  selector:
+    {{- include "stochology-stack.selectorLabels" (list "node-exporter") | nindent 6 }}
+  ports:
+    - name: metrics
+      port: {{ .Values.nodeExporter.port }}
+      targetPort: metrics
+{{- end }}

@@ -1,0 +1,228 @@
+# Default values for stochology-stack (local k3s unified deployment).
+
+namespace:
+  # Keep false when deploying via `helm upgrade --install --create-namespace`
+  # (or deploy.sh, which pre-creates the namespace for the openclaw-env Secret).
+  create: false
+  name: stochology
+
+hostBind:
+  enabled: true
+  hostIP: "127.0.0.1"
+
+persistence:
+  # "hostPath" preserves all state on host disk even across `helm uninstall`
+  # (k3s local-path StorageClass uses ReclaimPolicy: Delete).
+  # Set to "pvc" to provision PersistentVolumeClaims instead.
+  mode: hostPath
+  hostDataRoot: /home/silvano-neto/.local/share/stochology-stack
+  storageClassName: ""
+  sizes:
+    neo4jData: 5Gi
+    neo4jLogs: 1Gi
+    postgres: 5Gi
+    grafana: 2Gi
+    loki: 5Gi
+    alloy: 1Gi
+    prometheus: 5Gi
+    queryGateway: 1Gi
+
+hostPaths:
+  homeDir: /home/silvano-neto
+  openclawState: /home/silvano-neto/.openclaw
+  openclawLogs: /home/silvano-neto/.openclaw/logs
+  openclawCache: /home/silvano-neto/.cache/openclaw
+  openclawConfig: /home/silvano-neto/.config/openclaw
+  stochologyReview: /home/silvano-neto/stochology-review
+  reviewBlackboard: /home/silvano-neto/stochology-review/blackboard
+  documents: /home/silvano-neto/Documents
+  lakehouse: /home/silvano-neto/Documents/stochology/target/lakehouse
+
+runAs:
+  uid: 1000
+  gid: 1000
+
+neo4j:
+  enabled: true
+  image: neo4j:5-community
+  imagePullPolicy: IfNotPresent
+  serviceName: stochology-neo4j
+  httpPort: 7474
+  boltPort: 7687
+  user: neo4j
+  password: stochology-dev
+  heapInitial: 512m
+  heapMax: 1G
+  pagecache: 512m
+  resources:
+    requests:
+      cpu: 100m
+      memory: 768Mi
+    limits:
+      memory: 2Gi
+
+neodash:
+  enabled: true
+  image: neo4jlabs/neodash:latest
+  imagePullPolicy: IfNotPresent
+  serviceName: stochology-neodash
+  port: 5005
+  standalone: true
+  patchPageSize: true
+  dashboardName: "Stochology Knowledge Graph & Dual Atlas"
+  standaloneProtocol: bolt
+  standaloneHost: "127.0.0.1"
+  standalonePort: 7687
+  standaloneDatabase: neo4j
+  resources:
+    requests:
+      cpu: 50m
+      memory: 64Mi
+    limits:
+      memory: 256Mi
+
+postgres:
+  enabled: true
+  image: pgvector/pgvector:pg17
+  imagePullPolicy: IfNotPresent
+  serviceName: stochology-postgres
+  port: 5432
+  database: stochology
+  user: stochology
+  password: stochology-dev
+  resources:
+    requests:
+      cpu: 100m
+      memory: 256Mi
+    limits:
+      memory: 1536Mi
+
+loki:
+  enabled: true
+  image: grafana/loki:3.4.2
+  imagePullPolicy: IfNotPresent
+  serviceName: stochology-loki
+  port: 3100
+  retentionPeriod: 720h
+  resources:
+    requests:
+      cpu: 50m
+      memory: 128Mi
+    limits:
+      memory: 1Gi
+
+alloy:
+  enabled: true
+  image: grafana/alloy:latest
+  imagePullPolicy: IfNotPresent
+  serviceName: stochology-alloy
+  uiPort: 12345
+  resources:
+    requests:
+      cpu: 50m
+      memory: 128Mi
+    limits:
+      memory: 512Mi
+
+grafana:
+  enabled: true
+  image: grafana/grafana-oss:latest
+  imagePullPolicy: IfNotPresent
+  serviceName: stochology-grafana
+  port: 3000
+  installPlugins: "yesoreyeram-infinity-datasource"
+  allowEmbedding: true
+  anonymousEnabled: true
+  anonymousOrgRole: Admin
+  defaultHomeDashboard: /etc/grafana/provisioning/dashboards/json/lakehouse-overview.json
+  resources:
+    requests:
+      cpu: 100m
+      memory: 256Mi
+    limits:
+      memory: 1Gi
+
+openclaw:
+  enabled: true
+  image: ghcr.io/openclaw/openclaw:2026.12.8
+  imagePullPolicy: IfNotPresent
+  serviceName: stochology-openclaw
+  port: 18789
+  # Share host PID & UTS/network namespace (with ClusterFirstWithHostNet DNS) so
+  # host openclaw-node.service and host `openclaw` CLI pass OpenClaw's Linux
+  # gateway-lock (host + pidNsInode) ownership check on the shared ~/.openclaw bind mount.
+  hostPID: true
+  hostNetwork: true
+  envSecretName: openclaw-env
+  maxOldSpaceSizeMb: 4096
+  terminationGracePeriodSeconds: 60
+  resources:
+    requests:
+      cpu: 200m
+      memory: 512Mi
+    limits:
+      memory: 6Gi
+
+ingress:
+  enabled: true
+  className: traefik
+  domain: stochology.local
+  annotations: {}
+
+prometheus:
+  enabled: true
+  image: prom/prometheus:latest
+  imagePullPolicy: IfNotPresent
+  serviceName: stochology-prometheus
+  port: 9090
+  retentionTime: 15d
+  scrapeInterval: 15s
+  resources:
+    requests:
+      cpu: 100m
+      memory: 256Mi
+    limits:
+      memory: 1Gi
+
+nodeExporter:
+  enabled: true
+  image: prom/node-exporter:latest
+  imagePullPolicy: IfNotPresent
+  serviceName: stochology-node-exporter
+  port: 9100
+  hostNetwork: true
+  resources:
+    requests:
+      cpu: 25m
+      memory: 32Mi
+    limits:
+      memory: 128Mi
+
+kubeStateMetrics:
+  enabled: true
+  image: registry.k8s.io/kube-state-metrics/kube-state-metrics:v2.13.0
+  imagePullPolicy: IfNotPresent
+  serviceName: stochology-kube-state-metrics
+  port: 8080
+  telemetryPort: 8081
+  resources:
+    requests:
+      cpu: 25m
+      memory: 64Mi
+    limits:
+      memory: 256Mi
+
+queryGateway:
+  enabled: true
+  image: python:3.12-slim
+  imagePullPolicy: IfNotPresent
+  serviceName: stochology-query-gateway
+  port: 8088
+  duckdbVersion: "1.5.5"
+  mountReviewBlackboard: true
+  resources:
+    requests:
+      cpu: 50m
+      memory: 128Mi
+    limits:
+      memory: 1Gi

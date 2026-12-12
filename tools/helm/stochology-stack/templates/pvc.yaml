@@ -1,0 +1,35 @@
+{{- if eq .Values.persistence.mode "pvc" }}
+{{- $ns := include "stochology-stack.namespace" . -}}
+{{- $sc := .Values.persistence.storageClassName -}}
+{{- $claims := list
+  (dict "name" "stochology-neo4j-data" "size" .Values.persistence.sizes.neo4jData "enabled" .Values.neo4j.enabled)
+  (dict "name" "stochology-neo4j-logs" "size" .Values.persistence.sizes.neo4jLogs "enabled" .Values.neo4j.enabled)
+  (dict "name" "stochology-postgres-data" "size" .Values.persistence.sizes.postgres "enabled" .Values.postgres.enabled)
+  (dict "name" "stochology-grafana-data" "size" .Values.persistence.sizes.grafana "enabled" .Values.grafana.enabled)
+  (dict "name" "stochology-loki-data" "size" .Values.persistence.sizes.loki "enabled" .Values.loki.enabled)
+  (dict "name" "stochology-alloy-data" "size" .Values.persistence.sizes.alloy "enabled" .Values.alloy.enabled)
+  (dict "name" "stochology-prometheus-data" "size" .Values.persistence.sizes.prometheus "enabled" .Values.prometheus.enabled)
+  (dict "name" "stochology-query-gateway-data" "size" .Values.persistence.sizes.queryGateway "enabled" .Values.queryGateway.enabled)
+-}}
+{{- range $claim := $claims }}
+{{- if $claim.enabled }}
+---
+apiVersion: v1
+kind: PersistentVolumeClaim
+metadata:
+  name: {{ $claim.name }}
+  namespace: {{ $ns }}
+  labels:
+    {{- include "stochology-stack.labels" $ | nindent 4 }}
+spec:
+  accessModes:
+    - ReadWriteOnce
+  {{- if $sc }}
+  storageClassName: {{ $sc }}
+  {{- end }}
+  resources:
+    requests:
+      storage: {{ $claim.size }}
+{{- end }}
+{{- end }}
+{{- end }}

@@ -1,0 +1,123 @@
+{{- if .Values.alloy.enabled }}
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: stochology-alloy-config
+  namespace: {{ include "stochology-stack.namespace" . }}
+  labels:
+    {{- include "stochology-stack.componentLabels" (list . "alloy") | nindent 4 }}
+data:
+  config.alloy: |
+    local.file_match "openclaw_logs" {
+      path_targets = [
+        {
+          __path__ = "/var/log/openclaw/openclaw-*.log",
+          job      = "openclaw-logs",
+          service  = "openclaw",
+        },
+      ]
+      sync_period = "5s"
+    }
+
+    loki.source.file "openclaw_logs" {
+      targets    = local.file_match.openclaw_logs.targets
+      forward_to = [loki.process.openclaw_pipeline.receiver]
+    }
+
+    loki.process "openclaw_pipeline" {
+      // Redact bearer tokens, API keys, portal tokens, and credential-like fields before parsing/shipping.
+      // Note: Alloy stage.replace replaces the matched capture group (...) with the replace string.
+      stage.replace {
+        expression = "Bearer\\s+([A-Za-z0-9._\\-+/=]{8,})"
+        replace    = "[REDACTED]"
+      }
+      stage.replace {
+        expression = "(sk-[A-Za-z0-9_\\-]{12,}|ghp_[A-Za-z0-9]{20,}|gho_[A-Za-z0-9]{20,}|xox[baprs]-[A-Za-z0-9\\-]{10,}|AIza[0-9A-Za-z_\\-]{20,})"
+        replace    = "[REDACTED]"
+      }
+      stage.replace {
+        expression = "openclaw_portal=([0-9a-fA-F]{16,})"
+        replace    = "[REDACTED]"
+      }
+      stage.replace {
+        expression = "(?i)(?:token|api[_-]?key|password|secret|authorization)(?:\\\\?[\"'])?\\s*[:=]\\s*(?:\\\\?[\"'])?([^\"'\\s,&}\\\\]{12,})"
+        replace    = "[REDACTED]"
+      }
+
+      stage.json {
+        expressions = {
+          ts         = "_meta.date",
+          level_raw  = "_meta.logLevelName",
+          meta_name  = "_meta.name",
+          agent_id   = "agent_id",
+          session_id = "session_id",
+          msg_field  = "message",
+          field_0    = "\"0\"",
+          field_1    = "\"1\"",
+        }
+      }
+
+      stage.regex {
+        source     = "meta_name"
+        expression = "\"(?:subsystem|module|capability)\":\"(?P<parsed_subsystem>[^\"]+)\""
+      }
+
+      stage.template {
+        source   = "level"
+        template = "{{`{{ if .level_raw }}{{ ToLower .level_raw }}{{ else }}info{{ end }}`}}"
+      }
+
+      stage.template {
+        source   = "subsystem"
+        template = "{{`{{ if .parsed_subsystem }}{{ .parsed_subsystem }}{{ else if .meta_name }}{{ .meta_name }}{{ else }}openclaw{{ end }}`}}"
+      }
+
+      stage.template {
+        source   = "agent_id"
+        template = "{{`{{ if .agent_id }}{{ .agent_id }}{{ else }}gateway{{ end }}`}}"
+      }
+
+      stage.template {
+        source   = "rendered_msg"
+        template = "{{`{{ if .msg_field }}{{ .msg_field }}{{ else if .field_1 }}{{ .field_1 }}{{ else if .field_0 }}{{ .field_0 }}{{ else }}{{ .Entry }}{{ end }}`}}"
+      }
+
+      stage.labels {
+        values = {
+          level     = "",
+          subsystem = "",
+          agent_id  = "",
+        }
+      }
+
+      stage.structured_metadata {
+        values = {
+          session_id = "session_id",
+        }
+      }
+
+      stage.timestamp {
+        source           = "ts"
+        format           = "RFC3339Nano"
+        fallback_formats = ["RFC3339"]
+      }
+
+      stage.output {
+        source = "rendered_msg"
+      }
+
+      // Second redaction pass on the unescaped output line (catches nested JSON quotes after stage.json decoding).
+      stage.replace {
+        expression = "(?i)(?:token|api[_-]?key|password|secret|authorization)[\"']?\\s*[:=]\\s*[\"']?([^\"'\\s,&}\\\\]{12,})"
+        replace    = "[REDACTED]"
+      }
+
+      forward_to = [loki.write.local_loki.receiver]
+    }
+
+    loki.write "local_loki" {
+      endpoint {
+        url = "http://{{ .Values.loki.serviceName }}:{{ .Values.loki.port }}/loki/api/v1/push"
+      }
+    }
+{{- end }}

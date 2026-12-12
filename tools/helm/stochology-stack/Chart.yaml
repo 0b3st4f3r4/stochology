@@ -1,0 +1,16 @@
+apiVersion: v2
+name: stochology-stack
+description: Unified local k3s Helm stack for Stochology (Neo4j 5, NeoDash, PostgreSQL 17 + pgvector, Loki, Alloy, Grafana, and OpenClaw 2026.12.8).
+type: application
+version: 0.1.0
+appVersion: "2026.12.8"
+keywords:
+  - stochology
+  - neo4j
+  - neodash
+  - postgres
+  - pgvector
+  - grafana
+  - loki
+  - alloy
+  - openclaw

@@ -1,0 +1,107 @@
+{{- if .Values.alloy.enabled }}
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: {{ .Values.alloy.serviceName }}
+  namespace: {{ include "stochology-stack.namespace" . }}
+  labels:
+    {{- include "stochology-stack.componentLabels" (list . "alloy") | nindent 4 }}
+spec:
+  replicas: 1
+  strategy:
+    type: Recreate
+  selector:
+    matchLabels:
+      {{- include "stochology-stack.selectorLabels" (list "alloy") | nindent 6 }}
+  template:
+    metadata:
+      labels:
+        {{- include "stochology-stack.componentLabels" (list . "alloy") | nindent 8 }}
+      annotations:
+        checksum/config: {{ include (print $.Template.BasePath "/configmap-alloy.yaml") . | sha256sum }}
+    spec:
+      securityContext:
+        runAsUser: {{ .Values.runAs.uid }}
+        runAsGroup: {{ .Values.runAs.gid }}
+        fsGroup: {{ .Values.runAs.gid }}
+      initContainers:
+        - name: init-alloy-perms
+          image: {{ .Values.alloy.image }}
+          imagePullPolicy: {{ .Values.alloy.imagePullPolicy }}
+          securityContext:
+            runAsUser: 0
+          command:
+            - /bin/sh
+            - -ec
+            - |
+              mkdir -p /var/lib/alloy/data
+              if [ "$(stat -c '%u:%g' /var/lib/alloy)" != "{{ .Values.runAs.uid }}:{{ .Values.runAs.gid }}" ] || [ "$(stat -c '%u:%g' /var/lib/alloy/data)" != "{{ .Values.runAs.uid }}:{{ .Values.runAs.gid }}" ]; then
+                chown -R {{ .Values.runAs.uid }}:{{ .Values.runAs.gid }} /var/lib/alloy
+              fi
+          volumeMounts:
+            - name: alloy-root
+              mountPath: /var/lib/alloy
+      containers:
+        - name: alloy
+          image: {{ .Values.alloy.image }}
+          imagePullPolicy: {{ .Values.alloy.imagePullPolicy }}
+          args:
+            - run
+            - --server.http.listen-addr=0.0.0.0:{{ .Values.alloy.uiPort }}
+            - --storage.path=/var/lib/alloy/data
+            - --disable-reporting
+            - /etc/alloy/config.alloy
+          ports:
+            - name: http
+              containerPort: {{ .Values.alloy.uiPort }}
+          readinessProbe:
+            httpGet:
+              path: /-/ready
+              port: http
+            initialDelaySeconds: 5
+            periodSeconds: 10
+            timeoutSeconds: 3
+          livenessProbe:
+            httpGet:
+              path: /-/healthy
+              port: http
+            initialDelaySeconds: 15
+            periodSeconds: 20
+            timeoutSeconds: 3
+          volumeMounts:
+            - name: alloy-config
+              mountPath: /etc/alloy
+              readOnly: true
+            - name: alloy-root
+              mountPath: /var/lib/alloy
+            - name: openclaw-logs
+              mountPath: /var/log/openclaw
+              readOnly: true
+          resources:
+            {{- toYaml .Values.alloy.resources | nindent 12 }}
+      volumes:
+        - name: alloy-config
+          configMap:
+            name: stochology-alloy-config
+        {{- include "stochology-stack.statefulVolume" (list . "alloy-root" "alloy" "stochology-alloy-data") | nindent 8 }}
+        - name: openclaw-logs
+          hostPath:
+            path: {{ .Values.hostPaths.openclawLogs }}
+            type: DirectoryOrCreate
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: {{ .Values.alloy.serviceName }}
+  namespace: {{ include "stochology-stack.namespace" . }}
+  labels:
+    {{- include "stochology-stack.componentLabels" (list . "alloy") | nindent 4 }}
+spec:
+  type: ClusterIP
+  selector:
+    {{- include "stochology-stack.selectorLabels" (list "alloy") | nindent 4 }}
+  ports:
+    - name: http
+      port: {{ .Values.alloy.uiPort }}
+      targetPort: http
+{{- end }}

@@ -1,0 +1,93 @@
+{{- if .Values.neo4j.enabled }}
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: {{ .Values.neo4j.serviceName }}
+  namespace: {{ include "stochology-stack.namespace" . }}
+  labels:
+    {{- include "stochology-stack.componentLabels" (list . "neo4j") | nindent 4 }}
+spec:
+  replicas: 1
+  strategy:
+    type: Recreate
+  selector:
+    matchLabels:
+      {{- include "stochology-stack.selectorLabels" (list "neo4j") | nindent 6 }}
+  template:
+    metadata:
+      labels:
+        {{- include "stochology-stack.componentLabels" (list . "neo4j") | nindent 8 }}
+    spec:
+      containers:
+        - name: neo4j
+          image: {{ .Values.neo4j.image }}
+          imagePullPolicy: {{ .Values.neo4j.imagePullPolicy }}
+          ports:
+            - name: http
+              containerPort: 7474
+              {{- if .Values.hostBind.enabled }}
+              hostPort: {{ .Values.neo4j.httpPort }}
+              hostIP: {{ .Values.hostBind.hostIP | quote }}
+              {{- end }}
+            - name: bolt
+              containerPort: 7687
+              {{- if .Values.hostBind.enabled }}
+              hostPort: {{ .Values.neo4j.boltPort }}
+              hostIP: {{ .Values.hostBind.hostIP | quote }}
+              {{- end }}
+          env:
+            - name: NEO4J_AUTH
+              valueFrom:
+                secretKeyRef:
+                  name: stochology-db-credentials
+                  key: NEO4J_AUTH
+            - name: NEO4J_server_memory_heap_initial__size
+              value: {{ .Values.neo4j.heapInitial | quote }}
+            - name: NEO4J_server_memory_heap_max__size
+              value: {{ .Values.neo4j.heapMax | quote }}
+            - name: NEO4J_server_memory_pagecache_size
+              value: {{ .Values.neo4j.pagecache | quote }}
+          readinessProbe:
+            httpGet:
+              path: /
+              port: http
+            initialDelaySeconds: 15
+            periodSeconds: 10
+            timeoutSeconds: 5
+            failureThreshold: 12
+          livenessProbe:
+            tcpSocket:
+              port: bolt
+            initialDelaySeconds: 30
+            periodSeconds: 20
+            timeoutSeconds: 5
+          volumeMounts:
+            - name: neo4j-data
+              mountPath: /data
+            - name: neo4j-logs
+              mountPath: /logs
+          resources:
+            {{- toYaml .Values.neo4j.resources | nindent 12 }}
+      volumes:
+        {{- include "stochology-stack.statefulVolume" (list . "neo4j-data" "neo4j/data" "stochology-neo4j-data") | nindent 8 }}
+        {{- include "stochology-stack.statefulVolume" (list . "neo4j-logs" "neo4j/logs" "stochology-neo4j-logs") | nindent 8 }}
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: {{ .Values.neo4j.serviceName }}
+  namespace: {{ include "stochology-stack.namespace" . }}
+  labels:
+    {{- include "stochology-stack.componentLabels" (list . "neo4j") | nindent 4 }}
+spec:
+  type: ClusterIP
+  selector:
+    {{- include "stochology-stack.selectorLabels" (list "neo4j") | nindent 4 }}
+  ports:
+    - name: http
+      port: {{ .Values.neo4j.httpPort }}
+      targetPort: http
+    - name: bolt
+      port: {{ .Values.neo4j.boltPort }}
+      targetPort: bolt
+{{- end }}

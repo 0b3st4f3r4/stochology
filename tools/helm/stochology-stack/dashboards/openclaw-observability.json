@@ -1,0 +1,418 @@
+{
+  "annotations": {
+    "list": [
+      {
+        "builtIn": 1,
+        "datasource": { "type": "grafana", "uid": "-- Grafana --" },
+        "enable": true,
+        "hide": true,
+        "iconColor": "rgba(0, 211, 255, 1)",
+        "name": "Annotations & Alerts",
+        "type": "dashboard"
+      }
+    ]
+  },
+  "editable": true,
+  "fiscalYearStartMonth": 0,
+  "graphTooltip": 0,
+  "id": null,
+  "links": [],
+  "panels": [
+    {
+      "datasource": { "type": "postgres", "uid": "stochology-pg" },
+      "fieldConfig": {
+        "defaults": {
+          "color": { "mode": "thresholds" },
+          "thresholds": { "mode": "absolute", "steps": [{ "color": "blue", "value": null }] }
+        },
+        "overrides": []
+      },
+      "gridPos": { "h": 4, "w": 4, "x": 0, "y": 0 },
+      "id": 1,
+      "options": {
+        "colorMode": "value",
+        "graphMode": "none",
+        "justifyMode": "center",
+        "orientation": "auto",
+        "reduceOptions": { "calcs": ["lastNotNull"], "fields": "", "values": false },
+        "textMode": "auto"
+      },
+      "targets": [
+        {
+          "datasource": { "type": "postgres", "uid": "stochology-pg" },
+          "editorMode": "code",
+          "format": "table",
+          "rawQuery": true,
+          "rawSql": "SELECT COUNT(*)::INTEGER AS agents FROM ops.agents;",
+          "refId": "A"
+        }
+      ],
+      "title": "Registered Agents",
+      "type": "stat"
+    },
+    {
+      "datasource": { "type": "postgres", "uid": "stochology-pg" },
+      "fieldConfig": {
+        "defaults": {
+          "color": { "mode": "thresholds" },
+          "thresholds": { "mode": "absolute", "steps": [{ "color": "green", "value": null }] }
+        },
+        "overrides": []
+      },
+      "gridPos": { "h": 4, "w": 4, "x": 4, "y": 0 },
+      "id": 2,
+      "options": {
+        "colorMode": "value",
+        "graphMode": "none",
+        "justifyMode": "center",
+        "orientation": "auto",
+        "reduceOptions": { "calcs": ["lastNotNull"], "fields": "", "values": false },
+        "textMode": "auto"
+      },
+      "targets": [
+        {
+          "datasource": { "type": "postgres", "uid": "stochology-pg" },
+          "editorMode": "code",
+          "format": "table",
+          "rawQuery": true,
+          "rawSql": "SELECT COUNT(*)::INTEGER AS sessions FROM ops.sessions;",
+          "refId": "A"
+        }
+      ],
+      "title": "Tracked Sessions",
+      "type": "stat"
+    },
+    {
+      "datasource": { "type": "postgres", "uid": "stochology-pg" },
+      "fieldConfig": {
+        "defaults": {
+          "color": { "mode": "thresholds" },
+          "thresholds": { "mode": "absolute", "steps": [{ "color": "purple", "value": null }] }
+        },
+        "overrides": []
+      },
+      "gridPos": { "h": 4, "w": 4, "x": 8, "y": 0 },
+      "id": 3,
+      "options": {
+        "colorMode": "value",
+        "graphMode": "none",
+        "justifyMode": "center",
+        "orientation": "auto",
+        "reduceOptions": { "calcs": ["lastNotNull"], "fields": "", "values": false },
+        "textMode": "auto"
+      },
+      "targets": [
+        {
+          "datasource": { "type": "postgres", "uid": "stochology-pg" },
+          "editorMode": "code",
+          "format": "table",
+          "rawQuery": true,
+          "rawSql": "SELECT COUNT(*)::INTEGER AS cron_jobs FROM ops.cron_jobs WHERE enabled;",
+          "refId": "A"
+        }
+      ],
+      "title": "Enabled Cron Jobs",
+      "type": "stat"
+    },
+    {
+      "datasource": { "type": "postgres", "uid": "stochology-pg" },
+      "fieldConfig": {
+        "defaults": {
+          "color": { "mode": "thresholds" },
+          "thresholds": { "mode": "absolute", "steps": [{ "color": "orange", "value": null }] }
+        },
+        "overrides": []
+      },
+      "gridPos": { "h": 4, "w": 4, "x": 12, "y": 0 },
+      "id": 4,
+      "options": {
+        "colorMode": "value",
+        "graphMode": "none",
+        "justifyMode": "center",
+        "orientation": "auto",
+        "reduceOptions": { "calcs": ["lastNotNull"], "fields": "", "values": false },
+        "textMode": "auto"
+      },
+      "targets": [
+        {
+          "datasource": { "type": "postgres", "uid": "stochology-pg" },
+          "editorMode": "code",
+          "format": "table",
+          "rawQuery": true,
+          "rawSql": "SELECT COUNT(*)::INTEGER AS audit_events FROM ops.audit_events;",
+          "refId": "A"
+        }
+      ],
+      "title": "Audit Events",
+      "type": "stat"
+    },
+    {
+      "datasource": { "type": "postgres", "uid": "stochology-pg" },
+      "fieldConfig": {
+        "defaults": {
+          "color": { "mode": "thresholds" },
+          "thresholds": { "mode": "absolute", "steps": [{ "color": "semi-dark-purple", "value": null }] }
+        },
+        "overrides": []
+      },
+      "gridPos": { "h": 4, "w": 4, "x": 16, "y": 0 },
+      "id": 5,
+      "options": {
+        "colorMode": "value",
+        "graphMode": "none",
+        "justifyMode": "center",
+        "orientation": "auto",
+        "reduceOptions": { "calcs": ["lastNotNull"], "fields": "", "values": false },
+        "textMode": "auto"
+      },
+      "targets": [
+        {
+          "datasource": { "type": "postgres", "uid": "stochology-pg" },
+          "editorMode": "code",
+          "format": "table",
+          "rawQuery": true,
+          "rawSql": "SELECT COUNT(*)::INTEGER AS boots FROM ops.gateway_boots;",
+          "refId": "A"
+        }
+      ],
+      "title": "Gateway Boots",
+      "type": "stat"
+    },
+    {
+      "datasource": { "type": "postgres", "uid": "stochology-pg" },
+      "fieldConfig": {
+        "defaults": {
+          "color": { "mode": "thresholds" },
+          "thresholds": { "mode": "absolute", "steps": [{ "color": "super-light-blue", "value": null }] }
+        },
+        "overrides": []
+      },
+      "gridPos": { "h": 4, "w": 4, "x": 20, "y": 0 },
+      "id": 6,
+      "options": {
+        "colorMode": "value",
+        "graphMode": "none",
+        "justifyMode": "center",
+        "orientation": "auto",
+        "reduceOptions": { "calcs": ["lastNotNull"], "fields": "", "values": false },
+        "textMode": "auto"
+      },
+      "targets": [
+        {
+          "datasource": { "type": "postgres", "uid": "stochology-pg" },
+          "editorMode": "code",
+          "format": "table",
+          "rawQuery": true,
+          "rawSql": "SELECT COALESCE(SUM(line_count), 0)::INTEGER AS log_lines FROM ops.log_summary;",
+          "refId": "A"
+        }
+      ],
+      "title": "Indexed Log Lines",
+      "type": "stat"
+    },
+    {
+      "datasource": { "type": "loki", "uid": "stochology-loki" },
+      "fieldConfig": { "defaults": {}, "overrides": [] },
+      "gridPos": { "h": 8, "w": 12, "x": 0, "y": 4 },
+      "id": 7,
+      "options": {
+        "legend": { "displayMode": "list", "placement": "bottom", "showLegend": true },
+        "tooltip": { "mode": "multi", "sort": "desc" }
+      },
+      "targets": [
+        {
+          "datasource": { "type": "loki", "uid": "stochology-loki" },
+          "editorMode": "code",
+          "expr": "sum by (level) (count_over_time({job=\"openclaw-logs\"}[$__auto]))",
+          "legendFormat": "{{level}}",
+          "queryType": "range",
+          "refId": "A"
+        }
+      ],
+      "title": "Loki Live Log Volume by Level",
+      "type": "timeseries"
+    },
+    {
+      "datasource": { "type": "postgres", "uid": "stochology-pg" },
+      "fieldConfig": { "defaults": {}, "overrides": [] },
+      "gridPos": { "h": 8, "w": 12, "x": 12, "y": 4 },
+      "id": 8,
+      "options": {
+        "legend": { "displayMode": "list", "placement": "bottom", "showLegend": true },
+        "orientation": "horizontal",
+        "showValue": "auto",
+        "stacking": "normal",
+        "xField": "subsystem"
+      },
+      "targets": [
+        {
+          "datasource": { "type": "postgres", "uid": "stochology-pg" },
+          "editorMode": "code",
+          "format": "table",
+          "rawQuery": true,
+          "rawSql": "SELECT subsystem, SUM(CASE WHEN level = 'INFO' THEN line_count ELSE 0 END)::INTEGER AS info, SUM(CASE WHEN level = 'WARN' THEN line_count ELSE 0 END)::INTEGER AS warn, SUM(CASE WHEN level = 'ERROR' THEN line_count ELSE 0 END)::INTEGER AS error FROM ops.log_summary GROUP BY subsystem ORDER BY SUM(line_count) DESC LIMIT 12;",
+          "refId": "A"
+        }
+      ],
+      "title": "Log Distribution by Subsystem & Level",
+      "type": "barchart"
+    },
+    {
+      "datasource": { "type": "postgres", "uid": "stochology-pg" },
+      "fieldConfig": { "defaults": {}, "overrides": [] },
+      "gridPos": { "h": 9, "w": 15, "x": 0, "y": 12 },
+      "id": 9,
+      "options": { "cellHeight": "sm", "showHeader": true },
+      "targets": [
+        {
+          "datasource": { "type": "postgres", "uid": "stochology-pg" },
+          "editorMode": "code",
+          "format": "table",
+          "rawQuery": true,
+          "rawSql": "SELECT agent_id, name, primary_model, thinking_default, skills_count, is_blind_oracle, session_count, transcript_events, db_size_bytes FROM ops.agents ORDER BY (agent_id <> 'main'), agent_id;",
+          "refId": "A"
+        }
+      ],
+      "title": "OpenClaw Registered Agents (All 10 Specialists)",
+      "type": "table"
+    },
+    {
+      "datasource": { "type": "postgres", "uid": "stochology-pg" },
+      "fieldConfig": { "defaults": {}, "overrides": [] },
+      "gridPos": { "h": 9, "w": 9, "x": 15, "y": 12 },
+      "id": 10,
+      "options": { "cellHeight": "sm", "showHeader": true },
+      "targets": [
+        {
+          "datasource": { "type": "postgres", "uid": "stochology-pg" },
+          "editorMode": "code",
+          "format": "table",
+          "rawQuery": true,
+          "rawSql": "SELECT name, schedule_expr, enabled, last_status, last_duration_ms, consecutive_errors, next_run_at FROM ops.cron_jobs ORDER BY name;",
+          "refId": "A"
+        }
+      ],
+      "title": "Cron Jobs & Schedule Status",
+      "type": "table"
+    },
+    {
+      "datasource": { "type": "postgres", "uid": "stochology-pg" },
+      "fieldConfig": { "defaults": {}, "overrides": [] },
+      "gridPos": { "h": 7, "w": 12, "x": 0, "y": 21 },
+      "id": 11,
+      "options": { "cellHeight": "sm", "showHeader": true },
+      "targets": [
+        {
+          "datasource": { "type": "postgres", "uid": "stochology-pg" },
+          "editorMode": "code",
+          "format": "table",
+          "rawQuery": true,
+          "rawSql": "SELECT agent_id, session_key, status, model, created_at, updated_at, last_activity_at FROM ops.sessions ORDER BY updated_at DESC NULLS LAST LIMIT 25;",
+          "refId": "A"
+        }
+      ],
+      "title": "Recent OpenClaw Sessions",
+      "type": "table"
+    },
+    {
+      "datasource": { "type": "postgres", "uid": "stochology-pg" },
+      "fieldConfig": { "defaults": {}, "overrides": [] },
+      "gridPos": { "h": 7, "w": 12, "x": 12, "y": 21 },
+      "id": 12,
+      "options": { "cellHeight": "sm", "showHeader": true },
+      "targets": [
+        {
+          "datasource": { "type": "postgres", "uid": "stochology-pg" },
+          "editorMode": "code",
+          "format": "table",
+          "rawQuery": true,
+          "rawSql": "SELECT sequence, occurred_at, kind, action, status, agent_id, tool_name, duration_ms FROM ops.audit_events ORDER BY sequence DESC LIMIT 30;",
+          "refId": "A"
+        }
+      ],
+      "title": "Audit Events Ledger",
+      "type": "table"
+    },
+    {
+      "datasource": { "type": "postgres", "uid": "stochology-pg" },
+      "fieldConfig": { "defaults": {}, "overrides": [] },
+      "gridPos": { "h": 6, "w": 10, "x": 0, "y": 28 },
+      "id": 13,
+      "options": { "cellHeight": "sm", "showHeader": true },
+      "targets": [
+        {
+          "datasource": { "type": "postgres", "uid": "stochology-pg" },
+          "editorMode": "code",
+          "format": "table",
+          "rawQuery": true,
+          "rawSql": "SELECT boot_id, pid, started_at, completed_at, outcome, reason FROM ops.gateway_boots ORDER BY started_at DESC LIMIT 15;",
+          "refId": "A"
+        }
+      ],
+      "title": "Gateway Boot Lifecycle",
+      "type": "table"
+    },
+    {
+      "datasource": { "type": "loki", "uid": "stochology-loki" },
+      "fieldConfig": { "defaults": {}, "overrides": [] },
+      "gridPos": { "h": 10, "w": 14, "x": 10, "y": 28 },
+      "id": 14,
+      "options": {
+        "dedupStrategy": "none",
+        "enableLogDetails": true,
+        "prettifyLogMessage": false,
+        "showCommonLabels": false,
+        "showLabels": true,
+        "showTime": true,
+        "sortOrder": "Descending",
+        "wrapLogMessage": true
+      },
+      "targets": [
+        {
+          "datasource": { "type": "loki", "uid": "stochology-loki" },
+          "editorMode": "code",
+          "expr": "{job=\"openclaw-logs\"}",
+          "queryType": "range",
+          "refId": "A"
+        }
+      ],
+      "title": "Loki OpenClaw Live Log Stream (Redacted)",
+      "type": "logs"
+    },
+    {
+      "datasource": { "type": "loki", "uid": "stochology-loki" },
+      "fieldConfig": { "defaults": {}, "overrides": [] },
+      "gridPos": { "h": 8, "w": 10, "x": 0, "y": 34 },
+      "id": 15,
+      "options": {
+        "dedupStrategy": "none",
+        "enableLogDetails": true,
+        "prettifyLogMessage": false,
+        "showCommonLabels": false,
+        "showLabels": true,
+        "showTime": true,
+        "sortOrder": "Descending",
+        "wrapLogMessage": true
+      },
+      "targets": [
+        {
+          "datasource": { "type": "loki", "uid": "stochology-loki" },
+          "editorMode": "code",
+          "expr": "{job=\"openclaw-logs\", level=~\"error|warn\"}",
+          "queryType": "range",
+          "refId": "A"
+        }
+      ],
+      "title": "Loki OpenClaw Errors & Warnings",
+      "type": "logs"
+    }
+  ],
+  "schemaVersion": 39,
+  "tags": ["stochology", "openclaw", "loki", "observability"],
+  "templating": { "list": [] },
+  "time": { "from": "now-24h", "to": "now" },
+  "timezone": "browser",
+  "title": "OpenClaw Observability & Ops Telemetry",
+  "uid": "stochology-openclaw-ops",
+  "version": 1
+}

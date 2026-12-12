@@ -1,0 +1,126 @@
+{{- if .Values.grafana.enabled }}
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: {{ .Values.grafana.serviceName }}
+  namespace: {{ include "stochology-stack.namespace" . }}
+  labels:
+    {{- include "stochology-stack.componentLabels" (list . "grafana") | nindent 4 }}
+spec:
+  replicas: 1
+  strategy:
+    type: Recreate
+  selector:
+    matchLabels:
+      {{- include "stochology-stack.selectorLabels" (list "grafana") | nindent 6 }}
+  template:
+    metadata:
+      labels:
+        {{- include "stochology-stack.componentLabels" (list . "grafana") | nindent 8 }}
+      annotations:
+        checksum/config: {{ include (print $.Template.BasePath "/configmap-grafana.yaml") . | sha256sum }}
+        checksum/secret: {{ include (print $.Template.BasePath "/secret-db.yaml") . | sha256sum }}
+    spec:
+      securityContext:
+        runAsUser: {{ .Values.runAs.uid }}
+        runAsGroup: {{ .Values.runAs.gid }}
+        fsGroup: {{ .Values.runAs.gid }}
+      initContainers:
+        - name: init-grafana-perms
+          image: {{ .Values.grafana.image }}
+          imagePullPolicy: {{ .Values.grafana.imagePullPolicy }}
+          securityContext:
+            runAsUser: 0
+          command:
+            - /bin/sh
+            - -ec
+            - |
+              if [ "$(stat -c '%u:%g' /var/lib/grafana)" != "{{ .Values.runAs.uid }}:{{ .Values.runAs.gid }}" ]; then
+                chown -R {{ .Values.runAs.uid }}:{{ .Values.runAs.gid }} /var/lib/grafana
+              fi
+          volumeMounts:
+            - name: grafana-data
+              mountPath: /var/lib/grafana
+      containers:
+        - name: grafana
+          image: {{ .Values.grafana.image }}
+          imagePullPolicy: {{ .Values.grafana.imagePullPolicy }}
+          ports:
+            - name: http
+              containerPort: 3000
+              {{- if .Values.hostBind.enabled }}
+              hostPort: {{ .Values.grafana.port }}
+              hostIP: {{ .Values.hostBind.hostIP | quote }}
+              {{- end }}
+          envFrom:
+            - secretRef:
+                name: stochology-db-credentials
+          env:
+            - name: GF_INSTALL_PLUGINS
+              value: {{ .Values.grafana.installPlugins | quote }}
+            - name: GF_SECURITY_ALLOW_EMBEDDING
+              value: {{ .Values.grafana.allowEmbedding | quote }}
+            - name: GF_AUTH_ANONYMOUS_ENABLED
+              value: {{ .Values.grafana.anonymousEnabled | quote }}
+            - name: GF_AUTH_ANONYMOUS_ORG_ROLE
+              value: {{ .Values.grafana.anonymousOrgRole | quote }}
+            - name: GF_AUTH_DISABLE_LOGIN_FORM
+              value: "false"
+            - name: GF_DASHBOARDS_DEFAULT_HOME_DASHBOARD_PATH
+              value: {{ .Values.grafana.defaultHomeDashboard | quote }}
+          readinessProbe:
+            httpGet:
+              path: /api/health
+              port: http
+            initialDelaySeconds: 10
+            periodSeconds: 5
+            timeoutSeconds: 3
+            failureThreshold: 36
+          livenessProbe:
+            httpGet:
+              path: /api/health
+              port: http
+            initialDelaySeconds: 45
+            periodSeconds: 20
+            timeoutSeconds: 3
+          volumeMounts:
+            - name: grafana-data
+              mountPath: /var/lib/grafana
+            - name: grafana-provisioning
+              mountPath: /etc/grafana/provisioning/datasources/datasources.yml
+              subPath: datasources.yml
+              readOnly: true
+            - name: grafana-provisioning
+              mountPath: /etc/grafana/provisioning/dashboards/dashboards.yml
+              subPath: dashboards.yml
+              readOnly: true
+            - name: grafana-dashboards
+              mountPath: /etc/grafana/provisioning/dashboards/json
+              readOnly: true
+          resources:
+            {{- toYaml .Values.grafana.resources | nindent 12 }}
+      volumes:
+        {{- include "stochology-stack.statefulVolume" (list . "grafana-data" "grafana/data" "stochology-grafana-data") | nindent 8 }}
+        - name: grafana-provisioning
+          configMap:
+            name: stochology-grafana-provisioning
+        - name: grafana-dashboards
+          configMap:
+            name: stochology-grafana-dashboards
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: {{ .Values.grafana.serviceName }}
+  namespace: {{ include "stochology-stack.namespace" . }}
+  labels:
+    {{- include "stochology-stack.componentLabels" (list . "grafana") | nindent 4 }}
+spec:
+  type: ClusterIP
+  selector:
+    {{- include "stochology-stack.selectorLabels" (list "grafana") | nindent 4 }}
+  ports:
+    - name: http
+      port: {{ .Values.grafana.port }}
+      targetPort: http
+{{- end }}

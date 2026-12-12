@@ -1,0 +1,102 @@
+{{- if .Values.ingress.enabled }}
+apiVersion: networking.k8s.io/v1
+kind: Ingress
+metadata:
+  name: stochology-stack-ingress
+  namespace: {{ include "stochology-stack.namespace" . }}
+  labels:
+    {{- include "stochology-stack.labels" . | nindent 4 }}
+  {{- with .Values.ingress.annotations }}
+  annotations:
+    {{- toYaml . | nindent 4 }}
+  {{- end }}
+spec:
+  {{- if .Values.ingress.className }}
+  ingressClassName: {{ .Values.ingress.className }}
+  {{- end }}
+  rules:
+    {{- if .Values.openclaw.enabled }}
+    - host: {{ printf "openclaw.%s" .Values.ingress.domain | quote }}
+      http:
+        paths:
+          - path: /
+            pathType: Prefix
+            backend:
+              service:
+                name: {{ .Values.openclaw.serviceName }}
+                port:
+                  number: {{ .Values.openclaw.port }}
+    {{- end }}
+    {{- if .Values.grafana.enabled }}
+    - host: {{ printf "grafana.%s" .Values.ingress.domain | quote }}
+      http:
+        paths:
+          - path: /
+            pathType: Prefix
+            backend:
+              service:
+                name: {{ .Values.grafana.serviceName }}
+                port:
+                  number: {{ .Values.grafana.port }}
+    {{- end }}
+    {{- if .Values.neodash.enabled }}
+    - host: {{ printf "neodash.%s" .Values.ingress.domain | quote }}
+      http:
+        paths:
+          - path: /
+            pathType: Prefix
+            backend:
+              service:
+                name: {{ .Values.neodash.serviceName }}
+                port:
+                  number: {{ .Values.neodash.port }}
+    {{- end }}
+    {{- if .Values.neo4j.enabled }}
+    - host: {{ printf "neo4j.%s" .Values.ingress.domain | quote }}
+      http:
+        paths:
+          - path: /
+            pathType: Prefix
+            backend:
+              service:
+                name: {{ .Values.neo4j.serviceName }}
+                port:
+                  number: {{ .Values.neo4j.httpPort }}
+    {{- end }}
+    {{- if .Values.loki.enabled }}
+    - host: {{ printf "loki.%s" .Values.ingress.domain | quote }}
+      http:
+        paths:
+          - path: /
+            pathType: Prefix
+            backend:
+              service:
+                name: {{ .Values.loki.serviceName }}
+                port:
+                  number: {{ .Values.loki.port }}
+    {{- end }}
+    {{- if .Values.prometheus.enabled }}
+    - host: {{ printf "prometheus.%s" .Values.ingress.domain | quote }}
+      http:
+        paths:
+          - path: /
+            pathType: Prefix
+            backend:
+              service:
+                name: {{ .Values.prometheus.serviceName }}
+                port:
+                  number: {{ .Values.prometheus.port }}
+    {{- end }}
+    {{- if .Values.queryGateway.enabled }}
+    - host: {{ printf "catalog.%s" .Values.ingress.domain | quote }}
+      http:
+        paths:
+          - path: /
+            pathType: Prefix
+            backend:
+              service:
+                name: {{ .Values.queryGateway.serviceName }}
+                port:
+                  number: {{ .Values.queryGateway.port }}
+    {{- end }}
+{{- end }}

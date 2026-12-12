@@ -1,0 +1,126 @@
+{{- if .Values.neodash.enabled }}
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: {{ .Values.neodash.serviceName }}
+  namespace: {{ include "stochology-stack.namespace" . }}
+  labels:
+    {{- include "stochology-stack.componentLabels" (list . "neodash") | nindent 4 }}
+spec:
+  replicas: 1
+  strategy:
+    type: Recreate
+  selector:
+    matchLabels:
+      {{- include "stochology-stack.selectorLabels" (list "neodash") | nindent 6 }}
+  template:
+    metadata:
+      labels:
+        {{- include "stochology-stack.componentLabels" (list . "neodash") | nindent 8 }}
+      annotations:
+        checksum/secret: {{ include (print $.Template.BasePath "/secret-db.yaml") . | sha256sum }}
+    spec:
+      {{- if .Values.neodash.patchPageSize }}
+      initContainers:
+        - name: patch-pagesize
+          image: {{ .Values.neodash.image }}
+          imagePullPolicy: {{ .Values.neodash.imagePullPolicy }}
+          securityContext:
+            runAsUser: 0
+          command:
+            - /bin/sh
+            - -ec
+            - |
+              cp -r /usr/share/nginx/html/. /work/
+              sed -i 's#pageSizeOptions:\[5,10,25,50,100\],initialState:{pagination:{paginationModel:{pageSize:5,pageIndex:0}}}#pageSizeOptions:[5,10,15,25,50,100],initialState:{pagination:{paginationModel:{pageSize:(e.settings\&\&Number(e.settings.pageSize))||5,pageIndex:0}}}#' /work/bundle.js
+              grep -q 'e.settings&&Number(e.settings.pageSize)' /work/bundle.js
+              chown -R 101:101 /work
+          volumeMounts:
+            - name: neodash-html
+              mountPath: /work
+      {{- end }}
+      containers:
+        - name: neodash
+          image: {{ .Values.neodash.image }}
+          imagePullPolicy: {{ .Values.neodash.imagePullPolicy }}
+          ports:
+            - name: http
+              containerPort: 5005
+              {{- if .Values.hostBind.enabled }}
+              hostPort: {{ .Values.neodash.port }}
+              hostIP: {{ .Values.hostBind.hostIP | quote }}
+              {{- end }}
+          env:
+            - name: NGINX_PORT
+              value: "5005"
+            - name: ssoEnabled
+              value: "false"
+            {{- if .Values.neodash.standalone }}
+            - name: standalone
+              value: "true"
+            - name: standaloneProtocol
+              value: {{ .Values.neodash.standaloneProtocol | quote }}
+            - name: standaloneHost
+              value: {{ .Values.neodash.standaloneHost | quote }}
+            - name: standalonePort
+              value: {{ .Values.neodash.standalonePort | quote }}
+            - name: standaloneDatabase
+              value: {{ .Values.neodash.standaloneDatabase | quote }}
+            - name: standaloneUsername
+              valueFrom:
+                secretKeyRef:
+                  name: stochology-db-credentials
+                  key: NEO4J_USER
+            - name: standalonePassword
+              valueFrom:
+                secretKeyRef:
+                  name: stochology-db-credentials
+                  key: NEO4J_PASSWORD
+            - name: standaloneDashboardName
+              value: {{ .Values.neodash.dashboardName | quote }}
+            - name: standaloneDashboardDatabase
+              value: {{ .Values.neodash.standaloneDatabase | quote }}
+            {{- end }}
+          readinessProbe:
+            httpGet:
+              path: /
+              port: http
+            initialDelaySeconds: 5
+            periodSeconds: 10
+            timeoutSeconds: 3
+          livenessProbe:
+            httpGet:
+              path: /
+              port: http
+            initialDelaySeconds: 10
+            periodSeconds: 20
+            timeoutSeconds: 3
+          {{- if .Values.neodash.patchPageSize }}
+          volumeMounts:
+            - name: neodash-html
+              mountPath: /usr/share/nginx/html
+          {{- end }}
+          resources:
+            {{- toYaml .Values.neodash.resources | nindent 12 }}
+      {{- if .Values.neodash.patchPageSize }}
+      volumes:
+        - name: neodash-html
+          emptyDir: {}
+      {{- end }}
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: {{ .Values.neodash.serviceName }}
+  namespace: {{ include "stochology-stack.namespace" . }}
+  labels:
+    {{- include "stochology-stack.componentLabels" (list . "neodash") | nindent 4 }}
+spec:
+  type: ClusterIP
+  selector:
+    {{- include "stochology-stack.selectorLabels" (list "neodash") | nindent 4 }}
+  ports:
+    - name: http
+      port: {{ .Values.neodash.port }}
+      targetPort: http
+{{- end }}

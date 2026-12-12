@@ -1,0 +1,71 @@
+{{- if .Values.kubeStateMetrics.enabled }}
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: {{ .Values.kubeStateMetrics.serviceName }}
+  namespace: {{ include "stochology-stack.namespace" . }}
+  labels:
+    {{- include "stochology-stack.componentLabels" (list . "kube-state-metrics") | nindent 4 }}
+spec:
+  replicas: 1
+  selector:
+    matchLabels:
+      {{- include "stochology-stack.selectorLabels" (list "kube-state-metrics") | nindent 6 }}
+  template:
+    metadata:
+      labels:
+        {{- include "stochology-stack.componentLabels" (list . "kube-state-metrics") | nindent 8 }}
+    spec:
+      serviceAccountName: {{ .Values.kubeStateMetrics.serviceName }}
+      securityContext:
+        runAsNonRoot: true
+        runAsUser: 65534
+      containers:
+        - name: kube-state-metrics
+          image: {{ .Values.kubeStateMetrics.image }}
+          imagePullPolicy: {{ .Values.kubeStateMetrics.imagePullPolicy }}
+          args:
+            - --port={{ .Values.kubeStateMetrics.port }}
+            - --telemetry-port={{ .Values.kubeStateMetrics.telemetryPort }}
+            - --resources=namespaces,nodes,pods,deployments,daemonsets,replicasets,statefulsets,jobs,cronjobs,services,persistentvolumeclaims,persistentvolumes,ingresses
+          ports:
+            - name: http-metrics
+              containerPort: {{ .Values.kubeStateMetrics.port }}
+            - name: telemetry
+              containerPort: {{ .Values.kubeStateMetrics.telemetryPort }}
+          readinessProbe:
+            httpGet:
+              path: /readyz
+              port: telemetry
+            initialDelaySeconds: 5
+            periodSeconds: 10
+            timeoutSeconds: 3
+          livenessProbe:
+            httpGet:
+              path: /livez
+              port: http-metrics
+            initialDelaySeconds: 10
+            periodSeconds: 20
+            timeoutSeconds: 3
+          resources:
+            {{- toYaml .Values.kubeStateMetrics.resources | nindent 12 }}
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: {{ .Values.kubeStateMetrics.serviceName }}
+  namespace: {{ include "stochology-stack.namespace" . }}
+  labels:
+    {{- include "stochology-stack.componentLabels" (list . "kube-state-metrics") | nindent 4 }}
+spec:
+  type: ClusterIP
+  selector:
+    {{- include "stochology-stack.selectorLabels" (list "kube-state-metrics") | nindent 6 }}
+  ports:
+    - name: http-metrics
+      port: {{ .Values.kubeStateMetrics.port }}
+      targetPort: http-metrics
+    - name: telemetry
+      port: {{ .Values.kubeStateMetrics.telemetryPort }}
+      targetPort: telemetry
+{{- end }}

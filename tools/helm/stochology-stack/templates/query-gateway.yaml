@@ -1,0 +1,174 @@
+{{- if .Values.queryGateway.enabled }}
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: {{ .Values.queryGateway.serviceName }}
+  namespace: {{ include "stochology-stack.namespace" . }}
+  labels:
+    {{- include "stochology-stack.componentLabels" (list . "query-gateway") | nindent 4 }}
+spec:
+  replicas: 1
+  strategy:
+    type: Recreate
+  selector:
+    matchLabels:
+      {{- include "stochology-stack.selectorLabels" (list "query-gateway") | nindent 6 }}
+  template:
+    metadata:
+      labels:
+        {{- include "stochology-stack.componentLabels" (list . "query-gateway") | nindent 8 }}
+      annotations:
+        checksum/config: {{ include (print $.Template.BasePath "/configmap-query-gateway.yaml") . | sha256sum }}
+        checksum/secret: {{ include (print $.Template.BasePath "/secret-db.yaml") . | sha256sum }}
+    spec:
+      automountServiceAccountToken: false
+      securityContext:
+        runAsUser: {{ .Values.runAs.uid }}
+        runAsGroup: {{ .Values.runAs.gid }}
+        fsGroup: {{ .Values.runAs.gid }}
+      initContainers:
+        - name: init-query-gateway-deps
+          image: {{ .Values.queryGateway.image }}
+          imagePullPolicy: {{ .Values.queryGateway.imagePullPolicy }}
+          securityContext:
+            runAsUser: 0
+          command:
+            - /bin/sh
+            - -ec
+            - |
+              mkdir -p /opt/query-gateway/duckdb-ext
+              changed=0
+              if [ ! -x /opt/query-gateway/venv/bin/python ] || ! /opt/query-gateway/venv/bin/python -c "import duckdb, pytz; assert duckdb.__version__ == '{{ .Values.queryGateway.duckdbVersion }}'" >/dev/null 2>&1; then
+                python3 -m venv /opt/query-gateway/venv
+                /opt/query-gateway/venv/bin/pip install --no-cache-dir "duckdb=={{ .Values.queryGateway.duckdbVersion }}" pytz
+                changed=1
+              fi
+              rc=0
+              /opt/query-gateway/venv/bin/python - <<'PY' || rc=$?
+              import duckdb
+              con = duckdb.connect(":memory:")
+              con.execute("SET extension_directory = '/opt/query-gateway/duckdb-ext'")
+              installed = False
+              for ext in ("postgres", "sqlite"):
+                  try:
+                      con.execute(f"LOAD {ext}")
+                  except Exception:
+                      con.execute(f"INSTALL {ext}")
+                      con.execute(f"LOAD {ext}")
+                      installed = True
+              con.close()
+              raise SystemExit(10 if installed else 0)
+              PY
+              if [ "$rc" -eq 10 ]; then
+                changed=1
+              elif [ "$rc" -ne 0 ]; then
+                exit "$rc"
+              fi
+              if [ "$changed" -eq 1 ] || [ "$(stat -c '%u:%g' /opt/query-gateway)" != "{{ .Values.runAs.uid }}:{{ .Values.runAs.gid }}" ] || [ "$(stat -c '%u:%g' /opt/query-gateway/duckdb-ext)" != "{{ .Values.runAs.uid }}:{{ .Values.runAs.gid }}" ]; then
+                chown -R {{ .Values.runAs.uid }}:{{ .Values.runAs.gid }} /opt/query-gateway
+              fi
+          volumeMounts:
+            - name: query-gateway-state
+              mountPath: /opt/query-gateway
+      containers:
+        - name: query-gateway
+          image: {{ .Values.queryGateway.image }}
+          imagePullPolicy: {{ .Values.queryGateway.imagePullPolicy }}
+          command:
+            - /opt/query-gateway/venv/bin/python
+            - /app/query_gateway.py
+          ports:
+            - name: http
+              containerPort: {{ .Values.queryGateway.port }}
+              {{- if .Values.hostBind.enabled }}
+              hostPort: {{ .Values.queryGateway.port }}
+              hostIP: {{ .Values.hostBind.hostIP | quote }}
+              {{- end }}
+          envFrom:
+            - secretRef:
+                name: stochology-db-credentials
+          env:
+            - name: GATEWAY_HOST
+              value: "0.0.0.0"
+            - name: GATEWAY_PORT
+              value: {{ .Values.queryGateway.port | quote }}
+            - name: LAKEHOUSE_DIR
+              value: "/lakehouse"
+            - name: REVIEW_BLACKBOARD_DIR
+              value: "/review-blackboard"
+            - name: DUCKDB_EXTENSION_DIR
+              value: "/opt/query-gateway/duckdb-ext"
+            - name: POSTGRES_HOST
+              value: {{ .Values.postgres.serviceName | quote }}
+            - name: POSTGRES_PORT
+              value: {{ .Values.postgres.port | quote }}
+            - name: NEO4J_URL
+              value: {{ printf "http://%s:%v/db/neo4j/query/v2" .Values.neo4j.serviceName .Values.neo4j.httpPort | quote }}
+            - name: LOKI_URL
+              value: {{ printf "http://%s:%v" .Values.loki.serviceName .Values.loki.port | quote }}
+            - name: PROMETHEUS_URL
+              value: {{ printf "http://%s:%v" .Values.prometheus.serviceName .Values.prometheus.port | quote }}
+          readinessProbe:
+            httpGet:
+              path: /health
+              port: http
+            initialDelaySeconds: 3
+            periodSeconds: 5
+            timeoutSeconds: 3
+            failureThreshold: 12
+          livenessProbe:
+            httpGet:
+              path: /health
+              port: http
+            initialDelaySeconds: 10
+            periodSeconds: 20
+            timeoutSeconds: 3
+          volumeMounts:
+            - name: query-gateway-code
+              mountPath: /app
+              readOnly: true
+            - name: query-gateway-state
+              mountPath: /opt/query-gateway
+              readOnly: true
+            - name: lakehouse
+              mountPath: /lakehouse
+              readOnly: true
+            {{- if .Values.queryGateway.mountReviewBlackboard }}
+            - name: review-blackboard
+              mountPath: /review-blackboard
+              readOnly: true
+            {{- end }}
+          resources:
+            {{- toYaml .Values.queryGateway.resources | nindent 12 }}
+      volumes:
+        - name: query-gateway-code
+          configMap:
+            name: stochology-query-gateway-code
+        {{- include "stochology-stack.statefulVolume" (list . "query-gateway-state" "query-gateway" "stochology-query-gateway-data") | nindent 8 }}
+        - name: lakehouse
+          hostPath:
+            path: {{ .Values.hostPaths.lakehouse }}
+            type: DirectoryOrCreate
+        {{- if .Values.queryGateway.mountReviewBlackboard }}
+        - name: review-blackboard
+          hostPath:
+            path: {{ .Values.hostPaths.reviewBlackboard }}
+            type: DirectoryOrCreate
+        {{- end }}
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: {{ .Values.queryGateway.serviceName }}
+  namespace: {{ include "stochology-stack.namespace" . }}
+  labels:
+    {{- include "stochology-stack.componentLabels" (list . "query-gateway") | nindent 4 }}
+spec:
+  type: ClusterIP
+  selector:
+    {{- include "stochology-stack.selectorLabels" (list "query-gateway") | nindent 6 }}
+  ports:
+    - name: http
+      port: {{ .Values.queryGateway.port }}
+      targetPort: http
+{{- end }}
