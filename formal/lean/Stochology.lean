@@ -7,6 +7,7 @@ import Stochology.AcceptMulti
 import Stochology.StepTypes
 import Stochology.StepSeal
 import Stochology.Step
+import Stochology.BasinGuard
 import Stochology.StepGrids
 import Stochology.Diagnose
 import Stochology.VectorsSchema
