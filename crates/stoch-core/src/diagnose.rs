@@ -155,26 +155,115 @@ impl Diagnosis {
     }
 }
 
-/// Fold one coordinate over the selected steps; absence poisons the fold.
-fn fold_readings<'a, I>(readings: I) -> Score
-where
-    I: Iterator<Item = Score> + 'a,
-{
-    let mut best: Option<i64> = None;
-    for score in readings {
-        match score {
-            Score::Missing => return Score::Missing,
-            Score::Present(v) => {
-                best = Some(match best {
-                    Some(current) if current <= v => current,
-                    _ => v,
-                });
+/// Single-axis fold accumulator: empty until a step arrives, poisoned by any `Missing`.
+#[derive(Clone, Copy)]
+enum AxisFold {
+    Empty,
+    Present(i64),
+    Poisoned,
+}
+
+impl AxisFold {
+    const fn new() -> Self {
+        Self::Empty
+    }
+
+    fn push(&mut self, score: Score) {
+        *self = match (*self, score) {
+            (Self::Poisoned, _) | (_, Score::Missing) => Self::Poisoned,
+            (Self::Empty, Score::Present(v)) => Self::Present(v),
+            (Self::Present(current), Score::Present(v)) => {
+                Self::Present(if current <= v { current } else { v })
             }
+        };
+    }
+
+    const fn finish(self) -> Score {
+        match self {
+            Self::Empty | Self::Poisoned => Score::Missing,
+            Self::Present(v) => Score::Present(v),
         }
     }
-    match best {
-        Some(v) => Score::Present(v),
-        None => Score::Missing,
+}
+
+/// Stack-allocated single-pass streaming accumulator for the diagnostic fold.
+///
+/// Produces the exact same [`Diagnosis`] as [`diagnose`] without materializing a
+/// `&[StepReading]` slice in memory, keeping the fold allocation-free and
+/// stateless across calls on the wire boundary.
+#[derive(Clone, Copy)]
+pub struct DiagnosisFold {
+    step_index: usize,
+    absorbed: bool,
+    ruin_step: Option<u32>,
+    terminal_reserve: Score,
+    s_epi: AxisFold,
+    s_vital: AxisFold,
+    s_gov: AxisFold,
+    theta_basin: AxisFold,
+}
+
+impl Default for DiagnosisFold {
+    fn default() -> Self {
+        Self::new()
+    }
+}
+
+impl DiagnosisFold {
+    /// Starts an empty streaming diagnostic fold.
+    pub const fn new() -> Self {
+        Self {
+            step_index: 0,
+            absorbed: false,
+            ruin_step: None,
+            terminal_reserve: Score::Missing,
+            s_epi: AxisFold::new(),
+            s_vital: AxisFold::new(),
+            s_gov: AxisFold::new(),
+            theta_basin: AxisFold::new(),
+        }
+    }
+
+    /// Incorporates one trajectory step into the fold.
+    pub fn push(&mut self, step: StepReading) {
+        if step.absorbed && !self.absorbed {
+            self.absorbed = true;
+            // The record's step index is a `u32`; a trajectory longer than that
+            // saturates rather than wrapping, because a wrapped index would name the
+            // wrong step and a saturating one names the last representable step.
+            self.ruin_step = Some(u32::try_from(self.step_index).unwrap_or(u32::MAX));
+        }
+        self.step_index = self.step_index.saturating_add(1);
+        self.terminal_reserve = Score::Present(step.reserve);
+
+        self.s_epi.push(step.s_epi);
+        self.s_gov.push(step.s_gov);
+        // The vital coordinate of an absorbed step is a barrier, not a number: skipping
+        // those steps keeps the fold free of a value that does not exist.
+        if !step.absorbed {
+            self.s_vital.push(step.s_vital);
+        }
+        self.theta_basin.push(step.theta_basin);
+    }
+
+    /// Finalizes the accumulated trajectory into an opaque [`Diagnosis`].
+    pub fn finish(self) -> Diagnosis {
+        let s_epi = self.s_epi.finish();
+        let s_vital = self.s_vital.finish();
+        let s_gov = self.s_gov.finish();
+        let theta_basin = self.theta_basin.finish();
+        let binding = binding_axis(self.absorbed, s_epi, s_vital, s_gov);
+
+        Diagnosis {
+            binding_axis: binding,
+            absorbed: self.absorbed,
+            ruin_step: self.ruin_step,
+            terminal_reserve: self.terminal_reserve,
+            s_epi,
+            s_vital,
+            s_gov,
+            theta_basin,
+        }
     }
 }
 
@@ -204,10 +293,7 @@ fn binding_axis(absorbed: bool, s_epi: Score, s_vital: Score, s_gov: Score) -> O
             },
         }
     }
-    match best {
-        Some((axis, _)) => Some(axis),
-        None => None,
-    }
+    best.map(|(axis, _)| axis)
 }
 
 /// The diagnostic fold: `Trajectory -> Diagnosis`, total, never fails.
@@ -255,51 +341,36 @@ fn binding_axis(absorbed: bool, s_epi: Score, s_vital: Score, s_gov: Score) -> O
 /// assert_eq!(view.terminal_reserve, Score::Present(0));
 /// ```
 pub fn diagnose(trajectory: &Trajectory<'_>) -> Diagnosis {
-    let steps = trajectory.steps;
-
-    // The first absorbed step is the ruin step; the last reserve is the terminal one.
-    let mut absorbed = false;
-    let mut ruin_step: Option<u32> = None;
-    for (index, step) in steps.iter().enumerate() {
-        if step.absorbed && !absorbed {
-            absorbed = true;
-            // The record's step index is a `u32`; a trajectory longer than that
-            // saturates rather than wrapping, because a wrapped index would name the
-            // wrong step and a saturating one names the last representable step. The
-            // position is converted, never incremented.
-            ruin_step = Some(u32::try_from(index).unwrap_or(u32::MAX));
-        }
+    let mut fold = DiagnosisFold::new();
+    for &step in trajectory.steps {
+        fold.push(step);
     }
-
-    let terminal_reserve = match steps.last() {
-        Some(step) => Score::Present(step.reserve),
-        None => Score::Missing,
-    };
-
-    let s_epi = fold_readings(steps.iter().map(|s| s.s_epi));
-    let s_gov = fold_readings(steps.iter().map(|s| s.s_gov));
-    // The vital coordinate of an absorbed step is a barrier, not a number: skipping
-    // those steps keeps the fold free of a value that does not exist.
-    let s_vital = fold_readings(steps.iter().filter(|s| !s.absorbed).map(|s| s.s_vital));
-    let theta_basin = fold_readings(steps.iter().map(|s| s.theta_basin));
-
-    let binding = binding_axis(absorbed, s_epi, s_vital, s_gov);
-
-    Diagnosis {
-        binding_axis: binding,
-        absorbed,
-        ruin_step,
-        terminal_reserve,
-        s_epi,
-        s_vital,
-        s_gov,
-        theta_basin,
-    }
+    fold.finish()
 }
 
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    /// Reference batch fold over an iterator; absence poisons the fold.
+    fn fold_readings<I>(readings: I) -> Score
+    where
+        I: Iterator<Item = Score>,
+    {
+        let mut best: Option<i64> = None;
+        for score in readings {
+            match score {
+                Score::Missing => return Score::Missing,
+                Score::Present(v) => {
+                    best = Some(match best {
+                        Some(current) if current <= v => current,
+                        _ => v,
+                    });
+                }
+            }
+        }
+        best.map_or(Score::Missing, Score::Present)
+    }
 
     fn one(epi: Score, vital: Score, gov: Score, absorbed: bool) -> [StepReading; 1] {
         [StepReading::new(epi, vital, gov, Score::Present(500_000), absorbed, 10)]
@@ -495,5 +566,59 @@ mod tests {
         let view_poisoned = diagnose(&Trajectory::seal(&poisoned)).observe();
         assert_eq!(view_poisoned.binding_axis, Some(Axis::Epistemic));
         assert_eq!(view_poisoned.theta_basin, Score::Missing);
+    }
+
+    #[test]
+    fn streaming_fold_matches_reference_batch_fold() {
+        let cases: &[&[StepReading]] = &[
+            &[],
+            &[StepReading::new(
+                Score::Present(500_000),
+                Score::Present(600_000),
+                Score::Present(700_000),
+                Score::Present(800_000),
+                false,
+                42,
+            )],
+            &[
+                StepReading::new(
+                    Score::Present(400_000),
+                    Score::Present(300_000),
+                    Score::Present(600_000),
+                    Score::Present(500_000),
+                    false,
+                    900,
+                ),
+                StepReading::new(
+                    Score::Present(400_000),
+                    Score::Missing,
+                    Score::Present(600_000),
+                    Score::Present(200_000),
+                    true,
+                    0,
+                ),
+                StepReading::new(
+                    Score::Missing,
+                    Score::Present(100_000),
+                    Score::Present(50_000),
+                    Score::Present(150_000),
+                    false,
+                    10,
+                ),
+            ],
+        ];
+        for steps in cases {
+            let view = diagnose(&Trajectory::seal(steps)).observe();
+            assert_eq!(view.s_epi, fold_readings(steps.iter().map(|s| s.s_epi)));
+            assert_eq!(view.s_gov, fold_readings(steps.iter().map(|s| s.s_gov)));
+            assert_eq!(
+                view.s_vital,
+                fold_readings(steps.iter().filter(|s| !s.absorbed).map(|s| s.s_vital))
+            );
+            assert_eq!(
+                view.theta_basin,
+                fold_readings(steps.iter().map(|s| s.theta_basin))
+            );
+        }
     }
 }

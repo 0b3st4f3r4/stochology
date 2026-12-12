@@ -41,9 +41,9 @@ fn the_table_reconciles_with_the_book() {
     assert_eq!(parity.triples_exhausted, 35, "the table exhausts binom(7, 3)");
     assert_eq!(parity.strata.len(), 7, "seven strata");
     assert_eq!(parity.anchors.len(), 7, "seven recorded anchors");
-    for site in 1..=7 {
+    for (site, &count) in parity.per_site_primary.iter().enumerate().skip(1) {
         assert_eq!(
-            parity.per_site_primary[site], 5,
+            count, 5,
             "T{site} is primary in exactly five strata"
         );
     }

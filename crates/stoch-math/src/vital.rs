@@ -117,7 +117,7 @@ pub fn ruined_by_tail(
 }
 
 /// Least period `t <= horizon` with `reserve_at(dynamics, initial, t) >= target`,
-/// found by monotone bisection, or `None` if no crossing occurs within `horizon`.
+/// computed via exact `i128` ceiling division, or `None` if no crossing occurs within `horizon`.
 pub fn recovery_time(
     dynamics: ReserveDynamics,
     initial: i64,
@@ -127,23 +127,18 @@ pub fn recovery_time(
     if initial >= target {
         return Ok(Some(0));
     }
-    if dynamics.net()? <= 0 {
+    let net = i128::from(dynamics.net()?);
+    if net <= 0 || horizon == 0 {
         return Ok(None);
     }
-    if reserve_at(dynamics, initial, horizon)? < target {
-        return Ok(None);
+    let needed = i128::from(target) - i128::from(initial);
+    let t = (needed + net - 1) / net;
+    if t <= i128::from(horizon) {
+        let step = u32::try_from(t).map_err(|_| OperatorError::Overflow)?;
+        Ok(Some(step))
+    } else {
+        Ok(None)
     }
-    let mut low: u32 = 1;
-    let mut high: u32 = horizon;
-    while low < high {
-        let middle = low + (high - low) / 2;
-        if reserve_at(dynamics, initial, middle)? >= target {
-            high = middle;
-        } else {
-            low = middle + 1;
-        }
-    }
-    Ok(Some(low))
 }
 
 /// Survival comparison `tts_survival >= 0 && ttr_recovery >= 0 && tts_survival >= ttr_recovery`.

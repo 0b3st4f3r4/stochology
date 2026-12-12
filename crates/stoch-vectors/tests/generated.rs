@@ -69,8 +69,8 @@ fn the_generated_corpus_covers_the_minimum_set() {
         assert!(census.quarantine_slots[site] > 0, "slot {site} is not quarantined");
     }
     assert!(census.bindings[0] > 0, "no diagnosis without a binding axis");
-    for axis in 1..=3 {
-        assert!(census.bindings[axis] > 0, "axis {axis} never binds");
+    for (axis, &count) in census.bindings.iter().enumerate().skip(1) {
+        assert!(count > 0, "axis {axis} never binds");
     }
 }
 

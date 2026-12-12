@@ -1,4 +1,6 @@
 //! The host-side conformance tests of the port.
+
+#![allow(unsafe_code)]
 //!
 //! The five exports are `i32`-addressed because the shipped artifact is a wasm32
 //! module; a 64-bit host pointer does not fit in an `i32`. These tests therefore call
@@ -542,6 +544,30 @@ fn a_partial_state_is_refused_with_the_core_code_and_nothing_written() {
     rec.r = -1;
     let (status, _) = run_step(&rec);
     assert_eq!(status, -4, "E_RESERVE_NEGATIVE");
+
+    let mut rec = buffered_record();
+    rec.reserved1[43] = 1;
+    assert_eq!(run_step(&rec).0, E_CALLER_CONTRACT);
+    assert_eq!(run_accept(&rec).0, E_CALLER_CONTRACT);
+}
+
+#[test]
+fn diagnose_refuses_negative_and_overflow_reserve() {
+    let neg = [triple(500_000, 600_000, 700_000, 800_000, 0, -1)];
+    let (status, out) = run_diagnose(&neg);
+    assert_eq!(status, E_CALLER_CONTRACT);
+    assert_eq!(out.terminal_reserve, -7, "output untouched on refusal");
+
+    let over = [triple(
+        500_000,
+        600_000,
+        700_000,
+        800_000,
+        0,
+        (stoch_core::MAX_ABS as i32) + 1,
+    )];
+    let (status, _) = run_diagnose(&over);
+    assert_eq!(status, E_CALLER_CONTRACT);
 }
 
 // ---------------------------------------------------------------------------

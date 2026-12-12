@@ -132,7 +132,7 @@ pub use accept::{
     accept, accept_sentence, Assessment, AxialReadings, AxisReading, Budget, Declared, Sentence,
     Transcript, UnparsableReason, Verdict,
 };
-pub use diagnose::{diagnose, Diagnosis, DiagnosisView, StepReading, Trajectory};
+pub use diagnose::{diagnose, Diagnosis, DiagnosisFold, DiagnosisView, StepReading, Trajectory};
 pub use step::{probe_fraction, step};
 
 /// Fixed point scale: 1_000_000 units per whole quantity (100 %).
@@ -207,6 +207,30 @@ impl Error {
         }
     }
 }
+
+#[cfg(not(target_arch = "wasm32"))]
+impl core::fmt::Display for Error {
+    fn fmt(&self, f: &mut core::fmt::Formatter<'_>) -> core::fmt::Result {
+        let msg = match self {
+            Error::AggregateForbidden => "aggregate forbidden where minimum is defined",
+            Error::BoundsInverted => "bounds inverted (l > u)",
+            Error::CapacityNonPositive => "capacity non-positive (c <= 0)",
+            Error::ReserveNegative => "reserve negative (r < 0)",
+            Error::ScaleOverflow => "quantity outside declared scale or MAX_ABS",
+            Error::ExtentMissing => "extent missing",
+            Error::TapeUnsealed => "control tape unattested",
+            Error::AxisUnguarded => "triad axis unguarded",
+            Error::ProbeUnderflow => "probe fraction underflowed to zero",
+            Error::BoundaryUnlicensed => "probe_fraction called outside strict straddle",
+            Error::SitePropositionMismatch => "declared site and proposition axes mismatch",
+            Error::AbiMismatch => "ABI record mismatch",
+        };
+        f.write_str(msg)
+    }
+}
+
+#[cfg(not(target_arch = "wasm32"))]
+impl core::error::Error for Error {}
 
 /// A reading of one axis: either a present integer quantity or an explicit absence.
 ///
@@ -953,18 +977,6 @@ pub fn vectors_hash_hex() -> [u8; 64] {
     sha256::hex(VECTORS_SHA256)
 }
 
-/// Panic handler for the wasm target only.
-///
-/// On the host the standard library provides the handler; on wasm32-unknown-unknown
-/// nothing does, and `no_std` without a handler does not link. The body is a loop:
-/// a panic in this crate is a bug in the trusted core, not a recoverable condition,
-/// and there is no formatted output on the wasm surface.
-#[cfg(all(target_arch = "wasm32", not(test)))]
-#[panic_handler]
-fn panic(_info: &core::panic::PanicInfo<'_>) -> ! {
-    loop {}
-}
-
 #[cfg(test)]
 mod lib_tests {
     use super::*;
@@ -994,6 +1006,15 @@ mod lib_tests {
         ];
         assert_eq!(codes, [-1, -2, -3, -4, -5, -6, -7, -8, -9, -10, -11, -12]);
         assert!(!codes.contains(&-13));
+    }
+
+    #[test]
+    fn error_implements_display_and_core_error() {
+        fn assert_error<E: core::error::Error>(err: &E) -> std::string::String {
+            std::format!("{err}")
+        }
+        assert!(!assert_error(&Error::ScaleOverflow).is_empty());
+        assert!(!assert_error(&Error::AbiMismatch).is_empty());
     }
 
     #[test]

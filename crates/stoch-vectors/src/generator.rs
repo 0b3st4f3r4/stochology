@@ -32,55 +32,55 @@ pub struct Case {
 
 /// The generated corpus, in the order it is declared.
 pub fn cases() -> Vec<Case> {
-    let mut cases = Vec::new();
-
     // ---- step: the six regimes ----
-    cases.push(Case {
-        id: "g01",
-        covers: "BufferedAction",
-        row: step_row("g01", 200, 400, 120)
-            .set(C_EXPECT_VARIANT, 0)
-            .clone(),
-    });
-    // Truncating probe: the fraction of the interval above capacity is 2/3,
-    // and 2 * SCALE / 3 does not divide: 666_666, floored.
-    cases.push(Case {
-        id: "g02",
-        covers: "ReversibleFractionalProbe, truncation",
-        row: probe_row("g02", 0, 3, 1, 666_666),
-    });
-    // The same fraction at a quarter of the interval: 250_000 exactly.
-    cases.push(Case {
-        id: "g03",
-        covers: "ReversibleFractionalProbe, exact division",
-        row: probe_row("g03", 100, 500, 400, 250_000),
-    });
-    // The lower bound above capacity leaves the whole interval usable: buffered.
-    cases.push(Case {
-        id: "g04",
-        covers: "BufferedAction below the interval",
-        row: step_row("g04", 700, 900, 600)
-            .set(C_EXPECT_VARIANT, 0)
-            .clone(),
-    });
-    cases.push(Case {
-        id: "g05",
-        covers: "InwardAction/VitalFloor",
-        row: step_row("g05", 200, 400, 120)
-            .set(C_VITAL_FLOOR, 1)
-            .set(C_EXPECT_VARIANT, 2)
-            .set(C_EXPECT_CONSTRAINT, 0)
-            .clone(),
-    });
-    cases.push(Case {
-        id: "g06",
-        covers: "InwardAction/GovernanceFloor",
-        row: step_row("g06", 200, 400, 120)
-            .set(C_GOV_FLOOR, 1)
-            .set(C_EXPECT_VARIANT, 2)
-            .set(C_EXPECT_CONSTRAINT, 1)
-            .clone(),
-    });
+    let mut cases = vec![
+        Case {
+            id: "g01",
+            covers: "BufferedAction",
+            row: step_row("g01", 200, 400, 120)
+                .set(C_EXPECT_VARIANT, 0)
+                .clone(),
+        },
+        // Truncating probe: the fraction of the interval above capacity is 2/3,
+        // and 2 * SCALE / 3 does not divide: 666_666, floored.
+        Case {
+            id: "g02",
+            covers: "ReversibleFractionalProbe, truncation",
+            row: probe_row("g02", 0, 3, 1, 666_666),
+        },
+        // The same fraction at a quarter of the interval: 250_000 exactly.
+        Case {
+            id: "g03",
+            covers: "ReversibleFractionalProbe, exact division",
+            row: probe_row("g03", 100, 500, 400, 250_000),
+        },
+        // The lower bound above capacity leaves the whole interval usable: buffered.
+        Case {
+            id: "g04",
+            covers: "BufferedAction below the interval",
+            row: step_row("g04", 700, 900, 600)
+                .set(C_EXPECT_VARIANT, 0)
+                .clone(),
+        },
+        Case {
+            id: "g05",
+            covers: "InwardAction/VitalFloor",
+            row: step_row("g05", 200, 400, 120)
+                .set(C_VITAL_FLOOR, 1)
+                .set(C_EXPECT_VARIANT, 2)
+                .set(C_EXPECT_CONSTRAINT, 0)
+                .clone(),
+        },
+        Case {
+            id: "g06",
+            covers: "InwardAction/GovernanceFloor",
+            row: step_row("g06", 200, 400, 120)
+                .set(C_GOV_FLOOR, 1)
+                .set(C_EXPECT_VARIANT, 2)
+                .set(C_EXPECT_CONSTRAINT, 1)
+                .clone(),
+        },
+    ];
 
     // ---- step: quarantine, one case per slot ----
     for slot in 1..=7u8 {
@@ -456,6 +456,7 @@ fn probe_row_err(id: &str, l: i64, u: i64, c: i64, error: i64) -> Row {
     row
 }
 
+#[allow(clippy::too_many_arguments)]
 fn accept_row(
     id: &str,
     epi: i64,
@@ -557,8 +558,8 @@ impl Census {
                 missing.push(format!("quarantine slot {site}"));
             }
         }
-        for axis in 1..=3 {
-            if self.bindings[axis] == 0 {
+        for (axis, &count) in self.bindings.iter().enumerate().skip(1) {
+            if count == 0 {
                 missing.push(format!("binding axis {axis}"));
             }
         }
@@ -647,11 +648,10 @@ pub fn census(rows: &[Row]) -> Census {
                             Some(4) => census.saw_lethal_omission = true,
                             _ => {}
                         },
-                        5 => {
-                            if row.at(C_U) < row.at(C_C) {
-                                census.saw_extent_below_capacity = true;
-                            }
+                        5 if row.at(C_U) < row.at(C_C) => {
+                            census.saw_extent_below_capacity = true;
                         }
+                        5 => {}
                         _ => {}
                     }
                 }

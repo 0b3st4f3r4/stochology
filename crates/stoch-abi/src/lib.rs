@@ -76,12 +76,26 @@
 #![deny(unsafe_code)]
 
 mod abi;
+mod codec;
 
 pub use abi::{
     abi_version, accept, accept_at, diagnose, diagnose_at, step, step_at, store_overlaps,
-    store_span, vectors_hash, vectors_hash_at, DiagnosisOut, RegimeOut, StateRec, StepTriple,
-    VerdictOut, ABI_VERSION, ARENA_STEP_BYTES, E_CALLER_CONTRACT, MAX_STEPS,
+    store_span, vectors_hash, vectors_hash_at,
 };
+pub use codec::{
+    DiagnosisOut, RegimeOut, StateRec, StepTriple, VerdictOut, ABI_VERSION, ARENA_STEP_BYTES,
+    E_CALLER_CONTRACT, MAX_STEPS,
+};
+
+/// Panic handler for the leaf wasm cdylib target only.
+///
+/// On the host the standard library provides the handler; on wasm32-unknown-unknown
+/// `no_std` builds must define it in the leaf `cdylib` crate rather than an `rlib`.
+#[cfg(all(target_arch = "wasm32", not(test)))]
+#[panic_handler]
+fn panic(_info: &core::panic::PanicInfo<'_>) -> ! {
+    core::arch::wasm32::unreachable()
+}
 
 // ---------------------------------------------------------------------------
 // The split, checked at run time against the directory rather than against a

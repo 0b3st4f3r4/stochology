@@ -28,3 +28,6 @@ path = "src/main.rs"
 [dependencies]
 stoch-core = { path = "../stoch-core" }
 stoch-math = { path = "../stoch-math" }
+
+[lints]
+workspace = true

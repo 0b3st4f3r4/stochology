@@ -354,7 +354,7 @@ fn no_public_constructor_of_the_diagnosis_appears_in_the_source() {
         "one way out of a diagnosis"
     );
     assert_eq!(
-        count(&diagnose_code, "impl Diagnosis"),
+        count(&diagnose_code, "impl Diagnosis {"),
         1,
         "one impl block on the diagnosis"
     );

@@ -1,4 +1,6 @@
 //! The caller's arena must not overlap the module's own static store.
+
+#![allow(unsafe_code)]
 //!
 //! The buffer the fold borrows lives in the module's static memory, and a caller
 //! following the address the document used to publish as a floor would place its
@@ -152,146 +154,69 @@ fn the_overlap_predicate_holds_the_boundary_exactly() {
 }
 
 // ---------------------------------------------------------------------------
-// The four entry points refuse a pointer into the store.
+// The four entry points refuse a pointer into the guard.
 // ---------------------------------------------------------------------------
-
-/// The process-wide lock over the module's static store.
-///
-/// The store is also the fold buffer `diagnose` writes through, so two calls that
-/// reach it at the same time in one test binary answer from each other's readings:
-/// an unlocked control once saw the vital plane's fold replaced by the epistemic
-/// one. Every test that writes the store *or* calls `diagnose` holds this lock.
-fn store_lock() -> std::sync::MutexGuard<'static, ()> {
-    static STORE_LOCK: std::sync::Mutex<()> = std::sync::Mutex::new(());
-    STORE_LOCK.lock().unwrap_or_else(|poison| poison.into_inner())
-}
-
-/// Snapshot, place a record at `start`, run `call`, then restore the store.
-///
-/// The store is the module's own memory, so a test that writes there must put it
-/// back byte for byte: the tests of one binary share the process, and a
-/// half-written buffer would make an unrelated fold answer from a corrupted slot.
-/// The lock keeps two snapshot/restore pairs from interleaving, which would leave
-/// one test's record in place after the other had restored.
-fn at_the_floor<R>(place: impl FnOnce(usize), call: impl FnOnce(usize) -> R) -> R {
-    let _guard = store_lock();
-    let (start, _) = store_span();
-    // The buffer is zero-initialised; the snapshot keeps the restore exact even if
-    // that ever stops being true.
-    let mut snapshot = vec![0u8; STORE_BYTES];
-    // SAFETY: `start` is the first byte of a live static of `STORE_BYTES` bytes.
-    unsafe {
-        core::ptr::copy_nonoverlapping(start as *const u8, snapshot.as_mut_ptr(), STORE_BYTES);
-    }
-    place(start);
-    let answer = call(start);
-    // SAFETY: the same live range, restored from the bytes just copied out of it.
-    unsafe {
-        core::ptr::copy_nonoverlapping(snapshot.as_ptr(), start as *mut u8, STORE_BYTES);
-    }
-    answer
-}
 
 #[test]
 fn step_refuses_a_record_that_overlaps_the_store() {
-    let answer = at_the_floor(
-        |start| {
-            // SAFETY: the store's first byte is 8-aligned and 256 bytes of it are a
-            // `StateRec`'s worth of memory; the write is the caller's own mistake.
-            unsafe { core::ptr::write(start as *mut StateRec, buffered_record()) };
-        },
-        |start| {
-            let mut out = regime_out();
-            // SAFETY: `start` is 8-aligned and holds a `StateRec`; `out` is a live
-            // local.
-            unsafe { step_at(start as *const StateRec, &mut out) }
-        },
-    );
+    let (start, _) = store_span();
+    let mut out = regime_out();
+    // SAFETY: `start` is 8-aligned inside the static guard and refused before dereference.
+    let answer = unsafe { step_at(start as *const StateRec, &mut out) };
     assert_eq!(answer, E_CALLER_CONTRACT);
 }
 
 #[test]
 fn step_refuses_an_output_record_that_overlaps_the_store() {
-    let answer = at_the_floor(
-        |_| {},
-        |start| {
-            let rec = buffered_record();
-            // SAFETY: the input is a live local; the output pointer is the caller's
-            // mistake, and the gate must refuse it before writing.
-            unsafe { step_at(&rec, start as *mut RegimeOut) }
-        },
-    );
+    let (start, _) = store_span();
+    let rec = buffered_record();
+    // SAFETY: the input is a live local; the output pointer is inside the static guard
+    // and the gate must refuse it before writing.
+    let answer = unsafe { step_at(&rec, start as *mut RegimeOut) };
     assert_eq!(answer, E_CALLER_CONTRACT);
 }
 
 #[test]
 fn accept_refuses_a_record_that_overlaps_the_store() {
-    let answer = at_the_floor(
-        |start| {
-            // SAFETY: as in `step_refuses_a_record_that_overlaps_the_store`.
-            unsafe { core::ptr::write(start as *mut StateRec, buffered_record()) };
-        },
-        |start| {
-            let mut out = verdict_out();
-            // SAFETY: `start` is 8-aligned and holds a `StateRec`; `out` is a live
-            // local.
-            unsafe { accept_at(start as *const StateRec, &mut out) }
-        },
-    );
+    let (start, _) = store_span();
+    let mut out = verdict_out();
+    // SAFETY: `start` is 8-aligned inside the static guard and refused before dereference.
+    let answer = unsafe { accept_at(start as *const StateRec, &mut out) };
     assert_eq!(answer, E_CALLER_CONTRACT);
 }
 
 #[test]
 fn diagnose_refuses_a_trajectory_that_overlaps_the_store() {
-    let answer = at_the_floor(
-        |start| {
-            // SAFETY: the store's first byte is 8-aligned and one `StepTriple` fits.
-            unsafe { core::ptr::write(start as *mut StepTriple, triple()) };
-        },
-        |start| {
-            let mut out = diagnosis_out();
-            // SAFETY: `start` holds one triple and `len` is 1; `out` is a live local.
-            unsafe { diagnose_at(start as *const StepTriple, 1, &mut out) }
-        },
-    );
+    let (start, _) = store_span();
+    let mut out = diagnosis_out();
+    // SAFETY: `start` is 8-aligned inside the static guard and refused before dereference.
+    let answer = unsafe { diagnose_at(start as *const StepTriple, 1, &mut out) };
     assert_eq!(answer, E_CALLER_CONTRACT);
 }
 
 #[test]
 fn diagnose_refuses_an_output_record_that_overlaps_the_store() {
-    let answer = at_the_floor(
-        |_| {},
-        |start| {
-            let steps = [triple()];
-            // SAFETY: the input slice is a live local; the output pointer is the
-            // caller's mistake.
-            unsafe { diagnose_at(steps.as_ptr(), 1, start as *mut DiagnosisOut) }
-        },
-    );
+    let (start, _) = store_span();
+    let steps = [triple()];
+    // SAFETY: the input slice is a live local; the output pointer is inside the static guard.
+    let answer = unsafe { diagnose_at(steps.as_ptr(), 1, start as *mut DiagnosisOut) };
     assert_eq!(answer, E_CALLER_CONTRACT);
 }
 
 #[test]
 fn vectors_hash_refuses_a_destination_that_overlaps_the_store() {
-    let answer = at_the_floor(
-        |_| {},
-        |start| {
-            // SAFETY: the destination is the caller's mistake; 32 bytes are written
-            // only after the gate admits the pointer.
-            unsafe { vectors_hash_at(start as *mut [u8; 32]) }
-        },
-    );
+    let (start, _) = store_span();
+    // SAFETY: the destination is inside the static guard and refused before writing.
+    let answer = unsafe { vectors_hash_at(start as *mut [u8; 32]) };
     assert_eq!(answer, E_CALLER_CONTRACT);
 }
 
 // ---------------------------------------------------------------------------
-// The control: an arena clear of the store answers normally.
+// The control: an arena clear of the guard answers normally.
 // ---------------------------------------------------------------------------
 
 #[test]
 fn the_same_calls_answer_normally_an_arena_of_65536_bytes_above_the_floor() {
-    // The diagnosis branch below goes through the module's static fold buffer.
-    let _guard = store_lock();
     let arena = Arena::new();
     let at = arena.start();
     #[cfg(not(miri))]

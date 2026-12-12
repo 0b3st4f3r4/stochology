@@ -646,13 +646,13 @@ pub fn render(rows: &[Row]) -> String {
     for row in rows {
         out.push_str("id=");
         out.push_str(&row.id);
-        for column in 1..COLUMNS {
+        for (column, header) in HEADER.iter().enumerate().take(COLUMNS).skip(1) {
             let value = row.at(column);
             if value == Row::ABSENT {
                 continue;
             }
             out.push(' ');
-            out.push_str(HEADER[column]);
+            out.push_str(header);
             out.push('=');
             out.push_str(&value.to_string());
         }
@@ -716,7 +716,7 @@ mod tests {
         let row = one("id=r02 fn=3 tape=1 instrument=0 missing_slot=0 tts=10 ttr=10 u=400 c=120 r=0 reversible=1 expect_error=0\n");
         assert_eq!(row.at(C_L), Row::ABSENT, "a key the record omits is absent");
         assert!(!row.is_present(C_L));
-        let text = render(&[row.clone()]);
+        let text = render(std::slice::from_ref(&row));
         assert!(!text.contains(" l="), "{text}");
         assert!(!text.contains("=-1"), "no absence is written as a value: {text}");
         assert_eq!(one(&text), row, "render drops it and parse restores it");

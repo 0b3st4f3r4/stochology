@@ -41,7 +41,7 @@ pub fn binom(n: u64, k: u64) -> u64 {
     let k = k.min(n - k);
     let mut result = 1u64;
     for i in 0..k {
-        result = result * (n - i) / (i + 1);
+        result = result.checked_mul(n - i).expect("binom overflow") / (i + 1);
     }
     result
 }
@@ -176,6 +176,24 @@ pub fn parse_table(text: &str) -> Result<Vec<TableRow>, String> {
     Ok(rows)
 }
 
+fn parse_chapter_range(range: &str, context: &str, line: &str) -> Result<(u32, u32), String> {
+    let separator = if range.contains('\u{2013}') { '\u{2013}' } else { '-' };
+    let mut parts = range.split(separator);
+    let parse_part = |part: Option<&str>, which: &str| -> Result<u32, String> {
+        let digits: String = part
+            .ok_or_else(|| format!("{context} without a {which} chapter: {line}"))?
+            .chars()
+            .filter(char::is_ascii_digit)
+            .collect();
+        digits
+            .parse()
+            .map_err(|_| format!("{context} without a {which} chapter: {line}"))
+    };
+    let first = parse_part(parts.next(), "first")?;
+    let last = parse_part(parts.next(), "last")?;
+    Ok((first, last))
+}
+
 /// Parse Part V's recorded anchor list: one `Stratum S_n (Chapters a–b) ↔ T_m`
 /// bullet per stratum.
 pub fn parse_anchors(text: &str) -> Result<Vec<Anchor>, String> {
@@ -201,26 +219,7 @@ pub fn parse_anchors(text: &str) -> Result<Vec<Anchor>, String> {
                 .and_then(|rest| rest.chars().next())
                 .and_then(|c| c.to_digit(10))
                 .ok_or_else(|| format!("anchor row without a site: {line}"))? as u8;
-            let separator = if cells[2].contains('\u{2013}') { '\u{2013}' } else { '-' };
-            let mut parts = cells[2].split(separator);
-            let first: String = parts
-                .next()
-                .ok_or_else(|| format!("anchor row without a first chapter: {line}"))?
-                .chars()
-                .filter(|c| c.is_ascii_digit())
-                .collect();
-            let last: String = parts
-                .next()
-                .ok_or_else(|| format!("anchor row without a last chapter: {line}"))?
-                .chars()
-                .filter(|c| c.is_ascii_digit())
-                .collect();
-            let first_chapter: u32 = first
-                .parse()
-                .map_err(|_| format!("anchor row without a first chapter: {line}"))?;
-            let last_chapter: u32 = last
-                .parse()
-                .map_err(|_| format!("anchor row without a last chapter: {line}"))?;
+            let (first_chapter, last_chapter) = parse_chapter_range(cells[2], "anchor row", line)?;
             anchors.push(Anchor {
                 stratum,
                 first_chapter,
@@ -246,27 +245,7 @@ pub fn parse_anchors(text: &str) -> Result<Vec<Anchor>, String> {
                     .split(')')
                     .next()
                     .ok_or_else(|| format!("anchor line without a chapter run: {line}"))?;
-                let separator = if run.contains('\u{2013}') { '\u{2013}' } else { '-' };
-                let mut parts = run.split(separator);
-                let first: String = parts
-                    .next()
-                    .ok_or_else(|| format!("anchor line without a first chapter: {line}"))?
-                    .chars()
-                    .filter(|c| c.is_ascii_digit())
-                    .collect();
-                let last: String = parts
-                    .next()
-                    .ok_or_else(|| format!("anchor line without a last chapter: {line}"))?
-                    .chars()
-                    .filter(|c| c.is_ascii_digit())
-                    .collect();
-                let first_chapter: u32 = first
-                    .parse()
-                    .map_err(|_| format!("anchor line without a first chapter: {line}"))?;
-                let last_chapter: u32 = last
-                    .parse()
-                    .map_err(|_| format!("anchor line without a last chapter: {line}"))?;
-                (first_chapter, last_chapter)
+                parse_chapter_range(run, "anchor line", line)?
             } else {
                 let mut link_nums = trimmed.split("[Chapter ").skip(1).map(|seg| {
                     seg.chars()
@@ -358,12 +337,22 @@ pub fn reconcile(table_text: &str, preface_text: &str) -> Result<Parity, Vec<Str
                 row.order, row.chapter, expected_chapter
             ));
         }
-        let expected_stratum = ((row.chapter - 51) / 5 + 1) as u8;
-        if row.stratum != expected_stratum {
-            errors.push(format!(
-                "{}: stratum S{}, but chapter {} belongs to S{}",
-                row.order, row.stratum, row.chapter, expected_stratum
-            ));
+        match row.chapter.checked_sub(51) {
+            Some(offset) => {
+                let expected_stratum = (offset / 5 + 1) as u8;
+                if row.stratum != expected_stratum {
+                    errors.push(format!(
+                        "{}: stratum S{}, but chapter {} belongs to S{}",
+                        row.order, row.stratum, row.chapter, expected_stratum
+                    ));
+                }
+            }
+            None => {
+                errors.push(format!(
+                    "{}: chapter {} precedes Part V (51..=85)",
+                    row.order, row.chapter
+                ));
+            }
         }
         if !row.triple.contains(&row.primary) {
             errors.push(format!(
@@ -478,11 +467,10 @@ pub fn reconcile(table_text: &str, preface_text: &str) -> Result<Parity, Vec<Str
             per_site_primary[row.primary as usize] += 1;
         }
     }
-    for site in 1..=7usize {
-        if per_site_primary[site] != 5 {
+    for (site, &count) in per_site_primary.iter().enumerate().skip(1) {
+        if count != 5 {
             errors.push(format!(
-                "T{site} is primary in {} orders, expected 5",
-                per_site_primary[site]
+                "T{site} is primary in {count} orders, expected 5",
             ));
         }
     }
@@ -506,16 +494,28 @@ pub fn reconcile(table_text: &str, preface_text: &str) -> Result<Parity, Vec<Str
                 anchor.stratum, anchor.site
             ));
         }
-        let expected_first = 51 + (anchor.stratum as u32 - 1) * 5;
-        if anchor.first_chapter != expected_first || anchor.last_chapter != expected_first + 4 {
-            errors.push(format!(
-                "S{}: anchor names chapters {}–{}, expected {}–{}",
-                anchor.stratum,
-                anchor.first_chapter,
-                anchor.last_chapter,
-                expected_first,
-                expected_first + 4
-            ));
+        match u32::from(anchor.stratum)
+            .checked_sub(1)
+            .and_then(|s| s.checked_mul(5))
+            .and_then(|s| 51u32.checked_add(s))
+        {
+            Some(expected_first) => {
+                if anchor.first_chapter != expected_first
+                    || anchor.last_chapter != expected_first + 4
+                {
+                    errors.push(format!(
+                        "S{}: anchor names chapters {}–{}, expected {}–{}",
+                        anchor.stratum,
+                        anchor.first_chapter,
+                        anchor.last_chapter,
+                        expected_first,
+                        expected_first + 4
+                    ));
+                }
+            }
+            None => {
+                errors.push(format!("S{}: invalid stratum number", anchor.stratum));
+            }
         }
     }
     anchor_sites.sort();
@@ -574,8 +574,8 @@ pub fn render(parity: &Parity) -> String {
         ));
     }
     out.push_str("primary counts:");
-    for site in 1..=7 {
-        out.push_str(&format!(" T{site}={}", parity.per_site_primary[site]));
+    for (site, &count) in parity.per_site_primary.iter().enumerate().skip(1) {
+        out.push_str(&format!(" T{site}={count}"));
     }
     out.push('\n');
     out

@@ -11,5 +11,8 @@ include = ["src/**", "tests/**", "Cargo.toml", "README.md"]
 [lib]
 crate-type = ["rlib"]
 
+[lints]
+workspace = true
+
 # No dependencies: this table is absent on purpose so stoch-crdt remains inside
 # the pure integer-only trusted base checked by the C5 and C6 release gates.

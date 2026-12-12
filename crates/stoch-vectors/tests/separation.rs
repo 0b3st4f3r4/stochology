@@ -228,7 +228,7 @@ fn a_sealed_verdict_does_not_re_enter_the_operator() {
     assert_eq!(first.binding_axis, Some(Axis::Epistemic));
     assert_eq!(first.binding_axis, second.binding_axis);
     assert_eq!(first.ruin_step, Some(1));
-    assert_eq!(first.absorbed, true);
+    assert!(first.absorbed);
 
     // The diagnostic verdict is not a control law: it names an axis and trips
     // nothing. The only brake the operator knows is the halt regime the step

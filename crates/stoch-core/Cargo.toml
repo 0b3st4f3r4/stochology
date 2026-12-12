@@ -11,5 +11,8 @@ include = ["src/**", "vectors.kv", "Cargo.toml", "README.md"]
 [lib]
 crate-type = ["rlib"]
 
+[lints]
+workspace = true
+
 # No dependencies: this table is absent on purpose (02-arquitetura.md §1.1).
 # A dependency here is a dependency in the .wasm artifact and in the trusted base.

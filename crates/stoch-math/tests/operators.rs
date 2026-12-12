@@ -171,6 +171,15 @@ fn volatility_drag_and_recovery_time_hold() {
     let recovery_dyn = vital::ReserveDynamics::new(120, 100, 0).unwrap();
     assert_eq!(vital::recovery_time(recovery_dyn, 0, 100, 10).unwrap(), Some(5));
     assert_eq!(vital::recovery_time(recovery_dyn, 0, 100, 4).unwrap(), None);
+    assert_eq!(vital::recovery_time(recovery_dyn, 100, 100, 0).unwrap(), Some(0));
+    assert_eq!(vital::recovery_time(recovery_dyn, 0, 100, 0).unwrap(), None);
+    let stagnant = vital::ReserveDynamics::new(100, 100, 0).unwrap();
+    assert_eq!(vital::recovery_time(stagnant, 0, 100, 10).unwrap(), None);
+    let large_net = vital::ReserveDynamics::new(i64::MAX, 0, 0).unwrap();
+    assert_eq!(
+        vital::recovery_time(large_net, 0, 1_000_000, u32::MAX),
+        Ok(Some(1))
+    );
     assert_eq!(
         vital::survival_outcome(5, Some(5)),
         vital::SurvivalOutcome::RecoversInTime

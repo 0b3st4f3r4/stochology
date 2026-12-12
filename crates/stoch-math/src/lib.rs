@@ -36,6 +36,17 @@ pub enum MathError {
     Overflow,
 }
 
+impl core::fmt::Display for MathError {
+    fn fmt(&self, f: &mut core::fmt::Formatter<'_>) -> core::fmt::Result {
+        match self {
+            MathError::InvalidDomain(msg) => f.write_str(msg),
+            MathError::Overflow => f.write_str("fixed-point arithmetic overflow"),
+        }
+    }
+}
+
+impl core::error::Error for MathError {}
+
 /// Domain, range, or overflow errors returned by the Part IV canonical operators.
 #[derive(Clone, Copy, PartialEq, Eq, Debug)]
 pub enum OperatorError {
@@ -50,6 +61,20 @@ pub enum OperatorError {
     /// A denominator or commitment quantity that is not strictly positive.
     NonPositive(&'static str),
 }
+
+impl core::fmt::Display for OperatorError {
+    fn fmt(&self, f: &mut core::fmt::Formatter<'_>) -> core::fmt::Result {
+        match self {
+            OperatorError::Overflow => f.write_str("operator arithmetic overflow"),
+            OperatorError::BelowUnit => f.write_str("value below UNIT floor"),
+            OperatorError::OutOfRange(msg)
+            | OperatorError::Empty(msg)
+            | OperatorError::NonPositive(msg) => f.write_str(msg),
+        }
+    }
+}
+
+impl core::error::Error for OperatorError {}
 
 impl OperatorError {
     /// Stable negative error code (`-1 ..= -5`).
@@ -645,5 +670,16 @@ mod tests {
         // n10=3, n01=2, m=0 => f1=5, 5*4 / 4 = 5.0
         assert_eq!(chao2_two_list_lower_bound(3, 2, 0), Ok(5 * UNIT));
         assert_eq!(chao1_lower_bound(u64::MAX, 1), Err(MathError::Overflow));
+    }
+
+    #[test]
+    fn errors_implement_display_and_core_error() {
+        fn render<E: core::error::Error>(err: &E) -> std::string::String {
+            std::format!("{err}")
+        }
+        assert!(!render(&MathError::Overflow).is_empty());
+        assert!(!render(&MathError::InvalidDomain("bad")).is_empty());
+        assert!(!render(&OperatorError::BelowUnit).is_empty());
+        assert!(!render(&OperatorError::OutOfRange("range")).is_empty());
     }
 }

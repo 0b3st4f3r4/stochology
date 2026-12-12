@@ -22,3 +22,11 @@ version = "0.1.0"
 edition = "2021"
 license = "MIT"
 repository = "https://github.com/0b3st4f3r4/stochology"
+
+[workspace.lints.rust]
+unsafe_code = "deny"
+unsafe_op_in_unsafe_fn = "deny"
+unused_lifetimes = "warn"
+
+[workspace.lints.clippy]
+float_arithmetic = "deny"
