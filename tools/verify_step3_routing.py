@@ -112,16 +112,16 @@ def check():
         # I4: the probe needs a strict straddle and reversibility.
         if r == II and not (ordering == STRADDLE and rev):
             failures.append(("I4 no false probe", st, "II without straddle or D_rev"))
-        # I5: a strict straddle must terminate in a defined action.
-        if ordering == STRADDLE and r is None:
-            failures.append(("I5 no zero-probe", st, "straddle left undefined"))
+        # I5: a strict straddle must terminate in a defined probe/refusal/escalation action.
+        if ordering == STRADDLE and r not in (III_A, III_B, ESCALATE, II, REFUSE):
+            failures.append(("I5 no zero-probe", st, f"straddle routed to {r}"))
 
     return failures, seen
 
 
 def main() -> int:
     failures, seen = check()
-    total = len(states())
+    total = sum(seen.values())
     print(f"step3 routing oracle: {total} states enumerated")
     for name in (III_A, III_B, ESCALATE, I_A, I_B, II, REFUSE):
         print(f"  {name:>10}: {seen.get(name, 0)}")

@@ -18,6 +18,7 @@ import json
 import os
 import re
 import sqlite3
+import subprocess
 import sys
 from collections import defaultdict
 from pathlib import Path
@@ -58,16 +59,59 @@ CREATE TABLE IF NOT EXISTS ops.agents (
 );
 
 CREATE TABLE IF NOT EXISTS ops.sessions (
-    agent_id         TEXT NOT NULL,
-    session_key      TEXT NOT NULL,
-    session_id       TEXT,
-    status           TEXT,
-    display_name     TEXT,
-    model            TEXT,
-    created_at       TIMESTAMPTZ,
-    updated_at       TIMESTAMPTZ,
-    last_activity_at TIMESTAMPTZ,
+    agent_id          TEXT NOT NULL,
+    session_key       TEXT NOT NULL,
+    session_id        TEXT,
+    status            TEXT,
+    display_name      TEXT,
+    model             TEXT,
+    model_provider    TEXT,
+    input_tokens      BIGINT NOT NULL DEFAULT 0,
+    output_tokens     BIGINT NOT NULL DEFAULT 0,
+    total_tokens      BIGINT NOT NULL DEFAULT 0,
+    cache_read_tokens BIGINT NOT NULL DEFAULT 0,
+    estimated_cost_usd DOUBLE PRECISION NOT NULL DEFAULT 0,
+    runtime_ms        BIGINT,
+    created_at        TIMESTAMPTZ,
+    updated_at        TIMESTAMPTZ,
+    last_activity_at  TIMESTAMPTZ,
     PRIMARY KEY (agent_id, session_key)
+);
+
+ALTER TABLE ops.sessions ADD COLUMN IF NOT EXISTS model_provider TEXT;
+ALTER TABLE ops.sessions ADD COLUMN IF NOT EXISTS input_tokens BIGINT NOT NULL DEFAULT 0;
+ALTER TABLE ops.sessions ADD COLUMN IF NOT EXISTS output_tokens BIGINT NOT NULL DEFAULT 0;
+ALTER TABLE ops.sessions ADD COLUMN IF NOT EXISTS total_tokens BIGINT NOT NULL DEFAULT 0;
+ALTER TABLE ops.sessions ADD COLUMN IF NOT EXISTS cache_read_tokens BIGINT NOT NULL DEFAULT 0;
+ALTER TABLE ops.sessions ADD COLUMN IF NOT EXISTS estimated_cost_usd DOUBLE PRECISION NOT NULL DEFAULT 0;
+ALTER TABLE ops.sessions ADD COLUMN IF NOT EXISTS runtime_ms BIGINT;
+
+CREATE TABLE IF NOT EXISTS ops.provider_usage (
+    provider           TEXT NOT NULL,
+    model              TEXT NOT NULL,
+    sessions_count     INTEGER NOT NULL DEFAULT 0,
+    input_tokens       BIGINT NOT NULL DEFAULT 0,
+    output_tokens      BIGINT NOT NULL DEFAULT 0,
+    total_tokens       BIGINT NOT NULL DEFAULT 0,
+    cache_read_tokens  BIGINT NOT NULL DEFAULT 0,
+    estimated_cost_usd DOUBLE PRECISION NOT NULL DEFAULT 0,
+    total_runtime_ms   BIGINT NOT NULL DEFAULT 0,
+    aborted_runs       INTEGER NOT NULL DEFAULT 0,
+    last_used_at       TIMESTAMPTZ,
+    updated_at         TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+    PRIMARY KEY (provider, model)
+);
+
+CREATE TABLE IF NOT EXISTS ops.provider_quotas (
+    provider        TEXT NOT NULL,
+    window_label    TEXT NOT NULL,
+    display_name    TEXT NOT NULL,
+    used_percent    DOUBLE PRECISION,
+    reset_at        TIMESTAMPTZ,
+    billing_summary TEXT,
+    source          TEXT NOT NULL,
+    updated_at      TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+    PRIMARY KEY (provider, window_label)
 );
 
 CREATE TABLE IF NOT EXISTS ops.cron_jobs (
@@ -168,6 +212,45 @@ def _iso_to_ts(value: Any) -> dt.datetime | None:
         return None
 
 
+def _safe_int(value: Any, default: int = 0) -> int:
+    if value is None or isinstance(value, bool):
+        return default
+    try:
+        return int(value)
+    except (TypeError, ValueError):
+        return default
+
+
+def _safe_nullable_int(value: Any) -> int | None:
+    if value is None or isinstance(value, bool):
+        return None
+    try:
+        return int(value)
+    except (TypeError, ValueError):
+        return None
+
+
+def _safe_float(value: Any, default: float = 0.0) -> float:
+    if value is None or isinstance(value, bool):
+        return default
+    try:
+        return float(value)
+    except (TypeError, ValueError):
+        return default
+
+
+def _split_provider_model(raw_model: str | None, raw_provider: str | None) -> tuple[str, str]:
+    prov = (raw_provider or "").strip()
+    mod = (raw_model or "").strip()
+    if mod and "/" in mod:
+        head, _ = mod.split("/", 1)
+        if not prov:
+            prov = head
+    elif prov and mod:
+        mod = f"{prov}/{mod}"
+    return (prov or "unknown", mod or "unknown")
+
+
 def _connect_sqlite_ro(path: Path) -> sqlite3.Connection | None:
     if not path.is_file():
         return None
@@ -218,7 +301,102 @@ def _parse_subsystem(meta_name: Any) -> str:
     return raw[:80] if raw else "openclaw"
 
 
-def collect_snapshot(openclaw_dir: Path) -> dict[str, Any]:
+def _collect_provider_quotas(
+    cfg: dict[str, Any],
+    usage_rows: list[tuple[Any, ...]],
+    *,
+    include_live_usage: bool = True,
+) -> list[tuple[Any, ...]]:
+    display_names = {
+        "google": "Google AI Ultra",
+        "openai": "OpenAI Codex",
+        "xai": "SuperGrok",
+        "openrouter": "OpenRouter",
+    }
+    quota_rows: list[tuple[Any, ...]] = []
+    seen_providers: set[str] = set()
+
+    if include_live_usage:
+        try:
+            proc = subprocess.run(
+                ["openclaw", "status", "--usage", "--json"],
+                capture_output=True,
+                text=True,
+                timeout=8,
+                check=False,
+            )
+            if proc.returncode == 0 and proc.stdout.strip():
+                payload = json.loads(proc.stdout)
+                providers = (
+                    payload.get("usage", {}).get("providers", [])
+                    if isinstance(payload, dict)
+                    else []
+                )
+                for p in providers:
+                    if not isinstance(p, dict):
+                        continue
+                    prov = _sanitize_text(p.get("provider"), 64)
+                    if not prov:
+                        continue
+                    seen_providers.add(prov)
+                    dname = _sanitize_text(p.get("displayName") or display_names.get(prov) or prov, 80) or prov
+                    parts: list[str] = []
+                    for b in p.get("billing") or []:
+                        if not isinstance(b, dict):
+                            continue
+                        lbl = _sanitize_text(b.get("label") or b.get("type"), 40)
+                        unit = _sanitize_text(b.get("unit"), 12) or ""
+                        if "used" in b and "limit" in b:
+                            parts.append(f"{lbl}={_safe_float(b.get('used')):.2f}/{_safe_float(b.get('limit')):.2f} {unit}".strip())
+                        elif "amount" in b:
+                            parts.append(f"{lbl}={_safe_float(b.get('amount')):.2f} {unit}".strip())
+                    if p.get("summary"):
+                        parts.append(_sanitize_text(p.get("summary"), 120) or "")
+                    billing_summary = _sanitize_text("; ".join(x for x in parts if x), 240)
+                    windows = [w for w in (p.get("windows") or []) if isinstance(w, dict)]
+                    if not windows:
+                        quota_rows.append((prov, "billing", dname, None, None, billing_summary, "openclaw_status"))
+                    else:
+                        for w in windows:
+                            wlabel = _sanitize_text(w.get("label") or "window", 64) or "window"
+                            used_pct = _safe_float(w.get("usedPercent")) if w.get("usedPercent") is not None else None
+                            reset_at = _ms_to_ts(w.get("resetAt"))
+                            quota_rows.append((prov, wlabel, dname, used_pct, reset_at, billing_summary, "openclaw_status"))
+        except (OSError, subprocess.SubprocessError, json.JSONDecodeError, ValueError, TypeError):
+            pass
+
+    agg_by_prov: dict[str, list[int]] = defaultdict(lambda: [0, 0, 0])
+    for row in usage_rows:
+        prov = str(row[0])
+        agg_by_prov[prov][0] += int(row[2])  # sessions_count
+        agg_by_prov[prov][1] += int(row[5])  # total_tokens
+        agg_by_prov[prov][2] += int(row[9])  # aborted_runs
+
+    plugins_entries = cfg.get("plugins", {}).get("entries", {}) if isinstance(cfg.get("plugins"), dict) else {}
+    configured_provs = {
+        prov
+        for prov in ("google", "openai", "xai", "openrouter")
+        if isinstance(plugins_entries.get(prov), dict) and plugins_entries[prov].get("enabled")
+    }
+    for prov in sorted((configured_provs | set(agg_by_prov.keys())) - seen_providers):
+        if prov == "unknown":
+            continue
+        sess, toks, aborts = agg_by_prov.get(prov, [0, 0, 0])
+        quota_rows.append(
+            (
+                prov,
+                "subscription_local",
+                display_names.get(prov, prov),
+                None,
+                None,
+                f"sessions={sess}, tokens={toks}, aborts={aborts}",
+                "local_telemetry",
+            )
+        )
+    return quota_rows
+
+
+def collect_snapshot(openclaw_dir: Path, *, include_live_usage: bool = True) -> dict[str, Any]:
     cfg_path = openclaw_dir / "openclaw.json"
     cfg: dict[str, Any] = {}
     if cfg_path.is_file():
@@ -329,6 +507,7 @@ def collect_snapshot(openclaw_dir: Path) -> dict[str, Any]:
 
     agent_rows: list[tuple[Any, ...]] = []
     session_map: dict[tuple[str, str], tuple[Any, ...]] = {}
+    provider_usage_acc: dict[tuple[str, str], dict[str, Any]] = {}
 
     for agent_id, entry in entries.items():
         if not isinstance(entry, dict):
@@ -368,26 +547,96 @@ def collect_snapshot(openclaw_dir: Path) -> dict[str, Any]:
                             mp = wrow["model_provider"]
                             model_by_key[sk] = f"{mp}/{m}" if (mp and m and "/" not in str(m)) else m
 
+                    sn_cols = {
+                        str(r[1])
+                        for r in _fetch_sqlite_rows(
+                            acon, agent_db, "pragma_session_nodes",
+                            "PRAGMA table_info(session_nodes)",
+                            extraction_errors, fatal=False,
+                        )
+                    }
+                    entry_expr = "entry_json" if "entry_json" in sn_cols else "NULL AS entry_json"
                     for srow in _fetch_sqlite_rows(
                         acon, agent_db, "session_nodes",
                         "SELECT session_key, current_session_id, status, display_name, "
-                        "created_at, updated_at, last_activity_at FROM session_nodes",
+                        f"created_at, updated_at, last_activity_at, {entry_expr} FROM session_nodes",
                         extraction_errors,
                     ):
                         sess_count += 1
                         sk = str(srow["session_key"])
                         safe_sk = _sanitize_text(sk, 180) or sk
+                        entry_obj: dict[str, Any] = {}
+                        raw_ej = srow["entry_json"]
+                        if isinstance(raw_ej, str) and raw_ej.strip():
+                            try:
+                                parsed_ej = json.loads(raw_ej)
+                                if isinstance(parsed_ej, dict):
+                                    entry_obj = parsed_ej
+                            except json.JSONDecodeError:
+                                pass
+
+                        raw_model = model_by_key.get(sk) or entry_obj.get("model") or primary_model
+                        prov_id, full_model = _split_provider_model(
+                            str(raw_model) if raw_model else None,
+                            str(entry_obj.get("modelProvider")) if entry_obj.get("modelProvider") else None,
+                        )
+                        in_tok = _safe_int(entry_obj.get("inputTokens"))
+                        out_tok = _safe_int(entry_obj.get("outputTokens"))
+                        tot_tok = _safe_int(entry_obj.get("totalTokens"))
+                        cache_tok = _safe_int(entry_obj.get("cacheRead"))
+                        cost_usd = _safe_float(entry_obj.get("estimatedCostUsd"))
+                        run_ms = _safe_nullable_int(entry_obj.get("runtimeMs"))
+                        aborted = 1 if entry_obj.get("abortedLastRun") else 0
+                        created_ts = _ms_to_ts(srow["created_at"])
+                        updated_ts = _ms_to_ts(srow["updated_at"])
+                        last_act_ts = _ms_to_ts(srow["last_activity_at"])
+
                         session_map[(agent_id, safe_sk)] = (
                             agent_id,
                             safe_sk,
                             _sanitize_text(srow["current_session_id"], 120),
                             _sanitize_text(srow["status"] or "active", 64),
                             _sanitize_text(srow["display_name"], 160),
-                            _sanitize_text(model_by_key.get(sk) or primary_model, 120),
-                            _ms_to_ts(srow["created_at"]),
-                            _ms_to_ts(srow["updated_at"]),
-                            _ms_to_ts(srow["last_activity_at"]),
+                            _sanitize_text(full_model, 120),
+                            _sanitize_text(prov_id, 64),
+                            in_tok,
+                            out_tok,
+                            tot_tok,
+                            cache_tok,
+                            cost_usd,
+                            run_ms,
+                            created_ts,
+                            updated_ts,
+                            last_act_ts,
                         )
+
+                        ukey = (prov_id[:64], full_model[:120])
+                        acc = provider_usage_acc.get(ukey)
+                        if acc is None:
+                            acc = {
+                                "sessions_count": 0,
+                                "input_tokens": 0,
+                                "output_tokens": 0,
+                                "total_tokens": 0,
+                                "cache_read_tokens": 0,
+                                "estimated_cost_usd": 0.0,
+                                "total_runtime_ms": 0,
+                                "aborted_runs": 0,
+                                "last_used_at": None,
+                            }
+                            provider_usage_acc[ukey] = acc
+                        acc["sessions_count"] += 1
+                        acc["input_tokens"] += in_tok
+                        acc["output_tokens"] += out_tok
+                        acc["total_tokens"] += tot_tok
+                        acc["cache_read_tokens"] += cache_tok
+                        acc["estimated_cost_usd"] += cost_usd
+                        if run_ms is not None and run_ms > 0:
+                            acc["total_runtime_ms"] += run_ms
+                        acc["aborted_runs"] += aborted
+                        cand_ts = last_act_ts or updated_ts
+                        if cand_ts is not None and (acc["last_used_at"] is None or cand_ts > acc["last_used_at"]):
+                            acc["last_used_at"] = cand_ts
 
                     cnt_rows = _fetch_sqlite_rows(
                         acon, agent_db, "transcript_events",
@@ -455,9 +704,31 @@ def collect_snapshot(openclaw_dir: Path) -> dict[str, Any]:
         for (ldate, level, subsystem, agent_id), count in sorted(log_counts.items())
     ]
 
+    provider_usage_rows = [
+        (
+            prov,
+            mod,
+            acc["sessions_count"],
+            acc["input_tokens"],
+            acc["output_tokens"],
+            acc["total_tokens"],
+            acc["cache_read_tokens"],
+            round(acc["estimated_cost_usd"], 8),
+            acc["total_runtime_ms"],
+            acc["aborted_runs"],
+            acc["last_used_at"],
+        )
+        for (prov, mod), acc in sorted(provider_usage_acc.items())
+    ]
+    provider_quota_rows = _collect_provider_quotas(
+        cfg, provider_usage_rows, include_live_usage=include_live_usage
+    )
+
     return {
         "agents": agent_rows,
         "sessions": list(session_map.values()),
+        "provider_usage": provider_usage_rows,
+        "provider_quotas": provider_quota_rows,
         "cron_jobs": cron_rows,
         "audit_events": audit_rows,
         "gateway_boots": boot_rows,
@@ -481,7 +752,26 @@ _OPS_INSERT_SPECS: tuple[tuple[str, str, str], ...] = (
         "ops.sessions",
         (
             "agent_id, session_key, session_id, status, display_name, "
-            "model, created_at, updated_at, last_activity_at"
+            "model, model_provider, input_tokens, output_tokens, total_tokens, "
+            "cache_read_tokens, estimated_cost_usd, runtime_ms, "
+            "created_at, updated_at, last_activity_at"
+        ),
+    ),
+    (
+        "provider_usage",
+        "ops.provider_usage",
+        (
+            "provider, model, sessions_count, input_tokens, output_tokens, "
+            "total_tokens, cache_read_tokens, estimated_cost_usd, "
+            "total_runtime_ms, aborted_runs, last_used_at"
+        ),
+    ),
+    (
+        "provider_quotas",
+        "ops.provider_quotas",
+        (
+            "provider, window_label, display_name, used_percent, reset_at, "
+            "billing_summary, source"
         ),
     ),
     (
@@ -520,8 +810,8 @@ def write_to_postgres(snapshot: dict[str, Any], host: str, port: int, dbname: st
         with conn, conn.cursor() as cur:
             cur.execute(DDL_SQL)
             cur.execute(
-                "TRUNCATE TABLE ops.agents, ops.sessions, ops.cron_jobs, "
-                "ops.audit_events, ops.gateway_boots, ops.log_summary;"
+                "TRUNCATE TABLE ops.agents, ops.sessions, ops.provider_usage, ops.provider_quotas, "
+                "ops.cron_jobs, ops.audit_events, ops.gateway_boots, ops.log_summary;"
             )
             for key, table, cols in _OPS_INSERT_SPECS:
                 if snapshot[key]:
@@ -551,12 +841,15 @@ def main() -> int:
     parser.add_argument("--openclaw-dir", type=Path, default=DEFAULT_OPENCLAW_DIR)
     add_pg_args(parser)
     parser.add_argument("--dry-run", action="store_true")
+    parser.add_argument("--no-live-usage", action="store_true")
     args = parser.parse_args()
 
-    snapshot = collect_snapshot(args.openclaw_dir)
+    snapshot = collect_snapshot(args.openclaw_dir, include_live_usage=not args.no_live_usage)
     summary = {
         "agents": len(snapshot["agents"]),
         "sessions": len(snapshot["sessions"]),
+        "provider_usage": len(snapshot["provider_usage"]),
+        "provider_quotas": len(snapshot["provider_quotas"]),
         "cron_jobs": len(snapshot["cron_jobs"]),
         "audit_events": len(snapshot["audit_events"]),
         "gateway_boots": len(snapshot["gateway_boots"]),

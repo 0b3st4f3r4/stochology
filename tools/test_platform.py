@@ -61,6 +61,24 @@ def _expand_regex_group_symbols(pattern: str) -> list[str]:
     return [tok for tok in re.findall(r"[A-Za-z_][A-Za-z0-9_]*", expanded) if tok != "def"]
 
 
+class SpecShrinkingPathGateTest(unittest.TestCase):
+    @classmethod
+    def setUpClass(cls) -> None:
+        cls.mod = _load_module("test_custody_mod", SCRIPTS_DIR / "check_custody_provenance.py")
+
+    def test_new_tool_entrypoint_is_not_spec_shrinking(self) -> None:
+        added = ["def main() -> int:", "    return 0", "", 'if __name__ == "__main__":', "    sys.exit(main())"]
+        self.assertFalse(self.mod._has_path_spec_shrinking("tools/verify_step3_routing.py", added, added))
+
+    def test_gate_script_entrypoint_still_counts(self) -> None:
+        added = ["def main() -> int:", "    return 0"]
+        self.assertTrue(self.mod._has_path_spec_shrinking(".agents/scripts/check_custody_provenance.py", added, added))
+
+    def test_non_allowlisted_path_with_suspicious_line_is_ignored(self) -> None:
+        added = ["fail-on-severity", "def main() -> int:"]
+        self.assertFalse(self.mod._has_path_spec_shrinking("tools/anything.py", added, added))
+
+
 class TestCustodySpecShrinkingSymbols(unittest.TestCase):
     def test_spec_shrinking_symbols_resolve_in_ast(self) -> None:
         custody_mod = _load_module("test_custody_mod", SCRIPTS_DIR / "check_custody_provenance.py")
@@ -181,6 +199,77 @@ class TestStochCorpusHelpers(unittest.TestCase):
         self.assertGreater(len(j73_edges), 0)
 
 
+class TestCompanionAssetBuilder(unittest.TestCase):
+    @classmethod
+    def setUpClass(cls) -> None:
+        cls.bwa = _load_module("test_build_web_assets_mod", TOOLS_DIR / "build_web_assets.py")
+        cls.prov = cls.bwa.build_provenance_json()
+        cls.comp = cls.bwa.build_companion_json(cls.prov)
+
+    def test_top_level_catalogs_and_seven_rooms(self) -> None:
+        self.assertEqual(self.comp["version"], 1)
+        self.assertIn("Reflexive Brake 4", self.comp["brakeNote"])
+        self.assertEqual([f["id"] for f in self.comp["falsifiers"]], ["F1", "F2", "F3", "F4", "F5"])
+        self.assertEqual([r["id"] for r in self.comp["refusals"]], ["R1", "R2", "R3", "CARE/FPIC"])
+        self.assertEqual([b["id"] for b in self.comp["brakes"]], ["B1", "B2", "B3", "B4"])
+
+        rooms = self.comp["rooms"]
+        self.assertEqual(len(rooms), 7)
+        self.assertEqual([r["room"] for r in rooms], ["S1", "S2", "S3", "S4", "S5", "S6", "S7"])
+        self.assertEqual([r["doorId"] for r in rooms], [d["id"] for d in self.bwa.DOORS])
+        self.assertEqual([r["anchor"] for r in rooms], ["T5*", "T1*", "T4*", "T2*", "T3*", "T6*", "T7*"])
+
+    def test_verbatim_evidence_and_valid_chapter_targets(self) -> None:
+        book_src = ROOT / "book-src"
+        ledger_by_source = {row["source"]: row for row in self.prov["ledger"]}
+
+        for room in self.comp["rooms"]:
+            with self.subTest(room=room["room"]):
+                self.assertEqual(set(room["prompts"].keys()), {"p1", "p2", "p3", "collective"})
+                self.assertGreater(len(room["chapters"]), 0)
+                for ch in room["chapters"]:
+                    self.assertTrue(ch["file"].endswith(".html"))
+                    md_path = book_src / f"{ch['file'][:-5]}.md"
+                    self.assertTrue(md_path.is_file(), f"Missing chapter target: {md_path}")
+
+                self.assertGreater(len(room["evidence"]), 0)
+                for ev in room["evidence"]:
+                    self.assertIn(ev["sourceKey"], self.prov["sources"])
+                    src = self.prov["sources"][ev["sourceKey"]]
+                    self.assertEqual(ev["entry"], src["entry"])
+                    self.assertEqual(ev["doi"], src["doi"])
+                    self.assertIn(ev["source"], ledger_by_source)
+                    row = ledger_by_source[ev["source"]]
+                    self.assertEqual(ev["claim"], row["claim"])
+                    self.assertEqual(ev["report"], row["report"])
+
+    def test_fail_closed_on_missing_source_key_or_ledger_match(self) -> None:
+        # Missing sourceKey
+        prov_missing_key = {
+            "ledger": list(self.prov["ledger"]),
+            "sources": {k: v for k, v in self.prov["sources"].items() if k != "drilling:2011"},
+        }
+        with self.assertRaises(RuntimeError):
+            self.bwa.build_companion_json(prov_missing_key)
+
+        # Missing ledgerMatch (0 rows)
+        prov_missing_row = {
+            "ledger": [r for r in self.prov["ledger"] if "Deepwater Horizon" not in r["source"]],
+            "sources": dict(self.prov["sources"]),
+        }
+        with self.assertRaises(RuntimeError):
+            self.bwa.build_companion_json(prov_missing_row)
+
+        # Ambiguous ledgerMatch (>1 rows)
+        dup_row = next(r for r in self.prov["ledger"] if "Deepwater Horizon" in r["source"])
+        prov_dup_row = {
+            "ledger": list(self.prov["ledger"]) + [dict(dup_row)],
+            "sources": dict(self.prov["sources"]),
+        }
+        with self.assertRaises(RuntimeError):
+            self.bwa.build_companion_json(prov_dup_row)
+
+
 class TestDatabaseConsolidation(unittest.TestCase):
     def test_lakehouse_graph_views_and_halfvec_ddl(self) -> None:
         import tempfile
@@ -258,6 +347,310 @@ class TestDatabaseConsolidation(unittest.TestCase):
             self.assertEqual(snap["total_rows"], 1)
             self.assertEqual(snap["tables"][0]["name"], "sample")
             self.assertEqual(mirror_mod._format_csv_cell(b"\xde\xad", "BYTEA"), r"\xdead")
+
+    def test_sync_openclaw_ops_provider_usage_and_quotas(self) -> None:
+        import json
+        import sqlite3
+        import tempfile
+
+        ops_mod = _load_module("test_sync_ops_mod", TOOLS_DIR / "helm" / "sync_openclaw_ops.py")
+        with tempfile.TemporaryDirectory() as tmpdir:
+            oc_dir = Path(tmpdir)
+            (oc_dir / "openclaw.json").write_text(
+                json.dumps(
+                    {
+                        "plugins": {
+                            "entries": {
+                                "google": {"enabled": True},
+                                "openai": {"enabled": True},
+                                "xai": {"enabled": True},
+                                "openrouter": {"enabled": True},
+                            }
+                        },
+                        "agents": {
+                            "defaults": {"model": {"primary": "google/gemini-4-hydrogen"}},
+                            "entries": {
+                                "main": {"model": {"primary": "google/gemini-4-hydrogen"}},
+                                "rust-core": {"model": {"primary": "openai/gpt-6.3-astra"}},
+                                "redteam-auditor": {
+                                    "model": {"primary": "xai/grok-4.7"},
+                                    "tools": {"deny": ["edit", "apply_patch"]},
+                                },
+                            },
+                        },
+                    }
+                ),
+                encoding="utf-8",
+            )
+
+            # Full schema with entry_json (secret key in unused field + token stats)
+            main_db = oc_dir / "agents" / "main" / "agent" / "openclaw-agent.sqlite"
+            main_db.parent.mkdir(parents=True, exist_ok=True)
+            con = sqlite3.connect(str(main_db))
+            con.execute("CREATE TABLE session_windows (session_key TEXT, model TEXT, model_provider TEXT, updated_at INTEGER)")
+            con.execute(
+                "CREATE TABLE session_nodes (session_key TEXT PRIMARY KEY, current_session_id TEXT, status TEXT, display_name TEXT, created_at INTEGER, updated_at INTEGER, last_activity_at INTEGER, entry_json TEXT)"
+            )
+            con.execute("CREATE TABLE transcript_events (id INTEGER PRIMARY KEY)")
+            con.execute(
+                "INSERT INTO session_nodes VALUES (?, ?, ?, ?, ?, ?, ?, ?)",
+                (
+                    "agent:main:s1",
+                    "sid-1",
+                    "done",
+                    "smoke sk-or-v1-shouldnotleak123456",
+                    1797170000000,
+                    1797170005000,
+                    1797170005000,
+                    json.dumps(
+                        {
+                            "modelProvider": "google",
+                            "model": "gemini-4-hydrogen",
+                            "inputTokens": 1200,
+                            "outputTokens": 80,
+                            "totalTokens": 1280,
+                            "cacheRead": 500,
+                            "estimatedCostUsd": 0.0,
+                            "runtimeMs": 1500,
+                            "abortedLastRun": False,
+                        }
+                    ),
+                ),
+            )
+            con.commit()
+            con.close()
+
+            # Legacy minimal schema without entry_json (backwards compatibility)
+            rust_db = oc_dir / "agents" / "rust-core" / "agent" / "openclaw-agent.sqlite"
+            rust_db.parent.mkdir(parents=True, exist_ok=True)
+            con2 = sqlite3.connect(str(rust_db))
+            con2.execute("CREATE TABLE session_windows (session_key TEXT, model TEXT, model_provider TEXT, updated_at INTEGER)")
+            con2.execute(
+                "CREATE TABLE session_nodes (session_key TEXT PRIMARY KEY, current_session_id TEXT, status TEXT, display_name TEXT, created_at INTEGER, updated_at INTEGER, last_activity_at INTEGER)"
+            )
+            con2.execute("CREATE TABLE transcript_events (id INTEGER PRIMARY KEY)")
+            con2.execute(
+                "INSERT INTO session_nodes VALUES (?, ?, ?, ?, ?, ?, ?)",
+                ("agent:rust-core:s1", "sid-2", "done", "legacy", 1797170000000, 1797170006000, 1797170006000),
+            )
+            con2.commit()
+            con2.close()
+
+            snap = ops_mod.collect_snapshot(oc_dir, include_live_usage=False)
+            self.assertEqual(snap["extraction_errors"], [])
+            self.assertEqual(len(snap["sessions"]), 2)
+            usage = {(r[0], r[1]): r for r in snap["provider_usage"]}
+            self.assertIn(("google", "google/gemini-4-hydrogen"), usage)
+            self.assertEqual(usage[("google", "google/gemini-4-hydrogen")][5], 1280)
+            self.assertIn(("openai", "openai/gpt-6.3-astra"), usage)
+            quotas = {r[0]: r for r in snap["provider_quotas"]}
+            self.assertEqual(set(quotas.keys()), {"google", "openai", "xai", "openrouter"})
+            self.assertEqual(quotas["google"][6], "local_telemetry")
+
+
+class TestSecurityAudit(unittest.TestCase):
+    @classmethod
+    def setUpClass(cls) -> None:
+        cls.sa = _load_module("test_security_audit_mod", CHECKS_DIR / "security_audit.py")
+
+    def test_parse_locked_version(self) -> None:
+        self.assertEqual(self.sa.parse_locked_version("1.2.3"), (1, 2, 3))
+        self.assertEqual(self.sa.parse_locked_version(" 0.10.2-alpha.1+build.7 "), (0, 10, 2))
+        self.assertEqual(self.sa.parse_locked_version("2.0.0+git"), (2, 0, 0))
+        for bad in ("", "1.2", "1", "v1.2.3", "1.2.x", "abc"):
+            with self.subTest(version=bad):
+                self.assertIsNone(self.sa.parse_locked_version(bad))
+
+    def test_satisfies_clause_operators_and_pre_1_0(self) -> None:
+        cases = [
+            # Wildcard and empty
+            ((1, 2, 3), "*", True),
+            ((0, 0, 1), "x", True),
+            ((0, 0, 1), "^*", True),
+            ((0, 0, 1), "=X", True),
+            # Caret (explicit and default) >= 1.0
+            ((1, 2, 3), "^1.2.3", True),
+            ((1, 9, 9), "1.2.3", True),
+            ((2, 0, 0), "^1.2.3", False),
+            ((1, 2, 2), "^1.2.3", False),
+            ((1, 2, 0), "^1.2", True),
+            ((1, 9, 0), "^1", True),
+            ((2, 0, 0), "^1", False),
+            # Caret pre-1.0 rules
+            ((0, 2, 3), "^0.2.3", True),
+            ((0, 2, 9), "^0.2.3", True),
+            ((0, 3, 0), "^0.2.3", False),
+            ((0, 2, 5), "^0.2", True),
+            ((0, 3, 0), "^0.2", False),
+            ((0, 0, 3), "^0.0.3", True),
+            ((0, 0, 4), "^0.0.3", False),
+            ((0, 0, 2), "^0.0.3", False),
+            ((0, 0, 5), "^0.0", True),
+            ((0, 1, 0), "^0.0", False),
+            ((0, 5, 0), "^0", True),
+            ((1, 0, 0), "^0", False),
+            # Tilde
+            ((1, 2, 3), "~1.2.3", True),
+            ((1, 2, 9), "~1.2.3", True),
+            ((1, 3, 0), "~1.2.3", False),
+            ((1, 2, 0), "~1.2", True),
+            ((1, 3, 0), "~1.2", False),
+            ((1, 9, 0), "~1", True),
+            ((2, 0, 0), "~1", False),
+            ((0, 2, 9), "~0.2.3", True),
+            ((0, 3, 0), "~0.2.3", False),
+            ((0, 0, 9), "~0.0.3", True),
+            ((0, 1, 0), "~0.0.3", False),
+            # Exact
+            ((1, 2, 3), "=1.2.3", True),
+            ((1, 2, 4), "=1.2.3", False),
+            ((1, 2, 9), "=1.2", True),
+            ((1, 3, 0), "=1.2", False),
+            ((1, 2, 5), "=1.2.*", True),
+            ((1, 5, 0), "=1", True),
+            ((2, 0, 0), "=1", False),
+            # Comparators
+            ((1, 2, 3), ">=1.2.3", True),
+            ((1, 2, 2), ">=1.2.3", False),
+            ((1, 2, 4), ">1.2.3", True),
+            ((1, 2, 3), ">1.2.3", False),
+            ((1, 3, 0), ">1.2", True),
+            ((1, 2, 9), ">1.2", False),
+            ((2, 0, 0), ">1", True),
+            ((1, 9, 9), ">1", False),
+            ((1, 2, 3), "<=1.2.3", True),
+            ((1, 2, 4), "<=1.2.3", False),
+            ((1, 2, 9), "<=1.2", True),
+            ((1, 3, 0), "<=1.2", False),
+            ((1, 9, 9), "<=1", True),
+            ((2, 0, 0), "<=1", False),
+            ((1, 2, 2), "<1.2.3", True),
+            ((1, 2, 3), "<1.2.3", False),
+            ((1, 1, 9), "<1.2", True),
+            ((1, 2, 0), "<1.2", False),
+        ]
+        for locked, clause, expected in cases:
+            with self.subTest(locked=locked, clause=clause):
+                self.assertEqual(self.sa.satisfies_clause(locked, clause), expected)
+
+    def test_satisfies_clause_invalid_syntax(self) -> None:
+        for bad_clause in ("1.2.3.4", "^*.1.0", ">=abc", "==1.2.3", "!=1.2.3", ">", "~"):
+            with self.subTest(clause=bad_clause), self.assertRaises(ValueError):
+                self.sa.satisfies_clause((1, 2, 3), bad_clause)
+
+    def test_satisfies_req_compound_and_empty(self) -> None:
+        self.assertTrue(self.sa.satisfies_req((1, 2, 3), ""))
+        self.assertTrue(self.sa.satisfies_req((1, 2, 3), "   "))
+        self.assertTrue(self.sa.satisfies_req((1, 5, 0), ">=1.2.0, <2.0.0"))
+        self.assertFalse(self.sa.satisfies_req((2, 0, 0), ">=1.2.0, <2.0.0"))
+        self.assertFalse(self.sa.satisfies_req((1, 1, 9), ">=1.2.0, <2.0.0"))
+        self.assertTrue(self.sa.satisfies_req((0, 11, 4), ">=0.10.0, <0.12.0"))
+        self.assertFalse(self.sa.satisfies_req((0, 12, 0), ">=0.10.0, <0.12.0"))
+        self.assertTrue(self.sa.satisfies_req((1, 4, 2), "^1.2, <1.5.0"))
+        self.assertFalse(self.sa.satisfies_req((1, 5, 0), "^1.2, <1.5.0"))
+
+    def test_looks_like_fetch_error(self) -> None:
+        for net_msg in (
+            "error: failed to fetch advisory database",
+            "error fetching advisory-db: connection timed out",
+            "fatal: unable to access: Could not resolve host: github.com",
+            "Temporary failure in name resolution",
+            "git fetch exited with status 128",
+            "network is unreachable",
+        ):
+            with self.subTest(msg=net_msg):
+                self.assertTrue(self.sa.looks_like_fetch_error(net_msg))
+
+        for finding_or_other in (
+            "error: 1 vulnerability found!\nCrate: foo",
+            "Vulnerabilities found in advisory-db",
+            "warning: 1 yanked crate detected in advisory-db",
+            "Crate: openssl\nVersion: 0.10.0\nadvisory-db check",
+            "error: failed to parse Cargo.lock",
+        ):
+            with self.subTest(msg=finding_or_other):
+                self.assertFalse(self.sa.looks_like_fetch_error(finding_or_other))
+
+    def test_live_discover_lockfiles_and_manifest_sync(self) -> None:
+        lockfiles = self.sa.discover_lockfiles(ROOT)
+        expected = {(ROOT / "Cargo.lock").resolve(), (ROOT / "crates" / "host-workspace" / "Cargo.lock").resolve()}
+        self.assertTrue(expected.issubset(set(lockfiles)), f"Missing expected lockfiles: {expected - set(lockfiles)}")
+
+        for lf in lockfiles:
+            with self.subTest(lockfile=str(lf)):
+                checked, pkg_count = self.sa.check_manifest_lock_sync(lf)
+                self.assertGreaterEqual(checked, 0)
+                self.assertGreater(pkg_count, 0)
+                if lf == (ROOT / "crates" / "host-workspace" / "Cargo.lock").resolve():
+                    self.assertGreater(checked, 0)
+
+
+class TestWorkflowSecurityAndPolicyParity(unittest.TestCase):
+    SHA_PIN_RE = re.compile(r"^[^@\s]+@[0-9a-f]{40}$")
+    REQ_PIN_RE = re.compile(r"^[A-Za-z0-9_.-]+==[^\s]+$")
+
+    @staticmethod
+    def _iter_dicts(node):
+        if isinstance(node, dict):
+            yield node
+            for val in node.values():
+                yield from TestWorkflowSecurityAndPolicyParity._iter_dicts(val)
+        elif isinstance(node, list):
+            for item in node:
+                yield from TestWorkflowSecurityAndPolicyParity._iter_dicts(item)
+
+    def test_workflows_and_actions_sha_pinned_and_injection_free(self) -> None:
+        import yaml
+
+        workflows = sorted((ROOT / ".github" / "workflows").glob("*.yml"))
+        actions = sorted((ROOT / ".github" / "actions").rglob("action.yml"))
+        self.assertGreater(len(workflows), 0)
+        self.assertGreater(len(actions), 0)
+
+        for wf in workflows:
+            doc = yaml.safe_load(wf.read_text(encoding="utf-8"))
+            self.assertIsInstance(doc, dict, f"Invalid YAML object in {wf}")
+            perms = doc.get("permissions")
+            self.assertIsInstance(perms, dict, f"Missing top-level permissions in {wf.name}")
+            self.assertGreater(len(perms), 0, f"Empty top-level permissions in {wf.name}")
+
+        for path in workflows + actions:
+            doc = yaml.safe_load(path.read_text(encoding="utf-8"))
+            self.assertIsInstance(doc, dict, f"Invalid YAML object in {path}")
+            for mapping in self._iter_dicts(doc):
+                uses = mapping.get("uses")
+                if isinstance(uses, str) and not uses.startswith("./"):
+                    self.assertRegex(
+                        uses,
+                        self.SHA_PIN_RE,
+                        f"Unpinned action reference {uses!r} in {path.relative_to(ROOT)}",
+                    )
+                run_cmd = mapping.get("run")
+                if isinstance(run_cmd, str):
+                    self.assertNotIn(
+                        "${{",
+                        run_cmd,
+                        f"Template interpolation inside run script in {path.relative_to(ROOT)}",
+                    )
+
+    def test_deny_audit_parity_and_pinned_ci_requirements(self) -> None:
+        import tomllib
+
+        deny = tomllib.loads((ROOT / "deny.toml").read_text(encoding="utf-8"))
+        audit = tomllib.loads((ROOT / ".cargo" / "audit.toml").read_text(encoding="utf-8"))
+        self.assertEqual(deny["advisories"]["ignore"], ["RUSTSEC-2026-0620"])
+        self.assertEqual(deny["advisories"]["ignore"], audit["advisories"]["ignore"])
+
+        req_path = ROOT / ".github" / "requirements-ci.txt"
+        pins = [
+            line.strip()
+            for line in req_path.read_text(encoding="utf-8").splitlines()
+            if line.strip() and not line.strip().startswith("#")
+        ]
+        self.assertGreater(len(pins), 0)
+        for line in pins:
+            with self.subTest(requirement=line):
+                self.assertRegex(line, self.REQ_PIN_RE)
 
 
 if __name__ == "__main__":

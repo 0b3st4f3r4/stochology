@@ -421,6 +421,44 @@
       ],
       "title": "Loki OpenClaw Errors & Warnings",
       "type": "logs"
+    },
+    {
+      "datasource": { "type": "postgres", "uid": "stochology-pg" },
+      "fieldConfig": { "defaults": {}, "overrides": [] },
+      "gridPos": { "h": 8, "w": 12, "x": 0, "y": 42 },
+      "id": 16,
+      "options": { "cellHeight": "sm", "showHeader": true },
+      "targets": [
+        {
+          "datasource": { "type": "postgres", "uid": "stochology-pg" },
+          "editorMode": "code",
+          "format": "table",
+          "rawQuery": true,
+          "rawSql": "SELECT provider, model, sessions_count, input_tokens, output_tokens, total_tokens, aborted_runs, ROUND(estimated_cost_usd::numeric, 4) AS cost_usd, last_used_at FROM ops.provider_usage ORDER BY total_tokens DESC, provider, model;",
+          "refId": "A"
+        }
+      ],
+      "title": "Provider & Model Usage Telemetry (T5)",
+      "type": "table"
+    },
+    {
+      "datasource": { "type": "postgres", "uid": "stochology-pg" },
+      "fieldConfig": { "defaults": {}, "overrides": [] },
+      "gridPos": { "h": 8, "w": 12, "x": 12, "y": 42 },
+      "id": 17,
+      "options": { "cellHeight": "sm", "showHeader": true },
+      "targets": [
+        {
+          "datasource": { "type": "postgres", "uid": "stochology-pg" },
+          "editorMode": "code",
+          "format": "table",
+          "rawQuery": true,
+          "rawSql": "SELECT provider, display_name, window_label, used_percent, reset_at, billing_summary, source FROM ops.provider_quotas ORDER BY provider, window_label;",
+          "refId": "A"
+        }
+      ],
+      "title": "Provider Quotas & Subscription Windows (T5)",
+      "type": "table"
     }
   ],
   "schemaVersion": 39,

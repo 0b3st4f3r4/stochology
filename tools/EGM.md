@@ -2,7 +2,7 @@
 
 ## Overview
 
-Pure Python standard-library tooling supporting translated Stochology edition workflows in `target/translation-work/<lang>/` and deterministic archive packaging into `translations/editions/<lang>.tar.xz`. `pack_edition.py` prepares `appendix-c-sources.md` while preserving verbatim bibliography entries, validates translated Markdown and SVG files losslessly against `book-src/` using configuration from `.github/checks/publishing.toml`, and packs verified editions into reproducible USTAR `.tar.xz` archives.
+Pure Python standard-library tooling supporting translated Stochology edition workflows in `target/translation-work/<lang>/`, deterministic archive packaging into `translations/editions/<lang>.tar.xz`, and web asset generation (`atlas.json`, `provenance.json`, `companion.json`, and `offline-manifest.json` via `build_web_assets.py`). `pack_edition.py` prepares `appendix-c-sources.md` while preserving verbatim bibliography entries, validates translated Markdown and SVG files losslessly against `book-src/` using configuration from `.github/checks/publishing.toml`, and packs verified editions into reproducible USTAR `.tar.xz` archives. `build_web_assets.py` also generates `assets/data/companion.json` (`FALSIFIERS_CATALOG`, `REFUSALS_CATALOG`, `BRAKES_CATALOG`, and `S1`–`S7` working rooms) by resolving every evidence item verbatim against `appendix-d-claim-ledger.md` and `appendix-c-sources.md` (failing closed on missing/ambiguous matches).
 
 ## Interface
 
@@ -44,4 +44,4 @@ Pure Python standard-library tooling supporting translated Stochology edition wo
 
 ## Verification
 
-- Run: `python3 -m py_compile tools/pack_edition.py`
+- Run: `python3 -m py_compile tools/pack_edition.py tools/build_web_assets.py && python3 -m unittest tools/test_platform.py`

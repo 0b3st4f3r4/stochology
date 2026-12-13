@@ -1,0 +1,22 @@
+name: Setup Lean Toolchain
+description: Install or select the Lean toolchain pinned in a lean-toolchain file
+inputs:
+  toolchain-file:
+    description: Path to the lean-toolchain file
+    required: true
+runs:
+  using: "composite"
+  steps:
+    - name: Install elan toolchain
+      shell: bash
+      env:
+        TOOLCHAIN_FILE: ${{ inputs.toolchain-file }}
+      run: |
+        TOOLCHAIN=$(tr -d '[:space:]' < "$TOOLCHAIN_FILE")
+        if [ ! -x "$HOME/.elan/bin/elan" ]; then
+          curl -sSf https://raw.githubusercontent.com/leanprover/elan/master/elan-init.sh | sh -s -- -y --default-toolchain "$TOOLCHAIN"
+        else
+          "$HOME/.elan/bin/elan" toolchain install "$TOOLCHAIN"
+          "$HOME/.elan/bin/elan" default "$TOOLCHAIN"
+        fi
+        echo "$HOME/.elan/bin" >> "$GITHUB_PATH"

@@ -27,10 +27,11 @@ import shutil
 import sys
 import tarfile
 import tempfile
-import tomllib
 import xml.etree.ElementTree as ET
 from collections import Counter
 from dataclasses import dataclass, field
+
+import tomllib
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 BOOK_SRC = os.path.join(ROOT, "book-src")
@@ -77,6 +78,20 @@ PART_V_BQ_RE = re.compile(
     r"^>\s*.*?\b(S[1-7]R[1-5])\b.*?\(`?(T[1-7])\*`?\).*?\b(\d{2})\b.*?`([^`]*(?:\(\d,\s*\d,\s*\d\))[^`]*)`.*?`(\d+)`.*?`(\d+)`.*?`(\d+)`",
     re.MULTILINE,
 )
+_UNESCAPED_PIPE_RE = re.compile(r"(?<!\\)\|")
+_URI_SCHEME_RE = re.compile(r"^[a-zA-Z][a-zA-Z0-9+.-]*:")
+_URL_RE = re.compile(r"https?://\S+")
+_DQ_RE = re.compile(r'"[^"\n]{1,240}"')
+_CURVED_DQ_RE = re.compile(r"“[^”\n]{1,240}”")
+_GUILL_RE = re.compile(r"«[^»\n]{1,240}»")
+_ASCII_WORD_RE = re.compile(r"[A-Za-z]+")
+_LATIN_LEGAL_RE = re.compile(r"\b(?:ex\s+post|ipso)\s+facto\b", re.IGNORECASE)
+_UNICODE_WORD_RE = re.compile(r"[^\W\d_]+", re.UNICODE)
+_KANA_RE = re.compile(r"[\u3040-\u30ff]")
+_TARGET_SCRIPT_RES = {
+    lang: (label, re.compile(pattern))
+    for lang, (label, pattern) in TARGET_SCRIPT_PATTERNS.items()
+}
 
 
 @dataclass
@@ -128,11 +143,10 @@ def normalize_rel_filename(lang: str, filename: str) -> str:
     norm = filename.replace("\\", "/").strip()
     for prefix in (
         f"target/translation-work/{lang}/",
-        f"book-src/",
+        "book-src/",
         "./",
     ):
-        if norm.startswith(prefix):
-            norm = norm[len(prefix):]
+        norm = norm.removeprefix(prefix)
     if os.path.isabs(norm) or ".." in norm.split("/"):
         raise ValueError(f"Unsafe relative filename: {filename!r}")
     return norm
@@ -272,7 +286,7 @@ def extract_tables(masked_no_code_no_svg: str) -> list[list[int]]:
         if s.startswith("|") and s.endswith("|") and len(s) >= 2:
             # Mask inline math on the row so $|x|$ inside a cell doesn't count as a pipe
             row_masked = INLINE_MATH_RE.sub(" M ", s.replace(r"\$", "\u00a4"))
-            pipes = re.findall(r"(?<!\\)\|", row_masked)
+            pipes = _UNESCAPED_PIPE_RE.findall(row_masked)
             current.append(len(pipes) - 1)
         else:
             if current:
@@ -288,7 +302,7 @@ def extract_relative_links(masked_no_code_no_svg: str) -> tuple[Counter[str], Co
     md_targets: Counter[str] = Counter()
     for m in MD_LINK_RE.finditer(masked_no_code_no_svg):
         target = m.group(1).strip()
-        if re.match(r"^[a-zA-Z][a-zA-Z0-9+.-]*:", target):
+        if _URI_SCHEME_RE.match(target):
             continue
         base = target.split("#", 1)[0]
         if base.endswith(".md"):
@@ -315,13 +329,12 @@ def strip_non_prose_for_lexical_checks(
     s = DISPLAY_MATH_RE.sub("\n", s.replace(r"\$", "\u00a4"))
     s = INLINE_MATH_RE.sub(" ", s)
     s = MD_LINK_RE.sub(" ", s)
-    s = re.sub(r"https?://\S+", " ", s)
+    s = _URL_RE.sub(" ", s)
     s = HTML_TAG_RE.sub(" ", s)
     # Strip quoted titles/citations so English paper titles or quotes don't trigger leaks
-    s = re.sub(r'"[^"\n]{1,240}"', " ", s)
-    s = re.sub(r"“[^”\n]{1,240}”", " ", s)
-    s = re.sub(r"«[^»\n]{1,240}»", " ", s)
-    return s
+    s = _DQ_RE.sub(" ", s)
+    s = _CURVED_DQ_RE.sub(" ", s)
+    return _GUILL_RE.sub(" ", s)
 
 
 def check_english_leakage(prose: str, rel_path: str, report: ValidationReport) -> None:
@@ -340,7 +353,7 @@ def check_english_leakage(prose: str, rel_path: str, report: ValidationReport) -
             blocks.append(stripped)
 
     for block in blocks:
-        words = re.findall(r"[A-Za-z]+", block.lower())
+        words = _ASCII_WORD_RE.findall(block.lower())
         if len(words) < 14:
             continue
         hits = [w for w in words if w in ENGLISH_FUNCTION_WORDS]
@@ -359,8 +372,8 @@ def check_pt_br_locale(
     """Reject clear European Portuguese (pt-PT) lexicon outside quotes/code/URLs."""
     combined = prose + "\n" + svg_labels
     # Preserve universal Latin legal phrases used in pt-BR (*ex post facto*, *ipso facto*)
-    combined = re.sub(r"\b(?:ex\s+post|ipso)\s+facto\b", " ", combined, flags=re.IGNORECASE)
-    tokens = re.findall(r"[^\W\d_]+", combined.lower(), flags=re.UNICODE)
+    combined = _LATIN_LEGAL_RE.sub(" ", combined)
+    tokens = _UNICODE_WORD_RE.findall(combined.lower())
     bad = sorted({tok for tok in tokens if tok in PT_PT_FORBIDDEN_WORDS})
     if bad:
         report.add(
@@ -377,10 +390,10 @@ def check_target_script(
     report: ValidationReport,
 ) -> None:
     """Verify target script characters are present for non-Latin scripts."""
-    if lang not in TARGET_SCRIPT_PATTERNS:
+    if lang not in _TARGET_SCRIPT_RES:
         return
-    label, pattern = TARGET_SCRIPT_PATTERNS[lang]
-    count = len(re.findall(pattern, prose_with_svg_text))
+    label, pattern_re = _TARGET_SCRIPT_RES[lang]
+    count = len(pattern_re.findall(prose_with_svg_text))
     min_chars = 2 if is_svg else 20
     if count < min_chars:
         report.add(
@@ -389,7 +402,7 @@ def check_target_script(
         )
     if lang == "ja" and not is_svg:
         # Ensure Japanese prose actually contains Kana, not Chinese-only Hanzi
-        kana_count = len(re.findall(r"[\u3040-\u30ff]", prose_with_svg_text))
+        kana_count = len(_KANA_RE.findall(prose_with_svg_text))
         if kana_count < 10:
             report.add(
                 rel_path,
@@ -417,6 +430,32 @@ def check_length_ratio(
         )
 
 
+def _compare_svg_sigs(
+    src_svg: str,
+    tgt_svg: str,
+    rel_path: str,
+    report: ValidationReport,
+    *,
+    label_prefix: str = "SVG",
+) -> bool:
+    try:
+        src_vb, src_ids = svg_signature(src_svg)
+    except (ET.ParseError, ValueError) as exc:
+        report.add(rel_path, f"Source {label_prefix} parse error: {exc}")
+        return False
+
+    try:
+        tgt_vb, tgt_ids = svg_signature(tgt_svg)
+    except (ET.ParseError, ValueError) as exc:
+        report.add(rel_path, f"Malformed XML in {label_prefix}: {exc}")
+        return False
+
+    if tgt_vb != src_vb:
+        report.add(rel_path, f"{label_prefix} viewBox mismatch: {tgt_vb!r} != {src_vb!r}")
+    _check_counter_diff(f"{label_prefix} id", src_ids, tgt_ids, rel_path, report)
+    return True
+
+
 def validate_svg_file(
     lang: str, rel_path: str, src_path: str, tgt_path: str, report: ValidationReport
 ) -> None:
@@ -426,24 +465,8 @@ def validate_svg_file(
         report.add(rel_path, "Empty SVG file")
         return
 
-    try:
-        src_vb, src_ids = svg_signature(src_text)
-    except Exception as exc:
-        report.add(rel_path, f"Source SVG parse error: {exc}")
+    if not _compare_svg_sigs(src_text, tgt_text, rel_path, report, label_prefix="SVG"):
         return
-
-    try:
-        tgt_vb, tgt_ids = svg_signature(tgt_text)
-    except Exception as exc:
-        report.add(rel_path, f"Malformed XML in translated SVG: {exc}")
-        return
-
-    if tgt_vb != src_vb:
-        report.add(rel_path, f"SVG viewBox mismatch: {tgt_vb!r} != {src_vb!r}")
-    if tgt_ids != src_ids:
-        missing = list((src_ids - tgt_ids).elements())
-        extra = list((tgt_ids - src_ids).elements())
-        report.add(rel_path, f"SVG id mismatch (missing={missing[:5]}, extra={extra[:5]})")
 
     src_labels = extract_svg_visible_text(src_text)
     tgt_labels = extract_svg_visible_text(tgt_text)
@@ -507,38 +530,33 @@ def check_part_v_and_spine(
             report.add(rel_path, "Chapters 86-99 must not carry a Part V Quotient or Layer blockquote")
 
 
+def _check_counter_diff(
+    label: str,
+    src_cnt: Counter[str],
+    tgt_cnt: Counter[str],
+    rel_path: str,
+    report: ValidationReport,
+) -> None:
+    if tgt_cnt != src_cnt:
+        missing = list((src_cnt - tgt_cnt).elements())
+        extra = list((tgt_cnt - src_cnt).elements())
+        report.add(rel_path, f"{label} mismatch (missing={missing[:5]}, extra={extra[:5]})")
+
+
 def check_index_html(
     src_text: str, tgt_text: str, rel_path: str, report: ValidationReport
 ) -> None:
     """Verify index.md preserves HTML IDs, classes, <svg> blocks, <a href>, and <img>."""
-    src_ids = Counter(HTML_ID_RE.findall(src_text))
-    tgt_ids = Counter(HTML_ID_RE.findall(tgt_text))
-    if tgt_ids != src_ids:
-        report.add(
-            rel_path,
-            f"HTML id mismatch (missing={list((src_ids - tgt_ids).elements())[:5]}, extra={list((tgt_ids - src_ids).elements())[:5]})",
-        )
-
-    src_classes = Counter(" ".join(c.split()) for c in HTML_CLASS_RE.findall(src_text))
-    tgt_classes = Counter(" ".join(c.split()) for c in HTML_CLASS_RE.findall(tgt_text))
-    if tgt_classes != src_classes:
-        report.add(
-            rel_path,
-            f"CSS class mismatch (missing={list((src_classes - tgt_classes).elements())[:5]}, extra={list((tgt_classes - src_classes).elements())[:5]})",
-        )
-
-    src_hrefs = Counter(HTML_A_HREF_RE.findall(src_text))
-    tgt_hrefs = Counter(HTML_A_HREF_RE.findall(tgt_text))
-    if tgt_hrefs != src_hrefs:
-        report.add(
-            rel_path,
-            f"<a href> target mismatch (missing={list((src_hrefs - tgt_hrefs).elements())[:5]}, extra={list((tgt_hrefs - src_hrefs).elements())[:5]})",
-        )
-
-    src_imgs = Counter(HTML_IMG_SRC_RE.findall(src_text))
-    tgt_imgs = Counter(HTML_IMG_SRC_RE.findall(tgt_text))
-    if tgt_imgs != src_imgs:
-        report.add(rel_path, f"<img src> mismatch: {dict(tgt_imgs)} != {dict(src_imgs)}")
+    _check_counter_diff("HTML id", Counter(HTML_ID_RE.findall(src_text)), Counter(HTML_ID_RE.findall(tgt_text)), rel_path, report)
+    _check_counter_diff(
+        "CSS class",
+        Counter(" ".join(c.split()) for c in HTML_CLASS_RE.findall(src_text)),
+        Counter(" ".join(c.split()) for c in HTML_CLASS_RE.findall(tgt_text)),
+        rel_path,
+        report,
+    )
+    _check_counter_diff("<a href> target", Counter(HTML_A_HREF_RE.findall(src_text)), Counter(HTML_A_HREF_RE.findall(tgt_text)), rel_path, report)
+    _check_counter_diff("<img src>", Counter(HTML_IMG_SRC_RE.findall(src_text)), Counter(HTML_IMG_SRC_RE.findall(tgt_text)), rel_path, report)
 
 
 def validate_markdown_file(
@@ -566,16 +584,8 @@ def validate_markdown_file(
         report.add(rel_path, f"Inline <svg> block count mismatch: {len(tgt_svgs)} != {len(src_svgs)}")
     else:
         for idx, (s_svg, t_svg) in enumerate(zip(src_svgs, tgt_svgs), 1):
-            try:
-                s_vb, s_ids = svg_signature(s_svg)
-                t_vb, t_ids = svg_signature(t_svg)
-                if t_vb != s_vb:
-                    report.add(rel_path, f"Inline <svg> #{idx} viewBox mismatch: {t_vb!r} != {s_vb!r}")
-                if t_ids != s_ids:
-                    report.add(rel_path, f"Inline <svg> #{idx} id mismatch")
+            if _compare_svg_sigs(s_svg, t_svg, rel_path, report, label_prefix=f"Inline <svg> #{idx}"):
                 svg_label_chunks.append(extract_svg_visible_text(t_svg))
-            except Exception as exc:
-                report.add(rel_path, f"Inline <svg> #{idx} XML parse error: {exc}")
 
     # 2. index.md HTML checks
     if rel_path == "index.md":
@@ -617,14 +627,8 @@ def validate_markdown_file(
     # 5. Relative links & figure references
     src_md_links, src_fig_refs = extract_relative_links(src_masked)
     tgt_md_links, tgt_fig_refs = extract_relative_links(tgt_masked)
-    if tgt_md_links != src_md_links:
-        missing = list((src_md_links - tgt_md_links).elements())
-        extra = list((tgt_md_links - src_md_links).elements())
-        report.add(rel_path, f"Relative .md link mismatch (missing={missing[:5]}, extra={extra[:5]})")
-    if tgt_fig_refs != src_fig_refs:
-        missing = list((src_fig_refs - tgt_fig_refs).elements())
-        extra = list((tgt_fig_refs - src_fig_refs).elements())
-        report.add(rel_path, f"Figure reference mismatch (missing={missing[:5]}, extra={extra[:5]})")
+    _check_counter_diff("Relative .md link", src_md_links, tgt_md_links, rel_path, report)
+    _check_counter_diff("Figure reference", src_fig_refs, tgt_fig_refs, rel_path, report)
 
     # 6. Markdown table row/column structure
     src_tables = extract_tables(src_masked)
