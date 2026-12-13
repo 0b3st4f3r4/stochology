@@ -91,163 +91,128 @@ precache_paths = [
     "./icons/icon-192.png",
 ]
 
-[pdf.part_art_plates.part-i]
-file = "part-i-plate.jpg"
-title = "Part I artistic plate — Thinking Under Uncertainty"
-alt = "Hand-drawn pen-and-ink and watercolor wash illustration on warm ivory paper showing a weathered stone breakwater pier with a brass storm-lantern glowing in warm amber-ochre wash beside a taut braided mooring rope coiled around an iron bollard, overlooking slate-blue waves and storm clouds breaking into a golden horizon shaft."
-
-[pdf.part_art_plates.part-ii]
-file = "part-ii-plate.jpg"
-title = "Part II artistic plate — The Bases"
-alt = "Hand-drawn pen-and-ink and watercolor wash illustration on warm ivory paper showing a spherical glass flask with swirling translucent cobalt diffusion plumes at center, flanked by a geometric crystal icosahedron, interlocked ochre-washed brass armillary rings, a cross-sectioned chambered nautilus shell, and clear quartz crystals."
-
-[pdf.part_art_plates.part-iii]
-file = "part-iii-plate.jpg"
-title = "Part III artistic plate — Foundations of Judgment"
-alt = "Hand-drawn pen-and-ink and watercolor wash illustration on warm ivory paper showing a precision double-pan balance scale with a steel beam and verdigris-teal column inside a beveled glass case, holding three stippled river-stone weights and a suspended marble plumb-weight under a pale turquoise wash."
-
-[pdf.part_art_plates.part-iv]
-file = "part-iv-plate.jpg"
-title = "Part IV artistic plate — The Framework"
-alt = "Hand-drawn pen-and-ink and watercolor wash illustration on warm ivory paper showing a terraced stone hydraulic weir stepped down a wooded slope with three brushed-bronze sluice gates feeding a translucent emerald foreground reserve basin and smooth overflow spillway."
-
-[pdf.part_art_plates.part-v]
-file = "part-v-plate.jpg"
-title = "Part V artistic plate — Some Orders of Knowledge and Application"
-alt = "Hand-drawn architectural ink-and-wash elevation on warm ivory paper showing seven horizontal suspended translucent shelves stacked evenly, each holding five mineral spheres linked vertically by five thin plumb threads beneath a pale amethyst wash."
-
-[pdf.part_art_plates.part-vi]
-file = "part-vi-plate.jpg"
-title = "Part VI artistic plate — The Trajectory of Aim"
-alt = "Hand-drawn technical pen-and-ink and watercolor wash illustration on warm ivory paper showing a slender walnut-and-brass arrow with hatched feather fletching flying diagonally along a dotted drafting axis cleanly through seven aligned concentric rings tinted with warm solar-ochre wash."
-
-[pdf.part_art_plates.part-vii]
-file = "part-vii-plate.jpg"
-title = "Part VII artistic plate — The Superposed Aim"
-alt = "Hand-drawn overhead ink-and-wash study on warm ivory paper showing a circular brushed-steel ring enclosing intersecting concentric water-wave interference ripples, three fractured crystal prisms refracting ruby-crimson and warm amber caustics, and a cracked wax-and-brass circular seal."
-
 [pdf.part_styles.front]
 roman = "00"
-accent = "#8a3a06"
-tint = "#f8f1e8"
-dark = "#12100e"
-bright = "#e08234"
+accent = "#475569"
+tint = "#f1f4f8"
+dark = "#000000"
+bright = "#cbd5e1"
 short = "PROLOGUE"
 range = "PROLOGUE · AIM AMONG MIRRORS"
 
 [pdf.part_styles.part-i]
 roman = "I"
-accent = "#9a4108"
-tint = "#f8f0e6"
-dark = "#14100c"
-bright = "#e58c3a"
+accent = "#6d28d9"
+tint = "#eee6fa"
+dark = "#000000"
+bright = "#c79eff"
 short = "PART I · UNCERTAINTY"
 range = "CHAPTERS 01–08"
 
 [pdf.part_styles.part-ii]
 roman = "II"
-accent = "#1b4db8"
-tint = "#edf2fb"
-dark = "#0c1322"
-bright = "#5ca8ff"
+accent = "#3730a3"
+tint = "#e7e6f7"
+dark = "#000000"
+bright = "#96adff"
 short = "PART II · THE BASES"
 range = "CHAPTERS 09–26"
 
 [pdf.part_styles.part-iii]
 roman = "III"
-accent = "#0b6b6b"
-tint = "#ebf5f4"
-dark = "#091617"
-bright = "#3fd6cf"
+accent = "#03669c"
+tint = "#e0eef7"
+dark = "#000000"
+bright = "#4cc9ff"
 short = "PART III · JUDGMENT"
 range = "CHAPTERS 27–41"
 
 [pdf.part_styles.part-iv]
 roman = "IV"
-accent = "#0a6e4c"
-tint = "#ebf6f1"
-dark = "#0a1511"
-bright = "#36cf97"
+accent = "#11723e"
+tint = "#e2f2e8"
+dark = "#000000"
+bright = "#52d98c"
 short = "PART IV · THE FRAMEWORK"
 range = "CHAPTERS 42–50"
 
 [pdf.part_styles.part-v]
 roman = "V"
-accent = "#663399"
-tint = "#f4eef9"
-dark = "#140e1c"
-bright = "#c594ff"
+accent = "#825b00"
+tint = "#f5efd8"
+dark = "#000000"
+bright = "#f2cb4b"
 short = "PART V · MULTILAYER"
 range = "CHAPTERS 51–85 · 35 ORDERS"
 
 [pdf.part_styles.part-vi]
 roman = "VI"
-accent = "#9c5c04"
-tint = "#faf3e4"
-dark = "#16120b"
-bright = "#f0ad38"
+accent = "#b54008"
+tint = "#f9ebe2"
+dark = "#000000"
+bright = "#ffa14d"
 short = "PART VI · TRAJECTORY OF AIM"
 range = "CHAPTERS 86–92 · T1–T7"
 
 [pdf.part_styles.part-vii]
 roman = "VII"
-accent = "#ad1839"
-tint = "#fbeff2"
-dark = "#170c10"
-bright = "#f2556b"
+accent = "#b91c1c"
+tint = "#f8e5e5"
+dark = "#000000"
+bright = "#ff8078"
 short = "PART VII · SUPERPOSED AIM"
 range = "CHAPTERS 93–99 · INTERFERENCE"
 
 [pdf.part_styles.appendices]
 roman = "A–G"
-accent = "#3b4654"
-tint = "#f0f2f5"
-dark = "#14171c"
-bright = "#9aa8b8"
+accent = "#475569"
+tint = "#f1f4f8"
+dark = "#000000"
+bright = "#cbd5e1"
 short = "APPENDICES"
 range = "APPENDICES A–G"
 
 [pdf.stratum_styles.1]
 roman = "I"
 orders = "S1R1–S1R5"
-accent = "#9a4108"
-tint = "#f8f0e6"
+accent = "#6d28d9"
+tint = "#eee6fa"
 
 [pdf.stratum_styles.2]
 roman = "II"
 orders = "S2R1–S2R5"
-accent = "#1b4db8"
-tint = "#edf2fb"
+accent = "#3730a3"
+tint = "#e7e6f7"
 
 [pdf.stratum_styles.3]
 roman = "III"
 orders = "S3R1–S3R5"
-accent = "#0a6e4c"
-tint = "#ebf6f1"
+accent = "#03669c"
+tint = "#e0eef7"
 
 [pdf.stratum_styles.4]
 roman = "IV"
 orders = "S4R1–S4R5"
-accent = "#0b6b6b"
-tint = "#ebf5f4"
+accent = "#11723e"
+tint = "#e2f2e8"
 
 [pdf.stratum_styles.5]
 roman = "V"
 orders = "S5R1–S5R5"
-accent = "#663399"
-tint = "#f4eef9"
+accent = "#825b00"
+tint = "#f5efd8"
 
 [pdf.stratum_styles.6]
 roman = "VI"
 orders = "S6R1–S6R5"
-accent = "#9c5c04"
-tint = "#faf3e4"
+accent = "#b54008"
+tint = "#f9ebe2"
 
 [pdf.stratum_styles.7]
 roman = "VII"
 orders = "S7R1–S7R5"
-accent = "#ad1839"
-tint = "#fbeff2"
+accent = "#b91c1c"
+tint = "#f8e5e5"
 
 [pdf.roman_to_stratum]
 i = 1
@@ -259,29 +224,29 @@ vi = 6
 vii = 7
 
 [pdf.site_styles.T1]
-accent = "#1b52c4"
-tint = "#edf2fb"
+accent = "#6d28d9"
+tint = "#eee6fa"
 
 [pdf.site_styles.T2]
-accent = "#1b52c4"
-tint = "#edf2fb"
+accent = "#3730a3"
+tint = "#e7e6f7"
 
 [pdf.site_styles.T3]
-accent = "#1b52c4"
-tint = "#edf2fb"
+accent = "#03669c"
+tint = "#e0eef7"
 
 [pdf.site_styles.T4]
-accent = "#0d7d57"
-tint = "#ebf6f1"
+accent = "#11723e"
+tint = "#e2f2e8"
 
 [pdf.site_styles.T5]
-accent = "#0d7d57"
-tint = "#ebf6f1"
+accent = "#825b00"
+tint = "#f5efd8"
 
 [pdf.site_styles.T6]
-accent = "#c82838"
-tint = "#fbeff2"
+accent = "#b54008"
+tint = "#f9ebe2"
 
 [pdf.site_styles.T7]
-accent = "#9c5c04"
-tint = "#faf3e4"
+accent = "#b91c1c"
+tint = "#f8e5e5"

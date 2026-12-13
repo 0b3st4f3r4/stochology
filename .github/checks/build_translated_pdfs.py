@@ -29,8 +29,9 @@ import sys
 import tarfile
 import tempfile
 import time
-import tomllib
 from dataclasses import dataclass
+
+import tomllib
 
 _CHECKS_DIR = os.path.dirname(os.path.abspath(__file__))
 ROOT = os.path.dirname(os.path.dirname(_CHECKS_DIR))
@@ -107,6 +108,29 @@ def _restore_stable_web_assets(web_dir: str) -> None:
         shutil.copy2(src_css, os.path.join(theme_out, "book.css"))
 
 
+def _run_step(
+    cmd: list[str],
+    label: str,
+    timeout: int,
+    *,
+    env: dict[str, str] | None = None,
+    expected_path: str | None = None,
+) -> str:
+    res = subprocess.run(
+        cmd,
+        cwd=ROOT,
+        env=env,
+        capture_output=True,
+        text=True,
+        timeout=timeout,
+        check=False,
+    )
+    if res.returncode != 0 or (expected_path and not os.path.isfile(expected_path)):
+        tail = (res.stderr or res.stdout or "")[-2000:]
+        raise RuntimeError(f"{label} failed (exit {res.returncode}): {tail}")
+    return res.stdout
+
+
 def _build_one_language(lang: str, out_dir: str, tmp_root: str, web_only: bool = False) -> BuildResult:
     archive_path = os.path.join(EDITIONS_DIR, f"{lang}.tar.xz")
     chrome_path = os.path.join(CHROME_DIR, f"{lang}.json")
@@ -154,18 +178,7 @@ def _build_one_language(lang: str, out_dir: str, tmp_root: str, web_only: bool =
         if lang == "ar" or chrome_data.get("dir") == "rtl":
             env["MDBOOK_BOOK__TEXT_DIRECTION"] = "rtl"
 
-        mdbook_res = subprocess.run(
-            ["mdbook", "build", "-d", web_dir],
-            cwd=ROOT,
-            env=env,
-            capture_output=True,
-            text=True,
-            timeout=180,
-        )
-        if mdbook_res.returncode != 0:
-            tail = (mdbook_res.stderr or mdbook_res.stdout or "")[-2000:]
-            raise RuntimeError(f"mdbook build failed for {lang} (exit {mdbook_res.returncode}): {tail}")
-
+        _run_step(["mdbook", "build", "-d", web_dir], f"mdbook build for {lang}", 180, env=env)
         _restore_stable_web_assets(web_dir)
         if not os.path.isfile(os.path.join(web_dir, "index.html")):
             raise RuntimeError(f"mdbook build produced no index.html in {web_dir}")
@@ -188,18 +201,12 @@ def _build_one_language(lang: str, out_dir: str, tmp_root: str, web_only: bool =
                 web_dir,
                 output_pdf,
             ]
-            pdf_res = subprocess.run(
+            stdout_text = _run_step(
                 pdf_cmd,
-                cwd=ROOT,
-                capture_output=True,
-                text=True,
-                timeout=600,
-            )
-            if pdf_res.returncode != 0 or not os.path.isfile(output_pdf):
-                tail = (pdf_res.stderr or pdf_res.stdout or "")[-2000:]
-                raise RuntimeError(f"build_pdf.py failed for {lang} (exit {pdf_res.returncode}): {tail}")
-
-            stdout_text = pdf_res.stdout.strip()
+                f"build_pdf.py for {lang}",
+                600,
+                expected_path=output_pdf,
+            ).strip()
             if stdout_text:
                 print(stdout_text, flush=True)
 
