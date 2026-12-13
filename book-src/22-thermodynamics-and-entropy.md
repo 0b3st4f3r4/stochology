@@ -244,9 +244,9 @@ Standard thermodynamics assumes short-range interactions so energy and entropy s
 
 Gravothermal collapse is sharply distinct from Ilya Prigogine's stationary open **dissipative structures** (§3), which hold $\dot{S} = 0$ by exporting entropy continuously ($\dot{S}\_e = -\dot{S}\_i < 0$) across open walls; an isolated or weakly coupled self-gravitating sphere lacks a stable maximum-entropy equilibrium altogether. At the relativistic limit of gravitational collapse, Jacob Bekenstein (1973) and Stephen Hawking (1975) showed that a stationary black hole carries entropy proportional to its event-horizon surface area $A$ rather than its spatial volume:
 
-$$S\_{\mathrm{BH}} = \frac{k\_B c^3 A}{4 G \hbar},$$
+$$S\_{\mathrm{BH}} = \frac{\pi k\_B c^3 A}{2 G h},$$
 
-where $c$ is the speed of light, $\hbar$ is the reduced Planck constant, and $G$ is Newton's gravitational constant (distinct from §1's Gibbs free energy $G$), paired with Hawking thermal radiation and negative heat capacity.
+where $c$ is the speed of light, $h$ is Planck's constant (with reduced constant $h/(2\pi)$), and $G$ is Newton's gravitational constant (distinct from §1's Gibbs free energy $G$), paired with Hawking thermal radiation and negative heat capacity.
 
 Horizon-area entropy ($S\_{\mathrm{BH}} \propto A$) and $C\_V < 0$ are laws of relativistic event horizons and Newtonian self-gravity, not universal metaphors for organizations, markets, or banks. Invoking black-hole area scaling or negative heat capacity to describe institutional dynamics without measured gravitational potential or physical heat transfer turns mathematical physics into decorative analogy, leading directly to the measurement boundary below.
 
