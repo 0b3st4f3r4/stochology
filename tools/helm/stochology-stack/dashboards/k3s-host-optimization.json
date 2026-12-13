@@ -6,18 +6,30 @@
         "datasource": { "type": "grafana", "uid": "-- Grafana --" },
         "enable": true,
         "hide": true,
-        "iconColor": "#c99a00",
+        "iconColor": "#d9ad09",
         "name": "Annotations & Alerts",
         "type": "dashboard"
       }
     ]
   },
-  "description": "Host hardware and k3s cluster resource utilization across stochology, capiba, and kube-system namespaces for stack optimization.",
+  "description": "Host hardware and k3s cluster resource utilization across stochology and kube-system namespaces (Tier 1 exception strip, Tier 2 workload small multiples, Tier 3 raw container table).",
   "editable": true,
   "fiscalYearStartMonth": 0,
   "graphTooltip": 1,
   "id": null,
-  "links": [],
+  "links": [
+    {
+      "icon": "external link",
+      "includeVars": false,
+      "keepTime": false,
+      "tags": [],
+      "targetBlank": true,
+      "title": "Services Hub (:8088)",
+      "tooltip": "Return to Stochology Services Hub",
+      "type": "link",
+      "url": "http://127.0.0.1:8088/"
+    }
+  ],
   "panels": [
     {
       "datasource": { "type": "prometheus", "uid": "stochology-prom" },
@@ -28,9 +40,9 @@
           "thresholds": {
             "mode": "absolute",
             "steps": [
-              { "color": "#0097a7", "value": null },
-              { "color": "#c99a00", "value": 65 },
-              { "color": "#dc2626", "value": 85 }
+              { "color": "#94a3b8", "value": null },
+              { "color": "#b54008", "value": 65 },
+              { "color": "#b91c1c", "value": 85 }
             ]
           },
           "unit": "percent"
@@ -67,9 +79,9 @@
           "thresholds": {
             "mode": "absolute",
             "steps": [
-              { "color": "#0097a7", "value": null },
-              { "color": "#c99a00", "value": 70 },
-              { "color": "#dc2626", "value": 88 }
+              { "color": "#94a3b8", "value": null },
+              { "color": "#b54008", "value": 70 },
+              { "color": "#b91c1c", "value": 88 }
             ]
           },
           "unit": "percent"
@@ -106,9 +118,9 @@
           "thresholds": {
             "mode": "absolute",
             "steps": [
-              { "color": "#0097a7", "value": null },
-              { "color": "#c99a00", "value": 75 },
-              { "color": "#dc2626", "value": 90 }
+              { "color": "#94a3b8", "value": null },
+              { "color": "#b54008", "value": 75 },
+              { "color": "#b91c1c", "value": 90 }
             ]
           },
           "unit": "percent"
@@ -146,8 +158,8 @@
             "mode": "absolute",
             "steps": [
               { "color": "#94a3b8", "value": null },
-              { "color": "#c99a00", "value": 6 },
-              { "color": "#dc2626", "value": 12 }
+              { "color": "#b54008", "value": 6 },
+              { "color": "#b91c1c", "value": 12 }
             ]
           },
           "unit": "short"
@@ -183,7 +195,7 @@
           "decimals": 0,
           "thresholds": {
             "mode": "absolute",
-            "steps": [{ "color": "#c99a00", "value": null }]
+            "steps": [{ "color": "#94a3b8", "value": null }]
           },
           "unit": "short"
         },
@@ -202,16 +214,17 @@
       "targets": [
         {
           "datasource": { "type": "prometheus", "uid": "stochology-prom" },
-          "expr": "sum(kube_pod_status_phase{phase=\"Running\"})",
+          "expr": "sum(kube_pod_status_phase{phase=\"Running\",namespace=~\"stochology|kube-system\"})",
           "legendFormat": "Running Pods",
           "refId": "A"
         }
       ],
-      "title": "Total Running Pods",
+      "title": "Running Pods (stochology + kube-system)",
       "type": "stat"
     },
     {
       "datasource": { "type": "prometheus", "uid": "stochology-prom" },
+      "description": "Windowed 1h container restarts inside namespace stochology (silent neutral when 0).",
       "fieldConfig": {
         "defaults": {
           "color": { "mode": "thresholds" },
@@ -219,9 +232,9 @@
           "thresholds": {
             "mode": "absolute",
             "steps": [
-              { "color": "#0097a7", "value": null },
-              { "color": "#c99a00", "value": 5 },
-              { "color": "#d97706", "value": 25 }
+              { "color": "#94a3b8", "value": null },
+              { "color": "#b54008", "value": 1 },
+              { "color": "#b91c1c", "value": 5 }
             ]
           },
           "unit": "short"
@@ -241,330 +254,351 @@
       "targets": [
         {
           "datasource": { "type": "prometheus", "uid": "stochology-prom" },
-          "expr": "sum(kube_pod_container_status_restarts_total)",
-          "legendFormat": "Restarts",
+          "expr": "sum(increase(kube_pod_container_status_restarts_total{namespace=\"stochology\"}[1h]))",
+          "legendFormat": "Restarts (1h)",
           "refId": "A"
         }
       ],
-      "title": "Total Container Restarts",
+      "title": "Stochology Restarts (1h)",
       "type": "stat"
     },
     {
-      "datasource": { "type": "prometheus", "uid": "stochology-prom" },
-      "fieldConfig": {
-        "defaults": {
-          "color": { "mode": "palette-classic" },
-          "custom": { "drawStyle": "line", "fillOpacity": 18, "lineWidth": 2, "stacking": { "mode": "normal" } },
-          "unit": "percent"
-        },
-        "overrides": []
-      },
-      "gridPos": { "h": 8, "w": 8, "x": 0, "y": 4 },
-      "id": 7,
-      "options": {
-        "legend": { "calcs": ["mean", "lastNotNull"], "displayMode": "list", "placement": "bottom" },
-        "tooltip": { "mode": "multi" }
-      },
-      "targets": [
+      "collapsed": true,
+      "gridPos": { "h": 1, "w": 24, "x": 0, "y": 4 },
+      "id": 200,
+      "panels": [
         {
           "datasource": { "type": "prometheus", "uid": "stochology-prom" },
-          "expr": "100 * avg by (mode) (rate(node_cpu_seconds_total{mode!~\"idle|steal\"}[2m]))",
-          "legendFormat": "{{mode}}",
-          "refId": "A"
-        }
-      ],
-      "title": "Host CPU Breakdown (%)",
-      "type": "timeseries"
-    },
-    {
-      "datasource": { "type": "prometheus", "uid": "stochology-prom" },
-      "fieldConfig": {
-        "defaults": {
-          "color": { "mode": "palette-classic" },
-          "custom": { "drawStyle": "line", "fillOpacity": 15, "lineWidth": 2 },
-          "decimals": 2,
-          "unit": "gbytes"
-        },
-        "overrides": []
-      },
-      "gridPos": { "h": 8, "w": 8, "x": 8, "y": 4 },
-      "id": 8,
-      "options": {
-        "legend": { "calcs": ["lastNotNull"], "displayMode": "list", "placement": "bottom" },
-        "tooltip": { "mode": "multi" }
-      },
-      "targets": [
-        {
-          "datasource": { "type": "prometheus", "uid": "stochology-prom" },
-          "expr": "(node_memory_MemTotal_bytes - node_memory_MemAvailable_bytes) / 1024 / 1024 / 1024",
-          "legendFormat": "Used (GiB)",
-          "refId": "A"
+          "fieldConfig": {
+            "defaults": {
+              "color": { "mode": "palette-classic" },
+              "custom": { "drawStyle": "line", "fillOpacity": 18, "lineWidth": 2, "stacking": { "mode": "normal" } },
+              "unit": "percent"
+            },
+            "overrides": []
+          },
+          "gridPos": { "h": 8, "w": 8, "x": 0, "y": 5 },
+          "id": 7,
+          "options": {
+            "legend": { "calcs": ["mean", "lastNotNull"], "displayMode": "list", "placement": "bottom" },
+            "tooltip": { "mode": "multi" }
+          },
+          "targets": [
+            {
+              "datasource": { "type": "prometheus", "uid": "stochology-prom" },
+              "expr": "100 * avg by (mode) (rate(node_cpu_seconds_total{mode!~\"idle|steal\"}[2m]))",
+              "legendFormat": "{{mode}}",
+              "refId": "A"
+            }
+          ],
+          "title": "Host CPU Breakdown (%)",
+          "type": "timeseries"
         },
         {
           "datasource": { "type": "prometheus", "uid": "stochology-prom" },
-          "expr": "node_memory_Cached_bytes / 1024 / 1024 / 1024",
-          "legendFormat": "Cached (GiB)",
-          "refId": "B"
+          "fieldConfig": {
+            "defaults": {
+              "color": { "mode": "palette-classic" },
+              "custom": { "drawStyle": "line", "fillOpacity": 15, "lineWidth": 2 },
+              "decimals": 2,
+              "unit": "gibibytes"
+            },
+            "overrides": []
+          },
+          "gridPos": { "h": 8, "w": 8, "x": 8, "y": 5 },
+          "id": 8,
+          "options": {
+            "legend": { "calcs": ["lastNotNull"], "displayMode": "list", "placement": "bottom" },
+            "tooltip": { "mode": "multi" }
+          },
+          "targets": [
+            {
+              "datasource": { "type": "prometheus", "uid": "stochology-prom" },
+              "expr": "(node_memory_MemTotal_bytes - node_memory_MemAvailable_bytes) / 1024 / 1024 / 1024",
+              "legendFormat": "Used (GiB)",
+              "refId": "A"
+            },
+            {
+              "datasource": { "type": "prometheus", "uid": "stochology-prom" },
+              "expr": "node_memory_Cached_bytes / 1024 / 1024 / 1024",
+              "legendFormat": "Cached (GiB)",
+              "refId": "B"
+            },
+            {
+              "datasource": { "type": "prometheus", "uid": "stochology-prom" },
+              "expr": "node_memory_MemAvailable_bytes / 1024 / 1024 / 1024",
+              "legendFormat": "Available (GiB)",
+              "refId": "C"
+            }
+          ],
+          "title": "Host Memory Used / Cached / Available (GiB)",
+          "type": "timeseries"
         },
         {
           "datasource": { "type": "prometheus", "uid": "stochology-prom" },
-          "expr": "node_memory_MemAvailable_bytes / 1024 / 1024 / 1024",
-          "legendFormat": "Available (GiB)",
-          "refId": "C"
-        }
-      ],
-      "title": "Host Memory Used / Cached / Available",
-      "type": "timeseries"
-    },
-    {
-      "datasource": { "type": "prometheus", "uid": "stochology-prom" },
-      "fieldConfig": {
-        "defaults": {
-          "color": { "mode": "palette-classic" },
-          "custom": { "drawStyle": "line", "fillOpacity": 12, "lineWidth": 2 },
-          "decimals": 3,
-          "unit": "MiBs"
+          "fieldConfig": {
+            "defaults": {
+              "color": { "mode": "palette-classic" },
+              "custom": { "drawStyle": "line", "fillOpacity": 12, "lineWidth": 2 },
+              "decimals": 3,
+              "unit": "MiBs"
+            },
+            "overrides": []
+          },
+          "gridPos": { "h": 8, "w": 8, "x": 16, "y": 5 },
+          "id": 9,
+          "options": {
+            "legend": { "calcs": ["lastNotNull", "max"], "displayMode": "list", "placement": "bottom" },
+            "tooltip": { "mode": "multi" }
+          },
+          "targets": [
+            {
+              "datasource": { "type": "prometheus", "uid": "stochology-prom" },
+              "expr": "sum(rate(node_disk_read_bytes_total[2m])) / 1024 / 1024",
+              "legendFormat": "Disk Read",
+              "refId": "A"
+            },
+            {
+              "datasource": { "type": "prometheus", "uid": "stochology-prom" },
+              "expr": "sum(rate(node_disk_written_bytes_total[2m])) / 1024 / 1024",
+              "legendFormat": "Disk Write",
+              "refId": "B"
+            },
+            {
+              "datasource": { "type": "prometheus", "uid": "stochology-prom" },
+              "expr": "sum(rate(node_network_receive_bytes_total{device!=\"lo\"}[2m])) / 1024 / 1024",
+              "legendFormat": "Network RX",
+              "refId": "C"
+            },
+            {
+              "datasource": { "type": "prometheus", "uid": "stochology-prom" },
+              "expr": "sum(rate(node_network_transmit_bytes_total{device!=\"lo\"}[2m])) / 1024 / 1024",
+              "legendFormat": "Network TX",
+              "refId": "D"
+            }
+          ],
+          "title": "Host Disk I/O & Network RX/TX (MiB/s)",
+          "type": "timeseries"
         },
-        "overrides": []
-      },
-      "gridPos": { "h": 8, "w": 8, "x": 16, "y": 4 },
-      "id": 9,
-      "options": {
-        "legend": { "calcs": ["lastNotNull", "max"], "displayMode": "list", "placement": "bottom" },
-        "tooltip": { "mode": "multi" }
-      },
-      "targets": [
         {
           "datasource": { "type": "prometheus", "uid": "stochology-prom" },
-          "expr": "sum(rate(node_disk_read_bytes_total[2m])) / 1024 / 1024",
-          "legendFormat": "Disk Read",
-          "refId": "A"
+          "fieldConfig": {
+            "defaults": {
+              "color": { "mode": "palette-classic" },
+              "custom": { "drawStyle": "line", "fillOpacity": 15, "lineWidth": 2 },
+              "decimals": 1,
+              "unit": "mebibytes"
+            },
+            "overrides": []
+          },
+          "gridPos": { "h": 8, "w": 12, "x": 0, "y": 13 },
+          "id": 10,
+          "options": {
+            "legend": { "calcs": ["lastNotNull"], "displayMode": "table", "placement": "right" },
+            "tooltip": { "mode": "multi" }
+          },
+          "targets": [
+            {
+              "datasource": { "type": "prometheus", "uid": "stochology-prom" },
+              "expr": "topk(12, sum by (namespace, pod) (container_memory_working_set_bytes{container!=\"\",namespace=~\"stochology|kube-system\"}) / 1024 / 1024)",
+              "legendFormat": "{{namespace}}/{{pod}}",
+              "refId": "A"
+            }
+          ],
+          "title": "Top Pods by Memory Working Set (MiB)",
+          "type": "timeseries"
         },
         {
           "datasource": { "type": "prometheus", "uid": "stochology-prom" },
-          "expr": "sum(rate(node_disk_written_bytes_total[2m])) / 1024 / 1024",
-          "legendFormat": "Disk Write",
-          "refId": "B"
+          "fieldConfig": {
+            "defaults": {
+              "color": { "mode": "palette-classic" },
+              "custom": { "drawStyle": "line", "fillOpacity": 15, "lineWidth": 2 },
+              "decimals": 1,
+              "unit": "short"
+            },
+            "overrides": []
+          },
+          "gridPos": { "h": 8, "w": 12, "x": 12, "y": 13 },
+          "id": 11,
+          "options": {
+            "legend": { "calcs": ["lastNotNull"], "displayMode": "table", "placement": "right" },
+            "tooltip": { "mode": "multi" }
+          },
+          "targets": [
+            {
+              "datasource": { "type": "prometheus", "uid": "stochology-prom" },
+              "expr": "topk(12, 1000 * sum by (namespace, pod) (rate(container_cpu_usage_seconds_total{container!=\"\",namespace=~\"stochology|kube-system\"}[2m])))",
+              "legendFormat": "{{namespace}}/{{pod}}",
+              "refId": "A"
+            }
+          ],
+          "title": "Top Pods by CPU Usage (mCores)",
+          "type": "timeseries"
         },
         {
           "datasource": { "type": "prometheus", "uid": "stochology-prom" },
-          "expr": "sum(rate(node_network_receive_bytes_total{device!=\"lo\"}[2m])) / 1024 / 1024",
-          "legendFormat": "Network RX",
-          "refId": "C"
-        },
-        {
-          "datasource": { "type": "prometheus", "uid": "stochology-prom" },
-          "expr": "sum(rate(node_network_transmit_bytes_total{device!=\"lo\"}[2m])) / 1024 / 1024",
-          "legendFormat": "Network TX",
-          "refId": "D"
-        }
-      ],
-      "title": "Host Disk I/O & Network RX/TX (MB/s)",
-      "type": "timeseries"
-    },
-    {
-      "datasource": { "type": "prometheus", "uid": "stochology-prom" },
-      "fieldConfig": {
-        "defaults": {
-          "color": { "mode": "palette-classic" },
-          "custom": { "drawStyle": "line", "fillOpacity": 15, "lineWidth": 2 },
-          "decimals": 1,
-          "unit": "mbytes"
-        },
-        "overrides": []
-      },
-      "gridPos": { "h": 8, "w": 12, "x": 0, "y": 12 },
-      "id": 10,
-      "options": {
-        "legend": { "calcs": ["lastNotNull"], "displayMode": "table", "placement": "right" },
-        "tooltip": { "mode": "multi" }
-      },
-      "targets": [
-        {
-          "datasource": { "type": "prometheus", "uid": "stochology-prom" },
-          "expr": "topk(12, sum by (namespace, pod) (container_memory_working_set_bytes{container!=\"\",namespace=~\"stochology|capiba|kube-system\"}) / 1024 / 1024)",
-          "legendFormat": "{{namespace}}/{{pod}}",
-          "refId": "A"
-        }
-      ],
-      "title": "Top Pods by Memory Working Set (MB)",
-      "type": "timeseries"
-    },
-    {
-      "datasource": { "type": "prometheus", "uid": "stochology-prom" },
-      "fieldConfig": {
-        "defaults": {
-          "color": { "mode": "palette-classic" },
-          "custom": { "drawStyle": "line", "fillOpacity": 15, "lineWidth": 2 },
-          "decimals": 1,
-          "unit": "short"
-        },
-        "overrides": []
-      },
-      "gridPos": { "h": 8, "w": 12, "x": 12, "y": 12 },
-      "id": 11,
-      "options": {
-        "legend": { "calcs": ["lastNotNull"], "displayMode": "table", "placement": "right" },
-        "tooltip": { "mode": "multi" }
-      },
-      "targets": [
-        {
-          "datasource": { "type": "prometheus", "uid": "stochology-prom" },
-          "expr": "topk(12, 1000 * sum by (namespace, pod) (rate(container_cpu_usage_seconds_total{container!=\"\",namespace=~\"stochology|capiba|kube-system\"}[2m])))",
-          "legendFormat": "{{namespace}}/{{pod}}",
-          "refId": "A"
-        }
-      ],
-      "title": "Top Pods by CPU Usage (mCores)",
-      "type": "timeseries"
-    },
-    {
-      "datasource": { "type": "prometheus", "uid": "stochology-prom" },
-      "fieldConfig": {
-        "defaults": {
-          "color": { "mode": "palette-classic" },
-          "custom": { "drawStyle": "bars", "fillOpacity": 65, "lineWidth": 1 },
-          "decimals": 1,
-          "unit": "mbytes"
-        },
-        "overrides": []
-      },
-      "gridPos": { "h": 7, "w": 12, "x": 0, "y": 20 },
-      "id": 12,
-      "options": {
-        "legend": { "calcs": ["lastNotNull"], "displayMode": "list", "placement": "bottom" },
-        "tooltip": { "mode": "multi" }
-      },
-      "targets": [
-        {
-          "datasource": { "type": "prometheus", "uid": "stochology-prom" },
-          "expr": "sum by (namespace) (container_memory_working_set_bytes{container!=\"\",namespace=~\"stochology|capiba|kube-system\"}) / 1024 / 1024",
-          "legendFormat": "{{namespace}}",
-          "refId": "A"
-        }
-      ],
-      "title": "Memory Working Set by Namespace (stochology vs capiba vs kube-system)",
-      "type": "timeseries"
-    },
-    {
-      "datasource": { "type": "prometheus", "uid": "stochology-prom" },
-      "fieldConfig": {
-        "defaults": {
-          "color": { "mode": "thresholds" },
-          "decimals": 0,
-          "thresholds": {
-            "mode": "absolute",
-            "steps": [
-              { "color": "#0097a7", "value": null },
-              { "color": "#c99a00", "value": 1 },
-              { "color": "#dc2626", "value": 5 }
+          "fieldConfig": {
+            "defaults": {
+              "color": { "mode": "palette-classic" },
+              "custom": { "drawStyle": "bars", "fillOpacity": 65, "lineWidth": 1 },
+              "decimals": 1,
+              "unit": "mebibytes"
+            },
+            "overrides": [
+              { "matcher": { "id": "byName", "options": "stochology" }, "properties": [{ "id": "color", "value": { "fixedColor": "#006876", "mode": "fixed" } }] },
+              { "matcher": { "id": "byName", "options": "kube-system" }, "properties": [{ "id": "color", "value": { "fixedColor": "#94a3b8", "mode": "fixed" } }] }
             ]
           },
-          "unit": "short"
+          "gridPos": { "h": 7, "w": 12, "x": 0, "y": 21 },
+          "id": 12,
+          "options": {
+            "legend": { "calcs": ["lastNotNull"], "displayMode": "list", "placement": "bottom" },
+            "tooltip": { "mode": "multi" }
+          },
+          "targets": [
+            {
+              "datasource": { "type": "prometheus", "uid": "stochology-prom" },
+              "expr": "sum by (namespace) (container_memory_working_set_bytes{container!=\"\",namespace=~\"stochology|kube-system\"}) / 1024 / 1024",
+              "legendFormat": "{{namespace}}",
+              "refId": "A"
+            }
+          ],
+          "title": "Memory Working Set by Namespace (stochology vs kube-system, MiB)",
+          "type": "timeseries"
         },
-        "overrides": []
-      },
-      "gridPos": { "h": 7, "w": 12, "x": 12, "y": 20 },
-      "id": 13,
-      "options": {
-        "displayMode": "basic",
-        "orientation": "horizontal",
-        "reduceOptions": { "calcs": ["lastNotNull"], "fields": "", "values": false },
-        "showUnfilled": true
-      },
-      "targets": [
         {
           "datasource": { "type": "prometheus", "uid": "stochology-prom" },
-          "expr": "topk(12, sum by (namespace, pod) (kube_pod_container_status_restarts_total{namespace=~\"stochology|capiba|kube-system\"}))",
-          "instant": true,
-          "legendFormat": "{{namespace}}/{{pod}}",
-          "refId": "A"
+          "fieldConfig": {
+            "defaults": {
+              "color": { "mode": "thresholds" },
+              "decimals": 0,
+              "thresholds": {
+                "mode": "absolute",
+                "steps": [
+                  { "color": "#94a3b8", "value": null },
+                  { "color": "#b54008", "value": 1 },
+                  { "color": "#b91c1c", "value": 5 }
+                ]
+              },
+              "unit": "short"
+            },
+            "overrides": []
+          },
+          "gridPos": { "h": 7, "w": 12, "x": 12, "y": 21 },
+          "id": 13,
+          "options": {
+            "displayMode": "basic",
+            "orientation": "horizontal",
+            "reduceOptions": { "calcs": ["lastNotNull"], "fields": "", "values": false },
+            "showUnfilled": true
+          },
+          "targets": [
+            {
+              "datasource": { "type": "prometheus", "uid": "stochology-prom" },
+              "expr": "topk(12, sum by (namespace, pod) (increase(kube_pod_container_status_restarts_total{namespace=~\"stochology|kube-system\"}[1h])))",
+              "instant": true,
+              "legendFormat": "{{namespace}}/{{pod}}",
+              "refId": "A"
+            }
+          ],
+          "title": "Container Restarts (1h) by Pod (stochology & kube-system)",
+          "type": "bargauge"
         }
       ],
-      "title": "Container Restarts by Pod (stochology, capiba, kube-system)",
-      "type": "bargauge"
+      "title": "Tier 2 — Host & Workload Small Multiples",
+      "type": "row"
     },
     {
-      "datasource": { "type": "prometheus", "uid": "stochology-prom" },
-      "fieldConfig": {
-        "defaults": {
-          "custom": { "align": "auto", "filterable": true }
-        },
-        "overrides": [
-          {
-            "matcher": { "id": "byName", "options": "Memory (MB)" },
-            "properties": [{ "id": "decimals", "value": 1 }]
-          },
-          {
-            "matcher": { "id": "byName", "options": "CPU (mCores)" },
-            "properties": [{ "id": "decimals", "value": 1 }]
-          },
-          {
-            "matcher": { "id": "byName", "options": "Restarts" },
-            "properties": [{ "id": "decimals", "value": 0 }]
-          }
-        ]
-      },
-      "gridPos": { "h": 10, "w": 24, "x": 0, "y": 27 },
-      "id": 14,
-      "options": {
-        "cellHeight": "sm",
-        "showHeader": true,
-        "sortBy": [{ "desc": true, "displayName": "Memory (MB)" }]
-      },
-      "targets": [
+      "collapsed": true,
+      "gridPos": { "h": 1, "w": 24, "x": 0, "y": 5 },
+      "id": 300,
+      "panels": [
         {
           "datasource": { "type": "prometheus", "uid": "stochology-prom" },
-          "expr": "sum by (namespace, pod, container) (container_memory_working_set_bytes{container!=\"\",namespace=~\"stochology|capiba|kube-system\"}) / 1024 / 1024",
-          "format": "table",
-          "instant": true,
-          "refId": "A"
-        },
-        {
-          "datasource": { "type": "prometheus", "uid": "stochology-prom" },
-          "expr": "1000 * sum by (namespace, pod, container) (rate(container_cpu_usage_seconds_total{container!=\"\",namespace=~\"stochology|capiba|kube-system\"}[2m]))",
-          "format": "table",
-          "instant": true,
-          "refId": "B"
-        },
-        {
-          "datasource": { "type": "prometheus", "uid": "stochology-prom" },
-          "expr": "sum by (namespace, pod, container) (kube_pod_container_status_restarts_total{namespace=~\"stochology|capiba|kube-system\"})",
-          "format": "table",
-          "instant": true,
-          "refId": "C"
-        }
-      ],
-      "title": "Pod Resource Optimization Table (Namespace, Pod, Container, Memory MB, CPU mCores, Restarts)",
-      "transformations": [
-        { "id": "merge", "options": {} },
-        {
-          "id": "organize",
-          "options": {
-            "excludeByName": { "Time": true },
-            "indexByName": {
-              "namespace": 0,
-              "pod": 1,
-              "container": 2,
-              "Value #A": 3,
-              "Value #B": 4,
-              "Value #C": 5
+          "fieldConfig": {
+            "defaults": {
+              "custom": { "align": "auto", "filterable": true }
             },
-            "renameByName": {
-              "namespace": "Namespace",
-              "pod": "Pod",
-              "container": "Container",
-              "Value #A": "Memory (MB)",
-              "Value #B": "CPU (mCores)",
-              "Value #C": "Restarts"
+            "overrides": [
+              {
+                "matcher": { "id": "byName", "options": "Memory (MiB)" },
+                "properties": [{ "id": "decimals", "value": 1 }]
+              },
+              {
+                "matcher": { "id": "byName", "options": "CPU (mCores)" },
+                "properties": [{ "id": "decimals", "value": 1 }]
+              },
+              {
+                "matcher": { "id": "byName", "options": "Restarts (1h)" },
+                "properties": [{ "id": "decimals", "value": 0 }]
+              }
+            ]
+          },
+          "gridPos": { "h": 10, "w": 24, "x": 0, "y": 6 },
+          "id": 14,
+          "options": {
+            "cellHeight": "sm",
+            "showHeader": true,
+            "sortBy": [{ "desc": true, "displayName": "Memory (MiB)" }]
+          },
+          "targets": [
+            {
+              "datasource": { "type": "prometheus", "uid": "stochology-prom" },
+              "expr": "sum by (namespace, pod, container) (container_memory_working_set_bytes{container!=\"\",namespace=~\"stochology|kube-system\"}) / 1024 / 1024",
+              "format": "table",
+              "instant": true,
+              "refId": "A"
+            },
+            {
+              "datasource": { "type": "prometheus", "uid": "stochology-prom" },
+              "expr": "1000 * sum by (namespace, pod, container) (rate(container_cpu_usage_seconds_total{container!=\"\",namespace=~\"stochology|kube-system\"}[2m]))",
+              "format": "table",
+              "instant": true,
+              "refId": "B"
+            },
+            {
+              "datasource": { "type": "prometheus", "uid": "stochology-prom" },
+              "expr": "sum by (namespace, pod, container) (increase(kube_pod_container_status_restarts_total{namespace=~\"stochology|kube-system\"}[1h]))",
+              "format": "table",
+              "instant": true,
+              "refId": "C"
             }
-          }
+          ],
+          "title": "Pod Resource Optimization Table (Namespace, Pod, Container, Memory MiB, CPU mCores, Restarts 1h)",
+          "transformations": [
+            { "id": "merge", "options": {} },
+            {
+              "id": "organize",
+              "options": {
+                "excludeByName": { "Time": true },
+                "indexByName": {
+                  "namespace": 0,
+                  "pod": 1,
+                  "container": 2,
+                  "Value #A": 3,
+                  "Value #B": 4,
+                  "Value #C": 5
+                },
+                "renameByName": {
+                  "namespace": "Namespace",
+                  "pod": "Pod",
+                  "container": "Container",
+                  "Value #A": "Memory (MiB)",
+                  "Value #B": "CPU (mCores)",
+                  "Value #C": "Restarts (1h)"
+                }
+              }
+            }
+          ],
+          "type": "table"
         }
       ],
-      "type": "table"
+      "title": "Tier 3 — Raw Container Resource Table",
+      "type": "row"
     }
   ],
-  "refresh": "15s",
+  "refresh": "60s",
   "schemaVersion": 39,
   "tags": ["stochology", "k3s", "prometheus", "optimization"],
   "templating": { "list": [] },
@@ -573,6 +607,6 @@
   "timezone": "",
   "title": "Stochology k3s & Host Optimization",
   "uid": "k3s-host-optimization",
-  "version": 1,
+  "version": 2,
   "weekStart": ""
 }

@@ -8,13 +8,16 @@ The chart deploys the **consolidated profile** using DuckDB `graph.*` views, Pos
 | :--- | :--- | :--- | :--- | :--- | :--- |
 | **PostgreSQL 17 + pgvector** | `pgvector/pgvector:pg17` | Enabled | `5432` | `stochology-postgres` | — |
 | **VictoriaMetrics** *(or Prometheus)* | `victoriametrics/victoria-metrics:v1.115.0` | Enabled | `9090` | `stochology-prometheus` | `prometheus.stochology.local` |
-| **Grafana Loki** | `grafana/loki:3.4.2` | Enabled | `3100` | `stochology-loki` | `loki.stochology.local` |
+| **Grafana Loki** | `grafana/loki:3.4.2` | Enabled | `3100` | `stochology-loki` | `loki.stochology.local/ready`, `loki.stochology.local/loki` |
 | **Grafana Alloy** | `grafana/alloy:latest` (UID `1000:1000`, secret redaction) | Enabled | — (`12345` internal) | `stochology-alloy` | — |
 | **Node Exporter** | `prom/node-exporter:latest` (read-only host mounts) | Enabled | — (`9100` internal) | `stochology-node-exporter` | — |
 | **kube-state-metrics** | `registry.k8s.io/kube-state-metrics/kube-state-metrics:v2.13.0` | Enabled | — (`8080` internal) | `stochology-kube-state-metrics` | — |
 | **Grafana OSS** | `grafana/grafana-oss:latest` (`yesoreyeram-infinity-datasource`) | Enabled | `3000` | `stochology-grafana` | `grafana.stochology.local` |
 | **Federated Query Gateway & Data Catalog** | `python:3.12-slim` + cached DuckDB venv (`lh.*`, `pg.*`, `review.*`, `lh.graph.*`, OpenAPI 3.1) | Enabled | `8088` | `stochology-query-gateway` | `catalog.stochology.local` |
 | **OpenClaw Gateway** | `ghcr.io/openclaw/openclaw:2026.12.8` (UID `1000:1000`) | Enabled | `18789` | `stochology-openclaw` | `openclaw.stochology.local` |
+
+- **Loki Ingress paths:** `loki.stochology.local` exposes `/ready` and `/loki` (Loki returns `404` on `/`; Grafana queries Loki internally via `stochology-loki:3100`).
+- **Optional off-stack Neo4j & NeoDash (retired from consolidated k3s stack):** Neo4j/NeoDash is retired from the consolidated k3s stack (which uses DuckDB `graph.*` views and PostgreSQL `silver.*`/`gold.*`). If needed standalone, `./tools/neo4j/neo4j.sh up` runs Docker Neo4j (`127.0.0.1:7474` / `7687`) and NeoDash (`http://127.0.0.1:5005`) outside this Helm chart; see [`tools/neo4j/README.md`](../neo4j/README.md).
 
 ## Persistence Map (`persistence.mode: hostPath` default)
 

@@ -735,5 +735,110 @@ class TestWorkflowSecurityAndPolicyParity(unittest.TestCase):
                 self.assertRegex(line, self.REQ_PIN_RE)
 
 
+class TestTier0To3UiUxAndHygiene(unittest.TestCase):
+    def test_tokens_css_byte_parity(self) -> None:
+        book_tokens = (ROOT / "theme" / "tokens.css").read_bytes()
+        hub_tokens = (ROOT / "tools" / "helm" / "stochology-stack" / "files" / "tokens.css").read_bytes()
+        self.assertEqual(book_tokens, hub_tokens, "theme/tokens.css and hub tokens.css must be byte-identical")
+
+    def test_gateway_head_catalog_negotiation_and_digest(self) -> None:
+        import http.client
+        import json
+        import threading
+        from http.server import ThreadingHTTPServer
+        from unittest import mock
+
+        qg = _load_module(
+            "test_qg_tier03",
+            TOOLS_DIR / "helm" / "stochology-stack" / "files" / "query_gateway.py",
+        )
+        server = ThreadingHTTPServer(("127.0.0.1", 0), qg.QueryGatewayHandler)
+        port = server.server_address[1]
+        thread = threading.Thread(target=server.serve_forever, daemon=True)
+        thread.start()
+        try:
+            with (
+                mock.patch.object(qg, "_http_probe", return_value=(True, 200, 3.2)),
+                mock.patch.object(
+                    qg,
+                    "open_federated_connection",
+                    return_value=(
+                        mock.MagicMock(),
+                        {"lh": {"attached": False}, "pg": {"attached": False}, "review": {"attached": False}},
+                    ),
+                ),
+            ):
+                for path in ("/", "/catalog", "/health", "/services", "/digest", "/assets/tokens.css", "/assets/ui.css"):
+                    conn = http.client.HTTPConnection("127.0.0.1", port, timeout=5)
+                    conn.request("HEAD", path, headers={"Accept": "text/html"})
+                    resp = conn.getresponse()
+                    body = resp.read()
+                    conn.close()
+                    self.assertIn(resp.status, (200, 302), f"HEAD {path} returned {resp.status}")
+                    self.assertEqual(body, b"", f"HEAD {path} must return empty body")
+                    self.assertIn("HEAD", resp.getheader("Access-Control-Allow-Methods", "") or "HEAD")
+
+                # /catalog content negotiation: Accept: */* returns HTML; Accept: application/json returns JSON
+                conn = http.client.HTTPConnection("127.0.0.1", port, timeout=5)
+                conn.request("GET", "/catalog", headers={"Accept": "*/*"})
+                resp_html = conn.getresponse()
+                html_body = resp_html.read().decode("utf-8", errors="replace")
+                conn.close()
+                self.assertEqual(resp_html.status, 200)
+                self.assertIn("text/html", resp_html.getheader("Content-Type", ""))
+                self.assertIn("<!DOCTYPE html>", html_body)
+
+                conn = http.client.HTTPConnection("127.0.0.1", port, timeout=5)
+                conn.request("GET", "/catalog", headers={"Accept": "application/json"})
+                resp_json = conn.getresponse()
+                _ = resp_json.read()
+                conn.close()
+                self.assertEqual(resp_json.status, 200)
+                self.assertIn("application/json", resp_json.getheader("Content-Type", ""))
+
+                conn = http.client.HTTPConnection("127.0.0.1", port, timeout=5)
+                conn.request("GET", "/digest", headers={"Accept": "application/json"})
+                resp_dig = conn.getresponse()
+                dig_data = json.loads(resp_dig.read().decode("utf-8"))
+                conn.close()
+                self.assertEqual(resp_dig.status, 200)
+                for key in ("regime", "online_count", "total_count", "max_latency_ms", "attached_catalogs", "total_catalogs"):
+                    self.assertIn(key, dig_data)
+        finally:
+            server.shutdown()
+            server.server_close()
+
+    def test_dashboards_and_book_taxonomy_hygiene(self) -> None:
+        import json
+
+        dash_dir = ROOT / "tools" / "helm" / "stochology-stack" / "dashboards"
+        k3s_raw = (dash_dir / "k3s-host-optimization.json").read_text(encoding="utf-8")
+        self.assertNotIn("capiba", k3s_raw)
+        k3s = json.loads(k3s_raw)
+        self.assertNotEqual(k3s.get("refresh"), "15s")
+
+        oc_raw = (dash_dir / "openclaw-observability.json").read_text(encoding="utf-8")
+        self.assertNotIn("All 10 Specialists", oc_raw)
+        json.loads(oc_raw)
+
+        lh_raw = (dash_dir / "lakehouse-overview.json").read_text(encoding="utf-8")
+        lh = json.loads(lh_raw)
+        self.assertTrue(lh.get("timepicker", {}).get("hidden", False))
+
+        neo_raw = (ROOT / "tools" / "neo4j" / "neodash-dashboard.json").read_text(encoding="utf-8")
+        neo = json.loads(neo_raw)
+        for page in neo.get("pages", []):
+            for rep in page.get("reports", []):
+                self.assertNotEqual(rep.get("type"), "radar", f"Compensatory radar forbidden: {rep.get('title')}")
+                self.assertNotEqual(rep.get("type"), "sunburst", f"35-leaf dark2 sunburst forbidden: {rep.get('title')}")
+
+        # T5 (575 nm) and Part V S1R1-S7R5 taxonomy hygiene
+        quote_card = (ROOT / "theme" / "modules" / "quote-card.js").read_text(encoding="utf-8")
+        self.assertNotIn("Paper T3", quote_card)
+        self.assertNotIn("Obsidian T3", quote_card)
+        help_js = (ROOT / "theme" / "modules" / "help-dialog.js").read_text(encoding="utf-8")
+        self.assertNotIn("L01", help_js)
+
+
 if __name__ == "__main__":
     unittest.main()

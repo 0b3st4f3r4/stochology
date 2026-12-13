@@ -25,13 +25,27 @@
       "title": "Overview & Invariants",
       "reports": [
         {
+          "id": "10000000-0000-4000-8000-000000000109",
+          "title": "Stochology Cockpit Navigation",
+          "query": "**Off-Stack Standalone Dual Atlas** · [Services Hub (:8088)](http://127.0.0.1:8088/) · [Data Catalog (:8088/catalog)](http://127.0.0.1:8088/catalog) · [Grafana Lakehouse (:3000)](http://127.0.0.1:3000/d/stochology-lakehouse)",
+          "width": 24,
+          "height": 1,
+          "x": 0,
+          "y": 0,
+          "type": "text",
+          "fields": [],
+          "selection": {},
+          "settings": {},
+          "schema": []
+        },
+        {
           "id": "10000000-0000-4000-8000-000000000101",
           "title": "Part V Orders",
           "query": "MATCH (o:Order)\nRETURN count(o) AS Orders",
           "width": 6,
           "height": 2,
           "x": 0,
-          "y": 0,
+          "y": 1,
           "type": "value",
           "fields": [],
           "selection": {},
@@ -50,7 +64,7 @@
           "width": 6,
           "height": 2,
           "x": 6,
-          "y": 0,
+          "y": 1,
           "type": "value",
           "fields": [],
           "selection": {},
@@ -69,7 +83,7 @@
           "width": 6,
           "height": 2,
           "x": 12,
-          "y": 0,
+          "y": 1,
           "type": "value",
           "fields": [],
           "selection": {},
@@ -88,13 +102,13 @@
           "width": 6,
           "height": 2,
           "x": 18,
-          "y": 0,
+          "y": 1,
           "type": "value",
           "fields": [],
           "selection": {},
           "settings": {
             "fontSize": 44,
-            "color": "#b45309",
+            "color": "#b54008",
             "textAlign": "center",
             "verticalAlign": "middle"
           },
@@ -107,7 +121,7 @@
           "width": 12,
           "height": 5,
           "x": 0,
-          "y": 2,
+          "y": 3,
           "type": "pie",
           "fields": [],
           "selection": {
@@ -129,24 +143,29 @@
         },
         {
           "id": "10000000-0000-4000-8000-000000000106",
-          "title": "Architecture Hierarchy: Stratum -> Regime -> Order",
-          "query": "MATCH (o:Order)-[:IN_STRATUM]->(s:Stratum)\nRETURN [s.id, o.regime, o.id] AS Path, 1 AS Count\nORDER BY s.id, o.id",
+          "title": "Stratum Composition: Keystones vs Axial Exposure (S1-S7)",
+          "query": "MATCH (o:Order)-[:IN_STRATUM]->(s:Stratum)\nRETURN s.id AS Stratum, count(o) AS Orders, count(CASE WHEN o.sigMin = 1 THEN 1 END) AS Keystones, count(CASE WHEN o.sigMin = 0 THEN 1 END) AS Exposed, collect(o.id) AS OrderIDs\nORDER BY Stratum",
           "width": 12,
           "height": 5,
           "x": 12,
-          "y": 2,
-          "type": "sunburst",
+          "y": 3,
+          "type": "table",
           "fields": [],
-          "selection": {
-            "index": "Path",
-            "value": "Count",
-            "key": "(none)"
-          },
+          "selection": {},
           "settings": {
-            "colors": "dark2",
-            "enableArcLabels": true,
+            "compact": true,
+            "pageSize": 10,
+            "allowDownload": true,
             "fullscreenEnabled": true,
-            "downloadImageEnabled": true
+            "styleRules": [
+              {
+                "field": "Exposed",
+                "condition": ">",
+                "value": "0",
+                "customization": "cell text color",
+                "customizationValue": "#b54008"
+              }
+            ]
           },
           "schema": []
         },
@@ -157,7 +176,7 @@
           "width": 14,
           "height": 4,
           "x": 0,
-          "y": 7,
+          "y": 8,
           "type": "bar",
           "fields": [],
           "selection": {
@@ -182,7 +201,7 @@
           "width": 10,
           "height": 4,
           "x": 14,
-          "y": 7,
+          "y": 8,
           "type": "table",
           "fields": [],
           "selection": {},
@@ -190,7 +209,23 @@
             "compact": true,
             "pageSize": 5,
             "allowDownload": true,
-            "fullscreenEnabled": true
+            "fullscreenEnabled": true,
+            "styleRules": [
+              {
+                "field": "Verdict",
+                "condition": "=",
+                "value": "FAIL",
+                "customization": "cell text color",
+                "customizationValue": "#b91c1c"
+              },
+              {
+                "field": "Verdict",
+                "condition": "=",
+                "value": "PASS",
+                "customization": "cell text color",
+                "customizationValue": "#94a3b8"
+              }
+            ]
           },
           "schema": []
         }
@@ -273,7 +308,7 @@
           },
           "settings": {
             "layout": "tree-left-right",
-            "relationshipParticles": true,
+            "relationshipParticles": false,
             "nodeColorScheme": "dark2",
             "defaultNodeSize": 3,
             "fullscreenEnabled": true,
@@ -304,6 +339,7 @@
           },
           "settings": {
             "layout": "force-directed",
+            "relationshipParticles": false,
             "nodeColorScheme": "set2",
             "defaultNodeSize": 3,
             "fullscreenEnabled": true,
@@ -370,7 +406,7 @@
           "id": "10000000-0000-4000-8000-000000000301",
           "title": "Seven Guard Sites (T1-T7) & Parts VI-VII Horizon",
           "query": "MATCH (gs:GuardSite)\nOPTIONAL MATCH (gs)-[:LAMINAR_CH]->(cl:Chapter)\nOPTIONAL MATCH (gs)-[:SUPERPOSED_CH]->(cs:Chapter)\nOPTIONAL MATCH (o:Order)-[g:GUARDS]->(gs)\nRETURN gs.id AS Site, gs.window AS Window, gs.title AS Title, cl.num AS LaminarCh, cs.num AS SuperposedCh, count(DISTINCT CASE WHEN g.primary THEN o.id END) AS PrimaryOrders, count(DISTINCT o) AS PartVOrders\nORDER BY Site",
-          "width": 15,
+          "width": 13,
           "height": 4,
           "x": 0,
           "y": 0,
@@ -387,27 +423,36 @@
         },
         {
           "id": "10000000-0000-4000-8000-000000000302",
-          "title": "Triadic Axis Counts (E, V, G) by Stratum",
-          "query": "MATCH (o:Order)-[:IN_STRATUM]->(s:Stratum)\nRETURN s.id AS Stratum, sum(o.sigE) AS Epistemic, sum(o.sigV) AS Vital, sum(o.sigG) AS Governance\nORDER BY Stratum",
-          "width": 9,
+          "title": "Non-Compensatory Leontief Binding Axes by Stratum (min(E, V, G))",
+          "query": "MATCH (o:Order)-[:IN_STRATUM]->(s:Stratum)\nWITH s, o,\n     CASE WHEN o.sigE <= o.sigV AND o.sigE <= o.sigG THEN o.sigE\n          WHEN o.sigV <= o.sigG THEN o.sigV\n          ELSE o.sigG END AS sigMin\nRETURN s.id AS Stratum, min(sigMin) AS StratumFloor, count(CASE WHEN sigMin = 0 THEN 1 END) AS SigMinZeroOrders, count(o) AS Orders, count(CASE WHEN o.sigE = 0 THEN 1 END) AS BindE, count(CASE WHEN o.sigV = 0 THEN 1 END) AS BindV, count(CASE WHEN o.sigG = 0 THEN 1 END) AS BindG\nORDER BY Stratum",
+          "width": 11,
           "height": 4,
-          "x": 15,
+          "x": 13,
           "y": 0,
-          "type": "radar",
+          "type": "table",
           "fields": [],
-          "selection": {
-            "index": "Stratum",
-            "values": [
-              "Epistemic",
-              "Vital",
-              "Governance"
-            ]
-          },
+          "selection": {},
           "settings": {
-            "legend": true,
-            "colors": "dark2",
+            "compact": true,
+            "pageSize": 10,
+            "allowDownload": true,
             "fullscreenEnabled": true,
-            "downloadImageEnabled": true
+            "styleRules": [
+              {
+                "field": "StratumFloor",
+                "condition": "=",
+                "value": "0",
+                "customization": "cell text color",
+                "customizationValue": "#b54008"
+              },
+              {
+                "field": "SigMinZeroOrders",
+                "condition": ">",
+                "value": "0",
+                "customization": "cell text color",
+                "customizationValue": "#b54008"
+              }
+            ]
           },
           "schema": []
         },
@@ -480,7 +525,23 @@
             "compact": true,
             "pageSize": 25,
             "allowDownload": true,
-            "fullscreenEnabled": true
+            "fullscreenEnabled": true,
+            "styleRules": [
+              {
+                "field": "Floor",
+                "condition": "=",
+                "value": "0",
+                "customization": "cell text color",
+                "customizationValue": "#b54008"
+              },
+              {
+                "field": "Floor",
+                "condition": "=",
+                "value": "1",
+                "customization": "cell text color",
+                "customizationValue": "#94a3b8"
+              }
+            ]
           },
           "schema": []
         }
@@ -540,7 +601,7 @@
           "selection": {},
           "settings": {
             "fontSize": 44,
-            "color": "#b45309",
+            "color": "#b54008",
             "textAlign": "center",
             "verticalAlign": "middle"
           },
@@ -626,7 +687,7 @@
           },
           "settings": {
             "nodeColorScheme": "category10",
-            "relationshipParticles": true,
+            "relationshipParticles": false,
             "defaultNodeSize": 3,
             "fullscreenEnabled": true,
             "nodePositions": {}

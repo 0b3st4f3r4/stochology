@@ -2,12 +2,14 @@
 
 Read-only downstream Neo4j export, lifecycle wrapper, Cypher query catalog, and NeoDash dashboard derived deterministically from `book-src/` via `tools/build_web_assets.py`. The manuscript remains the sole authority; nothing in this directory edits `book-src/` or normative code.
 
+> **Note:** Neo4j and NeoDash are retired from the consolidated k3s Helm stack (`tools/helm/`), which uses DuckDB `graph.*` views and PostgreSQL `silver.*`/`gold.*`. This directory remains available as an optional standalone Docker tooling surface.
+
 ## Contents
 
 - `neo4j.sh` — Pure-Docker lifecycle script managing local **Neo4j 5** and **NeoDash** containers (`up`, `seed`, `down`, `reset`, `status`, `logs`, `shell`), persisting data under `target/neo4j/data/` (gitignored).
 - `export_neo4j.py` — Pure Python stdlib exporter generating `seed.cypher` (zero-APOC, idempotent Neo4j 5+ script including the `:_Neodash_Dashboard` node) and normalized CSVs under `target/neo4j/` (gitignored).
 - `queries.cypher` — Curated Neo4j 5+ query library covering topological invariants, `Cone(L_i)` traversal, lateral `J(7,3)` bridges, non-compensatory Leontief floors `min(E, V, G)`, guard-site coverage, provenance ledger, symbol collisions, and optional GDS centrality.
-- `neodash-dashboard.json` — Ready-to-import 4-page NeoDash v2.4 dashboard (`Invariants & Topology`, `Dual Atlas (G1 & J(7,3))`, `Guard Sites & Leontief`, `Provenance & Proofs`).
+- `neodash-dashboard.json` — Ready-to-import 4-page NeoDash v2.4 dashboard (`Overview & Invariants`, `Dual Atlas (G1 & J(7,3))`, `Guard Sites & Leontief`, `Provenance & Formal Proofs`).
 
 ## Quickstart (One-Command Local Docker: Neo4j + NeoDash)
 

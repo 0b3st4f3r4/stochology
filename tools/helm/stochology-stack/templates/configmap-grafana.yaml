@@ -10,6 +10,12 @@ data:
   datasources.yml: |
     apiVersion: 1
 
+    deleteDatasources:
+      - name: Stochology Graph (Neo4j 5 HTTP)
+        orgId: 1
+      - name: Stochology Neo4j
+        orgId: 1
+
     datasources:
       {{- if .Values.postgres.enabled }}
       - name: Stochology Lakehouse (PostgreSQL + pgvector)

@@ -16,24 +16,26 @@ spec:
   {{- end }}
   rules:
     {{- $routes := list
-      (dict "enabled" .Values.openclaw.enabled "sub" "openclaw" "svc" .Values.openclaw.serviceName "port" .Values.openclaw.port)
-      (dict "enabled" .Values.grafana.enabled "sub" "grafana" "svc" .Values.grafana.serviceName "port" .Values.grafana.port)
-      (dict "enabled" .Values.loki.enabled "sub" "loki" "svc" .Values.loki.serviceName "port" .Values.loki.port)
-      (dict "enabled" .Values.prometheus.enabled "sub" "prometheus" "svc" .Values.prometheus.serviceName "port" .Values.prometheus.port)
-      (dict "enabled" .Values.queryGateway.enabled "sub" "catalog" "svc" .Values.queryGateway.serviceName "port" .Values.queryGateway.port)
+      (dict "enabled" .Values.openclaw.enabled "sub" "openclaw" "svc" .Values.openclaw.serviceName "port" .Values.openclaw.port "paths" (list "/"))
+      (dict "enabled" .Values.grafana.enabled "sub" "grafana" "svc" .Values.grafana.serviceName "port" .Values.grafana.port "paths" (list "/"))
+      (dict "enabled" .Values.loki.enabled "sub" "loki" "svc" .Values.loki.serviceName "port" .Values.loki.port "paths" (list "/ready" "/loki"))
+      (dict "enabled" .Values.prometheus.enabled "sub" "prometheus" "svc" .Values.prometheus.serviceName "port" .Values.prometheus.port "paths" (list "/"))
+      (dict "enabled" .Values.queryGateway.enabled "sub" "catalog" "svc" .Values.queryGateway.serviceName "port" .Values.queryGateway.port "paths" (list "/"))
     -}}
     {{- range $r := $routes }}
     {{- if $r.enabled }}
     - host: {{ printf "%s.%s" $r.sub $.Values.ingress.domain | quote }}
       http:
         paths:
-          - path: /
+          {{- range $p := $r.paths }}
+          - path: {{ $p }}
             pathType: Prefix
             backend:
               service:
                 name: {{ $r.svc }}
                 port:
                   number: {{ $r.port }}
+          {{- end }}
     {{- end }}
     {{- end }}
 {{- end }}
