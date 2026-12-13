@@ -914,6 +914,7 @@
     [metaRow, titleI, p1I, p2I, p3I, tgSites.row, tgFals.row, tgRefs.row, foldBar, sealBtn, listEl].forEach(function (el) { container.appendChild(el); });
     syncFoldUi();
     renderVault();
+    if (S.onStorageReady) S.onStorageReady(function () { if (listEl.parentNode) renderVault(); });
     return { applyDraft: applyDraft, syncFoldUi: syncFoldUi };
   }
 

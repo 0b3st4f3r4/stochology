@@ -196,14 +196,26 @@
       S.announceStatus(S.mt("announceReset", "Reading settings reset to defaults"));
     });
 
+    function attachPwa() {
+      S.loadModule("pwa-studio")
+        .then(function (mod) {
+          if (mod && typeof mod.attach === "function") mod.attach(secPwa);
+        })
+        .catch(function () {
+          if (pwaStatus && !pwaStatus.textContent) {
+            pwaStatus.textContent = S.mt("pwaSwUnavailable", "Offline cache unavailable");
+          }
+        });
+    }
+
     function onStudioOpen() {
       syncUI();
-      S.openFeature("pwa-studio", "attach", secPwa);
+      attachPwa();
       var firstBtn = panel.querySelector("button:not(:disabled)");
       if (firstBtn) firstBtn.focus();
     }
 
-    S.openFeature("pwa-studio", "attach", secPwa);
+    attachPwa();
     pm = st.wirePopoverMenu(toggle, panel, onStudioOpen);
   }
 

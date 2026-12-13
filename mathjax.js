@@ -2333,6 +2333,7 @@
       enhanceScrollablePreBlocks(root);
       injectCircuitMinimap(root);
       enhancePedagogicalCallouts(root);
+      enhanceHomeSemanticColors(root);
 
       var svgImgs = root.querySelectorAll('p > img[src*="figures/"][src$=".svg"]');
       for (var k = 0; k < svgImgs.length; k++) {
@@ -2618,28 +2619,25 @@
       var bqMetaText = "";
       for (var b = 0; b < bqs.length; b++) {
         var txt = bqs[b].textContent || "";
-        var qMatch = txt.match(/Quotient\s+`?(S[1-7]R[1-5])`?/i);
-        if (qMatch) {
+        var qMatch = txt.match(/\b(S[1-7]R[1-5])\b/i);
+        if (qMatch && (/(?:Quotient\s+|T[1-7]\*|\(\s*[0-3]\s*,\s*[0-3]\s*,\s*[0-3]\s*\))/i.test(txt))) {
           orderCode = qMatch[1].toUpperCase();
           bqMetaText = txt;
           break;
         }
       }
 
-      var ariaQ = combinedMeta.match(/Quotient\s+(S[1-7]R[1-5])/i);
+      var ariaQ = combinedMeta.match(/\b(S[1-7]R[1-5])\b/i);
       if (!bqMetaText && ariaQ) orderCode = ariaQ[1].toUpperCase();
 
       var pm5 = (bqMetaText + " " + combinedMeta).match(/(T[1-7])\*/i);
       primarySite = pm5 ? pm5[1].toUpperCase() : (STRATUM_ANCHOR[orderCode.charAt(1)] || "");
 
       var parsedSigs = [];
-      var sigBlockM = bqMetaText.match(/Signatures\s+([^·\n]+)/i);
-      if (sigBlockM) {
-        var reSig = /\(\s*([0-3])\s*,\s*([0-3])\s*,\s*([0-3])\s*\)/g;
-        var sm;
-        while ((sm = reSig.exec(sigBlockM[1]))) {
-          parsedSigs.push([parseInt(sm[1], 10), parseInt(sm[2], 10), parseInt(sm[3], 10)]);
-        }
+      var reSig = /\(\s*([0-3])\s*,\s*([0-3])\s*,\s*([0-3])\s*\)/g;
+      var sm;
+      while ((sm = reSig.exec(bqMetaText))) {
+        parsedSigs.push([parseInt(sm[1], 10), parseInt(sm[2], 10), parseInt(sm[3], 10)]);
       }
       if (!parsedSigs.length) {
         parsedSigs = REGIME_SIGS[orderCode.charAt(3)] || [[1, 1, 1]];
@@ -2647,7 +2645,7 @@
       sig = parsedSigs[0];
       sigsText = parsedSigs.map(function (s) { return "(" + s.join(", ") + ")"; }).join(", ");
 
-      var fibM = bqMetaText.match(/Fiber\s+`?(\d+)`?\s+triples?\s*\(`?(\d+)`?\s+endogenous,\s*`?(\d+)`?\s+exogenous\)/i);
+      var fibM = bqMetaText.match(/(?:^|[\s·.])(\d+)\s+[^\n·(（]{1,28}[(（][^\d\n)）]*(\d+)[^\d\n)）]+(\d+)[^\n)）]*[)）]/);
       if (fibM) {
         fiberText = fibM[1] + " triples (" + fibM[2] + " endo, " + fibM[3] + " exo)";
       }
@@ -2759,23 +2757,80 @@
     masthead.insertAdjacentElement("afterend", aside);
   }
 
+  var CALLOUT_BOUNDARY_RE = /^(?:Where the model breaks in practice|Domain(?: failure)? boundary|Onde o modelo (?:quebra|falha) na prática|Dónde se rompe el modelo en la práctica|(?:Là )?Où le modèle (?:échoue|se brise) en pratique|Dove il modello si spezza nella pratica|Wo das Modell in der Praxis bricht|Waar die model in die praktyk breek|أين ينكسر النموذج (?:عمليًا|في الممارسة)|模型在实践中失效之处|व्यावहारिक रूप से मॉडल कहाँ टूटता है|Где модель ломается на практике|(?:実践においてモデルが破綻する境界|モデルが実践で破綻する地点|実践でモデルが破綻する箇所))/i;
+  var CALLOUT_PRAXIS_RE = /^(?:Practice audit|Auditoria (?:de )?prática|Auditoría (?:de )?práctica|Audit de pratique|Audit (?:di pratica|pratico)|Praxisaudit|Praktyk-?oudit|تدقيق (?:الممارسة|عملي)|实践审计|व्यावहारिक ऑडिट|(?:Аудит практики|Практический аудит)|実践監査)/i;
+
   function enhancePedagogicalCallouts(root) {
     if (!root) return;
-    var boundaryRe = /^(?:Where the model breaks in practice|Domain(?: failure)? boundary|Onde o modelo quebra na prática|Dónde se rompe el modelo en la práctica|Où le modèle échoue en pratique|Dove il modello si spezza nella pratica|Wo das Modell in der Praxis bricht|Waar die model in die praktyk breek|أين ينكسر النموذج عمليًا|模型在实践中失效之处|व्यावहारिक रूप से मॉडल कहाँ टूटता है|Где модель ломается на практике|実践においてモデルが破綻する境界)/i;
-    var praxisRe = /^(?:Practice audit|Auditoria de prática|Auditoría de práctica|Audit de pratique|Audit di pratica|Praxisaudit|Praktykoudit|تدقيق الممارسة|实践审计|व्यावहारिक ऑडिट|Аудит практики|実践監査)/i;
     var quotes = root.querySelectorAll("blockquote");
     for (var i = 0; i < quotes.length; i++) {
       var bq = quotes[i];
       if (bq.classList.contains("stoch-callout")) continue;
       var raw = (bq.textContent || "").trim();
-      if (/^Quotient\s+S[1-7]R[1-5]\b/i.test(raw) || /\{T[1-7][A-Za-z]*\s*,/.test(raw)) continue;
+      if (/\bS[1-7]R[1-5]\b[\s\S]*T[1-7]\*/i.test(raw) || /\{T[1-7][A-Za-z]*\s*,/.test(raw)) continue;
       var firstStrong = bq.querySelector("p:first-child > strong:first-child");
       if (!firstStrong) continue;
       var lead = (firstStrong.textContent || "").trim();
-      if (boundaryRe.test(lead)) {
+      if (CALLOUT_BOUNDARY_RE.test(lead)) {
         bq.classList.add("stoch-callout", "stoch-callout--boundary");
-      } else if (praxisRe.test(lead)) {
+      } else if (CALLOUT_PRAXIS_RE.test(lead)) {
         bq.classList.add("stoch-callout", "stoch-callout--praxis");
+      }
+    }
+  }
+
+  function enhanceHomeSemanticColors(root) {
+    if (!root || !root.querySelector(".stoch-home")) return;
+    var routes = ["triad", "part4", "shot", "strata"];
+    var itRows = root.querySelectorAll(".stoch-itinerary-row");
+    for (var i = 0; i < itRows.length && i < routes.length; i++) {
+      if (!itRows[i].getAttribute("data-route")) itRows[i].setAttribute("data-route", routes[i]);
+    }
+    var doors = root.querySelectorAll(".stoch-door-card");
+    for (var d = 0; d < doors.length; d++) {
+      if (!doors[d].getAttribute("data-stratum")) doors[d].setAttribute("data-stratum", "s" + (d + 1));
+      var kicker = doors[d].querySelector(".stoch-door-kicker");
+      if (kicker && !kicker.querySelector(".stoch-tag-site") && typeof document !== "undefined" && document.createDocumentFragment) {
+        var walker = document.createTreeWalker(kicker, NodeFilter.SHOW_TEXT, null);
+        var txtNodes = [];
+        while (walker.nextNode()) txtNodes.push(walker.currentNode);
+        for (var tn = 0; tn < txtNodes.length; tn++) {
+          var node = txtNodes[tn], v = node.nodeValue || "", m = v.match(/^(.*?)\b(T[1-7])(\*)([\s\S]*)$/);
+          if (m && node.parentNode) {
+            var frag = document.createDocumentFragment();
+            if (m[1]) frag.appendChild(document.createTextNode(m[1]));
+            frag.appendChild(makeEl("span", "stoch-tag-site", { "data-site": m[2] }, m[2] + m[3]));
+            if (m[4]) frag.appendChild(document.createTextNode(m[4]));
+            node.parentNode.replaceChild(frag, node);
+            break;
+          }
+        }
+      }
+    }
+    var atlasRows = root.querySelectorAll(".stoch-atlas-row");
+    for (var a = 0; a < atlasRows.length && a < 7; a++) {
+      if (!atlasRows[a].getAttribute("data-part")) atlasRows[a].setAttribute("data-part", String(a + 1));
+    }
+    var svg = root.querySelector("figure.stoch-home-plate svg");
+    if (svg) {
+      var texts = svg.querySelectorAll("text");
+      for (var t = 0; t < texts.length; t++) {
+        var sm = (texts[t].textContent || "").trim().match(/^T([1-7])$/);
+        if (!sm) continue;
+        var vName = "--site-t" + sm[1];
+        if (!texts[t].getAttribute("fill") || texts[t].getAttribute("fill").indexOf("--site-t") === -1) {
+          texts[t].setAttribute("fill", "var(" + vName + ")");
+        }
+        var prev = texts[t].previousElementSibling;
+        if (prev && prev.tagName && prev.tagName.toLowerCase() === "rect") {
+          prev.setAttribute("fill", "var(" + vName + "-bg)");
+          prev.setAttribute("stroke", "var(" + vName + ")");
+        } else if (prev && prev.tagName && prev.tagName.toLowerCase() === "circle") {
+          prev.setAttribute("fill", "var(" + vName + "-bg)");
+          prev.setAttribute("stroke", "var(" + vName + ")");
+          var outer = prev.previousElementSibling;
+          if (outer && outer.tagName && outer.tagName.toLowerCase() === "circle") outer.setAttribute("stroke", "var(" + vName + ")");
+        }
       }
     }
   }
@@ -3150,13 +3205,33 @@
 
   function loadModule(name) {
     if (modulePromises[name]) return modulePromises[name];
+    var siteUrl = getSiteRoot() + "assets/modules/" + name + ".js";
+    var pathUrl = getPathToRoot() + "assets/modules/" + name + ".js";
+    var fallbackUrl = pathUrl !== siteUrl ? pathUrl : null;
     modulePromises[name] = new Promise(function (resolve, reject) {
-      var sc = document.createElement("script");
-      sc.src = getSiteRoot() + "assets/modules/" + name + ".js";
-      sc.async = true;
-      sc.onload = function () { resolve(stochFeatures[name] || true); };
-      sc.onerror = function () { reject(new Error("Failed to load module " + name)); };
-      document.head.appendChild(sc);
+      function fail(err) {
+        delete modulePromises[name];
+        reject(err);
+      }
+      function attempt(src, nextFallback) {
+        var sc = document.createElement("script");
+        sc.src = src;
+        sc.async = true;
+        sc.onload = function () {
+          var registered = stochFeatures[name] || (name === "i18n" && typeof window !== "undefined" && window.__stochI18n);
+          if (registered) { resolve(stochFeatures[name] || true); return; }
+          if (sc.parentNode) sc.parentNode.removeChild(sc);
+          if (nextFallback) attempt(nextFallback, null);
+          else fail(new Error("Module did not register " + name));
+        };
+        sc.onerror = function () {
+          if (sc.parentNode) sc.parentNode.removeChild(sc);
+          if (nextFallback) attempt(nextFallback, null);
+          else fail(new Error("Failed to load module " + name));
+        };
+        document.head.appendChild(sc);
+      }
+      attempt(siteUrl, fallbackUrl);
     });
     return modulePromises[name];
   }
@@ -3208,7 +3283,10 @@
         }
         return mod[methodName](opener, arg);
       })
-      .catch(function () {
+      .catch(function (err) {
+        if (typeof console !== "undefined" && typeof console.warn === "function") {
+          console.warn("[stochology] openFeature failed:", modName, methodName, err);
+        }
         var msg = mt("moduleLoadError", "Unable to load tool ({v}). Check connection or local assets and try again.", modName);
         announceStatus(msg);
         showStatusToast(msg);
@@ -3452,10 +3530,31 @@
   var IDB_NAME = "stochology-studio-v1";
   var IDB_STORE = "kv";
   var LS_MIRROR_LIMIT = 65536;
+  var TS_KEY = "stoch-storage-ts-v1";
   var memStore = Object.create(null);
+  var dirtyKeys = Object.create(null);
   var idbPromise = null;
   var storageHydrated = false;
   var storageReadyCallbacks = [];
+
+  function readTsMap(raw) {
+    try {
+      var txt = typeof raw === "string" ? raw : (typeof window !== "undefined" && window.localStorage ? window.localStorage.getItem(TS_KEY) : null);
+      var obj = txt ? JSON.parse(txt) : null;
+      return obj && typeof obj === "object" && !Array.isArray(obj) ? obj : {};
+    } catch (e) { return {}; }
+  }
+
+  function bumpTs(key) {
+    if (!key || key === TS_KEY) return;
+    var ts = readTsMap();
+    ts[key] = Date.now();
+    var raw = JSON.stringify(ts);
+    if (typeof window !== "undefined" && window.localStorage) {
+      try { window.localStorage.setItem(TS_KEY, raw); } catch (e) {}
+    }
+    if (hasIdb()) idbPutRaw(TS_KEY, raw);
+  }
 
   function markStorageHydrated(dispatchEv) {
     storageHydrated = true;
@@ -3538,36 +3637,48 @@
           return;
         }
         var changed = false;
-        var seen = Object.create(null);
+        var idbVals = Object.create(null);
         var curReq = store.openCursor();
         curReq.onsuccess = function (ev) {
           var cur = ev && ev.target ? ev.target.result : curReq.result;
           if (cur) {
-            if (typeof cur.key === "string" && typeof cur.value === "string") {
-              seen[cur.key] = true;
-              if (memStore[cur.key] !== cur.value) {
-                memStore[cur.key] = cur.value;
-                changed = true;
-              }
-            }
+            if (typeof cur.key === "string" && typeof cur.value === "string") idbVals[cur.key] = cur.value;
             cur.continue();
             return;
           }
-          // One-time migration of existing localStorage stoch-* keys not yet in IndexedDB.
+          var lsTs = readTsMap();
+          var idbTs = readTsMap(idbVals[TS_KEY]);
+          var tsChanged = false;
+          for (var k in idbVals) {
+            if (!Object.prototype.hasOwnProperty.call(idbVals, k) || k === TS_KEY || dirtyKeys[k]) continue;
+            var lsRaw = null;
+            try { lsRaw = window.localStorage ? window.localStorage.getItem(k) : null; } catch (e) {}
+            if (typeof lsRaw === "string" && (lsTs[k] || 0) > (idbTs[k] || 0)) {
+              memStore[k] = lsRaw;
+              idbPutRaw(k, lsRaw);
+              idbTs[k] = lsTs[k];
+              tsChanged = true;
+            } else if (memStore[k] !== idbVals[k]) {
+              memStore[k] = idbVals[k];
+              changed = true;
+            }
+          }
+          // Migrate existing localStorage stoch-* keys not yet in IndexedDB.
           try {
             if (window.localStorage && typeof window.localStorage.length === "number") {
               for (var i = 0; i < window.localStorage.length; i++) {
-                var k = window.localStorage.key(i);
-                if (k && k.indexOf("stoch") === 0 && !seen[k]) {
-                  var lsVal = window.localStorage.getItem(k);
+                var lk = window.localStorage.key(i);
+                if (lk && lk.indexOf("stoch") === 0 && lk !== TS_KEY && !dirtyKeys[lk] && idbVals[lk] === undefined) {
+                  var lsVal = window.localStorage.getItem(lk);
                   if (typeof lsVal === "string") {
-                    memStore[k] = lsVal;
-                    idbPutRaw(k, lsVal);
+                    memStore[lk] = lsVal;
+                    idbPutRaw(lk, lsVal);
                   }
                 }
               }
             }
           } catch (e) {}
+          if (tsChanged) idbPutRaw(TS_KEY, JSON.stringify(idbTs));
           markStorageHydrated(changed);
         };
         curReq.onerror = function () { markStorageHydrated(false); };
@@ -3590,7 +3701,9 @@
   function writeJson(key, val) {
     try {
       var raw = JSON.stringify(val);
+      dirtyKeys[key] = true;
       memStore[key] = raw;
+      bumpTs(key);
       var useIdb = hasIdb();
       if (useIdb) idbPutRaw(key, raw);
       if (window.localStorage) {
@@ -3619,7 +3732,9 @@
   function writeJsonAsync(key, val) {
     try {
       var raw = JSON.stringify(val);
+      dirtyKeys[key] = true;
       memStore[key] = raw;
+      bumpTs(key);
       var useIdb = hasIdb();
       if (window.localStorage) {
         if (!useIdb || raw.length <= LS_MIRROR_LIMIT) {
@@ -3880,6 +3995,8 @@
       isEditableTarget: isEditableTarget,
       isTouchUI: isTouchUI,
       classifyTouchGesture: classifyTouchGesture,
+      enhancePedagogicalCallouts: enhancePedagogicalCallouts,
+      enhanceHomeSemanticColors: enhanceHomeSemanticColors,
       createModal: createModal,
       createTabbedModal: createTabbedModal,
       createPopover: createPopover,

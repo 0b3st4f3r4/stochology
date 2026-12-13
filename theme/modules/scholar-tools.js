@@ -200,9 +200,7 @@
       ["Open Provenance & Lean 4 Proofs", "provenance", "openProofs"],
       ["Open Reader Guide / Help" + (touch ? "" : " (?)"), "help-dialog", "toggle"],
       ["Compare Edition (12 langs)", function () { openParallel(opener); }],
-      ["Listen to Chapter (Voice)", openVoice],
-      ["Cockpit Hub (:8088)", null, "http://127.0.0.1:8088/", true],
-      ["Data Catalog (:8088/catalog)", null, "http://127.0.0.1:8088/catalog", true]
+      ["Listen to Chapter (Voice)", openVoice]
     ];
 
     function setActive(idx) {
@@ -337,10 +335,6 @@
       }
 
       actions.filter(function (ac) { return !ql || ac[0].toLowerCase().indexOf(ql) !== -1; }).forEach(function (ac) {
-        if (typeof ac[2] === "string" && ac[3] === true) {
-          addHit("Hub", ac[0], ac[2], null, ac[2], true);
-          return;
-        }
         addHit("Tool", ac[0], "", function () {
           if (!ac[3]) mdl.close();
           if (typeof ac[1] === "function") ac[1]();
@@ -412,8 +406,14 @@
       var renderResumePill = function () {
         var saved = S.readJson ? S.readJson(LAST_KEY, null) : null;
         var mainEl = document.querySelector("main");
-        if (saved && typeof saved.file === "string" && /^[a-z0-9][a-z0-9._-]*\.html(?:#[a-zA-Z0-9._:-]+)?$/i.test(saved.file) && saved.lang === S.getCurrentLang() && mainEl && !mainEl.querySelector(".stoch-resume-pill")) {
-          var pill = S.makeEl("a", "stoch-resume-pill", { href: saved.file }, S.mt("resumeReading", "Resume") + ": " + saved.title + " →");
+        if (saved && typeof saved.file === "string" && /^[a-z0-9][a-z0-9._-]*\.html(?:#[a-zA-Z0-9._:-]+)?$/i.test(saved.file) && mainEl && !mainEl.querySelector(".stoch-resume-pill")) {
+          var cleanFile = saved.file.split("#")[0];
+          var labelTitle = saved.title || cleanFile;
+          if (saved.lang !== S.getCurrentLang()) {
+            var sideLinks = document.querySelectorAll('#mdbook-sidebar a[href$="' + cleanFile + '"]');
+            if (sideLinks.length && sideLinks[0].textContent) labelTitle = sideLinks[0].textContent.trim();
+          }
+          var pill = S.makeEl("a", "stoch-resume-pill", { href: saved.file }, S.mt("resumeReading", "Resume") + ": " + labelTitle + " →");
           var h1El = mainEl.querySelector("h1");
           if (h1El && h1El.nextSibling) h1El.parentNode.insertBefore(pill, h1El.nextSibling);
         }

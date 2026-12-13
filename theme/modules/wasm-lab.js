@@ -38,6 +38,9 @@
   var corePromise = null;
   function loadWasmCore() {
     if (corePromise) return corePromise;
+    if (typeof BigInt !== "function" || typeof WebAssembly !== "object") {
+      return Promise.reject(new Error("WebAssembly/BigInt unavailable in this browser"));
+    }
     corePromise = window.fetch(S.getSiteRoot() + "assets/stoch_abi.wasm", { credentials: "same-origin" })
       .then(function (resp) {
         if (!resp.ok) throw new Error("WASM HTTP " + resp.status);
@@ -48,7 +51,7 @@
         return WebAssembly.instantiate(bytes, {}).then(function (inst) {
           var ex = inst.instance.exports;
           if (WebAssembly.Module.imports(inst.module).length !== 0) throw new Error("Unexpected imports");
-          if (ex.abi_version() !== 1n) throw new Error("ABI != 1");
+          if (ex.abi_version() !== BigInt(1)) throw new Error("ABI != 1");
           var view = new DataView(ex.memory.buffer);
           var floor = ex.memory.buffer.byteLength;
           function refresh() {
@@ -74,7 +77,7 @@
             for (k = 0; k < REC_I64.length; k++) v.setBigInt64(at + REC_I64[k][0], toI64(st[REC_I64[k][1]]), true);
             for (k = 0; k < 7; k++) v.setBigInt64(at + 120 + k * 8, toI64(st.guard[k]), true);
             v.setInt32(at + 212, 0, true);
-            for (var p = 216; p < 256; p += 8) v.setBigInt64(at + p, 0n, true);
+            for (var p = 216; p < 256; p += 8) v.setBigInt64(at + p, BigInt(0), true);
           }
           return {
             sizeBytes: bytes.length,

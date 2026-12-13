@@ -276,7 +276,7 @@ test("anagnorisis.js returns null from sha256Hex when WebCrypto is unavailable",
 });
 
 test("scholar-tools.js sanitizeHtmlFragment strips scripts, iframes, on* attrs, javascript: URLs, and id", async () => {
-  const { api: st, makeNode } = await loadModule("theme/modules/scholar-tools.js", "scholar-tools");
+  const { api: st, code, makeNode } = await loadModule("theme/modules/scholar-tools.js", "scholar-tools");
 
   const removed = [];
   const onRemove = (tag) => removed.push(tag);
@@ -300,6 +300,8 @@ test("scholar-tools.js sanitizeHtmlFragment strips scripts, iframes, on* attrs, 
   assert.equal(goodLink.getAttribute("href"), "https://stochology.org");
   assert.equal(goodLink.getAttribute("onerror"), null);
   assert.equal(goodLink.getAttribute("id"), null);
+  assert.equal(code.includes("127.0.0.1:8088"), false);
+  assert.equal(code.includes("Cockpit Hub"), false);
 });
 
 test("sw.js routes /assets/stoch_abi.wasm via MUTABLE_ASSET_RE and returns 503 when offline.html missing", async () => {
@@ -888,4 +890,175 @@ test("mathjax.js touch gesture classifier maps mobile gestures and rejects pinch
   // 3-finger tap -> Help dialog
   assert.equal(g({ maxTouches: 3, dt: 180, vw: 390, isRtl: false, points: [{ sx: 120, sy: 300, ex: 122, ey: 301 }, { sx: 190, sy: 300, ex: 192, ey: 301 }, { sx: 260, sy: 300, ex: 262, ey: 301 }] }), "help");
   assert.equal(g({ maxTouches: 3, dt: 450, vw: 390, isRtl: false, points: [{ sx: 120, sy: 300, ex: 120, ey: 300 }, { sx: 190, sy: 300, ex: 190, ey: 300 }, { sx: 260, sy: 300, ex: 260, ey: 300 }] }), null);
+});
+
+test("mathjax.js preserves newer localStorage over stale IDB, recovers loadModule after failure, and classifies multilingual callouts", async () => {
+  const code = await readFile(join(root, "mathjax.js"), "utf8");
+  const lsBacking = new Map([
+    ["stoch-bookmarks-v1", JSON.stringify([{ id: "new", lang: "en" }])],
+    ["stoch-storage-ts-v1", JSON.stringify({ "stoch-bookmarks-v1": 2000 })],
+  ]);
+  const idbBacking = new Map([
+    ["stoch-bookmarks-v1", JSON.stringify([{ id: "stale", lang: "pt-BR" }])],
+    ["stoch-storage-ts-v1", JSON.stringify({ "stoch-bookmarks-v1": 1000 })],
+  ]);
+  const fakeIdb = {
+    open() {
+      const req = {
+        result: {
+          objectStoreNames: { contains: () => true },
+          transaction() {
+            return {
+              oncomplete: null,
+              objectStore() {
+                return {
+                  get(k) { const r = { result: idbBacking.get(k) }; queueMicrotask(() => r.onsuccess && r.onsuccess()); return r; },
+                  put(v, k) { idbBacking.set(k, v); queueMicrotask(() => this.oncomplete && this.oncomplete()); },
+                  openCursor() {
+                    const entries = [...idbBacking.entries()];
+                    let i = 0;
+                    const cr = { result: null };
+                    const step = () => {
+                      cr.result = i < entries.length ? { key: entries[i][0], value: entries[i][1], continue: () => { i++; step(); } } : null;
+                      cr.onsuccess && cr.onsuccess({ target: cr });
+                    };
+                    queueMicrotask(step);
+                    return cr;
+                  },
+                };
+              },
+            };
+          },
+        },
+      };
+      queueMicrotask(() => req.onsuccess && req.onsuccess());
+      return req;
+    },
+  };
+  let shouldFailLoad = true;
+  const loadedSrcs = [];
+  const makeEl = (tag) => {
+    const classes = new Set();
+    const el = {
+      tagName: (tag || "DIV").toUpperCase(),
+      style: {},
+      classList: {
+        add(...xs) { xs.forEach((x) => classes.add(x)); },
+        contains(x) { return classes.has(x); },
+        remove(...xs) { xs.forEach((x) => classes.delete(x)); },
+        toggle() {},
+      },
+      setAttribute() {}, getAttribute: () => null,
+      appendChild(c) {
+        c.parentNode = el;
+        if (c.tagName === "SCRIPT" && c.src) {
+          loadedSrcs.push(c.src);
+          queueMicrotask(() => {
+            if (shouldFailLoad) {
+              c.onerror && c.onerror(new Error("fail"));
+            } else {
+              if (fakeWindow.__stochShell && c.src.includes("pwa-studio")) {
+                fakeWindow.__stochShell.registerFeature("pwa-studio", { attach: () => {} });
+              }
+              c.onload && c.onload();
+            }
+          });
+        }
+        return c;
+      },
+      removeChild() {}, insertBefore() {}, addEventListener() {},
+      querySelector: () => null, querySelectorAll: () => [],
+    };
+    return el;
+  };
+  const fakeWindow = {
+    path_to_root: "",
+    location: { protocol: "https:", origin: "https://stochology.org", pathname: "/pt-BR/01.html" },
+    innerWidth: 1280,
+    indexedDB: fakeIdb,
+    localStorage: {
+      getItem: (k) => (lsBacking.has(k) ? lsBacking.get(k) : null),
+      setItem: (k, v) => lsBacking.set(k, String(v)),
+      removeItem: (k) => lsBacking.delete(k),
+      key: (i) => [...lsBacking.keys()][i] ?? null,
+      get length() { return lsBacking.size; },
+    },
+    addEventListener() {}, dispatchEvent() {},
+    matchMedia: () => ({ matches: false, addEventListener() {} }),
+  };
+  const ctx = vm.createContext({
+    window: fakeWindow,
+    document: {
+      readyState: "loading",
+      documentElement: Object.assign(makeEl("html"), { getAttribute: (k) => (k === "lang" ? "pt-BR" : "ltr") }),
+      head: makeEl("head"),
+      body: makeEl("body"),
+      createElement: makeEl,
+      createTextNode: () => ({}),
+      createTreeWalker: () => ({ nextNode: () => null }),
+      getElementById: () => null,
+      querySelector: () => null,
+      querySelectorAll: () => [],
+      addEventListener() {},
+    },
+    navigator: {},
+    NodeFilter: { SHOW_TEXT: 4, FILTER_ACCEPT: 1, FILTER_REJECT: 2 },
+    CustomEvent: function CustomEvent(t) { this.type = t; },
+    Promise, JSON, Object, Array, String, RegExp, Math, Date, URL, Error,
+    setTimeout: () => 0, clearTimeout: () => {},
+  });
+  ctx.window.document = ctx.document;
+  vm.runInContext(code, ctx);
+  const shell = fakeWindow.__stochShell;
+
+  // Wait for IDB cursor hydration microtasks to finish, then confirm newer localStorage won over stale IDB.
+  await new Promise((r) => setTimeout === undefined ? r() : queueMicrotask(() => queueMicrotask(() => queueMicrotask(r))));
+  assert.deepEqual(plain(shell.readJson("stoch-bookmarks-v1", [])), [{ id: "new", lang: "en" }]);
+
+  // Failed loadModule (both primary & fallback) clears cache so subsequent retry succeeds.
+  await assert.rejects(() => shell.loadModule("pwa-studio"));
+  shouldFailLoad = false;
+  const mod = await shell.loadModule("pwa-studio");
+  assert.equal(typeof mod.attach, "function");
+  assert.ok(loadedSrcs.some((s) => s.includes("pwa-studio.js")));
+
+  // Multilingual callouts across previously missed variants are classified properly.
+  const leads = [
+    ["Onde o modelo falha na prática (Fronteira de domínio):", "stoch-callout--boundary"],
+    ["Auditoria prática (sem gabarito):", "stoch-callout--praxis"],
+    ["أين ينكسر النموذج في الممارسة (حدّ النطاق):", "stoch-callout--boundary"],
+    ["تدقيق عملي (بلا مفتاح إجابة):", "stoch-callout--praxis"],
+    ["モデルが実践で破綻する地点（領域境界）：", "stoch-callout--boundary"],
+    ["Praktyk-oudit (geen antwoordsleutel):", "stoch-callout--praxis"],
+    ["Audit pratico (senza chiave di risposta):", "stoch-callout--praxis"],
+    ["Практический аудит (без готового ответа):", "stoch-callout--praxis"],
+    ["Auditoría práctica (sin clave de respuestas):", "stoch-callout--praxis"],
+  ];
+  const mockQuotes = leads.map(([lead]) => {
+    const classes = new Set();
+    return {
+      textContent: lead + " x",
+      classList: { add(...xs) { xs.forEach((x) => classes.add(x)); }, contains: (x) => classes.has(x) },
+      querySelector: () => ({ textContent: lead }),
+    };
+  });
+  shell.enhancePedagogicalCallouts({ querySelectorAll: () => mockQuotes });
+  leads.forEach(([, cls], idx) => {
+    assert.equal(mockQuotes[idx].classList.contains("stoch-callout"), true);
+    assert.equal(mockQuotes[idx].classList.contains(cls), true);
+  });
+});
+
+test("quote-bookmarks.js routes page bookmarks in active language and preserves quote language", async () => {
+  const code = await readFile(join(root, "theme/modules/quote-bookmarks.js"), "utf8");
+  const { ctx, features } = makeShellSandbox();
+  const shell = ctx.window.__stochShell;
+  shell.getCurrentLang = () => "pt-BR";
+  shell.getCurrentPageFile = () => "01-deciding-without-knowing.html";
+  shell.getSiteRoot = () => "../";
+  shell.chapterHref = (file, lang) => "../" + ((lang || "pt-BR") === "en" ? "" : (lang || "pt-BR") + "/") + file;
+  vm.runInContext(code, ctx);
+  const api = features["quote-bookmarks"];
+  assert.equal(api.bmHref({ type: "page", lang: "en", pageFile: "41-the-triad-and-the-minimum.html", fragment: "#sec" }), "../pt-BR/41-the-triad-and-the-minimum.html");
+  assert.equal(api.bmHref({ type: "quote", lang: "en", pageFile: "41-the-triad-and-the-minimum.html", fragment: "#sec" }), "../41-the-triad-and-the-minimum.html#sec");
 });

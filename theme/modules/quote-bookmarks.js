@@ -252,8 +252,13 @@
     var orderTag = "";
     var bqs = (mainEl || document).querySelectorAll("blockquote");
     for (var i = 0; i < bqs.length; i++) {
-      var m = (bqs[i].textContent || "").replace(/\s+/g, " ").match(/Quotient\s+(S[1-7]R[1-5])(?:\s+of\s+Part\s+V)?(?:[\s\S]*?Signatures\s+([^·]+))?/i);
-      if (m) { orderTag = m[1].toUpperCase() + (m[2] ? " · " + m[2].trim() : ""); break; }
+      var bqTxt = (bqs[i].textContent || "").replace(/\s+/g, " ");
+      var m = bqTxt.match(/\b(S[1-7]R[1-5])\b/i);
+      if (m && (/(?:Quotient\s+|T[1-7]\*|\(\s*[0-3]\s*,\s*[0-3]\s*,\s*[0-3]\s*\))/i.test(bqTxt))) {
+        var sigM = bqTxt.match(/\(\s*[0-3]\s*,\s*[0-3]\s*,\s*[0-3]\s*\)/g);
+        orderTag = m[1].toUpperCase() + (sigM ? " · " + sigM.join(", ") : "");
+        break;
+      }
     }
     var lang = S.getCurrentLang();
     return {
@@ -424,8 +429,8 @@
     return added;
   }
 
-  function isPageBm(list, lang, page) {
-    return list.some(function (x) { return x.type === "page" && x.lang === lang && x.pageFile === page; });
+  function isPageBm(list, _lang, page) {
+    return list.some(function (x) { return x.type === "page" && x.pageFile === page; });
   }
 
   function isQuoteBm(list, lang, page, q) {
@@ -457,7 +462,7 @@
     var lang = S.getCurrentLang(), page = S.getCurrentPageFile();
     return toggleStoreItem(
       BM_KEY,
-      function (x) { return x.type === "page" && x.lang === lang && x.pageFile === page; },
+      function (x) { return x.type === "page" && x.pageFile === page; },
       function () {
         var meta = pageMeta(), headings = document.querySelectorAll("main h2[id], main h3[id]"), frag = "";
         for (var i = 0; i < headings.length; i++) {
@@ -548,9 +553,11 @@
   // --- Bookmarks & Highlights Dialog ---
   function bmHref(it) {
     if (!it || typeof it !== "object") return S.getSiteRoot() + "index.html";
-    var lang = typeof it.lang === "string" && ALLOWED_LANGS[it.lang] ? it.lang : "en";
+    var lang = it.type === "page"
+      ? S.getCurrentLang()
+      : (typeof it.lang === "string" && ALLOWED_LANGS[it.lang] ? it.lang : "en");
     var page = typeof it.pageFile === "string" && SAFE_PAGE_FILE_RE.test(it.pageFile) ? it.pageFile : "index.html";
-    var frag = sanitizeFragment(it.fragment);
+    var frag = it.type === "page" ? "" : sanitizeFragment(it.fragment);
     var base = S.chapterHref ? S.chapterHref(page, lang) : (S.getSiteRoot() + (lang !== "en" ? lang + "/" : "") + page);
     return base + (frag || "");
   }
@@ -574,9 +581,9 @@
       var head = S.makeEl("div", "stoch-bm-item-head"), meta = S.makeEl("div", "stoch-bm-meta");
       var fSpec = BM_FILTERS[rowObj.kind === "hl" ? "hl" : rowObj.kind === "quote" ? "quotes" : "pages"];
       meta.appendChild(S.makeEl("span", "stoch-bm-type", null, S.mt(fSpec[0], fSpec[1])));
-      if (it.lang && it.lang !== S.getCurrentLang()) meta.appendChild(S.makeEl("span", "stoch-bm-lang", null, it.lang));
+      if (it.type !== "page" && it.lang && it.lang !== S.getCurrentLang()) meta.appendChild(S.makeEl("span", "stoch-bm-lang", null, it.lang));
       var a = S.makeEl("a", "stoch-bm-link", { href: bmHref(it) }, it.chapterTitle || it.pageFile);
-      a.addEventListener("click", function () { if (it.pageFile === S.getCurrentPageFile() && it.lang === S.getCurrentLang() && state.bmDlg) state.bmDlg.close(); });
+      a.addEventListener("click", function () { if (it.pageFile === S.getCurrentPageFile() && (it.type === "page" || it.lang === S.getCurrentLang()) && state.bmDlg) state.bmDlg.close(); });
       meta.appendChild(a); head.appendChild(meta);
 
       var acts = S.makeEl("div", "stoch-bm-item-actions");

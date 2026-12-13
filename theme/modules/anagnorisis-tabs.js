@@ -404,6 +404,7 @@
     }
 
     renderCollective();
+    if (S.onStorageReady) S.onStorageReady(function () { if (stage.parentNode) renderCollective(); });
   }
 
   S.registerFeature("anagnorisis-tabs", {

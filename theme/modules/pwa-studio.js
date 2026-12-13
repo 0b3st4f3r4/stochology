@@ -17,12 +17,21 @@
     return isIos && !isStandalone && /Safari/.test(ua) && !/CriOS|FxiOS|EdgiOS/.test(ua);
   }
 
+  function getSwContainer() {
+    try {
+      return (typeof navigator !== "undefined" && "serviceWorker" in navigator && navigator.serviceWorker) || null;
+    } catch (e) { return null; }
+  }
+
   function getActiveSwTarget() {
-    if (typeof navigator === "undefined" || !("serviceWorker" in navigator)) return Promise.resolve(null);
-    if (navigator.serviceWorker.controller) return Promise.resolve(navigator.serviceWorker.controller);
-    return navigator.serviceWorker.ready
+    var sw = getSwContainer();
+    if (!sw) return Promise.resolve(null);
+    if (sw.controller) return Promise.resolve(sw.controller);
+    if (!sw.ready) return Promise.resolve(null);
+    return sw.ready
       .then(function (reg) {
-        return navigator.serviceWorker.controller || (reg && reg.active) || null;
+        var cur = getSwContainer();
+        return (cur && cur.controller) || (reg && reg.active) || null;
       })
       .catch(function () { return null; });
   }
@@ -174,26 +183,29 @@
   }
 
   function ensureSwMessages() {
-    if (wiredMsg || typeof navigator === "undefined" || !("serviceWorker" in navigator)) return;
+    var sw = getSwContainer();
+    if (wiredMsg || !sw || typeof sw.addEventListener !== "function") return;
     wiredMsg = true;
-    navigator.serviceWorker.addEventListener("message", function (event) {
-      var data = event.data;
-      if (!data || typeof data.type !== "string") return;
-      if (data.type === "OFFLINE_STATUS") {
-        pwaState.cachedPages = data.cachedPages || 0;
-        refreshUI();
-      } else if (data.type === "CACHE_PROGRESS") {
-        pwaState.caching = true;
-        pwaState.done = data.done || 0;
-        pwaState.total = data.total || pwaState.total;
-        refreshUI();
-      } else if (data.type === "CACHE_COMPLETE") {
-        pwaState.caching = false;
-        pwaState.cachedPages = data.cachedPages || pwaState.cachedPages;
-        refreshUI();
-        S.announceStatus(S.mt("pwaSavedDone", "Saved {v} pages for offline reading", pwaState.cachedPages));
-      }
-    });
+    try {
+      sw.addEventListener("message", function (event) {
+        var data = event.data;
+        if (!data || typeof data.type !== "string") return;
+        if (data.type === "OFFLINE_STATUS") {
+          pwaState.cachedPages = data.cachedPages || 0;
+          refreshUI();
+        } else if (data.type === "CACHE_PROGRESS") {
+          pwaState.caching = true;
+          pwaState.done = data.done || 0;
+          pwaState.total = data.total || pwaState.total;
+          refreshUI();
+        } else if (data.type === "CACHE_COMPLETE") {
+          pwaState.caching = false;
+          pwaState.cachedPages = data.cachedPages || pwaState.cachedPages;
+          refreshUI();
+          S.announceStatus(S.mt("pwaSavedDone", "Saved {v} pages for offline reading", pwaState.cachedPages));
+        }
+      });
+    } catch (e) {}
   }
 
   function attach(secPwa) {
