@@ -35,6 +35,7 @@ use crate::codec::{
     ensure_bitemporal, verify_deleg_seq, verify_prev_link, verify_tag, SnapshotRecord,
 };
 use crate::error::map_storage;
+use crate::hmac_sha256::HmacKey;
 use crate::tables::{
     DOMAIN_CONTINGENCY, DOMAIN_CONTROL, DOMAIN_R2_REFUSAL, DOMAIN_UCAN, META_HEADS_KEY,
 };
@@ -45,7 +46,7 @@ const DEFAULT_LOCAL_MAC_KEY: [u8; 32] = *b"stoch-custody:default-mac-key-v1";
 /// Host custody ledger wrapping `redb` (2PC + `Durability::Immediate`) and keyed `HMAC-SHA256`.
 pub struct CustodyLedger {
     db: Database,
-    mac_key: Zeroizing<[u8; 32]>,
+    mac_key: HmacKey,
 }
 
 fn begin_durable_write_on(db: &Database) -> Result<redb::WriteTransaction, CustodyError> {
@@ -66,7 +67,8 @@ impl CustodyLedger {
     /// Opens or initializes a custody database at `path` authenticated with `mac_key`
     /// (`RFC 2104` `HMAC-SHA256`), verifying existing metadata integrity under that key.
     pub fn open_with_key(path: impl AsRef<Path>, mac_key: [u8; 32]) -> Result<Self, CustodyError> {
-        let mac_key = Zeroizing::new(mac_key);
+        let raw_key = Zeroizing::new(mac_key);
+        let mac_key = HmacKey::new(&*raw_key)?;
         let db = Database::create(path.as_ref()).map_err(map_storage)?;
         {
             let tx = begin_durable_write_on(&db)?;
@@ -772,7 +774,7 @@ impl CustodyLedger {
 }
 
 fn verify_tape_chain(
-    mac_key: &[u8; 32],
+    mac_key: &HmacKey,
     domain: &[u8],
     table: &impl ReadableTable<u64, &'static [u8]>,
     total_sealed: u64,

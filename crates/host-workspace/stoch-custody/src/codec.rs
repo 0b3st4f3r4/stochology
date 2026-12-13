@@ -1,7 +1,7 @@
 //! Canonical record structs and keyed HMAC-SHA256 serialization codecs for `stoch-custody`.
 
 use crate::error::CustodyError;
-use crate::hmac_sha256::{ct_eq, hmac_sha256};
+use crate::hmac_sha256::{ct_eq, HmacKey};
 use crate::tables::{
     DOMAIN_DELEG_SEQ, DOMAIN_META, DOMAIN_REOPEN, DOMAIN_REOPEN_COUNT, DOMAIN_SNAPSHOT,
 };
@@ -108,15 +108,15 @@ pub(crate) fn verify_prev_link(
 }
 
 pub(crate) fn compute_key_tag(
-    mac_key: &[u8; 32],
+    mac_key: &HmacKey,
     domain: &[u8],
     key: &[u8; 32],
 ) -> Result<[u8; 32], CustodyError> {
-    hmac_sha256(mac_key, &[domain, key])
+    mac_key.mac(&[domain, key])
 }
 
 pub(crate) fn verify_tag(
-    mac_key: &[u8; 32],
+    mac_key: &HmacKey,
     domain: &[u8],
     key: &[u8; 32],
     stored: &[u8; 32],
@@ -130,13 +130,13 @@ pub(crate) fn verify_tag(
 }
 
 fn encode_u64_mac(
-    mac_key: &[u8; 32],
+    mac_key: &HmacKey,
     domain: &[u8],
     key_bytes: &[u8],
     value: u64,
 ) -> Result<[u8; 40], CustodyError> {
     let val_bytes = value.to_le_bytes();
-    let tag = hmac_sha256(mac_key, &[domain, key_bytes, &val_bytes])?;
+    let tag = mac_key.mac(&[domain, key_bytes, &val_bytes])?;
     let mut out = [0_u8; 40];
     out[0..8].copy_from_slice(&val_bytes);
     out[8..40].copy_from_slice(&tag);
@@ -164,7 +164,7 @@ fn verify_hmac_suffix(
 }
 
 fn verify_u64_mac(
-    mac_key: &[u8; 32],
+    mac_key: &HmacKey,
     domain: &[u8],
     key_bytes: &[u8],
     stored: &[u8; 40],
@@ -177,7 +177,7 @@ fn verify_u64_mac(
 }
 
 pub(crate) fn encode_deleg_seq(
-    mac_key: &[u8; 32],
+    mac_key: &HmacKey,
     sovereign_id: &[u8; 32],
     seq: u64,
 ) -> Result<[u8; 40], CustodyError> {
@@ -185,7 +185,7 @@ pub(crate) fn encode_deleg_seq(
 }
 
 pub(crate) fn verify_deleg_seq(
-    mac_key: &[u8; 32],
+    mac_key: &HmacKey,
     sovereign_id: &[u8; 32],
     stored: &[u8; 40],
 ) -> Result<u64, CustodyError> {
@@ -199,7 +199,7 @@ pub(crate) fn verify_deleg_seq(
 }
 
 pub(crate) fn encode_reopen_count(
-    mac_key: &[u8; 32],
+    mac_key: &HmacKey,
     prior_control_seq: u64,
     count: u64,
 ) -> Result<[u8; 40], CustodyError> {
@@ -212,7 +212,7 @@ pub(crate) fn encode_reopen_count(
 }
 
 pub(crate) fn decode_reopen_count(
-    mac_key: &[u8; 32],
+    mac_key: &HmacKey,
     prior_control_seq: u64,
     stored: &[u8; 40],
 ) -> Result<u64, CustodyError> {
@@ -227,7 +227,7 @@ pub(crate) fn decode_reopen_count(
 
 #[allow(clippy::too_many_arguments)]
 fn compute_tape_hash(
-    mac_key: &[u8; 32],
+    mac_key: &HmacKey,
     domain: &[u8],
     seq: u64,
     valid_ts: u64,
@@ -237,8 +237,7 @@ fn compute_tape_hash(
     payload: &[u8],
 ) -> Result<[u8; 32], CustodyError> {
     let payload_len = u32::try_from(payload.len()).map_err(|_| CustodyError::Overflow)?;
-    hmac_sha256(
-        mac_key,
+    mac_key.mac(
         &[
             domain,
             &seq.to_le_bytes(),
@@ -254,7 +253,7 @@ fn compute_tape_hash(
 
 #[allow(clippy::too_many_arguments)]
 pub(crate) fn build_tape_record(
-    mac_key: &[u8; 32],
+    mac_key: &HmacKey,
     domain: &[u8],
     seq: u64,
     valid_ts: u64,
@@ -295,7 +294,7 @@ pub(crate) fn encode_tape_record(rec: &TapeRecord) -> Result<Vec<u8>, CustodyErr
 }
 
 pub(crate) fn decode_tape_record(
-    mac_key: &[u8; 32],
+    mac_key: &HmacKey,
     domain: &[u8],
     expected_seq: u64,
     bytes: &[u8],
@@ -349,7 +348,7 @@ pub(crate) fn decode_tape_record(
 
 #[allow(clippy::too_many_arguments)]
 fn compute_reopen_hash(
-    mac_key: &[u8; 32],
+    mac_key: &HmacKey,
     seq: u64,
     valid_ts: u64,
     tx_ts: u64,
@@ -361,8 +360,7 @@ fn compute_reopen_hash(
     rationale: &[u8],
 ) -> Result<[u8; 32], CustodyError> {
     let r_len = u32::try_from(rationale.len()).map_err(|_| CustodyError::Overflow)?;
-    hmac_sha256(
-        mac_key,
+    mac_key.mac(
         &[
             DOMAIN_REOPEN,
             &seq.to_le_bytes(),
@@ -381,7 +379,7 @@ fn compute_reopen_hash(
 
 #[allow(clippy::too_many_arguments)]
 pub(crate) fn build_reopen_record(
-    mac_key: &[u8; 32],
+    mac_key: &HmacKey,
     seq: u64,
     valid_ts: u64,
     tx_ts: u64,
@@ -440,7 +438,7 @@ pub(crate) fn encode_reopen_record(rec: &CounterInductiveReopen) -> Result<Vec<u
 }
 
 pub(crate) fn decode_reopen_record(
-    mac_key: &[u8; 32],
+    mac_key: &HmacKey,
     expected_seq: u64,
     bytes: &[u8],
 ) -> Result<CounterInductiveReopen, CustodyError> {
@@ -509,7 +507,7 @@ pub(crate) fn decode_reopen_record(
 }
 
 pub(crate) fn encode_heads(
-    mac_key: &[u8; 32],
+    mac_key: &HmacKey,
     heads: &CustodyHeads,
 ) -> Result<[u8; 72], CustodyError> {
     let ca = heads.control_active_seq.to_le_bytes();
@@ -517,7 +515,7 @@ pub(crate) fn encode_heads(
     let wa = heads.contingency_active_seq.to_le_bytes();
     let wt = heads.contingency_total_sealed.to_le_bytes();
     let rt = heads.reopen_total.to_le_bytes();
-    let tag = hmac_sha256(mac_key, &[DOMAIN_META, &ca, &ct, &wa, &wt, &rt])?;
+    let tag = mac_key.mac(&[DOMAIN_META, &ca, &ct, &wa, &wt, &rt])?;
 
     let mut out = [0_u8; 72];
     out[0..8].copy_from_slice(&ca);
@@ -529,7 +527,7 @@ pub(crate) fn encode_heads(
     Ok(out)
 }
 
-pub(crate) fn decode_heads(mac_key: &[u8; 32], bytes: &[u8]) -> Result<CustodyHeads, CustodyError> {
+pub(crate) fn decode_heads(mac_key: &HmacKey, bytes: &[u8]) -> Result<CustodyHeads, CustodyError> {
     if bytes.len() != 72 {
         return Err(CustodyError::IntegrityCorruption("invalid metadata heads length"));
     }
@@ -546,14 +544,13 @@ pub(crate) fn decode_heads(mac_key: &[u8; 32], bytes: &[u8]) -> Result<CustodyHe
 }
 
 pub(crate) fn encode_snapshot(
-    mac_key: &[u8; 32],
+    mac_key: &HmacKey,
     snap: &SnapshotRecord,
 ) -> Result<[u8; 120], CustodyError> {
     let sid = snap.snapshot_id.to_le_bytes();
     let cs = snap.control_head_seq.to_le_bytes();
     let ws = snap.contingency_head_seq.to_le_bytes();
-    let tag = hmac_sha256(
-        mac_key,
+    let tag = mac_key.mac(
         &[
             DOMAIN_SNAPSHOT,
             &sid,
@@ -575,7 +572,7 @@ pub(crate) fn encode_snapshot(
 }
 
 pub(crate) fn decode_snapshot(
-    mac_key: &[u8; 32],
+    mac_key: &HmacKey,
     expected_id: u64,
     bytes: &[u8],
 ) -> Result<SnapshotRecord, CustodyError> {

@@ -150,6 +150,7 @@ pub fn data_defect_index(parameter: Nonresponse) -> Result<i64, OperatorError> {
 ///
 /// Computes `rho^2 * sigma^2 * (UNIT - f) / (UNIT^2 * f)` in `i128` using
 /// checked multiplication and truncates once by integer division.
+#[inline(never)]
 pub fn meng_bias_squared(parameter: Nonresponse) -> Result<i64, OperatorError> {
     let unit = i128::from(UNIT);
     let fraction = i128::from(parameter.response_fraction);

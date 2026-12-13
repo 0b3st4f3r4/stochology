@@ -24,6 +24,7 @@ const IV: [u32; 8] = [
 ];
 
 /// Streaming FIPS 180-4 SHA-256 state.
+#[derive(Clone)]
 struct Sha256 {
     state: [u32; 8],
     buf: [u8; 64],
@@ -173,34 +174,54 @@ fn sha256_digest(data: &[u8]) -> Result<[u8; 32], CustodyError> {
     Ok(h.finalize())
 }
 
+/// Precomputed RFC 2104 `HMAC-SHA256` inner and outer pad midstates.
+#[derive(Clone)]
+pub(crate) struct HmacKey {
+    inner: Sha256,
+    outer: Sha256,
+}
+
+impl HmacKey {
+    pub(crate) fn new(key: &[u8]) -> Result<Self, CustodyError> {
+        let mut block_key = Zeroizing::new([0_u8; 64]);
+        if key.len() > 64 {
+            let hashed = Zeroizing::new(sha256_digest(key)?);
+            block_key[..32].copy_from_slice(&*hashed);
+        } else {
+            block_key[..key.len()].copy_from_slice(key);
+        }
+
+        let mut ipad = Zeroizing::new([0x36_u8; 64]);
+        let mut opad = Zeroizing::new([0x5c_u8; 64]);
+        for i in 0..64 {
+            ipad[i] ^= block_key[i];
+            opad[i] ^= block_key[i];
+        }
+
+        let mut inner = Sha256::new();
+        inner.update(&*ipad)?;
+        let mut outer = Sha256::new();
+        outer.update(&*opad)?;
+        Ok(Self { inner, outer })
+    }
+
+    pub(crate) fn mac(&self, parts: &[&[u8]]) -> Result<[u8; 32], CustodyError> {
+        let mut inner = self.inner.clone();
+        for part in parts {
+            inner.update(part)?;
+        }
+        let inner_hash = inner.finalize();
+
+        let mut outer = self.outer.clone();
+        outer.update(&inner_hash)?;
+        Ok(outer.finalize())
+    }
+}
+
 /// Computes RFC 2104 `HMAC-SHA256(key, parts[0] || parts[1] || ...)`.
+#[cfg_attr(not(test), allow(dead_code))]
 pub(crate) fn hmac_sha256(key: &[u8], parts: &[&[u8]]) -> Result<[u8; 32], CustodyError> {
-    let mut block_key = Zeroizing::new([0_u8; 64]);
-    if key.len() > 64 {
-        let hashed = Zeroizing::new(sha256_digest(key)?);
-        block_key[..32].copy_from_slice(&*hashed);
-    } else {
-        block_key[..key.len()].copy_from_slice(key);
-    }
-
-    let mut ipad = Zeroizing::new([0x36_u8; 64]);
-    let mut opad = Zeroizing::new([0x5c_u8; 64]);
-    for i in 0..64 {
-        ipad[i] ^= block_key[i];
-        opad[i] ^= block_key[i];
-    }
-
-    let mut inner = Sha256::new();
-    inner.update(&*ipad)?;
-    for part in parts {
-        inner.update(part)?;
-    }
-    let inner_hash = inner.finalize();
-
-    let mut outer = Sha256::new();
-    outer.update(&*opad)?;
-    outer.update(&inner_hash)?;
-    Ok(outer.finalize())
+    HmacKey::new(key)?.mac(parts)
 }
 
 /// Constant-time 32-byte tag equality check.

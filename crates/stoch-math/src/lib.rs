@@ -97,16 +97,12 @@ pub(crate) fn narrow_op(value: i128) -> Result<i64, OperatorError> {
     i64::try_from(value).map_err(|_| OperatorError::Overflow)
 }
 
-/// Exact `i64` integer floor square root delegating to [`integer_root`].
+/// Exact `i64` integer floor square root using [`u64::isqrt`].
 pub fn integer_root_i64(value: i64) -> Result<i64, OperatorError> {
     if value < 0 {
         return Err(OperatorError::OutOfRange("integer_root of a negative value"));
     }
-    let root = integer_root(i128::from(value)).map_err(|err| match err {
-        MathError::InvalidDomain(msg) => OperatorError::OutOfRange(msg),
-        MathError::Overflow => OperatorError::Overflow,
-    })?;
-    narrow_op(root)
+    narrow_op(i128::from(value.unsigned_abs().isqrt()))
 }
 
 /// Exact integer floor square root: greatest `r >= 0` with `r * r <= value`.
@@ -122,28 +118,7 @@ pub fn integer_root(value: i128) -> Result<i128, MathError> {
     if value < 0 {
         return Err(MathError::InvalidDomain("integer_root of negative value"));
     }
-    if value < 2 {
-        return Ok(value);
-    }
-    let mut low: i128 = 1;
-    let mut high: i128 = if value > i128::from(i64::MAX) {
-        (1_i128 << 64) - 1
-    } else {
-        value
-    };
-    while low <= high {
-        let mid = low + (high - low) / 2;
-        if let Some(sq) = mid.checked_mul(mid) {
-            if sq <= value {
-                low = mid + 1;
-            } else {
-                high = mid - 1;
-            }
-        } else {
-            high = mid - 1;
-        }
-    }
-    Ok(high)
+    i128::try_from(value.unsigned_abs().isqrt()).map_err(|_| MathError::Overflow)
 }
 
 fn integer_root_ceil(value: i128) -> Result<i128, MathError> {

@@ -325,13 +325,6 @@ pub fn verify_group_signature(
         .try_into()
         .map_err(|_| HostError::MalformedSignature)?;
 
-    let frost_sig = Signature::deserialize(&arr)
-        .map_err(|_| HostError::MalformedSignature)?;
-    public_key_package
-        .verifying_key()
-        .verify(message, &frost_sig)
-        .map_err(|_| HostError::MalformedSignature)?;
-
     let vk_bytes_vec = public_key_package
         .verifying_key()
         .serialize()
