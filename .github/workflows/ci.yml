@@ -57,7 +57,7 @@ jobs:
         run: |
           cargo deny check advisories licenses bans sources
           cargo vendor --locked --manifest-path crates/host-workspace/Cargo.toml vendor-host
-          cargo deny check --manifest-path crates/host-workspace/Cargo.toml advisories licenses bans sources
+          cargo deny --manifest-path crates/host-workspace/Cargo.toml check advisories licenses bans sources
 
       - name: audit workflow security with zizmor
         run: zizmor --persona regular .github/workflows .github/actions
