@@ -77,7 +77,7 @@ theorem cauchy_schwarz_pairs (ps : List (Rat × Rat)) :
     induction ps with | nil => rfl | cons p ps ih => simp only [List.map_cons, rDot, rSum, ih]
   rw [← h]; exact rDot_sq_le _ _
 
-private theorem natCast_succ_rat (n : Nat) : ((n + 1 : Nat) : Rat) = (n : Rat) + 1 := by grind
+theorem natCast_succ_rat (n : Nat) : ((n + 1 : Nat) : Rat) = (n : Rat) + 1 := by grind
 
 theorem rSqSum_sub_const (xs : List Rat) (μ : Rat) :
     rSqSum (xs.map (· - μ)) = rSqSum xs - 2 * μ * rSum xs + (xs.length : Rat) * μ ^ 2 := by
@@ -112,5 +112,90 @@ theorem rSum_sq_le_len_mul_rSqSum (xs : List Rat) : (rSum xs) ^ 2 ≤ (xs.length
 theorem rat_am_gm_sq (a b : Rat) : 4 * (a * b) ≤ (a + b) ^ 2 := by
   have diff_identity : (a + b) ^ 2 - 4 * (a * b) = (a - b) ^ 2 := by grind
   exact rat_le_of_sub_nonneg (by rw [diff_identity]; exact rat_pow2_nonneg (a - b))
+
+theorem rat_mul_div_cancel (a b : Rat) (hb : b ≠ 0) : b * (a / b) = a := by
+  rw [Rat.mul_comm, Rat.div_mul_cancel hb]
+
+theorem rat_div_mul_cancel {a b : Rat} (hb : b ≠ 0) : (a / b) * b = a :=
+  Rat.div_mul_cancel hb
+
+theorem rat_eq_of_mul_nz (d x y : Rat) (hd : d ≠ 0) (hx : d * x = d * y) : x = y := by
+  have hz : d * (x - y) = 0 := by
+    have : d * (x - y) = d * x - d * y := by grind
+    rw [this, hx]; grind
+  rcases Rat.mul_eq_zero.mp hz with h0 | h0
+  · exfalso; exact hd h0
+  · grind
+
+theorem rat_pos_of_mul_pos {d x : Rat} (hd : 0 < d) (h : 0 < d * x) : 0 < x := by
+  have hm := Rat.mul_pos (rat_div_pos (by grind : (0 : Rat) < 1) hd) h
+  have hc : (1 / d) * (d * x) = x := by
+    have ha : (1 / d) * (d * x) = (d * (1 / d)) * x := by grind
+    rw [ha, rat_mul_div_cancel 1 d (by grind)]; grind
+  rwa [hc] at hm
+
+theorem rat_one_sub_div {a b : Rat} (hb : b ≠ 0) : 1 - a / b = (b - a) / b := by
+  have hi := Rat.mul_inv_cancel b hb
+  rw [Rat.div_def, Rat.div_def]; grind
+
+theorem rat_div_sub_div {a b c d : Rat} (hb : b ≠ 0) (hd : d ≠ 0) :
+    a / b - c / d = (a * d - c * b) / (b * d) := by
+  have hib := Rat.mul_inv_cancel b hb
+  have hid := Rat.mul_inv_cancel d hd
+  have hbd : b * d ≠ 0 := by
+    intro h; rcases Rat.mul_eq_zero.mp h with h0 | h0 <;> contradiction
+  have hibd := Rat.mul_inv_cancel (b * d) hbd
+  rw [Rat.div_def, Rat.div_def, Rat.div_def]; grind
+
+theorem rat_div_eq_div_iff {a b c d : Rat} (hb : b ≠ 0) (hd : d ≠ 0) :
+    a / b = c / d ↔ a * d = c * b := by
+  have hbd : b * d ≠ 0 := by
+    intro h; rcases Rat.mul_eq_zero.mp h with h0 | h0 <;> contradiction
+  constructor
+  · intro h
+    calc a * d = d * (b * (a / b)) := by rw [rat_mul_div_cancel a b hb]; grind
+      _ = (b * d) * (a / b) := by grind
+      _ = (b * d) * (c / d) := by rw [h]
+      _ = b * (d * (c / d)) := by grind
+      _ = c * b := by rw [rat_mul_div_cancel c d hd]; grind
+  · intro h
+    apply rat_eq_of_mul_nz (b * d) _ _ hbd
+    calc (b * d) * (a / b) = d * (b * (a / b)) := by grind
+      _ = a * d := by rw [rat_mul_div_cancel a b hb]; grind
+      _ = c * b := h
+      _ = b * (d * (c / d)) := by rw [rat_mul_div_cancel c d hd]; grind
+      _ = (b * d) * (c / d) := by grind
+
+theorem rat_le_one_of_le {a b : Rat} (hb : 0 < b) (hab : a ≤ b) : a / b ≤ 1 := by
+  have hdiff := rat_one_sub_div (a := a) (b := b) (by grind)
+  have hnn : 0 ≤ 1 - a / b := by rw [hdiff]; exact rat_div_nonneg (by grind) (by grind)
+  grind
+
+theorem natCast_nonneg_rat (n : Nat) : (0 : Rat) ≤ (n : Rat) := by
+  induction n with
+  | zero => decide
+  | succ k ih => rw [natCast_succ_rat]; grind
+
+theorem natCast_pos_rat {n : Nat} (hn : 0 < n) : (0 : Rat) < (n : Rat) := by
+  cases n with
+  | zero => contradiction
+  | succ k => have hk := natCast_nonneg_rat k; rw [natCast_succ_rat]; grind
+
+def clamp01Rat (u : Rat) : Rat := if u ≤ 0 then 0 else if 1 ≤ u then 1 else u
+
+theorem clamp01Rat_nonneg (u : Rat) : 0 ≤ clamp01Rat u := by
+  unfold clamp01Rat; by_cases h1 : u ≤ 0
+  · simp [h1]
+  · by_cases h2 : 1 ≤ u <;> simp [h1, h2] <;> grind
+
+theorem rat_min_map_mono (f : Rat → Rat) (hf : ∀ a b : Rat, a ≤ b → f a ≤ f b) (a b : Rat) :
+    f (min a b) = min (f a) (f b) := by
+  rcases @Rat.le_total a b with h | h
+  · have h1 := hf a b h
+    change f (if a ≤ b then a else b) = if f a ≤ f b then f a else f b
+    simp [h, h1]
+  · have h1 := hf b a h
+    change f (if a ≤ b then a else b) = if f a ≤ f b then f a else f b
+    split <;> split <;> grind
 
 end Stochology
