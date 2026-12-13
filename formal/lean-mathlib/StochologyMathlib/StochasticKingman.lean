@@ -1,7 +1,5 @@
 module
 
-public import Mathlib.MeasureTheory.Function.LpSpace.Basic
-public import Mathlib.MeasureTheory.Integral.Bochner.Basic
 public import Mathlib.Probability.Independence.Integration
 
 /-!
@@ -51,7 +49,7 @@ lemma lindleyIdle_nonneg (w u : ℝ) : 0 ≤ lindleyIdle w u := le_max_right _ 0
 /-- Orthogonality of post-step waiting time and idle time: `W_{n+1} * I_{n+1} = 0`. -/
 theorem lindley_orthogonal (w u : ℝ) : lindleyNext w u * lindleyIdle w u = 0 := by
   simp only [lindleyNext, lindleyIdle, max_def]
-  split_ifs <;> nlinarith
+  split_ifs <;> first | exact zero_mul _ | exact mul_zero _ | linarith
 
 /-- Difference identity: `W_{n+1} - I_{n+1} = W_n + U_n`. -/
 theorem lindley_diff (w u : ℝ) : lindleyNext w u - lindleyIdle w u = w + u := by

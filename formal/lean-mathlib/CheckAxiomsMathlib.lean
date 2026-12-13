@@ -6,18 +6,25 @@ open Lean
 def allowedAxioms : List Name :=
   [``propext, ``Classical.choice, ``Quot.sound]
 
-def isAuditedRoot (n : Name) : Bool :=
-  n.getRoot == `StochologyMathlib
+def isAuditedModule (env : Environment) (n : Name) : Bool :=
+  match env.getModuleIdxFor? n with
+  | some idx =>
+    match env.allImportedModuleNames[idx.toNat]? with
+    | some modName => modName.getRoot == `StochologyMathlib
+    | none => false
+  | none => false
 
 #eval (do
   let env ← getEnv
   let mut thmCount : Nat := 0
   let mut defCount : Nat := 0
   for (name, cinfo) in env.constants.toList do
-    if isAuditedRoot name then
+    if isAuditedModule env name then
       match cinfo with
       | .axiomInfo _ =>
-        throwError "Forbidden axiom declaration in audited namespace: {name}"
+        throwError "Forbidden axiom declaration in audited module: {name}"
+      | .opaqueInfo _ =>
+        throwError "Forbidden opaque declaration in audited module: {name}"
       | .thmInfo _ =>
         thmCount := thmCount + 1
         let axioms ← collectAxioms name

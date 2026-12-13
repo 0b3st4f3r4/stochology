@@ -1,13 +1,7 @@
 module
 
-public import Mathlib.Analysis.Calculus.Deriv.Add
-public import Mathlib.Analysis.Calculus.Deriv.Mul
-public import Mathlib.Analysis.Calculus.Deriv.Pow
-public import Mathlib.Analysis.Complex.ExponentialBounds
-public import Mathlib.Analysis.SpecialFunctions.ExpDeriv
 public import Mathlib.Analysis.SpecialFunctions.Log.Deriv
 public import Mathlib.Analysis.SpecialFunctions.Pow.Real
-public import Mathlib.Tactic
 
 @[expose] public section
 
@@ -142,7 +136,9 @@ theorem leontief_cube_lt_product_survival {t : ℝ} (ht0 : 0 < t) (ht1 : t < 1) 
       rw [← Real.exp_add, ← Real.exp_add]; ring_nf
     have hB : Real.exp (-3 * u) * Real.exp u = Real.exp (-2 * u) := by
       rw [← Real.exp_add]; ring_nf
-    nlinarith
+    calc 3 * Real.exp (-3 * u) * (Real.exp u * (Real.exp u - 1))
+        = 3 * (Real.exp (-3 * u) * Real.exp u * Real.exp u) - 3 * (Real.exp (-3 * u) * Real.exp u) := by ring
+      _ = 3 * Real.exp (-u) - 3 * Real.exp (-2 * u) := by rw [hA, hB]
   have ht3 : t ^ 3 = Real.exp (-3 * u) := by
     rw [ht_eq, ← Real.exp_nat_mul]; simp
   have ht2 : t ^ 2 = Real.exp (-2 * u) := by

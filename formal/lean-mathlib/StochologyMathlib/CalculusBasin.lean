@@ -3,7 +3,6 @@ module
 public import Mathlib.Analysis.Calculus.Deriv.Add
 public import Mathlib.Analysis.Calculus.Deriv.Mul
 public import Mathlib.Analysis.SpecialFunctions.Sqrt
-public import Mathlib.Tactic
 
 @[expose] public section
 

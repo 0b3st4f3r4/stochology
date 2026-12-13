@@ -72,6 +72,12 @@ theorem supermartingale_expected_le_initial [SigmaFiniteFiltration μ 𝒢]
     (fun _ => WithTop.coe_le_coe.mpr (Nat.zero_le N)) (fun _ => le_rfl)
   simpa only [stoppedValue_const] using h
 
+private lemma integrable_stoppedValue_ville [IsFiniteMeasure μ]
+    {E : ℕ → Ω → ℝ} (hsup : Supermartingale E 𝒢 μ) (lam : ℝ) (N : ℕ) :
+    Integrable (stoppedValue E (villeStoppingTime E lam N)) μ :=
+  (hsup.neg.integrable_stoppedValue (isStoppingTime_villeStoppingTime hsup.stronglyAdapted lam N)
+    (villeStoppingTime_le E lam N)).neg.congr (ae_of_all _ fun ω => by simp [stoppedValue])
+
 /-- Optional-stopping decomposition at `τ = inf {t ≤ N : E_t ≥ λ}` splitting on `{max_{t ≤ N} E_t ≥ λ}`. -/
 lemma supermartingale_stopped_decomposition [IsFiniteMeasure μ]
     {E : ℕ → Ω → ℝ} (hsup : Supermartingale E 𝒢 μ) (lam : ℝ) (N : ℕ) :
@@ -82,10 +88,7 @@ lemma supermartingale_stopped_decomposition [IsFiniteMeasure μ]
   let τ := villeStoppingTime E lam N
   have hA_meas : MeasurableSet A :=
     measurableSet_le measurable_const (measurable_villeMax hsup.stronglyAdapted N)
-  have hτ_int : Integrable (stoppedValue E τ) μ :=
-    (hsup.neg.integrable_stoppedValue (isStoppingTime_villeStoppingTime hsup.stronglyAdapted lam N)
-      (villeStoppingTime_le E lam N)).neg.congr (ae_of_all _ fun ω => by
-      change -(-E (τ ω).untopA ω) = E (τ ω).untopA ω; ring)
+  have hτ_int : Integrable (stoppedValue E τ) μ := integrable_stoppedValue_ville hsup lam N
   have hsplit : ∫ ω, stoppedValue E τ ω ∂μ =
       (∫ ω in A, stoppedValue E τ ω ∂μ) + ∫ ω in Aᶜ, stoppedValue E τ ω ∂μ :=
     (integral_add_compl hA_meas hτ_int).symm
@@ -119,9 +122,7 @@ theorem ville_maximal_ineq_mul_ennreal [IsFiniteMeasure μ]
     measurableSet_le measurable_const (measurable_villeMax hsup.stronglyAdapted N)
   have hτ_stop : IsStoppingTime 𝒢 τ := isStoppingTime_villeStoppingTime hsup.stronglyAdapted lam N
   have hτ_le : ∀ ω, τ ω ≤ N := villeStoppingTime_le E lam N
-  have hτ_int : Integrable (stoppedValue E τ) μ :=
-    hsup.neg.integrable_stoppedValue hτ_stop hτ_le |>.neg.congr
-      (ae_of_all _ fun ω => by simp [stoppedValue])
+  have hτ_int : Integrable (stoppedValue E τ) μ := integrable_stoppedValue_ville hsup lam N
   have hhit_ge : ∀ ω ∈ A, lam ≤ stoppedValue E τ ω := by
     intro ω hω
     obtain ⟨t, htN, ht⟩ := villeMax_ge_iff.mp hω

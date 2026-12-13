@@ -1,7 +1,6 @@
 module
 
 public import Mathlib.Analysis.Matrix.PosDef
-public import Mathlib.Analysis.Matrix.Spectrum
 public import Mathlib.Combinatorics.SimpleGraph.LapMatrix
 
 @[expose] public section

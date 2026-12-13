@@ -1,9 +1,7 @@
 module
 
-public import Mathlib.Analysis.Calculus.MeanValue
 public import Mathlib.Analysis.SpecialFunctions.Log.Deriv
 public import Mathlib.MeasureTheory.Measure.ProbabilityMeasure
-public import Mathlib.Tactic
 public import StochologyMathlib.StochasticVille
 
 /-!

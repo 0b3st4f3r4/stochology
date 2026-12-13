@@ -1,14 +1,9 @@
 module
 
-public import Mathlib.Analysis.Calculus.Deriv.Add
-public import Mathlib.Analysis.Calculus.Deriv.Mul
-public import Mathlib.Analysis.Calculus.Deriv.Pow
 public import Mathlib.Analysis.Calculus.Deriv.MeanValue
 public import Mathlib.Analysis.Real.Pi.Bounds
 public import Mathlib.Analysis.SpecialFunctions.Sqrt
 public import Mathlib.MeasureTheory.Integral.IntervalIntegral.FundThmCalculus
-public import StochologyMathlib.Spectral
-public import Mathlib.Tactic
 
 /-!
 # Refined Wirtinger Inequality and Coupled Wirtinger–RCC Delay–Jitter Stability
@@ -73,13 +68,13 @@ lemma hThm3_bounds (doppler : Bool) {muPlus muMinus rhoSec : ℝ} (hmp0 : 0 ≤ 
   have hre1 : re ≤ 1 := (by dsimp [re, dopplerRho]; split_ifs; exact ((mul_le_mul_of_nonneg_right ((div_le_one (by linarith)).mpr (by linarith)) hr0.le).trans_eq (one_mul _)).trans hr1; exact hr1)
   have hsq1 : muPlus / 2 ≤ Real.sqrt (muPlus ^ 2 / 4 + (1 - muPlus) * (2 * re / (1 + re))) :=
     (Real.sqrt_sq (by linarith)).symm.le.trans_eq (by ring_nf) |>.trans (Real.sqrt_le_sqrt (le_add_of_nonneg_right (mul_nonneg (sub_nonneg.mpr hmp1.le) (div_nonneg (by linarith) (by linarith)))))
-  have hfrac : 2 * re / (1 + re) ≤ 1 := (div_le_one (by linarith)).mpr (by linarith); have hsq2 : Real.sqrt (muPlus ^ 2 / 4 + (1 - muPlus) * (2 * re / (1 + re))) ≤ 1 - muPlus / 2 := (Real.sqrt_le_iff).mpr ⟨by linarith, by nlinarith⟩
+  have hfrac : 2 * re / (1 + re) ≤ 1 := (div_le_one (by linarith)).mpr (by linarith); have hsq2 : Real.sqrt (muPlus ^ 2 / 4 + (1 - muPlus) * (2 * re / (1 + re))) ≤ 1 - muPlus / 2 := (Real.sqrt_le_iff).mpr ⟨by linarith, by linarith [mul_le_mul_of_nonneg_left hfrac (sub_nonneg.mpr hmp1.le)]⟩
   have hhi : hThm3 doppler muPlus muMinus rhoSec ≤ Real.sqrt 2 := by unfold hThm3 hThm3Eff; exact Real.sqrt_le_sqrt (by linarith)
   exact ⟨by rw [← Real.sqrt_one]; unfold hThm3 hThm3Eff; exact Real.sqrt_le_sqrt (by linarith), hhi, lt_of_le_of_lt hhi (by have : Real.sqrt 2 < 3 / 2 := (Real.sqrt_lt' (by norm_num)).mpr (by norm_num); linarith [Real.pi_gt_three])⟩
 /-- **Park–Ko–Jeong (2011) RCC** and Wirtinger–RCC delay-interval split on `[t - τ̄, t]`. -/
 theorem rcc_quadratic_lower_bound {α s ξ₁ ξ₂ : ℝ} (h0 : 0 < α) (h1 : α < 1) (hs : |s| ≤ 1) : ξ₁ ^ 2 + 2 * s * ξ₁ * ξ₂ + ξ₂ ^ 2 ≤ ξ₁ ^ 2 / α + ξ₂ ^ 2 / (1 - α) := by
   have h1m : 0 < 1 - α := sub_pos.mpr h1; rw [← sub_nonneg, show ξ₁ ^ 2 / α + ξ₂ ^ 2 / (1 - α) - (ξ₁ ^ 2 + 2 * s * ξ₁ * ξ₂ + ξ₂ ^ 2) = (((1 - α) * ξ₁ - s * α * ξ₂) ^ 2 + (1 - s ^ 2) * (α * ξ₂) ^ 2) / (α * (1 - α)) by field_simp [h0.ne', h1m.ne']; ring]
-  exact div_nonneg (add_nonneg (sq_nonneg _) (mul_nonneg (by nlinarith [abs_le.mp hs]) (sq_nonneg _))) (mul_pos h0 h1m).le
+  exact div_nonneg (add_nonneg (sq_nonneg _) (mul_nonneg (by linarith [mul_nonneg (sub_nonneg.mpr (abs_le.mp hs).2) (by linarith [(abs_le.mp hs).1] : 0 ≤ 1 + s), show (1 - s) * (1 + s) = 1 - s ^ 2 by ring]) (sq_nonneg _))) (mul_pos h0 h1m).le
 theorem wirtinger_rcc_delay_split {z z' : ℝ → ℝ} {t τ τbar : ℝ} (hτbar : 0 < τbar) (hτ0 : 0 ≤ τ) (hτ1 : τ ≤ τbar)
     (hderiv : ∀ s ∈ Set.Icc (t - τbar) t, HasDerivAt z (z' s) s) (hcz : ContinuousOn z (Set.Icc (t - τbar) t)) (hcz' : ContinuousOn z' (Set.Icc (t - τbar) t)) :
     (z t - z (t - τ)) ^ 2 ≤ τbar * ∫ s in (t - τbar)..t, z' s ^ 2 := by
@@ -113,8 +108,10 @@ lemma incidence_and_edge_sq_le {V E : Type*} [Fintype V] [DecidableEq V] [Fintyp
     rcases eq_or_lt_of_le hy_nn with hy0 | hy_pos
     · rw [← hy0]; exact mul_nonneg hlam (Finset.sum_nonneg fun _ _ => sq_nonneg _)
     · have hcs := Finset.sum_mul_sq_le_sq_mul_sq (Finset.univ : Finset E) (edgeDiff u v y) φ; rw [← dotProduct_incidenceMulVec u v y φ] at hcs
-      have hsq : (y ⬝ᵥ y) ^ 2 ≤ (lamMax * (y ⬝ᵥ y)) * ∑ e : E, φ e ^ 2 := hcs.trans (mul_le_mul_of_nonneg_right (hray y) (Finset.sum_nonneg fun _ _ => sq_nonneg _)); nlinarith
-  exact ⟨by simpa [dotProduct, sq] using h1, (hray y).trans (by nlinarith)⟩
+      have hsq : (y ⬝ᵥ y) * (y ⬝ᵥ y) ≤ (y ⬝ᵥ y) * (lamMax * ∑ e : E, φ e ^ 2) := by
+        simpa [sq, mul_assoc, mul_left_comm] using hcs.trans (mul_le_mul_of_nonneg_right (hray y) (Finset.sum_nonneg fun _ _ => sq_nonneg _))
+      exact le_of_mul_le_mul_left hsq hy_pos
+  exact ⟨by simpa [dotProduct, sq] using h1, (hray y).trans ((mul_le_mul_of_nonneg_left h1 hlam).trans_eq (by ring))⟩
 noncomputable def coupledLK {V E : Type*} [Fintype V] [Fintype E] (u v : E → V) (x x' : ℝ → V → ℝ) (τ : E → ℝ → ℝ) (q r tauBar t : ℝ) : ℝ :=
   (1 / 2 : ℝ) * (∑ i : V, x t i ^ 2) + (q / 2) * (∑ e : E, ∫ s in (t - τ e t)..t, edgeDiff u v (x s) e ^ 2) +
   (r / 2) * tauBar * (∑ e : E, ∫ θ in (-tauBar)..0, ∫ s in (t + θ)..t, edgeDiff u v (x' s) e ^ 2)
@@ -135,18 +132,21 @@ lemma quad_le_endpoints {A B C p1 p2 phi : ℝ} (hA : 0 ≤ A) (hsec : 0 ≤ (ph
     · rw [min_eq_right h, max_eq_left h]; linarith [show (phi - p2) * (p1 - phi) = (phi - p1) * (p2 - phi) by ring]
   rw [← show max (A * α ^ 2 + B * α + C) (A * β ^ 2 + B * β + C) = max (A * p1 ^ 2 + B * p1 + C) (A * p2 ^ 2 + B * p2 + C) by rcases le_total p1 p2 with h | h <;> simp [α, β, h, max_comm]]
   rcases eq_or_lt_of_le (min_le_max : α ≤ β) with heq | hlt
-  · simp [show phi = α by nlinarith]
+  · have h0 : (phi - α) ^ 2 = 0 := le_antisymm (by have hαβ : α = β := heq; rw [← hαβ] at hsec'; linarith [show (phi - α) * (α - phi) = -(phi - α) ^ 2 by ring]) (sq_nonneg _)
+    simp [sub_eq_zero.mp (sq_eq_zero_iff.mp h0)]
   · have hdiff : (β - phi) * (A * α ^ 2 + B * α + C) + (phi - α) * (A * β ^ 2 + B * β + C) - (β - α) * (A * phi ^ 2 + B * phi + C) = A * (β - α) * (phi - α) * (β - phi) := by ring
     have hge : 0 ≤ A * (β - α) * (phi - α) * (β - phi) := by rw [mul_assoc (A * (β - α))]; exact mul_nonneg (by positivity) hsec'
-    have hpa : 0 ≤ phi - α := (by nlinarith); have hbp : 0 ≤ β - phi := (by nlinarith)
-    nlinarith [le_max_left (A * α ^ 2 + B * α + C) (A * β ^ 2 + B * β + C), le_max_right (A * α ^ 2 + B * α + C) (A * β ^ 2 + B * β + C)]
+    have hpa : 0 ≤ phi - α := by by_contra h; exact (mul_neg_of_neg_of_pos (not_le.mp h) (by linarith)).not_ge hsec'
+    have hbp : 0 ≤ β - phi := by by_contra h; exact (mul_neg_of_pos_of_neg (by linarith) (not_le.mp h)).not_ge hsec'
+    let M := max (A * α ^ 2 + B * α + C) (A * β ^ 2 + B * β + C)
+    exact le_of_mul_le_mul_left (by linarith [hdiff, hge, mul_le_mul_of_nonneg_left (le_max_left (A * α ^ 2 + B * α + C) (A * β ^ 2 + B * β + C)) hbp, mul_le_mul_of_nonneg_left (le_max_right (A * α ^ 2 + B * α + C) (A * β ^ 2 + B * β + C)) hpa, show (β - phi) * M + (phi - α) * M = (β - α) * M by ring]) (sub_pos.mpr hlt)
 
 lemma sector_widen {a1 a2 b1 b2 z p : ℝ} (ha : a2 ≤ a1) (hab : a1 ≤ b1) (hb : b1 ≤ b2) (hp : 0 ≤ (p - a1 * z) * (b1 * z - p)) : 0 ≤ (p - a2 * z) * (b2 * z - p) := by
   rw [show (p - a2 * z) * (b2 * z - p) = (p - a1 * z) * (b1 * z - p) + (a1 - a2) * z * (b1 * z - p) + (b2 - b1) * z * (p - a1 * z) + (a1 - a2) * (b2 - b1) * z ^ 2 by ring]
   rcases le_total 0 z with hz | hz
-  · have h1 : a1 * z ≤ p := (by by_contra h; have := not_le.mp h; exact (mul_neg_of_neg_of_pos (by linarith) (by nlinarith)).not_ge hp); have h2 : p ≤ b1 * z := (by by_contra h; have := not_le.mp h; exact (mul_neg_of_pos_of_neg (by nlinarith) (by linarith)).not_ge hp)
+  · have h1 : a1 * z ≤ p := (by by_contra h; have := not_le.mp h; exact (mul_neg_of_neg_of_pos (by linarith) (by linarith [mul_le_mul_of_nonneg_right hab hz])).not_ge hp); have h2 : p ≤ b1 * z := (by by_contra h; have := not_le.mp h; exact (mul_neg_of_pos_of_neg (by linarith [mul_le_mul_of_nonneg_right hab hz]) (by linarith)).not_ge hp)
     linarith [mul_nonneg (mul_nonneg (by linarith : 0 ≤ a1 - a2) hz) (by linarith : 0 ≤ b1 * z - p), mul_nonneg (mul_nonneg (by linarith : 0 ≤ b2 - b1) hz) (by linarith : 0 ≤ p - a1 * z), mul_nonneg (mul_nonneg (by linarith : 0 ≤ a1 - a2) (by linarith : 0 ≤ b2 - b1)) (sq_nonneg z)]
-  · have h1 : b1 * z ≤ p := (by by_contra h; have := not_le.mp h; exact (mul_neg_of_neg_of_pos (by nlinarith) (by linarith)).not_ge hp); have h2 : p ≤ a1 * z := (by by_contra h; have := not_le.mp h; exact (mul_neg_of_pos_of_neg (by linarith) (by nlinarith)).not_ge hp)
+  · have h1 : b1 * z ≤ p := (by by_contra h; have := not_le.mp h; exact (mul_neg_of_neg_of_pos (by linarith [mul_le_mul_of_nonneg_right hab (neg_nonneg.mpr hz)]) (by linarith)).not_ge hp); have h2 : p ≤ a1 * z := (by by_contra h; have := not_le.mp h; exact (mul_neg_of_pos_of_neg (by linarith) (by linarith [mul_le_mul_of_nonneg_right hab (neg_nonneg.mpr hz)])).not_ge hp)
     linarith [mul_nonneg (mul_nonneg (by linarith : 0 ≤ a1 - a2) (by linarith : 0 ≤ -z)) (by linarith : 0 ≤ p - b1 * z), mul_nonneg (mul_nonneg (by linarith : 0 ≤ b2 - b1) (by linarith : 0 ≤ -z)) (by linarith : 0 ≤ a1 * z - p), mul_nonneg (mul_nonneg (by linarith : 0 ≤ a1 - a2) (by linarith : 0 ≤ b2 - b1)) (sq_nonneg z)]
 
 lemma lk_edge_dissipation_sub {muPlus rhoEff gammaEff a h2 qt d0 zTau phi delta : ℝ} (hr0 : 0 < rhoEff) (hr1 : rhoEff < 1) (hg : 0 < gammaEff) (ha2 : a ^ 2 < h2)
@@ -165,8 +165,8 @@ lemma lk_edge_dissipation_sub {muPlus rhoEff gammaEff a h2 qt d0 zTau phi delta 
   have hr2 : rhoEff ^ 2 ≤ 1 := (by linarith [mul_nonneg (by linarith : 0 ≤ 1 - rhoEff) (by linarith : 0 ≤ 1 + rhoEff), show (1 - rhoEff) * (1 + rhoEff) = 1 - rhoEff ^ 2 by ring])
   have hp2 : A * (gammaEff * zTau) ^ 2 + B * (gammaEff * zTau) + C ≤ -(gammaEff * (h2 - a ^ 2) * rhoEff ^ 2 / 4) * zTau ^ 2 := by
     have hid : A * (gammaEff * zTau) ^ 2 + B * (gammaEff * zTau) + C = gammaEff / 2 * (a ^ 2 - h2 + (1 - qt) ^ 2 * (d0 / ((1 - qt - d0) * (1 - qt)))) * zTau ^ 2 := by rw [hh2_sub]; dsimp [A, B, C]; field_simp [hg.ne', hrem.ne', hq1ne]; ring
-    have hb : (1 - qt) ^ 2 * (d0 / ((1 - qt - d0) * (1 - qt))) ≤ (h2 - a ^ 2) / 2 := (mul_le_mul hq1sq (hgap.trans (by nlinarith)) (by positivity) zero_le_one).trans_eq (one_mul _)
-    have hc2 : a ^ 2 - h2 + (1 - qt) ^ 2 * (d0 / ((1 - qt - d0) * (1 - qt))) ≤ -(h2 - a ^ 2) * rhoEff ^ 2 / 2 := (by nlinarith)
+    have hb : (1 - qt) ^ 2 * (d0 / ((1 - qt - d0) * (1 - qt))) ≤ (h2 - a ^ 2) / 2 := (mul_le_mul hq1sq (hgap.trans (by linarith [mul_le_mul_of_nonneg_left hr2 (sub_pos.mpr ha2).le])) (by positivity) zero_le_one).trans_eq (one_mul _)
+    have hc2 : a ^ 2 - h2 + (1 - qt) ^ 2 * (d0 / ((1 - qt - d0) * (1 - qt))) ≤ -(h2 - a ^ 2) * rhoEff ^ 2 / 2 := (by linarith [hb, mul_le_mul_of_nonneg_left hr2 (sub_pos.mpr ha2).le])
     rw [hid]; exact (mul_le_mul_of_nonneg_right (mul_le_mul_of_nonneg_left hc2 (by positivity : 0 ≤ gammaEff / 2)) (sq_nonneg zTau)).trans_eq (by ring)
   have hp1 : A * (rhoEff * gammaEff * zTau) ^ 2 + B * (rhoEff * gammaEff * zTau) + C ≤ -(gammaEff * (h2 - a ^ 2) * rhoEff ^ 2 / 4) * zTau ^ 2 := by
     have hnum2 : rhoEff ^ 2 - 2 * rhoEff + 2 * rhoEff / (1 + rhoEff) = -rhoEff ^ 2 * (1 - 2 * rhoEff / (1 + rhoEff)) := (by field_simp [(by linarith : 1 + rhoEff ≠ 0)]; ring)
@@ -188,16 +188,18 @@ lemma lk_edge_dissipation {muPlus rhoEff gammaEff a : ℝ} (hmp0 : 0 ≤ muPlus)
   have hSsq : S ^ 2 = muPlus ^ 2 / 4 + (1 - muPlus) * (2 * rhoEff / (1 + rhoEff)) := Real.sq_sqrt (by positivity); have hS_ge : muPlus / 2 ≤ S := (Real.sqrt_sq (by linarith)).symm.le.trans_eq (by ring_nf) |>.trans (Real.sqrt_le_sqrt (le_add_of_nonneg_right (by positivity)))
   have ha2 : a ^ 2 < h2 := by rw [← Real.sq_sqrt (by dsimp [h2]; linarith : 0 ≤ h2)]; exact sq_lt_sq' (by linarith [Real.sqrt_nonneg h2, ha0]) ha
   rcases eq_or_lt_of_le hr1 with rfl | hrlt
-  · have hS1 : S = 1 - muPlus / 2 := (by rw [show (2 : ℝ) * 1 / (1 + 1) = 1 by norm_num, mul_one] at hSsq; nlinarith [show (S - (1 - muPlus / 2)) * (S + (1 - muPlus / 2)) = 0 by linarith]); have hh2_val : h2 = 2 - muPlus := (by change 1 - muPlus / 2 + S = 2 - muPlus; linarith)
+  · have hS1 : S = 1 - muPlus / 2 := (sq_eq_sq₀ (Real.sqrt_nonneg _) (by linarith)).mp (by rw [show (2 : ℝ) * 1 / (1 + 1) = 1 by norm_num, mul_one] at hSsq; rw [hSsq]; ring); have hh2_val : h2 = 2 - muPlus := (by change 1 - muPlus / 2 + S = 2 - muPlus; linarith)
     let eps := (h2 - a ^ 2) / (2 * a ^ 2); refine ⟨1, 1 + eps, gammaEff * (h2 - a ^ 2) / 4, eps * gammaEff / 2, zero_le_one, by dsimp [eps]; linarith [show 0 < eps by dsimp [eps]; positivity], by positivity, by dsimp [eps]; positivity, fun zTau phi delta hsec => ?_⟩
-    have hphi : phi = gammaEff * zTau := sub_eq_zero.mp (sq_eq_zero_iff.mp (le_antisymm (by nlinarith : (phi - gammaEff * zTau) ^ 2 ≤ 0) (sq_nonneg _)))
+    have hphi : phi = gammaEff * zTau := sub_eq_zero.mp (sq_eq_zero_iff.mp (le_antisymm (by linarith [hsec, show (phi - 1 * gammaEff * zTau) * (gammaEff * zTau - phi) = -(phi - gammaEff * zTau) ^ 2 by ring] : (phi - gammaEff * zTau) ^ 2 ≤ 0) (sq_nonneg _)))
     have heq : (1 + eps) * a ^ 2 - h2 = -(h2 - a ^ 2) / 2 := (by dsimp [eps]; field_simp [ha0.ne']; ring)
     rw [hphi, ← sub_nonneg, show -(gammaEff * (h2 - a ^ 2) / 4) * zTau ^ 2 - eps * gammaEff / 2 * delta ^ 2 - (-(zTau + delta) * (gammaEff * zTau) + 1 * gammaEff / 2 * ((zTau + delta) ^ 2 - (1 - muPlus) * zTau ^ 2) + (1 + eps) / (2 * gammaEff) * a ^ 2 * (gammaEff * zTau) ^ 2 - (1 + eps) * gammaEff / 2 * delta ^ 2) = gammaEff / 2 * (-((1 + eps) * a ^ 2 - h2) - (h2 - a ^ 2) / 2) * zTau ^ 2 by rw [hh2_val]; field_simp [hg.ne']; ring, heq, show -(-(h2 - a ^ 2) / 2) - (h2 - a ^ 2) / 2 = 0 by ring]; norm_num
   · have h1m : 0 < 1 - muPlus := sub_pos.mpr hmp1; have hpos_t : 0 < (1 - muPlus) * (2 * rhoEff / (1 + rhoEff)) := (by positivity)
-    have hS_gt : muPlus / 2 < S := (Real.sqrt_sq (by linarith)).symm.trans_lt (Real.sqrt_lt_sqrt (by positivity) (by linarith [show (muPlus / 2) ^ 2 = muPlus ^ 2 / 4 by ring])); have hS_lt : S < 1 - muPlus / 2 := (Real.sqrt_lt' (by linarith)).mpr (by have : 2 * rhoEff / (1 + rhoEff) < 1 := (div_lt_one (by linarith)).mpr (by linarith); nlinarith)
+    have hS_gt : muPlus / 2 < S := (Real.sqrt_sq (by linarith)).symm.trans_lt (Real.sqrt_lt_sqrt (by positivity) (by linarith [show (muPlus / 2) ^ 2 = muPlus ^ 2 / 4 by ring])); have hS_lt : S < 1 - muPlus / 2 := (Real.sqrt_lt' (by linarith)).mpr (by have : 2 * rhoEff / (1 + rhoEff) < 1 := (div_lt_one (by linarith)).mpr (by linarith); linarith [mul_lt_mul_of_pos_left this h1m])
     let qt := (h2 - 1) / (1 - muPlus); have hqt0 : 0 < qt := div_pos (by change 0 < 1 - muPlus / 2 + S - 1; linarith) h1m; have hqt1 : qt < 1 := (div_lt_one h1m).mpr (by change 1 - muPlus / 2 + S - 1 < 1 - muPlus; linarith)
     let d0 := ((1 - qt) / 2) * min 1 ((h2 - a ^ 2) * rhoEff ^ 2 * (1 - qt) / 2); have hd0_pos : 0 < d0 := mul_pos (by linarith) (lt_min one_pos (by positivity)); have hd0_le : d0 ≤ (1 - qt) / 2 := mul_le_of_le_one_right (by linarith) (min_le_left _ _); have hrem : 0 < 1 - qt - d0 := (by linarith)
-    have hqt_h2 : (1 - muPlus) * qt = h2 - 1 := mul_div_cancel₀ _ h1m.ne'; have hqt_sq : (1 - muPlus) * qt ^ 2 + muPlus * qt = 2 * rhoEff / (1 + rhoEff) := (by nlinarith [hSsq, (show h2 - (1 - muPlus / 2) = S by dsimp [h2]; ring), hqt_h2])
+    have hqt_h2 : (1 - muPlus) * qt = h2 - 1 := mul_div_cancel₀ _ h1m.ne'; have hqt_sq : (1 - muPlus) * qt ^ 2 + muPlus * qt = 2 * rhoEff / (1 + rhoEff) := by
+      have hS_eq : (1 - muPlus) * qt + muPlus / 2 = S := by linarith [hqt_h2, show h2 - (1 - muPlus / 2) = S by dsimp [h2]; ring]
+      exact mul_left_cancel₀ h1m.ne' (by linarith [hSsq, show ((1 - muPlus) * qt + muPlus / 2) ^ 2 = S ^ 2 by rw [hS_eq]])
     have hgap : d0 / ((1 - qt - d0) * (1 - qt)) ≤ (h2 - a ^ 2) * rhoEff ^ 2 / 2 := (by rw [div_le_iff₀ (mul_pos hrem (by linarith))]; exact (mul_le_mul_of_nonneg_left (min_le_right _ _) (by linarith)).trans ((mul_le_mul_of_nonneg_right (by linarith : (1 - qt) / 2 ≤ 1 - qt - d0) (by positivity)).trans_eq (by ring)))
     exact ⟨qt, 1, gammaEff * (h2 - a ^ 2) * rhoEff ^ 2 / 4, d0 * gammaEff / 2, hqt0.le, hqt1, by positivity, by positivity, fun zTau phi delta hsec => by simpa using lk_edge_dissipation_sub hr0 hrlt hg ha2 hqt0 hqt1 hd0_pos hrem hqt_h2 hqt_sq hgap hsec⟩
 
@@ -258,12 +260,12 @@ theorem coupledLK_contractive_monotone {V E : Type*} [Fintype V] [DecidableEq V]
         exact sector_widen hlo hgg (by dsimp [gammaEff, dopplerEta]; split_ifs; exact le_mul_of_one_le_left hgm.le (by linarith); rw [one_mul]) (hsec e _)
       have hV'1 : (r / 2) * tauBar ^ 2 * ∑ e : E, z' t e ^ 2 ≤ (rt / (2 * gammaEff)) * a ^ 2 * ∑ e : E, φ e ^ 2 := (by rw [← (show (r / 2) * tauBar ^ 2 * lamMax ^ 2 = (rt / (2 * gammaEff)) * a ^ 2 by dsimp [r, a]; field_simp [hge0.ne']), mul_assoc ((r / 2) * tauBar ^ 2)]; exact mul_le_mul_of_nonneg_left hedge_sq (mul_nonneg (by linarith [hq0.trans hqr'.le]) (sq_nonneg tauBar)))
       have hV'2 : (r / 2) * ∑ e : E, (z t e - z (t - τ e t) e) ^ 2 ≤ (r / 2) * tauBar * ∑ e : E, ∫ s in (t - tauBar)..t, z' s e ^ 2 := (by rw [Finset.mul_sum, Finset.mul_sum]; exact Finset.sum_le_sum fun e _ => by rw [mul_assoc (r / 2) tauBar]; exact mul_le_mul_of_nonneg_left (wirtinger_rcc_delay_split htb0 (hτ e t).1 (hτ e t).2 (fun s _ => (hx s (u e)).fun_sub (hx s (v e))) (hcz e).continuousOn (hcz' e).continuousOn) (by linarith [hq0.trans hqr'.le]))
-      have hτ_le : (q / 2) * ∑ e : E, (z t e ^ 2 - z (t - τ e t) e ^ 2 * (1 - τ' e t)) ≤ (q / 2) * ∑ e : E, (z t e ^ 2 - (1 - muPlus) * z (t - τ e t) e ^ 2) := mul_le_mul_of_nonneg_left (Finset.sum_le_sum fun e _ => by nlinarith [(hτd e t).2.2, sq_nonneg (z (t - τ e t) e)]) (by linarith)
+      have hτ_le : (q / 2) * ∑ e : E, (z t e ^ 2 - z (t - τ e t) e ^ 2 * (1 - τ' e t)) ≤ (q / 2) * ∑ e : E, (z t e ^ 2 - (1 - muPlus) * z (t - τ e t) e ^ 2) := mul_le_mul_of_nonneg_left (Finset.sum_le_sum fun e _ => by linarith [mul_le_mul_of_nonneg_right (by linarith [(hτd e t).2.2] : 1 - muPlus ≤ 1 - τ' e t) (sq_nonneg (z (t - τ e t) e))]) (by linarith)
       have hV'split : (r / 2) * tauBar * ∑ e : E, (tauBar * z' t e ^ 2 - ∫ s in (t - tauBar)..t, z' s e ^ 2) = (r / 2) * tauBar ^ 2 * ∑ e : E, z' t e ^ 2 - (r / 2) * tauBar * ∑ e : E, ∫ s in (t - tauBar)..t, z' s e ^ 2 := (by simp only [Finset.sum_sub_distrib, mul_sub, ← Finset.mul_sum, mul_assoc]; ring)
       have hsum_ed : ∑ e : E, (-(z t e * φ e) + (q / 2) * (z t e ^ 2 - (1 - muPlus) * z (t - τ e t) e ^ 2) + (rt / (2 * gammaEff)) * a ^ 2 * φ e ^ 2 - (r / 2) * (z t e - z (t - τ e t) e) ^ 2 + κ * z t e ^ 2) ≤ 0 := by
         refine (Finset.sum_le_sum fun e _ => ?_).trans_eq Finset.sum_const_zero; let zTau := z (t - τ e t) e; let delta := z t e - zTau
         have hk1 : 2 * κ ≤ cDiss := (by dsimp [κ]; linarith [min_le_left cDiss epsDelta]); have hk2 : 2 * κ ≤ epsDelta := (by dsimp [κ]; linarith [min_le_right cDiss epsDelta])
-        have hq2 : -cDiss * zTau ^ 2 - epsDelta * delta ^ 2 + κ * (zTau + delta) ^ 2 ≤ 0 := (by nlinarith [sq_nonneg zTau, sq_nonneg delta, sq_nonneg (zTau - delta)])
+        have hq2 : -cDiss * zTau ^ 2 - epsDelta * delta ^ 2 + κ * (zTau + delta) ^ 2 ≤ 0 := (by linarith [mul_nonneg hk0.le (sq_nonneg (zTau - delta)), mul_le_mul_of_nonneg_right hk1 (sq_nonneg zTau), mul_le_mul_of_nonneg_right hk2 (sq_nonneg delta)])
         rw [show z t e = zTau + delta by dsimp [delta]; ring]; dsimp only [q, r]; linarith [add_le_add_right (hdiss zTau (φ e) delta (hsec_w e)) (κ * (zTau + delta) ^ 2), hq2]
       calc (∑ i : V, x t i * x' t i) + (q / 2) * ∑ e : E, (z t e ^ 2 - z (t - τ e t) e ^ 2 * (1 - τ' e t)) + (r / 2) * tauBar * ∑ e : E, (tauBar * z' t e ^ 2 - ∫ s in (t - tauBar)..t, z' s e ^ 2) + κ * ∑ e : E, z t e ^ 2
           ≤ -∑ e : E, z t e * φ e + (q / 2) * ∑ e : E, (z t e ^ 2 - (1 - muPlus) * z (t - τ e t) e ^ 2) + ((rt / (2 * gammaEff)) * a ^ 2 * ∑ e : E, φ e ^ 2 - (r / 2) * ∑ e : E, (z t e - z (t - τ e t) e) ^ 2) + κ * ∑ e : E, z t e ^ 2 := by rw [hdot, hV'split]; exact add_le_add (add_le_add (add_le_add (le_refl _) hτ_le) (sub_le_sub hV'1 hV'2)) (le_refl _)

@@ -1,7 +1,6 @@
 module
 
 public import Mathlib.MeasureTheory.Integral.Bochner.Basic
-public import Mathlib.Data.Finset.Max
 
 /-!
 # e-BH False Discovery Rate Control
@@ -155,17 +154,7 @@ theorem ebh_fdr_le {K : ℕ} {Ω : Type*} [MeasurableSpace Ω] {μ : Measure Ω}
     (hE_nonneg : ∀ j ω, 0 ≤ E j ω) (hE_meas : ∀ j, Measurable (E j))
     (hE_int : ∀ j ∈ H0, Integrable (E j) μ) (hE_null : ∀ j ∈ H0, ∫ ω, E j ω ∂μ ≤ 1) :
     ∫ ω, fdp (ebhReject α (fun j => E j ω)) H0 ∂μ ≤ α := by
-  have hsum_int : Integrable (fun ω => ∑ j ∈ H0, E j ω) μ := by
-    classical
-    induction H0 using Finset.induction with
-    | empty => simp
-    | insert a s ha ih =>
-      have ha_int := hE_int a (Finset.mem_insert_self a s)
-      have hs_int := ih (fun j hj => hE_int j (Finset.mem_insert_of_mem hj))
-        (fun j hj => hE_null j (Finset.mem_insert_of_mem hj))
-      have hsum : (fun ω => ∑ j ∈ insert a s, E j ω) = fun ω => E a ω + ∑ j ∈ s, E j ω := by
-        ext ω; exact Finset.sum_insert ha
-      rw [hsum]; exact ha_int.add hs_int
+  have hsum_int : Integrable (fun ω => ∑ j ∈ H0, E j ω) μ := integrable_finsetSum H0 hE_int
   let f : Ω → ℝ := fun ω => fdp (ebhReject α (fun j => E j ω)) H0
   have hf_meas : Measurable f := by
     have heq : f = fun ω => ∑ k ∈ Finset.range (K + 1),

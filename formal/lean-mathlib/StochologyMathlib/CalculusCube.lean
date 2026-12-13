@@ -5,7 +5,6 @@ public import Mathlib.Analysis.Calculus.Deriv.Add
 public import Mathlib.Analysis.Calculus.Deriv.Comp
 public import Mathlib.Analysis.Calculus.Deriv.Mul
 public import Mathlib.Analysis.Calculus.Deriv.Pow
-public import Mathlib.Tactic
 
 @[expose] public section
 
@@ -82,6 +81,19 @@ private lemma hasDerivAt_union_Iic_Ici {f : ℝ → ℝ} {f' x : ℝ}
   rw [← hasDerivWithinAt_univ, ← Set.Iic_union_Ici (a := x)]
   exact hL.union hR
 
+private lemma hasDerivAt_knot {fL fR : ℝ → ℝ} {a b c d : ℝ} (hab : a < b) (hbc : b < c)
+    (hL : HasDerivAt fL d b) (hR : HasDerivAt fR d b)
+    (heqL : ∀ x ∈ Set.Icc a b, x ≠ a → chamferedCube x = fL x)
+    (heqR : ∀ x ∈ Set.Icc b c, x ≠ c → chamferedCube x = fR x) :
+    HasDerivAt chamferedCube d b := by
+  refine hasDerivAt_union_Iic_Ici ?_ ?_
+  · refine hL.hasDerivWithinAt.congr_of_eventuallyEq ?_ (heqL b ⟨hab.le, le_rfl⟩ hab.ne')
+    filter_upwards [inter_mem_nhdsWithin (Set.Iic b) (Ioi_mem_nhds hab)] with x hx
+    exact heqL x ⟨hx.2.le, hx.1⟩ hx.2.ne'
+  · refine hR.hasDerivWithinAt.congr_of_eventuallyEq ?_ (heqR b ⟨le_rfl, hbc.le⟩ hbc.ne)
+    filter_upwards [inter_mem_nhdsWithin (Set.Ici b) (Iio_mem_nhds hbc)] with x hx
+    exact heqR x ⟨hx.1, hx.2.le⟩ hx.2.ne
+
 /-- `chamferedCube` is differentiable everywhere on `ℝ` with derivative `chamferedCubeDeriv`,
 including across the piecewise knots `B = 0, 1, 2, 3`. -/
 theorem chamferedCube_hasDerivAt (B : ℝ) :
@@ -92,73 +104,43 @@ theorem chamferedCube_hasDerivAt (B : ℝ) :
       simp [chamferedCube, hx.le]
     simpa [chamferedCubeDeriv, h0.le] using (hasDerivAt_const B (0 : ℝ)).congr_of_eventuallyEq hmem
   · simp only [chamferedCubeDeriv, le_rfl, ↓reduceIte]
-    refine hasDerivAt_union_Iic_Ici ?_ ?_
-    · refine (hasDerivAt_const (0 : ℝ) (0 : ℝ)).hasDerivWithinAt.congr_of_eventuallyEq ?_
-        (by simp [chamferedCube])
-      filter_upwards [self_mem_nhdsWithin] with x (hx : x ≤ 0)
-      simp [chamferedCube, hx]
-    · have hp : HasDerivWithinAt (fun t : ℝ => t ^ 3 / 6) 0 (Set.Ici 0) 0 := by
-        simpa using (hasDerivAt_p1 0).hasDerivWithinAt
-      refine hp.congr_of_eventuallyEq ?_ (by simp [chamferedCube])
-      filter_upwards [inter_mem_nhdsWithin (Set.Ici 0) (Iio_mem_nhds one_pos)] with x hx
-      rcases eq_or_lt_of_le hx.1 with rfl | hx0
-      · simp [chamferedCube]
-      · exact chamferedCube_eq_p1 hx0 hx.2.le
+    exact hasDerivAt_knot neg_one_lt_zero one_pos (hasDerivAt_const 0 0) (by simpa using hasDerivAt_p1 0)
+      (fun x hx _ => by simp [chamferedCube, hx.2])
+      (fun x hx _ => match eq_or_lt_of_le hx.1 with
+        | Or.inl h => by subst h; simp [chamferedCube]
+        | Or.inr hx0 => chamferedCube_eq_p1 hx0 hx.2)
   rcases lt_trichotomy B 1 with h1 | rfl | h1
   · have hmem : chamferedCube =ᶠ[𝓝 B] (fun t => t ^ 3 / 6) := by
       filter_upwards [Ioo_mem_nhds h0 h1] with x hx
       exact chamferedCube_eq_p1 hx.1 hx.2.le
     simpa [chamferedCubeDeriv, not_le.mpr h0, h1.le] using (hasDerivAt_p1 B).congr_of_eventuallyEq hmem
-  · have hd : chamferedCubeDeriv 1 = 1 / 2 := by norm_num [chamferedCubeDeriv]
-    rw [hd]
-    refine hasDerivAt_union_Iic_Ici ?_ ?_
-    · have hp : HasDerivWithinAt (fun t : ℝ => t ^ 3 / 6) (1 / 2) (Set.Iic 1) 1 := by
-        simpa using (hasDerivAt_p1 1).hasDerivWithinAt
-      refine hp.congr_of_eventuallyEq ?_ (by simp [chamferedCube])
-      filter_upwards [inter_mem_nhdsWithin (Set.Iic 1) (Ioi_mem_nhds one_pos)] with x hx
-      exact chamferedCube_eq_p1 hx.2 hx.1
-    · have hp : HasDerivWithinAt (fun t : ℝ => (t ^ 3 - 3 * (t - 1) ^ 3) / 6) (1 / 2) (Set.Ici 1) 1 := by
-        convert (hasDerivAt_p2 1).hasDerivWithinAt using 1; norm_num
-      refine hp.congr_of_eventuallyEq ?_ (by simp [chamferedCube])
-      filter_upwards [inter_mem_nhdsWithin (Set.Ici 1) (Iio_mem_nhds one_lt_two)] with x hx
-      exact chamferedCube_eq_p2 hx.1 hx.2.le
+  · rw [show chamferedCubeDeriv 1 = 1 / 2 by norm_num [chamferedCubeDeriv]]
+    exact hasDerivAt_knot one_pos one_lt_two (by simpa using hasDerivAt_p1 1)
+      (by convert hasDerivAt_p2 1 using 1; norm_num)
+      (fun x hx hxa => chamferedCube_eq_p1 (lt_of_le_of_ne hx.1 hxa.symm) hx.2)
+      (fun x hx _ => chamferedCube_eq_p2 hx.1 hx.2)
   rcases lt_trichotomy B 2 with h2 | rfl | h2
   · have hmem : chamferedCube =ᶠ[𝓝 B] (fun t => (t ^ 3 - 3 * (t - 1) ^ 3) / 6) := by
       filter_upwards [Ioo_mem_nhds h1 h2] with x hx
       exact chamferedCube_eq_p2 hx.1.le hx.2.le
     simpa [chamferedCubeDeriv, show ¬ B ≤ 0 by linarith, not_le.mpr h1, h2.le] using
       (hasDerivAt_p2 B).congr_of_eventuallyEq hmem
-  · have hd : chamferedCubeDeriv 2 = 1 / 2 := by norm_num [chamferedCubeDeriv]
-    rw [hd]
-    refine hasDerivAt_union_Iic_Ici ?_ ?_
-    · have hp : HasDerivWithinAt (fun t : ℝ => (t ^ 3 - 3 * (t - 1) ^ 3) / 6) (1 / 2) (Set.Iic 2) 2 := by
-        convert (hasDerivAt_p2 2).hasDerivWithinAt using 1; norm_num
-      refine hp.congr_of_eventuallyEq ?_ (by simp [chamferedCube])
-      filter_upwards [inter_mem_nhdsWithin (Set.Iic 2) (Ioi_mem_nhds one_lt_two)] with x hx
-      exact chamferedCube_eq_p2 hx.2.le hx.1
-    · have hp : HasDerivWithinAt (fun t : ℝ => 1 - (3 - t) ^ 3 / 6) (1 / 2) (Set.Ici 2) 2 := by
-        convert (hasDerivAt_p3 2).hasDerivWithinAt using 1; norm_num
-      refine hp.congr_of_eventuallyEq ?_ (by norm_num [chamferedCube])
-      filter_upwards [inter_mem_nhdsWithin (Set.Ici 2) (Iio_mem_nhds (by norm_num : (2 : ℝ) < 3))] with x hx
-      exact chamferedCube_eq_p3 hx.1 hx.2.le
+  · rw [show chamferedCubeDeriv 2 = 1 / 2 by norm_num [chamferedCubeDeriv]]
+    exact hasDerivAt_knot one_lt_two (by norm_num : (2 : ℝ) < 3)
+      (by convert hasDerivAt_p2 2 using 1; norm_num) (by convert hasDerivAt_p3 2 using 1; norm_num)
+      (fun x hx _ => chamferedCube_eq_p2 hx.1 hx.2)
+      (fun x hx _ => chamferedCube_eq_p3 hx.1 hx.2)
   rcases lt_trichotomy B 3 with h3 | rfl | h3
   · have hmem : chamferedCube =ᶠ[𝓝 B] (fun t => 1 - (3 - t) ^ 3 / 6) := by
       filter_upwards [Ioo_mem_nhds h2 h3] with x hx
       exact chamferedCube_eq_p3 hx.1.le hx.2.le
     simpa [chamferedCubeDeriv, show ¬ B ≤ 0 by linarith, show ¬ B ≤ 1 by linarith,
       not_le.mpr h2, h3.le] using (hasDerivAt_p3 B).congr_of_eventuallyEq hmem
-  · have hd : chamferedCubeDeriv 3 = 0 := by norm_num [chamferedCubeDeriv]
-    rw [hd]
-    refine hasDerivAt_union_Iic_Ici ?_ ?_
-    · have hp : HasDerivWithinAt (fun t : ℝ => 1 - (3 - t) ^ 3 / 6) 0 (Set.Iic 3) 3 := by
-        convert (hasDerivAt_p3 3).hasDerivWithinAt using 1; norm_num
-      refine hp.congr_of_eventuallyEq ?_ (by norm_num [chamferedCube])
-      filter_upwards [inter_mem_nhdsWithin (Set.Iic 3) (Ioi_mem_nhds (by norm_num : (2 : ℝ) < 3))] with x hx
-      exact chamferedCube_eq_p3 hx.2.le hx.1
-    · refine (hasDerivAt_const (3 : ℝ) (1 : ℝ)).hasDerivWithinAt.congr_of_eventuallyEq ?_
-        (by simp [chamferedCube]; norm_num)
-      filter_upwards [self_mem_nhdsWithin] with x hx
-      exact chamferedCube_eq_one hx
+  · rw [show chamferedCubeDeriv 3 = 0 by norm_num [chamferedCubeDeriv]]
+    exact hasDerivAt_knot (by norm_num : (2 : ℝ) < 3) (by norm_num : (3 : ℝ) < 4)
+      (by convert hasDerivAt_p3 3 using 1; norm_num) (hasDerivAt_const 3 1)
+      (fun x hx _ => chamferedCube_eq_p3 hx.1 hx.2)
+      (fun x hx _ => chamferedCube_eq_one hx.1)
   · have hmem : chamferedCube =ᶠ[𝓝 B] (fun _ => (1 : ℝ)) := by
       filter_upwards [Ioi_mem_nhds h3] with x hx
       exact chamferedCube_eq_one hx.le

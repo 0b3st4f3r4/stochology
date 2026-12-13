@@ -1,10 +1,8 @@
 module
 
-public import Mathlib.Analysis.Calculus.Deriv.Inv
 public import Mathlib.Analysis.Convex.Deriv
 public import Mathlib.Analysis.SpecialFunctions.Log.Deriv
 public import Mathlib.NumberTheory.ZetaValues
-public import Mathlib.Tactic
 
 @[expose] public section
 
@@ -161,7 +159,8 @@ theorem brake2_kkt_optimality {R_floor R_ref k_prec c_urg : ℝ}
   have hbound : (k_prec / (R_ref + R_star) - c_urg / R_ref) * (R - R_star) ≤ 0 := by
     have h1 : -(lam_kkt * (R - R_star)) = -(lam_kkt * (R - R_floor)) := by linarith [hcomp]
     have h2 : 0 ≤ lam_kkt * (R - R_floor) := mul_nonneg (le_max_left _ _) (by linarith)
-    nlinarith [hlam_eq]
+    rw [show k_prec / (R_ref + R_star) - c_urg / R_ref = -lam_kkt by linarith [hlam_eq]]
+    linarith [h1, h2]
   linarith
 
 end Brake2KKT

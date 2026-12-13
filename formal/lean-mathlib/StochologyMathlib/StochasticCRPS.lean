@@ -1,7 +1,6 @@
 module
 
 public import Mathlib.Analysis.SpecialFunctions.ImproperIntegrals
-public import Mathlib.MeasureTheory.Integral.IntervalIntegral.Basic
 
 /-!
 # CRPS Strict Propriety and Pareto `𝒫_1` Integrability Threshold
