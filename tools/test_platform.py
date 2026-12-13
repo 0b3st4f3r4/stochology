@@ -851,7 +851,7 @@ class TestWorkflowSecurityAndPolicyParity(unittest.TestCase):
             self.assertIsInstance(doc, dict, f"Invalid YAML object in {path}")
             for mapping in self._iter_dicts(doc):
                 uses = mapping.get("uses")
-                if isinstance(uses, str) and not uses.startswith("./"):
+                if isinstance(uses, str) and not uses.startswith("$/"):
                     self.assertRegex(
                         uses,
                         self.SHA_PIN_RE,

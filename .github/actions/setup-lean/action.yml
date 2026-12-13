@@ -19,4 +19,3 @@ runs:
           "$HOME/.elan/bin/elan" toolchain install "$TOOLCHAIN"
           "$HOME/.elan/bin/elan" default "$TOOLCHAIN"
         fi
-        echo "$HOME/.elan/bin" >> "$GITHUB_PATH"

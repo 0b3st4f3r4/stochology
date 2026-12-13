@@ -31,6 +31,7 @@ jobs:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
         with:
           fetch-depth: 0
+          persist-credentials: false
 
       - uses: actions/setup-python@a26af69be951a213d495a4c3e4e4022e16d87065 # v5
         with:
@@ -40,7 +41,7 @@ jobs:
         with:
           tool: cargo-audit,cargo-deny,zizmor
 
-      - uses: ./.github/actions/stage-base-checks
+      - uses: $/.github/actions/stage-base-checks
         with:
           event-name: ${{ github.event_name }}
           pr-base-sha: ${{ github.event.pull_request.base.sha }}
@@ -80,6 +81,8 @@ jobs:
     timeout-minutes: 10
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+        with:
+          persist-credentials: false
 
       - uses: actions/setup-python@a26af69be951a213d495a4c3e4e4022e16d87065 # v5
         with:
@@ -88,7 +91,7 @@ jobs:
       - name: interpreter
         run: python3 -V
 
-      - uses: ./.github/actions/stage-base-checks
+      - uses: $/.github/actions/stage-base-checks
         with:
           event-name: ${{ github.event_name }}
           pr-base-sha: ${{ github.event.pull_request.base.sha }}
@@ -107,6 +110,8 @@ jobs:
     timeout-minutes: 10
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+        with:
+          persist-credentials: false
 
       - uses: actions/setup-python@a26af69be951a213d495a4c3e4e4022e16d87065 # v5
         with:
@@ -136,6 +141,7 @@ jobs:
         with:
           ref: ${{ github.event.pull_request.head.sha || github.sha }}
           fetch-depth: 0
+          persist-credentials: false
 
       - name: resolve audit diff range and stage immutable base-branch oracles
         id: audit-range
@@ -282,6 +288,8 @@ jobs:
     timeout-minutes: 20
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+        with:
+          persist-credentials: false
 
       - uses: dtolnay/rust-toolchain@d915a31d3cb64096b97269d1c7dd6373c82e7d31 # master
         with:
@@ -328,6 +336,8 @@ jobs:
     timeout-minutes: 25
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+        with:
+          persist-credentials: false
 
       - uses: actions/setup-python@a26af69be951a213d495a4c3e4e4022e16d87065 # v5
         with:
@@ -357,7 +367,7 @@ jobs:
       # invocation inside the script runs `--offline --locked`, so the artifact
       # is built against the committed `Cargo.lock` and never against a lock the
       # runner re-resolved for itself.
-      - uses: ./.github/actions/stage-base-checks
+      - uses: $/.github/actions/stage-base-checks
         with:
           event-name: ${{ github.event_name }}
           pr-base-sha: ${{ github.event.pull_request.base.sha }}
@@ -383,6 +393,8 @@ jobs:
     timeout-minutes: 25
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+        with:
+          persist-credentials: false
 
       - uses: actions/setup-python@a26af69be951a213d495a4c3e4e4022e16d87065 # v5
         with:
@@ -431,7 +443,7 @@ jobs:
           MIRIFLAGS: -Zmiri-disable-isolation
         run: cargo +nightly miri test --offline --locked -p stoch-abi --lib --test overlap --test port
 
-      - uses: ./.github/actions/stage-base-checks
+      - uses: $/.github/actions/stage-base-checks
         with:
           event-name: ${{ github.event_name }}
           pr-base-sha: ${{ github.event.pull_request.base.sha }}
@@ -450,6 +462,8 @@ jobs:
     timeout-minutes: 15
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+        with:
+          persist-credentials: false
 
       - uses: peaceiris/actions-mdbook@ee69d230fe19748b7abf22df32acaa93833fad08 # v2
         with:
@@ -459,7 +473,7 @@ jobs:
         run: mdbook build
 
       # §V-8 reads the built pages, so it runs here and not in the structure job.
-      - uses: ./.github/actions/stage-base-checks
+      - uses: $/.github/actions/stage-base-checks
         with:
           event-name: ${{ github.event_name }}
           pr-base-sha: ${{ github.event.pull_request.base.sha }}
@@ -505,6 +519,8 @@ jobs:
     timeout-minutes: 15
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+        with:
+          persist-credentials: false
 
       - uses: actions/setup-python@a26af69be951a213d495a4c3e4e4022e16d87065 # v5
         with:
@@ -520,6 +536,8 @@ jobs:
     timeout-minutes: 15
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+        with:
+          persist-credentials: false
 
       - uses: actions/setup-python@a26af69be951a213d495a4c3e4e4022e16d87065 # v5
         with:
@@ -536,18 +554,24 @@ jobs:
             lean-${{ runner.os }}-${{ hashFiles('formal/lean/lean-toolchain') }}-
 
       - name: install elan from formal/lean/lean-toolchain
-        uses: ./.github/actions/setup-lean
+        uses: $/.github/actions/setup-lean
         with:
           toolchain-file: formal/lean/lean-toolchain
 
       - name: build lean libraries with warnings as errors
-        run: cd formal/lean && lake build --wfail
+        run: |
+          export PATH="$HOME/.elan/bin:$PATH"
+          cd formal/lean && lake build --wfail
 
       - name: audit lean axioms
-        run: cd formal/lean && lake env lean CheckAxioms.lean
+        run: |
+          export PATH="$HOME/.elan/bin:$PATH"
+          cd formal/lean && lake env lean CheckAxioms.lean
 
       - name: verify formal invariants oracle
-        run: python3 .agents/scripts/verify_formal_invariants.py
+        run: |
+          export PATH="$HOME/.elan/bin:$PATH"
+          python3 .agents/scripts/verify_formal_invariants.py
 
   lean-mathlib:
     name: lean 4 mathlib proofs
@@ -556,6 +580,8 @@ jobs:
     timeout-minutes: 25
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+        with:
+          persist-credentials: false
 
       - name: cache elan and lake-mathlib build
         uses: actions/cache@0057852bfaa89a56745cba8c7296529d2fc39830 # v4
@@ -568,9 +594,11 @@ jobs:
             lean-mathlib-${{ runner.os }}-${{ hashFiles('formal/lean-mathlib/lean-toolchain') }}-
 
       - name: install elan from formal/lean-mathlib/lean-toolchain
-        uses: ./.github/actions/setup-lean
+        uses: $/.github/actions/setup-lean
         with:
           toolchain-file: formal/lean-mathlib/lean-toolchain
 
       - name: fetch mathlib cache, build with warnings as errors, and audit axioms
-        run: cd formal/lean-mathlib && lake exe cache get && lake build --wfail && lake env lean CheckAxiomsMathlib.lean
+        run: |
+          export PATH="$HOME/.elan/bin:$PATH"
+          cd formal/lean-mathlib && lake exe cache get && lake build --wfail && lake env lean CheckAxiomsMathlib.lean
