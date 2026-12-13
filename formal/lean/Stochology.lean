@@ -22,6 +22,7 @@ import Stochology.MathParaconsistentCore
 import Stochology.MathParaconsistentLpa
 import Stochology.MathParaconsistentRoot
 import Stochology.MathParaconsistentGov
+import Stochology.MathParaconsistentBridge
 import Stochology.MathEpistemicTypes
 import Stochology.MathEpistemicDeff
 import Stochology.MathEpistemicMoulton

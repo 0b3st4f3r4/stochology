@@ -39,3 +39,23 @@ def allowedAxioms : List Name :=
               | _ => pure ()
   IO.println s!"Audited {thmCount} theorems and {defCount} defs: zero sorryAx, zero custom axioms."
   : CoreM Unit)
+
+#print axioms Stochology.AnnotatedEvidence.overdetermined_projects_both_cannot_seal
+#print axioms Stochology.AnnotatedEvidence.underdetermined_projects_neither_cannot_seal
+#print axioms Stochology.AnnotatedEvidence.total_evidence_below_threshold_projects_neither
+#print axioms Stochology.AnnotatedEvidence.zero_certainty_at_zero_threshold_projects_neither
+#print axioms Stochology.unsealable_claim_triggers_reopen_quarantine
+#print axioms Stochology.reopen_release_requires_canSeal
+#print axioms Stochology.unsealable_claim_reopen_accept_unparsable
+#print axioms Stochology.overdetermined_evidence_triggers_reopen
+#print axioms Stochology.non_explosion_without_circ
+#print axioms Stochology.gentle_explosion_with_circ
+#print axioms Stochology.mbc_local_classicality_under_circ
+#print axioms Stochology.glut_and_gap_block_interior_approval
+#print axioms Stochology.vital_preemption_overrides_glut
+#print axioms Stochology.glut_quarantines_ordinary_action
+#print axioms Stochology.closedStochastic_linear
+#print axioms Stochology.leontief_iff_box
+#print axioms Stochology.compensatory_mean_hides_collapse
+#print axioms Stochology.uncalibrated_charts_flip_bottleneck
+#print axioms Stochology.mnar_archive_hides_true_loss

@@ -295,6 +295,57 @@ impl AnnotatedEvidence {
     pub const fn is_underdetermined(self) -> bool {
         self.contradiction_degree() < 0
     }
+
+    /// Projects `LPA2v` coordinates `(mu, lambda)` onto `(FdeState, LocalConsistency)` under
+    /// thresholds in `[0, UNIT]`, prioritizing contradiction above `contradiction_threshold`.
+    pub const fn project_fde(
+        self,
+        certainty_threshold: i64,
+        contradiction_threshold: i64,
+    ) -> Result<(FdeState, LocalConsistency), MathError> {
+        if certainty_threshold < 0
+            || certainty_threshold > UNIT
+            || contradiction_threshold < 0
+            || contradiction_threshold > UNIT
+        {
+            return Err(MathError::InvalidDomain(
+                "LPA2v projection thresholds must lie in [0, UNIT]",
+            ));
+        }
+
+        let g_ct = self.contradiction_degree();
+        let g_c = self.certainty_degree();
+
+        if g_ct > contradiction_threshold {
+            Ok((FdeState::Both, LocalConsistency::Contested))
+        } else if g_c >= certainty_threshold && g_c > 0 {
+            Ok((FdeState::True, LocalConsistency::Consistent))
+        } else if g_c <= -certainty_threshold && g_c < 0 {
+            Ok((FdeState::False, LocalConsistency::Consistent))
+        } else {
+            Ok((FdeState::Neither, LocalConsistency::Contested))
+        }
+    }
+
+    /// Projects `LPA2v` coordinates into a pre-decisional [`Filter1Claim`], sealing known values
+    /// only when certainty passes threshold without exceeding `contradiction_threshold`.
+    pub const fn to_filter1_claim(
+        self,
+        known_value: i64,
+        certainty_threshold: i64,
+        contradiction_threshold: i64,
+    ) -> Result<Filter1Claim, MathError> {
+        let (fde, consistency) =
+            match self.project_fde(certainty_threshold, contradiction_threshold) {
+                Ok(pair) => pair,
+                Err(err) => return Err(err),
+            };
+        let value = match fde {
+            FdeState::True | FdeState::False => CoddValue::Known(known_value),
+            FdeState::Both | FdeState::Neither => CoddValue::ApplicableUnknown,
+        };
+        Ok(Filter1Claim::new(value, fde, consistency))
+    }
 }
 
 #[cfg(test)]
@@ -468,6 +519,147 @@ mod tests {
                         x.merge_claim(y).merge_claim(z),
                         x.merge_claim(y.merge_claim(z))
                     );
+                }
+            }
+        }
+    }
+
+    #[test]
+    fn lpa2v_projection_covers_all_four_quadrants_and_filter1_sealing() {
+        let c_thresh = 300_000;
+        let ct_thresh = 200_000;
+
+        // Quadrant 1: True (G_c = 700_000 >= 300_000, G_ct = -100_000 <= 200_000)
+        let ev_true = AnnotatedEvidence::new(800_000, 100_000).expect("valid");
+        assert_eq!(
+            ev_true.project_fde(c_thresh, ct_thresh),
+            Ok((FdeState::True, LocalConsistency::Consistent))
+        );
+        let claim_true = ev_true.to_filter1_claim(42, c_thresh, ct_thresh).expect("valid");
+        assert_eq!(
+            claim_true,
+            Filter1Claim::new(
+                CoddValue::Known(42),
+                FdeState::True,
+                LocalConsistency::Consistent
+            )
+        );
+        assert!(claim_true.can_seal());
+
+        // Quadrant 2: False (G_c = -700_000 <= -300_000, G_ct = -100_000 <= 200_000)
+        let ev_false = AnnotatedEvidence::new(100_000, 800_000).expect("valid");
+        assert_eq!(
+            ev_false.project_fde(c_thresh, ct_thresh),
+            Ok((FdeState::False, LocalConsistency::Consistent))
+        );
+        let claim_false = ev_false.to_filter1_claim(42, c_thresh, ct_thresh).expect("valid");
+        assert_eq!(
+            claim_false,
+            Filter1Claim::new(
+                CoddValue::Known(42),
+                FdeState::False,
+                LocalConsistency::Consistent
+            )
+        );
+        assert!(claim_false.can_seal());
+
+        // Quadrant 3: Both / glut (G_ct = 500_000 > 200_000, even when G_c = 500_000 >= 300_000)
+        let ev_both_pos = AnnotatedEvidence::new(1_000_000, 500_000).expect("valid");
+        assert_eq!(
+            ev_both_pos.project_fde(c_thresh, ct_thresh),
+            Ok((FdeState::Both, LocalConsistency::Contested))
+        );
+        let claim_both_pos = ev_both_pos
+            .to_filter1_claim(42, c_thresh, ct_thresh)
+            .expect("valid");
+        assert_eq!(
+            claim_both_pos,
+            Filter1Claim::new(
+                CoddValue::ApplicableUnknown,
+                FdeState::Both,
+                LocalConsistency::Contested
+            )
+        );
+        assert!(!claim_both_pos.can_seal());
+
+        // Quadrant 4: Neither / gap (G_c = 100_000 < 300_000, G_ct = -700_000 <= 200_000)
+        let ev_neither = AnnotatedEvidence::new(200_000, 100_000).expect("valid");
+        assert_eq!(
+            ev_neither.project_fde(c_thresh, ct_thresh),
+            Ok((FdeState::Neither, LocalConsistency::Contested))
+        );
+        let claim_neither = ev_neither
+            .to_filter1_claim(42, c_thresh, ct_thresh)
+            .expect("valid");
+        assert_eq!(
+            claim_neither,
+            Filter1Claim::new(
+                CoddValue::ApplicableUnknown,
+                FdeState::Neither,
+                LocalConsistency::Contested
+            )
+        );
+        assert!(!claim_neither.can_seal());
+    }
+
+    #[test]
+    fn lpa2v_projection_validates_thresholds_and_boundary_invariants() {
+        let ev = AnnotatedEvidence::new(600_000, 200_000).expect("valid");
+        for (c, ct) in [
+            (-1, 0),
+            (UNIT + 1, 0),
+            (0, -1),
+            (0, UNIT + 1),
+        ] {
+            assert!(matches!(
+                ev.project_fde(c, ct),
+                Err(MathError::InvalidDomain(_))
+            ));
+            assert!(matches!(
+                ev.to_filter1_claim(10, c, ct),
+                Err(MathError::InvalidDomain(_))
+            ));
+        }
+
+        // certainty_threshold = 0 at G_c = 0 must still return Neither / Contested and !can_seal()
+        for (mu, lam) in [(0, 0), (200_000, 200_000), (500_000, 500_000)] {
+            let zero_certainty = AnnotatedEvidence::new(mu, lam).expect("valid");
+            assert_eq!(zero_certainty.certainty_degree(), 0);
+            assert_eq!(
+                zero_certainty.project_fde(0, 0),
+                Ok((FdeState::Neither, LocalConsistency::Contested))
+            );
+            let claim = zero_certainty.to_filter1_claim(7, 0, 0).expect("valid");
+            assert_eq!(claim.value, CoddValue::ApplicableUnknown);
+            assert!(!claim.can_seal());
+        }
+
+        // certainty_threshold = 0 with strictly positive/negative certainty (and G_ct <= ct) resolves
+        let pos_one = AnnotatedEvidence::new(500_001, 500_000).expect("valid");
+        assert_eq!(
+            pos_one.project_fde(0, 1),
+            Ok((FdeState::True, LocalConsistency::Consistent))
+        );
+        let neg_one = AnnotatedEvidence::new(500_000, 500_001).expect("valid");
+        assert_eq!(
+            neg_one.project_fde(0, 1),
+            Ok((FdeState::False, LocalConsistency::Consistent))
+        );
+
+        // Overdetermined (G_ct > contradiction_threshold) always yields Both and !can_seal()
+        for mu in [0, 300_000, 500_000, 700_000, UNIT] {
+            for lam in [0, 300_000, 500_000, 700_000, UNIT] {
+                let sample = AnnotatedEvidence::new(mu, lam).expect("valid");
+                for ct in [0, 200_000, 500_000] {
+                    if sample.contradiction_degree() > ct {
+                        for c in [0, 200_000, UNIT] {
+                            let claim = sample.to_filter1_claim(99, c, ct).expect("valid");
+                            assert_eq!(claim.fde, FdeState::Both);
+                            assert_eq!(claim.consistency, LocalConsistency::Contested);
+                            assert_eq!(claim.value, CoddValue::ApplicableUnknown);
+                            assert!(!claim.can_seal());
+                        }
+                    }
                 }
             }
         }
