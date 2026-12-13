@@ -16,6 +16,16 @@ repos:
       - id: mixed-line-ending
         types: [markdown]
         args: [--fix=lf]
+      - id: check-yaml
+        exclude: ^tools/helm/stochology-stack/templates/
+      - id: check-toml
+      - id: check-json
+      - id: check-merge-conflict
+      - id: check-case-conflict
+      - id: check-added-large-files
+        args: [--maxkb=1024]
+        exclude: ^(theme/mathjax/tex-chtml\.js|stochology\.pdf|translations/.*\.pdf)$
+      - id: detect-private-key
 
   - repo: https://github.com/rvben/rumdl-pre-commit
     rev: v0.3.4
@@ -82,3 +92,34 @@ repos:
         language: system
         pass_filenames: false
         stages: [pre-push]
+      - id: ruff-check
+        name: Python lint & security check (ruff)
+        entry: ruff check
+        language: system
+        types: [python]
+        files: ^(\.github/checks/|\.agents/scripts/|tools/).*\.py$
+      - id: python-platform-tests
+        name: Python platform & workflow unit tests
+        entry: bash -c 'python3 -m coverage run -m unittest discover -s tools -p "test_*.py" && python3 -m coverage report'
+        language: system
+        pass_filenames: false
+        files: ^(\.github/(checks|workflows|actions)/|\.agents/scripts/|tools/|deny\.toml|pyproject\.toml)
+      - id: node-wasm-security-coverage
+        name: Node WASM adapter security & coverage tests
+        entry: node --test --experimental-test-coverage --test-coverage-lines=90 --test-coverage-branches=90 --test-coverage-functions=95 adapters/ts/adapter.test.ts adapters/ts/web_security.test.mjs
+        language: system
+        pass_filenames: false
+        files: ^(adapters/|theme/|mathjax\.js)
+      - id: lean-formal-invariants
+        name: Lean formal invariants parity check
+        entry: python3 .agents/scripts/verify_formal_invariants.py
+        language: system
+        pass_filenames: false
+        files: ^formal/lean/Stochology/(Vectors|TopologyTable|ConeGraphData).*\.lean$
+      - id: rust-clippy-prepush
+        name: Rust workspace clippy gate (pre-push)
+        entry: cargo clippy --workspace --all-targets --offline -- -D warnings
+        language: system
+        pass_filenames: false
+        stages: [pre-push]
+        files: ^crates/
