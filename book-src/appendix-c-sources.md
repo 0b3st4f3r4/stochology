@@ -133,7 +133,7 @@ This appendix carries the consolidated bibliography of the treatise, and the map
 
 ## C.1 The Six Layers of the Argument and the Chapters That Carry Them
 
-The six strands of argument do not map one-to-one onto the seven parts; the table indexes the chapters that establish each strand.
+The six strands of argument do not map one-to-one onto the seven parts; the table indexes the chapters that establish each strand (where **cone homomorphism** means that any failure in a foundational upstream chapter propagates down to every later chapter that depends on it).
 
 | Layer of the argument | Conceptual role | Chapters |
 | :--- | :--- | :--- |
