@@ -81,9 +81,12 @@ theorem vandermonde_35_structural :
   decide
 
 def overlap2Triple (a b : Triple) : Bool :=
-  let xs := tripleToList a
-  let ys := tripleToList b
-  (xs.filter (fun x => ys.contains x)).length == 2
+  let (a1, a2, a3) := a
+  let (b1, b2, b3) := b
+  let h1 := a1 == b1 || a1 == b2 || a1 == b3
+  let h2 := a2 == b1 || a2 == b2 || a2 == b3
+  let h3 := a3 == b1 || a3 == b2 || a3 == b3
+  (h1 && h2 && !h3) || (h1 && !h2 && h3) || (!h1 && h2 && h3)
 
 def tripleLt (a b : Triple) : Bool :=
   a.1.rank < b.1.rank ||

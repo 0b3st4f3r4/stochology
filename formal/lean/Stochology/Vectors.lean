@@ -16,9 +16,40 @@ theorem allVectors_fn_counts :
     (allVectors.filter (·.fn == 3)).length = 4 := by
   decide
 
+private def strAdjLt : List String → Bool
+  | [] => true
+  | [_] => true
+  | x :: y :: rest => decide (x < y) && strAdjLt (y :: rest)
+
+private theorem strAdjLt_head :
+    ∀ {x : String} {xs : List String}, strAdjLt (x :: xs) = true → ∀ y ∈ xs, x < y
+  | _, [], _, _, hy => by cases hy
+  | x, z :: rest, h, y, hy => by
+    simp only [strAdjLt, Bool.and_eq_true, decide_eq_true_eq] at h
+    rcases List.mem_cons.mp hy with rfl | hy'
+    · exact h.1
+    · exact Std.lt_trans h.1 (strAdjLt_head h.2 y hy')
+
+private theorem nodup_of_strAdjLt :
+    ∀ {xs : List String}, strAdjLt xs = true → xs.Nodup
+  | [], _ => List.nodup_nil
+  | x :: xs, h => by
+    have hmem : x ∉ xs := fun hx => Std.lt_irrefl (strAdjLt_head h x hx)
+    have htail : strAdjLt xs = true := match xs, h with
+      | [], _ => rfl
+      | _ :: _, h => ((Bool.and_eq_true _ _).mp h).2
+    exact List.nodup_cons.mpr ⟨hmem, nodup_of_strAdjLt htail⟩
+
 theorem allVectors_ids_unique :
     (allVectors.map (·.id)).Nodup := by
-  decide
+  let reordered := acceptVectors ++ diagnoseVectors ++ sealVectors ++ stepVectors
+  have hnodup : (reordered.map (·.id)).Nodup := nodup_of_strAdjLt (by decide)
+  have hperm : List.Perm allVectors reordered := by
+    have h1 : List.Perm ((stepVectors ++ sealVectors) ++ (acceptVectors ++ diagnoseVectors))
+        ((acceptVectors ++ diagnoseVectors) ++ (stepVectors ++ sealVectors)) := List.perm_append_comm
+    simpa [allVectors, reordered, List.append_assoc] using
+      h1.trans (List.Perm.append_left _ List.perm_append_comm)
+  exact (List.Perm.nodup_iff (hperm.map (·.id))).mpr hnodup
 
 /-- 100% conformance across all 57 vectors (`25 step + 21 accept + 7 diagnose + 4 seal`). -/
 theorem allVectors_conformance_57 :

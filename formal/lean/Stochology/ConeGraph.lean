@@ -56,8 +56,53 @@ theorem cone_layer35 :
         layer 28, layer 30, layer 31, layer 33, layer 35] := by
   rw [cone_eq_lit]; rfl
 
-theorem g1_edges_count : g1Edges.length = 83 ∧ g1Edges.Nodup := by
-  decide
+private def edgeLt (a b : QuotientId × QuotientId) : Bool :=
+  a.1.val < b.1.val || (a.1.val == b.1.val && a.2.val < b.2.val)
+
+private def adjLt {α : Type} (lt : α → α → Bool) : List α → Bool
+  | [] => true
+  | [_] => true
+  | x :: y :: rest => lt x y && adjLt lt (y :: rest)
+
+private theorem adjLt_head {α : Type} {lt : α → α → Bool}
+    (htrans : ∀ a b c, lt a b = true → lt b c = true → lt a c = true) :
+    ∀ {x : α} {xs : List α}, adjLt lt (x :: xs) = true → ∀ y ∈ xs, lt x y = true
+  | _, [], _, _, hy => by cases hy
+  | x, z :: rest, h, y, hy => by
+    simp only [adjLt, Bool.and_eq_true] at h
+    rcases List.mem_cons.mp hy with rfl | hy'
+    · exact h.1
+    · exact htrans x z y h.1 (adjLt_head htrans h.2 y hy')
+
+private theorem nodup_of_adjLt {α : Type} {lt : α → α → Bool}
+    (hirr : ∀ a, lt a a = false)
+    (htrans : ∀ a b c, lt a b = true → lt b c = true → lt a c = true) :
+    ∀ {xs : List α}, adjLt lt xs = true → xs.Nodup
+  | [], _ => List.nodup_nil
+  | x :: xs, h => by
+    have hmem : x ∉ xs := fun hx => by
+      have hlt := adjLt_head htrans h x hx
+      rw [hirr x] at hlt
+      cases hlt
+    have htail : adjLt lt xs = true := match xs, h with
+      | [], _ => rfl
+      | _ :: _, h => ((Bool.and_eq_true _ _).mp h).2
+    exact List.nodup_cons.mpr ⟨hmem, nodup_of_adjLt hirr htrans htail⟩
+
+private theorem edgeLt_irr (a : QuotientId × QuotientId) : edgeLt a a = false := by
+  simp [edgeLt, Nat.lt_irrefl]
+
+private theorem edgeLt_trans (a b c : QuotientId × QuotientId)
+    (h1 : edgeLt a b = true) (h2 : edgeLt b c = true) : edgeLt a c = true := by
+  simp only [edgeLt, Bool.or_eq_true, Bool.and_eq_true, decide_eq_true_eq, beq_iff_eq] at h1 h2 ⊢
+  rcases h1 with h1 | ⟨e1, h1'⟩ <;> rcases h2 with h2 | ⟨e2, h2'⟩
+  · left; exact Nat.lt_trans h1 h2
+  · left; omega
+  · left; omega
+  · right; exact ⟨e1.trans e2, Nat.lt_trans h1' h2'⟩
+
+theorem g1_edges_count : g1Edges.length = 83 ∧ g1Edges.Nodup :=
+  ⟨by decide, nodup_of_adjLt edgeLt_irr edgeLt_trans (by decide)⟩
 
 theorem g1_acyclic_order : ∀ e ∈ g1Edges, e.1 < e.2 := by decide
 
@@ -129,7 +174,8 @@ private theorem mem_cone_g1Reach : ∀ {n : Nat} {i j : QuotientId},
     · subst hEq; exact G1Reach.refl _
     · have hex : ∃ p ∈ g1Parents i, j ∈ cone p := by
         have hall : allOrders.all (fun o =>
-            (cone o).all (fun z => z == o || (g1Parents o).any (fun p => (cone p).contains z))) = true := by
+            let ps := g1Parents o
+            (cone o).all (fun z => z == o || ps.any (fun p => (cone p).contains z))) = true := by
           simp only [cone_eq_lit]; decide
         have hiOrd := List.all_eq_true.mp hall i (List.mem_finRange i)
         have hjOrd := List.all_eq_true.mp hiOrd j hj
@@ -139,8 +185,13 @@ private theorem mem_cone_g1Reach : ∀ {n : Nat} {i j : QuotientId},
         exact ⟨p, hp, List.contains_iff_mem.mp hzp⟩
       rcases hex with ⟨p, hp, hzp⟩
       have hEdge : (p, i) ∈ g1Edges := by
-        have hall : ∀ o ∈ allOrders, ∀ q ∈ g1Parents o, (q, o) ∈ g1Edges := by decide
-        exact hall i (List.mem_finRange i) p hp
+        rcases List.mem_filterMap.mp hp with ⟨⟨u, v⟩, he, hEq'⟩
+        split at hEq'
+        · rename_i hv
+          have hpi : u = p := Option.some.inj hEq'
+          have hvi : v = i := beq_iff_eq.mp hv
+          subst hpi; subst hvi; exact he
+        · cases hEq'
       have hlt : p.val < i.val := g1_acyclic_order _ hEdge
       exact G1Reach.step (mem_cone_g1Reach (n := n) (by omega) hzp) hEdge
 
