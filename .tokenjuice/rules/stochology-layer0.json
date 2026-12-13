@@ -1,0 +1,56 @@
+{
+  "id": "stochology/layer0-checks",
+  "family": "test-results",
+  "priority": 10,
+  "description": "Compact Stochology Layer-0 Python gates on pass while preserving full file:line diagnostics on failure.",
+  "counterSource": "preKeep",
+  "match": {
+    "toolNames": ["exec", "bash", "gateway_exec", "node_exec"],
+    "argv0": ["python3", "python"],
+    "commandIncludesAny": [
+      ".github/checks/",
+      ".agents/scripts/",
+      "tools/test_platform.py",
+      "tools/doctor.py"
+    ]
+  },
+  "transforms": {
+    "stripAnsi": true,
+    "dedupeAdjacent": true,
+    "trimEmptyEdges": true
+  },
+  "filters": {
+    "skipPatterns": [
+      "^\\s*census\\s+book-src/"
+    ],
+    "keepPatterns": [
+      "all structural gates pass",
+      "\\b(PASS|FAIL|BLOCKED|ERROR|OK)\\b",
+      "INVALID-OR-MISSING",
+      "book-src/[^:]+:\\d+:",
+      "^Ran \\d+ tests",
+      "^Traceback",
+      "^\\s+File \"",
+      "AssertionError"
+    ]
+  },
+  "summarize": {
+    "head": 20,
+    "tail": 25
+  },
+  "failure": {
+    "preserveOnFailure": true,
+    "head": 200,
+    "tail": 200
+  },
+  "counters": [
+    {
+      "name": "fail",
+      "pattern": "\\b(FAIL|BLOCKED|ERROR|INVALID-OR-MISSING)\\b"
+    },
+    {
+      "name": "pass",
+      "pattern": "\\b(PASS|OK|all structural gates pass)\\b"
+    }
+  ]
+}

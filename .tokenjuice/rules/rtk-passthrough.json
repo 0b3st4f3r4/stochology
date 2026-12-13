@@ -1,0 +1,24 @@
+{
+  "id": "stochology/rtk-passthrough",
+  "family": "build",
+  "priority": 10,
+  "description": "Preserve already-compacted rtk CLI output without double-truncation.",
+  "match": {
+    "toolNames": ["exec", "bash", "gateway_exec", "node_exec"],
+    "argv0": ["rtk"]
+  },
+  "transforms": {
+    "stripAnsi": true,
+    "dedupeAdjacent": false,
+    "trimEmptyEdges": true
+  },
+  "summarize": {
+    "head": 2000,
+    "tail": 2000
+  },
+  "failure": {
+    "preserveOnFailure": true,
+    "head": 2000,
+    "tail": 2000
+  }
+}

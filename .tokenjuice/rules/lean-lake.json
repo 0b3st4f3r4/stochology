@@ -1,0 +1,51 @@
+{
+  "id": "stochology/lean-lake",
+  "family": "build",
+  "priority": 5,
+  "description": "Compact Lean 4 / Lake cache and build progress while preserving proof diagnostics on failure.",
+  "match": {
+    "toolNames": ["exec", "bash", "gateway_exec", "node_exec"],
+    "argv0": ["lake", "lean"]
+  },
+  "transforms": {
+    "stripAnsi": true,
+    "dedupeAdjacent": true,
+    "trimEmptyEdges": true
+  },
+  "filters": {
+    "skipPatterns": [
+      "^\\[\\d+/\\d+\\]\\s+(Built|Fetching|Replaying|Running)\\s+",
+      "^Downloading\\s+",
+      "^info:\\s+.*?:\\s+building\\s+"
+    ],
+    "keepPatterns": [
+      "^error:",
+      "^warning:",
+      "^\\s*unsolved goals",
+      "^\\s*type mismatch",
+      "^\\s*declaration uses 'sorry'",
+      "^Build completed successfully"
+    ]
+  },
+  "summarize": {
+    "head": 15,
+    "tail": 15
+  },
+  "failure": {
+    "preserveOnFailure": true,
+    "head": 200,
+    "tail": 200
+  },
+  "counters": [
+    {
+      "name": "error",
+      "pattern": "error:",
+      "flags": "i"
+    },
+    {
+      "name": "sorry",
+      "pattern": "sorry",
+      "flags": "i"
+    }
+  ]
+}

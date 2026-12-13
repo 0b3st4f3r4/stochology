@@ -1,0 +1,54 @@
+{
+  "id": "stochology/cargo-build-clippy",
+  "family": "build",
+  "priority": 5,
+  "description": "Strip Rust Cargo compilation boilerplate while preserving full diagnostics on failure.",
+  "match": {
+    "toolNames": ["exec", "bash", "gateway_exec", "node_exec"],
+    "argv0": ["cargo"],
+    "argvIncludesAny": [["build"], ["check"], ["clippy"]]
+  },
+  "transforms": {
+    "stripAnsi": true,
+    "dedupeAdjacent": true,
+    "trimEmptyEdges": true
+  },
+  "filters": {
+    "skipPatterns": [
+      "^\\s*Compiling .+",
+      "^\\s*Checking .+",
+      "^\\s*Fresh .+",
+      "^\\s*Locking .+",
+      "^\\s*Blocking waiting for file lock .+"
+    ],
+    "keepPatterns": [
+      "^error(\\[.+\\])?:",
+      "^warning:",
+      "^\\s*-->\\s+",
+      "^\\s*\\|",
+      "^\\s*=\\s+(note|help):",
+      "^\\s*Finished "
+    ]
+  },
+  "summarize": {
+    "head": 15,
+    "tail": 15
+  },
+  "failure": {
+    "preserveOnFailure": true,
+    "head": 200,
+    "tail": 200
+  },
+  "counters": [
+    {
+      "name": "error",
+      "pattern": "^error(\\[.+\\])?:",
+      "flags": "m"
+    },
+    {
+      "name": "warning",
+      "pattern": "^warning:",
+      "flags": "m"
+    }
+  ]
+}
