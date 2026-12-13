@@ -1,0 +1,292 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="light">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Stochology Data Catalog &amp; Federated Query Gateway</title>
+<link rel="icon" href="/assets/favicon.svg" type="image/svg+xml">
+<link rel="stylesheet" href="/assets/ui.css">
+<script src="/assets/ui.js"></script>
+</head>
+<body class="page-catalog">
+<div class="sheet">
+  <div class="margin-ruler" aria-hidden="true"></div>
+
+  <div class="topbar">
+    <div class="topbar-id">
+      <span>STOCHOLOGY &middot; DATA CATALOG</span>
+      <span class="pill-ro">READ-ONLY</span>
+    </div>
+    <div class="topbar-nav">
+      <a class="hub-pill" href="/">&larr; Services Hub</a>
+      <div class="endpoint-links">
+        <a href="/catalog.json" target="_blank" rel="noopener noreferrer">catalog.json</a>
+        <a href="/catalogs" target="_blank" rel="noopener noreferrer">/catalogs</a>
+        <a href="/openapi.json" target="_blank" rel="noopener noreferrer">openapi.json</a>
+        <a href="/health" target="_blank" rel="noopener noreferrer">/health</a>
+      </div>
+      <div class="theme-picker" id="themePicker"></div>
+    </div>
+  </div>
+
+  <header class="hero">
+    <div>
+      <h1>Data Catalog &amp; Federated Query Gateway</h1>
+      <div class="sub">Read-only DuckDB (<code>lh.*</code>, <code>pg.*</code>, <code>review.*</code>, Parquet) &middot; Graph Views (<code>lh.graph.*</code>) &middot; Loki &amp; Prometheus Catalog</div>
+    </div>
+    <div class="authority" id="authority">Authority Rule: book-src/ governs all derived artifacts.</div>
+  </header>
+
+  <div class="kpis" id="kpis"></div>
+
+  <main>
+    <section>
+      <div class="section-head">
+        <h2>Catalog Explorer</h2>
+        <span id="matchCount" class="meta-line">Loading catalog...</span>
+      </div>
+      <div class="controls">
+        <div class="search-wrap">
+          <input type="search" id="searchInput" placeholder="Search datasets, columns, tags, lineage (e.g. leontief, pgvector, graph, lake)…">
+          <span class="keycap">/</span>
+        </div>
+        <select id="sourceFilter"><option value="">All Sources</option></select>
+        <select id="layerFilter"><option value="">All Layers</option></select>
+        <select id="tagFilter"><option value="">All Tags</option></select>
+      </div>
+      <div class="dataset-frame" id="datasetList"></div>
+    </section>
+
+    <section class="panel--playground">
+      <div class="section-head section-head--epi">
+        <h2>Federated Query Playground</h2>
+        <span class="meta-line">Ctrl+Enter to run</span>
+      </div>
+      <div class="tabs">
+        <button type="button" class="tab active" id="tabSql">Federated SQL (DuckDB)</button>
+      </div>
+      <textarea id="queryInput">SELECT o.id, o.ch, o.stratum, o.regime, o.sig_min, o.binding_axes,
+       (SELECT COUNT(*) FROM pg.ops.agents) AS openclaw_agents
+FROM lh.gold.leontief_orders o
+ORDER BY o.sig_min ASC, o.id ASC
+LIMIT 15</textarea>
+      <div class="controls" style="margin-top:12px;">
+        <button type="button" class="action-btn" onclick="runQuery()">Run Query</button>
+        <button type="button" class="secondary" onclick="loadExample('federated')">Cross-DB Join Example</button>
+        <button type="button" class="secondary" onclick="loadExample('graph')">Graph Causal Cone (DuckDB SQL)</button>
+        <span id="queryStatus" class="meta-line" style="margin-left:auto;"></span>
+      </div>
+      <div id="resultBox"></div>
+    </section>
+  </main>
+
+  <footer class="colophon-bottom">
+    <div>Authority: <code>book-src/</code> governs all derived artifacts &middot; Strictly read-only gateway</div>
+    <div>T3 SCALE (575 nm) &middot; M<sub>Leontief</sub> = min(E, V, G)</div>
+  </footer>
+</div>
+
+<script>
+const { $, esc, fetchJson, renderTable, initShell } = window.StochUI;
+let CATALOG = null;
+let FILTERED_DATASETS = [];
+
+const EXAMPLES = {
+  federated: [
+    'sql',
+    "SELECT o.id, o.stratum, o.regime, o.sig_min, o.binding_axes,\n" +
+    "       v.source_type, v.total_chunks, v.fts_ready_chunks, v.embedded_chunks\n" +
+    "FROM lh.gold.leontief_orders o\n" +
+    "CROSS JOIN pg.gold.v_vector_readiness v\n" +
+    "WHERE v.source_type = 'chapter'\n" +
+    "ORDER BY o.sig_min ASC, o.id ASC\nLIMIT 15"
+  ],
+  graph: [
+    'sql',
+    "SELECT c.ancestor_id, o.name, o.stratum, o.regime, c.min_hops\n" +
+    "FROM lh.graph.v_g1_cone c\n" +
+    "JOIN lh.silver.orders o ON o.id = c.ancestor_id\n" +
+    "WHERE c.target_id = 'S7R5'\n" +
+    "ORDER BY c.min_hops ASC, c.ancestor_id ASC"
+  ]
+};
+
+function setQueryStatus(text, cls) {
+  const el = $('queryStatus');
+  el.textContent = text;
+  el.className = cls ? 'meta-line ' + cls : 'meta-line';
+}
+
+function runSample(lang, query, autoRun = true) {
+  if (lang !== 'sql') return;
+  $('queryInput').value = query;
+  if (autoRun) runQuery();
+}
+
+function loadExample(kind) {
+  const ex = EXAMPLES[kind];
+  if (ex) runSample(ex[0], ex[1], false);
+}
+
+async function runQuery() {
+  const q = $('queryInput').value.trim();
+  const box = $('resultBox');
+  setQueryStatus('Running...');
+  box.innerHTML = '';
+  try {
+    const data = await fetchJson('/query', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ sql: q, limit: 500 })
+    });
+    setQueryStatus(`${data.row_count} rows in ${data.duration_ms} ms` + (data.truncated ? ' (truncated)' : ''), 'status-ok');
+    const cols = data.columns || [];
+    const rows = data.rows || [];
+    if (!cols.length) {
+      box.innerHTML = '<pre>' + esc(JSON.stringify(data, null, 2)) + '</pre>';
+      return;
+    }
+    const rowsHtml = rows.map((r) =>
+      '<tr>' + cols.map((c) => {
+        const v = r[c];
+        const txt = (v !== null && typeof v === 'object') ? JSON.stringify(v) : String(v ?? '');
+        return '<td>' + esc(txt) + '</td>';
+      }).join('') + '</tr>'
+    ).join('');
+    box.innerHTML = renderTable(cols, rowsHtml);
+  } catch (err) {
+    setQueryStatus(err.status ? 'Error ' + err.status : 'Request failed', 'status-err');
+    box.innerHTML = '<pre class="status-err">' + esc(err.message || err) + '</pre>';
+  }
+}
+
+function renderList() {
+  if (!CATALOG) return;
+  const q = $('searchInput').value.trim().toLowerCase();
+  const src = $('sourceFilter').value;
+  const layer = $('layerFilter').value;
+  const tag = $('tagFilter').value;
+
+  const filtered = (CATALOG.datasets || []).filter(ds => {
+    if (src && ds.source !== src) return false;
+    if (layer && ds.layer !== layer) return false;
+    if (tag && !(ds.tags || []).includes(tag)) return false;
+    if (q) {
+      const text = [
+        ds.id, ds.name, ds.fqn, ds.source, ds.layer, ds.kind, ds.description,
+        ...(ds.tags || []),
+        ...(ds.columns || []).map(c => c.name),
+        ...(ds.lineage?.upstream || []),
+        ...(ds.lineage?.downstream || [])
+      ].join(' ').toLowerCase();
+      if (!text.includes(q)) return false;
+    }
+    return true;
+  });
+
+  FILTERED_DATASETS = filtered;
+  $('matchCount').textContent = `Showing ${filtered.length} of ${(CATALOG.datasets || []).length} datasets`;
+  const container = $('datasetList');
+  if (!filtered.length) {
+    container.innerHTML = '<div style="padding:24px;text-align:center;" class="meta-line">No datasets match the active filters.</div>';
+    return;
+  }
+  container.innerHTML = filtered.map((ds, dsIdx) => {
+    const tags = (ds.tags || []).map(t => `<span class="badge tag">${esc(t)}</span>`).join('');
+    const cols = (ds.columns || []).map(c => `<tr><td><code>${esc(c.name)}</code></td><td>${esc(c.type)}</td><td>${esc(c.description || '')}</td></tr>`).join('');
+    const samples = (ds.sample_queries || []).map((sq, sqIdx) => {
+      const canRun = (sq.language === 'sql');
+      const btn = canRun
+        ? `<button type="button" class="secondary run-sample-btn" data-ds-idx="${dsIdx}" data-sq-idx="${sqIdx}">Run SQL</button>`
+        : `<span class="badge">${esc(sq.language)}</span>`;
+      return `<div class="sample-box"><strong>${esc(sq.title)}</strong>${btn}</div><pre>${esc(sq.query)}</pre>`;
+    }).join('');
+    const meta = [
+      ds.row_count != null ? `Rows: ${ds.row_count}` : null,
+      ds.file_bytes != null ? `Size: ${ds.file_bytes} B` : null,
+      ds.sha256 ? `SHA-256: ${ds.sha256.slice(0, 16)}…` : null
+    ].filter(Boolean).join(' · ');
+    const lineageUp = (ds.lineage?.upstream || []).join(' → ');
+    const lineageDown = (ds.lineage?.downstream || []).join(', ');
+    return `<details class="card">
+      <summary>
+        <div class="summary-main">
+          <div class="fqn">${esc(ds.fqn || ds.id)}</div>
+          <div class="card-desc">${esc(ds.description || '')}</div>
+        </div>
+        <div class="summary-badges">
+          <span class="badge">${esc(ds.source)}</span>
+          <span class="badge layer">${esc(ds.layer)}</span>
+        </div>
+      </summary>
+      <div class="card-body">
+        <div class="meta-line">${esc(meta || ds.kind)}</div>
+        <div style="margin:6px 0;display:flex;flex-wrap:wrap;gap:4px;">${tags}</div>
+        <div class="meta-line"><strong>Upstream:</strong> ${esc(lineageUp || '—')} &nbsp;|&nbsp; <strong>Downstream:</strong> ${esc(lineageDown || '—')}</div>
+        ${cols ? renderTable(['Column / Property', 'Type', 'Notes'], cols, 'max-height:220px;') : ''}
+        ${samples}
+      </div>
+    </details>`;
+  }).join('');
+}
+
+$('queryInput').addEventListener('keydown', (ev) => {
+  if ((ev.ctrlKey || ev.metaKey) && ev.key === 'Enter') {
+    ev.preventDefault();
+    runQuery();
+  }
+});
+
+async function init() {
+  initShell({ searchInputId: 'searchInput' });
+  const [cat, health] = await Promise.all([fetchJson('/catalog.json'), fetchJson('/health')]);
+  CATALOG = cat;
+  $('authority').textContent = 'Authority Rule: ' + (CATALOG.authority_rule || 'book-src/ governs all derived artifacts.');
+
+  const datasets = CATALOG.datasets || [];
+  const sources = [...new Set(datasets.map(d => d.source))].sort();
+  const layers = [...new Set(datasets.map(d => d.layer))].sort();
+  const tags = [...new Set(datasets.flatMap(d => d.tags || []))].sort();
+
+  const attachedCount = Object.values(health.catalogs || {}).filter(c => c.attached).length;
+  $('kpis').innerHTML = [
+    ['Datasets', datasets.length],
+    ['Sources', sources.length],
+    ['Layers', layers.length],
+    ['DuckDB Catalogs', attachedCount],
+    ['Git Head', CATALOG.git_head || '—']
+  ].map(([l, v]) => `<div class="kpi"><div class="val">${esc(v)}</div><div class="lbl">${esc(l)}</div></div>`).join('');
+
+  const fill = (id, vals) => {
+    const sel = $(id);
+    vals.forEach(v => { const o = document.createElement('option'); o.value = v; o.textContent = v; sel.appendChild(o); });
+  };
+  fill('sourceFilter', sources);
+  fill('layerFilter', layers);
+  fill('tagFilter', tags);
+
+  const params = new URLSearchParams(window.location.search);
+  [
+    ['q', 'searchInput', 'input'],
+    ['source', 'sourceFilter', 'change'],
+    ['layer', 'layerFilter', 'change'],
+    ['tag', 'tagFilter', 'change']
+  ].forEach(([param, id, evName]) => {
+    const el = $(id);
+    const val = params.get(param);
+    if (val && el) el.value = val;
+    if (el) el.addEventListener(evName, renderList);
+  });
+  $('datasetList').addEventListener('click', ev => {
+    const btn = ev.target.closest('.run-sample-btn');
+    if (!btn) return;
+    const ds = FILTERED_DATASETS[Number(btn.dataset.dsIdx)];
+    const sq = ds && (ds.sample_queries || [])[Number(btn.dataset.sqIdx)];
+    if (sq) runSample(sq.language, sq.query);
+  });
+  renderList();
+}
+init();
+</script>
+</body>
+</html>
