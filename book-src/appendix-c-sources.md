@@ -179,11 +179,14 @@ The six strands of argument do not map one-to-one onto the seven parts; the tabl
 - **Anderson, W. N., Jr., & Morley, T. D.** (1985). Eigenvalues of the Laplacian of a graph. *Linear and Multilinear Algebra*, 18(2), 141–145. <https://doi.org/10.1080/03081088508817681>
 - **Angrist, J. D., & Pischke, J.-S.** (2009). *Mostly Harmless Econometrics: An Empiricist's Companion*. Princeton University Press.
 - **Anthoff, D., & Tol, R. S. J.** (2021). *Testing the Dismal Theorem*. CESifo Working Paper No. 8939 [Published version: *Journal of the Association of Environmental and Resource Economists*, 9(5), 885–920, 2022. <https://doi.org/10.1086/720612>].
+- **Antonov, V. A.** (1962). Most probable phase distribution in spherical star systems and conditions for its existence. *Vestnik Leningradskogo Universiteta*, 7, 135–146. [English translation: *IAU Symposium*, 113, 525–540, 1985.]
 - **Apgar, V.** (1953). A proposal for a new method of evaluation of the newborn infant. *Current Researches in Anesthesia and Analgesia*, 32(4), 260–267.
 - **Apollo 13 Mission Evaluation Team** (1970). *Apollo 13 Mission Report* (MSC-02680). NASA Manned Spacecraft Center, Houston.
 - **Aradillas Fernández, A., Montiel Olea, J. L., Qiu, C., Stoye, J., & Tinda, S.** (2025). Robust Bayes treatment choice with partial identification. *arXiv:2408.11621v2*. <https://arxiv.org/abs/2408.11621> [Published version: *Econometric Theory*, published online 2026].
 - **Arendt, H.** (1958). *The Human Condition*. University of Chicago Press. [Brazilian ed.: *A condição humana* (13th ed.). Forense Universitária, 2016.]
 - **Aristotle** (*c.* 335 BCE). *Nicomachean Ethics* (Books II & VI; H. Rackham, Trans., Loeb Classical Library 73); *Metaphysics* (Books Γ and Θ; H. Tredennick, Trans., Loeb Classical Library 271, 287); *Poetics* (1452a–1453a; W. H. Fyfe, Trans., Loeb Classical Library 199, 1927/1932; rev. ed. S. Halliwell, Ed. & Trans., 1995). Harvard University Press.
+- **Arnold, V. I.** (1963). Proof of a theorem of A. N. Kolmogorov on the invariance of quasi-periodic motions under small perturbations of the Hamiltonian. *Russian Mathematical Surveys* [translation of *Uspekhi Matematicheskikh Nauk*, 18(5), 13–40], 18(5), 9–36. <https://doi.org/10.1070/RM1963v018n05ABEH004130>
+- **Arnold, V. I.** (1964). Instability of dynamical systems with several degrees of freedom [O nedostabil'nosti dinamicheskikh sistem so mnogimi stepenyami svobody]. *Doklady Akademii Nauk SSSR*, 156(1), 9–12. [English translation: *Soviet Mathematics Doklady*, 5, 581–585, 1964.]
 - **Arrhenius, S.** (1889). Über die Reaktionsgeschwindigkeit bei der Inversion von Rohrzucker durch Säuren. *Zeitschrift für Physikalische Chemie*, 4(1), 226–248.
 - **Arrow, K. J.** (1950). A difficulty in the concept of social welfare. *The Journal of Political Economy*, 58(4), 328–346.
 - **Artzner, P., Delbaen, F., Eber, J.-M., & Heath, D.** (1999). Coherent measures of risk. *Mathematical Finance*, 9(3), 203–228.
@@ -214,6 +217,7 @@ The six strands of argument do not map one-to-one onto the seven parts; the tabl
 - **Bebchuk, L. A., & Fried, J. M.** (2004). *Pay Without Performance: The Unfulfilled Promise of Executive Compensation*. Harvard University Press.
 - **Beer, S.** (1972). *Brain of the Firm: The Managerial Cybernetics of Organization*. Allen Lane the Penguin Press, London. [The Viable System Model in full in *The Heart of Enterprise*. Wiley, Chichester, 1979.]
 - **Beer, S.** (1979). *The Heart of Enterprise*. John Wiley & Sons, Chichester.
+- **Bekenstein, J. D.** (1973). Black holes and entropy. *Physical Review D*, 7(8), 2333–2346. <https://doi.org/10.1103/PhysRevD.7.2333>
 - **Belnap, N. D.** (1977). A useful four-valued logic. In J. M. Dunn & G. Epstein (Eds.), *Modern Uses of Multiple-Valued Logic* (pp. 5–37). D. Reidel, Dordrecht. <https://doi.org/10.1007/978-94-010-1161-7%5F2>
 - **Bender, E. M., Gebru, T., McMillan-Major, A., & Shmitchell, S.** (2021). On the dangers of stochastic parrots: Can language models be too big? *Proceedings of the 2021 ACM Conference on Fairness, Accountability, and Transparency (FAccT '21)*, 610–623. <https://doi.org/10.1145/3442188.3445922>
 - **Benford, F.** (1938). The law of anomalous numbers. *Proceedings of the American Philosophical Society*, 78(4), 551–572.
@@ -287,6 +291,7 @@ The six strands of argument do not map one-to-one onto the seven parts; the tabl
 - **Cannon, W. B.** (1926). Physiological regulation of normal states: some tentative postulates concerning biological homeostatics. In *À Charles Richet: ses amis, ses collègues, ses élèves* (pp. 91–93). Les Éditions Médicales, Paris.
 - **Cannon, W. B.** (1932). *The Wisdom of the Body*. W. W. Norton & Company.
 - **Cardiac Arrhythmia Suppression Trial (CAST) Investigators** (1989). Preliminary report: Effect of encainide and flecainide on mortality in a randomized trial of arrhythmia suppression after myocardial infarction. *New England Journal of Medicine*, 321(6), 406–412.
+- **Carleman, T.** (1932). Application de la théorie des équations intégrales linéaires aux systèmes d'équations différentielles non linéaires. *Acta Mathematica*, 59, 63–87. <https://doi.org/10.1007/BF02546499>
 - **Carlson, M.** (2007). *A Brief History of the 1987 Stock Market Crash with a Discussion of the Federal Reserve Response*. Finance and Economics Discussion Series 2007-13, Board of Governors of the Federal Reserve System.
 - **Carnap, R.** (1932). Überwindung der Metaphysik durch logische Analyse der Sprache. *Erkenntnis*, 2(1), 219–241.
 - **Carnielli, W., & Coniglio, M. E.** (2016). *Paraconsistent Logic: Consistency, Contradiction and Negation* (Logic, Epistemology, and the Unity of Science, Vol. 40). Springer.
@@ -338,6 +343,7 @@ The six strands of argument do not map one-to-one onto the seven parts; the tabl
 - **da Costa, N. C. A., & Carnielli, W. A.** (1986). On paraconsistent deontic logic. *Philosophia*, 16(3–4), 293–305. <https://doi.org/10.1007/BF02379748>
 - **da Costa, N. C. A., & French, S.** (1990). The model-theoretic approach in the philosophy of science. *Philosophy of Science*, 57(2), 248–265.
 - **da Costa, N. C. A., & French, S.** (2003). *Science and Partial Truth: A Unitary Approach to Models and Scientific Reasoning* (Oxford Studies in the Philosophy of Science). Oxford University Press, Oxford.
+- **da Costa, N. C. A., Subrahmanian, V. S., & Vago, C.** (1991). The paraconsistent logic $P\_T$. *Zeitschrift für Mathematische Logik und Grundlagen der Mathematik* (*Mathematical Logic Quarterly*), 37(9–12), 139–148. <https://doi.org/10.1002/malq.19910370903>
 - **da Silva, D. G., Duarte, M. d. L. C., Dias, E. P., Porto d’Ávila, A., de Souza, N. K., de Oliveira, A. M., & de Mattos, L. G.** (2026). Care for hospitalized children undergoing institutionalization: Distress and defensive strategies of nurses. *Revista Brasileira de Enfermagem*, 79(2), e20240529. <https://doi.org/10.1590/0034-7167-2024-0529>
 - **Danielsson, J., & Shin, H. S.** (2003). Endogenous risk. In *Modern Risk Management: A History* (pp. 297–310). Risk Books.
 - **Darwin, C.** (1859). *On the Origin of Species by Means of Natural Selection, or the Preservation of Favoured Races in the Struggle for Life*. John Murray, London.
@@ -487,6 +493,7 @@ The six strands of argument do not map one-to-one onto the seven parts; the tabl
 - **Hardt, M., Megiddo, N., Papadimitriou, C., & Wootters, M.** (2016). Strategic classification. *Proceedings of the 2016 ACM Conference on Innovations in Theoretical Computer Science (ITCS '16)*, 111–122.
 - **Harsanyi, J. C.** (1975). Can the maximin principle serve as a basis for morality? A critique of John Rawls's theory. *The American Political Science Review*, 69(2), 594–606.
 - **Harvey, C. R., Liu, Y., & Zhu, H.** (2016). … and the cross-section of expected returns. *Review of Financial Studies*, 29(1), 5–68.
+- **Hawking, S. W.** (1975). Particle creation by black holes. *Communications in Mathematical Physics*, 43(3), 199–220. <https://doi.org/10.1007/BF02345020>
 - **Hayek, F. A.** (1945). The use of knowledge in society. *American Economic Review*, 35(4), 519–530.
 - **Hayek, F. A.** (1973). *Law, Legislation and Liberty*, first volume: *Rules and Order*. Routledge & Kegan Paul, London.
 - **Haynes, B.** (2002). *A History of Performing Pitch: The Story of "A"*. Scarecrow Press, Lanham, MD.
@@ -605,7 +612,9 @@ The six strands of argument do not map one-to-one onto the seven parts; the tabl
 - **Kocher, P. C.** (1996). Timing attacks on implementations of Diffie-Hellman, RSA, DSS, and other systems. *Advances in Cryptology, CRYPTO '96*, 104–113.
 - **Kolmogorov, A. N.** (1933). *Grundbegriffe der Wahrscheinlichkeitsrechnung*. Springer, Berlin.
 - **Kolmogorov, A. N.** (1941). The local structure of turbulence in incompressible viscous fluid for very large Reynolds numbers. *Doklady Akademii Nauk SSSR*, 30(4), 299–303. [English translation: *Proceedings of the Royal Society of London A*, 434(1890), 9–13, 1991.]
+- **Kolmogorov, A. N.** (1954). On conservation of conditionally periodic motions for a small change in Hamilton's function. *Doklady Akademii Nauk SSSR*, 98, 527–530.
 - **Komlo, C., & Goldberg, I.** (2021). FROST: Flexible Round-Optimized Schnorr Threshold Signatures. In *Selected Areas in Cryptography (SAC 2020)* (Lecture Notes in Computer Science, Vol. 12804, pp. 34–65). Springer. <https://doi.org/10.1007/978-3-030-81652-0%5F2>
+- **Koopman, B. O.** (1931). Hamiltonian systems and transformation in Hilbert space. *Proceedings of the National Academy of Sciences*, 17(5), 315–318. <https://doi.org/10.1073/pnas.17.5.315>
 - **Koretz, D.** (2008). *Measuring Up: What Educational Testing Really Tells Us*. Harvard University Press.
 - **Kornai, J.** (1986). The soft budget constraint. *Kyklos*, 39(1), 3–30.
 - **Kornbluth, Y., Cwilich, G., Buldyrev, S. V., Soltan, S., & Zussman, G.** (2021). Distribution of blackouts in the power grid and the Motter and Lai model. *Physical Review E*, 103(3), 032309 (preprint arXiv:2008.01141v1). <https://doi.org/10.1103/physreve.103.032309>
@@ -677,6 +686,8 @@ The six strands of argument do not map one-to-one onto the seven parts; the tabl
 - **Lundberg, F.** (1903). *Approximerad Framställning af Sannolikhetsfunktionen / Återförsäkring af Kollektivrisker*. Almqvist & Wiksell, Uppsala.
 - **Lundberg, S. M., & Lee, S.-I.** (2017). A unified approach to interpreting model predictions. *Advances in Neural Information Processing Systems (NeurIPS)*, 30, 4765–4774.
 - **Lush, J. L.** (1937). *Animal Breeding Plans*. Iowa State College Press.
+- **Lynden-Bell, D., & Wood, R.** (1968). The gravo-thermal catastrophe in isothermal spheres and the onset of red-giant structure for stellar systems. *Monthly Notices of the Royal Astronomical Society*, 138(4), 495–525. <https://doi.org/10.1093/mnras/138.4.495>
+- **Lyons, T. J.** (1998). Differential equations driven by rough signals. *Revista Matemática Iberoamericana*, 14(2), 215–310. <https://doi.org/10.4171/RMI/240>
 - **Maas, P.** (1958 [1927]). *Textual Criticism* (B. Flower, Trans.). Clarendon Press, Oxford. [Original German ed.: *Textkritik*, B. G. Teubner, Leipzig, 1927; 3rd rev. ed. 1957.]
 - **MacKenzie, D.** (2006). *An Engine, Not a Camera: How Financial Models Shape Markets*. MIT Press.
 - **MacKenzie, D., & Millo, Y.** (2003). Constructing a market, performing theory: The historical sociology of a financial derivatives exchange. *American Journal of Sociology*, 109(1), 107–145.
@@ -752,6 +763,7 @@ The six strands of argument do not map one-to-one onto the seven parts; the tabl
 - **Morgera, E.** (2015). Justice, equity and benefit-sharing under the Nagoya Protocol to the Convention on Biological Diversity. *The Italian Yearbook of International Law*, 25(1), 113–132.
 - **Morley, G., Ives, J., Bradbury-Jones, C., & Irvine, F.** (2019). What is 'moral distress'? A narrative synthesis of the literature. *Nursing Ethics*, 26(3), 646–662. <https://doi.org/10.1177/0969733017724354>
 - **Morris, M. R., Sohl-Dickstein, J., Fiedel, N., Warkentin, T., Dafoe, A., Faust, A., Farabet, C., & Legg, S.** (2023). Levels of AGI: Operationalizing progress on the path to AGI. *arXiv:2311.02462*.
+- **Moser, J.** (1962). On invariant curves of area-preserving mappings of an annulus. *Nachrichten der Akademie der Wissenschaften in Göttingen, Mathematisch-Physikalische Klasse II*, Nr. 1, 1–20.
 - **Motter, A. E., & Lai, Y.-C.** (2002). Cascade-based attacks on complex networks. *Physical Review E*, 66(6), 065102.
 - **Moulton, B. R.** (1986). Random group effects and the precision of regression estimates. *Journal of Econometrics*, 32(3), 385–397.
 - **Mrayati, M., Meer Alam, Y., & at-Tayyan, M. H.** (2003). *Al-Kindi's Treatise on Cryptanalysis* (Series on Arabic Origins of Cryptology, Vol. 1). King Faisal Center for Research and Islamic Studies and King Abdulaziz City for Science and Technology, Riyadh.
