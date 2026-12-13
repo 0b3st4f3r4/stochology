@@ -14,7 +14,7 @@
 //! missing item and the test fails.
 
 use crate::fixture;
-use crate::schema::{self, Row, C_ABSORBED, C_BASIN, C_C, C_EPI, C_EXPECT_BINDING, C_EXPECT_CAUSE,
+use crate::schema::{self, Row, C_ABSORBED, C_BASIN, C_BASIN_UNVERIFIED, C_C, C_EPI, C_EXPECT_BINDING, C_EXPECT_CAUSE,
     C_EXPECT_CONSTRAINT, C_EXPECT_ERROR, C_EXPECT_FRACTION, C_EXPECT_REASON, C_EXPECT_VARIANT,
     C_EXPECT_VERDICT, C_FN, C_GOV, C_GOV_CORRUPT, C_GOV_FLOOR, C_INSTRUMENT, C_L,
     C_LETHAL_OMISSION, C_M_EPI, C_M_GOV, C_M_VITAL,
@@ -159,9 +159,21 @@ const CASE_SPECS: &[CaseSpec] = &[
     },
     CaseSpec {
         id: "g20",
-        covers: "TTS == TTR is not a halt",
+        covers: "TTS == TTR halts with SurvivalLatency",
         kind: RowKind::Step(200, 400, 120),
-        overrides: &[(C_TTS, 10), (C_TTR, 10), (C_EXPECT_VARIANT, 0)],
+        overrides: &[(C_TTS, 10), (C_TTR, 10), (C_EXPECT_VARIANT, 4), (C_EXPECT_CAUSE, 0)],
+    },
+    CaseSpec {
+        id: "g53",
+        covers: "basin_unverified quarantines at T7 before cost test",
+        kind: RowKind::Step(200, 400, 120),
+        overrides: &[(C_MISSING_SLOT, 7), (C_BASIN_UNVERIFIED, 1), (C_EXPECT_VARIANT, 3)],
+    },
+    CaseSpec {
+        id: "g54",
+        covers: "lethal_omission escalates unconditionally with U < C",
+        kind: RowKind::Step(50, 100, 200),
+        overrides: &[(C_LETHAL_OMISSION, 1), (C_EXPECT_VARIANT, 4), (C_EXPECT_CAUSE, 4)],
     },
     CaseSpec {
         id: "g21",
@@ -249,7 +261,7 @@ const CASE_SPECS: &[CaseSpec] = &[
     CaseSpec { id: "g45", covers: "binding/Vital", kind: RowKind::Diagnose { epi: 700_000, vital: 400_000, gov: 600_000, absorbed: false, r: 0 }, overrides: &[(C_EXPECT_BINDING, 2)] },
     CaseSpec { id: "g46", covers: "binding/Governance", kind: RowKind::Diagnose { epi: 600_000, vital: 700_000, gov: 300_000, absorbed: false, r: 0 }, overrides: &[(C_EXPECT_BINDING, 3)] },
     CaseSpec { id: "g47", covers: "binding/none, missing score", kind: RowKind::Diagnose { epi: 500_000, vital: -1, gov: 600_000, absorbed: false, r: 0 }, overrides: &[(C_EXPECT_BINDING, 0)] },
-    CaseSpec { id: "g48", covers: "absorption", kind: RowKind::Diagnose { epi: 400_000, vital: -1, gov: 600_000, absorbed: true, r: 0 }, overrides: &[(C_EXPECT_BINDING, 1)] },
+    CaseSpec { id: "g48", covers: "absorption at step 0 omits binding_axis", kind: RowKind::Diagnose { epi: 400_000, vital: -1, gov: 600_000, absorbed: true, r: 0 }, overrides: &[(C_EXPECT_BINDING, 0)] },
     CaseSpec { id: "g52", covers: "co-diagnostic basin", kind: RowKind::Diagnose { epi: 800_000, vital: 900_000, gov: 950_000, absorbed: false, r: 100 }, overrides: &[(C_BASIN, 50_000), (C_EXPECT_BINDING, 1)] },
 ];
 
@@ -296,7 +308,7 @@ fn step_row(id: &str, l: i64, u: i64, c: i64) -> Row {
         .set(C_TAPE, 1)
         .set(C_INSTRUMENT, 0)
         .set(C_MISSING_SLOT, 0)
-        .set(C_TTS, 10)
+        .set(C_TTS, 11)
         .set(C_TTR, 10)
         .set(C_L, l)
         .set(C_U, u)
@@ -529,7 +541,11 @@ pub fn census(rows: &[Row]) -> Census {
                 if row.at(C_U) == row.at(C_C) && number(line, "regime") == Some(5) {
                     census.saw_u_equals_c = true;
                 }
-                if row.at(C_TTS) == row.at(C_TTR) && row.at(C_INSTRUMENT) == 0 {
+                if row.at(C_TTS) == row.at(C_TTR)
+                    && row.at(C_INSTRUMENT) == 0
+                    && number(line, "regime") == Some(4)
+                    && number(line, "cause") == Some(0)
+                {
                     census.saw_tts_equals_ttr = true;
                 }
                 if row.at(C_INSTRUMENT) == 1

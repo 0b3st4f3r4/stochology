@@ -1,16 +1,16 @@
 //! Conformance over the normative fixture `crates/stoch-core/vectors.kv`.
 //!
-//! Every one of the 57 data rows is executed against the public API. The test does
+//! Every one of the 60 data rows is executed against the public API. The test does
 //! not read the expectation columns as documentation: it runs the row and compares
 //! what came back with what the fixture declares, and then asserts that the corpus
 //! as a whole covers every value of every closed set in `01` §6.2.
 //!
-//! Record keys, `01` §6.4 (36 keys, one record per line, `key=value` pairs):
+//! Record keys, `01` §6.4 (37 keys, one record per line, `key=value` pairs):
 //! `id fn tape instrument missing_slot tts ttr l u c r reversible gov_corrupt
 //!  vital_floor gov_floor epi vital gov site proposition step_index m_epi m_vital
-//!  m_gov absorbed lethal_omission reopen_sealed basin expect_variant expect_cause
-//!  expect_constraint expect_fraction expect_verdict expect_binding_axis expect_reason
-//!  expect_error`.
+//!  m_gov absorbed lethal_omission reopen_sealed basin_unverified basin expect_variant
+//!  expect_cause expect_constraint expect_fraction expect_verdict expect_binding_axis
+//!  expect_reason expect_error`.
 //!
 //! `fn` selects the entry point: `0` step, `1` accept, `2` diagnose, `3` seal. A key
 //! a record does not name is absent (`-1`), which the harness maps to the
@@ -289,6 +289,7 @@ fn run_step(row: &Row, meta: &FixtureMeta, seen: &mut Observed) {
     let c_m_epi = meta.col("m_epi");
     let c_tape = meta.col("tape");
     let c_lethal_omission = meta.col("lethal_omission");
+    let c_basin_unverified = meta.col("basin_unverified");
     let c_expect_error = meta.col("expect_error");
     let c_expect_variant = meta.col("expect_variant");
     let c_expect_cause = meta.col("expect_cause");
@@ -313,7 +314,8 @@ fn run_step(row: &Row, meta: &FixtureMeta, seen: &mut Observed) {
         row.flag(c_gov_corrupt),
         Thresholds::new(meta.accept_threshold, meta.band_width),
     )
-    .with_lethal_omission(row.flag(c_lethal_omission));
+    .with_lethal_omission(row.flag(c_lethal_omission))
+    .with_basin_unverified(row.flag(c_basin_unverified));
 
     let sealed = State::seal(tape_of(row.at(c_tape)), bounds, capacity, guards, params);
     let expect_error = row.at(c_expect_error) as i32;
@@ -413,7 +415,7 @@ fn run_step(row: &Row, meta: &FixtureMeta, seen: &mut Observed) {
     {
         seen.saw_upper_equal_capacity = true;
     }
-    if row.at(c_tts) == row.at(c_ttr) && row.at(c_expect_variant) != 4 {
+    if row.at(c_tts) == row.at(c_ttr) && row.at(c_expect_variant) == 4 && row.at(c_expect_cause) == 0 {
         seen.saw_latency_equal = true;
     }
     if row.at(c_expect_error) == -9 {
@@ -642,23 +644,23 @@ fn every_fixture_row_is_executed_and_matches_its_expectation() {
         }
     }
 
-    assert_eq!(functions, [25, 21, 7, 4], "rows per entry point");
+    assert_eq!(functions, [28, 21, 7, 4], "rows per entry point");
 
     // `01` §6.2 — the regime histogram.
-    assert_eq!(seen.regime_tags, [2, 2, 2, 7, 7, 2], "regime tags 0..5");
+    assert_eq!(seen.regime_tags, [2, 2, 2, 8, 9, 2], "regime tags 0..5");
     // `01` §6.2 — the verdict histogram.
     assert_eq!(seen.verdict_tags, [1, 4, 9, 6], "verdict tags 0..3");
     // `01` §6.2 — every site collapses at least once; `a18` adds a second collapse at
     // `T1` (the fold on the site's own axis) and `a20` a third (a two-way tie), so the
     // histogram is no longer one per site.
     assert_eq!(seen.collapse_sites[1..8], [3, 1, 1, 1, 1, 1, 1]);
-    // `01` §6.2 — all seven slots quarantined.
-    assert_eq!(&seen.slots[1..8], &[1, 1, 1, 1, 1, 1, 1]);
+    // `01` §6.2 — all seven slots quarantined (`s26` adds a `T7` basin-unverified quarantine).
+    assert_eq!(&seen.slots[1..8], &[1, 1, 1, 1, 1, 1, 2]);
     for (slot, &saw) in seen.saw_quarantine_every_slot.iter().enumerate().skip(1) {
         assert!(saw, "slot {}", slot);
     }
     // `01` §6.3 — binding axis across none, epistemic, vital, governance.
-    assert_eq!(&seen.binding, &[2, 3, 1, 1], "binding axis histogram");
+    assert_eq!(&seen.binding, &[3, 2, 1, 1], "binding axis histogram");
     // `01` §6.3 — the precedence and degenerate cases are all exercised.
     assert!(seen.saw_survival_before_quarantine, "survival latency pre-empts missing-slot quarantine");
     assert!(seen.saw_q2_before_q3, "Q2 must precede Q3");
@@ -666,7 +668,7 @@ fn every_fixture_row_is_executed_and_matches_its_expectation() {
     assert!(seen.saw_extent_below_capacity, "U < C");
     assert!(seen.saw_extent_equal_capacity, "L == C < U licenses BufferedAction");
     assert!(seen.saw_upper_equal_capacity, "U == C licenses NoAction");
-    assert!(seen.saw_latency_equal, "TTS == TTR passes Q2");
+    assert!(seen.saw_latency_equal, "TTS == TTR halts with SurvivalLatency");
     assert!(seen.saw_truncation, "the probe truncates");
     assert!(seen.saw_underflow, "the probe underflows");
     assert!(seen.saw_irreversible_probe, "an irreversible probe halts");

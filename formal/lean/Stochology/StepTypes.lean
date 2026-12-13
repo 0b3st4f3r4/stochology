@@ -78,6 +78,7 @@ structure Params where
   lethalOmission : Bool := false
   clocksMissing : Bool := false
   reopenSealed : Bool := false
+  basinUnverified : Bool := false
   thresholds : Thresholds
   deriving DecidableEq
 
@@ -154,7 +155,7 @@ def step (s : State) : Except CoreError Regime :=
   if s.params.clocksMissing || s.params.tts < 0 || s.params.ttrEff < 0 then
     if s.params.govCorrupt then .ok (.algedonicHalt .governanceChannel)
     else .ok (.quarantine .t5)
-  else if s.params.tts < s.params.ttrEff then
+  else if s.params.tts ≤ s.params.ttrEff then
     if s.params.govCorrupt then .ok (.algedonicHalt .survivalAndGovernance)
     else .ok (.algedonicHalt .survivalLatency)
   else if s.params.govCorrupt then
@@ -166,13 +167,14 @@ def step (s : State) : Except CoreError Regime :=
       if s.params.reopenSealed then .ok (.quarantine .t1)
       else if s.params.vitalFloorBreached then .ok (.inwardAction .vitalFloor)
       else if s.params.govFloorBreached then .ok (.inwardAction .governanceFloor)
+      else if s.params.basinUnverified then .ok (.quarantine .t7)
+      else if s.params.lethalOmission then .ok (.algedonicHalt .lethalOmissionImpasse)
       else
         match compare s.bounds.l s.capacity.c, compare s.bounds.u s.capacity.c with
         | .gt, _ | .eq, .gt => .ok .bufferedAction
         | .lt, .gt =>
           if s.params.reversible then
             (probeFraction s.bounds s.capacity.c).map .reversibleFractionalProbe
-          else if s.params.lethalOmission then .ok (.algedonicHalt .lethalOmissionImpasse)
           else .ok (.algedonicHalt .irreversibleProbeRefused)
         | .lt, .lt | .lt, .eq | .eq, .eq => .ok .noAction
         | .eq, .lt => .error .boundsInverted

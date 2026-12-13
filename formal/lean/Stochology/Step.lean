@@ -1,4 +1,5 @@
 import Stochology.StepTypes
+import Stochology.BasinGuard
 
 namespace Stochology
 
@@ -241,7 +242,7 @@ theorem step_sealed_error_only_underflow {s : State} (hs : s.isSealedState) {e :
   by_cases h1 : (s.params.clocksMissing || s.params.tts < 0 || s.params.ttrEff < 0) = true
   · simp [h1] at herr; split at herr <;> contradiction
   · simp only [h1, Bool.false_eq_true, ↓reduceIte] at herr
-    by_cases h2 : s.params.tts < s.params.ttrEff
+    by_cases h2 : s.params.tts ≤ s.params.ttrEff
     · simp [h2] at herr; split at herr <;> contradiction
     · simp only [h2, ↓reduceIte] at herr
       by_cases h3 : s.params.govCorrupt = true
@@ -251,6 +252,8 @@ theorem step_sealed_error_only_underflow {s : State} (hs : s.isSealedState) {e :
         | incomplete _ => simp [hi] at herr
         | sealed _ =>
           simp only [hi] at herr
+          split at herr; · contradiction
+          split at herr; · contradiction
           split at herr; · contradiction
           split at herr; · contradiction
           split at herr; · contradiction
@@ -270,7 +273,7 @@ theorem step_sealed_error_only_underflow {s : State} (hs : s.isSealedState) {e :
                   exact (Int.le_ediv_iff_mul_le (show 0 < s.bounds.u - s.bounds.l by omega)).mpr (by omega)
                 have hne : Int.tdiv ((s.bounds.u - s.capacity.c) * scale) (s.bounds.u - s.bounds.l) ≠ 0 := by omega
                 simp [hne] at herr
-            · split at herr <;> contradiction
+            · contradiction
           · rename_i heq hlt
             rw [compare_eq_iff] at heq; rw [compare_lt_iff] at hlt; omega
 
@@ -297,106 +300,117 @@ theorem step_tier1_clocks_corrupt (s : State)
   simp [step, hb, hcor]
 theorem step_tier2_survival_preempts_incomplete (s : State)
     (hclk : s.params.clocksMissing = false ∧ 0 ≤ s.params.tts ∧ 0 ≤ s.params.ttrEff)
-    (hlat : s.params.tts < s.params.ttrEff) (hcor : s.params.govCorrupt = false) :
+    (hlat : s.params.tts ≤ s.params.ttrEff) (hcor : s.params.govCorrupt = false) :
     step s = .ok (.algedonicHalt .survivalLatency) := by
   simp [step, clocks_ok_false hclk, hlat, hcor]
 theorem step_tier2_survival_and_governance (s : State)
     (hclk : s.params.clocksMissing = false ∧ 0 ≤ s.params.tts ∧ 0 ≤ s.params.ttrEff)
-    (hlat : s.params.tts < s.params.ttrEff) (hcor : s.params.govCorrupt = true) :
+    (hlat : s.params.tts ≤ s.params.ttrEff) (hcor : s.params.govCorrupt = true) :
     step s = .ok (.algedonicHalt .survivalAndGovernance) := by
   simp [step, clocks_ok_false hclk, hlat, hcor]
 
 theorem step_tier3_gov_corrupt (s : State)
     (hclk : s.params.clocksMissing = false ∧ 0 ≤ s.params.tts ∧ 0 ≤ s.params.ttrEff)
-    (hsur : s.params.ttrEff ≤ s.params.tts) (hcor : s.params.govCorrupt = true) :
+    (hsur : s.params.ttrEff < s.params.tts) (hcor : s.params.govCorrupt = true) :
     step s = .ok (.algedonicHalt .governanceChannel) := by
-  simp [step, clocks_ok_false hclk, show ¬(s.params.tts < s.params.ttrEff) by omega, hcor]
+  simp [step, clocks_ok_false hclk, show ¬(s.params.tts ≤ s.params.ttrEff) by omega, hcor]
 
 theorem step_tier4_incomplete (s : State) {slot : Site}
     (hclk : s.params.clocksMissing = false ∧ 0 ≤ s.params.tts ∧ 0 ≤ s.params.ttrEff)
-    (hsur : s.params.ttrEff ≤ s.params.tts) (hcor : s.params.govCorrupt = false)
+    (hsur : s.params.ttrEff < s.params.tts) (hcor : s.params.govCorrupt = false)
     (hinc : s.guards.instrument = .incomplete slot) :
     step s = .ok (.quarantine slot) := by
-  simp [step, clocks_ok_false hclk, show ¬(s.params.tts < s.params.ttrEff) by omega, hcor, hinc]
+  simp [step, clocks_ok_false hclk, show ¬(s.params.tts ≤ s.params.ttrEff) by omega, hcor, hinc]
 
 theorem step_tier5_reopen (s : State) {r : SevenReadings}
     (hclk : s.params.clocksMissing = false ∧ 0 ≤ s.params.tts ∧ 0 ≤ s.params.ttrEff)
-    (hsur : s.params.ttrEff ≤ s.params.tts) (hcor : s.params.govCorrupt = false)
+    (hsur : s.params.ttrEff < s.params.tts) (hcor : s.params.govCorrupt = false)
     (hsea : s.guards.instrument = .sealed r) (hre : s.params.reopenSealed = true) :
     step s = .ok (.quarantine .t1) := by
-  simp [step, clocks_ok_false hclk, show ¬(s.params.tts < s.params.ttrEff) by omega, hcor, hsea, hre]
+  simp [step, clocks_ok_false hclk, show ¬(s.params.tts ≤ s.params.ttrEff) by omega, hcor, hsea, hre]
 
 theorem step_tier6_vital_floor (s : State) {r : SevenReadings}
     (hclk : s.params.clocksMissing = false ∧ 0 ≤ s.params.tts ∧ 0 ≤ s.params.ttrEff)
-    (hsur : s.params.ttrEff ≤ s.params.tts) (hcor : s.params.govCorrupt = false)
+    (hsur : s.params.ttrEff < s.params.tts) (hcor : s.params.govCorrupt = false)
     (hsea : s.guards.instrument = .sealed r) (hre : s.params.reopenSealed = false)
     (hv : s.params.vitalFloorBreached = true) :
     step s = .ok (.inwardAction .vitalFloor) := by
-  simp [step, clocks_ok_false hclk, show ¬(s.params.tts < s.params.ttrEff) by omega, hcor, hsea, hre, hv]
+  simp [step, clocks_ok_false hclk, show ¬(s.params.tts ≤ s.params.ttrEff) by omega, hcor, hsea, hre, hv]
 
 theorem step_tier6_gov_floor (s : State) {r : SevenReadings}
     (hclk : s.params.clocksMissing = false ∧ 0 ≤ s.params.tts ∧ 0 ≤ s.params.ttrEff)
-    (hsur : s.params.ttrEff ≤ s.params.tts) (hcor : s.params.govCorrupt = false)
+    (hsur : s.params.ttrEff < s.params.tts) (hcor : s.params.govCorrupt = false)
     (hsea : s.guards.instrument = .sealed r) (hre : s.params.reopenSealed = false)
     (hv : s.params.vitalFloorBreached = false) (hg : s.params.govFloorBreached = true) :
     step s = .ok (.inwardAction .governanceFloor) := by
-  simp [step, clocks_ok_false hclk, show ¬(s.params.tts < s.params.ttrEff) by omega, hcor, hsea, hre, hv, hg]
+  simp [step, clocks_ok_false hclk, show ¬(s.params.tts ≤ s.params.ttrEff) by omega, hcor, hsea, hre, hv, hg]
+
+theorem step_tier7_basin_unverified (s : State) {r : SevenReadings}
+    (hclk : s.params.clocksMissing = false ∧ 0 ≤ s.params.tts ∧ 0 ≤ s.params.ttrEff)
+    (hsur : s.params.ttrEff < s.params.tts) (hcor : s.params.govCorrupt = false)
+    (hsea : s.guards.instrument = .sealed r) (hre : s.params.reopenSealed = false)
+    (hv : s.params.vitalFloorBreached = false) (hg : s.params.govFloorBreached = false)
+    (hbu : s.params.basinUnverified = true) :
+    step s = .ok (.quarantine .t7) := by
+  simp [step, clocks_ok_false hclk, show ¬(s.params.tts ≤ s.params.ttrEff) by omega, hcor, hsea, hre, hv, hg, hbu]
+
+theorem step_tier7_lethal_omission (s : State) {r : SevenReadings}
+    (hclk : s.params.clocksMissing = false ∧ 0 ≤ s.params.tts ∧ 0 ≤ s.params.ttrEff)
+    (hsur : s.params.ttrEff < s.params.tts) (hcor : s.params.govCorrupt = false)
+    (hsea : s.guards.instrument = .sealed r) (hre : s.params.reopenSealed = false)
+    (hv : s.params.vitalFloorBreached = false) (hg : s.params.govFloorBreached = false)
+    (hbu : s.params.basinUnverified = false) (hlo : s.params.lethalOmission = true) :
+    step s = .ok (.algedonicHalt .lethalOmissionImpasse) := by
+  simp [step, clocks_ok_false hclk, show ¬(s.params.tts ≤ s.params.ttrEff) by omega, hcor, hsea, hre, hv, hg, hbu, hlo]
 
 theorem step_tier7_buffered (s : State) {r : SevenReadings}
     (hclk : s.params.clocksMissing = false ∧ 0 ≤ s.params.tts ∧ 0 ≤ s.params.ttrEff)
-    (hsur : s.params.ttrEff ≤ s.params.tts) (hcor : s.params.govCorrupt = false)
+    (hsur : s.params.ttrEff < s.params.tts) (hcor : s.params.govCorrupt = false)
     (hsea : s.guards.instrument = .sealed r) (hre : s.params.reopenSealed = false)
     (hv : s.params.vitalFloorBreached = false) (hg : s.params.govFloorBreached = false)
+    (hbu : s.params.basinUnverified = false) (hlo : s.params.lethalOmission = false)
     (hbuf : s.bounds.l > s.capacity.c ∨ (s.bounds.l = s.capacity.c ∧ s.bounds.u > s.capacity.c)) :
     step s = .ok .bufferedAction := by
   simp only [step, clocks_ok_false hclk, Bool.false_eq_true, ↓reduceIte,
-    show ¬(s.params.tts < s.params.ttrEff) by omega, hcor, hsea, hre, hv, hg]
+    show ¬(s.params.tts ≤ s.params.ttrEff) by omega, hcor, hsea, hre, hv, hg, hbu, hlo]
   rcases hbuf with hgt | ⟨heq, hgt⟩
   · rw [(compare_gt_iff _ _).mpr hgt]
   · rw [(compare_eq_iff _ _).mpr heq, (compare_gt_iff _ _).mpr hgt]
 
 theorem step_tier7_straddle_probe (s : State) {r : SevenReadings}
     (hclk : s.params.clocksMissing = false ∧ 0 ≤ s.params.tts ∧ 0 ≤ s.params.ttrEff)
-    (hsur : s.params.ttrEff ≤ s.params.tts) (hcor : s.params.govCorrupt = false)
+    (hsur : s.params.ttrEff < s.params.tts) (hcor : s.params.govCorrupt = false)
     (hsea : s.guards.instrument = .sealed r) (hre : s.params.reopenSealed = false)
     (hv : s.params.vitalFloorBreached = false) (hg : s.params.govFloorBreached = false)
+    (hbu : s.params.basinUnverified = false) (hlo : s.params.lethalOmission = false)
     (hlc : s.bounds.l < s.capacity.c) (hcu : s.capacity.c < s.bounds.u)
     (hrev : s.params.reversible = true) :
     step s = (probeFraction s.bounds s.capacity.c).map .reversibleFractionalProbe := by
-  simp [step, clocks_ok_false hclk, show ¬(s.params.tts < s.params.ttrEff) by omega,
-    hcor, hsea, hre, hv, hg, (compare_lt_iff _ _).mpr hlc, (compare_gt_iff _ _).mpr hcu, hrev]
-
-theorem step_tier7_straddle_lethal_omission (s : State) {r : SevenReadings}
-    (hclk : s.params.clocksMissing = false ∧ 0 ≤ s.params.tts ∧ 0 ≤ s.params.ttrEff)
-    (hsur : s.params.ttrEff ≤ s.params.tts) (hcor : s.params.govCorrupt = false)
-    (hsea : s.guards.instrument = .sealed r) (hre : s.params.reopenSealed = false)
-    (hv : s.params.vitalFloorBreached = false) (hg : s.params.govFloorBreached = false)
-    (hlc : s.bounds.l < s.capacity.c) (hcu : s.capacity.c < s.bounds.u)
-    (hrev : s.params.reversible = false) (hlo : s.params.lethalOmission = true) :
-    step s = .ok (.algedonicHalt .lethalOmissionImpasse) := by
-  simp [step, clocks_ok_false hclk, show ¬(s.params.tts < s.params.ttrEff) by omega,
-    hcor, hsea, hre, hv, hg, (compare_lt_iff _ _).mpr hlc, (compare_gt_iff _ _).mpr hcu, hrev, hlo]
+  simp [step, clocks_ok_false hclk, show ¬(s.params.tts ≤ s.params.ttrEff) by omega,
+    hcor, hsea, hre, hv, hg, hbu, hlo, (compare_lt_iff _ _).mpr hlc, (compare_gt_iff _ _).mpr hcu, hrev]
 
 theorem step_tier7_straddle_probe_refused (s : State) {r : SevenReadings}
     (hclk : s.params.clocksMissing = false ∧ 0 ≤ s.params.tts ∧ 0 ≤ s.params.ttrEff)
-    (hsur : s.params.ttrEff ≤ s.params.tts) (hcor : s.params.govCorrupt = false)
+    (hsur : s.params.ttrEff < s.params.tts) (hcor : s.params.govCorrupt = false)
     (hsea : s.guards.instrument = .sealed r) (hre : s.params.reopenSealed = false)
     (hv : s.params.vitalFloorBreached = false) (hg : s.params.govFloorBreached = false)
+    (hbu : s.params.basinUnverified = false) (hlo : s.params.lethalOmission = false)
     (hlc : s.bounds.l < s.capacity.c) (hcu : s.capacity.c < s.bounds.u)
-    (hrev : s.params.reversible = false) (hlo : s.params.lethalOmission = false) :
+    (hrev : s.params.reversible = false) :
     step s = .ok (.algedonicHalt .irreversibleProbeRefused) := by
-  simp [step, clocks_ok_false hclk, show ¬(s.params.tts < s.params.ttrEff) by omega,
-    hcor, hsea, hre, hv, hg, (compare_lt_iff _ _).mpr hlc, (compare_gt_iff _ _).mpr hcu, hrev, hlo]
+  simp [step, clocks_ok_false hclk, show ¬(s.params.tts ≤ s.params.ttrEff) by omega,
+    hcor, hsea, hre, hv, hg, hbu, hlo, (compare_lt_iff _ _).mpr hlc, (compare_gt_iff _ _).mpr hcu, hrev]
 
 theorem step_tier7_no_action (s : State) {r : SevenReadings}
     (hclk : s.params.clocksMissing = false ∧ 0 ≤ s.params.tts ∧ 0 ≤ s.params.ttrEff)
-    (hsur : s.params.ttrEff ≤ s.params.tts) (hcor : s.params.govCorrupt = false)
+    (hsur : s.params.ttrEff < s.params.tts) (hcor : s.params.govCorrupt = false)
     (hsea : s.guards.instrument = .sealed r) (hre : s.params.reopenSealed = false)
     (hv : s.params.vitalFloorBreached = false) (hg : s.params.govFloorBreached = false)
+    (hbu : s.params.basinUnverified = false) (hlo : s.params.lethalOmission = false)
     (hlu : s.bounds.l ≤ s.bounds.u) (huc : s.bounds.u ≤ s.capacity.c) :
     step s = .ok .noAction := by
   simp only [step, clocks_ok_false hclk, Bool.false_eq_true, ↓reduceIte,
-    show ¬(s.params.tts < s.params.ttrEff) by omega, hcor, hsea, hre, hv, hg]
+    show ¬(s.params.tts ≤ s.params.ttrEff) by omega, hcor, hsea, hre, hv, hg, hbu, hlo]
   rcases Int.lt_trichotomy s.bounds.l s.capacity.c with hl | hl | hl
   · rw [(compare_lt_iff _ _).mpr hl]
     rcases Int.lt_trichotomy s.bounds.u s.capacity.c with hu | hu | hu
@@ -405,6 +419,88 @@ theorem step_tier7_no_action (s : State) {r : SevenReadings}
     · omega
   · rw [(compare_eq_iff _ _).mpr hl, (compare_eq_iff _ _).mpr (by omega)]
   · omega
+
+def State.toBasinCostOrder (s : State) : CostOrder :=
+  if s.bounds.l > s.capacity.c then .lowerAbove
+  else if s.bounds.l == s.capacity.c && s.bounds.u > s.capacity.c then .lowerEqUpperAbove
+  else if s.bounds.u ≤ s.capacity.c then .upperAtOrBelow
+  else .strictStraddle
+
+def State.toPreOutcomeState (s : State) : PreOutcomeState :=
+  { attestation := if s.params.basinUnverified then .unverified else .attested
+    lethalOmission := s.params.lethalOmission
+    tampered := s.params.govCorrupt
+    order := s.toBasinCostOrder
+    reversible := s.params.reversible }
+
+def Regime.toBasinRoute? : Regime → Option Route
+  | .quarantine .t7 => some .quarantine
+  | .algedonicHalt .governanceChannel => some .algedonicHalt
+  | .algedonicHalt .lethalOmissionImpasse => some .escalation
+  | .bufferedAction => some .regimeIA
+  | .noAction => some .regimeIB
+  | .reversibleFractionalProbe _ => some .regimeII
+  | .algedonicHalt .irreversibleProbeRefused => some .refusal
+  | _ => none
+
+theorem step_refines_basinGuard_route (s : State) {r : SevenReadings} {reg : Regime}
+    (hclk : s.params.clocksMissing = false ∧ 0 ≤ s.params.tts ∧ 0 ≤ s.params.ttrEff)
+    (hsur : s.params.ttrEff < s.params.tts)
+    (hsea : s.guards.instrument = .sealed r)
+    (hre : s.params.reopenSealed = false)
+    (hv : s.params.vitalFloorBreached = false)
+    (hg : s.params.govFloorBreached = false)
+    (hlu : s.bounds.l ≤ s.bounds.u)
+    (hstep : step s = .ok reg) :
+    reg.toBasinRoute? = some (route s.toPreOutcomeState) := by
+  by_cases hcor : s.params.govCorrupt = true
+  · have hs := step_tier3_gov_corrupt s hclk hsur hcor
+    rw [hs] at hstep; cases hstep
+    unfold State.toPreOutcomeState route
+    cases s.params.basinUnverified <;> simp [hcor, Regime.toBasinRoute?]
+  · have hcorF : s.params.govCorrupt = false := Bool.eq_false_iff.mpr hcor
+    by_cases hbu : s.params.basinUnverified = true
+    · have hs := step_tier7_basin_unverified s hclk hsur hcorF hsea hre hv hg hbu
+      rw [hs] at hstep; cases hstep
+      simp [State.toPreOutcomeState, route, hbu, hcorF, Regime.toBasinRoute?]
+    · have hbuF : s.params.basinUnverified = false := Bool.eq_false_iff.mpr hbu
+      by_cases hlo : s.params.lethalOmission = true
+      · have hs := step_tier7_lethal_omission s hclk hsur hcorF hsea hre hv hg hbuF hlo
+        rw [hs] at hstep; cases hstep
+        simp [State.toPreOutcomeState, route, hbuF, hcorF, hlo, Regime.toBasinRoute?]
+      · have hloF : s.params.lethalOmission = false := Bool.eq_false_iff.mpr hlo
+        by_cases hgt : s.bounds.l > s.capacity.c
+        · have hs := step_tier7_buffered s hclk hsur hcorF hsea hre hv hg hbuF hloF (Or.inl hgt)
+          rw [hs] at hstep; cases hstep
+          simp [State.toPreOutcomeState, State.toBasinCostOrder, route, hbuF, hcorF, hloF, hgt, Regime.toBasinRoute?]
+        · by_cases heq : s.bounds.l = s.capacity.c ∧ s.bounds.u > s.capacity.c
+          · have hs := step_tier7_buffered s hclk hsur hcorF hsea hre hv hg hbuF hloF (Or.inr heq)
+            rw [hs] at hstep; cases hstep
+            simp [State.toPreOutcomeState, State.toBasinCostOrder, route, hbuF, hcorF, hloF, heq.1, heq.2, Regime.toBasinRoute?]
+          · by_cases huc : s.bounds.u ≤ s.capacity.c
+            · have hs := step_tier7_no_action s hclk hsur hcorF hsea hre hv hg hbuF hloF hlu huc
+              rw [hs] at hstep; cases hstep
+              have hland : (s.bounds.l == s.capacity.c && decide (s.bounds.u > s.capacity.c)) = false := by
+                simp [show ¬(s.bounds.u > s.capacity.c) by omega]
+              simp [State.toPreOutcomeState, State.toBasinCostOrder, route, hbuF, hcorF, hloF, hgt, hland, huc, Regime.toBasinRoute?]
+            · have hlc : s.bounds.l < s.capacity.c := by omega
+              have hcu : s.capacity.c < s.bounds.u := by omega
+              have hord : s.toBasinCostOrder = .strictStraddle := by
+                have hland : (s.bounds.l == s.capacity.c && decide (s.bounds.u > s.capacity.c)) = false := by
+                  simp [show ¬(s.bounds.l = s.capacity.c) by omega]
+                simp [State.toBasinCostOrder, hgt, hland, huc]
+              by_cases hrev : s.params.reversible = true
+              · have hs := step_tier7_straddle_probe s hclk hsur hcorF hsea hre hv hg hbuF hloF hlc hcu hrev
+                rw [hs] at hstep
+                cases hp : probeFraction s.bounds s.capacity.c with
+                | error e => simp [Except.map, hp] at hstep
+                | ok q =>
+                  simp [Except.map, hp] at hstep; cases hstep
+                  simp [State.toPreOutcomeState, hord, route, hbuF, hcorF, hloF, hrev, Regime.toBasinRoute?]
+              · have hrevF : s.params.reversible = false := Bool.eq_false_iff.mpr hrev
+                have hs := step_tier7_straddle_probe_refused s hclk hsur hcorF hsea hre hv hg hbuF hloF hlc hcu hrevF
+                rw [hs] at hstep; cases hstep
+                simp [State.toPreOutcomeState, hord, route, hbuF, hcorF, hloF, hrevF, Regime.toBasinRoute?]
 
 theorem probeFraction_sealed_no_overflow {s : State} (hs : s.isSealedState) :
     probeFraction s.bounds s.capacity.c ≠ .error .scaleOverflow := by

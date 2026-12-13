@@ -5,7 +5,7 @@ inductive TokKind
   | frame | insulate | openK | reopen | type3
   | count | lbrack | scalar | comma | rbrack | deff | vintages
   | act | lex | lparen | survival | minimaxRegret | rparen
-  | brake | tts | ge | ttr
+  | brake | tts | gt | ttr
   | write | read | scope | halt
   deriving DecidableEq
 
@@ -13,7 +13,7 @@ inductive Tok
   | frame | insulate | openK | reopen | type3
   | count | lbrack | scalar (val : Int) | comma | rbrack | deff | vintages
   | act | lex | lparen | survival | minimaxRegret | rparen
-  | brake | tts | ge | ttr
+  | brake | tts | gt | ttr
   | write | read | scope (name : String) | halt
   deriving DecidableEq
 
@@ -121,7 +121,7 @@ def renderOps : List IoOp → List Tok
 
 def renderBodyCore (brake : Bool) (ops : List IoOp) : List Tok :=
   [.act, .lex, .lparen, .survival, .comma, .minimaxRegret, .rparen] ++
-  (if brake then [.brake, .tts, .ge, .ttr] else []) ++ renderOps ops
+  (if brake then [.brake, .tts, .gt, .ttr] else []) ++ renderOps ops
 
 def renderTail : StepTail → List Tok
   | .eof => []
@@ -162,7 +162,7 @@ def parseCounting : List Tok → Option (Counting × List Tok)
   | _ => none
 
 def parseBrake : List Tok → Option (Bool × List Tok)
-  | .brake :: .tts :: .ge :: .ttr :: r => some (true, r)
+  | .brake :: .tts :: .gt :: .ttr :: r => some (true, r)
   | .brake :: _ => none
   | ts => some (false, ts)
 
@@ -402,7 +402,7 @@ private theorem render_parseCounting {ts r : List Tok} {c : Counting}
   simp_all [renderCounting]
 
 private theorem render_parseBrake {ts r : List Tok} {b : Bool}
-    (h : parseBrake ts = some (b, r)) : (if b then [.brake, .tts, .ge, .ttr] else []) ++ r = ts := by
+    (h : parseBrake ts = some (b, r)) : (if b then [.brake, .tts, .gt, .ttr] else []) ++ r = ts := by
   fun_cases parseBrake ts <;> simp_all [parseBrake] <;> rcases h with ⟨rfl, rfl⟩ <;> simp
 
 private theorem render_parseOps : ∀ {ts r : List Tok} {ops : List IoOp},

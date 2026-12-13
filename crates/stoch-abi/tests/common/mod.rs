@@ -12,7 +12,7 @@ pub fn buffered_record() -> StateRec {
         c: 120,
         b: 0,
         r: 1000,
-        tts: 100,
+        tts: 101,
         ttr_eff: 100,
         n_eff: 1000,
         defect: 0,
@@ -32,7 +32,8 @@ pub fn buffered_record() -> StateRec {
         lethal_omission: 0,
         reopen_sealed: 0,
         clocks_missing: 0,
-        reserved1: [0u8; 44],
+        basin_unverified: 0,
+        reserved1: [0u8; 40],
     }
 }
 

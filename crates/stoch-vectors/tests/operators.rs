@@ -232,13 +232,17 @@ fn recovery_time_is_the_least_crossing_outside_the_step() {
 
 #[test]
 fn the_survival_question_has_three_named_outcomes() {
-    assert!(vital::survival_condition(5, 5), "equality survives");
+    assert!(!vital::survival_condition(5, 5), "equality halts under strict clearance");
     assert!(vital::survival_condition(6, 5));
     assert!(!vital::survival_condition(4, 5));
 
     assert_eq!(
-        vital::survival_outcome(5, Some(5)),
+        vital::survival_outcome(6, Some(5)),
         vital::SurvivalOutcome::RecoversInTime
+    );
+    assert_eq!(
+        vital::survival_outcome(5, Some(5)),
+        vital::SurvivalOutcome::CrossesAfterRuin
     );
     assert_eq!(
         vital::survival_outcome(9, Some(5)),
@@ -260,7 +264,8 @@ fn the_survival_question_has_three_named_outcomes() {
     let dynamics = vital::ReserveDynamics::new(120, 100, 0).unwrap();
     let crossing = vital::recovery_time(dynamics, 0, 100, 10).unwrap();
     let ttr = crossing.map(i64::from);
-    assert_eq!(vital::survival_outcome(5, ttr), vital::SurvivalOutcome::RecoversInTime);
+    assert_eq!(vital::survival_outcome(6, ttr), vital::SurvivalOutcome::RecoversInTime);
+    assert_eq!(vital::survival_outcome(5, ttr), vital::SurvivalOutcome::CrossesAfterRuin);
     assert_eq!(vital::survival_outcome(4, ttr), vital::SurvivalOutcome::CrossesAfterRuin);
 }
 

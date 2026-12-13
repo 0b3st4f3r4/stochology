@@ -22,7 +22,7 @@ export const BASE_STATE: StateRecord = {
   c: 400n,
   b: 0n,
   r: 0n,
-  tts: 10n,
+  tts: 11n,
   ttrEff: 10n,
   nEff: 1000n,
   defect: 0n,

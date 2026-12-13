@@ -144,12 +144,15 @@ test("D9 — survival latency and channel corruption pre-empt quarantine; intact
   const joint = core.step(state({ instrument: 1, missingSlot: 3, tts: 5n, ttrEff: 10n, govCorrupt: 1 }));
   assert.equal(joint.tag, 4);
   assert.equal(joint.cause, 3, "SurvivalAndGovernance co-reports both");
-  const corrupt = core.step(state({ instrument: 1, missingSlot: 3, tts: 10n, ttrEff: 10n, govCorrupt: 1 }));
+  const corrupt = core.step(state({ instrument: 1, missingSlot: 3, tts: 11n, ttrEff: 10n, govCorrupt: 1 }));
   assert.equal(corrupt.tag, 4, "GovernanceChannel corruption pre-empts Quarantine");
   assert.equal(corrupt.cause, 1);
-  const quarantine = core.step(state({ instrument: 1, missingSlot: 3, tts: 10n, ttrEff: 10n, govCorrupt: 0 }));
+  const quarantine = core.step(state({ instrument: 1, missingSlot: 3, tts: 11n, ttrEff: 10n, govCorrupt: 0 }));
   assert.equal(quarantine.tag, 3, "Intact channel quarantines incomplete instrument");
   assert.equal(quarantine.missing, 3);
+  const boundaryLatency = core.step(state({ tts: 10n, ttrEff: 10n }));
+  assert.equal(boundaryLatency.tag, 4, "TTS == TTR_eff halts under strict clearance");
+  assert.equal(boundaryLatency.cause, 0);
 });
 
 test("D10 — the band is half-open: threshold+width is interior, one below is boundary", () => {
@@ -217,6 +220,20 @@ test("ESC-03 wire extensions: lethal_omission, reopen_sealed, and theta_basin", 
   const stepClocks = core.step(state({ clocksMissing: 1 }));
   assert.equal(stepClocks.tag, 3);
   assert.equal(stepClocks.missing, 5);
+
+  const stepUnverified = core.step(state({ l: 50n, u: 100n, c: 200n, basinUnverified: 1, lethalOmission: 1 }));
+  assert.equal(stepUnverified.tag, 3);
+  assert.equal(stepUnverified.missing, 7);
+
+  const stepLethalUnderCost = core.step(state({ l: 50n, u: 100n, c: 200n, lethalOmission: 1 }));
+  assert.equal(stepLethalUnderCost.tag, 4);
+  assert.equal(stepLethalUnderCost.cause, 4);
+
+  const step0Absorbed = core.diagnose([
+    { sEpi: 400_000n, sVital: -1n, sGov: 600_000n, thetaBasin: -1n, absorbed: 1, reserve: 0 },
+  ]);
+  assert.equal(step0Absorbed.ruinStep, 0n);
+  assert.equal(step0Absorbed.bindingAxis, 0);
 
   const zeroBand = core.accept(state({ bandWidth: 0n }));
   assert.equal(zeroBand.tag, 3);

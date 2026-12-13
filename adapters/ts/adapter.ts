@@ -278,6 +278,7 @@ export interface StateRecord {
   lethalOmission: 0 | 1;
   reopenSealed: 0 | 1;
   clocksMissing?: 0 | 1;
+  basinUnverified?: 0 | 1;
 }
 
 export interface StepTriple {
@@ -457,6 +458,7 @@ const STATE_FIELDS: readonly [number, 0 | 1, Exclude<keyof StateRecord, "guard">
   [192, 0, "proposition", "proposition"], [196, 0, "stepIndex", "step_index"],
   [200, 0, "lethalOmission", "lethal_omission"], [204, 0, "reopenSealed", "reopen_sealed"],
   [208, 0, "clocksMissing", "clocks_missing"],
+  [212, 0, "basinUnverified", "basin_unverified"],
 ];
 
 /** Open the module, handshake the version, and pin the arena base. */
@@ -549,7 +551,7 @@ export function open(
     for (let k = 0; k < 7; k += 1) {
       view.setBigInt64(offset + 120 + k * 8, i64(state.guard[k], `guard[${k}]`), true);
     }
-    new Uint8Array(view.buffer, offset + 212, STATE_REC_BYTES - 212).fill(0);
+    new Uint8Array(view.buffer, offset + 216, STATE_REC_BYTES - 216).fill(0);
     return offset;
   };
 

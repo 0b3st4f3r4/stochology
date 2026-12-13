@@ -181,8 +181,12 @@ fn volatility_drag_and_recovery_time_hold() {
         Ok(Some(1))
     );
     assert_eq!(
-        vital::survival_outcome(5, Some(5)),
+        vital::survival_outcome(6, Some(5)),
         vital::SurvivalOutcome::RecoversInTime
+    );
+    assert_eq!(
+        vital::survival_outcome(5, Some(5)),
+        vital::SurvivalOutcome::CrossesAfterRuin
     );
     assert_eq!(
         vital::survival_outcome(4, Some(5)),

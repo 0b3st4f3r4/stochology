@@ -23,8 +23,8 @@ fn normative() -> String {
 #[test]
 fn the_normative_fixture_agrees_with_its_declaration() {
     let report = fixture::run(&normative()).expect("the fixture parses");
-    assert_eq!(report.rows(), 57, "57 records");
-    assert_eq!(report.functions, [25, 21, 7, 4], "step/accept/diagnose/seal");
+    assert_eq!(report.rows(), 60, "60 records");
+    assert_eq!(report.functions, [28, 21, 7, 4], "step/accept/diagnose/seal");
     let mismatches = report.mismatches();
     for mismatch in &mismatches {
         println!("{} declared: {}", mismatch.id, mismatch.expected);
@@ -81,7 +81,7 @@ fn the_proposal_fixture_is_byte_identical_to_the_embedded_one() {
         stoch_core::vectors_hash_hex().as_slice(),
         stoch_core::VECTORS_SHA256_HEX.as_bytes()
     );
-    assert_eq!(stoch_core::VECTORS_DATA_ROWS, 57);
+    assert_eq!(stoch_core::VECTORS_DATA_ROWS, 60);
 }
 
 #[test]

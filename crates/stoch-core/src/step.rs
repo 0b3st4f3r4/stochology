@@ -4,24 +4,27 @@
 //! a [`State`]. It runs three questions in a fixed sequence, and the sequence is
 //! flow of control, never an ordering by discriminant (`01` §1.3):
 //!
-//! * **Latency pre-emption** — does the vessel survive its own correction? (`TTS < TTR_eff`
+//! * **Latency pre-emption** — does the vessel survive its own correction? (`TTS <= TTR_eff`
 //!   fires [`HaltCause::SurvivalLatency`] immediately, even if an instrument slot is
 //!   missing — defeating compliance denial-of-service — and co-reports concurrent
 //!   governance corruption as [`HaltCause::SurvivalAndGovernance`].)
-//! * **Q1** — given surviving latency headroom, is the instrument known? The
+//! * **Q1** — given surviving latency headroom (`TTS > TTR_eff`), is the instrument known? The
 //!   incompleteness is a variant of [`Instrument`], not a boolean, so the quarantine comes
 //!   out of the type: there is no state in which `Sealed` carries an absent reading.
 //! * **Q2** — given a surviving clock and sealed instrument, are governance channels and
 //!   vital/governance floors intact? The channel check precedes the floors because an inward
 //!   action presumes the alarm arrives (`01` §2.1).
-//! * **Q3** — is the identification region decisive? The extent against the capacity:
+//! * **Q3** — given intact floors, are pre-outcome basin attestation (`T7`) and binary
+//!   lethal-omission clearance satisfied, and is the identification region decisive?
+//!   Unverified basin attestation quarantines at [`MissingSlot::T7`]; binary lethal
+//!   omission triggers [`HaltCause::LethalOmissionImpasse`] before any cost test; otherwise
 //!   `L > C` or `L == C < U` licenses [`Regime::BufferedAction`], `L < C < U` licenses
-//!   straddle handling (reversible probing vs. irreversible probe refusal or binary
-//!   lethal-omission impasse), and `U <= C` (`U < C`, `L < C == U`, or `L == U == C`)
-//!   licenses [`Regime::NoAction`] (`36` §2; `41` §5; `44` §3).
+//!   straddle handling (reversible probing vs. irreversible probe refusal), and
+//!   `U <= C` (`U < C`, `L < C == U`, or `L == U == C`) licenses [`Regime::NoAction`]
+//!   (`36` §2; `41` §5; `44` §3).
 //!
-//! Two boundaries are decided and not defaulted: `TTS == TTR` **passes** Q2 (the
-//! inequality is `>=`), while direct calls to [`probe_fraction`] outside strict
+//! Two boundaries are decided and not defaulted: `TTS == TTR_eff` **halts** (`SurvivalLatency`;
+//! strict clearance is `TTS > TTR_eff`), while direct calls to [`probe_fraction`] outside strict
 //! `L < C < U` defensively return [`Error::BoundaryUnlicensed`] (`-10`).
 
 use crate::{
@@ -86,12 +89,12 @@ pub fn probe_fraction(bounds: Bounds, c: i64) -> Result<i64, Error> {
 
 /// The canonical operator: `State -> Regime`, total over the sealed state space.
 ///
-/// Survival latency (`tts < ttr_eff`) is tested first so missing instrumentation
+/// Survival latency (`tts <= ttr_eff`) is tested first so missing instrumentation
 /// cannot trap an expiring vessel inside a compliance-DoS quarantine (`41` §5), and
 /// concurrent governance corruption is reported jointly rather than hidden. Once
-/// survival headroom holds, channel integrity (`gov_corrupt`) is checked ahead of
-/// incomplete instrumentation and attested reopen quarantine, followed by step floors
-/// and identification geometry (`Q3`).
+/// survival headroom holds (`tts > ttr_eff`), channel integrity (`gov_corrupt`) is checked ahead of
+/// incomplete instrumentation and attested reopen quarantine, followed by step floors,
+/// pre-outcome basin attestation (`T7`), binary lethal omission, and identification geometry (`Q3`).
 ///
 /// ```
 /// use stoch_core::{step, Bounds, Capacity, Constraint, ControlTape, Guards, HaltCause,
@@ -111,7 +114,7 @@ pub fn probe_fraction(bounds: Bounds, c: i64) -> Result<i64, Error> {
 /// ).unwrap();
 /// assert_eq!(step(&state), Ok(Regime::BufferedAction));
 ///
-/// // With survival headroom intact (tts >= ttr_eff), an incomplete instrument is quarantined.
+/// // With survival headroom intact (tts > ttr_eff), an incomplete instrument is quarantined.
 /// let quarantined = State::seal(
 ///     ControlTape::Attested,
 ///     Bounds::new(400, 800, 1000, 0),
@@ -154,7 +157,7 @@ pub fn step(s: &State) -> Result<Regime, Error> {
 
     // Calibrated survival clock preemption (`41` §5): an expiring vessel must never be
     // trapped in missing-slot quarantine, and concurrent channel corruption surfaces together.
-    if s.params.tts < s.params.ttr_eff {
+    if s.params.tts <= s.params.ttr_eff {
         return Ok(Regime::AlgedonicHalt {
             cause: if s.params.gov_corrupt {
                 HaltCause::SurvivalAndGovernance
@@ -195,6 +198,21 @@ pub fn step(s: &State) -> Result<Regime, Error> {
         });
     }
 
+    // Step 3 pre-cost basin attestation and binary lethal-omission guards (`41` §5):
+    // unverified basin attestation quarantines at `T7` before any cost test;
+    // binary lethal omission escalates unconditionally before comparing `L, U` against `C`.
+    if s.params.basin_unverified {
+        return Ok(Regime::Quarantine {
+            missing: MissingSlot::T7,
+        });
+    }
+    if s.params.lethal_omission {
+        // Strictly binary irreversible choice where inaction is itself ruin (`41` §5).
+        return Ok(Regime::AlgedonicHalt {
+            cause: HaltCause::LethalOmissionImpasse,
+        });
+    }
+
     // Q3 — is the identification region decisive? (`36`, `41` §5, `44`).
     use core::cmp::Ordering::{Equal, Greater, Less};
     match (s.bounds.l.cmp(&s.capacity.c), s.bounds.u.cmp(&s.capacity.c)) {
@@ -203,11 +221,6 @@ pub fn step(s: &State) -> Result<Regime, Error> {
             if s.params.reversible {
                 Ok(Regime::ReversibleFractionalProbe {
                     fraction: probe_fraction(s.bounds, s.capacity.c)?,
-                })
-            } else if s.params.lethal_omission {
-                // Strictly binary irreversible choice where inaction is itself ruin (`41` §5).
-                Ok(Regime::AlgedonicHalt {
-                    cause: HaltCause::LethalOmissionImpasse,
                 })
             } else {
                 // Unilateral irreversible straddle defaults safely to probe refusal (`01` §2.1, L2).
@@ -336,7 +349,7 @@ mod tests {
             Capacity::new(200, 0, 1000),
             Guards::new(Instrument::Incomplete(MissingSlot::new(3).unwrap())),
             Params::new(
-                10,
+                11,
                 10,
                 true,
                 true,
@@ -359,7 +372,7 @@ mod tests {
             Capacity::new(200, 0, 1000),
             Guards::new(Instrument::Incomplete(MissingSlot::new(3).unwrap())),
             Params::new(
-                10,
+                11,
                 10,
                 true,
                 true,
@@ -384,7 +397,7 @@ mod tests {
             Bounds::new(120, 400, 1000, 0),
             Capacity::new(200, 0, 1000),
             Guards::new(Instrument::Sealed(SevenReadings::new([SCALE; 7]))),
-            Params::new(10, 10, false, false, false, false, Thresholds::new(100_000, 50_000))
+            Params::new(11, 10, false, false, false, false, Thresholds::new(100_000, 50_000))
                 .with_lethal_omission(true),
         )
         .unwrap();
@@ -392,6 +405,41 @@ mod tests {
             step(&base),
             Ok(Regime::AlgedonicHalt {
                 cause: HaltCause::LethalOmissionImpasse
+            })
+        );
+
+        // CD-4: lethal omission escalates unconditionally before cost geometry (`U < C`).
+        let under_cost_lethal = State::seal(
+            ControlTape::Attested,
+            Bounds::new(50, 100, 1000, 0),
+            Capacity::new(200, 0, 1000),
+            Guards::new(Instrument::Sealed(SevenReadings::new([SCALE; 7]))),
+            Params::new(11, 10, true, false, false, false, Thresholds::new(100_000, 50_000))
+                .with_lethal_omission(true),
+        )
+        .unwrap();
+        assert_eq!(
+            step(&under_cost_lethal),
+            Ok(Regime::AlgedonicHalt {
+                cause: HaltCause::LethalOmissionImpasse
+            })
+        );
+
+        // CD-3/CD-4: unverified basin attestation quarantines at T7 before lethal omission & cost.
+        let unverified = State::seal(
+            ControlTape::Attested,
+            Bounds::new(50, 100, 1000, 0),
+            Capacity::new(200, 0, 1000),
+            Guards::new(Instrument::Sealed(SevenReadings::new([SCALE; 7]))),
+            Params::new(11, 10, true, false, false, false, Thresholds::new(100_000, 50_000))
+                .with_basin_unverified(true)
+                .with_lethal_omission(true),
+        )
+        .unwrap();
+        assert_eq!(
+            step(&unverified),
+            Ok(Regime::Quarantine {
+                missing: MissingSlot::T7
             })
         );
     }
@@ -408,30 +456,37 @@ mod tests {
     }
 
     #[test]
-    fn latency_equality_passes_q2() {
-        let state = sealed_state(400, 800, 200, 10, 10, true);
-        assert_eq!(step(&state), Ok(Regime::BufferedAction));
+    fn latency_equality_halts_and_strict_clearance_passes_q2() {
+        let equal = sealed_state(400, 800, 200, 10, 10, true);
+        assert_eq!(
+            step(&equal),
+            Ok(Regime::AlgedonicHalt {
+                cause: HaltCause::SurvivalLatency
+            })
+        );
+        let clear = sealed_state(400, 800, 200, 11, 10, true);
+        assert_eq!(step(&clear), Ok(Regime::BufferedAction));
     }
 
     #[test]
     fn boundary_equalities_follow_chapter_41_licence() {
         assert_eq!(
-            step(&sealed_state(200, 400, 200, 10, 10, true)),
+            step(&sealed_state(200, 400, 200, 11, 10, true)),
             Ok(Regime::BufferedAction)
         );
         assert_eq!(
-            step(&sealed_state(100, 200, 200, 10, 10, true)),
+            step(&sealed_state(100, 200, 200, 11, 10, true)),
             Ok(Regime::NoAction)
         );
         assert_eq!(
-            step(&sealed_state(200, 200, 200, 10, 10, true)),
+            step(&sealed_state(200, 200, 200, 11, 10, true)),
             Ok(Regime::NoAction)
         );
     }
 
     #[test]
     fn the_region_below_the_cost_is_no_action() {
-        let regime = step(&sealed_state(100, 150, 200, 10, 10, true)).unwrap();
+        let regime = step(&sealed_state(100, 150, 200, 11, 10, true)).unwrap();
         assert_eq!(regime.tag(), 5);
         assert_eq!(regime.permitted(), crate::ActionSet::None);
     }
@@ -569,7 +624,7 @@ mod grid_tests {
             for instrument in instruments {
                 let state = raw(
                     geometry,
-                    if latency { 5 } else { 10 },
+                    if latency { 5 } else { 11 },
                     10,
                     vital_floor,
                     gov_floor,
@@ -585,7 +640,7 @@ mod grid_tests {
         }
 
         assert_eq!(states, 96, "grid A is 2^5 * 3");
-        // Under survival latency (tts < ttr_eff), halts fire across all three instrument
+        // Under survival latency (tts <= ttr_eff), halts fire across all three instrument
         // conditions (16 * 3 = 48 states); among the 32 non-latency incomplete states, the
         // 16 with gov_corrupt escalate to Regime III-B while the 16 intact-channel states quarantine.
         assert_eq!(
@@ -621,7 +676,7 @@ mod grid_tests {
 
                 let state = raw(
                     geometry,
-                    if latency { 5 } else { 10 },
+                    if latency { 5 } else { 11 },
                     10,
                     vital_floor,
                     gov_floor,
@@ -747,7 +802,7 @@ mod grid_tests {
         // 1 — an incomplete instrument quarantines at the absent slot.
         let regime = step(&raw(
             &incomplete,
-            10,
+            11,
             10,
             false,
             false,
@@ -765,47 +820,47 @@ mod grid_tests {
         assert_eq!(regime.cause(), Some(HaltCause::SurvivalLatency));
 
         // 3 — the vital floor turns the step inward, constraint 0.
-        let regime = step(&raw(&g, 10, 10, true, false, false, sealed_instrument())).unwrap();
+        let regime = step(&raw(&g, 11, 10, true, false, false, sealed_instrument())).unwrap();
         assert_eq!(regime.tag(), 2);
         assert_eq!(regime.constraint(), Some(Constraint::VitalFloor));
 
         // 4 — the governance floor turns the step inward, constraint 1.
-        let regime = step(&raw(&g, 10, 10, false, true, false, sealed_instrument())).unwrap();
+        let regime = step(&raw(&g, 11, 10, false, true, false, sealed_instrument())).unwrap();
         assert_eq!(regime.tag(), 2);
         assert_eq!(regime.constraint(), Some(Constraint::GovernanceFloor));
 
         // 5 — a corrupt channel halts, cause 1.
-        let regime = step(&raw(&g, 10, 10, false, false, true, sealed_instrument())).unwrap();
+        let regime = step(&raw(&g, 11, 10, false, false, true, sealed_instrument())).unwrap();
         assert_eq!(regime.tag(), 4);
         assert_eq!(regime.cause(), Some(HaltCause::GovernanceChannel));
 
         // 6 — the buffered region.
         let g1 = geometry(400, 800, 200, true);
-        assert_eq!(step(&plain(&g1, 10, 10)).unwrap().tag(), 0);
+        assert_eq!(step(&plain(&g1, 11, 10)).unwrap().tag(), 0);
 
         // 7 — the reversible straddle probes at the truncated fraction.
         let g2 = geometry(120, 400, 200, true);
-        let regime = step(&plain(&g2, 10, 10)).unwrap();
+        let regime = step(&plain(&g2, 11, 10)).unwrap();
         assert_eq!(regime.tag(), 1);
         assert_eq!(regime.fraction(), Some(714_285));
 
         // 8 — the irreversible straddle halts, cause 2.
         let g3 = geometry(120, 400, 200, false);
-        let regime = step(&plain(&g3, 10, 10)).unwrap();
+        let regime = step(&plain(&g3, 11, 10)).unwrap();
         assert_eq!(regime.tag(), 4);
         assert_eq!(regime.cause(), Some(HaltCause::IrreversibleProbeRefused));
 
         // 9 — the region below the cost is no action.
         let g4 = geometry(50, 100, 200, true);
-        assert_eq!(step(&plain(&g4, 10, 10)).unwrap().tag(), 5);
+        assert_eq!(step(&plain(&g4, 11, 10)).unwrap().tag(), 5);
 
         // 10 — licensed equality boundaries (`36`, `41` §5, `44`): L == C < U is BufferedAction, U <= C is NoAction.
         let g5 = geometry(200, 400, 200, true);
-        assert_eq!(step(&plain(&g5, 10, 10)), Ok(Regime::BufferedAction));
+        assert_eq!(step(&plain(&g5, 11, 10)), Ok(Regime::BufferedAction));
         let g5b = geometry(200, 400, 400, true);
-        assert_eq!(step(&plain(&g5b, 10, 10)), Ok(Regime::NoAction));
+        assert_eq!(step(&plain(&g5b, 11, 10)), Ok(Regime::NoAction));
         let g5c = geometry(200, 200, 200, true);
-        assert_eq!(step(&plain(&g5c, 10, 10)), Ok(Regime::NoAction));
+        assert_eq!(step(&plain(&g5c, 11, 10)), Ok(Regime::NoAction));
     }
 
     /// The three overlap rows: the guards are ordered, and the order is the answer.
@@ -825,7 +880,7 @@ mod grid_tests {
         assert_eq!(regime.cause(), Some(HaltCause::SurvivalLatency));
 
         // Floor and corruption: the channel wins, cause 1.
-        let regime = step(&raw(&g, 10, 10, true, false, true, sealed_instrument())).unwrap();
+        let regime = step(&raw(&g, 11, 10, true, false, true, sealed_instrument())).unwrap();
         assert_eq!(regime.tag(), 4);
         assert_eq!(regime.cause(), Some(HaltCause::GovernanceChannel));
 
@@ -895,14 +950,14 @@ mod grid_tests {
             })
         );
 
-        // Governance-channel corruption preempts counter-inductive reopening when tts >= ttr_eff
+        // Governance-channel corruption preempts counter-inductive reopening when tts > ttr_eff
         // (`41` §5, `90` §3); intact governance channel routes `reopen_sealed` to T1 quarantine.
         s = State::seal(
             ControlTape::Attested,
             Bounds::new(g.l, g.u, 1000, 0),
             Capacity::new(g.c, 0, 1000),
             Guards::new(sealed_instrument()),
-            Params::new(100, 100, true, false, false, true, Thresholds::new(0, 0))
+            Params::new(101, 100, true, false, false, true, Thresholds::new(0, 0))
                 .with_reopen_sealed(true),
         )
         .unwrap();
@@ -918,7 +973,7 @@ mod grid_tests {
             Bounds::new(g.l, g.u, 1000, 0),
             Capacity::new(g.c, 0, 1000),
             Guards::new(sealed_instrument()),
-            Params::new(100, 100, true, false, false, false, Thresholds::new(0, 0))
+            Params::new(101, 100, true, false, false, false, Thresholds::new(0, 0))
                 .with_reopen_sealed(true),
         )
         .unwrap();

@@ -456,6 +456,8 @@ impl MissingSlot {
     pub const T1: MissingSlot = MissingSlot(Site::T1);
     /// Missing slot for `T5` (`Temporal`, e.g., absent or uncalibrated rate clocks).
     pub const T5: MissingSlot = MissingSlot(Site::T5);
+    /// Missing slot for `T7` (`Transmission / Reception`, e.g., unverified basin attestation).
+    pub const T7: MissingSlot = MissingSlot(Site::T7);
 
     /// The slot with the given tag, or `None` if it is not one of `1 .. 7`.
     pub const fn new(slot: u8) -> Option<MissingSlot> {
@@ -661,13 +663,15 @@ pub struct Params {
     pub clocks_missing: bool,
     /// Whether an attested step requests counter-inductive reopening (`T1`).
     pub reopen_sealed: bool,
+    /// Whether pre-outcome non-export basin attestation is unverified (`T7`).
+    pub basin_unverified: bool,
     /// The thresholds, declared but unread by [`step`].
     pub thresholds: Thresholds,
 }
 
 impl Params {
     /// The declared parameters of a step (`lethal_omission`, `clocks_missing`,
-    /// and `reopen_sealed` default to `false`).
+    /// `reopen_sealed`, and `basin_unverified` default to `false`).
     pub const fn new(
         tts: i64,
         ttr_eff: i64,
@@ -687,6 +691,7 @@ impl Params {
             lethal_omission: false,
             clocks_missing: false,
             reopen_sealed: false,
+            basin_unverified: false,
             thresholds,
         }
     }
@@ -706,6 +711,12 @@ impl Params {
     /// Set whether the step attempts counter-inductive reopening of a sealed frame (`T1`).
     pub const fn with_reopen_sealed(mut self, reopen_sealed: bool) -> Params {
         self.reopen_sealed = reopen_sealed;
+        self
+    }
+
+    /// Set whether pre-outcome basin attestation is unverified (`T7` quarantine trigger).
+    pub const fn with_basin_unverified(mut self, basin_unverified: bool) -> Params {
+        self.basin_unverified = basin_unverified;
         self
     }
 }
@@ -942,10 +953,10 @@ impl Regime {
 
 /// Number of records in the normative fixture `vectors.kv`.
 ///
-/// The file has 57 records, each one line, under a three-line comment header,
+/// The file has 60 records, each one line, under a three-line comment header,
 /// `01` §6.4. A record is a line that is neither blank nor a comment; the count is
 /// of records, not of lines, because the fixture's spelling is not its content.
-pub const VECTORS_DATA_ROWS: usize = 57;
+pub const VECTORS_DATA_ROWS: usize = 60;
 
 /// The fixture's path, relative to the crate root, `01` §6.4.
 pub const VECTORS_FILE: &str = "vectors.kv";
@@ -961,7 +972,7 @@ pub const VECTORS_SHA256: [u8; 32] = sha256::digest(VECTORS_BYTES);
 
 /// The expected digest, as lowercase hexadecimal, `01` §6.4.
 pub const VECTORS_SHA256_HEX: &str =
-    "ec0ebb3b4f67ad5cd812df212ac15bdda7351e2698b8cf57b60eaced87148d40";
+    "1c19461be22226580b8cbeb3f86d24bb18a78ae4e5ee77298e4a3de41b9c576a";
 
 /// The SHA-256 of the embedded normative fixture, as 32 raw bytes.
 ///
@@ -1070,7 +1081,7 @@ mod lib_tests {
             Bounds::new(100, 150, 1000, 0),
             Capacity::new(200, 0, 0),
             Guards::new(Instrument::Sealed(SevenReadings::new([1; 7]))),
-            Params::new(10, 10, true, false, false, false, Thresholds::new(1, 1)),
+            Params::new(11, 10, true, false, false, false, Thresholds::new(1, 1)),
         )
         .unwrap())
         .unwrap();
@@ -1157,7 +1168,7 @@ mod lib_tests {
                 Bounds::new(400, 800, 1000, 0),
                 Capacity::new(200, 0, 1000),
                 Guards::new(Instrument::Sealed(SevenReadings::new([margin; 7]))),
-                Params::new(10, 10, true, false, false, false, Thresholds::new(100_000, 50_000)),
+                Params::new(11, 10, true, false, false, false, Thresholds::new(100_000, 50_000)),
             )
         };
 
@@ -1180,7 +1191,7 @@ mod lib_tests {
                 Bounds::new(400, 800, 1000, 0),
                 Capacity::new(200, 0, 1000),
                 Guards::new(Instrument::Sealed(readings)),
-                Params::new(10, 10, true, false, false, false, Thresholds::new(100_000, 50_000)),
+                Params::new(11, 10, true, false, false, false, Thresholds::new(100_000, 50_000)),
             )
             .err(),
             Some(Error::ScaleOverflow)

@@ -188,7 +188,7 @@ fn the_same_calls_answer_normally_an_arena_of_65536_bytes_above_the_floor() {
     assert_eq!(status, 0);
     // SAFETY: the call just wrote 32 bytes at `at`.
     let digest = unsafe { core::slice::from_raw_parts(at as *const u8, 4) };
-    assert_eq!(digest, &[0xec, 0x0e, 0xbb, 0x3b], "the fixture's digest prefix");
+    assert_eq!(digest, &[0x1c, 0x19, 0x46, 0x1b], "the fixture's digest prefix");
 }
 
 

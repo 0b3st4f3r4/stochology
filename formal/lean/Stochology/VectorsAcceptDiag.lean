@@ -78,7 +78,7 @@ def diagnoseVectors : List VectorRow :=
     { id := "d04", fn := 2, epi := 500000, gov := 600000, absorbed := 0,
       expect_binding_axis := 0, expect_error := 0 },
     { id := "d05", fn := 2, epi := 400000, gov := 600000, absorbed := 1,
-      expect_binding_axis := 1, expect_error := 0 },
+      expect_binding_axis := 0, expect_error := 0 },
     { id := "d06", fn := 2, absorbed := 0,
       expect_binding_axis := 0, expect_error := 0 },
     { id := "d07", fn := 2, epi := 800000, vital := 900000, gov := 950000, absorbed := 0,

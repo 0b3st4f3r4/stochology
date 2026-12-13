@@ -53,7 +53,7 @@ theorem finiteLatency_admissible_iff {s c tau0 D r : Int}
   rw [Int.mul_add, ← Int.mul_assoc]
   omega
 
-/-- L01 temporal handoff and DTN timeout budget (`TTS_survival ≥ TTR_eff`). -/
+/-- L01 temporal handoff and DTN timeout budget (`TTS_survival > TTR_eff`). -/
 structure L01ClockHandoff where
   ttsSurvival : Int
   ttrDetect : Int
@@ -70,7 +70,7 @@ def L01ClockHandoff.dtnBudgetOk (h : L01ClockHandoff) : Bool :=
   h.timeoutMs ≤ h.budgetMs
 
 def L01ClockHandoff.handoffSafe (h : L01ClockHandoff) : Bool :=
-  decide (0 ≤ h.ttsSurvival ∧ 0 ≤ h.ttrEff ∧ h.ttrEff ≤ h.ttsSurvival) && h.dtnBudgetOk
+  decide (0 ≤ h.ttsSurvival ∧ 0 ≤ h.ttrEff ∧ h.ttrEff < h.ttsSurvival) && h.dtnBudgetOk
 
 /-- Root cone singleton (`S1R1`, absorbing legacy `L01`). -/
 theorem l01_cone_is_singleton : cone (layer 1) = [layer 1] := cone_layer1
@@ -80,14 +80,14 @@ abbrev s1r1_cone_is_singleton := l01_cone_is_singleton
 
 theorem l01_handoff_safe_implies_survival (h : L01ClockHandoff)
     (hs : h.handoffSafe = true) :
-    h.ttrEff ≤ h.ttsSurvival ∧ h.timeoutMs ≤ h.budgetMs := by
+    h.ttrEff < h.ttsSurvival ∧ h.timeoutMs ≤ h.budgetMs := by
   simp only [L01ClockHandoff.handoffSafe, L01ClockHandoff.dtnBudgetOk,
     Bool.and_eq_true, decide_eq_true_eq] at hs
   exact ⟨hs.1.2.2, hs.2⟩
 
 theorem l01_dtn_timeout_breaches_t5 {s : State}
     (hclk : s.params.clocksMissing = false ∧ 0 ≤ s.params.tts ∧ 0 ≤ s.params.ttrEff)
-    (hlat : s.params.tts < s.params.ttrEff) (hcor : s.params.govCorrupt = false) :
+    (hlat : s.params.tts ≤ s.params.ttrEff) (hcor : s.params.govCorrupt = false) :
     step s = .ok (.algedonicHalt .survivalLatency) :=
   step_tier2_survival_preempts_incomplete s hclk hlat hcor
 

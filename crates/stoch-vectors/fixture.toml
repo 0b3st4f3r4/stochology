@@ -47,6 +47,7 @@ columns = [
     "absorbed",
     "lethal_omission",
     "reopen_sealed",
+    "basin_unverified",
     "basin",
     "expect_variant",
     "expect_cause",

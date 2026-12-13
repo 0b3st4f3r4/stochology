@@ -12,13 +12,13 @@ The book's Step 3 is a lexicographic decision over four signals:
 This script enumerates the whole finite domain and checks the table as
 written in book-src/41-the-triad-and-the-minimum.md:
 
-  R1  unverified attestation           -> Regime III-A (III-B on tampering)
+  R1  unverified attestation           -> Regime III-A / Quarantine(T7) (III-B on tampering)
   RT  active tampering / alarm corruption -> Regime III-B (Step 2 precedence)
-  R2  lethal impasse                   -> standpoint governance escalation
+  R2  lethal impasse                   -> standpoint governance escalation (LethalOmissionImpasse)
   R3  L_t > C, or L_t = C < U_t        -> Regime I-A
   R4  U_t <= C and attested            -> Regime I-B
   R5  L_t < C < U_t with D_rev         -> Regime II
-  R6  L_t < C < U_t without D_rev      -> probe refusal / lethal escalation
+  R6  L_t < C < U_t without D_rev      -> probe refusal / irreversible probe refused
 
 Invariants proved exhaustively:
 
@@ -100,11 +100,11 @@ def check():
 
         att, lethal, ordering, rev, tamper = st
 
-        # I2: precedence. Attestation failure must never be outranked by cost.
-        if att == UNVERIFIED and r in (I_A, I_B, II, REFUSE):
+        # I2: precedence. Attestation failure must never be outranked by lethal or cost.
+        if att == UNVERIFIED and r not in (III_A, III_B):
             failures.append(("I2 precedence", st, f"attestation bypassed -> {r}"))
-        # Lethal omission must never be answered by a cost regime.
-        if lethal and att == ATTESTED and r in (I_A, I_B, II):
+        # Lethal omission must never be answered by a cost regime or probe refusal.
+        if lethal and att == ATTESTED and not tamper and r != ESCALATE:
             failures.append(("I2 precedence", st, f"lethal answered by {r}"))
         # I3: safe abstention cannot carry a lethal or unverified state.
         if r == I_B and (lethal or tamper or att != ATTESTED or ordering != U_LE_C):

@@ -20,12 +20,12 @@ use stoch_core::{
 };
 
 use crate::schema::{
-    self, toml_i64, Row, C_ABSORBED, C_BASIN, C_C, C_EPI, C_EXPECT_BINDING, C_EXPECT_CAUSE,
-    C_EXPECT_CONSTRAINT, C_EXPECT_ERROR, C_EXPECT_FRACTION, C_EXPECT_REASON, C_EXPECT_VARIANT,
-    C_EXPECT_VERDICT, C_GOV, C_GOV_CORRUPT, C_GOV_FLOOR, C_INSTRUMENT, C_L, C_LETHAL_OMISSION,
-    C_M_EPI, C_M_GOV, C_M_VITAL, C_MISSING_SLOT, C_PROPOSITION, C_R, C_REOPEN_SEALED, C_REVERSIBLE,
-    C_SITE, C_STEP_INDEX, C_TAPE, C_TTR, C_TTS, C_U, C_VITAL, C_VITAL_FLOOR, FIXTURE_TOML,
-    FN_ACCEPT, FN_DIAGNOSE, FN_SEAL, FN_STEP,
+    self, toml_i64, Row, C_ABSORBED, C_BASIN, C_BASIN_UNVERIFIED, C_C, C_EPI, C_EXPECT_BINDING,
+    C_EXPECT_CAUSE, C_EXPECT_CONSTRAINT, C_EXPECT_ERROR, C_EXPECT_FRACTION, C_EXPECT_REASON,
+    C_EXPECT_VARIANT, C_EXPECT_VERDICT, C_GOV, C_GOV_CORRUPT, C_GOV_FLOOR, C_INSTRUMENT, C_L,
+    C_LETHAL_OMISSION, C_M_EPI, C_M_GOV, C_M_VITAL, C_MISSING_SLOT, C_PROPOSITION, C_R,
+    C_REOPEN_SEALED, C_REVERSIBLE, C_SITE, C_STEP_INDEX, C_TAPE, C_TTR, C_TTS, C_U, C_VITAL,
+    C_VITAL_FLOOR, FIXTURE_TOML, FN_ACCEPT, FN_DIAGNOSE, FN_SEAL, FN_STEP,
 };
 
 /// The default parameters the fixture fixes (`fixture.toml`), shared across Rust, Node, and Python.
@@ -313,7 +313,8 @@ fn seal_state(row: &Row, flat_margin: bool) -> Result<State, stoch_core::Error> 
             row.flag(C_GOV_CORRUPT),
             Thresholds::new(ACCEPT_THRESHOLD, BAND_WIDTH),
         )
-        .with_lethal_omission(row.flag(C_LETHAL_OMISSION)),
+        .with_lethal_omission(row.flag(C_LETHAL_OMISSION))
+        .with_basin_unverified(row.flag(C_BASIN_UNVERIFIED)),
     )
 }
 

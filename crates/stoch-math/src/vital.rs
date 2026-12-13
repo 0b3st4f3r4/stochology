@@ -141,15 +141,15 @@ pub fn recovery_time(
     }
 }
 
-/// Survival comparison `tts_survival >= 0 && ttr_recovery >= 0 && tts_survival >= ttr_recovery`.
+/// Survival comparison `tts_survival >= 0 && ttr_recovery >= 0 && tts_survival > ttr_recovery`.
 pub const fn survival_condition(tts_survival: i64, ttr_recovery: i64) -> bool {
-    tts_survival >= 0 && ttr_recovery >= 0 && tts_survival >= ttr_recovery
+    tts_survival >= 0 && ttr_recovery >= 0 && tts_survival > ttr_recovery
 }
 
 /// Three mutually exclusive survival outcomes.
 #[derive(Clone, Copy, PartialEq, Eq, Debug)]
 pub enum SurvivalOutcome {
-    /// Crossing exists within horizon and `TTS_survival >= TTR_recovery`.
+    /// Crossing exists within horizon and `TTS_survival > TTR_recovery`.
     RecoversInTime,
     /// Crossing exists within horizon, yet arrives after survival budget expires.
     CrossesAfterRuin,

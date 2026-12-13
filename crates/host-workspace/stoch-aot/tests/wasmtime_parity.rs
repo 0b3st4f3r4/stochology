@@ -314,6 +314,7 @@ struct StateArgs {
     step_index: i32,
     lethal_omission: i32,
     reopen_sealed: i32,
+    basin_unverified: i32,
 }
 
 impl Default for StateArgs {
@@ -326,8 +327,8 @@ impl Default for StateArgs {
             c: 0,
             b: 0,
             r: 0,
-            tts: 0,
-            ttr_eff: 0,
+            tts: 11,
+            ttr_eff: 10,
             n_eff: 1000,
             defect: 0,
             reversible: 1,
@@ -345,6 +346,7 @@ impl Default for StateArgs {
             step_index: -1,
             lethal_omission: 0,
             reopen_sealed: 0,
+            basin_unverified: 0,
         }
     }
 }
@@ -388,6 +390,7 @@ fn encode_state(args: StateArgs) -> [u8; STATE_REC_BYTES] {
     buf[196..200].copy_from_slice(&args.step_index.to_le_bytes());
     buf[200..204].copy_from_slice(&args.lethal_omission.to_le_bytes());
     buf[204..208].copy_from_slice(&args.reopen_sealed.to_le_bytes());
+    buf[212..216].copy_from_slice(&args.basin_unverified.to_le_bytes());
     buf
 }
 
@@ -671,6 +674,50 @@ fn wasmtime_parity_matches_core_and_abi_contract() {
     assert_eq!(port.step(rec_i32, answer_i32), 4);
     assert_eq!(port.read_i32(answer + 8), 4);
 
+    // CD-1 equality halt: tts == ttr_eff halts with SurvivalLatency (cause=0).
+    port.write(
+        rec,
+        &encode_state(StateArgs {
+            l: 200,
+            u: 400,
+            c: 120,
+            tts: 10,
+            ttr_eff: 10,
+            ..Default::default()
+        }),
+    );
+    assert_eq!(port.step(rec_i32, answer_i32), 4);
+    assert_eq!(port.read_i32(answer + 8), 0);
+
+    // CD-3 / CD-4: basin_unverified quarantines at T7 before lethal_omission and cost test.
+    port.write(
+        rec,
+        &encode_state(StateArgs {
+            l: 50,
+            u: 100,
+            c: 200,
+            basin_unverified: 1,
+            lethal_omission: 1,
+            ..Default::default()
+        }),
+    );
+    assert_eq!(port.step(rec_i32, answer_i32), 3);
+    assert_eq!(port.read_i32(answer + 8), 7);
+
+    // CD-4: lethal_omission escalates unconditionally even when U < C.
+    port.write(
+        rec,
+        &encode_state(StateArgs {
+            l: 50,
+            u: 100,
+            c: 200,
+            lethal_omission: 1,
+            ..Default::default()
+        }),
+    );
+    assert_eq!(port.step(rec_i32, answer_i32), 4);
+    assert_eq!(port.read_i32(answer + 8), 4);
+
     port.write(
         rec,
         &encode_state(StateArgs {
@@ -742,6 +789,13 @@ fn wasmtime_parity_matches_core_and_abi_contract() {
     assert_eq!(port.diagnose(triples_i32, 2, diagnosis_i32), 0);
     assert_eq!(port.read_i32(diagnosis), 2);
     assert_eq!(port.read_i64(diagnosis + 48), 50_000);
+
+    // Step-0 absorption omits binding_axis (0) and records ruin_step = 0.
+    port.write(triples, &encode_triple(400_000, -1, 600_000, 1, 0, -1));
+    assert_eq!(port.diagnose(triples_i32, 1, diagnosis_i32), 0);
+    assert_eq!(port.read_i32(diagnosis), 0);
+    assert_eq!(port.read_i32(diagnosis + 4), 1);
+    assert_eq!(port.read_i64(diagnosis + 32), 0);
 
     // Contract refusals on diagnose.
     port.write(triples, &encode_triple(1, 2, 3, 1, 0, -1));

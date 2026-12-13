@@ -332,7 +332,7 @@ fn a_state_is_equal_to_itself_and_the_operator_is_a_function() {
             Bounds::new(400, 800, 1000, 0),
             C::new(200, 0, 1000),
             Guards::new(Instrument::Sealed(SevenReadings::new([500_000; 7]))),
-            Params::new(10, 10, true, false, false, false, Thresholds::new(100_000, 50_000)),
+            Params::new(11, 10, true, false, false, false, Thresholds::new(100_000, 50_000)),
         )
         .expect("seals")
     };

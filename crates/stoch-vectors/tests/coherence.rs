@@ -219,7 +219,7 @@ fn a_margin_off_the_scale_is_refused_by_both_doors() {
         Bounds::new(400, 800, 1000, 0),
         Capacity::new(200, 0, 1000),
         stoch_core::Guards::new(Instrument::Sealed(SevenReadings::new([off_scale; 7]))),
-        Params::new(10, 10, true, false, false, false, Thresholds::new(THRESHOLD, BAND)),
+        Params::new(11, 10, true, false, false, false, Thresholds::new(THRESHOLD, BAND)),
     );
     assert_eq!(
         state.err(),
@@ -236,7 +236,7 @@ fn a_margin_off_the_scale_is_refused_by_both_doors() {
         Bounds::new(400, 800, 1000, 0),
         Capacity::new(200, 0, 1000),
         stoch_core::Guards::new(Instrument::Sealed(SevenReadings::new([stoch_core::SCALE; 7]))),
-        Params::new(10, 10, true, false, false, false, Thresholds::new(THRESHOLD, BAND)),
+        Params::new(11, 10, true, false, false, false, Thresholds::new(THRESHOLD, BAND)),
     )
     .is_ok());
 }

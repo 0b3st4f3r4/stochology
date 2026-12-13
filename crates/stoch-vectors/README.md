@@ -54,7 +54,7 @@ TMPDIR="${TMPDIR:-$HOME/.cache/rs-tmp}" cargo run --offline -p stoch-vectors -- 
 
 ## The fixture's grammar
 
-The normative fixture is `crates/stoch-core/vectors.kv`: 57 records, one per line,
+The normative fixture is `crates/stoch-core/vectors.kv`: 60 records, one per line,
 each a sequence of `key=value` pairs separated by exactly one space, under three
 comment lines that name the file, say what it is, and point at the grammar here.
 A line whose first non-blank character is `#` is a comment and a blank line is
@@ -183,7 +183,7 @@ scanning the module's own code.
   cross-section climbs. `recovery_time` finds the *least* crossing by bisection over
   the monotone reserve map — outside the step and outside any fixed point of it —
   and decides existence first, so `None` means "no crossing inside the horizon".
-  `survival_condition` is the predicate `TTS_survival >= TTR_recovery`, and
+  `survival_condition` is the predicate `TTS_survival > TTR_recovery`, and
   `SurvivalOutcome` names the three answers: `RecoversInTime` (tag 0),
   `CrossesAfterRuin` (tag 1), `NoCrossingWithinHorizon` (tag 2).
 - **III — governance** (`48`–`49`). `Bitemporal` holds three readings of *one*

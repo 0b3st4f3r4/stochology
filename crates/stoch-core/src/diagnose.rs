@@ -252,7 +252,11 @@ impl DiagnosisFold {
         let s_vital = self.s_vital.finish();
         let s_gov = self.s_gov.finish();
         let theta_basin = self.theta_basin.finish();
-        let binding = binding_axis(self.absorbed, s_epi, s_vital, s_gov);
+        let binding = if self.ruin_step == Some(0) {
+            None
+        } else {
+            binding_axis(self.absorbed, s_epi, s_vital, s_gov)
+        };
 
         Diagnosis {
             binding_axis: binding,
@@ -438,7 +442,7 @@ mod tests {
     }
 
     #[test]
-    fn an_absorbed_run_reads_no_vital_value_and_still_binds() {
+    fn an_absorbed_run_reads_no_vital_value_and_omits_binding_at_step0() {
         let steps = one(
             Score::Present(400_000),
             Score::Missing,
@@ -448,8 +452,32 @@ mod tests {
         let view = diagnose(&Trajectory::seal(&steps)).observe();
         assert!(view.absorbed);
         assert_eq!(view.ruin_step, Some(0));
-        assert_eq!(view.binding_axis, Some(Axis::Epistemic));
+        assert_eq!(view.binding_axis, None);
         assert_eq!(view.s_vital, Score::Missing);
+
+        // When absorption occurs after at least one pre-absorption step, `epi`/`gov` still bind.
+        let delayed = [
+            StepReading::new(
+                Score::Present(400_000),
+                Score::Present(500_000),
+                Score::Present(600_000),
+                Score::Present(500_000),
+                false,
+                20,
+            ),
+            StepReading::new(
+                Score::Present(400_000),
+                Score::Missing,
+                Score::Present(600_000),
+                Score::Present(500_000),
+                true,
+                0,
+            ),
+        ];
+        let delayed_view = diagnose(&Trajectory::seal(&delayed)).observe();
+        assert!(delayed_view.absorbed);
+        assert_eq!(delayed_view.ruin_step, Some(1));
+        assert_eq!(delayed_view.binding_axis, Some(Axis::Epistemic));
     }
 
     #[test]

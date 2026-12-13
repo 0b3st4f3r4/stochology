@@ -19,7 +19,7 @@ def rawState (g : Geometry) (tts ttr : Int) (vf gf gc : Bool) (inst : Instrument
   { bounds := ⟨g.l, g.u, 1000, 0⟩
     capacity := ⟨g.c, 0, 0⟩
     guards := ⟨inst⟩
-    params := ⟨tts, ttr, g.reversible, vf, gf, gc, false, false, false, ⟨100000, 50000⟩⟩ }
+    params := ⟨tts, ttr, g.reversible, vf, gf, gc, false, false, false, false, ⟨100000, 50000⟩⟩ }
 
 def sealedInstrument : Instrument := .sealed (SevenReadings.all 500000)
 
@@ -37,7 +37,7 @@ def gridAStates : List State :=
     let rev := bitSet bits 4
     let g1 : Geometry := ⟨400, 800, 200, rev⟩
     gridAInstruments.map fun inst =>
-      rawState g1 (if latency then 5 else 10) 10 vf gf gc inst
+      rawState g1 (if latency then 5 else 11) 10 vf gf gc inst
 
 def stepTag (s : State) : Option Nat :=
   match step s with
@@ -68,7 +68,7 @@ def gridBPoints : List GridBPoint :=
       let gf := bitSet bits 2
       let gc := bitSet bits 3
       ⟨g, latency, vf, gf, gc,
-        rawState g (if latency then 5 else 10) 10 vf gf gc sealedInstrument⟩
+        rawState g (if latency then 5 else 11) 10 vf gf gc sealedInstrument⟩
 
 def gridBGuardedCheck (pt : GridBPoint) : Bool :=
   let tag := stepTag pt.state
@@ -109,20 +109,21 @@ private instance [DecidableEq ε] [DecidableEq α] : DecidableEq (Except ε α)
 
 theorem ten_reach_and_overlap_rows :
     let g := Geometry.mk 200 400 120 true
-    step (rawState g 10 10 false false false (.incomplete .t3)) = .ok (.quarantine .t3) ∧
+    step (rawState g 11 10 false false false (.incomplete .t3)) = .ok (.quarantine .t3) ∧
     step (rawState g 100 200 false false false sealedInstrument) = .ok (.algedonicHalt .survivalLatency) ∧
-    step (rawState g 10 10 true false false sealedInstrument) = .ok (.inwardAction .vitalFloor) ∧
-    step (rawState g 10 10 false true false sealedInstrument) = .ok (.inwardAction .governanceFloor) ∧
-    step (rawState g 10 10 false false true sealedInstrument) = .ok (.algedonicHalt .governanceChannel) ∧
-    step (rawState ⟨400, 800, 200, true⟩ 10 10 false false false sealedInstrument) = .ok .bufferedAction ∧
-    step (rawState ⟨120, 400, 200, true⟩ 10 10 false false false sealedInstrument) = .ok (.reversibleFractionalProbe 714285) ∧
-    step (rawState ⟨120, 400, 200, false⟩ 10 10 false false false sealedInstrument) = .ok (.algedonicHalt .irreversibleProbeRefused) ∧
-    step (rawState ⟨50, 100, 200, true⟩ 10 10 false false false sealedInstrument) = .ok .noAction ∧
-    step (rawState ⟨200, 400, 200, true⟩ 10 10 false false false sealedInstrument) = .ok .bufferedAction ∧
-    step (rawState ⟨100, 200, 200, true⟩ 10 10 false false false sealedInstrument) = .ok .noAction ∧
-    step (rawState ⟨200, 200, 200, true⟩ 10 10 false false false sealedInstrument) = .ok .noAction ∧
+    step (rawState g 11 10 true false false sealedInstrument) = .ok (.inwardAction .vitalFloor) ∧
+    step (rawState g 11 10 false true false sealedInstrument) = .ok (.inwardAction .governanceFloor) ∧
+    step (rawState g 11 10 false false true sealedInstrument) = .ok (.algedonicHalt .governanceChannel) ∧
+    step (rawState ⟨400, 800, 200, true⟩ 11 10 false false false sealedInstrument) = .ok .bufferedAction ∧
+    step (rawState ⟨120, 400, 200, true⟩ 11 10 false false false sealedInstrument) = .ok (.reversibleFractionalProbe 714285) ∧
+    step (rawState ⟨120, 400, 200, false⟩ 11 10 false false false sealedInstrument) = .ok (.algedonicHalt .irreversibleProbeRefused) ∧
+    step (rawState ⟨50, 100, 200, true⟩ 11 10 false false false sealedInstrument) = .ok .noAction ∧
+    step (rawState ⟨200, 400, 200, true⟩ 11 10 false false false sealedInstrument) = .ok .bufferedAction ∧
+    step (rawState ⟨100, 200, 200, true⟩ 11 10 false false false sealedInstrument) = .ok .noAction ∧
+    step (rawState ⟨200, 200, 200, true⟩ 11 10 false false false sealedInstrument) = .ok .noAction ∧
     step (rawState g 5 10 true false false sealedInstrument) = .ok (.algedonicHalt .survivalLatency) ∧
-    step (rawState g 10 10 true false true sealedInstrument) = .ok (.algedonicHalt .governanceChannel) ∧
+    step (rawState g 10 10 true false false sealedInstrument) = .ok (.algedonicHalt .survivalLatency) ∧
+    step (rawState g 11 10 true false true sealedInstrument) = .ok (.algedonicHalt .governanceChannel) ∧
     step (rawState g 5 10 true true true sealedInstrument) = .ok (.algedonicHalt .survivalAndGovernance) := by
   decide
 

@@ -134,7 +134,7 @@ const C = {
   site: col("site"), proposition: col("proposition"), stepIndex: col("step_index"),
   mEpi: col("m_epi"), mVital: col("m_vital"), mGov: col("m_gov"),
   absorbed: col("absorbed"), lethalOmission: col("lethal_omission"),
-  reopenSealed: col("reopen_sealed"), basin: col("basin"),
+  reopenSealed: col("reopen_sealed"), basinUnverified: col("basin_unverified"), basin: col("basin"),
   expectVariant: col("expect_variant"), expectCause: col("expect_cause"),
   expectConstraint: col("expect_constraint"), expectFraction: col("expect_fraction"),
   expectVerdict: col("expect_verdict"), expectBinding: col("expect_binding_axis"),
@@ -260,6 +260,7 @@ const BASE = {
   stepIndex: -1,
   lethalOmission: 0,
   reopenSealed: 0,
+  basinUnverified: 0,
 };
 
 function stateOf(row) {
@@ -305,6 +306,7 @@ function stateOf(row) {
     stepIndex: toSafeNumber(at(row, C.stepIndex)),
     lethalOmission: flag(row, C.lethalOmission),
     reopenSealed: flag(row, C.reopenSealed),
+    basinUnverified: flag(row, C.basinUnverified),
     guard,
   };
 }

@@ -226,8 +226,10 @@ pub struct StateRec {
     pub reopen_sealed: i32,
     /// `26`: `1` when physical/causal rate clocks (`T5`) are missing or uncalibrated, `0` otherwise.
     pub clocks_missing: i32,
-    /// `27`: reserved, zero.
-    pub reserved1: [u8; 44],
+    /// `27`: `1` when pre-outcome basin attestation is unverified (`T7`), `0` otherwise.
+    pub basin_unverified: i32,
+    /// `28`: reserved, zero.
+    pub reserved1: [u8; 40],
 }
 
 /// One regime on the wire, `02` §2.2 and §2.4: 64 bytes, alignment 8.
@@ -337,7 +339,8 @@ const _: () = {
     assert!(core::mem::offset_of!(StateRec, lethal_omission) == 200);
     assert!(core::mem::offset_of!(StateRec, reopen_sealed) == 204);
     assert!(core::mem::offset_of!(StateRec, clocks_missing) == 208);
-    assert!(core::mem::offset_of!(StateRec, reserved1) == 212);
+    assert!(core::mem::offset_of!(StateRec, basin_unverified) == 212);
+    assert!(core::mem::offset_of!(StateRec, reserved1) == 216);
 };
 
 const _: () = {
@@ -451,7 +454,7 @@ pub(crate) fn step_index(value: i32) -> Result<Option<u32>, i32> {
 
 /// Validate `reserved1`, `tape`, and `instrument`/`missing_slot` for a wire [`StateRec`].
 fn validate_tape_and_instrument(rec: &StateRec) -> Result<(ControlTape, Option<MissingSlot>), i32> {
-    if rec.reserved1 != [0u8; 44] {
+    if rec.reserved1 != [0u8; 40] {
         return Err(E_CALLER_CONTRACT);
     }
 
@@ -502,7 +505,8 @@ pub(crate) fn state_from(rec: &StateRec) -> Result<State, i32> {
     )
     .with_lethal_omission(flag(rec.lethal_omission)?)
     .with_reopen_sealed(flag(rec.reopen_sealed)?)
-    .with_clocks_missing(flag(rec.clocks_missing)?);
+    .with_clocks_missing(flag(rec.clocks_missing)?)
+    .with_basin_unverified(flag(rec.basin_unverified)?);
 
     State::seal(
         tape,
@@ -581,6 +585,7 @@ pub(crate) fn verdict_from(rec: &StateRec) -> Result<Verdict, i32> {
     let assessment = Assessment::new(rec.accept_threshold, rec.band_width);
 
     let _ = flag(rec.clocks_missing)?;
+    let _ = flag(rec.basin_unverified)?;
 
     let sentence = Sentence {
         tape,
@@ -767,10 +772,11 @@ mod tests {
             lethal_omission: 0,
             reopen_sealed: 0,
             clocks_missing: 0,
+            basin_unverified: 0,
             proposition: 0,
             site: 0,
             step_index: -1,
-            reserved1: [0u8; 44],
+            reserved1: [0u8; 40],
             l: 200,
             u: 400,
             c: 120,

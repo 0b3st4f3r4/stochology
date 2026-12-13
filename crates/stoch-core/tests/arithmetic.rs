@@ -15,7 +15,7 @@ fn readings() -> SevenReadings {
 }
 
 fn params() -> Params {
-    Params::new(10, 10, true, false, false, false, Thresholds::new(1, 1))
+    Params::new(11, 10, true, false, false, false, Thresholds::new(1, 1))
 }
 
 fn seal(l: i64, u: i64, c: i64, r: i64) -> Result<State, Error> {

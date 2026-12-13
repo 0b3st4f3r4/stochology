@@ -43,7 +43,7 @@ the crate stops compiling instead of starting to lie.
 
 | Record | Size | Alignment | Fields |
 | :--- | ---: | ---: | :--- |
-| `StateRec` | 256 | 8 | `instrument` 0, `missing_slot` 4, `l` 8, `u` 16, `c` 24, `b` 32, `r` 40, `tts` 48, `ttr_eff` 56, `n_eff` 64, `defect` 72, `reversible` 80, `gov_corrupt` 84, `vital_floor` 88, `gov_floor` 92, `tape` 96, `site` 100, `accept_threshold` 104, `band_width` 112, `guard[7]` 120, `budget` 176, `elapsed` 184, `proposition` 192, `step_index` 196, `lethal_omission` 200, `reopen_sealed` 204, `clocks_missing` 208, `reserved1[44]` 212 |
+| `StateRec` | 256 | 8 | `instrument` 0, `missing_slot` 4, `l` 8, `u` 16, `c` 24, `b` 32, `r` 40, `tts` 48, `ttr_eff` 56, `n_eff` 64, `defect` 72, `reversible` 80, `gov_corrupt` 84, `vital_floor` 88, `gov_floor` 92, `tape` 96, `site` 100, `accept_threshold` 104, `band_width` 112, `guard[7]` 120, `budget` 176, `elapsed` 184, `proposition` 192, `step_index` 196, `lethal_omission` 200, `reopen_sealed` 204, `clocks_missing` 208, `basin_unverified` 212, `reserved1[40]` 216 |
 | `RegimeOut` | 64 | 8 | `payload_0` 0 (fraction), `payload_1` 8 (floor / slot / cause), `payload_2` 12, `reserved[48]` 16 |
 | `VerdictOut` | 64 | 8 | `proposition` 0, `site` 4, `margin` 8, `at_step` 16, `reason` 24, `reserved[36]` 28 |
 | `StepTriple` | 40 | 8 | `s_epi` 0, `s_vital` 8, `s_gov` 16, `theta_basin` 24, `absorbed` 32, `reserve` 36 |
@@ -131,8 +131,8 @@ memory of **18 pages** (1 179 648 bytes), **10 sections** (Type, Function, Memor
 Export, Code, Data, and three `custom`: `name`, `producers`, `target_features` — 7 sections
 without `custom`), **6 exports** (`memory` and the five functions), **0 import sections**,
 **0 `memory.grow`**, **0 tables**, **0 start functions**, carrying the digest
-`ec0ebb3b4f67ad5cd812df212ac15bdda7351e2698b8cf57b60eaced87148d40` of the current
-fixture (`57` records).
+`1c19461be22226580b8cbeb3f86d24bb18a78ae4e5ee77298e4a3de41b9c576a` of the current
+fixture (`60` records).
 
 The static store (`TRAJECTORY`, `1 024 × 80` = `81 920` bytes of zero-initialised `.bss`)
 sits inside the **1 179 648`-byte** (18-page) initial memory, with its exact bounds

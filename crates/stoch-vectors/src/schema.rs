@@ -296,6 +296,7 @@ pub const C_M_GOV: usize = toml_column_index(FIXTURE_TOML, "m_gov");
 pub const C_ABSORBED: usize = toml_column_index(FIXTURE_TOML, "absorbed");
 pub const C_LETHAL_OMISSION: usize = toml_column_index(FIXTURE_TOML, "lethal_omission");
 pub const C_REOPEN_SEALED: usize = toml_column_index(FIXTURE_TOML, "reopen_sealed");
+pub const C_BASIN_UNVERIFIED: usize = toml_column_index(FIXTURE_TOML, "basin_unverified");
 pub const C_BASIN: usize = toml_column_index(FIXTURE_TOML, "basin");
 pub const C_EXPECT_VARIANT: usize = toml_column_index(FIXTURE_TOML, "expect_variant");
 pub const C_EXPECT_CAUSE: usize = toml_column_index(FIXTURE_TOML, "expect_cause");

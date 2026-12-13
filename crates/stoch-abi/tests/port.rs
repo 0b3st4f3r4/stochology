@@ -82,6 +82,25 @@ fn a_straddle_writes_the_probe_fraction_in_the_first_slot() {
     let (tag, out) = run_step(&rec);
     assert_eq!(tag, 4, "a binary lethal-omission straddle also halts");
     assert_eq!(out.payload_1, 4, "cause 4 is lethal-omission impasse");
+
+    let mut unverified = buffered_record();
+    unverified.l = 50;
+    unverified.u = 100;
+    unverified.c = 200;
+    unverified.basin_unverified = 1;
+    unverified.lethal_omission = 1;
+    let (tag, out) = run_step(&unverified);
+    assert_eq!(tag, 3, "unverified basin attestation quarantines at T7");
+    assert_eq!(out.payload_1, 7);
+
+    let mut under_cost_lethal = buffered_record();
+    under_cost_lethal.l = 50;
+    under_cost_lethal.u = 100;
+    under_cost_lethal.c = 200;
+    under_cost_lethal.lethal_omission = 1;
+    let (tag, out) = run_step(&under_cost_lethal);
+    assert_eq!(tag, 4, "lethal_omission escalates even when U < C");
+    assert_eq!(out.payload_1, 4);
 }
 
 #[test]
@@ -461,9 +480,14 @@ fn a_partial_state_is_refused_with_the_core_code_and_nothing_written() {
     assert_eq!(status, -4, "E_RESERVE_NEGATIVE");
 
     let mut rec = buffered_record();
-    rec.reserved1[43] = 1;
+    rec.reserved1[39] = 1;
     assert_eq!(run_step(&rec).0, E_CALLER_CONTRACT);
     assert_eq!(run_accept(&rec).0, E_CALLER_CONTRACT);
+
+    let mut bad_basin = buffered_record();
+    bad_basin.basin_unverified = 2;
+    assert_eq!(run_step(&bad_basin).0, E_CALLER_CONTRACT);
+    assert_eq!(run_accept(&bad_basin).0, E_CALLER_CONTRACT);
 }
 
 #[test]

@@ -22,7 +22,7 @@ fn guards(margin: i64) -> Guards {
 
 fn params() -> Params {
     Params::new(
-        10,
+        11,
         10,
         true,
         false,

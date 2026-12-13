@@ -93,6 +93,7 @@ fn make_sealed_state(
     gov_floor: bool,
     gov_corrupt: bool,
     lethal_omission: bool,
+    basin_unverified: bool,
     instrument: Instrument,
 ) -> Option<State> {
     let u = l.checked_add(span)?;
@@ -110,7 +111,8 @@ fn make_sealed_state(
         gov_corrupt,
         Thresholds::new(100_000, 50_000),
     )
-    .with_lethal_omission(lethal_omission);
+    .with_lethal_omission(lethal_omission)
+    .with_basin_unverified(basin_unverified);
     State::seal(ControlTape::Attested, bounds, cap, Guards::new(instrument), params).ok()
 }
 
@@ -121,18 +123,19 @@ proptest! {
         span in 0i64..=10_000i64,
         c in 1i64..=10_000i64,
         tts in 0i64..=10_000i64,
-        deficit in 1i64..=10_000i64,
+        deficit in 0i64..=10_000i64,
         reversible in any::<bool>(),
         vital_floor in any::<bool>(),
         gov_floor in any::<bool>(),
         gov_corrupt in any::<bool>(),
         lethal_omission in any::<bool>(),
+        basin_unverified in any::<bool>(),
         instrument in arb_instrument(),
     ) {
         let ttr_eff = tts + deficit;
         if let Some(state) = make_sealed_state(
             l, span, c, 0, 100, tts, ttr_eff,
-            reversible, vital_floor, gov_floor, gov_corrupt, lethal_omission, instrument,
+            reversible, vital_floor, gov_floor, gov_corrupt, lethal_omission, basin_unverified, instrument,
         ) {
             let expected = if gov_corrupt {
                 HaltCause::SurvivalAndGovernance
@@ -191,7 +194,7 @@ proptest! {
         span in 0i64..=10_000i64,
         c in 1i64..=10_000i64,
         ttr_eff in 0i64..=10_000i64,
-        headroom in 0i64..=10_000i64,
+        headroom in 1i64..=10_000i64,
         slot in 1u8..=7u8,
         gov_corrupt in any::<bool>(),
         vital_floor in any::<bool>(),
@@ -201,7 +204,7 @@ proptest! {
         let missing = MissingSlot::new(slot).expect("1..=7");
         if let Some(state) = make_sealed_state(
             l, span, c, 0, 100, tts, ttr_eff,
-            true, vital_floor, gov_floor, gov_corrupt, false,
+            true, vital_floor, gov_floor, gov_corrupt, false, false,
             Instrument::Incomplete(missing),
         ) {
             let expected = if gov_corrupt {
@@ -221,19 +224,20 @@ proptest! {
         span in 0i64..=100_000i64,
         c in 1i64..=100_000i64,
         ttr_eff in 0i64..=1_000i64,
-        headroom in 0i64..=1_000i64,
+        headroom in 1i64..=1_000i64,
         reversible in any::<bool>(),
         vital_floor in any::<bool>(),
         gov_floor in any::<bool>(),
         gov_corrupt in any::<bool>(),
         lethal_omission in any::<bool>(),
+        basin_unverified in any::<bool>(),
         margins in prop::array::uniform7(0i64..=SCALE),
     ) {
         let tts = ttr_eff + headroom;
         let instrument = Instrument::Sealed(SevenReadings::new(margins));
         if let Some(state) = make_sealed_state(
             l, span, c, 0, 100, tts, ttr_eff,
-            reversible, vital_floor, gov_floor, gov_corrupt, lethal_omission, instrument,
+            reversible, vital_floor, gov_floor, gov_corrupt, lethal_omission, basin_unverified, instrument,
         ) {
             let u = l + span;
             let res = step(&state);
@@ -243,17 +247,16 @@ proptest! {
                 prop_assert_eq!(res, Ok(Regime::InwardAction { breached: Constraint::VitalFloor }));
             } else if gov_floor {
                 prop_assert_eq!(res, Ok(Regime::InwardAction { breached: Constraint::GovernanceFloor }));
+            } else if basin_unverified {
+                prop_assert_eq!(res, Ok(Regime::Quarantine { missing: MissingSlot::T7 }));
+            } else if lethal_omission {
+                prop_assert_eq!(res, Ok(Regime::AlgedonicHalt { cause: HaltCause::LethalOmissionImpasse }));
             } else if l > c || (l == c && u > c) {
                 prop_assert_eq!(res, Ok(Regime::BufferedAction));
             } else if u <= c {
                 prop_assert_eq!(res, Ok(Regime::NoAction));
             } else if !reversible {
-                let expected = if lethal_omission {
-                    HaltCause::LethalOmissionImpasse
-                } else {
-                    HaltCause::IrreversibleProbeRefused
-                };
-                prop_assert_eq!(res, Ok(Regime::AlgedonicHalt { cause: expected }));
+                prop_assert_eq!(res, Ok(Regime::AlgedonicHalt { cause: HaltCause::IrreversibleProbeRefused }));
             } else {
                 let pf = probe_fraction(Bounds::new(l, u, 1000, 0), c);
                 match pf {
@@ -280,8 +283,8 @@ proptest! {
         reversible in any::<bool>(),
     ) {
         let inst = Instrument::Sealed(SevenReadings::new([500_000; 7]));
-        let s1 = make_sealed_state(l, span, c, b1, r1, 100, 50, reversible, false, false, false, false, inst);
-        let s2 = make_sealed_state(l, span, c, b2, r2, 100, 50, reversible, false, false, false, false, inst);
+        let s1 = make_sealed_state(l, span, c, b1, r1, 100, 50, reversible, false, false, false, false, false, inst);
+        let s2 = make_sealed_state(l, span, c, b2, r2, 100, 50, reversible, false, false, false, false, false, inst);
         if let (Some(a), Some(b)) = (s1, s2) {
             prop_assert_eq!(step(&a), step(&b));
         }
@@ -404,7 +407,9 @@ proptest! {
         let first_abs = readings.iter().position(|s| s.absorbed).map(|i| i as u32);
         prop_assert_eq!(view1.absorbed, first_abs.is_some());
         prop_assert_eq!(view1.ruin_step, first_abs);
-        if !readings.is_empty() && !view1.absorbed {
+        if first_abs == Some(0) {
+            prop_assert_eq!(view1.binding_axis, None);
+        } else if !readings.is_empty() && !view1.absorbed {
             let has_missing_vital = readings.iter().any(|s| s.s_vital == Score::Missing);
             if has_missing_vital {
                 prop_assert_eq!(view1.binding_axis, None);
@@ -433,7 +438,7 @@ proptest! {
         r in -100i64..=100_000i64,
         tts in -100i64..=100_000i64,
         ttr_eff in -100i64..=100_000i64,
-        flag_bits in 0u8..=63u8,
+        flag_bits in 0u8..=127u8,
         tape in -1i32..=2i32,
         site in -1i32..=9i32,
         prop_code in -1i32..=5i32,
@@ -467,7 +472,8 @@ proptest! {
             lethal_omission: i32::from((flag_bits >> 5) & 1),
             reopen_sealed: 0,
             clocks_missing: 0,
-            reserved1: [0u8; 44],
+            basin_unverified: i32::from((flag_bits >> 6) & 1),
+            reserved1: [0u8; 40],
         };
 
         let mut r_out = SENTINEL_REGIME_OUT;

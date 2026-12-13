@@ -18,7 +18,7 @@ use std::path::{Path, PathBuf};
 use stoch_core::{vectors_hash, vectors_hash_hex, VECTORS_BYTES, VECTORS_DATA_ROWS, VECTORS_FILE};
 
 /// The digest of `vectors.kv`, `01` §6.4.
-const EXPECTED_DIGEST: &str = "ec0ebb3b4f67ad5cd812df212ac15bdda7351e2698b8cf57b60eaced87148d40";
+const EXPECTED_DIGEST: &str = "1c19461be22226580b8cbeb3f86d24bb18a78ae4e5ee77298e4a3de41b9c576a";
 
 fn manifest_dir() -> PathBuf {
     PathBuf::from(env!("CARGO_MANIFEST_DIR"))
@@ -146,7 +146,7 @@ fn the_fixture_is_the_file_the_crate_ships_byte_for_byte() {
         on_disk.display()
     );
     assert_eq!(VECTORS_FILE, "vectors.kv", "the fixture path is a name");
-    assert_eq!(VECTORS_DATA_ROWS, 57);
+    assert_eq!(VECTORS_DATA_ROWS, 60);
     let text = std::str::from_utf8(VECTORS_BYTES).expect("the fixture is UTF-8");
     let records = text
         .lines()

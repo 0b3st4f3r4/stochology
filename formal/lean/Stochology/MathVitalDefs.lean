@@ -91,7 +91,7 @@ def recoveryTime (d : ReserveDynamics) (initial target : Int) (horizon : Nat) :
             | .ok t => .ok (some t)
 
 def survivalCondition (ttsSurvival ttrRecovery : Int) : Bool :=
-  0 ≤ ttsSurvival && 0 ≤ ttrRecovery && ttrRecovery ≤ ttsSurvival
+  0 ≤ ttsSurvival && 0 ≤ ttrRecovery && ttrRecovery < ttsSurvival
 
 inductive SurvivalOutcome
   | recoversInTime
@@ -249,13 +249,13 @@ theorem ruinedByTail_monotone {d : ReserveDynamics} {res s1 s2 r2 : Int}
     omega
 
 theorem survivalCondition_iff (tts ttr : Int) :
-    survivalCondition tts ttr = true ↔ 0 ≤ tts ∧ 0 ≤ ttr ∧ ttr ≤ tts := by
+    survivalCondition tts ttr = true ↔ 0 ≤ tts ∧ 0 ≤ ttr ∧ ttr < tts := by
   simp only [survivalCondition, Bool.and_eq_true, decide_eq_true_eq, and_assoc]
 
 theorem survivalOutcome_trichotomy (tts : Int) (ttr : Option Int) :
     (survivalOutcome tts ttr = .noCrossingWithinHorizon ∧ ttr = none) ∨
-    (survivalOutcome tts ttr = .recoversInTime ∧ ∃ v, ttr = some v ∧ 0 ≤ tts ∧ 0 ≤ v ∧ v ≤ tts) ∨
-    (survivalOutcome tts ttr = .crossesAfterRuin ∧ ∃ v, ttr = some v ∧ (tts < 0 ∨ v < 0 ∨ tts < v)) := by
+    (survivalOutcome tts ttr = .recoversInTime ∧ ∃ v, ttr = some v ∧ 0 ≤ tts ∧ 0 ≤ v ∧ v < tts) ∨
+    (survivalOutcome tts ttr = .crossesAfterRuin ∧ ∃ v, ttr = some v ∧ (tts < 0 ∨ v < 0 ∨ tts ≤ v)) := by
   cases ttr with
   | none => left; exact ⟨rfl, rfl⟩
   | some v =>
@@ -264,7 +264,7 @@ theorem survivalOutcome_trichotomy (tts : Int) (ttr : Option Int) :
       have hv := (survivalCondition_iff tts v).mp h
       exact ⟨by simp [survivalOutcome, h], v, rfl, hv⟩
     · right; right
-      have hnv : ¬(0 ≤ tts ∧ 0 ≤ v ∧ v ≤ tts) := fun hc => h ((survivalCondition_iff tts v).mpr hc)
+      have hnv : ¬(0 ≤ tts ∧ 0 ≤ v ∧ v < tts) := fun hc => h ((survivalCondition_iff tts v).mpr hc)
       refine ⟨by simp [survivalOutcome, h], v, rfl, by omega⟩
 
 theorem survivalOutcome_tag_inj {a b : SurvivalOutcome} (h : a.tag = b.tag) : a = b := by

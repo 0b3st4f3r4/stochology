@@ -22,8 +22,8 @@ export Stochology (
   g1_edges_count g1_no_cycles g1_topology_invariants g1Sinks
   zero_axis_upstream_inheritance coneH_monotone_cone coneH_leontief_collapse
   VectorRow stepVectors sealVectors acceptVectors diagnoseVectors allVectors checkRow
-  step_conformance_25 seal_conformance_4 accept_conformance_21 diagnose_conformance_7
-  allVectors_count allVectors_fn_counts allVectors_conformance_57 allVectors_corpus_coverage
+  step_conformance_28 seal_conformance_4 accept_conformance_21 diagnose_conformance_7
+  allVectors_count allVectors_fn_counts allVectors_conformance_60 allVectors_corpus_coverage
   GovError DifferentialSign ValidDifferentialDomain differentialSign signedDifferential
   differentialSign_ok_iff differentialSign_rejects_out_of_domain differentialSign_trichotomy
 )

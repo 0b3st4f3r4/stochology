@@ -4,7 +4,7 @@ import Stochology.Diagnose
 
 namespace Stochology
 
-/-- Verbatim schema for a single `crates/stoch-core/vectors.kv` record (36 keys; `-1` = absent). -/
+/-- Verbatim schema for a single `crates/stoch-core/vectors.kv` record (37 keys; `-1` = absent). -/
 structure VectorRow where
   id : String
   fn : Int := -1
@@ -33,6 +33,7 @@ structure VectorRow where
   absorbed : Int := -1
   lethal_omission : Int := -1
   reopen_sealed : Int := -1
+  basin_unverified : Int := -1
   basin : Int := -1
   expect_variant : Int := -1
   expect_cause : Int := -1
@@ -96,6 +97,7 @@ def mkStepParams (row : VectorRow) : Params :=
   { tts := row.tts, ttrEff := row.ttr, reversible := flag row.reversible
     vitalFloorBreached := flag row.vital_floor, govFloorBreached := flag row.gov_floor
     govCorrupt := flag row.gov_corrupt, lethalOmission := flag row.lethal_omission
+    basinUnverified := flag row.basin_unverified
     thresholds := ⟨100000, 50000⟩ }
 
 def checkStepRow (row : VectorRow) : Bool :=
@@ -116,7 +118,9 @@ def checkStepRow (row : VectorRow) : Bool :=
         | .inwardAction c => (c.code : Int) == row.expect_constraint
         | .reversibleFractionalProbe f => f == row.expect_fraction
         | .quarantine slot =>
-          if row.instrument == 1 then (slot.code : Int) == row.missing_slot else true
+          if row.instrument == 1 || row.basin_unverified == 1 then
+            (slot.code : Int) == row.missing_slot
+          else true
         | _ => true
 
 def checkSealRow (row : VectorRow) : Bool :=

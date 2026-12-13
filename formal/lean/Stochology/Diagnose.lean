@@ -57,11 +57,13 @@ def terminalReserveOf : List StepReading → Option Int
 /-- Total diagnostic fold over a finished trajectory (`diagnose.rs:257-298`). -/
 def diagnose (steps : List StepReading) : Diagnosis :=
   let absorbed := steps.any (·.absorbed)
+  let ruinStep := firstAbsorbed? steps
   let sEpi := foldScores (steps.map (·.sEpi))
   let sVital := foldScores ((steps.filter (fun s => !s.absorbed)).map (·.sVital))
   let sGov := foldScores (steps.map (·.sGov))
-  { bindingAxis := bindingAxis absorbed sEpi sVital sGov, absorbed
-    ruinStep := firstAbsorbed? steps, terminalReserve := terminalReserveOf steps
+  let binding := if ruinStep == some 0 then none else bindingAxis absorbed sEpi sVital sGov
+  { bindingAxis := binding, absorbed
+    ruinStep := ruinStep, terminalReserve := terminalReserveOf steps
     sEpi, sVital, sGov, thetaBasin := foldScores (steps.map (·.thetaBasin)) }
 theorem foldScores_append_none (xs ys : List (Option Int)) :
     foldScores (xs ++ none :: ys) = none := by
@@ -126,18 +128,35 @@ theorem missing_nonabsorbed_vital_poisons_fold (pfx sfx : List StepReading)
     Bool.not_false, ↓reduceIte, List.map_append, List.map_cons, hNone]
   exact foldScores_append_none _ _
 
+theorem step0_absorption_omits_bindingAxis (steps : List StepReading)
+    (h0 : (diagnose steps).ruinStep = some 0) :
+    (diagnose steps).bindingAxis = none := by
+  simp only [diagnose] at h0 ⊢
+  simp [h0]
+
 theorem absorbed_never_binds_vital (steps : List StepReading)
     (hAbs : (diagnose steps).absorbed = true) : (diagnose steps).bindingAxis ≠ some .vital := by
-  simp only [diagnose] at hAbs ⊢; rw [hAbs]
-  cases foldScores (steps.map (·.sEpi)) <;> cases foldScores (steps.map (·.sGov)) <;>
-    simp [bindingAxis, bindingAxisGo]; split <;> simp
+  simp only [diagnose] at hAbs ⊢
+  by_cases h0 : firstAbsorbed? steps = some 0
+  · simp [h0]
+  · simp only [h0, beq_iff_eq, ↓reduceIte, hAbs]
+    cases foldScores (steps.map (·.sEpi)) <;> cases foldScores (steps.map (·.sGov)) <;>
+      simp [bindingAxis, bindingAxisGo]; split <;> simp
 
 theorem missing_nonabsorbed_vital_poisons_binding (pfx sfx : List StepReading)
     (missStep : StepReading) (hNotAbs : missStep.absorbed = false)
     (hNone : missStep.sVital = none) (hNoAbs : (pfx ++ missStep :: sfx).any (·.absorbed) = false) :
     (diagnose (pfx ++ missStep :: sfx)).bindingAxis = none := by
+  have hruin_none : firstAbsorbed? (pfx ++ missStep :: sfx) = none := by
+    have hsome : (diagnose (pfx ++ missStep :: sfx)).ruinStep.isSome = false := by
+      rw [ruin_step_isSome_eq_absorbed]
+      simp [diagnose, hNoAbs]
+    cases hr : firstAbsorbed? (pfx ++ missStep :: sfx) with
+    | none => rfl
+    | some _ => simp [diagnose, hr] at hsome
   have hv := missing_nonabsorbed_vital_poisons_fold pfx sfx missStep hNotAbs hNone
-  simp only [diagnose] at hv ⊢; rw [hNoAbs, hv]
+  simp only [diagnose] at hv ⊢
+  rw [hruin_none, hNoAbs, hv]
   cases foldScores ((pfx ++ missStep :: sfx).map (·.sEpi)) <;> simp [bindingAxis, bindingAxisGo]
 
 theorem bindingAxis_nonabsorbed_spec (ev vv gv : Int) :
@@ -184,7 +203,7 @@ theorem diagnose_d01_to_d07_and_multistep_conformance :
     (diagnose [⟨some 700000, some 400000, some 600000, none, false, 0⟩]).bindingAxis = some .vital ∧
     (diagnose [⟨some 600000, some 700000, some 300000, none, false, 0⟩]).bindingAxis = some .gov ∧
     (diagnose [⟨some 500000, none, some 600000, none, false, 0⟩]).bindingAxis = none ∧
-    (diagnose [⟨some 400000, none, some 600000, none, true, 0⟩]).bindingAxis = some .epi ∧
+    (diagnose [⟨some 400000, none, some 600000, none, true, 0⟩]).bindingAxis = none ∧
     (diagnose [⟨none, none, none, none, false, 0⟩]).bindingAxis = none ∧
     (diagnose [⟨some 800000, some 900000, some 950000, some 50000, false, 0⟩]).bindingAxis = some .epi ∧
     (diagnose [⟨some 800000, some 900000, some 950000, some 50000, false, 0⟩]).thetaBasin = some 50000 ∧
