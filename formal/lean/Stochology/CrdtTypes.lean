@@ -209,8 +209,11 @@ theorem join_idem (a : LeontiefEpochState) : join a a = a := by
 
 theorem floor_same_epoch (a b : LeontiefEpochState) (h : a.epoch = b.epoch) :
     (join a b).leontiefFloor = min a.leontiefFloor b.leontiefFloor := by
-  simp [join, leontiefFloor, h, min3]
-  omega
+  have hlc : ∀ x y z : Int, min x (min y z) = min y (min x z) := fun x y z => by
+    rw [← Int.min_assoc, Int.min_comm x y, Int.min_assoc]
+  simp only [join_eq_epoch h, leontiefFloor, min3_eq_min]
+  rw [Int.min_assoc, Int.min_assoc a.minSVital, hlc b.minSVital, ← Int.min_assoc a.minSVital,
+      hlc b.minSEpi, ← Int.min_assoc a.minSEpi]
 
 end LeontiefEpochState
 
