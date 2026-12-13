@@ -240,7 +240,7 @@
 
     var surfG = S.makeEl("div", "stoch-quote-ctrl-group");
     surfG.appendChild(S.makeEl("span", "stoch-quote-ctrl-label", null, S.mt("surfaceLabel", "Surface")));
-    var surfDefs = [["current", S.mt("surfCurrent", "Current"), null], ["sienna", "Paper T3", "#f6f7f9/#715900"], ["ember", "Obsidian T3", "#0f1216/#d9ad09"], ["porcelain", "Silver Teal", "#ffffff/#006876"], ["malachite", "Slate Violet", "#181d24/#e98ce1"]];
+    var surfDefs = [["current", S.mt("surfCurrent", "Current"), null], ["sienna", "Paper T5", "#f6f7f9/#715900"], ["ember", "Obsidian T5", "#0f1216/#d9ad09"], ["porcelain", "Silver Teal", "#ffffff/#006876"], ["malachite", "Slate Violet", "#181d24/#e98ce1"]];
     var surfSeg = S.makeSegRow({
       btnCls: "stoch-quote-seg-btn stoch-quote-surf-btn",
       items: surfDefs.map(function (sp) { return [sp[0], null, { "data-surface": sp[0] }]; }),

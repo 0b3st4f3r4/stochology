@@ -66,6 +66,7 @@ jobs:
         run: |
           cp mathjax.js book/mathjax.js
           mkdir -p book/theme
+          cp theme/tokens.css book/theme/tokens.css
           cp theme/book.css book/theme/book.css
 
       # mdBook publishes the files it knows about, not the theme directory's contents, so the
@@ -122,6 +123,7 @@ jobs:
             check "book/stochology-${lang}.pdf"
           done
           check book/mathjax.js
+          check book/theme/tokens.css
           check book/theme/book.css
           check book/favicon.svg
           check book/manifest.webmanifest

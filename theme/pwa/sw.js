@@ -21,7 +21,7 @@ var PRECACHE_PATHS = [
 var HASHED_OR_STATIC_RE =
   /(?:-[0-9a-f]{8}\.(?:css|js|woff2?|svg|png|jpe?g)$|\/(?:mathjax|fonts|plates|figures|icons)\/)/i;
 var MUTABLE_ASSET_RE =
-  /(?:\/(?:mathjax\.js|spectrum\.js|theme\/book\.css|toc\.js|searchindex[^/]*\.js|manifest\.webmanifest)|\/assets\/(?:modules\/|data\/|offline-manifest\.json|stoch_abi\.wasm)).*$/i;
+  /(?:\/(?:mathjax\.js|spectrum\.js|theme\/(?:tokens|book)\.css|toc\.js|searchindex[^/]*\.js|manifest\.webmanifest)|\/assets\/(?:modules\/|data\/|offline-manifest\.json|stoch_abi\.wasm)).*$/i;
 
 function scopeUrl(rel) {
   return new URL(rel, self.registration.scope).href;
@@ -101,7 +101,7 @@ self.addEventListener("activate", function (event) {
   );
 });
 
-var SHELL_MUTABLE_RE = /\/(?:mathjax\.js|spectrum\.js|theme\/book\.css|manifest\.webmanifest)(?:$|\?)/;
+var SHELL_MUTABLE_RE = /\/(?:mathjax\.js|spectrum\.js|theme\/(?:tokens|book)\.css|manifest\.webmanifest)(?:$|\?)/;
 
 function putIfBasic(event, cacheOrName, key, response) {
   if (!isCacheableBasic(response)) return;

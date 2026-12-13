@@ -58,8 +58,8 @@
       ["helpArchApp", "Appendices A–G — Quantitative derivations, grammar & Table B.1, primary sources, claim ledger, lexicon, audit map, and glossary."]
     ].forEach(function (ak) { archList.appendChild(S.makeEl("li", null, null, S.mt(ak[0], ak[1]))); });
     pGuide.appendChild(archList);
-    pGuide.appendChild(S.makeEl("h4", null, null, S.mt("helpLayerHeading", "Part V Layer Tag Decoder")));
-    pGuide.appendChild(S.makeEl("p", null, null, S.mt("helpLayerDesc", "Each Part V header (L01–L35) pairs a unique guard triple from sites T1–T7 with an (E, V, G) functional signature across strata S1–S7.")));
+    pGuide.appendChild(S.makeEl("h4", null, null, S.mt("helpLayerHeading", "Part V Quotient Tag Decoder")));
+    pGuide.appendChild(S.makeEl("p", null, null, S.mt("helpLayerDesc", "Each Part V header (S1R1–S7R5) projects a stratum S1–S7 and Vandermonde exposure regime R1–R5 over guard triples from sites T1–T7 and functional signature (E, V, G).")));
 
     var pControls = tabModal.panels.controls;
     var ctrlList = S.makeEl("div", "stoch-help-controls-list");

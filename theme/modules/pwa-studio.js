@@ -122,9 +122,21 @@
   function startOfflineBookCache() {
     if (pwaState.caching) return;
     collectBookUrlsForOffline().then(function (urls) {
-      if (!urls.length) return;
+      if (!urls.length) {
+        var emptyMsg = S.mt("pwaSwUnavailable", "Offline cache unavailable (no pages found or service worker inactive).");
+        var st0 = document.getElementById("stoch-pwa-status");
+        if (st0) st0.textContent = emptyMsg;
+        S.announceStatus(emptyMsg);
+        return;
+      }
       getActiveSwTarget().then(function (sw) {
-        if (!sw) return;
+        if (!sw) {
+          var msg = S.mt("pwaSwUnavailable", "Offline cache unavailable (service worker inactive; requires HTTPS or localhost).");
+          var statusEl = document.getElementById("stoch-pwa-status");
+          if (statusEl) statusEl.textContent = msg;
+          S.announceStatus(msg);
+          return;
+        }
         pwaState.caching = true;
         pwaState.done = 0;
         pwaState.total = urls.length;

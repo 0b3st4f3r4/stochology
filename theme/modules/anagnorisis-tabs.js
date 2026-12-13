@@ -145,7 +145,7 @@
       ["meng", "Meng/Manski (Ch.45)", drawMeng],
       ["kingman", "Kingman/10bps (Ch.95)", drawKingman],
       ["sepsis", "Sepsis Grid (Ch.36)", drawGigerenzer],
-      ["fde", "FDE/Codd Null (L06)", drawFde]
+      ["fde", "FDE/Codd Null (S2R2)", drawFde]
     ];
     var byId = {}, activeId = PROBES[0][0];
     PROBES.forEach(function (pr) { byId[pr[0]] = pr[2]; if (pr[0] === initialProbe) activeId = pr[0]; });

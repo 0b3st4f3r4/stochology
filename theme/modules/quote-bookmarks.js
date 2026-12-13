@@ -812,4 +812,10 @@
     locateQuoteRangeInMain: locateQuoteRangeInMain
   });
   init();
+  if (S.onStorageReady) {
+    S.onStorageReady(function () {
+      applyPageHighlights();
+      syncBmIndicators();
+    });
+  }
 })();

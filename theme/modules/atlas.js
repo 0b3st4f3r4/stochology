@@ -129,19 +129,43 @@
       data.orders.forEach(function (o) {
         var pt = pos[o.order];
         if (!pt) return;
+        var col = STRATA.indexOf(o.stratum);
+        var row = (o.ch - 51) % 5;
+        var isSel = o.order === state.selected;
         var matchSite = !state.siteFilter || o.triple.indexOf(state.siteFilter) !== -1;
         var matchDoor = !doorOrders || !!doorOrders[o.order];
         var active = matchSite && matchDoor;
         var g = S.svgEl("g", {
-          class: "stoch-atlas-node" + (o.order === state.selected ? " is-selected" : "") + (cone[o.order] ? " is-in-cone" : "") + (!active ? " is-dim" : ""),
+          class: "stoch-atlas-node" + (isSel ? " is-selected" : "") + (cone[o.order] ? " is-in-cone" : "") + (!active ? " is-dim" : ""),
           "data-primary": o.primary, "data-order": o.order,
-          tabindex: "0", role: "button", "aria-label": o.order + " " + o.name
+          tabindex: isSel ? "0" : "-1", role: "button", "aria-pressed": isSel ? "true" : "false", "aria-label": o.order + " " + o.name
         });
-        g.appendChild(S.svgEl("circle", { cx: pt.x, cy: pt.y, r: o.order === state.selected ? 21 : 17 }));
+        g.appendChild(S.svgEl("circle", { cx: pt.x, cy: pt.y, r: isSel ? 21 : 17 }));
         g.appendChild(S.svgEl("text", { x: pt.x, y: pt.y + 4, "text-anchor": "middle", class: "stoch-atlas-node-lbl" }, o.order));
         if (visited[String(o.ch)]) g.appendChild(S.svgEl("circle", { cx: pt.x + 14, cy: pt.y - 12, r: 3.5, class: "stoch-atlas-visited" }));
         g.addEventListener("click", function () { state.selected = o.order; renderAll(); });
-        g.addEventListener("keydown", function (ev) { if (ev.key === "Enter" || ev.key === " ") { ev.preventDefault(); state.selected = o.order; renderAll(); } });
+        g.addEventListener("keydown", function (ev) {
+          var nextCol = col, nextRow = row, moved = false;
+          if (ev.key === "ArrowRight") { nextCol = (col + 1) % 7; moved = true; }
+          else if (ev.key === "ArrowLeft") { nextCol = (col + 6) % 7; moved = true; }
+          else if (ev.key === "ArrowDown") { nextRow = (row + 1) % 5; moved = true; }
+          else if (ev.key === "ArrowUp") { nextRow = (row + 4) % 5; moved = true; }
+          else if (ev.key === "Home") { nextCol = 0; nextRow = 0; moved = true; }
+          else if (ev.key === "End") { nextCol = 6; nextRow = 4; moved = true; }
+          else if (ev.key === "Enter" || ev.key === " ") {
+            ev.preventDefault(); ev.stopPropagation();
+            state.selected = o.order; renderAll();
+            return;
+          }
+          if (moved) {
+            ev.preventDefault(); ev.stopPropagation();
+            var nextId = "S" + (nextCol + 1) + "R" + (nextRow + 1);
+            if (byOrder[nextId]) {
+              state.selected = nextId;
+              renderAll();
+            }
+          }
+        });
         svg.appendChild(g);
       });
       svgWrap.appendChild(svg);
@@ -195,6 +219,7 @@
     }).catch(function () { svgWrap.textContent = "Could not load atlas.json"; });
   }
 
-  recordCurrentVisit();
+  if (S.onStorageReady) S.onStorageReady(recordCurrentVisit);
+  else recordCurrentVisit();
   S.registerFeature("atlas", { openAtlas: openAtlas, recordCurrentVisit: recordCurrentVisit });
 })();

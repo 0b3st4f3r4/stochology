@@ -4,6 +4,61 @@
   if (!S) return;
 
   var svgZoomDialogState = null;
+  var zoomCloneSeq = 0;
+
+  function rewriteClonedSvgIds(rootEl) {
+    if (!rootEl || typeof rootEl.querySelectorAll !== "function") return;
+    var idEls = rootEl.querySelectorAll("[id]");
+    var idMap = Object.create(null);
+    var hasIds = false;
+    var prefix = "zoom-" + (++zoomCloneSeq) + "-";
+    if (rootEl.getAttribute && rootEl.getAttribute("id")) {
+      var rid = rootEl.getAttribute("id");
+      idMap[rid] = prefix + rid;
+      rootEl.setAttribute("id", idMap[rid]);
+      hasIds = true;
+    }
+    for (var i = 0; i < idEls.length; i++) {
+      var oid = idEls[i].getAttribute("id");
+      if (!oid) continue;
+      idMap[oid] = prefix + oid;
+      idEls[i].setAttribute("id", idMap[oid]);
+      hasIds = true;
+    }
+    if (!hasIds) return;
+
+    var nodes = [rootEl];
+    var desc = rootEl.querySelectorAll("*");
+    for (var d = 0; d < desc.length; d++) nodes.push(desc[d]);
+
+    var refListAttrs = { "aria-labelledby": 1, "aria-describedby": 1, "for": 1, headers: 1 };
+    for (var n = 0; n < nodes.length; n++) {
+      var el = nodes[n];
+      var attrs = el.attributes;
+      if (!attrs) continue;
+      for (var a = 0; a < attrs.length; a++) {
+        var name = attrs[a].name;
+        var val = attrs[a].value;
+        if (!val) continue;
+        if ((name === "href" || name === "xlink:href") && val.charAt(0) === "#") {
+          var targetId = val.slice(1);
+          if (idMap[targetId]) el.setAttribute(name, "#" + idMap[targetId]);
+        } else if (refListAttrs[name]) {
+          var parts = val.split(/\s+/);
+          var changed = false;
+          for (var p = 0; p < parts.length; p++) {
+            if (idMap[parts[p]]) { parts[p] = idMap[parts[p]]; changed = true; }
+          }
+          if (changed) el.setAttribute(name, parts.join(" "));
+        } else if (val.indexOf("url(#") !== -1 || val.indexOf("url('#") !== -1 || val.indexOf('url("#') !== -1) {
+          var nextVal = val.replace(/url\(\s*(['"]?)#([^)'"\s]+)\1\s*\)/g, function (m, q, idRef) {
+            return idMap[idRef] ? "url(" + q + "#" + idMap[idRef] + q + ")" : m;
+          });
+          if (nextVal !== val) el.setAttribute(name, nextVal);
+        }
+      }
+    }
+  }
 
   function ensureSvgZoomDialog() {
     if (svgZoomDialogState) return svgZoomDialogState;
@@ -95,6 +150,7 @@
     modal.stage.innerHTML = "";
 
     var clone = targetEl.cloneNode(true);
+    rewriteClonedSvgIds(clone);
     clone.removeAttribute("width");
     clone.removeAttribute("height");
     clone.style.objectFit = "";

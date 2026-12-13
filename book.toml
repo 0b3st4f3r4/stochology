@@ -12,7 +12,7 @@ create-missing = false
 no-section-label = true
 default-theme = "light"
 preferred-dark-theme = "dark"
-additional-css = ["theme/book.css"]
+additional-css = ["theme/tokens.css", "theme/book.css"]
 additional-js = ["mathjax.js"]
 # theme/index.hbs publishes Auto / Light / Dark polarity plus a continuous
 # Red-to-Ultraviolet light-spectrum color selector (700 nm–360 nm), skinned in theme/book.css.

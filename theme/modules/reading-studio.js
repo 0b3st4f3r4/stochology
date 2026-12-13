@@ -74,8 +74,10 @@
       return sw;
     }
     var focusSwitch = buildSwitch("stoch-focus-switch", "focusMode", "Focus mode", "focus");
+    var rulersSwitch = buildSwitch("stoch-rulers-switch", "marginRulers", "Margin rulers & bar", "rulers");
     var contrastSwitch = buildSwitch("stoch-contrast-switch", "highContrast", "High contrast", "contrast");
     secSwitches.appendChild(focusSwitch);
+    secSwitches.appendChild(rulersSwitch);
     secSwitches.appendChild(contrastSwitch);
     panel.appendChild(secSwitches);
 
@@ -120,6 +122,7 @@
       syncRadioGroup("[data-leading]", "data-leading", cur.leading);
       syncRadioGroup("[data-align]", "data-align", cur.align);
       focusSwitch.setAttribute("aria-checked", cur.focus === "on" ? "true" : "false");
+      rulersSwitch.setAttribute("aria-checked", cur.rulers === "on" ? "true" : "false");
       contrastSwitch.setAttribute("aria-checked", cur.contrast === "high" ? "true" : "false");
     }
 
@@ -166,6 +169,12 @@
       S.setFocusModeActive(document.documentElement.getAttribute("data-stoch-focus") !== "on");
     });
 
+    rulersSwitch.addEventListener("click", function () {
+      if (S.setRulersVisible) {
+        S.setRulersVisible(document.documentElement.getAttribute("data-stoch-rulers") !== "on");
+      }
+    });
+
     contrastSwitch.addEventListener("click", function () {
       var next = document.documentElement.getAttribute("data-stoch-contrast") === "high" ? "standard" : "high";
       st.writeOption(st.KEYS.contrast, next);
@@ -180,6 +189,7 @@
       st.writeOption(st.KEYS.leading, st.DEFAULTS.leading);
       st.writeOption(st.KEYS.align, st.DEFAULTS.align);
       st.writeOption(st.KEYS.focus, st.DEFAULTS.focus);
+      if (st.KEYS.rulers) st.writeOption(st.KEYS.rulers, st.DEFAULTS.rulers || "off");
       st.writeOption(st.KEYS.contrast, st.DEFAULTS.contrast);
       syncUI();
       if (wasFocusOn) st.syncFocusSidebar(false);

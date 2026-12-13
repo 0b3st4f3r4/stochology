@@ -146,47 +146,145 @@
     loadOther();
   }
 
-  // --- 3. Semantic Cmd/Ctrl+K Command Palette ---
+  // --- 3. Semantic Cmd/Ctrl+K Command Palette (Tier 2 Hub) ---
   function openCommandPalette(opener) {
     var mdl = S.createModal({ id: "stoch-cmd-dialog", title: S.mt("cmdPalette", "Command Palette"), cls: "stoch-bookmarks-dialog", opener: opener });
     var body = mdl.body; body.innerHTML = "";
-    var inp = S.makeEl("input", "stoch-filter-input", { type: "search", placeholder: S.mt("cmdPlaceholder", "#41, L28, T4, @Wong, ~anagnórisis, or action...") });
-    var list = S.makeEl("div", "stoch-bm-list");
-    body.appendChild(inp); body.appendChild(list);
+    var inp = S.makeEl("input", "stoch-filter-input", {
+      type: "search",
+      role: "combobox",
+      "aria-expanded": "true",
+      "aria-controls": "stoch-cmd-list",
+      "aria-autocomplete": "list",
+      "aria-activedescendant": "",
+      placeholder: S.mt("cmdPlaceholder", "#41, S6R1, T4, @Wong, ~anagnórisis, or action...")
+    });
+    var statusEl = S.makeEl("div", "stoch-cmd-status", { role: "status", "aria-live": "polite", "aria-atomic": "true" });
+    var list = S.makeEl("div", "stoch-bm-list", { id: "stoch-cmd-list", role: "listbox", "aria-label": S.mt("cmdPalette", "Command Palette") });
+    body.appendChild(inp); body.appendChild(statusEl); body.appendChild(list);
 
     var atlasData = null, provData = null;
+    var outlineMode = false;
+    var items = [];
+    var activeIdx = -1;
     S.fetchJson("atlas.json").then(function (d) { atlasData = d; render(); }).catch(function () {});
     S.fetchJson("provenance.json").then(function (d) { provData = d; render(); }).catch(function () {});
 
+    function collectHeadings() {
+      var mainEl = document.querySelector("main");
+      if (!mainEl) return [];
+      var hs = mainEl.querySelectorAll("h2, h3"), out = [];
+      for (var i = 0; i < hs.length; i++) {
+        var h = hs[i];
+        if (h.hasAttribute("hidden") || h.getAttribute("aria-hidden") === "true" || h.classList.contains("stoch-sr-only")) continue;
+        var txt = S.normalizeMathText(S.extractRenderedText(h)).replace(/\s+/g, " ").trim();
+        if (!txt) continue;
+        if (!h.id) h.id = "stoch-sec-" + (i + 1);
+        out.push({ id: h.id, level: h.tagName === "H3" ? "H3" : "H2", text: txt, el: h });
+      }
+      return out;
+    }
+
     var actions = [
-      ["Open 35-Quotient Atlas (G)", "atlas", "openAtlas"],
-      ["Open WASM Triad Lab", "wasm-lab", "openWasmLab"],
-      ["Open Anagnórisis & Autopsy Vault", "anagnorisis", "openAnagnorisis"],
+      ["Toggle Focus Mode (F)", function () { S.setFocusModeActive(document.documentElement.getAttribute("data-stoch-focus") !== "on"); }],
+      ["Toggle Margin Rulers & Bar", function () { if (S.setRulersVisible) S.setRulersVisible(document.documentElement.getAttribute("data-stoch-rulers") !== "on"); }],
+      ["On This Page (Outline)", function () { outlineMode = true; inp.value = ""; render(); inp.focus(); }, null, true],
+      ["Open Bookmarks (B)", "quote-bookmarks", "toggleBookmarks"],
+      ["Open 35-Quotient Atlas (G) · Tier 3", "atlas", "openAtlas"],
+      ["Open WASM Triad Lab · Tier 3", "wasm-lab", "openWasmLab"],
+      ["Open Anagnórisis & Autopsy Vault · Tier 3", "anagnorisis", "openAnagnorisis"],
       ["Working Rooms: Real-Indicator Autopsies", "anagnorisis", "openAnagnorisis", { tab: "rooms" }],
       ["Real-Indicator Workbench (CSV/WASM)", "anagnorisis", "openAnagnorisis", { tab: "workbench" }],
       ["Collective Anagnórisis Room", "anagnorisis", "openAnagnorisis", { tab: "collective" }],
       ["Open Provenance & Lean 4 Proofs", "provenance", "openProofs"],
+      ["Open Reader Guide / Help (?)", "help-dialog", "toggle"],
       ["Compare Edition (12 langs)", function () { openParallel(opener); }],
       ["Listen to Chapter (Voice)", openVoice],
-      ["Open Local Bookmarks (B)", "quote-bookmarks", "toggleBookmarks"],
-      ["Toggle Focus Mode (F)", function () { S.setFocusModeActive(document.documentElement.getAttribute("data-stoch-focus") !== "on"); }]
+      ["Cockpit Hub (:8088)", null, "http://127.0.0.1:8088/", true],
+      ["Data Catalog (:8088/catalog)", null, "http://127.0.0.1:8088/catalog", true]
     ];
 
-    function addHit(badge, title, sub, onPick, href) {
-      var el = href ? S.makeEl("a", "stoch-cmd-item", { href: href }) : S.makeEl("button", "stoch-cmd-item", { type: "button" });
+    function setActive(idx) {
+      if (!items.length) {
+        activeIdx = -1;
+        inp.setAttribute("aria-activedescendant", "");
+        return;
+      }
+      activeIdx = ((idx % items.length) + items.length) % items.length;
+      for (var i = 0; i < items.length; i++) {
+        var on = i === activeIdx;
+        items[i].classList.toggle("is-active", on);
+        items[i].setAttribute("aria-selected", on ? "true" : "false");
+      }
+      var cur = items[activeIdx];
+      inp.setAttribute("aria-activedescendant", cur.id);
+      if (typeof cur.scrollIntoView === "function") cur.scrollIntoView({ block: "nearest" });
+    }
+
+    function addHit(badge, title, sub, onPick, href, external) {
+      var idx = items.length;
+      var attrs = {
+        id: "stoch-cmd-opt-" + idx,
+        role: "option",
+        "aria-selected": "false",
+        tabindex: "-1"
+      };
+      if (href) {
+        attrs.href = href;
+        if (external) {
+          attrs.target = "_blank";
+          attrs.rel = "noopener noreferrer";
+        }
+      } else {
+        attrs.type = "button";
+      }
+      var el = S.makeEl(href ? "a" : "button", "stoch-cmd-item", attrs);
       el.appendChild(S.makeEl("span", "stoch-bm-type", null, badge));
       var mid = S.makeEl("div", "stoch-cmd-mid");
       mid.appendChild(S.makeEl("strong", null, null, title));
       if (sub) mid.appendChild(S.makeEl("span", "stoch-bm-local-note", null, sub));
       el.appendChild(mid);
+      el.addEventListener("mouseenter", function () { setActive(idx); });
       if (onPick) el.addEventListener("click", onPick);
       else el.addEventListener("click", function () { mdl.close(); });
+      items.push(el);
       list.appendChild(el);
+    }
+
+    function finishRender() {
+      statusEl.textContent = S.mt("cmdResults", "{v} results", items.length);
+      if (!items.length) {
+        setActive(-1);
+        list.appendChild(S.makeEl("p", "stoch-bm-empty", null, S.mt("cmdEmpty", "No matching chapters, quotients, sources, or tools.")));
+      } else {
+        setActive(0);
+      }
     }
 
     function render() {
       var q = (inp.value || "").trim(), ql = q.toLowerCase();
       list.innerHTML = "";
+      items = [];
+      activeIdx = -1;
+
+      if (outlineMode) {
+        addHit("Back", S.mt("cmdPalette", "Command Palette"), "Return to all commands & search", function () {
+          outlineMode = false; inp.value = ""; render(); inp.focus();
+        });
+        collectHeadings().filter(function (h) { return !ql || h.text.toLowerCase().indexOf(ql) !== -1; }).forEach(function (h) {
+          addHit(h.level, h.text, "", function (ev) {
+            ev.preventDefault();
+            mdl.close();
+            var reduced = window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+            h.el.scrollIntoView({ behavior: reduced ? "auto" : "smooth", block: "start" });
+            if (window.history && typeof window.history.replaceState === "function") {
+              try { window.history.replaceState(null, "", "#" + h.id); } catch (e) {}
+            }
+          }, "#" + h.id);
+        });
+        finishRender();
+        return;
+      }
 
       if (q.charAt(0) === "@" && provData) {
         var sq = ql.slice(1);
@@ -194,6 +292,7 @@
           var s = provData.sources[k];
           addHit("Source", s.author + " (" + s.year + ")", s.entry.slice(0, 110) + "…", function () { mdl.close(); S.openFeature("provenance", "openProofs", opener); });
         });
+        finishRender();
         return;
       }
 
@@ -202,15 +301,29 @@
         provData.glossary.filter(function (g) { return !gq || g.term.toLowerCase().indexOf(gq) !== -1; }).slice(0, 12).forEach(function (g) {
           addHit("Term", g.term, g.def.slice(0, 110) + "…", function () { mdl.close(); S.openFeature("provenance", "openProofs", opener); });
         });
+        finishRender();
         return;
       }
 
-      if (atlasData && (!q || /^l\d|^t[1-7]|^\(/i.test(ql))) {
-        atlasData.orders.filter(function (o) {
-          if (!q) return false;
-          return o.order.toLowerCase().indexOf(ql) !== -1 || o.triple.join(",").toLowerCase().indexOf(ql) !== -1 || ("(" + o.sig.join(",") + ")").indexOf(ql.replace(/\s+/g, "")) !== -1 || o.name.toLowerCase().indexOf(ql) !== -1;
-        }).slice(0, 8).forEach(function (o) {
-          addHit(o.order, "Ch. " + o.ch + " · " + o.name, "{" + o.triple.join(", ") + "} · (" + o.sig.join(", ") + ")", null, S.chapterHref(o.file));
+      if (atlasData && q) {
+        var qCompact = ql.replace(/\s+/g, "");
+        var isQuotientOrSite = /^s[1-7](?:r[1-5])?$|^r[1-5]$|^t[1-7]\*?$|^\(/i.test(qCompact);
+        var orderHits = atlasData.orders.filter(function (o) {
+          if (o.order.toLowerCase().indexOf(ql) !== -1) return true;
+          if (o.stratum.toLowerCase() === ql) return true;
+          if (o.regime && o.regime.toLowerCase().indexOf(ql) !== -1) return true;
+          if ((o.primary && o.primary.toLowerCase() === ql.replace(/\*$/, "")) || o.triple.join(",").toLowerCase().indexOf(ql) !== -1) return true;
+          if (("(" + o.sig.join(",") + ")").indexOf(qCompact) !== -1) return true;
+          if (o.sigs && o.sigs.some(function (sg) { return ("(" + sg.join(",") + ")").indexOf(qCompact) !== -1; })) return true;
+          return (q.length >= 2 || isQuotientOrSite) && o.name.toLowerCase().indexOf(ql) !== -1;
+        });
+        orderHits.sort(function (a, b) {
+          var ae = a.order.toLowerCase() === ql ? 0 : (a.order.toLowerCase().indexOf(ql) === 0 ? 1 : 2);
+          var be = b.order.toLowerCase() === ql ? 0 : (b.order.toLowerCase().indexOf(ql) === 0 ? 1 : 2);
+          return ae - be || a.ch - b.ch;
+        });
+        orderHits.slice(0, 8).forEach(function (o) {
+          addHit(o.order, "Ch. " + o.ch + " · " + o.name, o.stratum + " (" + o.primary + "*) · " + o.regime + " · {" + o.triple.join(", ") + "} · (" + o.sig.join(", ") + ")", null, S.chapterHref(o.file));
         });
       }
 
@@ -223,15 +336,39 @@
       }
 
       actions.filter(function (ac) { return !ql || ac[0].toLowerCase().indexOf(ql) !== -1; }).forEach(function (ac) {
+        if (typeof ac[2] === "string" && ac[3] === true) {
+          addHit("Hub", ac[0], ac[2], null, ac[2], true);
+          return;
+        }
         addHit("Tool", ac[0], "", function () {
-          mdl.close();
+          if (!ac[3]) mdl.close();
           if (typeof ac[1] === "function") ac[1]();
           else S.openFeature(ac[1], ac[2], opener, ac[3]);
         });
       });
+
+      finishRender();
     }
 
     inp.addEventListener("input", render);
+    inp.addEventListener("keydown", function (ev) {
+      if (ev.key === "ArrowDown") {
+        ev.preventDefault(); ev.stopPropagation();
+        setActive(activeIdx + 1);
+      } else if (ev.key === "ArrowUp") {
+        ev.preventDefault(); ev.stopPropagation();
+        setActive(activeIdx <= 0 ? items.length - 1 : activeIdx - 1);
+      } else if (ev.key === "Home" && items.length) {
+        ev.preventDefault(); ev.stopPropagation();
+        setActive(0);
+      } else if (ev.key === "End" && items.length) {
+        ev.preventDefault(); ev.stopPropagation();
+        setActive(items.length - 1);
+      } else if (ev.key === "Enter" && activeIdx >= 0 && items[activeIdx]) {
+        ev.preventDefault(); ev.stopPropagation();
+        items[activeIdx].click();
+      }
+    });
     mdl.open(opener);
     render();
     inp.focus();
@@ -271,13 +408,17 @@
       var h1 = document.querySelector("main h1");
       if (S.writeJson) S.writeJson(LAST_KEY, { file: pf, lang: S.getCurrentLang(), title: h1 ? S.normalizeMathText(S.extractRenderedText(h1)).trim() : pf });
     } else if (isHome) {
-      var saved = S.readJson ? S.readJson(LAST_KEY, null) : null;
-      var mainEl = document.querySelector("main");
-      if (saved && typeof saved.file === "string" && /^[a-z0-9][a-z0-9._-]*\.html(?:#[a-zA-Z0-9._:-]+)?$/i.test(saved.file) && saved.lang === S.getCurrentLang() && mainEl && !mainEl.querySelector(".stoch-resume-pill")) {
-        var pill = S.makeEl("a", "stoch-resume-pill", { href: saved.file }, S.mt("resumeReading", "Resume") + ": " + saved.title + " →");
-        var h1El = mainEl.querySelector("h1");
-        if (h1El && h1El.nextSibling) h1El.parentNode.insertBefore(pill, h1El.nextSibling);
-      }
+      var renderResumePill = function () {
+        var saved = S.readJson ? S.readJson(LAST_KEY, null) : null;
+        var mainEl = document.querySelector("main");
+        if (saved && typeof saved.file === "string" && /^[a-z0-9][a-z0-9._-]*\.html(?:#[a-zA-Z0-9._:-]+)?$/i.test(saved.file) && saved.lang === S.getCurrentLang() && mainEl && !mainEl.querySelector(".stoch-resume-pill")) {
+          var pill = S.makeEl("a", "stoch-resume-pill", { href: saved.file }, S.mt("resumeReading", "Resume") + ": " + saved.title + " →");
+          var h1El = mainEl.querySelector("h1");
+          if (h1El && h1El.nextSibling) h1El.parentNode.insertBefore(pill, h1El.nextSibling);
+        }
+      };
+      renderResumePill();
+      if (S.onStorageReady) S.onStorageReady(renderResumePill);
       var cards = document.querySelectorAll(".stoch-door-card");
       var activeDoor = null;
       try { activeDoor = localStorage.getItem(DOOR_KEY); } catch (e) {}

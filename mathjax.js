@@ -188,6 +188,7 @@
     }
 
     var pm = wirePopoverMenu(toggle, list, onOpen);
+    list._stochMenuApi = pm;
 
     toggle.addEventListener("keydown", function (event) {
       if (event.key === "ArrowDown" || event.key === "Home") {
@@ -216,7 +217,10 @@
           break;
         }
       }
-      if (event.key === "ArrowDown") {
+      if (event.key === "ArrowLeft" || event.key === "ArrowRight") {
+        event.preventDefault();
+        event.stopPropagation();
+      } else if (event.key === "ArrowDown") {
         event.preventDefault();
         focusOption(idx < 0 ? 0 : idx + 1);
       } else if (event.key === "ArrowUp") {
@@ -285,7 +289,9 @@
     var syncFn = cfg.onInit ? cfg.onInit(list) : null;
     var anchor = cfg.getAnchor(rightButtons);
     rightButtons.insertBefore(toggle, anchor);
-    rightButtons.insertBefore(list, anchor);
+    var bodyHost = document.getElementById("mdbook-body-container") || document.body;
+    if (bodyHost) bodyHost.appendChild(list);
+    else rightButtons.insertBefore(list, anchor);
     wireActionMenu(toggle, list, "." + cfg.optionCls, syncFn, cfg.getDefaultFocus);
   }
 
@@ -728,7 +734,7 @@
   function positionMenu(button, menu) {
     if (!button || !menu || !isMenuOpen(menu)) return;
     var anchor = getMenuAnchorButton(button);
-    if (!MENU_HAS_ANCHOR || (!isMobileBar() && anchor !== button)) {
+    if (!MENU_HAS_ANCHOR || anchor !== button || isMobileBar()) {
       pinMenuUnderButton(anchor, menu);
     } else {
       menu.style.positionArea = "";
@@ -813,11 +819,13 @@
           if (event.target && event.target.closest && event.target.closest("#" + toggle.id)) event.stopPropagation();
         }, true);
       }
-      return {
+      var nativeApi = {
         native: true,
         open: function () { showMenu(menu); },
         close: closeMenu
       };
+      menu._stochMenuApi = nativeApi;
+      return nativeApi;
     }
 
     menu.style.display = "none";
@@ -850,7 +858,9 @@
     window.addEventListener("resize", function () {
       if (isMenuOpen(menu)) pinMenuUnderButton(toggle, menu);
     });
-    return { native: false, open: openFallback, close: closeMenu };
+    var fbApi = { native: false, open: openFallback, close: closeMenu };
+    menu._stochMenuApi = fbApi;
+    return fbApi;
   }
 
   // mdBook persists the polarity under `mdbook-theme`; no key means Auto (`default_theme`).
@@ -908,7 +918,13 @@
 
     if (list) {
       syncPaletteMenuState(list);
-      var slider = list.querySelector("#stoch-spectrum-slider");
+      list.addEventListener("keydown", function (event) {
+      if (event.key === "ArrowLeft" || event.key === "ArrowRight") {
+        event.stopPropagation();
+      }
+    });
+
+    var slider = list.querySelector("#stoch-spectrum-slider");
       if (slider) {
         slider.value = String(tok.pos);
         slider.setAttribute("aria-valuetext", labelText);
@@ -1035,6 +1051,12 @@
       }
     });
 
+    list.addEventListener("keydown", function (event) {
+      if (event.key === "ArrowLeft" || event.key === "ArrowRight") {
+        event.stopPropagation();
+      }
+    });
+
     var slider = list.querySelector("#stoch-spectrum-slider");
     if (slider) {
       slider.addEventListener("input", function () {
@@ -1067,6 +1089,7 @@
   var LEADING_KEY = "stoch-leading";
   var ALIGN_KEY = "stoch-align";
   var FOCUS_KEY = "stoch-focus";
+  var RULERS_KEY = "stoch-rulers";
   var FOCUS_SIDEBAR_KEY = "stoch-focus-sidebar";
   var CONTRAST_KEY = "stoch-contrast";
 
@@ -1083,6 +1106,7 @@
   var STUDIO_LEADINGS = ["compact", "standard", "relaxed"];
   var STUDIO_ALIGNS = ["auto", "left", "justify"];
   var STUDIO_FOCUS_STATES = ["off", "on"];
+  var STUDIO_RULERS_STATES = ["off", "on"];
   var STUDIO_CONTRASTS = ["standard", "high"];
   var STUDIO_DEFAULTS = {
     font: "sans",
@@ -1090,6 +1114,7 @@
     leading: "standard",
     align: "auto",
     focus: "off",
+    rulers: "off",
     contrast: "standard"
   };
 
@@ -1122,6 +1147,7 @@
       leading: readStudioOption(LEADING_KEY, STUDIO_LEADINGS, STUDIO_DEFAULTS.leading),
       align: readStudioOption(ALIGN_KEY, STUDIO_ALIGNS, STUDIO_DEFAULTS.align),
       focus: readStudioOption(FOCUS_KEY, STUDIO_FOCUS_STATES, STUDIO_DEFAULTS.focus),
+      rulers: readStudioOption(RULERS_KEY, STUDIO_RULERS_STATES, STUDIO_DEFAULTS.rulers),
       contrast: readStudioOption(CONTRAST_KEY, STUDIO_CONTRASTS, STUDIO_DEFAULTS.contrast)
     };
   }
@@ -1134,6 +1160,7 @@
     root.setAttribute("data-stoch-leading", state.leading);
     root.setAttribute("data-stoch-align", state.align);
     root.setAttribute("data-stoch-focus", state.focus);
+    root.setAttribute("data-stoch-rulers", state.rulers || "off");
     root.setAttribute("data-stoch-contrast", state.contrast);
   }
 
@@ -1216,6 +1243,37 @@
     var rs = stochFeatures["reading-studio"];
     if (rs && rs.syncUI) rs.syncUI();
     announceStatus(mt(nextOn ? "announceFocusOn" : "announceFocusOff", nextOn ? "Focus mode enabled" : "Focus mode disabled"));
+  }
+
+  function setRulersVisible(nextOn) {
+    var val = nextOn ? "on" : "off";
+    writeStudioOption(RULERS_KEY, val);
+    document.documentElement.setAttribute("data-stoch-rulers", val);
+    var rs = stochFeatures["reading-studio"];
+    if (rs && rs.syncUI) rs.syncUI();
+    announceStatus(mt("marginRulers", "Margin rulers & bar") + ": " + val);
+  }
+
+  function injectCommandPaletteButton() {
+    if (typeof document === "undefined" || document.getElementById("stoch-cmd-toggle")) return;
+    var rightButtons = document.querySelector("#mdbook-menu-bar .right-buttons");
+    if (!rightButtons) return;
+    var label = mt("cmdPalette", "Command Palette") + " (Cmd/Ctrl+K)";
+    var isMac = typeof navigator !== "undefined" && /Mac|iPhone|iPad|iPod/i.test(navigator.platform || navigator.userAgent || "");
+    var btn = makeEl("button", "icon-button stoch-cmd-toggle", {
+      type: "button",
+      id: "stoch-cmd-toggle",
+      title: label,
+      "aria-label": label,
+      "aria-keyshortcuts": "Control+k Meta+k"
+    });
+    btn.appendChild(makeEl("kbd", "stoch-cmd-keycap", { "aria-hidden": "true" }, isMac ? "⌘K" : "Ctrl+K"));
+    btn.addEventListener("click", function (event) {
+      event.preventDefault();
+      openFeature("scholar-tools", "openCommandPalette", btn);
+    });
+    var anchor = document.getElementById("stoch-more-toggle") || null;
+    rightButtons.insertBefore(btn, anchor);
   }
 
   function injectReadingStudio() {
@@ -1311,7 +1369,11 @@
     if (!host) return null;
     var bar = document.getElementById("stoch-bottom-bar");
     if (!bar) {
-      bar = makeEl("div", "stoch-bottom-bar", { id: "stoch-bottom-bar" });
+      bar = makeEl("div", "stoch-bottom-bar", {
+        id: "stoch-bottom-bar",
+        role: "region",
+        "aria-label": mt("bottomBarAria", "Chapter tools and navigation")
+      });
       host.appendChild(bar);
     }
     var left = bar.querySelector(".left-buttons") || bar.appendChild(makeEl("div", "left-buttons"));
@@ -1361,7 +1423,9 @@
       rightButtons.querySelector(".stoch-repo-link, a[href*='github.com']") ||
       null;
     rightButtons.insertBefore(toggle, anchor);
-    rightButtons.insertBefore(list, anchor);
+    var bodyHost = document.getElementById("mdbook-body-container") || document.body;
+    if (bodyHost) bodyHost.appendChild(list);
+    else rightButtons.insertBefore(list, anchor);
 
     if (outlineItems.length < 2) {
       toggle.hidden = true;
@@ -1461,6 +1525,14 @@
       "keydown",
       function (event) {
         if ((event.ctrlKey || event.metaKey) && !event.altKey && (event.key === "k" || event.key === "K")) {
+          var cmdDlg = document.getElementById("stoch-cmd-dialog");
+          var cmdOpen = !!(cmdDlg && (cmdDlg.open || cmdDlg.hasAttribute("open")));
+          if (cmdOpen && cmdDlg._stochModal) {
+            event.preventDefault();
+            cmdDlg._stochModal.close();
+            return;
+          }
+          if (isAnyDialogOpen()) return;
           event.preventDefault();
           openFeature("scholar-tools", "openCommandPalette", document.activeElement);
           return;
@@ -1577,10 +1649,6 @@
       createMoreItem("button", "⊕", mt("moreLanguage", "Language"), getCurrentLang()).setAttribute("data-more-action", "lang");
       createMoreItem("button", "↓", mt("morePdf", "PDF Editions"), null).setAttribute("data-more-action", "pdf");
 
-      var repoLink = document.querySelector(".stoch-repo-link, #mdbook-menu-bar a[href*='github.com']");
-      if (repoLink && repoLink.getAttribute("href")) {
-        createMoreItem("a", "↗", mt("moreRepo", "GitHub Repository"), null).href = repoLink.getAttribute("href");
-      }
       if (pwaState.deferredInstall) {
         createMoreItem("button", "⬇", mt("pwaInstallApp", "Install app"), null).setAttribute("data-more-action", "install");
       }
@@ -1607,9 +1675,8 @@
         if (action === "tools") {
           var toolsBtn = document.getElementById("stoch-tools-toggle");
           var toolsList = document.getElementById("stoch-tools-list");
-          if (toolsBtn && toolsList) {
-            if (MENU_HAS_POPOVER) showMenu(toolsList);
-            else toolsBtn.click();
+          if (toolsBtn && toolsList && toolsList._stochMenuApi) {
+            toolsList._stochMenuApi.open();
           } else {
             openFeature("scholar-tools", "openCommandPalette", toggle);
           }
@@ -1626,10 +1693,12 @@
         var targetToggle = document.getElementById(pair[0]);
         var targetList = document.getElementById(pair[1]);
         if (!targetToggle || !targetList) return true;
-        if (MENU_HAS_POPOVER) {
-          showMenu(targetList);
+        if (targetList._stochMenuApi) {
+          targetList._stochMenuApi.open();
         } else {
-          targetToggle.click();
+          showMenu(targetList);
+          targetToggle.setAttribute("aria-expanded", "true");
+          positionMenu(targetToggle, targetList);
         }
         return true;
       }
@@ -2086,6 +2155,7 @@
       relocateBottomRepoLink();
       injectHelpButton();
       injectMoreMenu();
+      injectCommandPaletteButton();
       setupBookRuler();
       initPwaController();
 
@@ -2251,7 +2321,7 @@
             fill: isOn ? meta.color : "var(--muted)",
             "font-family": "var(--mono-font)",
             "font-size": "8.5",
-            "font-weight": isOn ? "700" : "600"
+            "font-weight": isOn || isPrim ? "700" : "600"
           },
           e.id + (isPrim ? "*" : "")
         )
@@ -2363,28 +2433,73 @@
     var primarySite = "";
     var activeList = [];
     var sig = null;
+    var sigsText = "";
+    var fiberText = "";
+
+    var STRATUM_ANCHOR = { "1": "T5", "2": "T1", "3": "T4", "4": "T2", "5": "T3", "6": "T6", "7": "T7" };
+    var REGIME_SIGS = {
+      "1": [[1, 1, 1]],
+      "2": [[2, 1, 0], [1, 2, 0]],
+      "3": [[2, 0, 1], [1, 0, 2]],
+      "4": [[0, 2, 1], [0, 1, 2]],
+      "5": [[3, 0, 0]]
+    };
 
     if (!isNaN(chNum) && chNum >= 51 && chNum <= 85) {
       mode = "part-v";
-      var orderIdx = chNum - 50;
-      orderCode = "L" + (orderIdx < 10 ? "0" + orderIdx : String(orderIdx));
+      var qIdx = chNum - 51;
+      var sIdx = Math.floor(qIdx / 5) + 1;
+      var rIdx = (qIdx % 5) + 1;
+      orderCode = "S" + sIdx + "R" + rIdx;
       chapterCode = "CH" + String(chNum);
-      var pm5 = combinedMeta.match(/(T[1-7])\*/i);
-      if (pm5) primarySite = pm5[1].toUpperCase();
-      var gm5 = combinedMeta.match(/\{([^}]+)\}/);
-      if (gm5) activeList = gm5[1].match(/T[1-7]/g) || [];
-      if (!activeList.length) {
-        var bqs = root.querySelectorAll("blockquote");
-        for (var b = 0; b < bqs.length; b++) {
-          var bqM = (bqs[b].textContent || "").match(/\{(T[1-7][^}]*)\}/);
-          if (bqM) {
-            activeList = bqM[1].match(/T[1-7]/g) || [];
-            if (!primarySite && activeList.length) primarySite = activeList[0];
-            break;
-          }
+
+      var bqs = root.querySelectorAll("blockquote");
+      var bqMetaText = "";
+      for (var b = 0; b < bqs.length; b++) {
+        var txt = bqs[b].textContent || "";
+        var qMatch = txt.match(/Quotient\s+`?(S[1-7]R[1-5])`?/i);
+        if (qMatch) {
+          orderCode = qMatch[1].toUpperCase();
+          bqMetaText = txt;
+          break;
         }
       }
-      if (!primarySite && activeList.length) primarySite = activeList[0];
+
+      var ariaQ = combinedMeta.match(/Quotient\s+(S[1-7]R[1-5])/i);
+      if (!bqMetaText && ariaQ) orderCode = ariaQ[1].toUpperCase();
+
+      var pm5 = (bqMetaText + " " + combinedMeta).match(/(T[1-7])\*/i);
+      primarySite = pm5 ? pm5[1].toUpperCase() : (STRATUM_ANCHOR[orderCode.charAt(1)] || "");
+
+      var parsedSigs = [];
+      var sigBlockM = bqMetaText.match(/Signatures\s+([^·\n]+)/i);
+      if (sigBlockM) {
+        var reSig = /\(\s*([0-3])\s*,\s*([0-3])\s*,\s*([0-3])\s*\)/g;
+        var sm;
+        while ((sm = reSig.exec(sigBlockM[1]))) {
+          parsedSigs.push([parseInt(sm[1], 10), parseInt(sm[2], 10), parseInt(sm[3], 10)]);
+        }
+      }
+      if (!parsedSigs.length) {
+        parsedSigs = REGIME_SIGS[orderCode.charAt(3)] || [[1, 1, 1]];
+      }
+      sig = parsedSigs[0];
+      sigsText = parsedSigs.map(function (s) { return "(" + s.join(", ") + ")"; }).join(", ");
+
+      var fibM = bqMetaText.match(/Fiber\s+`?(\d+)`?\s+triples?\s*\(`?(\d+)`?\s+endogenous,\s*`?(\d+)`?\s+exogenous\)/i);
+      if (fibM) {
+        fiberText = fibM[1] + " triples (" + fibM[2] + " endo, " + fibM[3] + " exo)";
+      }
+
+      var hasE = false, hasV = false, hasG = false;
+      for (var si = 0; si < parsedSigs.length; si++) {
+        if (parsedSigs[si][0] > 0) hasE = true;
+        if (parsedSigs[si][1] > 0) hasV = true;
+        if (parsedSigs[si][2] > 0) hasG = true;
+      }
+      if (hasE) activeList.push("T1", "T2", "T3");
+      if (hasV) activeList.push("T4", "T5");
+      if (hasG) activeList.push("T6", "T7");
     } else if (!isNaN(chNum) && chNum >= 86 && chNum <= 92) {
       mode = "part-vi";
       chapterCode = "CH" + String(chNum);
@@ -2403,13 +2518,14 @@
       }
     }
 
-    if (mode === "part-v" && activeList.length) {
+    if (mode === "part-v" && !sig && activeList.length) {
       var counts = { epi: 0, vital: 0, gov: 0 };
       for (var i = 0; i < activeList.length; i++) {
         var meta = CIRCUIT_SITES[activeList[i]];
         if (meta) counts[meta.axis] += 1;
       }
       sig = [counts.epi, counts.vital, counts.gov];
+      sigsText = "(" + sig.join(", ") + ")";
     }
 
     if (!mode || !activeList.length) return;
@@ -2431,7 +2547,7 @@
 
     var infoBox = makeEl("div", "stoch-circuit-minimap-meta");
     var kickerText = mode === "part-v"
-      ? mt("minimapKickerV", "Part V Circuit Map · Order {v}", orderCode + " · " + chapterCode)
+      ? mt("minimapKickerV", "Part V Circuit Map · {v}", orderCode + " · " + chapterCode + (primarySite ? " · " + primarySite + "*" : ""))
       : mt("minimapKickerVI", "Part VI Laminar Station · {v}", chapterCode + " · " + primarySite);
     var kickerRow = makeEl("div", "stoch-circuit-minimap-kicker-row");
     kickerRow.appendChild(makeEl("p", "stoch-circuit-minimap-kicker", null, kickerText));
@@ -2461,7 +2577,7 @@
     if (mode === "part-v" && sig) {
       var sigRow = makeEl("div", "stoch-circuit-minimap-sig");
       sigRow.appendChild(makeEl("span", "stoch-circuit-minimap-label", null, mt("minimapSignature", "Signature (E, V, G)")));
-      sigRow.appendChild(makeEl("code", "stoch-mm-sig-code", null, "(" + sig[0] + ", " + sig[1] + ", " + sig[2] + ")"));
+      sigRow.appendChild(makeEl("code", "stoch-mm-sig-code", null, (sigsText || "(" + sig.join(", ") + ")") + (fiberText ? " · " + fiberText : "")));
       var expMsgs = [];
       if (sig[0] === 0) expMsgs.push(mt("minimapExpE", "k₁ = 0 · Epistemic exposed locally (covered via Cone)"));
       if (sig[1] === 0) expMsgs.push(mt("minimapExpV", "k₂ = 0 · Vital exposed locally (covered via Cone)"));
@@ -2648,6 +2764,53 @@
 
      `js-plates` is added only after the indices are written, before anything is hidden, so a
      script that dies earlier leaves the emblem fully drawn instead of blank. */
+  function enhanceMobileMasthead(fig, svg) {
+    if (!fig || !svg || fig.classList.contains("stoch-home-seal")) return;
+    if (fig.querySelector(".stoch-logo-mobile-meta")) return;
+    var vb = (svg.getAttribute("viewBox") || "").trim();
+    if (vb !== "0 0 800 132") return;
+    var groups = [];
+    for (var i = 0; i < svg.children.length; i++) {
+      if (svg.children[i].tagName && svg.children[i].tagName.toLowerCase() === "g") groups.push(svg.children[i]);
+    }
+    if (groups.length < 2) return;
+    var texts = groups[1].querySelectorAll("text");
+    if (!texts || !texts.length) return;
+
+    var items = [];
+    for (var t = 0; t < texts.length; t++) {
+      var s = (texts[t].textContent || "").replace(/\s+/g, " ").trim();
+      if (s) items.push(s);
+    }
+    if (!items.length) return;
+
+    var cap = makeEl("figcaption", "stoch-logo-mobile-meta");
+    if (items.length >= 2) {
+      var top = makeEl("div", "stoch-logo-mobile-top");
+      top.appendChild(makeEl("span", "stoch-logo-mobile-kicker", null, items[0]));
+      if (items.length >= 3) top.appendChild(makeEl("span", "stoch-logo-mobile-badge", null, items[1]));
+      cap.appendChild(top);
+    }
+    var titleIdx = items.length >= 3 ? 2 : (items.length === 2 ? 1 : 0);
+    cap.appendChild(makeEl("div", "stoch-logo-mobile-title", null, items[titleIdx]));
+    if (items.length > titleIdx + 1) {
+      cap.appendChild(makeEl("div", "stoch-logo-mobile-sub", null, items.slice(titleIdx + 1).join(" · ")));
+    }
+    fig.appendChild(cap);
+
+    if (typeof window !== "undefined" && typeof window.matchMedia === "function") {
+      var mq = window.matchMedia("(max-width: 640px)");
+      var syncVb = function () {
+        svg.setAttribute("viewBox", mq.matches ? "0 0 132 132" : "0 0 800 132");
+      };
+      syncVb();
+      if (typeof mq.addEventListener === "function") mq.addEventListener("change", syncVb);
+      else if (typeof mq.addListener === "function") mq.addListener(syncVb);
+      window.addEventListener("beforeprint", function () { svg.setAttribute("viewBox", "0 0 800 132"); });
+      window.addEventListener("afterprint", syncVb);
+    }
+  }
+
   function setupEmblemSettle(root) {
     var figures = root.querySelectorAll(".stoch-logo-figure");
     if (!figures.length) {
@@ -2658,6 +2821,7 @@
     for (var f = 0; f < figures.length; f++) {
       var svg = figures[f].querySelector("svg");
       if (!svg) continue;
+      enhanceMobileMasthead(figures[f], svg);
       var n = 0;
       for (var g = 0; g < svg.children.length; g++) {
         var group = svg.children[g];
@@ -2847,15 +3011,47 @@
     return jsonPromises[relPath];
   }
 
+  var statusToastTimer = null;
+  function showStatusToast(message) {
+    if (typeof document === "undefined" || !document.body || !message) return;
+    var toast = document.getElementById("stoch-status-toast");
+    if (!toast) {
+      toast = makeEl("div", "stoch-pwa-toast stoch-status-toast", {
+        id: "stoch-status-toast",
+        role: "status",
+        "aria-live": "polite"
+      });
+      var msgSpan = makeEl("span", "stoch-pwa-toast-msg");
+      var dismiss = makeEl("button", "stoch-pwa-toast-dismiss", {
+        type: "button",
+        "aria-label": mt("close", "Close")
+      }, "✕");
+      dismiss.addEventListener("click", function () { toast.hidden = true; });
+      toast.appendChild(msgSpan);
+      toast.appendChild(dismiss);
+      document.body.appendChild(toast);
+      toast._msg = msgSpan;
+    }
+    if (toast._msg) toast._msg.textContent = message;
+    toast.hidden = false;
+    if (statusToastTimer) clearTimeout(statusToastTimer);
+    statusToastTimer = setTimeout(function () { toast.hidden = true; }, 5200);
+  }
+
   function openFeature(modName, methodName, opener, arg) {
     return loadModule(modName)
       .then(function () {
         var mod = stochFeatures[modName];
-        if (mod && typeof mod[methodName] === "function") {
-          return mod[methodName](opener, arg);
+        if (!mod || typeof mod[methodName] !== "function") {
+          throw new Error("Missing method " + modName + "." + methodName);
         }
+        return mod[methodName](opener, arg);
       })
-      .catch(function () {});
+      .catch(function () {
+        var msg = mt("moduleLoadError", "Unable to load tool ({v}). Check connection or local assets and try again.", modName);
+        announceStatus(msg);
+        showStatusToast(msg);
+      });
   }
 
   function copyText(text) {
@@ -2876,12 +3072,32 @@
     });
   }
 
+  var modalStack = [];
+  var modalEscInstalled = false;
+  function ensureModalEscListener() {
+    if (modalEscInstalled || typeof document === "undefined") return;
+    modalEscInstalled = true;
+    document.addEventListener("keydown", function (e) {
+      if (e.key !== "Escape") return;
+      while (modalStack.length && !modalStack[modalStack.length - 1].isOpen()) {
+        modalStack.pop();
+      }
+      var top = modalStack[modalStack.length - 1];
+      if (top && top.isOpen()) {
+        e.preventDefault();
+        e.stopPropagation();
+        top.close();
+      }
+    }, true);
+  }
+
   function createModal(opts) {
     var existing = document.getElementById(opts.id);
     if (existing && existing._stochModal) {
       existing._stochModal.titleEl.textContent = opts.title || "";
       return existing._stochModal;
     }
+    ensureModalEscListener();
     var titleId = opts.titleId || (opts.id + "-title");
     var dlgAttrs = { id: opts.id, "aria-modal": "true", "aria-labelledby": titleId };
     if (opts.closedby) dlgAttrs.closedby = opts.closedby;
@@ -2899,7 +3115,13 @@
     document.body.appendChild(dlg);
 
     var openerRef = opts.opener || null;
+    var handle = null;
+    function popFromStack() {
+      var idx = modalStack.lastIndexOf(handle);
+      if (idx !== -1) modalStack.splice(idx, 1);
+    }
     function finishClose() {
+      popFromStack();
       if (opts.onClose) opts.onClose();
       var target = openerRef;
       if ((!target || !document.contains(target) || typeof target.focus !== "function") && opts.restoreFocusFallback) {
@@ -2918,19 +3140,23 @@
       if (!usedNativeClose && wasOpen) finishClose();
     }
     closeBtn.addEventListener("click", function (e) { e.preventDefault(); e.stopPropagation(); closeFn(); });
+    dlg.addEventListener("cancel", function (e) {
+      e.preventDefault();
+      while (modalStack.length && !modalStack[modalStack.length - 1].isOpen()) modalStack.pop();
+      if (modalStack[modalStack.length - 1] === handle) closeFn();
+    });
     dlg.addEventListener("close", finishClose);
     dlg.addEventListener("click", function (e) { if (e.target === dlg) closeFn(); });
     dlg.addEventListener("keydown", function (e) { if (e.key === "ArrowLeft" || e.key === "ArrowRight") e.stopPropagation(); });
-    document.addEventListener("keydown", function (e) {
-      if (e.key === "Escape" && (dlg.open || dlg.hasAttribute("open"))) { e.preventDefault(); e.stopPropagation(); closeFn(); }
-    }, true);
 
-    var handle = {
+    handle = {
       el: dlg, headerEl: hdr, titleEl: titleEl, closeBtn: closeBtn, body: body,
       isOpen: function () { return !!(dlg.open || dlg.hasAttribute("open")); },
       open: function (op) {
-        if (op) openerRef = op;
+        openerRef = op || openerRef || (typeof document !== "undefined" ? document.activeElement : null);
         closeAllMenus();
+        popFromStack();
+        modalStack.push(handle);
         if (typeof dlg.showModal === "function") { try { dlg.showModal(); } catch (_) { dlg.setAttribute("open", "open"); } }
         else dlg.setAttribute("open", "open");
         if (!opts.noAutoFocusClose) closeBtn.focus();
@@ -3055,6 +3281,20 @@
   var LS_MIRROR_LIMIT = 65536;
   var memStore = Object.create(null);
   var idbPromise = null;
+  var storageHydrated = false;
+  var storageReadyCallbacks = [];
+
+  function markStorageHydrated(dispatchEv) {
+    storageHydrated = true;
+    var cbs = storageReadyCallbacks.slice();
+    storageReadyCallbacks = [];
+    for (var i = 0; i < cbs.length; i++) {
+      try { cbs[i](); } catch (e) {}
+    }
+    if (dispatchEv && typeof window !== "undefined" && typeof window.dispatchEvent === "function" && typeof window.CustomEvent === "function") {
+      window.dispatchEvent(new window.CustomEvent("stoch-storage-ready"));
+    }
+  }
 
   function hasIdb() {
     return typeof window !== "undefined" && !!window.indexedDB;
@@ -3108,13 +3348,22 @@
   }
 
   function idbHydrate() {
-    if (!hasIdb()) return;
+    if (!hasIdb()) {
+      markStorageHydrated(false);
+      return;
+    }
     openIdb().then(function (db) {
-      if (!db) return;
+      if (!db) {
+        markStorageHydrated(false);
+        return;
+      }
       try {
         var tx = db.transaction(IDB_STORE, "readonly");
         var store = tx.objectStore(IDB_STORE);
-        if (typeof store.openCursor !== "function") return;
+        if (typeof store.openCursor !== "function") {
+          markStorageHydrated(false);
+          return;
+        }
         var changed = false;
         var seen = Object.create(null);
         var curReq = store.openCursor();
@@ -3146,11 +3395,10 @@
               }
             }
           } catch (e) {}
-          if (changed && typeof window.dispatchEvent === "function" && typeof window.CustomEvent === "function") {
-            window.dispatchEvent(new window.CustomEvent("stoch-storage-ready"));
-          }
+          markStorageHydrated(changed);
         };
-      } catch (e) {}
+        curReq.onerror = function () { markStorageHydrated(false); };
+      } catch (e) { markStorageHydrated(false); }
     });
   }
 
@@ -3356,7 +3604,9 @@
     var list = makeEl("ul", "theme-popup stoch-more-popup stoch-tools-popup", { id: "stoch-tools-list", role: "menu" });
     var anchor = document.getElementById("stoch-more-toggle") || null;
     rightButtons.insertBefore(toggle, anchor);
-    rightButtons.insertBefore(list, anchor);
+    var bodyHost = document.getElementById("mdbook-body-container") || document.body;
+    if (bodyHost) bodyHost.appendChild(list);
+    else rightButtons.insertBefore(list, anchor);
 
     function populate() {
       list.innerHTML = "";
@@ -3413,6 +3663,10 @@
       if (bt) { bt.title = mt("bookmarks", "Bookmarks") + " (B)"; bt.setAttribute("aria-label", mt("bookmarks", "Bookmarks")); }
       var tt = document.getElementById("stoch-tools-toggle");
       if (tt) { tt.title = mt("toolsTitle", "Instruments & Studio"); tt.setAttribute("aria-label", mt("toolsTitle", "Instruments & Studio")); }
+      var ct = document.getElementById("stoch-cmd-toggle");
+      if (ct) { var clbl = mt("cmdPalette", "Command Palette") + " (Cmd/Ctrl+K)"; ct.title = clbl; ct.setAttribute("aria-label", clbl); }
+      var bb = document.getElementById("stoch-bottom-bar");
+      if (bb) bb.setAttribute("aria-label", mt("bottomBarAria", "Chapter tools and navigation"));
       loadModule("quote-bookmarks");
       loadModule("scholar-tools");
       loadModule("provenance");
@@ -3455,12 +3709,17 @@
       loadModule: loadModule,
       fetchJson: fetchJson,
       setFocusModeActive: setFocusModeActive,
+      setRulersVisible: setRulersVisible,
       openFeature: openFeature,
+      onStorageReady: function (cb) {
+        if (storageHydrated) { try { cb(); } catch (e) {} }
+        else storageReadyCallbacks.push(cb);
+      },
       _studio: {
         TYPEFACES: TYPEFACES,
         SCALES: STUDIO_SCALES,
         DEFAULTS: STUDIO_DEFAULTS,
-        KEYS: { font: TYPEFACE_KEY, scale: SCALE_KEY, leading: LEADING_KEY, align: ALIGN_KEY, focus: FOCUS_KEY, contrast: CONTRAST_KEY },
+        KEYS: { font: TYPEFACE_KEY, scale: SCALE_KEY, leading: LEADING_KEY, align: ALIGN_KEY, focus: FOCUS_KEY, rulers: RULERS_KEY, contrast: CONTRAST_KEY },
         readOption: readStudioOption,
         writeOption: writeStudioOption,
         readState: readReadingStudioState,
