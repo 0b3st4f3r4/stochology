@@ -32,35 +32,65 @@ AGENT_SKILLS_MAP: dict[str, list[str]] = {
         "review-chapter",
         "cross-check-stratum",
         "synthesize-triage",
+        "federated-lakehouse",
+        "healthcheck",
+        "node-connect",
+        "knowledge-recall",
+        "knowledge-capture",
+        "knowledge-claim-consolidation",
+        "wiki-maintainer",
+        "skill-creator",
     ],
     "manuscript-editor": [
         "coherence-editor",
         "review-chapter",
+        "federated-lakehouse",
+        "diagram-maker",
+        "knowledge-recall",
+        "wiki-maintainer",
     ],
     "formal-auditor": [
         "formal-stat",
         "logic-systems",
         "orders-homomorphism",
         "cross-check-stratum",
+        "federated-lakehouse",
+        "python-debugpy",
+        "knowledge-recall",
+        "knowledge-correct",
     ],
     "redteam-auditor": [
         "redteam-gov",
         "philosophy-sources",
         "cross-check-stratum",
+        "federated-lakehouse",
+        "browser-automation",
+        "knowledge-recall",
+        "knowledge-source-ingest",
+        "knowledge-correct",
     ],
     "ci-custody": [
         "audit-deterministic",
         "synthesize-triage",
+        "federated-lakehouse",
+        "healthcheck",
+        "node-connect",
+        "knowledge-recall",
     ],
     "rust-core": [
         "logic-systems",
         "audit-deterministic",
+        "node-inspect-debugger",
+        "knowledge-recall",
     ],
     "lean-formal": [
         "formal-stat",
         "logic-systems",
+        "knowledge-recall",
     ],
 }
+
+RETIRED_SKILLS = {"diagnose-gateway", "github"}
 
 HARNESS_TOOLS = [
     "stochology_harness_analyze",
@@ -69,29 +99,13 @@ HARNESS_TOOLS = [
     "stochology_harness_corpus_status",
 ]
 
-STOCHOLOGY_AGENTS = set(AGENT_SKILLS_MAP.keys())
-
 DEFAULT_PORTALS = [
     {
         "id": "stochology-grafana",
         "title": "Stochology Grafana (Lakehouse & OpenClaw Observability)",
         "port": 3000,
         "path": "/",
-        "description": "Multi-DB Grafana dashboards for PostgreSQL Lakehouse, Neo4j HTTP, and Loki OpenClaw logs.",
-    },
-    {
-        "id": "stochology-neodash",
-        "title": "Stochology NeoDash (Dual Atlas)",
-        "port": 5005,
-        "path": "/",
-        "description": "Standalone NeoDash interactive dashboard for the 35-order Knowledge Graph.",
-    },
-    {
-        "id": "stochology-neo4j",
-        "title": "Stochology Neo4j 5 Browser",
-        "port": 7474,
-        "path": "/browser/",
-        "description": "Neo4j 5 Community HTTP & Cypher query browser.",
+        "description": "Grafana dashboards for PostgreSQL Lakehouse + pgvector, Loki OpenClaw logs, and VictoriaMetrics host/k3s telemetry.",
     },
     {
         "id": "stochology-loki",
@@ -104,22 +118,22 @@ DEFAULT_PORTALS = [
         "id": "stochology-hub",
         "title": "Stochology Services Hub",
         "port": 8088,
-        "path": "/hub",
-        "description": "Central Services Hub with live status and one-click links to Grafana, NeoDash, OpenClaw, Data Catalog, Neo4j, and Prometheus.",
+        "path": "/",
+        "description": "Central Services Hub with live status and one-click links to Grafana, OpenClaw, Data Catalog, PostgreSQL, Loki, and VictoriaMetrics.",
     },
     {
         "id": "stochology-catalog",
         "title": "Stochology Data Catalog & Query Gateway",
         "port": 8088,
-        "path": "/",
-        "description": "Interactive offline Data Catalog, OpenAPI 3.1 discovery, and read-only federated DuckDB + Cypher query gateway.",
+        "path": "/catalog",
+        "description": "Interactive offline Data Catalog, OpenAPI 3.1 discovery, and read-only federated DuckDB SQL (including lh.graph.* and pg.*).",
     },
     {
         "id": "stochology-prometheus",
-        "title": "Stochology Prometheus (Host & k3s Metrics)",
+        "title": "Stochology VictoriaMetrics (Host & k3s Metrics)",
         "port": 9090,
-        "path": "/",
-        "description": "Prometheus metrics TSDB scraping node-exporter, kube-state-metrics, kubelet cAdvisor, Loki, and Alloy.",
+        "path": "/vmui/",
+        "description": "PromQL-compatible VictoriaMetrics TSDB scraping node-exporter, kube-state-metrics, kubelet cAdvisor, Loki, and Alloy.",
     },
 ]
 
@@ -198,12 +212,11 @@ def update_openclaw_config(
             entry = entries.get(agent_id)
             if not isinstance(entry, dict):
                 continue
-            entry["skills"] = _merge_unique(entry.get("skills"), extra_skills)
-
-        for agent_id in STOCHOLOGY_AGENTS:
-            entry = entries.get(agent_id)
-            if not isinstance(entry, dict):
-                continue
+            filtered_skills = [
+                s for s in (entry.get("skills") or [])
+                if isinstance(s, str) and s not in RETIRED_SKILLS
+            ]
+            entry["skills"] = _merge_unique(filtered_skills, extra_skills)
             tools = _ensure_dict(entry, "tools")
             # OpenClaw Zod schema forbids setting both allow and alsoAllow in the same scope.
             if "allow" in tools:
@@ -214,6 +227,14 @@ def update_openclaw_config(
     return updated
 
 
+RETIRED_PORTAL_IDS = {
+    "stochology-neodash",
+    "stochology-neo4j",
+    "stochology-qdrant",
+    "stochology-embeddings",
+}
+
+
 def update_portals_config(existing: Any) -> dict[str, Any]:
     if isinstance(existing, dict) and isinstance(existing.get("portals"), list):
         base = json.loads(json.dumps(existing))
@@ -221,6 +242,12 @@ def update_portals_config(existing: Any) -> dict[str, Any]:
     else:
         base = {"version": 1, "portals": []}
         portals = base["portals"]
+
+    portals = [
+        p for p in portals
+        if not (isinstance(p, dict) and p.get("id") in RETIRED_PORTAL_IDS)
+    ]
+    base["portals"] = portals
 
     by_id: dict[str, int] = {}
     for idx, item in enumerate(portals):

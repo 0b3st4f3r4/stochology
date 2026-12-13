@@ -21,6 +21,8 @@ if str(SCRIPTS_DIR) not in sys.path:
 
 
 def _load_module(name: str, path: Path):
+    if name in sys.modules:
+        return sys.modules[name]
     spec = importlib.util.spec_from_file_location(name, path)
     assert spec is not None and spec.loader is not None, f"Unable to load {path}"
     mod = importlib.util.module_from_spec(spec)
@@ -125,30 +127,9 @@ class TestQueryGatewayGuardsAndCors(unittest.TestCase):
             "SELECT 1; DROP TABLE t;",
             "SELECT * FROM read_text('/etc/passwd')",
         ):
-            with self.subTest(sql=bad_sql):
-                with self.assertRaises(ValueError):
-                    self.qg.validate_readonly_sql(bad_sql)
+            with self.subTest(sql=bad_sql), self.assertRaises(ValueError):
+                self.qg.validate_readonly_sql(bad_sql)
 
-    def test_readonly_cypher_allows_match_and_rejects_mutations(self) -> None:
-        self.assertEqual(
-            self.qg.validate_readonly_cypher("MATCH (n:Order) RETURN n.id LIMIT 5"),
-            "MATCH (n:Order) RETURN n.id LIMIT 5",
-        )
-        for bad_cypher in (
-            "CREATE (n:Evil {id: 1})",
-            "MATCH (n) DELETE n",
-            "MATCH (n) DETACH DELETE n",
-            "MATCH (n) SET n.x = 1",
-            "MERGE (n:Order {id: 'S1R1'})",
-            "CALL dbms.security.listUsers()",
-            "SHOW USERS",
-            "MATCH (n) RETURN n; CREATE (x:Bad)",
-        ):
-            with self.subTest(cypher=bad_cypher):
-                with self.assertRaises(ValueError):
-                    self.qg.validate_readonly_cypher(bad_cypher)
-
-    def test_cors_allowlist(self) -> None:
         self.assertTrue(self.qg.is_allowed_cors_origin("http://127.0.0.1:8088"))
         self.assertTrue(self.qg.is_allowed_cors_origin("http://localhost:3000"))
         self.assertTrue(self.qg.is_allowed_cors_origin("http://catalog.stochology.local"))
@@ -198,6 +179,85 @@ class TestStochCorpusHelpers(unittest.TestCase):
         self.assertEqual(len(orders), 35)
         self.assertEqual(len(g1_edges), 83)
         self.assertGreater(len(j73_edges), 0)
+
+
+class TestDatabaseConsolidation(unittest.TestCase):
+    def test_lakehouse_graph_views_and_halfvec_ddl(self) -> None:
+        import tempfile
+
+        import duckdb
+
+        lakehouse_mod = _load_module("test_build_lakehouse_mod", TOOLS_DIR / "lakehouse" / "build_lakehouse.py")
+        with tempfile.TemporaryDirectory() as tmpdir:
+            out_dir = Path(tmpdir)
+            stats = lakehouse_mod.build_lakehouse(out_dir)
+            self.assertEqual(stats["gate_fails"], 0)
+
+            ddl = (out_dir / "postgres" / "schema_postgres.sql").read_text(encoding="utf-8")
+            self.assertIn("halfvec(384)", ddl)
+            self.assertIn("halfvec_cosine_ops", ddl)
+            self.assertIn("gold.v_topology_summary", ddl)
+            self.assertIn("gold.v_lake_vector_summary", ddl)
+
+            con = duckdb.connect(str(out_dir / "catalog.duckdb"), read_only=True)
+            try:
+                orders, g1, j73, lat = con.execute("SELECT * FROM graph.v_topology_summary").fetchone()
+                self.assertEqual(orders, 35)
+                self.assertEqual(g1, 83)
+                self.assertGreater(j73, 0)
+                self.assertGreater(lat, 0)
+
+                cone_cnt = con.execute("SELECT count(*) FROM graph.v_g1_cone WHERE target_id = 'S7R5'").fetchone()[0]
+                self.assertGreater(cone_cnt, 10)
+                self.assertEqual(con.execute("SELECT count(*) FROM graph.v_guard_site_coverage").fetchone()[0], 7)
+                self.assertGreater(con.execute("SELECT count(*) FROM graph.v_leontief_entry_doors").fetchone()[0], 0)
+                self.assertGreater(con.execute("SELECT count(*) FROM graph.v_theorem_traceability").fetchone()[0], 0)
+            finally:
+                con.close()
+
+    def test_query_gateway_consolidated_services(self) -> None:
+        from unittest import mock
+
+        qg = _load_module(
+            "test_query_gateway_mod",
+            TOOLS_DIR / "helm" / "stochology-stack" / "files" / "query_gateway.py",
+        )
+        with (
+            mock.patch.object(qg, "METRICS_BACKEND", "victoriametrics"),
+            mock.patch.object(qg, "_http_probe", return_value=(True, 200, 1.2)),
+            mock.patch.object(qg, "open_federated_connection") as m_conn,
+        ):
+            m_conn.return_value = (mock.MagicMock(), {"pg": {"attached": True}})
+            res = qg.probe_stack_services(use_cache=False)
+            ids = {s["id"] for s in res["services"]}
+            self.assertEqual(ids, {"grafana", "openclaw", "query-gateway", "prometheus", "loki", "postgres"})
+            prom_svc = next(s for s in res["services"] if s["id"] == "prometheus")
+            self.assertIn("VictoriaMetrics", prom_svc["name"])
+            self.assertNotIn("/cypher", qg.build_openapi_spec()["paths"])
+
+    def test_blackboard_sqlite_mirror_reader(self) -> None:
+        import sqlite3
+        import tempfile
+
+        mirror_mod = _load_module("test_mirror_bb_mod", TOOLS_DIR / "helm" / "migrate_blackboard_to_pg.py")
+        self.assertEqual(mirror_mod.map_sqlite_type_to_pg("INTEGER"), "BIGINT")
+        self.assertEqual(mirror_mod.map_sqlite_type_to_pg("REAL"), "DOUBLE PRECISION")
+        self.assertEqual(mirror_mod.map_sqlite_type_to_pg("BLOB"), "BYTEA")
+        self.assertEqual(mirror_mod.map_sqlite_type_to_pg("TEXT"), "TEXT")
+
+        with tempfile.TemporaryDirectory() as tmpdir:
+            db_path = Path(tmpdir) / "bb.sqlite"
+            con = sqlite3.connect(str(db_path))
+            con.execute("CREATE TABLE sample (id INTEGER PRIMARY KEY, label TEXT, raw BLOB)")
+            con.execute("INSERT INTO sample VALUES (1, 'ok', X'DEADBEEF')")
+            con.commit()
+            con.close()
+
+            snap = mirror_mod.read_sqlite_snapshot(db_path)
+            self.assertEqual(snap["table_count"], 1)
+            self.assertEqual(snap["total_rows"], 1)
+            self.assertEqual(snap["tables"][0]["name"], "sample")
+            self.assertEqual(mirror_mod._format_csv_cell(b"\xde\xad", "BYTEA"), r"\xdead")
 
 
 if __name__ == "__main__":
