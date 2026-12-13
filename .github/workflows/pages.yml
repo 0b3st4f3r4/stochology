@@ -103,6 +103,7 @@ jobs:
         run: |
           for lang in $ALL_LANGS; do
             cp theme/pwa/manifest.webmanifest "book/${lang}/manifest.webmanifest"
+            cp theme/pwa/spectrum.js "book/${lang}/spectrum.js"
             cp theme/favicon.svg "book/${lang}/favicon.svg"
             mkdir -p "book/${lang}/icons"
             cp -r theme/pwa/icons/. "book/${lang}/icons/"
@@ -122,10 +123,12 @@ jobs:
             check "book/${lang}/plates/opening-plate.jpg"
             check "book/${lang}/fonts/noto-sans-devanagari.woff2"
             check "book/${lang}/manifest.webmanifest"
+            check "book/${lang}/spectrum.js"
             check "book/${lang}/icons/apple-touch-icon.png"
             check "book/stochology-${lang}.pdf"
           done
           check book/mathjax.js
+          check book/spectrum.js
           check book/theme/tokens.css
           check book/theme/book.css
           check book/favicon.svg

@@ -5,8 +5,8 @@ For each target language:
   1. Safely unpacks `translations/editions/<lang>.tar.xz` into a temporary source dir.
   2. Builds the live translated mdBook HTML site directly into `<out-dir>/<lang>/`
      using `MDBOOK_BOOK__SRC`, `MDBOOK_BOOK__LANGUAGE`, `MDBOOK_BOOK__TITLE`, and
-     (for Arabic) `MDBOOK_BOOK__TEXT_DIRECTION=rtl`, restoring stable `mathjax.js`
-     and `theme/book.css` filenames inside `<out-dir>/<lang>/`.
+     (for Arabic) `MDBOOK_BOOK__TEXT_DIRECTION=rtl`, restoring stable `mathjax.js`,
+     `spectrum.js`, and `theme/` CSS filenames inside `<out-dir>/<lang>/`.
   3. Unless `--web-only` is set, builds `<out-dir>/stochology-<lang>.pdf` via
      `build_pdf.py <out-dir>/<lang> <out-dir>/stochology-<lang>.pdf` with `--lang`,
      `--src-dir`, and `--chrome-json`.
@@ -98,14 +98,17 @@ def _dir_size_bytes(path: str) -> int:
 
 
 def _restore_stable_web_assets(web_dir: str) -> None:
-    src_js = os.path.join(ROOT, "mathjax.js")
-    src_css = os.path.join(ROOT, "theme", "book.css")
-    if os.path.isfile(src_js):
-        shutil.copy2(src_js, os.path.join(web_dir, "mathjax.js"))
-    if os.path.isfile(src_css):
-        theme_out = os.path.join(web_dir, "theme")
-        os.makedirs(theme_out, exist_ok=True)
-        shutil.copy2(src_css, os.path.join(theme_out, "book.css"))
+    """Restore unhashed stable shell, spectral, and theme CSS assets inside a built web dir."""
+    for src_path, dst_rel in (
+        (os.path.join(ROOT, "mathjax.js"), "mathjax.js"),
+        (os.path.join(ROOT, "theme", "pwa", "spectrum.js"), "spectrum.js"),
+        (os.path.join(ROOT, "theme", "tokens.css"), os.path.join("theme", "tokens.css")),
+        (os.path.join(ROOT, "theme", "book.css"), os.path.join("theme", "book.css")),
+    ):
+        if os.path.isfile(src_path):
+            dst_path = os.path.join(web_dir, dst_rel)
+            os.makedirs(os.path.dirname(dst_path), exist_ok=True)
+            shutil.copy2(src_path, dst_path)
 
 
 def _run_step(

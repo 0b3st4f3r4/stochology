@@ -1051,6 +1051,45 @@ class TestTier0To3UiUxAndHygiene(unittest.TestCase):
             checked += 1
         self.assertEqual(checked, 106)
 
+    def test_translated_editions_ship_spectrum_js_for_dark_plates(self) -> None:
+        """Verify translated editions ship spectrum.js so dark-mode SVG plate filters load."""
+        import importlib.util
+        import tempfile
+
+        mod_path = ROOT / ".github" / "checks" / "build_translated_pdfs.py"
+        spec = importlib.util.spec_from_file_location("build_translated_pdfs", mod_path)
+        assert spec is not None and spec.loader is not None
+        mod = importlib.util.module_from_spec(spec)
+        sys.modules[spec.name] = mod
+        spec.loader.exec_module(mod)
+
+        with tempfile.TemporaryDirectory() as tmpdir:
+            out_dir = Path(tmpdir)
+            mod._restore_stable_web_assets(str(out_dir))
+            self.assertEqual(
+                (out_dir / "spectrum.js").read_bytes(),
+                (ROOT / "theme" / "pwa" / "spectrum.js").read_bytes(),
+            )
+            self.assertEqual(
+                (out_dir / "mathjax.js").read_bytes(),
+                (ROOT / "mathjax.js").read_bytes(),
+            )
+            self.assertEqual(
+                (out_dir / "theme" / "tokens.css").read_bytes(),
+                (ROOT / "theme" / "tokens.css").read_bytes(),
+            )
+            self.assertEqual(
+                (out_dir / "theme" / "book.css").read_bytes(),
+                (ROOT / "theme" / "book.css").read_bytes(),
+            )
+
+        pages_yml = (ROOT / ".github" / "workflows" / "pages.yml").read_text(encoding="utf-8")
+        self.assertIn('cp theme/pwa/spectrum.js "book/${lang}/spectrum.js"', pages_yml)
+        self.assertIn('check "book/${lang}/spectrum.js"', pages_yml)
+        self.assertIn("check book/spectrum.js", pages_yml)
+        hbs = (ROOT / "theme" / "index.hbs").read_text(encoding="utf-8")
+        self.assertIn('<script src="{{ path_to_root }}spectrum.js"></script>', hbs)
+
 
 class TestH13EgmAndLakehouseRegression(unittest.TestCase):
     def test_egm_drift_check_passes(self) -> None:
