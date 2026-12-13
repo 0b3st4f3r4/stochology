@@ -45,7 +45,7 @@ Derived from `book-src/appendix-g-glossary.md` (§G.2), `book-src/appendix-e-lex
 
 ## 2. Watched Semantic Symbol-Collision Families
 
-Whenever two senses from the same row co-occur in a chapter without explicit local disambiguation (distinct subscript, typographic face, or prose caveat), raise a `[Notation]` finding (`Level 2` if derivations conflate them; `Level 3` if merely unglossed). Automated scripts (`check_notation.py`) scan all `10` ledger families below:
+Whenever two senses from the same row co-occur in a chapter without explicit local disambiguation (distinct subscript, typographic face, or prose caveat), raise a `[Notation]` finding (`Level 2` if derivations conflate them; `Level 3` if merely unglossed). Automated scripts (`check_notation.py`) scan all `13` ledger families below:
 
 1. **`e` / `E` family:**
    - Euler's constant $e \approx 2.718$ (exponentials $e^{-\dots}$, Cramér–Lundberg $e^{-Ru}$) vs.
@@ -70,6 +70,12 @@ Whenever two senses from the same row co-occur in a chapter without explicit loc
    - Calendar horizon $W > 0$ (Ch. `83`) vs. wealth / Brownian path $W\_t$ (Ch. `38`, `90`) vs. queue wait $W\_q$ vs. limited-liability equity $W\_{\mathrm{eq}}$ vs. Turing–Good deciban weight $W$ (Ch. `50`) vs. caregiver allostatic wear $W\_{\mathrm{allostatic}, t}$ (Ch. `42`, `95`); throughput multiplier $M > 1$ (Ch. `83`) vs. market absorption $M(B, \mathrm{TTS})$ and market depth $M$ (Ch. `47`, `90`) vs. Weitzman stochastic discount factor $M$ (Ch. `47` §6.8) vs. $M\_{\mathrm{Leontief}}$ vs. $M\_{\mathrm{Common}}$.
 10. **`\alpha` family:**
    - Pareto tail exponent $\alpha > 0$ (or $\alpha\_{\mathrm{Hill}}$; Hill cutoff estimators $\hat{\alpha}\_k$ / $\hat{\alpha}\_{k,n}$, Ch. `38`, App. `A`, App. `D`) vs. Type I / hoop / shock-window / epoch budgets ($\alpha\_{\mathrm{test}}, \alpha\_{\mathrm{test},\ell}, \alpha\_{\mathrm{hoop}}, \alpha\_{\mathrm{win}} \in (0, 1)$, Chs. `49`, `50`, `93`, `95`, `97`, App. `A`, App. `G`; always subscripted whenever Pareto $\alpha$ co-occurs) vs. restricted affine monoid slope ($\alpha\_a, \bar{\alpha}\_{\mathrm{aff}}$, Chs. `41`, `50`, `89`, `95`, App. `A`) vs. Motter–Lai overload tolerance $\alpha\_{\mathrm{tol}, i}$ (Ch. `53`, App. `A`) vs. Info-Gap uncertainty radius $\alpha\_{\mathrm{IG}}$ (Ch. `47`) vs. recognition cue validity $\alpha\_{\mathrm{recog}}$ (Ch. `95`) vs. Premise Rigging Index rigging fraction $\alpha\_{\mathrm{PRI}}$ (Ch. `93`).
+11. **`H` family:**
+   - Hamiltonian $H(\mathbf{q}, \mathbf{p})$ (Ch. `21`) vs. Shannon entropy $H(X)$ / $H(\mathcal{P})$ / $H\_{\max}$ (Ch. `14`, `21`, `43`) vs. constant-quota harvest $H$ / $D(H)$ (Ch. `23`, `81`, `90`) vs. Hurst exponent $H \in (0.5, 1)$ (Ch. `84`, App. `G`) vs. statistical hypothesis $H\_0 / H\_1 / H\_k$ (Ch. `15`, `18`, `35`, `43`, `50`, `92`) vs. cone homomorphism $\mathcal{H}(Q\_i)$ / horizon scale $H\_{\mathrm{mix}}$ (Ch. `49`, `50`, `96`, App. `A.3`, `A.6`).
+12. **`\Lambda` family:**
+   - Diagonal eigenvalue matrix $Q\Lambda Q^\top$ (Ch. `14`) vs. cross-axis deficit coupling $\Lambda\_{ab}$ (Ch. `98`, `99`, App. `A.7`) vs. likelihood ratio $\Lambda\_t$ / odds-ratio sensitivity $\Lambda \ge 1$ / growth rate $\Lambda > 0$ (Ch. `52`, `77`, `88`) vs. cosmological constant / cutoff scale $\Lambda$.
+13. **`\kappa` family:**
+   - Spectral condition number $\kappa\_2$ (Ch. `14`) vs. performative RRM modulus $\kappa\_{\mathrm{RRM}}$ / $\kappa\_{\mathrm{sel}}$ (Ch. `48`, `78`, `98`, App. `A.3`) vs. Menger vertex connectivity $\kappa\_v(\mathcal{G})$ (Ch. `54`, `84`, App. `A.6`) vs. precautionary cost $\kappa\_{\mathrm{prec}}$ / bit weights $\kappa\_a$ (Ch. `41`, `47`, `50`, `95`) vs. descriptive headroom ratio $\kappa > 1$ (Ch. `38`, `41`) / sensitivity $\kappa > 0$ (Ch. `47`, `61`, `90`, `98`) vs. curvature $\kappa$.
 
 ## 3. MathJax & Concordance Hygiene
 

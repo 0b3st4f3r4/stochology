@@ -3,7 +3,7 @@ r"""Deterministic semantic symbol-collision & LaTeX hygiene detector (Layer 0).
 
 Complements .github/checks/structure.py without duplicating its 5-symbol
 orthographic check_notation() gate. Focuses on:
-  1. Ten semantic symbol-collision families (e/E, R, S, rho, tau, delta, K/k, V, W/M, alpha)
+  1. Thirteen semantic symbol-collision families (e/E, R, S, rho, tau, delta, K/k, V, W/M, alpha, H, Lambda, kappa)
      when multiple distinct senses coexist inside the same manuscript chapter.
   2. e-value (Ramdas test wealth) vs E-value (VanderWeele-Ding sensitivity) casing.
   3. Non-canonical LaTeX typography (_\text{...} subscript drift or \operatorname
@@ -99,6 +99,28 @@ COLLISION_FAMILIES: dict[str, dict[str, str]] = {
         "Recognition / PRI (alpha_recog / alpha_PRI)": r"\\alpha\\?_\{?\\mathrm\{(?:recog|PRI)\}\}?",
         "Affine / tolerance / info-gap slope (alpha_a / bar-alpha_aff / alpha_tol / alpha_IG)": r"\\alpha\\?_a|\\bar\{\\alpha\}\\?_\{?\\mathrm\{aff\}\}?|\\alpha\\?_\{?\\mathrm\{(?:tol|IG)\}\}?",
     },
+    "H": {
+        "Hamiltonian (H(q, p))": r"H\([^)\n]*\\mathbf\{q\}|H\(q,\s*p\)|\\partial\s*H\s*/\s*\\partial|Hamiltonian[^.\n]{0,40}\$H\b",
+        "Shannon entropy (H(X) / H_max)": r"H\\?_\{?\\max\}?|H\((?:X|Y|\\mathcal\{[A-Z]\})(?:\s*\\mid|\s*,|\))|Shannon\s+entropy[^.\n]{0,40}\$H\b",
+        "Constant-quota harvest (H / D(H))": r"D\(H\)|4H/\(rK\)|4H\}\{rK\}|rK/4|harvest[^.\n]{0,30}\$H\$",
+        "Hurst exponent (H)": r"Hurst[^.\n]{0,40}\$H\b|n\^\{?H\}?|2H\s*-\s*1|c\\?_H\b",
+        "Statistical hypothesis (H_0 / H_1 / H_k)": r"\bH\\?_\{?[01k]\}?\b|\bH\\?_\{0,k\}|[Hh]ypothesis\s+\$?H\$?|\\mathbb\{P\}\([^)\n]*H(?![a-zA-Z])",
+        "Cone homomorphism / horizon (mathcal{H}(Q_i) / H_mix)": r"\\mathcal\{H\}\(|H\\?_\{?\\mathrm\{mix\}\}?|aspect\s+depth\s+\$?H\$?",
+    },
+    "Lambda": {
+        "Eigenvalue matrix (Q Lambda Q^T)": r"Q\s*\\Lambda\s*Q|\\Lambda\\?_\{?(?:diag|\\mathrm\{diag\})\}?|eigenvalue[^.\n]{0,40}\\Lambda",
+        "Cross-axis deficit coupling (Lambda_ab)": r"\\Lambda\\?_\{?ab\}?",
+        "Likelihood ratio / odds sensitivity / growth rate (Lambda_t / Lambda)": r"\\Lambda\\?_\{?(?:t|1\s*-\s*q)\}?|likelihood\s+ratio[^.\n]{0,30}\\Lambda|odds[- ]ratio\s+sensitivity[^.\n]{0,20}\\Lambda|growth\s+rate[^.\n]{0,20}\\Lambda|\\Lambda\s*/\s*\(\\Lambda\s*\+\s*1\)",
+        "Cosmological / cutoff scale (Lambda)": r"(?:cosmological\s+constant|cutoff\s+scale|UV\s+cutoff)[^.\n]{0,30}\\Lambda|\\Lambda[^.\n]{0,30}(?:cosmological|cutoff)",
+    },
+    "kappa": {
+        "Condition number (kappa_2 / kappa(A))": r"\\kappa\\?_\{?2\}?\(|\\kappa\([AX]\)|condition\s+number[^.\n]{0,30}\\kappa",
+        "Performative RRM / selection modulus (kappa_RRM / kappa_sel)": r"\\kappa\\?_\{?(?:\\mathrm\{(?:RRM|sel)\}|RRM|sel)\}?",
+        "Menger vertex connectivity (kappa_v(G))": r"\\kappa\\?_\{?v\}?\(",
+        "Precautionary cost / bit weights (kappa_prec / kappa_a)": r"\\kappa\\?_\{?(?:\\mathrm\{(?:prec|epi|vital|gov)\}|prec|a)\}?",
+        "Headroom / impact / spillover sensitivity (kappa)": r"\\kappa\s*>\s*1\b|\\kappa\\mkern3mu\s*A\(B\)|\\kappa\s*B\\?_\{?A,t\}?|sensitivity\s+\$?\\kappa\s*>\s*0",
+        "Curvature (kappa)": r"curvature[^.\n]{0,30}\\kappa|\\kappa[^.\n]{0,30}curvature",
+    },
 }
 
 _COMPILED_COLLISIONS: dict[str, list[tuple[str, re.Pattern[str]]]] = {
@@ -159,6 +181,22 @@ _SENSE_LITERALS: dict[tuple[str, str], tuple[str, ...]] = {
     ("alpha", "Test / Type I / hoop / window / epoch level (alpha_test / alpha_win)"): ("\\alpha",),
     ("alpha", "Recognition / PRI (alpha_recog / alpha_PRI)"): ("\\alpha",),
     ("alpha", "Affine / tolerance / info-gap slope (alpha_a / bar-alpha_aff / alpha_tol / alpha_IG)"): ("\\alpha",),
+    ("H", "Hamiltonian (H(q, p))"): ("H(", "\\partial", "Hamiltonian"),
+    ("H", "Shannon entropy (H(X) / H_max)"): ("H_", "H\\_", "H(X", "H(Y", "H(\\mathcal{", "Shannon"),
+    ("H", "Constant-quota harvest (H / D(H))"): ("D(H)", "4H", "rK/4", "harvest"),
+    ("H", "Hurst exponent (H)"): ("Hurst", "n^", "2H", "c_H", "c\\_H"),
+    ("H", "Statistical hypothesis (H_0 / H_1 / H_k)"): ("H_0", "H\\_0", "H_1", "H\\_1", "H_k", "H\\_k", "H_{0", "H\\_{0", "hypothesis", "Hypothesis", "\\mathbb{P}("),
+    ("H", "Cone homomorphism / horizon (mathcal{H}(Q_i) / H_mix)"): ("\\mathcal{H}(", "H_", "H\\_", "aspect depth"),
+    ("Lambda", "Eigenvalue matrix (Q Lambda Q^T)"): ("\\Lambda",),
+    ("Lambda", "Cross-axis deficit coupling (Lambda_ab)"): ("\\Lambda",),
+    ("Lambda", "Likelihood ratio / odds sensitivity / growth rate (Lambda_t / Lambda)"): ("\\Lambda",),
+    ("Lambda", "Cosmological / cutoff scale (Lambda)"): ("\\Lambda",),
+    ("kappa", "Condition number (kappa_2 / kappa(A))"): ("\\kappa",),
+    ("kappa", "Performative RRM / selection modulus (kappa_RRM / kappa_sel)"): ("\\kappa",),
+    ("kappa", "Menger vertex connectivity (kappa_v(G))"): ("\\kappa",),
+    ("kappa", "Precautionary cost / bit weights (kappa_prec / kappa_a)"): ("\\kappa",),
+    ("kappa", "Headroom / impact / spillover sensitivity (kappa)"): ("\\kappa",),
+    ("kappa", "Curvature (kappa)"): ("\\kappa",),
 }
 
 
