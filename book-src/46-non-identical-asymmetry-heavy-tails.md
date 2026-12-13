@@ -1,7 +1,7 @@
 # The Non-Identical, Scale Invariance, Convexity, and Heavy Tails
 
 <figure class="stoch-figure stoch-logo-figure">
-  <svg xmlns="http://www.w3.org/2000/svg" width="800" height="132" viewBox="0 0 800 132" fill="none" role="img" aria-label="Stochology CH46 · S_VITAL — Asymmetry, Convexity, And Heavy Tails">
+  <svg xmlns="http://www.w3.org/2000/svg" width="800" height="132" viewBox="0 0 800 132" fill="none" role="img" aria-label="Stochology CH46 · VITAL — The Non-Identical, Scale Invariance, Convexity, and Heavy Tails">
   <defs>
     <linearGradient id="ch46-ring" x1="2" y1="78" x2="386" y2="78" gradientUnits="userSpaceOnUse">
       <stop offset="0%" stop-color="var(--logo-green, #10b981)"/>
@@ -101,8 +101,8 @@
   </g>
   <g transform="translate(148, 0)">
     <text x="2" y="27" fill="var(--logo-sub, #1d4ed8)" font-family="ui-monospace, 'Cascadia Code', monospace" font-size="10.5" font-weight="700" letter-spacing="1.2">PART IV · THE FRAMEWORK</text>
-    <text x="498" y="27" text-anchor="end" fill="var(--logo-meta, #475569)" font-family="ui-monospace, 'Cascadia Code', monospace" font-size="10.5" font-weight="700" letter-spacing="1.0">CH46 · S_VITAL</text>
-    <text x="0" y="59" fill="var(--logo-ink, #0f172a)" font-family="system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif" font-size="18.5" font-weight="800" letter-spacing="0.95">ASYMMETRY, CONVEXITY, AND HEAVY TAILS</text>
+    <text x="498" y="27" text-anchor="end" fill="var(--logo-meta, #475569)" font-family="ui-monospace, 'Cascadia Code', monospace" font-size="10.5" font-weight="700" letter-spacing="1.0">CH46 · VITAL</text>
+    <text x="0" y="59" fill="var(--logo-ink, #0f172a)" font-family="system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif" font-size="16.3" font-weight="800" letter-spacing="0.70">THE NON-IDENTICAL, SCALE INVARIANCE, CONVEXITY, AND HEAVY TAILS</text>
     <line x1="2" y1="78" x2="384" y2="78" stroke="url(#ch46-ring)" stroke-width="1.6" stroke-opacity="0.82"/>
     <circle cx="400" cy="78" r="2.0" fill="var(--logo-ticks, #64748b)" fill-opacity="0.42"/>
     <circle cx="415" cy="78" r="2.0" fill="var(--logo-ticks, #64748b)" fill-opacity="0.42"/>

@@ -39,7 +39,7 @@
     <circle cx="94" cy="40" r="4.2" fill="url(#ch99-node-well)" stroke="var(--logo-gold, #f59e0b)" stroke-width="1.8"/>
   </g>
   <g transform="translate(148, 0)">
-    <text x="2" y="27" fill="var(--logo-sub, #1d4ed8)" font-family="ui-monospace, 'Cascadia Code', monospace" font-size="10.5" font-weight="700" letter-spacing="1.2">PART VII · SUPERPOSED AIM</text>
+    <text x="2" y="27" fill="var(--logo-sub, #1d4ed8)" font-family="ui-monospace, 'Cascadia Code', monospace" font-size="10.5" font-weight="700" letter-spacing="1.2">PART VII · THE SUPERPOSED AIM</text>
     <text x="498" y="27" text-anchor="end" fill="var(--logo-meta, #475569)" font-family="ui-monospace, 'Cascadia Code', monospace" font-size="10.5" font-weight="700" letter-spacing="1.0">CH99 · T7⊕T1..T6</text>
     <text x="0" y="59" fill="var(--logo-ink, #0f172a)" font-family="system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif" font-size="18.0" font-weight="800" letter-spacing="0.78">UNSEALING THE VAULT AFTER IMPACT</text>
     <line x1="2" y1="78" x2="384" y2="78" stroke="url(#ch99-ring)" stroke-width="1.6" stroke-opacity="0.82"/>

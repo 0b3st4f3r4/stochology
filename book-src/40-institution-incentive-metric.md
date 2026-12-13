@@ -1,7 +1,7 @@
 # Institution, Incentive, Metric
 
 <figure class="stoch-figure stoch-logo-figure">
-  <svg xmlns="http://www.w3.org/2000/svg" width="800" height="132" viewBox="0 0 800 132" fill="none" role="img" aria-label="Stochology CH40 · INCENTIVES — Institution, Principal, And Agent">
+  <svg xmlns="http://www.w3.org/2000/svg" width="800" height="132" viewBox="0 0 800 132" fill="none" role="img" aria-label="Stochology CH40 · INCENTIVES — Institution, Incentive, Metric">
   <defs>
     <linearGradient id="ch40-ring" x1="2" y1="78" x2="386" y2="78" gradientUnits="userSpaceOnUse">
       <stop offset="0%" stop-color="var(--logo-green, #10b981)"/>
@@ -103,7 +103,7 @@
   <g transform="translate(148, 0)">
     <text x="2" y="27" fill="var(--logo-sub, #1d4ed8)" font-family="ui-monospace, 'Cascadia Code', monospace" font-size="10.5" font-weight="700" letter-spacing="1.2">PART III · FOUNDATIONS OF JUDGMENT</text>
     <text x="498" y="27" text-anchor="end" fill="var(--logo-meta, #475569)" font-family="ui-monospace, 'Cascadia Code', monospace" font-size="10.5" font-weight="700" letter-spacing="1.0">CH40 · INCENTIVES</text>
-    <text x="0" y="59" fill="var(--logo-ink, #0f172a)" font-family="system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif" font-size="20.2" font-weight="800" letter-spacing="1.15">INSTITUTION, PRINCIPAL, AND AGENT</text>
+    <text x="0" y="59" fill="var(--logo-ink, #0f172a)" font-family="system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif" font-size="20.2" font-weight="800" letter-spacing="1.15">INSTITUTION, INCENTIVE, METRIC</text>
     <line x1="2" y1="78" x2="384" y2="78" stroke="url(#ch40-ring)" stroke-width="1.6" stroke-opacity="0.82"/>
     <circle cx="400" cy="78" r="3.8" fill="var(--logo-node-bg, #e2e8f0)" stroke="var(--logo-blue, #2563eb)" stroke-width="2.0"/>
     <circle cx="400" cy="78" r="1.6" fill="var(--logo-blue, #2563eb)"/>
@@ -116,7 +116,7 @@
     <circle cx="490" cy="78" r="6.2" stroke="var(--logo-gold, #f59e0b)" stroke-width="1.5" stroke-dasharray="2.2 1.6"/>
     <circle cx="490" cy="78" r="4.0" fill="var(--logo-node-bg, #e2e8f0)" stroke="var(--logo-crimson, #e11d48)" stroke-width="2.2"/>
     <circle cx="490" cy="78" r="1.8" fill="var(--logo-gold, #f59e0b)"/>
-    <text x="2" y="104" fill="var(--logo-meta, #475569)" font-family="ui-monospace, 'Cascadia Code', monospace" font-size="10.8" font-weight="600" letter-spacing="0.65">HOLMSTRÖM–MILGROM MULTITASKING · INNES LIMITED LIABILITY · PROXY DRIFT</text>
+    <text x="2" y="104" fill="var(--logo-meta, #475569)" font-family="ui-monospace, 'Cascadia Code', monospace" font-size="10.8" font-weight="600" letter-spacing="0.65">COGNITIVE PRECARIZATION · HOLMSTRÖM–MILGROM · LIMITED LIABILITY · PROXY DRIFT</text>
   </g>
   </svg>
 </figure>

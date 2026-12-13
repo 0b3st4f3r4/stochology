@@ -1,7 +1,7 @@
 # Ethics and the Imposition of Risk
 
 <figure class="stoch-figure stoch-logo-figure">
-  <svg xmlns="http://www.w3.org/2000/svg" width="800" height="132" viewBox="0 0 800 132" fill="none" role="img" aria-label="Stochology CH19 · ASYMMETRY — Ethics And The Imposition Of Risk">
+  <svg xmlns="http://www.w3.org/2000/svg" width="800" height="132" viewBox="0 0 800 132" fill="none" role="img" aria-label="Stochology CH19 · ASYMMETRY — Ethics and the Imposition of Risk">
   <defs>
     <!-- Canonical Ring Gradient -->
     <linearGradient id="ch19-ring" x1="2" y1="78" x2="386" y2="78" gradientUnits="userSpaceOnUse">

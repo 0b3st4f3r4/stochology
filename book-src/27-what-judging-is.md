@@ -1,7 +1,7 @@
 # What Judging Is, and What It Is Not
 
 <figure class="stoch-figure stoch-logo-figure">
-  <svg xmlns="http://www.w3.org/2000/svg" width="800" height="132" viewBox="0 0 800 132" fill="none" role="img" aria-label="Stochology CH27 · PHRÓNĒSIS — What Judging Is, And What It Is Not">
+  <svg xmlns="http://www.w3.org/2000/svg" width="800" height="132" viewBox="0 0 800 132" fill="none" role="img" aria-label="Stochology CH27 · PHRÓNĒSIS — What Judging Is, and What It Is Not">
   <defs>
     <linearGradient id="ch27-ring" x1="2" y1="78" x2="386" y2="78" gradientUnits="userSpaceOnUse">
       <stop offset="0%" stop-color="var(--logo-green, #10b981)"/>

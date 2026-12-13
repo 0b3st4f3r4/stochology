@@ -40,7 +40,7 @@
     <line x1="64" y1="58" x2="64" y2="74" stroke="url(#ch98-gold-mira)" stroke-width="1.7"/>
   </g>
   <g transform="translate(148, 0)">
-    <text x="2" y="27" fill="var(--logo-sub, #1d4ed8)" font-family="ui-monospace, 'Cascadia Code', monospace" font-size="10.5" font-weight="700" letter-spacing="1.2">PART VII · SUPERPOSED AIM</text>
+    <text x="2" y="27" fill="var(--logo-sub, #1d4ed8)" font-family="ui-monospace, 'Cascadia Code', monospace" font-size="10.5" font-weight="700" letter-spacing="1.2">PART VII · THE SUPERPOSED AIM</text>
     <text x="498" y="27" text-anchor="end" fill="var(--logo-meta, #475569)" font-family="ui-monospace, 'Cascadia Code', monospace" font-size="10.5" font-weight="700" letter-spacing="1.0">CH98 · [T1..T7]A⊗[T1..T7]B</text>
     <text x="0" y="55" fill="var(--logo-ink, #0f172a)" font-family="system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif" font-size="18.0" font-weight="800" letter-spacing="0.80">WHEN THE TARGET DRAWS ITS BOW</text>
     <line x1="2" y1="80" x2="378" y2="80" stroke="url(#ch98-ring)" stroke-width="1.6" stroke-opacity="0.82"/>

@@ -1,7 +1,7 @@
 # What a Number Doesn't Say
 
 <figure class="stoch-figure stoch-logo-figure">
-  <svg xmlns="http://www.w3.org/2000/svg" width="800" height="132" viewBox="0 0 800 132" fill="none" role="img" aria-label="Stochology CH05 · CREDENCE — Natural Frequencies And Base Rates">
+  <svg xmlns="http://www.w3.org/2000/svg" width="800" height="132" viewBox="0 0 800 132" fill="none" role="img" aria-label="Stochology CH05 · CREDENCE — What a Number Doesn't Say">
   <defs>
     <!-- Divider Progression: Vital Emerald -> Epistemic Sapphire -> Stókhos Gold -> Institutional Crimson -->
     <linearGradient id="ch05-ring" x1="2" y1="78" x2="386" y2="78" gradientUnits="userSpaceOnUse">
@@ -129,7 +129,7 @@
   <g transform="translate(148, 0)">
     <text x="2" y="27" fill="var(--logo-sub, #1d4ed8)" font-family="ui-monospace, 'Cascadia Code', monospace" font-size="10.5" font-weight="700" letter-spacing="1.2">PART I · THINKING UNDER UNCERTAINTY</text>
     <text x="498" y="27" text-anchor="end" fill="var(--logo-meta, #475569)" font-family="ui-monospace, 'Cascadia Code', monospace" font-size="10.5" font-weight="700" letter-spacing="1.0">CH05 · CREDENCE</text>
-    <text x="0" y="59" fill="var(--logo-ink, #0f172a)" font-family="system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif" font-size="20.2" font-weight="800" letter-spacing="1.15">NATURAL FREQUENCIES AND BASE RATES</text>
+    <text x="0" y="59" fill="var(--logo-ink, #0f172a)" font-family="system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif" font-size="20.2" font-weight="800" letter-spacing="1.15">WHAT A NUMBER DOESN'T SAY</text>
     <line x1="2" y1="78" x2="384" y2="78" stroke="url(#ch05-ring)" stroke-width="1.6" stroke-opacity="0.82"/>
     <circle cx="400" cy="78" r="3.8" fill="var(--logo-node-bg, #e2e8f0)" stroke="var(--logo-blue, #2563eb)" stroke-width="2.0"/>
     <circle cx="400" cy="78" r="1.6" fill="var(--logo-blue, #2563eb)"/>
