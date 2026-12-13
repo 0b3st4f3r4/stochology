@@ -1,0 +1,17 @@
+# macOS overlay for OrbStack / Colima / Rancher Desktop / Docker Desktop Kubernetes.
+# On macOS, containers run inside a Linux VM, so OpenClaw Gateway and Host Node
+# run natively on macOS (`launchd`) while PostgreSQL/pgvector, Query Gateway,
+# Grafana, VictoriaMetrics, Loki, and Alloy run in the local cluster.
+
+openclaw:
+  enabled: false
+
+nodeExporter:
+  enabled: false
+
+hostBind:
+  enabled: true
+  hostIP: "127.0.0.1"
+
+queryGateway:
+  mountReviewBlackboard: false

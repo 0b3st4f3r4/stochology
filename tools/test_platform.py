@@ -448,6 +448,88 @@ class TestDatabaseConsolidation(unittest.TestCase):
             self.assertEqual(quotas["google"][6], "local_telemetry")
 
 
+class TestPortabilityGuardrails(unittest.TestCase):
+    def test_no_hardcoded_user_paths_or_machine_ids_in_tools(self) -> None:
+        import re
+
+        forbidden = re.compile(
+            r"(?:/" + "home/" + r"|/" + "Users/" + r")[A-Za-z0-9._-]+"
+            r"|Nitro-" + "ANV15-41"
+            r"|fa9b858a" + "ad87c7f6"
+        )
+        skip_suffixes = {".pyc", ".png", ".jpg", ".bin", ".pdf", ".wasm", ".sqlite", ".duckdb", ".parquet"}
+        offenders: list[str] = []
+        for path in sorted(TOOLS_DIR.rglob("*")):
+            if not path.is_file() or path.suffix in skip_suffixes or "__pycache__" in path.parts:
+                continue
+            txt = path.read_text(encoding="utf-8", errors="ignore")
+            hits = forbidden.findall(txt)
+            if hits:
+                offenders.append(f"{path.relative_to(ROOT)}: {hits[:3]}")
+        self.assertEqual(offenders, [], f"Non-portable paths/IDs found in tools/: {offenders}")
+
+    def test_openclaw_bootstrap_and_doctor(self) -> None:
+        import json
+        import tempfile
+
+        boot_mod = _load_module("test_openclaw_bootstrap_mod", TOOLS_DIR / "openclaw" / "bootstrap.py")
+        doc_mod = _load_module("test_doctor_mod", TOOLS_DIR / "doctor.py")
+
+        with tempfile.TemporaryDirectory() as tmpdir:
+            base = Path(tmpdir)
+            fake_repo = base / "Users" / "alice" / "dev" / "stochology"
+            fake_oc = base / "Users" / "alice" / ".openclaw"
+            fake_review = base / "Users" / "alice" / "stochology-review"
+            fake_repo.mkdir(parents=True)
+            fake_oc.mkdir(parents=True)
+
+            # Existing local credentials/tokens that bootstrap MUST preserve
+            (fake_oc / "openclaw.json").write_text(
+                json.dumps(
+                    {
+                        "gateway": {"auth": {"mode": "token", "token": "keep-me-secret"}},
+                        "models": {"providers": {"custom": {"apiKey": "keep-key"}}},
+                    }
+                ),
+                encoding="utf-8",
+            )
+
+            res = boot_mod.run_bootstrap(
+                repo_root=fake_repo,
+                openclaw_dir=fake_oc,
+                review_root=fake_review,
+                node_label="macbook-pro",
+                node_id="node-macos-001",
+                detect_node=False,
+                dry_run=False,
+            )
+            self.assertEqual(res["unresolved_placeholders"], [])
+            self.assertEqual(res["config_status"], "merged")
+            self.assertFalse(res["review_root_present"])
+
+            merged = json.loads((fake_oc / "openclaw.json").read_text(encoding="utf-8"))
+            self.assertEqual(merged["gateway"]["auth"]["token"], "keep-me-secret")
+            self.assertIn("custom", merged["models"]["providers"])
+            self.assertNotIn("allow", merged.get("plugins", {}))
+            self.assertEqual(merged["agents"]["defaults"]["cwd"], str(fake_repo.resolve()))
+            self.assertEqual(merged["agents"]["entries"]["lean-formal"]["model"]["primary"], "openai/gpt-6.3-astra")
+
+            contract = (fake_oc / "shared-guidance" / "stochology-contract.md").read_text(encoding="utf-8")
+            self.assertIn(str(fake_repo.resolve()), contract)
+            self.assertIn("macbook-pro", contract)
+            self.assertIn("node-macos-001", contract)
+            self.assertNotIn("{{", contract)
+
+            for aid, ws_name in boot_mod.AGENT_WORKSPACES.items():
+                agents_md = (fake_oc / ws_name / "AGENTS.md").read_text(encoding="utf-8")
+                self.assertIn(str(fake_repo.resolve()), agents_md, f"Missing repo root in {aid}")
+                self.assertNotIn("{{", agents_md, f"Unresolved placeholder in {aid}")
+
+        rep = doc_mod.collect_report()
+        self.assertIn(rep["os"], ("Linux", "Darwin", "Windows"))
+        self.assertGreater(len(rep["checks"]), 8)
+
+
 class TestSecurityAudit(unittest.TestCase):
     @classmethod
     def setUpClass(cls) -> None:

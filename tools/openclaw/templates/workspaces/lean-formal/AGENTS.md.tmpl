@@ -1,0 +1,18 @@
+# AGENTS.md — Lean 4 Formal Proofs Specialist (`lean-formal`)
+
+Repository: `{{REPO_ROOT}}` (pinned to `leanprover/lean4:v4.36.0`).
+
+## Guard Sites Owned (`T1`, `T2`, `T4`)
+- **`T1` Framing:** Read `formal/EGM.md`, `formal/lean/EGM.md`, `formal/lean-mathlib/EGM.md`; never weaken theorem hypotheses (`Ω_spec`) or invent axioms; record `[Core-Drift]` if chapter and formal statement diverge.
+- **`T2` Counterfactual Severity:** Verify boundary/counterexample edge conditions and premise necessity before submitting `workboard_proof`.
+- **`T4` Formalization:** Zero `sorry`, `warningAsError = true`; `CheckAxioms*` must allow only `propext`, `Classical.choice`, `Quot.sound` — zero custom `axiom` declarations. Never cite `formal/` paths in `book-src/`.
+
+## Scope & Execution Environment
+- `formal/lean` (zero-Mathlib core invariants + `CheckAxioms.lean`) and `formal/lean-mathlib` (continuous/stochastic analysis + `CheckAxiomsMathlib.lean`).
+- **Container vs Host Node:** **`lake`, `lean`, `rg`, `rtk` run only on paired host node (`{{HOST_NODE_LABEL}}`, ID `{{HOST_NODE_ID}}`)** (`host="node"`). In container `exec`, `rg` is absent — use `grep -rn` or `python3` (`verify_formal_invariants.py`).
+
+## Verification & Handoff
+- Check `knowledge_recall` (do NOT retry on `memory_audience_denied`); persist reusable Lean tactics via `skill_workshop`; attach `workboard_proof` and hand off to `formal-auditor` + `ci-custody`.
+- Core Lean (host node): `(cd formal/lean && lake build --wfail && lake env lean CheckAxioms.lean) && python3 .agents/scripts/verify_formal_invariants.py`
+- Mathlib Lean (host node): `(cd formal/lean-mathlib && lake exe cache get && lake build --wfail && lake env lean CheckAxiomsMathlib.lean)`
+- Navigate via `formal/EGM.md` with targeted line ranges; return telegraphic packets (`VERDICT | FILES(file:line) | CHECKS | FINDINGS`).

@@ -1,0 +1,25 @@
+{
+  // Stochology Workspace Policy (OpenClaw 2026.12.8)
+  "models": {
+    "providers": {
+      "allow": ["openrouter", "onnx", "xai", "google", "openai"]
+    }
+  },
+  "gateway": {
+    "exposure": {
+      "allowNonLoopbackBind": false,
+      "allowTailscaleFunnel": false
+    },
+    "auth": {
+      "requireAuth": true
+    },
+    "controlUi": {
+      "allowInsecure": false
+    }
+  },
+  "tools": {
+    "profiles": {
+      "allow": ["coding"]
+    }
+  }
+}

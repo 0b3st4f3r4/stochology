@@ -14,8 +14,10 @@ persistence:
   # "hostPath" preserves all state on host disk even across `helm uninstall`
   # (k3s local-path StorageClass uses ReclaimPolicy: Delete).
   # Set to "pvc" to provision PersistentVolumeClaims instead.
+  # Note: deploy.sh overrides hostDataRoot, hostPaths.*, and runAs.* dynamically
+  # from the current user's $HOME, $(id -u), and $(id -g) on Linux and macOS.
   mode: hostPath
-  hostDataRoot: /home/silvano-neto/.local/share/stochology-stack
+  hostDataRoot: /var/lib/stochology-stack
   storageClassName: ""
   sizes:
     postgres: 5Gi
@@ -26,15 +28,15 @@ persistence:
     queryGateway: 1Gi
 
 hostPaths:
-  homeDir: /home/silvano-neto
-  openclawState: /home/silvano-neto/.openclaw
-  openclawLogs: /home/silvano-neto/.openclaw/logs
-  openclawCache: /home/silvano-neto/.cache/openclaw
-  openclawConfig: /home/silvano-neto/.config/openclaw
-  stochologyReview: /home/silvano-neto/stochology-review
-  reviewBlackboard: /home/silvano-neto/stochology-review/blackboard
-  documents: /home/silvano-neto/Documents
-  lakehouse: /home/silvano-neto/Documents/stochology/target/lakehouse
+  homeDir: /workspace/home
+  openclawState: /workspace/openclaw
+  openclawLogs: /workspace/openclaw/logs
+  openclawCache: /workspace/cache/openclaw
+  openclawConfig: /workspace/config/openclaw
+  stochologyReview: /workspace/stochology-review
+  reviewBlackboard: /workspace/stochology-review/blackboard
+  documents: /workspace/projects
+  lakehouse: /workspace/projects/stochology/target/lakehouse
 
 runAs:
   uid: 1000
@@ -108,6 +110,7 @@ openclaw:
   imagePullPolicy: IfNotPresent
   serviceName: stochology-openclaw
   port: 18789
+  mountStochologyReview: true
   # Share host PID & UTS/network namespace (with ClusterFirstWithHostNet DNS) so
   # host openclaw-node.service and host `openclaw` CLI pass OpenClaw's Linux
   # gateway-lock (host + pidNsInode) ownership check on the shared ~/.openclaw bind mount.

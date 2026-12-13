@@ -59,8 +59,10 @@ spec:
               value: /etc/ssl/certs/ca-certificates.crt
             - name: OPENCLAW_GATEWAY_PORT
               value: {{ .Values.openclaw.port | quote }}
+            {{- if .Values.openclaw.mountStochologyReview }}
             - name: STOCHOLOGY_REVIEW_ROOT
               value: {{ .Values.hostPaths.stochologyReview | quote }}
+            {{- end }}
             - name: STOCHOLOGY_PG_HOST
               value: {{ .Values.postgres.serviceName | quote }}
             - name: STOCHOLOGY_LOKI_URL
@@ -100,8 +102,10 @@ spec:
               mountPath: {{ .Values.hostPaths.openclawCache }}
             - name: openclaw-config
               mountPath: {{ .Values.hostPaths.openclawConfig }}
+            {{- if .Values.openclaw.mountStochologyReview }}
             - name: stochology-review
               mountPath: {{ .Values.hostPaths.stochologyReview }}
+            {{- end }}
             - name: documents
               mountPath: {{ .Values.hostPaths.documents }}
           resources:
@@ -119,10 +123,12 @@ spec:
           hostPath:
             path: {{ .Values.hostPaths.openclawConfig }}
             type: DirectoryOrCreate
+        {{- if .Values.openclaw.mountStochologyReview }}
         - name: stochology-review
           hostPath:
             path: {{ .Values.hostPaths.stochologyReview }}
             type: DirectoryOrCreate
+        {{- end }}
         - name: documents
           hostPath:
             path: {{ .Values.hostPaths.documents }}

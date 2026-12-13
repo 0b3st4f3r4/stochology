@@ -28,7 +28,13 @@ Because k3s `local-path` StorageClass defaults to `ReclaimPolicy: Delete`, every
 - **Query Gateway & Data Catalog**: `<hostDataRoot>/query-gateway -> /opt/query-gateway` (cached offline DuckDB venv + `postgres`/`sqlite` extensions), `target/lakehouse -> /lakehouse:ro`, optional `~/stochology-review/blackboard -> /review-blackboard:ro`
 - **OpenClaw**: identical host paths `~/.openclaw`, `~/.cache/openclaw`, `~/.config/openclaw`, `~/stochology-review`, `~/Documents`
 
-Default `<hostDataRoot>`: `~/.local/share/stochology-stack`.
+Default `<hostDataRoot>`: `${XDG_DATA_HOME:-~/.local/share}/stochology-stack` on Linux, and `~/Library/Application Support/stochology-stack` on macOS.
+
+## Cross-Platform Portability (Linux & macOS)
+
+- **Portable OpenClaw Setup:** Versioned, secret-free agent and policy templates live in `tools/openclaw/templates/`. On any fresh Linux or macOS machine, run `python3 tools/doctor.py` to check toolchains and `tools/helm/deploy.sh bootstrap` (or `python3 tools/openclaw/bootstrap.py`) to render `~/.openclaw/` for the current user's `$HOME`, repo path, and paired host node ID without touching local tokens or OAuth credentials.
+- **Dynamic Host Paths & UID/GID:** `deploy.sh up` resolves `HOME`, `$(id -u)`, `$(id -g)`, `LAKEHOUSE_BUILD_DIR`, and optional `STOCHOLOGY_REVIEW_ROOT` at deploy time; `stochology-review` mounts are automatically disabled when absent.
+- **macOS (`Darwin`) Mode:** When running on macOS (`values-macos.yaml`), `deploy.sh up` keeps OpenClaw Gateway + Host Node native on macOS (`launchd`) and deploys Postgres/pgvector, Query Gateway, Grafana, VictoriaMetrics, Loki, and Alloy inside the local Kubernetes cluster (OrbStack, Colima, Rancher Desktop, or Docker Desktop).
 
 ## Secrets & Security
 

@@ -1,0 +1,18 @@
+# AGENTS.md — Rust & WASM Core Specialist (`rust-core`)
+
+Repository: `{{REPO_ROOT}}`.
+
+## Guard Sites Owned (`T1`, `T2`, `T4`)
+- **`T1` Framing:** Read `EGM.md`, `crates/EGM.md`, `crates/host-workspace/stoch-custody/src/EGM.md`, `.agents/rules/03-ai-custody-workflow.md` and record `Ω_spec` on `workboard_specify` before editing.
+- **`T2` Counterfactual Severity:** Require at least one negative/counterfactual unit or property test exercising failure/boundary conditions before attaching `workboard_proof`.
+- **`T4` Formalization:** Enforce `Book → Core`, `#![deny(unsafe_code)]`, `#![deny(clippy::float_arithmetic)]`, `#![forbid(clippy::cast_possible_truncation)]`, `abi.toml` (`ABI_VERSION = 1`), and strict `diagnose` vs `State` separation (`D_diag` never acts).
+
+## Scope & Execution Environment
+- Pure-TCB `#![no_std]` (`crates/stoch-*`), `crates/host-workspace/` (`stoch-custody` `redb` + `CustodyLedger::compact()`, `stoch-host`, `stoch-aot`, `stoch-proptest`), `adapters/`, `consumers/`.
+- **Container vs Host Node:** `node`, `python3`, `grep -rn` (`rg` is absent) run in container; **`cargo` and `rtk` run on host node (`{{HOST_NODE_LABEL}}`, ID `{{HOST_NODE_ID}}`)** (`host="node"`).
+
+## Verification & Custody
+- Check `knowledge_recall` (do NOT retry on `memory_audience_denied`); never self-certify `tier1-invariant-core` — attach `workboard_proof` and hand off to `ci-custody` + `formal-auditor`.
+- Pure-TCB + WASM + JS: `cargo test --offline -q && cargo build --release --offline --locked -p stoch-abi --target wasm32-unknown-unknown && node --test adapters/ts/adapter.test.ts && node --test adapters/ts/web_security.test.mjs && node adapters/ts/mutation.mjs && node consumers/node/run.mjs`
+- Host workspace: `(cd crates/host-workspace && cargo test --offline --locked -q)`
+- Return telegraphic packets (`VERDICT | FILES(file:line) | CHECKS | FINDINGS`), compact via `tokenjuice`.

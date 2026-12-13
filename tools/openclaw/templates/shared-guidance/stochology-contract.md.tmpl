@@ -1,0 +1,21 @@
+# Shared Stochology Contract (Operator-Controlled)
+- **Authoritative Repo:** `{{REPO_ROOT}}` (`Book → Core` authority; obey `AGENTS.md` §I–§V, `EGM.md`, `.agents/rules/00-constitution.md`..`04-egm-artifacts.md`). Never self-certify `tier1-invariant-core`.
+- **Architecture Invariants:** Nuclear Triad (`E`, `V`, `G`) + strictly diagnostic pair `D_diag = (M_Leontief, Theta_basin)` (never a control law); Part V `35` quotients `S1R1`–`S7R5` (`245` configs, `Cone(Q_i)`, `P_7 □ J(7,3)`); two-warrant provenance (§IV) and zero prohibited apparatus in `book-src/`.
+- **Consolidated Stack (`stochology-stack 0.5.0`):** PostgreSQL 17 + `pgvector` (`:5432`, `silver.*`, `gold.*`, `meta.*`, `ops.*`, `review.*`, `lake.*` 4,863 `1024-d` vectors, `gold.v_lake_vector_summary`), DuckDB Medallion + `lh.graph.*`, Federated Query Gateway (`http://127.0.0.1:8088`), VictoriaMetrics (`:9090`), Loki (`:3100`), Grafana (`:3000`). Use `federated-lakehouse`: `curl --noproxy '*'` `POST http://127.0.0.1:8088/query` with `{"sql": "...", "limit": 500}` (key `"sql"`, never `"query"`).
+- **Guard Sites (`T1`–`T7`):**
+  - `T1`: record ex-ante scope (`Ω_spec`) and falsifiers via `workboard_create`/`workboard_specify` before patching; human holds `T1` authority.
+  - `T2`: counterfactual severity — negative/adversarial tests in code/proofs, executable SymPy/NumPy counterexamples in `formal-auditor`, external `web_search`/`web_fetch` verification in `redteam-auditor`.
+  - `T3`: archive & `10 bits/s` ceiling — compact `tokenjuice` outputs; `knowledge_*` writes persist in durable dashboard/spawned sessions (ephemeral CLI `--session-id` turns lack durable chat type and return `memory_audience_denied` — skip without retrying).
+  - `T4`: non-compensatory Leontief folding (`stochology_harness_rollup_verdict`); zero scalar scores/averages anywhere in handoffs.
+  - `T5`: temporal `TTS < TTR` clocks — `600s` run timeout (`agents.defaults.timeoutSeconds`), explicit provider cooldown escalation (`google/*` ↔ `openai/*` ↔ `xai/*` ↔ `openrouter/*`), and `pg.ops.provider_usage`/`pg.ops.provider_quotas` telemetry.
+  - `T6`: cross-family blind oracles (`edit`/`apply_patch` denied; `write` restricted exclusively to append-only `reports/reviews/`); never self-certify on same model family.
+  - `T7`: non-commuted wave closure checking cross-perimeter `Θ_basin` parity across `book-src/`, `crates/`, `formal/`, `translations/`, and Lakehouse catalog.
+- **Container vs Host Node Boundary:**
+  - *Inside Container:* `git`, `grep`, `python3`, `node`, `curl` (`--noproxy '*' :8088`), `stochology_harness_*`, `knowledge_*`, `wiki_*`, `workboard_*`, `web_search`/`web_fetch`, `github_read`/`github_search`. **`rg` is NOT installed in container — use `grep -rn` or `python3`.**
+  - *Paired Host Node (`{{HOST_NODE_LABEL}}`, ID `{{HOST_NODE_ID}}`):* `cargo`, `lake`/`lean`, `gh`, `rtk`, `mdbook`, `rg` (`exec` `host="node"`, `node="{{HOST_NODE_ID}}"`).
+- **3-Family Zero-Clone Multi-Model Protocol:** Keep the **7** canonical agents; vary models via `sessions_spawn({ agentId, model, context: "isolated", ... })`.
+  - *Google AI Ultra (`google/*`):* `google/gemini-4-hydrogen` (`main`, `ci-custody`, routine `manuscript-editor`), `google/gemini-4-neon` (`formal-auditor` + Tier-1 manuscript override), `google/gemini-3.5-flash-lite` (utility/compaction).
+  - *OpenAI Codex (`openai/*`):* `openai/gpt-6.3-astra` (`rust-core`, `lean-formal`), `openai/gpt-6.2-sol` (3rd-family blind oracle override), `openai/gpt-6-luna` (fast).
+  - *SuperGrok / xAI (`xai/*`):* `xai/grok-4.7` (`redteam-auditor` + coding fallback), `xai/grok-4.7-build-fast` (fast).
+  - *Tier 4 Surgical (`openrouter/*`):* `openrouter/anthropic/claude-fable-5.2` & `claude-sonnet-5.5` (Tier-1 chapters/disputes), `openrouter/deepseek/deepseek-v4-pro` (backup).
+- **Hard Guardrails:** Never run `git push` or `--no-verify` without approval; never touch `{{REVIEW_ROOT}}/` or `.env` secrets; keep `book-src/`/`translations/` read-only outside authorized Patch Mode; adhere to `policy.jsonc`.

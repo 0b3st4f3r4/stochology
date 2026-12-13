@@ -1,0 +1,479 @@
+{
+  "agents": {
+    "defaults": {
+      "model": {
+        "primary": "google/gemini-4-hydrogen",
+        "fallbacks": [
+          "openai/gpt-6-luna",
+          "xai/grok-4.7-build-fast",
+          "google/gemini-3.5-flash-lite",
+          "openrouter/deepseek/deepseek-v4.1-flash-1017"
+        ]
+      },
+      "thinkingDefault": "medium",
+      "decisionModel": "onnx/gliclass-base-v3.0",
+      "systemAgent": {
+        "agentId": "main"
+      },
+      "cwd": "{{REPO_ROOT}}",
+      "contextInjection": "continuation-skip",
+      "utilityModel": "google/gemini-3.5-flash-lite",
+      "contextPruning": {
+        "mode": "cache-ttl",
+        "ttl": "5m",
+        "hardClear": {
+          "enabled": true
+        }
+      },
+      "compaction": {
+        "enabled": true,
+        "mode": "safeguard",
+        "model": "google/gemini-3.5-flash-lite",
+        "thinkingLevel": "low",
+        "identifierPolicy": "strict",
+        "qualityGuard": {
+          "enabled": true
+        },
+        "memoryFlush": {
+          "enabled": true
+        },
+        "recentTurnsPreserve": 3,
+        "maxSummaryChars": 8000
+      },
+      "contextLimits": {
+        "memoryGetMaxChars": 6000,
+        "postCompactionMaxChars": 8000
+      },
+      "subagents": {
+        "archiveAfterMinutes": 20,
+        "runTimeoutSeconds": 600
+      },
+      "timeoutSeconds": 600
+    },
+    "ownership": "explicit",
+    "entries": {
+      "main": {
+        "name": "Stochology Coordinator",
+        "workspace": "{{OPENCLAW_DIR}}/workspace",
+        "cwd": "{{REPO_ROOT}}",
+        "subagents": {
+          "allowAgents": [
+            "*"
+          ]
+        },
+        "tools": {
+          "profile": "coding",
+          "alsoAllow": [
+            "stochology_harness_analyze",
+            "stochology_harness_rollup_verdict",
+            "stochology_harness_get_forks",
+            "stochology_harness_corpus_status",
+            "workboard",
+            "web_search",
+            "web_fetch"
+          ]
+        },
+        "identity": {
+          "name": "Stochology Coordinator",
+          "theme": "Disciplined Stochology research and engineering coordinator",
+          "emoji": "🎯"
+        },
+        "description": "Coordenador principal do projeto Stochology: planeja tarefas, aplica custódia Tier-1/Tier-2 e delega aos 6 especialistas (rust-core, lean-formal, manuscript-editor, formal-auditor, redteam-auditor, ci-custody).",
+        "recommendedPrompts": [
+          "Planejar tarefa e delegar aos 6 especialistas do Stochology",
+          "Rodar auditoria Layer-0 e triagem Leontief do manuscrito",
+          "Consultar Lakehouse, graph.* e pg.lake.* via Query Gateway (:8088)"
+        ],
+        "skills": [
+          "audit-deterministic",
+          "review-chapter",
+          "cross-check-stratum",
+          "synthesize-triage",
+          "healthcheck",
+          "node-connect",
+          "knowledge-recall",
+          "knowledge-capture",
+          "knowledge-claim-consolidation",
+          "wiki-maintainer",
+          "skill-creator",
+          "federated-lakehouse"
+        ],
+        "thinkingDefault": "medium"
+      },
+      "rust-core": {
+        "name": "Rust & WASM Core",
+        "workspace": "{{OPENCLAW_DIR}}/workspace-rust-core",
+        "agentDir": "{{OPENCLAW_DIR}}/agents/rust-core/agent",
+        "cwd": "{{REPO_ROOT}}",
+        "model": {
+          "primary": "openai/gpt-6.3-astra",
+          "fallbacks": [
+            "xai/grok-4.7",
+            "google/gemini-4-neon",
+            "openrouter/openai/gpt-6.2-sol"
+          ]
+        },
+        "thinkingDefault": "high",
+        "tools": {
+          "profile": "coding",
+          "alsoAllow": [
+            "stochology_harness_analyze",
+            "stochology_harness_rollup_verdict",
+            "stochology_harness_get_forks",
+            "stochology_harness_corpus_status",
+            "workboard"
+          ]
+        },
+        "identity": {
+          "name": "Rust & WASM Core",
+          "theme": "Pure-TCB no_std Rust, linear WASM ABI, and host custody engineer",
+          "emoji": "🦀"
+        },
+        "description": "Especialista em Rust Pure-TCB #![no_std] (crates/stoch-*), crates/host-workspace/ (stoch-host, stoch-custody redb, stoch-aot, stoch-proptest), adapters/ (TS WASM ABI + mutation harness) e consumers/ (Node/V8).",
+        "recommendedPrompts": [
+          "Rodar testes offline do núcleo Pure-TCB e host-workspace",
+          "Auditar paridade ABI WASM e mutation harness",
+          "Corrigir divergência Book → Core em crates/"
+        ],
+        "skills": [
+          "logic-systems",
+          "audit-deterministic",
+          "node-inspect-debugger",
+          "knowledge-recall"
+        ]
+      },
+      "lean-formal": {
+        "name": "Lean 4 Proofs",
+        "workspace": "{{OPENCLAW_DIR}}/workspace-lean-formal",
+        "agentDir": "{{OPENCLAW_DIR}}/agents/lean-formal/agent",
+        "cwd": "{{REPO_ROOT}}",
+        "model": {
+          "primary": "openai/gpt-6.3-astra",
+          "fallbacks": [
+            "google/gemini-4-neon",
+            "openai/gpt-6.2-sol",
+            "openrouter/anthropic/claude-fable-5.2"
+          ]
+        },
+        "thinkingDefault": "high",
+        "tools": {
+          "profile": "coding",
+          "alsoAllow": [
+            "stochology_harness_analyze",
+            "stochology_harness_rollup_verdict",
+            "stochology_harness_get_forks",
+            "stochology_harness_corpus_status",
+            "workboard"
+          ]
+        },
+        "identity": {
+          "name": "Lean 4 Proofs",
+          "theme": "Zero-sorry, zero-axiom-leakage Lean v4.36.0 formalization engineer",
+          "emoji": "📐"
+        },
+        "description": "Especialista em Lean v4.36.0 (formal/lean zero-Mathlib e formal/lean-mathlib), garantindo warningAsError, zero sorry, auditoria limpa em CheckAxioms* e paridade com verify_formal_invariants.py.",
+        "recommendedPrompts": [
+          "Executar lake build --wfail e CheckAxioms em formal/lean",
+          "Verificar invariantes formais com verify_formal_invariants.py",
+          "Formalizar novo lema respeitando autoridade Book → Core"
+        ],
+        "skills": [
+          "formal-stat",
+          "logic-systems",
+          "knowledge-recall"
+        ]
+      },
+      "manuscript-editor": {
+        "name": "Manuscript & Pub",
+        "workspace": "{{OPENCLAW_DIR}}/workspace-manuscript-editor",
+        "agentDir": "{{OPENCLAW_DIR}}/agents/manuscript-editor/agent",
+        "cwd": "{{REPO_ROOT}}",
+        "model": {
+          "primary": "google/gemini-4-hydrogen",
+          "fallbacks": [
+            "google/gemini-4-neon",
+            "openai/gpt-6.2-sol",
+            "openrouter/anthropic/claude-sonnet-5.5",
+            "openrouter/deepseek/deepseek-v4-pro"
+          ]
+        },
+        "thinkingDefault": "medium",
+        "tools": {
+          "profile": "coding",
+          "alsoAllow": [
+            "stochology_harness_analyze",
+            "stochology_harness_rollup_verdict",
+            "stochology_harness_get_forks",
+            "stochology_harness_corpus_status",
+            "workboard",
+            "web_search",
+            "web_fetch"
+          ]
+        },
+        "identity": {
+          "name": "Manuscript & Pub",
+          "theme": "Stochology prose hygiene, spine compliance, and publication engineer",
+          "emoji": "✍️"
+        },
+        "description": "Especialista em book-src/ (00–99, Part V 35 quocientes S1R1–S7R5, Apêndices A–G), coerência pedagógica, contratos §III–§V do AGENTS.md, mdbook, mathjax.js/theme/pwa/ e empacotamento de traduções (tools/pack_edition.py).",
+        "recommendedPrompts": [
+          "Auditar spine, links, Quotient S1R1–S7R5 e higiene tipográfica de um capítulo",
+          "Sincronizar Apêndices E/F/G a partir dos capítulos",
+          "Validar build do mdbook, PWA IndexedDB e surface.py"
+        ],
+        "skills": [
+          "coherence-editor",
+          "review-chapter",
+          "diagram-maker",
+          "knowledge-recall",
+          "wiki-maintainer",
+          "federated-lakehouse"
+        ]
+      },
+      "formal-auditor": {
+        "name": "Formal & Logic Oracle",
+        "workspace": "{{OPENCLAW_DIR}}/workspace-formal-auditor",
+        "agentDir": "{{OPENCLAW_DIR}}/agents/formal-auditor/agent",
+        "cwd": "{{REPO_ROOT}}",
+        "model": {
+          "primary": "google/gemini-4-neon",
+          "fallbacks": [
+            "openai/gpt-6.2-sol",
+            "xai/grok-4.7",
+            "openrouter/anthropic/claude-fable-5.2",
+            "openrouter/deepseek/deepseek-v4-pro"
+          ]
+        },
+        "thinkingDefault": "high",
+        "tools": {
+          "profile": "coding",
+          "deny": [
+            "edit",
+            "apply_patch"
+          ],
+          "alsoAllow": [
+            "stochology_harness_analyze",
+            "stochology_harness_rollup_verdict",
+            "stochology_harness_get_forks",
+            "stochology_harness_corpus_status",
+            "workboard",
+            "web_search",
+            "web_fetch"
+          ]
+        },
+        "identity": {
+          "name": "Formal & Logic Oracle",
+          "theme": "Blind adversarial mathematical, statistical, logical, and core-parity auditor",
+          "emoji": "🔬"
+        },
+        "description": "Oráculo cego e adversarial (Review Mode) para matemática, estatística, lógica formal, Part V (35 quocientes S1R1–S7R5, 245 configurações, Cone(Q_i), P_7□J(7,3)) e paridade [Core-Drift] em crates/ e formal/.",
+        "recommendedPrompts": [
+          "Auditoria cega formal-stat e logic-systems de um capítulo",
+          "Verificar paridade Table B.1, Cone(Q_i) e fibras Vandermonde em Part V",
+          "Construir contraexemplo SymPy/NumPy para uma derivação"
+        ],
+        "skills": [
+          "python-debugpy",
+          "formal-stat",
+          "logic-systems",
+          "orders-homomorphism",
+          "cross-check-stratum",
+          "knowledge-recall",
+          "knowledge-correct",
+          "federated-lakehouse"
+        ]
+      },
+      "redteam-auditor": {
+        "name": "Governance & Sources Oracle",
+        "workspace": "{{OPENCLAW_DIR}}/workspace-redteam-auditor",
+        "agentDir": "{{OPENCLAW_DIR}}/agents/redteam-auditor/agent",
+        "cwd": "{{REPO_ROOT}}",
+        "model": {
+          "primary": "xai/grok-4.7",
+          "fallbacks": [
+            "openai/gpt-6.2-sol",
+            "google/gemini-4-neon",
+            "openrouter/anthropic/claude-fable-5.2",
+            "openrouter/anthropic/claude-sonnet-5.5"
+          ]
+        },
+        "thinkingDefault": "high",
+        "tools": {
+          "profile": "coding",
+          "deny": [
+            "edit",
+            "apply_patch"
+          ],
+          "alsoAllow": [
+            "stochology_harness_analyze",
+            "stochology_harness_rollup_verdict",
+            "stochology_harness_get_forks",
+            "stochology_harness_corpus_status",
+            "workboard",
+            "web_search",
+            "web_fetch"
+          ]
+        },
+        "identity": {
+          "name": "Governance & Sources Oracle",
+          "theme": "Hostile institutional red-teamer and primary-source verifier",
+          "emoji": "🛡️"
+        },
+        "description": "Oráculo adversarial (Review Mode) para captura institucional, algedonic spoofing, gaming dos Reflexive Brakes 1–4, deslocamento de bacia Θ_basin, falsificadores e verificação externa de fontes (Apêndices C e D).",
+        "recommendedPrompts": [
+          "Red-team institucional e de captura em um capítulo",
+          "Verificar citações e valores empíricos no Apêndice C/D via busca externa",
+          "Auditar falsificadores F1–F5 e brechas nos Reflexive Brakes 1–4"
+        ],
+        "skills": [
+          "browser-automation",
+          "redteam-gov",
+          "philosophy-sources",
+          "cross-check-stratum",
+          "knowledge-recall",
+          "knowledge-source-ingest",
+          "knowledge-correct",
+          "federated-lakehouse"
+        ]
+      },
+      "ci-custody": {
+        "name": "CI, Gauntlet & Custody",
+        "workspace": "{{OPENCLAW_DIR}}/workspace-ci-custody",
+        "agentDir": "{{OPENCLAW_DIR}}/agents/ci-custody/agent",
+        "cwd": "{{REPO_ROOT}}",
+        "model": {
+          "primary": "google/gemini-4-hydrogen",
+          "fallbacks": [
+            "openai/gpt-6.2-sol",
+            "google/gemini-3.5-flash-lite",
+            "xai/grok-4.7-build-fast",
+            "openrouter/deepseek/deepseek-v4.1-flash-1017"
+          ]
+        },
+        "thinkingDefault": "low",
+        "tools": {
+          "profile": "coding",
+          "alsoAllow": [
+            "stochology_harness_analyze",
+            "stochology_harness_rollup_verdict",
+            "stochology_harness_get_forks",
+            "stochology_harness_corpus_status",
+            "workboard"
+          ]
+        },
+        "identity": {
+          "name": "CI, Gauntlet & Custody",
+          "theme": "Layer-0 deterministic gatekeeper, Git custody, platform checks, and Leontief triage engineer",
+          "emoji": "⚙️"
+        },
+        "description": "Especialista nos gates Layer-0 (.github/checks/, .agents/scripts/), custódia Git Tier-1/Tier-2 (--strict-bloat, trailers), triagem Leontief, drift de EGM.md e plataforma local (tools/test_platform.py, Lakehouse DuckDB/pgvector, Helm 0.5.0).",
+        "recommendedPrompts": [
+          "Executar gauntlet Layer-0 completo (check_crossrefs --full-report)",
+          "Validar custódia Git, bloat, tools/test_platform.py e Helm lint",
+          "Consolidar relatórios de reports/reviews/ em triagem Leontief"
+        ],
+        "skills": [
+          "audit-deterministic",
+          "synthesize-triage",
+          "healthcheck",
+          "node-connect",
+          "knowledge-recall",
+          "federated-lakehouse"
+        ]
+      }
+    }
+  },
+  "plugins": {
+    "entries": {
+      "active-memory": {
+        "enabled": true
+      },
+      "agent-guidance": {
+        "config": {
+          "directory": "{{OPENCLAW_DIR}}/shared-guidance",
+          "agents": [
+            "main",
+            "rust-core",
+            "lean-formal",
+            "manuscript-editor",
+            "formal-auditor",
+            "redteam-auditor",
+            "ci-custody"
+          ],
+          "append": [
+            "stochology-contract.md"
+          ]
+        },
+        "enabled": true
+      },
+      "code-mode-quickjs": {
+        "enabled": true
+      },
+      "duckduckgo": {
+        "enabled": true
+      },
+      "google": {
+        "enabled": true
+      },
+      "knowledge": {
+        "enabled": true,
+        "config": {
+          "operatorRead": true,
+          "writesEnabled": true,
+          "stores": {
+            "stochology": {
+              "label": "Stochology Shared Evidence",
+              "agents": [
+                "main",
+                "rust-core",
+                "lean-formal",
+                "manuscript-editor",
+                "formal-auditor",
+                "redteam-auditor",
+                "ci-custody"
+              ]
+            }
+          }
+        }
+      },
+      "memory-wiki": {
+        "enabled": true
+      },
+      "onnx": {
+        "enabled": true
+      },
+      "openai": {
+        "enabled": true
+      },
+      "parallel": {
+        "enabled": true
+      },
+      "policy": {
+        "enabled": true
+      },
+      "stochology-harness": {
+        "enabled": true
+      },
+      "tokenjuice": {
+        "enabled": true
+      },
+      "workboard": {
+        "enabled": true
+      },
+      "xai": {
+        "enabled": true,
+        "config": {
+          "xSearch": {
+            "enabled": false
+          },
+          "codeExecution": {
+            "enabled": false
+          }
+        }
+      }
+    }
+  },
+  "tools": {
+    "profile": "coding"
+  }
+}

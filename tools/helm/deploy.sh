@@ -8,10 +8,20 @@ source "$REPO_ROOT/tools/lib/postgres_load_stream.sh"
 
 export KUBECONFIG="${KUBECONFIG:-$HOME/.kube/config}"
 
+HOST_OS="$(uname -s)"
+HOST_UID="$(id -u)"
+HOST_GID="$(id -g)"
+
 RELEASE="${RELEASE:-stochology-stack}"
 NAMESPACE="${NAMESPACE:-stochology}"
-HOST_DATA_ROOT="${HOST_DATA_ROOT:-$HOME/.local/share/stochology-stack}"
+if [[ "$HOST_OS" == "Darwin" ]]; then
+  HOST_DATA_ROOT="${HOST_DATA_ROOT:-$HOME/Library/Application Support/stochology-stack}"
+else
+  HOST_DATA_ROOT="${HOST_DATA_ROOT:-${XDG_DATA_HOME:-$HOME/.local/share}/stochology-stack}"
+fi
 LAKEHOUSE_BUILD_DIR="${LAKEHOUSE_BUILD_DIR:-$REPO_ROOT/target/lakehouse}"
+DOCUMENTS_ROOT="${DOCUMENTS_ROOT:-$(dirname "$REPO_ROOT")}"
+STOCHOLOGY_REVIEW_ROOT="${STOCHOLOGY_REVIEW_ROOT:-$HOME/stochology-review}"
 PG_DB="${PG_DB:-stochology}"
 PG_USER="${PG_USER:-stochology}"
 PG_PASSWORD="${PG_PASSWORD:-stochology-dev}"
@@ -29,13 +39,14 @@ Manage the unified Stochology k3s Helm stack (PostgreSQL 17/pgvector, DuckDB/Par
 VictoriaMetrics, Loki, Alloy, Grafana, Query Gateway, and OpenClaw 2026.12.8):
 
 Commands:
+  bootstrap          Render portable OpenClaw templates into ~/.openclaw without touching secrets
   up                 Perform clean local cutover, deploy Helm release, seed DBs, wait for active HTTP services, and open the Hub
   seed               Rebuild & load Lakehouse (silver/gold/meta), Blackboard PG mirror, OpenClaw ops.*, and Data Catalog
   open [hub|all]     Open the Stochology Services Hub (default) or active service URLs in the system default browser
-  status             Show pods, services, ingress, host ports, and openclaw-node systemd status
+  status             Show pods, services, ingress, host ports, and openclaw-node host service status
   logs [component]   Show last 100 log lines (postgres|loki|alloy|grafana|prometheus|node-exporter|kube-state-metrics|query-gateway|openclaw; default: openclaw)
   down               Uninstall Helm release (preserves all hostPath data under HOST_DATA_ROOT and ~/.openclaw)
-  lint               Run helm lint and render templates in both hostPath and PVC modes
+  lint               Run helm lint and render templates in hostPath, PVC, and macOS modes
   help               Show this help message
 
 Environment overrides:
@@ -101,7 +112,22 @@ stop_docker_standalone() {
   done
 }
 
+port_18789_listening() {
+  if command -v ss >/dev/null 2>&1; then
+    ss -tulpn 2>/dev/null | grep -qE ':18789\b'
+  elif command -v lsof >/dev/null 2>&1; then
+    lsof -nP -iTCP:18789 -sTCP:LISTEN >/dev/null 2>&1
+  else
+    return 1
+  fi
+}
+
 cutover_local_openclaw() {
+  # On macOS, OpenClaw Gateway + Host Node stay native on the host (values-macos.yaml disables the pod).
+  if [[ "$HOST_OS" == "Darwin" ]]; then
+    return 0
+  fi
+
   # Wait for any terminating release pods to finish exiting before inspecting live pods or port 18789.
   local term_pods
   term_pods="$(kubectl -n "$NAMESPACE" get pods -l "app.kubernetes.io/instance=$RELEASE" \
@@ -118,7 +144,7 @@ cutover_local_openclaw() {
   fi
 
   local host_gw_active="false"
-  if systemctl --user is-active --quiet openclaw-gateway.service 2>/dev/null; then
+  if command -v systemctl >/dev/null 2>&1 && systemctl --user is-active --quiet openclaw-gateway.service 2>/dev/null; then
     host_gw_active="true"
   fi
 
@@ -142,7 +168,7 @@ cutover_local_openclaw() {
     systemctl --user stop openclaw-gateway.service >/dev/null 2>&1 || true
   fi
 
-  if systemctl --user is-enabled --quiet openclaw-gateway.service 2>/dev/null; then
+  if command -v systemctl >/dev/null 2>&1 && systemctl --user is-enabled --quiet openclaw-gateway.service 2>/dev/null; then
     echo "Disabling host openclaw-gateway.service..."
     systemctl --user disable openclaw-gateway.service >/dev/null 2>&1 || true
   fi
@@ -150,14 +176,13 @@ cutover_local_openclaw() {
   if [[ "$k3s_openclaw_running" != "true" ]]; then
     local i
     for ((i = 1; i <= 20; i++)); do
-      if ! ss -tulpn 2>/dev/null | grep -qE ':18789\b'; then
+      if ! port_18789_listening; then
         break
       fi
       sleep 1
     done
-    if ss -tulpn 2>/dev/null | grep -qE ':18789\b'; then
-      echo "Error: port 18789 is still occupied on host before k3s deployment:" >&2
-      ss -tulpn 2>/dev/null | grep -E ':18789\b' >&2 || true
+    if port_18789_listening; then
+      echo "Error: port 18789 is still occupied on host before k3s deployment." >&2
       exit 1
     fi
     echo "Verified port 18789 is free for k3s OpenClaw cutover."
@@ -265,6 +290,13 @@ wait_for_all_services() {
 
 open_url() {
   local url="$1"
+  if [[ "$HOST_OS" == "Darwin" ]]; then
+    if command -v open >/dev/null 2>&1; then
+      nohup open "$url" >/dev/null 2>&1 &
+      return 0
+    fi
+    return 1
+  fi
   if [[ -z "${DISPLAY:-}" && -z "${WAYLAND_DISPLAY:-}" ]]; then
     return 1
   fi
@@ -274,10 +306,6 @@ open_url() {
   fi
   if command -v gio >/dev/null 2>&1; then
     nohup gio open "$url" >/dev/null 2>&1 &
-    return 0
-  fi
-  if command -v open >/dev/null 2>&1; then
-    nohup open "$url" >/dev/null 2>&1 &
     return 0
   fi
   return 1
@@ -322,7 +350,12 @@ cmd_lint() {
   helm lint "$CHART_DIR"
   helm template "$RELEASE" "$CHART_DIR" >/dev/null
   helm template "$RELEASE" "$CHART_DIR" --set persistence.mode=pvc >/dev/null
-  echo "Helm chart lint & template checks passed (hostPath + pvc)."
+  helm template "$RELEASE" "$CHART_DIR" -f "$CHART_DIR/values-macos.yaml" >/dev/null
+  echo "Helm chart lint & template checks passed (hostPath + pvc + macOS)."
+}
+
+cmd_bootstrap() {
+  python3 "$REPO_ROOT/tools/openclaw/bootstrap.py" "$@"
 }
 
 cmd_seed() {
@@ -395,12 +428,39 @@ cmd_up() {
   sync_openclaw_env_secret
   cmd_lint
 
-  echo "Deploying Helm release '$RELEASE' into namespace '$NAMESPACE'..."
+  local mount_review="false"
+  if [[ -d "$STOCHOLOGY_REVIEW_ROOT" ]]; then
+    mount_review="true"
+  fi
+  local mount_blackboard="false"
+  if [[ -f "$STOCHOLOGY_REVIEW_ROOT/blackboard/book_review.sqlite" ]]; then
+    mount_blackboard="true"
+  fi
+
+  local os_values_args=()
+  if [[ "$HOST_OS" == "Darwin" ]]; then
+    os_values_args+=(-f "$CHART_DIR/values-macos.yaml")
+  fi
+
+  echo "Deploying Helm release '$RELEASE' into namespace '$NAMESPACE' (OS=$HOST_OS, uid=$HOST_UID, gid=$HOST_GID)..."
   helm upgrade --install "$RELEASE" "$CHART_DIR" \
     --namespace "$NAMESPACE" \
     --create-namespace \
+    ${os_values_args[@]+"${os_values_args[@]}"} \
     --set "persistence.hostDataRoot=$HOST_DATA_ROOT" \
+    --set "runAs.uid=$HOST_UID" \
+    --set "runAs.gid=$HOST_GID" \
+    --set "hostPaths.homeDir=$HOME" \
+    --set "hostPaths.openclawState=$HOME/.openclaw" \
+    --set "hostPaths.openclawLogs=$HOME/.openclaw/logs" \
+    --set "hostPaths.openclawCache=$HOME/.cache/openclaw" \
+    --set "hostPaths.openclawConfig=$HOME/.config/openclaw" \
+    --set "hostPaths.stochologyReview=$STOCHOLOGY_REVIEW_ROOT" \
+    --set "hostPaths.reviewBlackboard=$STOCHOLOGY_REVIEW_ROOT/blackboard" \
+    --set "hostPaths.documents=$DOCUMENTS_ROOT" \
     --set "hostPaths.lakehouse=$LAKEHOUSE_BUILD_DIR" \
+    --set "openclaw.mountStochologyReview=$mount_review" \
+    --set "queryGateway.mountReviewBlackboard=$mount_blackboard" \
     --set "postgres.database=$PG_DB" \
     --set "postgres.user=$PG_USER" \
     --set "postgres.password=$PG_PASSWORD" \
@@ -416,10 +476,18 @@ cmd_up() {
   wait_for_all_services
 
   if [[ "$CONNECT_HOST_NODE" == "true" ]]; then
-    echo "Starting & enabling host openclaw-node.service..."
-    systemctl --user reset-failed openclaw-node.service >/dev/null 2>&1 || true
-    systemctl --user enable openclaw-node.service >/dev/null 2>&1 || true
-    systemctl --user restart openclaw-node.service
+    if [[ "$HOST_OS" == "Darwin" ]]; then
+      if command -v openclaw >/dev/null 2>&1; then
+        echo "Starting native macOS OpenClaw gateway & node..."
+        openclaw gateway start >/dev/null 2>&1 || true
+        openclaw node start >/dev/null 2>&1 || true
+      fi
+    elif command -v systemctl >/dev/null 2>&1; then
+      echo "Starting & enabling host openclaw-node.service..."
+      systemctl --user reset-failed openclaw-node.service >/dev/null 2>&1 || true
+      systemctl --user enable openclaw-node.service >/dev/null 2>&1 || true
+      systemctl --user restart openclaw-node.service
+    fi
   fi
 
   cat <<EOF
@@ -444,9 +512,15 @@ cmd_status() {
   require_tools
   kubectl -n "$NAMESPACE" get pods,svc,ingress -o wide
   echo ""
-  echo "Systemd user units:"
-  echo "  openclaw-gateway.service : $(systemctl --user is-active openclaw-gateway.service 2>/dev/null || true) (enabled: $(systemctl --user is-enabled openclaw-gateway.service 2>/dev/null || true))"
-  echo "  openclaw-node.service    : $(systemctl --user is-active openclaw-node.service 2>/dev/null || true) (enabled: $(systemctl --user is-enabled openclaw-node.service 2>/dev/null || true))"
+  if [[ "$HOST_OS" == "Darwin" ]]; then
+    echo "macOS native OpenClaw host status:"
+    openclaw gateway status 2>/dev/null || true
+    openclaw node status 2>/dev/null || true
+  elif command -v systemctl >/dev/null 2>&1; then
+    echo "Systemd user units:"
+    echo "  openclaw-gateway.service : $(systemctl --user is-active openclaw-gateway.service 2>/dev/null || true) (enabled: $(systemctl --user is-enabled openclaw-gateway.service 2>/dev/null || true))"
+    echo "  openclaw-node.service    : $(systemctl --user is-active openclaw-node.service 2>/dev/null || true) (enabled: $(systemctl --user is-enabled openclaw-node.service 2>/dev/null || true))"
+  fi
   echo ""
   echo "Persistent host root: $HOST_DATA_ROOT"
 }
@@ -476,7 +550,9 @@ cmd_logs() {
 
 cmd_down() {
   require_tools
-  if systemctl --user is-active --quiet openclaw-node.service 2>/dev/null; then
+  if [[ "$HOST_OS" == "Darwin" ]]; then
+    openclaw node stop >/dev/null 2>&1 || true
+  elif command -v systemctl >/dev/null 2>&1 && systemctl --user is-active --quiet openclaw-node.service 2>/dev/null; then
     echo "Stopping host openclaw-node.service before uninstall..."
     systemctl --user stop openclaw-node.service >/dev/null 2>&1 || true
   fi
@@ -495,6 +571,7 @@ if [[ $# -gt 0 ]]; then
 fi
 
 case "$cmd" in
+  bootstrap) cmd_bootstrap "$@" ;;
   up) cmd_up "$@" ;;
   seed) cmd_seed "$@" ;;
   open) cmd_open "$@" ;;
