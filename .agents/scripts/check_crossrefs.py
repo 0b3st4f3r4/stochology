@@ -20,6 +20,7 @@ import re
 import subprocess
 import sys
 import urllib.parse
+from concurrent.futures import ThreadPoolExecutor
 from datetime import datetime, timezone
 from pathlib import Path
 
@@ -239,8 +240,9 @@ def run_full_deterministic_suite() -> int:
     stamp = now_utc.strftime("%Y%m%d-%H%M")
     REVIEWS_DIR.mkdir(parents=True, exist_ok=True)
 
-    procs = [
-        subprocess.run(
+    def _run_gate(item: tuple[str, tuple[str, ...], str]) -> subprocess.CompletedProcess[str]:
+        rel_path, cli_args, _ = item
+        return subprocess.run(
             [sys.executable, str(ROOT / rel_path), *cli_args],
             cwd=ROOT,
             capture_output=True,
@@ -248,8 +250,9 @@ def run_full_deterministic_suite() -> int:
             timeout=120,
             check=False,
         )
-        for rel_path, cli_args, _ in _SUITE_GATES
-    ]
+
+    with ThreadPoolExecutor(max_workers=len(_SUITE_GATES)) as pool:
+        procs = list(pool.map(_run_gate, _SUITE_GATES))
     ci_out = procs[0].stdout.strip() or procs[0].stderr.strip()
     ci_tail = "\n".join(ci_out.splitlines()[-12:])
 

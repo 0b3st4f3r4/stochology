@@ -34,7 +34,7 @@ def xml_escape_attr(text: str) -> str:
     return xml_escape_text(text).replace('"', "&quot;")
 
 
-@dataclass
+@dataclass(slots=True)
 class Node:
     tag: str
     attrs: list[tuple[str, str]] = field(default_factory=list)
@@ -46,9 +46,13 @@ def render_node(node: Node | str) -> str:
     if isinstance(node, str):
         return xml_escape_text(node)
 
-    attrs_str = "".join(
-        f' {k}="{xml_escape_attr(v)}"' if v is not None else f' {k}="{k}"'
-        for k, v in node.attrs
+    attrs_str = (
+        ""
+        if not node.attrs
+        else "".join(
+            f' {k}="{xml_escape_attr(v)}"' if v is not None else f' {k}="{k}"'
+            for k, v in node.attrs
+        )
     )
     if not node.children:
         if node.is_svg or node.tag in HTML_VOID_TAGS:
@@ -294,61 +298,40 @@ SIZE_DELIM_CMDS = frozenset(
 )
 
 
+_UNICODE_CMD_RE = re.compile(r"\\unicode\{\s*(?:0x|x)([0-9A-Fa-f]+)\s*\}")
+_TEX_TOK_RE = re.compile(
+    r"\s+"
+    r"|(\\\\)"
+    r"|\\([^\W\d_]+)"
+    r"|\\(.)"
+    r"|\\$"
+    r"|([{}_^&])"
+    r"|(\d+(?:\.\d+)*)"
+    r"|([^\W\d_])"
+    r"|(\S)",
+    re.DOTALL,
+)
+_TOK_KIND = (None, "rowsep", "cmd", "esc", None, "num", "ident", "op")
+
+
 def _preprocess_tex(raw: str) -> str:
     s = html.unescape(raw)
     s = s.replace("’", "'").replace("‘", "'").replace("–", "-").replace("—", "-")
-    s = re.sub(
-        r"\\unicode\{\s*(?:0x|x)([0-9A-Fa-f]+)\s*\}",
-        lambda m: chr(int(m.group(1), 16)),
-        s,
-    )
+    if "\\unicode" in s:
+        s = _UNICODE_CMD_RE.sub(lambda m: chr(int(m.group(1), 16)), s)
     return s.strip()
 
 
 def _tokenize_tex(s: str) -> list[tuple[str, str]]:
     tokens: list[tuple[str, str]] = []
-    i = 0
-    n = len(s)
-    while i < n:
-        ch = s[i]
-        if ch.isspace():
-            i += 1
+    append = tokens.append
+    tok_kind = _TOK_KIND
+    for m in _TEX_TOK_RE.finditer(s):
+        idx = m.lastindex
+        if idx is None:
             continue
-        if ch == "\\":
-            if i + 1 < n and s[i + 1] == "\\":
-                tokens.append(("rowsep", "\\\\"))
-                i += 2
-                continue
-            if i + 1 < n and s[i + 1].isalpha():
-                j = i + 1
-                while j < n and s[j].isalpha():
-                    j += 1
-                tokens.append(("cmd", s[i + 1 : j]))
-                i = j
-                continue
-            if i + 1 < n:
-                tokens.append(("esc", s[i + 1]))
-                i += 2
-                continue
-            i += 1
-            continue
-        if ch in "{}_^&":
-            tokens.append((ch, ch))
-            i += 1
-            continue
-        if ch.isdigit():
-            j = i
-            while j < n and (s[j].isdigit() or (s[j] == "." and j + 1 < n and s[j + 1].isdigit())):
-                j += 1
-            tokens.append(("num", s[i:j]))
-            i = j
-            continue
-        if ch.isalpha():
-            tokens.append(("ident", ch))
-            i += 1
-            continue
-        tokens.append(("op", ch))
-        i += 1
+        val = m.group(idx)
+        append((tok_kind[idx] or val, val))
     return tokens
 
 

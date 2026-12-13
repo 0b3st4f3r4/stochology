@@ -557,12 +557,28 @@ def _parse_pdf_xref(data: bytes) -> tuple[dict[int, int], int | None]:
 
     if not offsets or root_obj is None:
         # Preserve exact byte offsets into `data` by replacing stream spans with equal-length spaces.
-        cleaned = re.sub(
-            rb"stream\r?\n.*?\r?\nendstream",
-            lambda m: b" " * len(m.group(0)),
-            data,
-            flags=re.DOTALL,
-        )
+        if b"stream" not in data:
+            cleaned = data
+        else:
+            out = bytearray()
+            pos = 0
+            stream_start_re = re.compile(rb"stream\r?\n")
+            endstream_re = re.compile(rb"\r?\nendstream")
+            while True:
+                m_start = stream_start_re.search(data, pos)
+                if m_start is None:
+                    break
+                m_end = endstream_re.search(data, m_start.end())
+                if m_end is None:
+                    break
+                out.extend(data[pos:m_start.start()])
+                out.extend(b" " * (m_end.end() - m_start.start()))
+                pos = m_end.end()
+            if pos == 0:
+                cleaned = data
+            else:
+                out.extend(data[pos:])
+                cleaned = bytes(out)
         for m in re.finditer(rb"(?:^|[\r\n])(\d+)\s+0\s+obj\b", cleaned):
             offsets.setdefault(int(m.group(1)), m.start(1))
         for obj_num in offsets:

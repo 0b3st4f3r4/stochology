@@ -416,7 +416,7 @@ def check_ledger() -> None:
 
 CITE_NAME = r"(?:Mc|Mac|De|Di|La|Le)?[A-ZÀ-Ý][a-zà-ÿ'’]+(?:-[A-ZÀ-Ý]?[a-zà-ÿ'’]+)*"
 CITE_NARRATIVE = re.compile(
-    r"(?:(" + CITE_NAME + r")\s+)?((?:" + CITE_NAME + r")(?:(?:,\s+" + CITE_NAME + r")*,?\s+(?:and|&)\s+"
+    r"(?:(" + CITE_NAME + r")\s+)?((?:" + CITE_NAME + r")(?:(?:,\s+" + CITE_NAME + r")*+,?\s+(?:and|&)\s+"
     + CITE_NAME + r"|\s+et al\.)?)(?:'s|’s)?\s+\((\d{4})[a-z]?(?:[,;][^)]*)?\)"
 )
 CITE_GROUP = re.compile(r"\(([^()]*\d{4}[^()]*)\)")
@@ -463,6 +463,8 @@ def _extract_citations(
     checks: list[tuple[int, list[str], str, str]] = []
     calls: list[tuple[int, list[str], str, str]] = []
     for line_no, line in enumerate(citation_text(text).splitlines(), 1):
+        if "(" not in line:
+            continue
         for match in CITE_NARRATIVE.finditer(line):
             before, run, year = match.group(1), match.group(2), match.group(3)
             raw_names = [name for name in _CITE_NAME_RE.findall(run) if name not in NOT_AUTHORS]
@@ -1362,7 +1364,7 @@ def year_has_following_name(prose: str, end: int) -> bool:
         )
     )
 
-YEAR_PARAGRAPH = re.compile(r"(?:[^\n]+\n?)+(?=\n\s*\n|\Z)")
+YEAR_PARAGRAPH = re.compile(r"[^\n]+(?:\n(?![ \t]*\n)[^\n]+)*")
 YEAR_TABLE_ROW = re.compile(r"^\s*\|")
 
 

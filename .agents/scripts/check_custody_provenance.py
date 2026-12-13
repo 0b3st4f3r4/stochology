@@ -710,7 +710,18 @@ def _working_stats(diff_ref,head_ref="HEAD",*,staged=False,working_tree=False,ta
     if _is_media_bloat_file(up) or _is_translation_archive_file(up):
       _zero_asset(up,{},append_row=True)
       continue
-    ut=_rt(ROOT / up)
+    try:
+      raw_bytes=(ROOT / up).read_bytes()
+    except OSError:
+      raw_bytes=b""
+    if b"\x00" in raw_bytes[:8192]:
+      rows.append((0,0,up))
+      cmap[up]=[]
+      if orc is not None: orc[up]=[]
+      wmap[up]=wdmap[up]=0
+      if oab is not None: oab[up]=len(raw_bytes)
+      continue
+    ut=raw_bytes.decode("utf-8",errors="replace")
     ul=_ll(ut)
     if up.endswith(".svg"):
       if orsa is not None: orsa[up]=len(ul)
@@ -723,7 +734,7 @@ def _working_stats(diff_ref,head_ref="HEAD",*,staged=False,working_tree=False,ta
     rows.append((lc,0,up))
     cmap[up]=_split_ctrl_lines(ul)
     if orc is not None: orc[up]=list(ul)
-    if oab is not None: oab[up]=len(ut.encode("utf-8"))
+    if oab is not None: oab[up]=len(raw_bytes)
     wmap[up]=wdmap[up]=wc
   return rows,cmap,wmap,wdmap,rbase
 def _matches_surface_prefix(p,prefixes):

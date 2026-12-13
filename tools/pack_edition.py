@@ -75,7 +75,13 @@ STYLE_BLOCK_RE = re.compile(r"<style\b.*?</style>", re.DOTALL | re.IGNORECASE)
 BEGIN_ENV_RE = re.compile(r"\\begin\{([^}]+)\}")
 END_ENV_RE = re.compile(r"\\end\{([^}]+)\}")
 PART_V_BQ_RE = re.compile(
-    r"^>\s*.*?\b(S[1-7]R[1-5])\b.*?\(`?(T[1-7])\*`?\).*?\b(\d{2})\b.*?`([^`]*(?:\(\d,\s*\d,\s*\d\))[^`]*)`.*?`(\d+)`.*?`(\d+)`.*?`(\d+)`",
+    r"^>(?>[^\n]*?\b(S[1-7]R[1-5])\b)"
+    r"(?>[^\n]*?\(`?(T[1-7])\*`?\))"
+    r"(?>[^\n]*?\b(\d{2})\b)"
+    r"(?>[^\n]*?`([^`\n]*(?:\(\d,\s*\d,\s*\d\))[^`\n]*)`)"
+    r"(?>[^\n]*?`(\d+)`)"
+    r"(?>[^\n]*?`(\d+)`)"
+    r"(?>[^\n]*?`(\d+)`)",
     re.MULTILINE,
 )
 _UNESCAPED_PIPE_RE = re.compile(r"(?<!\\)\|")
