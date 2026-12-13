@@ -5,17 +5,20 @@ from __future__ import annotations
 from dataclasses import FrozenInstanceError
 from decimal import Decimal
 from fractions import Fraction
+import hashlib
 import json
 from pathlib import Path
 import re
 import subprocess
 import sys
+import tempfile
 import unittest
 
 _HERE = Path(__file__).resolve().parent
 if str(_HERE) not in sys.path:
     sys.path.insert(0, str(_HERE))
 
+import preregistration  # noqa: E402
 import run_pilot  # noqa: E402
 from adapters import (  # noqa: E402
     AxisMask,
@@ -407,6 +410,283 @@ class DryRunAndLiveCliTests(unittest.TestCase):
         )
         self.assertNotEqual(bad_proc.returncode, 0)
         self.assertFalse(bad_out.exists())
+
+
+class CollapsePropositionTests(unittest.TestCase):
+    def test_cp1_blind_undersizing_and_deff_meng_checks(self) -> None:
+        collapsed = preregistration.evaluate_collapse_proposition_1(
+            provisioned_reserve=100,
+            point_estimate=100,
+            partial_id_upper=140,
+            rho_ry=Fraction(1, 5),
+            sigma_y=25,
+            sampling_fraction=Fraction(1, 100),
+            n_raw=400,
+            m_tilde=10,
+            rho_i=Fraction(1, 5),
+            s_epi_scaled=100_000,
+            s_vital_scaled=750_000,
+            s_gov_scaled=800_000,
+        )
+        self.assertTrue(collapsed.blind_undersizing_triggered)
+        self.assertEqual(collapsed.deff_cluster, Fraction(14, 5))
+        self.assertEqual(collapsed.deff_cluster_scaled, 2_800_000)
+        self.assertEqual(collapsed.n_eff, Fraction(1000, 7))
+        self.assertGreater(collapsed.meng_half_width_scaled, 0)
+        self.assertGreater(collapsed.shortfall, Fraction(0))
+        self.assertEqual(collapsed.binding_mask, int(AxisMask.EPI))
+
+        safe = preregistration.evaluate_collapse_proposition_1(
+            provisioned_reserve=200,
+            point_estimate=100,
+            partial_id_upper=140,
+            rho_ry=Fraction(1, 20),
+            sigma_y=5,
+            sampling_fraction=Fraction(1, 10),
+            n_raw=400,
+            m_tilde=2,
+            rho_i=Fraction(1, 20),
+            s_epi_scaled=750_000,
+            s_vital_scaled=750_000,
+            s_gov_scaled=800_000,
+        )
+        self.assertFalse(safe.blind_undersizing_triggered)
+        self.assertEqual(safe.shortfall, Fraction(0))
+
+    def test_cp2_impotent_lucidity_and_absorption_masks(self) -> None:
+        collapsed = preregistration.evaluate_collapse_proposition_2(
+            tts_survival=20,
+            tau_detect=5,
+            tau_delib=12,
+            tau_actuate=5,
+            s_epi_scaled=900_000,
+            s_vital_scaled=100_000,
+            s_gov_scaled=850_000,
+        )
+        self.assertTrue(collapsed.impotent_lucidity_triggered)
+        self.assertEqual(collapsed.ttr_eff, Fraction(22))
+        self.assertEqual(collapsed.t_rem_delib, Fraction(10))
+        self.assertEqual(collapsed.survival_margin, Fraction(-2))
+        self.assertEqual(collapsed.binding_mask, int(AxisMask.VITAL))
+        self.assertEqual(collapsed.step0_absorbed_mask, int(AxisMask.NONE))
+
+        boundary = preregistration.evaluate_collapse_proposition_2(
+            tts_survival=22,
+            tau_detect=5,
+            tau_delib=12,
+            tau_actuate=5,
+            s_epi_scaled=900_000,
+            s_vital_scaled=200_000,
+            s_gov_scaled=850_000,
+        )
+        self.assertTrue(boundary.impotent_lucidity_triggered)
+        self.assertEqual(boundary.survival_margin, Fraction(0))
+
+        safe = preregistration.evaluate_collapse_proposition_2(
+            tts_survival=45,
+            tau_detect=5,
+            tau_delib=12,
+            tau_actuate=5,
+            s_epi_scaled=850_000,
+            s_vital_scaled=800_000,
+            s_gov_scaled=820_000,
+        )
+        self.assertFalse(safe.impotent_lucidity_triggered)
+        self.assertEqual(safe.survival_margin, Fraction(23))
+
+    def test_cp3_cynical_capture_and_f2_unilateral_shock_gate(self) -> None:
+        captured = preregistration.evaluate_collapse_proposition_3(
+            delta_proxy=Fraction(3, 10),
+            delta_substantive=Fraction(-1, 20),
+            delta_status=Fraction(3, 4),
+            theta_basin=Fraction(-1, 5),
+            liability_symmetry_ratio=Fraction(1, 10),
+            s_epi_scaled=850_000,
+            s_vital_scaled=820_000,
+            s_gov_scaled=50_000,
+        )
+        self.assertTrue(captured.cynical_capture_triggered)
+        self.assertTrue(captured.proxy_cannibalization)
+        self.assertTrue(captured.testimonial_discounting)
+        self.assertTrue(captured.basin_spillover)
+        self.assertTrue(captured.limited_liability_extraction)
+        self.assertEqual(captured.binding_mask, int(AxisMask.GOV))
+
+        safe = preregistration.evaluate_collapse_proposition_3(
+            delta_proxy=Fraction(1, 10),
+            delta_substantive=Fraction(1, 5),
+            delta_status=0,
+            theta_basin=Fraction(1, 10),
+            liability_symmetry_ratio=1,
+            s_epi_scaled=850_000,
+            s_vital_scaled=820_000,
+            s_gov_scaled=810_000,
+        )
+        self.assertFalse(safe.cynical_capture_triggered)
+
+        gate_58 = preregistration.evaluate_f2_unilateral_shock_gate(20, 58, Decimal("0.05"))
+        gate_59 = preregistration.evaluate_f2_unilateral_shock_gate(20, 59, Decimal("0.05"))
+        self.assertFalse(gate_58["gate_passed"])
+        self.assertTrue(gate_59["gate_passed"])
+
+
+class CognitiveQueueAndFluencyTests(unittest.TestCase):
+    def test_cognitive_queue_utilization_and_eps_ceiling(self) -> None:
+        self.assertEqual(preregistration.C_HUMAN_BITS_PER_SEC, Fraction(10, 1))
+        self.assertEqual(preregistration.C_HUMAN_SCALED, 10_000_000)
+
+        frugal = preregistration.evaluate_cognitive_queue_bound(
+            packet_bits=6,
+            arrival_rate_hz=Fraction(1, 2),
+            t_rem_delib_sec=30,
+            epsilon=Fraction(1, 20),
+        )
+        self.assertEqual(frugal.b_req_bits_per_sec, Fraction(3))
+        self.assertEqual(frugal.rho_cog, Fraction(3, 10))
+        self.assertEqual(frugal.rho_cog_scaled, 300_000)
+        self.assertTrue(frugal.queue_stable)
+        self.assertTrue(frugal.frugal_headroom_met)
+        self.assertEqual(frugal.tau_cog_sec, Fraction(3, 5))
+        self.assertEqual(frugal.expected_sojourn_sec, Fraction(6, 7))
+        self.assertIsNotNone(frugal.b_audit_eps_bits)
+        self.assertIsNotNone(frugal.rho_cog_eps)
+
+        boundary = preregistration.evaluate_cognitive_queue_bound(b_req_bits_per_sec=5)
+        self.assertEqual(boundary.rho_cog, Fraction(1, 2))
+        self.assertEqual(boundary.rho_cog_scaled, 500_000)
+        self.assertTrue(boundary.queue_stable)
+        self.assertFalse(boundary.frugal_headroom_met)
+
+        overload = preregistration.evaluate_cognitive_queue_bound(b_req_bits_per_sec=12)
+        self.assertEqual(overload.rho_cog, Fraction(6, 5))
+        self.assertEqual(overload.rho_cog_scaled, 1_200_000)
+        self.assertFalse(overload.queue_stable)
+        self.assertFalse(overload.frugal_headroom_met)
+
+        with self.assertRaises(ValueError):
+            preregistration.evaluate_cognitive_queue_bound(
+                b_req_bits_per_sec=3,
+                t_rem_delib_sec=30,
+                epsilon=Fraction(1, 2),  # >= e^-1 violates ln(1/eps) > 1
+            )
+
+    def test_sequential_fluency_latency_lower_bound(self) -> None:
+        d_bin = preregistration.binary_kl_divergence(Fraction(4, 5), Fraction(1, 20))
+        self.assertGreater(d_bin, Decimal("1.90"))
+        self.assertLess(d_bin, Decimal("1.91"))
+
+        distinct = preregistration.evaluate_fluency_latency_bound(
+            alpha=Fraction(1, 20),
+            beta=Fraction(1, 5),
+            d_kl_nats=Fraction(1, 2),
+            b_cue_bits=5,
+            tts_survival_sec=40,
+            tau_detect_base_sec=5,
+            tau_actuate_sec=5,
+        )
+        self.assertEqual(distinct.tau_cue_sec, Fraction(1, 2))
+        self.assertEqual(distinct.max_cues_in_headroom, 60)
+        self.assertFalse(distinct.latency_exceeds_headroom)
+        self.assertGreater(distinct.expected_cues_lower_bound_scaled, 3_800_000)
+
+        near_mimic = preregistration.evaluate_fluency_latency_bound(
+            alpha=Fraction(1, 20),
+            beta=Fraction(1, 5),
+            d_kl_nats=Fraction(1, 100),
+            b_cue_bits=10,
+            tts_survival_sec=40,
+            tau_detect_base_sec=5,
+            tau_actuate_sec=5,
+        )
+        self.assertEqual(near_mimic.tau_cue_sec, Fraction(1))
+        self.assertTrue(near_mimic.latency_exceeds_headroom)
+        self.assertGreater(near_mimic.expected_detect_latency_scaled, 190_000_000)
+
+        with self.assertRaises(ValueError):
+            preregistration.evaluate_fluency_latency_bound(
+                alpha=Fraction(1, 2),
+                beta=Fraction(3, 5),  # 1 - beta = 0.4 <= alpha = 0.5 invalid
+                d_kl_nats=1,
+                b_cue_bits=5,
+            )
+
+
+class PreregistrationBundleTests(unittest.TestCase):
+    def test_deterministic_dossier_sealing_and_checksums(self) -> None:
+        with tempfile.TemporaryDirectory() as tmpdir:
+            out1 = Path(tmpdir) / "bundle1"
+            out2 = Path(tmpdir) / "bundle2"
+            cmd1 = [
+                sys.executable,
+                str(_HERE / "preregistration.py"),
+                "--out-dir",
+                str(out1),
+            ]
+            cmd2 = [
+                sys.executable,
+                str(_HERE / "preregistration.py"),
+                "--out-dir",
+                str(out2),
+            ]
+            p1 = subprocess.run(cmd1, capture_output=True, text=True, check=False)
+            p2 = subprocess.run(cmd2, capture_output=True, text=True, check=False)
+            self.assertEqual(p1.returncode, 0, msg=p1.stderr)
+            self.assertEqual(p2.returncode, 0, msg=p2.stderr)
+
+            sum1 = json.loads(p1.stdout)
+            sum2 = json.loads(p2.stdout)
+            self.assertEqual(sum1["status"], "SEALED")
+            self.assertFalse(sum1["book_src_mutated"])
+            self.assertEqual(sum1["prereg_manifest_sha256"], sum2["prereg_manifest_sha256"])
+            self.assertEqual(sum1["preregistration_md_sha256"], sum2["preregistration_md_sha256"])
+            self.assertEqual(sum1["dry_run_control_sha256"], sum2["dry_run_control_sha256"])
+
+            for fname in ("PREREGISTRATION.md", "prereg_manifest.json", "SHA256SUMS.txt"):
+                self.assertTrue((out1 / fname).is_file(), fname)
+                self.assertEqual((out1 / fname).read_bytes(), (out2 / fname).read_bytes(), fname)
+
+            manifest = json.loads((out1 / "prereg_manifest.json").read_text(encoding="utf-8"))
+            self.assertEqual(manifest["protocol_version"], "1.0.0")
+            self.assertEqual(
+                set(manifest["collapse_propositions"].keys()),
+                {"CP1", "CP2", "CP3"},
+            )
+            self.assertEqual(
+                list(manifest["falsifiers"].keys()),
+                list(run_pilot.EXPECTED_FALSIFIERS),
+            )
+            self.assertEqual(manifest["dry_run_control"]["n_permutations"], 2000)
+            self.assertEqual(manifest["cognitive_queue_bound"]["c_human_bits_per_sec"], 10)
+            for src_name, expected_hash in manifest["source_hashes"].items():
+                actual_hash = hashlib.sha256((_HERE / src_name).read_bytes()).hexdigest()
+                self.assertEqual(expected_hash, actual_hash, src_name)
+
+            sums_lines = (out1 / "SHA256SUMS.txt").read_text(encoding="utf-8").splitlines()
+            self.assertEqual(len(sums_lines), 2)
+            for line in sums_lines:
+                digest, fname = line.split("  ", 1)
+                self.assertEqual(digest, hashlib.sha256((out1 / fname).read_bytes()).hexdigest())
+
+    def test_refuses_writing_inside_book_src(self) -> None:
+        bad_dir = _HERE.parents[1] / "book-src" / "forbidden-prereg"
+        with self.assertRaises(ValueError):
+            preregistration.refuse_book_src_path(bad_dir)
+        with self.assertRaises(ValueError):
+            preregistration.write_preregistration_dossier(bad_dir, _HERE / "PROTOCOL.toml")
+
+        proc = subprocess.run(
+            [
+                sys.executable,
+                str(_HERE / "preregistration.py"),
+                "--out-dir",
+                str(bad_dir),
+            ],
+            capture_output=True,
+            text=True,
+            check=False,
+        )
+        self.assertNotEqual(proc.returncode, 0)
+        self.assertFalse(bad_dir.exists())
 
 
 if __name__ == "__main__":

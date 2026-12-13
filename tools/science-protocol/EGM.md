@@ -2,7 +2,7 @@
 
 ## Overview
 
-Pure Python 3.12 standard-library empirical pre-registration specification (`PROTOCOL.toml`), domain anti-pseudoscience adapters (`adapters.py`), CLI pilot runner (`run_pilot.py`), and verification test suite (`test_protocol.py`) coupling Stochology's falsifiers `F1`–`F5` to the five `science-overview` Tier-E cells (`scientific-literature`, `genomics`, `structural-biology`, `chemistry`, `mass-spectrometry`) strictly outside `book-src/`.
+Pure Python 3.12 standard-library empirical pre-registration specification (`PROTOCOL.toml`), domain anti-pseudoscience adapters (`adapters.py`), CLI pilot runner (`run_pilot.py`), public OSF/Zenodo pre-registration dossier generator (`preregistration.py`), and verification test suite (`test_protocol.py`) coupling Stochology's Collapse Propositions `1`–`3`, falsifiers `F1`–`F5`, and the Ch. 95 `10 bits/s` cognitive-queue bound to the five `science-overview` Tier-E cells (`scientific-literature`, `genomics`, `structural-biology`, `chemistry`, `mass-spectrometry`) strictly outside `book-src/`.
 
 ## Interface
 
@@ -15,8 +15,13 @@ Pure Python 3.12 standard-library empirical pre-registration specification (`PRO
   - Pre-seal & epigraphy wrappers: `PreSealManifest`, `mask_leiden_brackets` (`[adapters.py:PreSealManifest]`, `[adapters.py:mask_leiden_brackets]`).
 - Pilot CLI (`run_pilot.py`):
   - `EXPECTED_CELLS`, `EXPECTED_FALSIFIERS`, `LIVE_HOOK_SPECS`, `load_and_validate_protocol`, `run_layer_cross_validation`, `run_negative_permutation_control`, `inspect_live_hooks`, `build_parser`, `main` with `--mode {dry-run,live}`, `--protocol`, `--seed`, `--cells`, `--plugins-root`, `--execute-live`, and `--out` (`[run_pilot.py:load_and_validate_protocol]`, `[run_pilot.py:run_layer_cross_validation]`, `[run_pilot.py:run_negative_permutation_control]`, `[run_pilot.py:main]`).
+- Public Pre-Registration Dossier CLI (`preregistration.py`):
+  - Constants & path guard: `C_HUMAN_BITS_PER_SEC` (`10`), `C_HUMAN_SCALED` (`10_000_000`), `DECIMAL_PRECISION` (`50`), `DEFAULT_OUT_DIR`, `refuse_book_src_path` (`[preregistration.py:C_HUMAN_BITS_PER_SEC]`, `[preregistration.py:C_HUMAN_SCALED]`, `[preregistration.py:refuse_book_src_path]`).
+  - Collapse Proposition 1–3 & `F2` evaluators: `Cp1Evaluation`, `evaluate_collapse_proposition_1`, `Cp2Evaluation`, `evaluate_collapse_proposition_2`, `Cp3Evaluation`, `evaluate_collapse_proposition_3`, `evaluate_f2_unilateral_shock_gate` (`[preregistration.py:evaluate_collapse_proposition_1]`, `[preregistration.py:evaluate_collapse_proposition_2]`, `[preregistration.py:evaluate_collapse_proposition_3]`, `[preregistration.py:evaluate_f2_unilateral_shock_gate]`).
+  - Ch. 95 `10 bits/s` cognitive-queue & sequential fluency latency evaluators: `CognitiveQueueEvaluation`, `evaluate_cognitive_queue_bound`, `binary_kl_divergence`, `FluencyLatencyEvaluation`, `evaluate_fluency_latency_bound` (`[preregistration.py:evaluate_cognitive_queue_bound]`, `[preregistration.py:binary_kl_divergence]`, `[preregistration.py:evaluate_fluency_latency_bound]`).
+  - Bundle generation & CLI: `build_preregistration_manifest`, `render_preregistration_markdown`, `write_preregistration_dossier`, `build_parser`, `main` with `--out-dir` (default `target/preregistration`), `--protocol`, and `--seed` (`[preregistration.py:build_preregistration_manifest]`, `[preregistration.py:render_preregistration_markdown]`, `[preregistration.py:write_preregistration_dossier]`, `[preregistration.py:main]`).
 - Unit tests (`test_protocol.py`):
-  - `ChartMonotonicityTests`, `AxisMaskAndFwerTests`, `Layer0AndLayer1Tests`, `PreSealManifestTests`, `LeidenMaskingTests`, `DryRunAndLiveCliTests` (`[test_protocol.py:ChartMonotonicityTests]`, `[test_protocol.py:AxisMaskAndFwerTests]`, `[test_protocol.py:PreSealManifestTests]`).
+  - `ChartMonotonicityTests`, `AxisMaskAndFwerTests`, `Layer0AndLayer1Tests`, `PreSealManifestTests`, `LeidenMaskingTests`, `DryRunAndLiveCliTests`, `CollapsePropositionTests`, `CognitiveQueueAndFluencyTests`, `PreregistrationBundleTests` (`[test_protocol.py:ChartMonotonicityTests]`, `[test_protocol.py:AxisMaskAndFwerTests]`, `[test_protocol.py:PreSealManifestTests]`, `[test_protocol.py:CollapsePropositionTests]`, `[test_protocol.py:CognitiveQueueAndFluencyTests]`, `[test_protocol.py:PreregistrationBundleTests]`).
 
 ## Invariants
 
@@ -27,15 +32,18 @@ Pure Python 3.12 standard-library empirical pre-registration specification (`PRO
 - `PreSealManifest` is frozen/immutable, enforces strictly increasing indices along `CANONICAL_PREPROCESS_ORDER` starting with `"speciation_explicit"`, rejects silent speciation defaults (`adduct`, `charge`, `ms_level`, unreduced `[2M...]` dimers), validates `peaks_after <= peaks_before`, `spectra_after <= spectra_before`, coverage ratios in `[0, 1]`, explicit `library_spectra_truncated`, and `t_ev_utc <= t_disp_utc` (`[adapters.py:PreSealManifest]`).
 - `mask_leiden_brackets` removes all `[]()<>` and `〚〛` delimiters, masks `[abc]` to length-preserving `?` or unknown-length `#`, masks/drops `(...)` and `<...>` editorial spans, rejects unbalanced brackets, and prevents `##`, `?#`, and `#?` collisions (`[adapters.py:mask_leiden_brackets]`).
 - `run_pilot.py` requires `PROTOCOL.toml` `version == "1.0.0"`, `t_ev_utc <= t_disp_utc`, non-empty per-cell `mcid_delta_min_calibration_note`, `E_trip * alpha_test == 1` anytime-valid coupling for `F1`–`F5`, finite `inconclusive_sunset_days > 0` with `max_sunset_extensions == 0` for `F1`–`F5`, finite `F4.max_narrowing_cycles` in `1..2`, disjoint holdout invariants, and refuses `--out` paths inside `book-src/` (`[run_pilot.py:load_and_validate_protocol]`, `[run_pilot.py:main]`).
+- `preregistration.py` evaluates Collapse Propositions `1`–`3` and `F2`'s unilateral shock gate `(1 - 1/T)^n_eff_shock <= alpha_win` in exact `Fraction` / 50-digit `Decimal` arithmetic, computes Ch. 95 `rho_cog = B_req / C_human` (`C_human = 10 bits/s`) and sequential fluency latency lower bounds `d_bin(1 - beta || alpha) / D_KL`, seals `PROTOCOL.toml`, `adapters.py`, `run_pilot.py`, `preregistration.py`, and the `2000`-permutation dry-run control SHA-256 digest into byte-deterministic outputs (`PREREGISTRATION.md`, `prereg_manifest.json`, `SHA256SUMS.txt`), and refuses any `--out-dir` path inside `book-src/` (`[preregistration.py:refuse_book_src_path]`, `[preregistration.py:build_preregistration_manifest]`, `[preregistration.py:write_preregistration_dossier]`).
 
 ## Side Effects
 
 - `run_pilot.py --mode dry-run` reads `PROTOCOL.toml` and prints a JSON report to stdout with zero filesystem writes unless `--out` is explicitly specified outside `book-src/` (`[run_pilot.py:main]`).
 - `run_pilot.py --mode live` inspects installed plugin skill directories under `--plugins-root` (default `~/.gemini/config/plugins`); when `--execute-live` is passed, it executes a read-only `predictingthepast/scripts/preprocess.py` subprocess probe with Leiden-masked input (`[run_pilot.py:inspect_live_hooks]`).
-- `test_protocol.py` spawns `run_pilot.py` subprocesses to verify `--mode dry-run`, `--mode live`, and the `book-src/` write guard (`[test_protocol.py:DryRunAndLiveCliTests]`).
+- `preregistration.py` reads `PROTOCOL.toml`, `adapters.py`, `run_pilot.py`, and `preregistration.py`, creates `--out-dir` (default `target/preregistration/`, strictly outside `book-src/`), writes `PREREGISTRATION.md`, `prereg_manifest.json`, and `SHA256SUMS.txt`, and prints a JSON summary to stdout (`[preregistration.py:write_preregistration_dossier]`, `[preregistration.py:main]`).
+- `test_protocol.py` spawns `run_pilot.py` and `preregistration.py` subprocesses into temporary directories to verify CLI determinism, checksum sealing, and `book-src/` write-refusal guards (`[test_protocol.py:DryRunAndLiveCliTests]`, `[test_protocol.py:PreregistrationBundleTests]`).
 
 ## Verification
 
 - Run: `ruff check tools/science-protocol/`
 - Run: `python3 -m unittest discover -s tools/science-protocol -v`
 - Run: `python3 tools/science-protocol/run_pilot.py --mode dry-run`
+- Run: `python3 tools/science-protocol/preregistration.py --out-dir target/preregistration`
