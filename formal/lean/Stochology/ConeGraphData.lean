@@ -89,32 +89,4 @@ def isG1Comparable (u v : QuotientId) : Bool :=
 def coneH (m : QuotientId → Int) (i : QuotientId) : Int :=
   (cone i).foldl (fun acc j => min acc (m j)) (m i)
 
-theorem foldl_min_le_init (m : QuotientId → Int) :
-    ∀ (xs : List QuotientId) (init : Int),
-      xs.foldl (fun acc j => min acc (m j)) init ≤ init
-  | [], _ => Int.le_refl _
-  | x :: xs, init =>
-    have hstep : min init (m x) ≤ init := by omega
-    Int.le_trans (foldl_min_le_init m xs (min init (m x))) hstep
-
-theorem foldl_min_le_mem (m : QuotientId → Int) :
-    ∀ (xs : List QuotientId) (init : Int) {x : QuotientId}, x ∈ xs →
-      xs.foldl (fun acc j => min acc (m j)) init ≤ m x
-  | [], _, _, hx => by simp at hx
-  | y :: ys, init, x, hx => by
-    simp only [List.mem_cons] at hx
-    rcases hx with rfl | hys
-    · exact Int.le_trans (foldl_min_le_init m ys (min init (m x))) (by omega)
-    · exact foldl_min_le_mem m ys (min init (m y)) hys
-
-theorem foldl_min_ge_of_all (m : QuotientId → Int) (bound : Int) :
-    ∀ (xs : List QuotientId) (init : Int),
-      bound ≤ init → (∀ x ∈ xs, bound ≤ m x) →
-      bound ≤ xs.foldl (fun acc j => min acc (m j)) init
-  | [], _, hi, _ => hi
-  | y :: ys, init, hi, hall => by
-    have hy : bound ≤ m y := hall y (by simp)
-    exact foldl_min_ge_of_all m bound ys (min init (m y)) (by omega)
-      (fun z hz => hall z (by simp [hz]))
-
 end Stochology

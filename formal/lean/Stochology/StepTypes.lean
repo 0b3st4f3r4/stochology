@@ -7,6 +7,9 @@ def i64Min : Int := -9223372036854775808
 def i64Max : Int := 9223372036854775807
 def inI64 (x : Int) : Bool := i64Min ≤ x && x ≤ i64Max
 
+theorem inI64_iff (x : Int) : inI64 x = true ↔ i64Min ≤ x ∧ x ≤ i64Max := by
+  simp only [inI64, Bool.and_eq_true, decide_eq_true_eq]
+
 def checkedSub (a b : Int) : Option Int :=
   let r := a - b; if inI64 r then some r else none
 

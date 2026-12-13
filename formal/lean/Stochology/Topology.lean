@@ -95,10 +95,32 @@ def j73DegSite (t : Triple) : Nat :=
 
 theorem j73_site_regular : ∀ t ∈ siteTriples, j73DegSite t = 12 := by decide
 
+private theorem foldl_add_const {α : Type} (f : α → Nat) (c : Nat) :
+    ∀ (xs : List α) (acc : Nat),
+      (∀ x ∈ xs, f x = c) →
+      xs.foldl (fun a x => a + f x) acc = acc + xs.length * c
+  | [], acc, _ => by simp
+  | x :: xs, acc, h => by
+    have hx : f x = c := h x (by simp)
+    have hxs : ∀ y ∈ xs, f y = c := fun y hy => h y (by simp [hy])
+    simp only [List.foldl_cons, hx, foldl_add_const f c xs (acc + c) hxs, List.length_cons]
+    rw [Nat.add_mul, Nat.one_mul]
+    omega
+
+private theorem j73DegSite_sum :
+    (siteTriples.foldl (fun acc t => acc + j73DegSite t) 0) = 420 := by
+  rw [foldl_add_const j73DegSite 12 siteTriples 0 j73_site_regular, siteTriples_len]
+
+private theorem j73_site_regular_all :
+    siteTriples.all (fun t => j73DegSite t == 12) = true :=
+  List.all_eq_true.mpr (fun t ht => beq_iff_eq.mpr (j73_site_regular t ht))
+
 theorem j73_site_invariants :
     siteTriples.length = 35 ∧
     siteTriples.all (fun t => j73DegSite t == 12) = true ∧
-    (siteTriples.foldl (fun acc t => acc + j73DegSite t) 0) / 2 = 210 := by decide
+    (siteTriples.foldl (fun acc t => acc + j73DegSite t) 0) / 2 = 210 := by
+  refine ⟨siteTriples_len, j73_site_regular_all, ?_⟩
+  rw [j73DegSite_sum]
 
 /-- Product-graph invariants for Quotient 1:
     `P_7 □ J(7,3)` (`7*210 + 6*35 = 1680` edges) and
@@ -206,7 +228,10 @@ theorem tableB1_exhausts_configs :
       exact beq_iff_eq.mp this
     rw [hs .s1 (by decide), hs .s2 (by decide), hs .s3 (by decide), hs .s4 (by decide),
         hs .s5 (by decide), hs .s6 (by decide), hs .s7 (by decide)]
-  · decide
+  · rw [List.all_eq_true]
+    intro s hs
+    simp only [Bool.and_eq_true]
+    exact ⟨List.all_eq_true.mp stratum_endo_15 s hs, List.all_eq_true.mp stratum_exo_20 s hs⟩
 
 theorem tableB1_anchors_parity :
     stratumAnchors.length = 7 ∧
@@ -223,9 +248,10 @@ theorem tableB1_j73_invariants :
     (allStrata.length * ((siteTriples.foldl (fun acc t => acc + j73DegSite t) 0) / 2) +
       (allStrata.length - 1) * siteTriples.length) = 1680 ∧
     (allConfigs.length * (12 + (allStrata.length - 1))) / 2 = 2205 := by
-  refine ⟨allConfigs_len, siteTriples_len, ?_⟩
-  simp only [allConfigs_len]
-  decide
+  refine ⟨allConfigs_len, siteTriples_len, j73_site_regular_all, ?_, ?_, ?_⟩
+  · rw [j73DegSite_sum]
+  · rw [j73DegSite_sum, siteTriples_len]; decide
+  · rw [allConfigs_len]; decide
 
 theorem seven_guard_sites : 3 * (3 - 1) + 1 = 7 := by decide
 

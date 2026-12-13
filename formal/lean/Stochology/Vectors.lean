@@ -1,4 +1,3 @@
-import Stochology.VectorsSchema
 import Stochology.VectorsStep
 import Stochology.VectorsAcceptDiag
 
@@ -24,7 +23,17 @@ theorem allVectors_ids_unique :
 /-- 100% conformance across all 57 vectors (`25 step + 21 accept + 7 diagnose + 4 seal`). -/
 theorem allVectors_conformance_57 :
     allVectors.all checkRow = true := by
-  decide
+  have hOf : ∀ {xs : List VectorRow} {k : Int},
+      xs.all (fun row => row.fn == k && checkRow row) = true → xs.all checkRow = true := by
+    intro xs k h
+    rw [List.all_eq_true] at h ⊢
+    intro r hr
+    have hr' := h r hr
+    simp only [Bool.and_eq_true] at hr'
+    exact hr'.2
+  simp only [allVectors, List.all_append, Bool.and_eq_true]
+  exact ⟨⟨⟨hOf step_conformance_25, hOf seal_conformance_4⟩,
+    hOf accept_conformance_21⟩, hOf diagnose_conformance_7⟩
 
 theorem allVectors_corpus_coverage :
     let okSteps := stepVectors.filter (·.expect_error == 0)

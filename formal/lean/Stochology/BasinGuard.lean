@@ -1,5 +1,3 @@
-import Stochology.Basic
-
 /-!
 # Basin guard: ex-ante attestation versus ex-post spillover audit
 
@@ -78,38 +76,38 @@ theorem route_total (s : PreOutcomeState) : ∃ r : Route, route s = r :=
 theorem unverified_never_cost_regime (s : PreOutcomeState)
     (h : s.attestation = BasinAttestation.unverified) :
     route s = Route.quarantine ∨ route s = Route.algedonicHalt := by
-  cases s with
-  | mk att lethal tampered order reversible =>
-      cases att <;> cases lethal <;> cases tampered <;> cases order <;> cases reversible <;>
-        simp [route] at h ⊢
+  unfold route
+  rw [h]
+  cases s.tampered <;> simp
 
 /-- A lethal omission with a sealed attestation escalates before any cost test. -/
 theorem lethal_attested_escalates (s : PreOutcomeState)
     (ha : s.attestation = BasinAttestation.attested)
     (ht : s.tampered = false) (hl : s.lethalOmission = true) :
     route s = Route.escalation := by
-  cases s with
-  | mk att lethal tampered order reversible =>
-      cases att <;> cases lethal <;> cases tampered <;> cases order <;> cases reversible <;>
-        simp [route] at ha ht hl ⊢
+  simp [route, ha, ht, hl]
 
 /-- Regime II exists only on a strict straddle with a reversible probe. -/
 theorem regimeII_requires_straddle_and_reversibility (s : PreOutcomeState)
     (h : route s = Route.regimeII) :
     s.order = CostOrder.strictStraddle ∧ s.reversible = true := by
-  cases s with
-  | mk att lethal tampered order reversible =>
-      cases att <;> cases lethal <;> cases tampered <;> cases order <;> cases reversible <;>
-        simp [route] at h ⊢
+  unfold route at h
+  cases ha : s.attestation <;> cases ht : s.tampered <;> simp [ha, ht] at h
+  cases hl : s.lethalOmission <;> simp [hl] at h
+  cases ho : s.order <;> simp [ho] at h
+  cases hr : s.reversible <;> simp [hr] at h
+  exact ⟨rfl, rfl⟩
 
 /-- Safe abstention never answers an unverified, lethal, or tampered state. -/
 theorem regimeIB_requires_clean_attested_state (s : PreOutcomeState)
     (h : route s = Route.regimeIB) :
     s.attestation = BasinAttestation.attested ∧ s.tampered = false ∧
       s.lethalOmission = false ∧ s.order = CostOrder.upperAtOrBelow := by
-  cases s with
-  | mk att lethal tampered order reversible =>
-      cases att <;> cases lethal <;> cases tampered <;> cases order <;> cases reversible <;>
-        simp [route] at h ⊢
+  unfold route at h
+  cases ha : s.attestation <;> cases ht : s.tampered <;> simp [ha, ht] at h
+  cases hl : s.lethalOmission <;> simp [hl] at h
+  cases ho : s.order <;> simp [ho] at h
+  · exact ⟨rfl, rfl, rfl, rfl⟩
+  · cases hr : s.reversible <;> simp [hr] at h
 
 end Stochology

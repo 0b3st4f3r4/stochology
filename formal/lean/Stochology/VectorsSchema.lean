@@ -1,8 +1,5 @@
-import Stochology.Basic
 import Stochology.Accept
 import Stochology.StepTypes
-import Stochology.StepSeal
-import Stochology.Step
 import Stochology.Diagnose
 
 namespace Stochology

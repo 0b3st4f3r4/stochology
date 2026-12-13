@@ -1,4 +1,4 @@
-import Stochology.Step
+import Stochology.StepTypes
 
 namespace Stochology
 

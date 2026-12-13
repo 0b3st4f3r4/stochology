@@ -108,24 +108,101 @@ theorem ext {a b : LeontiefEpochState}
     (h5 : a.spentCapabilities = b.spentCapabilities) : a = b := by
   cases a; cases b; simp_all
 
+private theorem join_lt_left {a b : LeontiefEpochState} (h : a.epoch < b.epoch) :
+    join a b = { b with spentCapabilities := a.spentCapabilities.join b.spentCapabilities } := by
+  dsimp only [join]; simp [h]
+
+private theorem join_lt_right {a b : LeontiefEpochState} (h : b.epoch < a.epoch) :
+    join a b = { a with spentCapabilities := a.spentCapabilities.join b.spentCapabilities } := by
+  dsimp only [join]
+  have h1 : ¬ (b.epoch > a.epoch) := by omega
+  have h2 : (b.epoch == a.epoch) = false := beq_false_of_ne (by omega)
+  simp [h1, h2]
+
+private theorem join_eq_epoch {a b : LeontiefEpochState} (h : a.epoch = b.epoch) :
+    join a b =
+      { epoch := a.epoch
+        minSEpi := min a.minSEpi b.minSEpi
+        minSVital := min a.minSVital b.minSVital
+        minSGov := min a.minSGov b.minSGov
+        spentCapabilities := a.spentCapabilities.join b.spentCapabilities } := by
+  dsimp only [join]
+  simp [h, Nat.lt_irrefl]
+
+private theorem epoch_join_eq_max (a b : LeontiefEpochState) :
+    (a.join b).epoch = max a.epoch b.epoch := by
+  dsimp only [join]
+  split
+  · dsimp only; omega
+  · split <;> dsimp only <;> omega
+
+private theorem caps_join (a b : LeontiefEpochState) :
+    (a.join b).spentCapabilities = a.spentCapabilities.join b.spentCapabilities := by
+  dsimp only [join]
+  split
+  · rfl
+  · split <;> rfl
+
 theorem join_assoc (a b c : LeontiefEpochState) :
     join (join a b) c = join a (join b c) := by
-  dsimp only [join]
-  repeat' split
-  all_goals try simp only [beq_iff_eq] at *
-  all_goals try (exfalso; omega)
-  all_goals
-    apply LeontiefEpochState.ext <;> dsimp only <;>
-      first | (simp only [Int.min_def]; omega) | omega | exact SpentCapabilities.join_assoc _ _ _
+  rcases Nat.lt_trichotomy a.epoch b.epoch with hab | hab | hab <;>
+    rcases Nat.lt_trichotomy b.epoch c.epoch with hbc | hbc | hbc
+  · rw [join_lt_left (a := join a b) (b := c) (by rw [epoch_join_eq_max]; omega),
+        join_lt_left (a := a) (b := join b c) (by rw [epoch_join_eq_max]; omega),
+        join_lt_left hbc]
+    exact LeontiefEpochState.ext rfl rfl rfl rfl (by simp [caps_join, SpentCapabilities.join_assoc])
+  · rw [join_eq_epoch (a := join a b) (b := c) (by rw [epoch_join_eq_max]; omega),
+        join_lt_left (a := a) (b := join b c) (by rw [epoch_join_eq_max]; omega),
+        join_lt_left hab, join_eq_epoch hbc]
+    exact LeontiefEpochState.ext rfl rfl rfl rfl (SpentCapabilities.join_assoc _ _ _)
+  · rw [join_lt_right (a := join a b) (b := c) (by rw [epoch_join_eq_max]; omega),
+        join_lt_left (a := a) (b := join b c) (by rw [epoch_join_eq_max]; omega),
+        join_lt_left hab, join_lt_right hbc]
+    exact LeontiefEpochState.ext rfl rfl rfl rfl (SpentCapabilities.join_assoc _ _ _)
+  · rw [join_lt_left (a := join a b) (b := c) (by rw [epoch_join_eq_max]; omega),
+        join_lt_left (a := a) (b := join b c) (by rw [epoch_join_eq_max]; omega),
+        join_lt_left hbc]
+    exact LeontiefEpochState.ext rfl rfl rfl rfl (by simp [caps_join, SpentCapabilities.join_assoc])
+  · rw [join_eq_epoch (a := join a b) (b := c) (by rw [epoch_join_eq_max]; omega),
+        join_eq_epoch (a := a) (b := join b c) (by rw [epoch_join_eq_max]; omega),
+        join_eq_epoch hab, join_eq_epoch hbc]
+    exact LeontiefEpochState.ext rfl (Int.min_assoc _ _ _) (Int.min_assoc _ _ _)
+      (Int.min_assoc _ _ _) (SpentCapabilities.join_assoc _ _ _)
+  · rw [join_lt_right (a := join a b) (b := c) (by rw [epoch_join_eq_max]; omega),
+        join_eq_epoch (a := a) (b := join b c) (by rw [epoch_join_eq_max]; omega),
+        join_eq_epoch hab, join_lt_right hbc]
+    exact LeontiefEpochState.ext rfl rfl rfl rfl (SpentCapabilities.join_assoc _ _ _)
+  · rcases Nat.lt_trichotomy a.epoch c.epoch with hac | hac | hac
+    · rw [join_lt_left (a := join a b) (b := c) (by rw [epoch_join_eq_max]; omega),
+          join_lt_left (a := a) (b := join b c) (by rw [epoch_join_eq_max]; omega),
+          join_lt_left hbc]
+      exact LeontiefEpochState.ext rfl rfl rfl rfl (by simp [caps_join, SpentCapabilities.join_assoc])
+    · rw [join_eq_epoch (a := join a b) (b := c) (by rw [epoch_join_eq_max]; omega),
+          join_eq_epoch (a := a) (b := join b c) (by rw [epoch_join_eq_max]; omega),
+          join_lt_right hab, join_lt_left hbc]
+      exact LeontiefEpochState.ext rfl rfl rfl rfl (SpentCapabilities.join_assoc _ _ _)
+    · rw [join_lt_right (a := join a b) (b := c) (by rw [epoch_join_eq_max]; omega),
+          join_lt_right (a := a) (b := join b c) (by rw [epoch_join_eq_max]; omega),
+          join_lt_right hab]
+      exact LeontiefEpochState.ext rfl rfl rfl rfl (by simp [caps_join, SpentCapabilities.join_assoc])
+  · rw [join_lt_right (a := join a b) (b := c) (by rw [epoch_join_eq_max]; omega),
+        join_lt_right (a := a) (b := join b c) (by rw [epoch_join_eq_max]; omega),
+        join_lt_right hab]
+    exact LeontiefEpochState.ext rfl rfl rfl rfl (by simp [caps_join, SpentCapabilities.join_assoc])
+  · rw [join_lt_right (a := join a b) (b := c) (by rw [epoch_join_eq_max]; omega),
+        join_lt_right (a := a) (b := join b c) (by rw [epoch_join_eq_max]; omega),
+        join_lt_right hab]
+    exact LeontiefEpochState.ext rfl rfl rfl rfl (by simp [caps_join, SpentCapabilities.join_assoc])
 
 theorem join_comm (a b : LeontiefEpochState) : join a b = join b a := by
-  dsimp only [join]
-  repeat' split
-  all_goals try simp only [beq_iff_eq] at *
-  all_goals try (exfalso; omega)
-  all_goals
-    apply LeontiefEpochState.ext <;> dsimp only <;>
-      first | (simp only [Int.min_def]; omega) | omega | exact SpentCapabilities.join_comm _ _
+  rcases Nat.lt_trichotomy a.epoch b.epoch with h | h | h
+  · rw [join_lt_left h, join_lt_right h]
+    exact LeontiefEpochState.ext rfl rfl rfl rfl (SpentCapabilities.join_comm _ _)
+  · rw [join_eq_epoch h, join_eq_epoch h.symm]
+    exact LeontiefEpochState.ext h (Int.min_comm _ _) (Int.min_comm _ _) (Int.min_comm _ _)
+      (SpentCapabilities.join_comm _ _)
+  · rw [join_lt_right h, join_lt_left h]
+    exact LeontiefEpochState.ext rfl rfl rfl rfl (SpentCapabilities.join_comm _ _)
 
 theorem join_idem (a : LeontiefEpochState) : join a a = a := by
   simp [join, Nat.lt_irrefl, SpentCapabilities.join_idem]
