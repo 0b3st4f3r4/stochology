@@ -147,6 +147,16 @@ VALID_VINTAGES = set(_CUSTODY["tiers"]["valid_vintages"])
 VALID_CUSTODY_TIERS = {_T1, _T2, _TL}
 VALID_ORACLE_TOKENS = set(_CUSTODY["tiers"]["valid_oracle_tokens"])
 REQUIRED_TRAILERS = tuple(_CUSTODY["tiers"]["required_trailers"])
+_ROLES = _CUSTODY.get("roles", {})
+OWNER_IDENTITIES = tuple(_ROLES.get("owner", ()))
+DEVELOPER_IDENTITIES = tuple(_ROLES.get("developer", ()))
+VIEWER_IDENTITIES = tuple(_ROLES.get("viewer", ()))
+_OWNER_KEYS = set().union(*(_rik(x) for x in OWNER_IDENTITIES)) if OWNER_IDENTITIES else set()
+_VIEWER_KEYS = set().union(*(_rik(x) for x in VIEWER_IDENTITIES)) if VIEWER_IDENTITIES else set()
+def _is_owner_identity(val):
+  return bool(val and (_rik(val) & _OWNER_KEYS))
+def _is_viewer_identity(val):
+  return bool(val and (_rik(val) & _VIEWER_KEYS))
 SUPPRESSION_COMMENT_RE = _rc(
   r"@ts-(?:ignore|expect-error|nocheck)|eslint-disable|(?:istanbul|c8|v8)\s+ignore|\bnoqa\b|type:\s*ignore|pragma:\s*no\s*cover",
   re.IGNORECASE,
@@ -876,7 +886,7 @@ def _fetch_github_pr_bundle(repo,pr_num,pr_author,pr_head_sha,token,*,opener=Non
     lr=(u.get("login") or "").strip()
     if (lgn := _ni(lr)) and _gh_ok(lr,(u.get("type") or "User").strip())[0] and (st := (rev.get("state") or "").upper()) in ("APPROVED","CHANGES_REQUESTED","DISMISSED"):
       latest[lgn]=(st,(rev.get("commit_id") or "").strip(),lr,(rev.get("author_association") or "").strip().upper())
-  app_rl={u: rl for u,(st,cid,rl,asc) in latest.items() if st=="APPROVED" and cid==pr_head_sha and asc in ("OWNER","MEMBER","COLLABORATOR")}
+  app_rl={u: rl for u,(st,cid,rl,asc) in latest.items() if st=="APPROVED" and cid==pr_head_sha and asc in ("OWNER","MEMBER","COLLABORATOR") and not _is_viewer_identity(rl) and not _is_viewer_identity(unc.get(rl,""))}
   return set(app_rl),pr_au,{u for u,(st,_c,_r,_a) in latest.items() if st=="CHANGES_REQUESTED"},commits,rev_act,{u: unc.get(rl,"").strip() for u,rl in app_rl.items()}
 def _fetch_github_pr_identities(repo,pr_num,pr_author,pr_head_sha,token,*,opener=None):
   return _fetch_github_pr_bundle(repo,pr_num,pr_author,pr_head_sha,token,opener=opener)[:3]
@@ -1171,7 +1181,9 @@ def validate_commit_trailers(trailers,inferred_tier,*,author_name="",committer_n
       )
     sr=trailers["Human-T1-Signoff"]
     revs=_parse_reviewers(sr)
-    if (amb := _find_author_reconstructing_tokens(revs)): err(f"self-signoff in Human-T1-Signoff: split tokens match author in {sr!r}")
+    owner_commit=any(_is_owner_identity(x) for x in (author_name,committer_name,*(pr_authors_set or ())))
+    if not owner_commit and (amb := _find_author_reconstructing_tokens(revs)): err(f"self-signoff in Human-T1-Signoff: split tokens match author in {sr!r}")
+    else: amb=set()
     vl=[]
     for idx,rev in enumerate(revs):
       if idx in amb: continue
@@ -1179,21 +1191,26 @@ def validate_commit_trailers(trailers,inferred_tier,*,author_name="",committer_n
       if _nh(rev):
         err(f"non-human Human-T1-Signoff: {rev!r}")
         continue
+      if _is_viewer_identity(rev):
+        err(f"viewer cannot sign Human-T1-Signoff: {rev!r}")
+        continue
       rn,rems=_ni(rc),_eei(rev)
       bws=[w for w in rn.split() if w]
       pb=any(_mb(c) for c in _ud(rev)) or any(_mb(pg) or _pairs_hit(bws,[pw for pw in _rsp(r"[\s,;]+",_ni(pg)) if pw],bk) for pg in pgs)
       sns=[sn for sn in (_ni(t) for t in _ru(r"<[^>]+>","",rc).replace('"',"").replace("'","").replace("`","").split(",")) if sn] if "," in rc else []
       cb=_has_ambiguous_signoff_pair(sns,_mb,bk)
-      if pb or cb or _mb(rev) or _mb(rc):
+      is_owner_rev=owner_commit and _is_owner_identity(rev)
+      if not is_owner_rev and (pb or cb or _mb(rev) or _mb(rc)):
         err(f"self-signoff in Human-T1-Signoff: {rev!r} matches author")
         continue
       hc=EMAIL_TOKEN_RE.sub("",_ru(r"<[^>]+>","",rc)).strip()
       if verified_approvers is None and vas is None and not (re.fullmatch(r"@(?:[A-Za-z0-9]|[A-Za-z0-9][A-Za-z0-9-]{0,37}[A-Za-z0-9])",hc) or len(rn.split())>=2): err(f"ambiguous Human-T1-Signoff {rev!r}; use '@handle' or full name")
       elif rn or rems: vl.append(rev)
-    rcls,req_r=_mcl(vl),2 if spec_shrinking else 1
+    owner_self_signed=owner_commit and any(_is_owner_identity(r) for r in vl)
+    rcls,req_r=_mcl(vl),1 if owner_self_signed else (2 if spec_shrinking else 1)
     if len(rcls)<req_r and not any("signoff" in i.lower() for i in issues): err("spec-shrinking needs >= 2 distinct non-author Human-T1-Signoff" if spec_shrinking else "tier1 needs named non-author Human-T1-Signoff")
-    if verified_approvers is not None or vas is not None:
-      vtoks=[t for t in (list(vas) if vas is not None else _split_address_list(verified_approvers or "")) if t and not _nh(t) and not _mb(t)]
+    if (verified_approvers is not None or vas is not None) and not owner_self_signed:
+      vtoks=[t for t in (list(vas) if vas is not None else _split_address_list(verified_approvers or "")) if t and not _nh(t) and not _mb(t) and not _is_viewer_identity(t)]
       vcls=_mcl(vtoks)
       if len(vcls)<req_r or _mcm(vcls,rcls)<req_r: err(f"PR approvals {sorted(vtoks)} < {req_r} distinct Human-T1-Signoff")
   elif _tr("Human-T1-Signoff").lower()!="na": err("Human-T1-Signoff must be 'na' on non-tier1 commits")

@@ -88,6 +88,72 @@ class SpecShrinkingPathGateTest(unittest.TestCase):
             self.mod.PER_FILE_PDF_BYTES_THRESHOLD,
         )
 
+    def test_role_matrix_owner_developer_viewer_custody_signoff(self) -> None:
+        from unittest import mock
+
+        base_trailers = {
+            "Authorship-Vintage": "human-led-ai-assisted",
+            "Custody-Tier": "tier1-invariant-core",
+            "Oracle-Verified": "structure, notation, sympy, custody, blind-review:reports/reviews/attested/test.md",
+            "Human-T1-Signoff": "Silvano Neto",
+        }
+        # Owner (founder) can self-sign Tier-1 and spec-shrinking commits even without third-party approvers.
+        owner_issues = self.mod.validate_commit_trailers(
+            dict(base_trailers),
+            self.mod._T1,
+            author_name="Silvano Neto",
+            committer_name="Silvano Neto",
+            spec_shrinking=True,
+            verified_approvers_set=set(),
+            allow_pending_blind_review=True,
+        )
+        self.assertEqual(owner_issues, [])
+
+        # Developer cannot self-sign.
+        dev_self_issues = self.mod.validate_commit_trailers(
+            {**base_trailers, "Human-T1-Signoff": "Alice Dev"},
+            self.mod._T1,
+            author_name="Alice Dev",
+            committer_name="Alice Dev",
+            spec_shrinking=False,
+            allow_pending_blind_review=True,
+        )
+        self.assertTrue(any("self-signoff" in msg for msg in dev_self_issues), dev_self_issues)
+
+        # Developer can sign off on another developer's Tier-1 commit.
+        dev_peer_issues = self.mod.validate_commit_trailers(
+            {**base_trailers, "Human-T1-Signoff": "Alice Dev"},
+            self.mod._T1,
+            author_name="Bob Dev",
+            committer_name="Bob Dev",
+            spec_shrinking=False,
+            allow_pending_blind_review=True,
+        )
+        self.assertEqual(dev_peer_issues, [])
+
+        # Read-only viewer cannot sign Human-T1-Signoff.
+        with mock.patch.object(self.mod, "_VIEWER_KEYS", self.mod._rik("Carol Viewer")):
+            viewer_issues = self.mod.validate_commit_trailers(
+                {**base_trailers, "Human-T1-Signoff": "Carol Viewer"},
+                self.mod._T1,
+                author_name="Bob Dev",
+                committer_name="Bob Dev",
+                spec_shrinking=False,
+                allow_pending_blind_review=True,
+            )
+            self.assertTrue(any("viewer cannot sign Human-T1-Signoff" in msg for msg in viewer_issues), viewer_issues)
+
+        # Non-human accounts remain rejected even on owner commits.
+        bot_issues = self.mod.validate_commit_trailers(
+            {**base_trailers, "Human-T1-Signoff": "OpenClaw Agent"},
+            self.mod._T1,
+            author_name="Silvano Neto",
+            committer_name="Silvano Neto",
+            spec_shrinking=False,
+            allow_pending_blind_review=True,
+        )
+        self.assertTrue(any("non-human Human-T1-Signoff" in msg for msg in bot_issues), bot_issues)
+
 
 class TestCustodySpecShrinkingSymbols(unittest.TestCase):
     def test_spec_shrinking_symbols_resolve_in_ast(self) -> None:

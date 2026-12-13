@@ -66,6 +66,21 @@ required_trailers = [
     "Human-T1-Signoff",
 ]
 
+[roles]
+# GitHub permission tiers mapped to custody signoff authority:
+# - owner: founder/repository owner; permitted to self-sign own Tier-1/spec-shrinking
+#   commits (single signoff) and approve PRs.
+# - developer: write-access collaborators; may approve others' PRs (never self-signoff).
+# - viewer: read-only viewers/collaborators; never permitted to sign Human-T1-Signoff
+#   or have GitHub APPROVED reviews counted even if author_association is COLLABORATOR.
+owner = [
+    "Silvano Neto",
+    "@0b3st4f3r4",
+    "dev@silvanoneto.com",
+]
+developer = []
+viewer = []
+
 [surfaces]
 protected = ["AGENTS.md", "book-src/SUMMARY.md", "crates/", ".github/checks/"]
 governance_manifests = [
