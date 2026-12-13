@@ -68,6 +68,8 @@ DUCKDB_THREADS = max(1, int(os.environ.get("DUCKDB_THREADS", "2")))
 QUERY_TIMEOUT_SECONDS = float(os.environ.get("QUERY_TIMEOUT_SECONDS", "10.0"))
 GATEWAY_MAX_CONCURRENT = max(1, int(os.environ.get("GATEWAY_MAX_CONCURRENT", "16")))
 PROBE_CACHE_TTL_SECONDS = float(os.environ.get("PROBE_CACHE_TTL_SECONDS", "5.0"))
+CATALOGS_CACHE_TTL_SECONDS = float(os.environ.get("CATALOGS_CACHE_TTL_SECONDS", "15.0"))
+DIGEST_CACHE_TTL_SECONDS = float(os.environ.get("DIGEST_CACHE_TTL_SECONDS", "15.0"))
 DEFAULT_CORS_ORIGINS = "http://127.0.0.1:*,http://localhost:*,http://catalog.stochology.local"
 
 _HANDLER_SEMAPHORE = threading.BoundedSemaphore(GATEWAY_MAX_CONCURRENT)
@@ -409,8 +411,33 @@ def _parse_limit(raw_limit: Any) -> int:
     return max(1, min(parsed, MAX_ROW_LIMIT))
 
 
-def execute_federated_sql(sql: str, limit: Any = DEFAULT_ROW_LIMIT) -> dict[str, Any]:
+_QUERY_FORMATS = {"json", "arrays", "tsv"}
+
+
+def _parse_format(raw_fmt: Any) -> str:
+    if raw_fmt is None:
+        return "json"
+    if not isinstance(raw_fmt, str):
+        raise ValueError("'format' must be one of: json, arrays, tsv.")
+    fmt_norm = raw_fmt.strip().lower() or "json"
+    if fmt_norm not in _QUERY_FORMATS:
+        raise ValueError(f"Unsupported query format {raw_fmt!r}; expected one of: json, arrays, tsv.")
+    return fmt_norm
+
+
+def _format_tsv_cell(val: Any) -> str:
+    if val is None:
+        return ""
+    if isinstance(val, (dict, list)):
+        text = json.dumps(val, ensure_ascii=False, separators=(",", ":"))
+    else:
+        text = str(val)
+    return text.replace("\\", "\\\\").replace("\t", "\\t").replace("\n", "\\n").replace("\r", "\\r")
+
+
+def execute_federated_sql(sql: str, limit: Any = DEFAULT_ROW_LIMIT, fmt: Any = "json") -> dict[str, Any]:
     safe_limit = _parse_limit(limit)
+    fmt_norm = _parse_format(fmt)
     t0 = time.perf_counter()
     con, _ = open_federated_connection(
         lock_sandbox=True,
@@ -443,66 +470,79 @@ def execute_federated_sql(sql: str, limit: Any = DEFAULT_ROW_LIMIT) -> dict[str,
         truncated = len(raw_rows) > safe_limit
         if truncated:
             raw_rows = raw_rows[:safe_limit]
-        rows = [
-            {columns[idx]: _json_safe(val) for idx, val in enumerate(row)}
-            for row in raw_rows
-        ]
+        safe_rows = [[_json_safe(val) for val in row] for row in raw_rows]
         duration_ms = round((time.perf_counter() - t0) * 1000.0, 2)
-        return {
+        base = {
             "columns": columns,
-            "rows": rows,
-            "row_count": len(rows),
+            "row_count": len(safe_rows),
             "truncated": truncated,
             "limit": safe_limit,
             "duration_ms": duration_ms,
         }
-    finally:
-        con.close()
-
-
-def inspect_live_catalogs() -> dict[str, Any]:
-    con, status = open_federated_connection()
-    try:
-        databases: dict[str, dict[str, list[dict[str, Any]]]] = {}
-        rows = con.execute(
-            """
-            SELECT table_catalog, table_schema, table_name, table_type
-            FROM information_schema.tables
-            WHERE table_catalog IN ('lh', 'pg', 'review')
-              AND table_schema NOT IN ('information_schema', 'pg_catalog')
-            ORDER BY table_catalog, table_schema, table_name
-            """
-        ).fetchall()
-        for cat, schema, tbl, ttype in rows:
-            databases.setdefault(cat, {}).setdefault(schema, []).append(
-                {"name": tbl, "type": ttype, "fqn": f"{cat}.{schema}.{tbl}"}
-            )
-
-        parquet_files: list[str] = []
-        for layer in ("bronze", "silver", "gold"):
-            ldir = LAKEHOUSE_DIR / layer
-            if ldir.is_dir():
-                for p in sorted(ldir.glob("*.parquet")):
-                    parquet_files.append(f"/lakehouse/{layer}/{p.name}")
-
-        external_engines: dict[str, Any] = {}
-        if LOKI_ENABLED:
-            external_engines["loki"] = {"upstream": LOKI_URL, "query_language": "LogQL"}
-        if PROMETHEUS_ENABLED:
-            external_engines["prometheus"] = {
-                "upstream": PROMETHEUS_URL,
-                "backend": METRICS_BACKEND,
-                "query_language": "PromQL",
-            }
+        if fmt_norm == "arrays":
+            return {**base, "format": "arrays", "rows": safe_rows}
+        if fmt_norm == "tsv":
+            header = "\t".join(_format_tsv_cell(col) for col in columns)
+            lines = [header, *("\t".join(_format_tsv_cell(cell) for cell in row) for row in safe_rows)]
+            return {**base, "format": "tsv", "tsv": "\n".join(lines)}
         return {
-            "status": status,
-            "duckdb_version": duckdb.__version__,
-            "databases": databases,
-            "parquet_files": parquet_files,
-            "external_engines": external_engines,
+            **base,
+            "rows": [
+                {columns[idx]: cell for idx, cell in enumerate(row)}
+                for row in safe_rows
+            ],
         }
     finally:
         con.close()
+
+
+def inspect_live_catalogs(*, use_cache: bool = True) -> dict[str, Any]:
+    """Return live attached catalog introspection, cached for 15s by default."""
+    def _compute() -> dict[str, Any]:
+        con, status = open_federated_connection()
+        try:
+            databases: dict[str, dict[str, list[dict[str, Any]]]] = {}
+            rows = con.execute(
+                """
+                SELECT table_catalog, table_schema, table_name, table_type
+                FROM information_schema.tables
+                WHERE table_catalog IN ('lh', 'pg', 'review')
+                  AND table_schema NOT IN ('information_schema', 'pg_catalog')
+                ORDER BY table_catalog, table_schema, table_name
+                """
+            ).fetchall()
+            for cat, schema, tbl, ttype in rows:
+                databases.setdefault(cat, {}).setdefault(schema, []).append(
+                    {"name": tbl, "type": ttype, "fqn": f"{cat}.{schema}.{tbl}"}
+                )
+
+            parquet_files: list[str] = []
+            for layer in ("bronze", "silver", "gold"):
+                ldir = LAKEHOUSE_DIR / layer
+                if ldir.is_dir():
+                    for p in sorted(ldir.glob("*.parquet")):
+                        parquet_files.append(f"/lakehouse/{layer}/{p.name}")
+
+            external_engines: dict[str, Any] = {}
+            if LOKI_ENABLED:
+                external_engines["loki"] = {"upstream": LOKI_URL, "query_language": "LogQL"}
+            if PROMETHEUS_ENABLED:
+                external_engines["prometheus"] = {
+                    "upstream": PROMETHEUS_URL,
+                    "backend": METRICS_BACKEND,
+                    "query_language": "PromQL",
+                }
+            return {
+                "status": status,
+                "duckdb_version": duckdb.__version__,
+                "databases": databases,
+                "parquet_files": parquet_files,
+                "external_engines": external_engines,
+            }
+        finally:
+            con.close()
+
+    return _CATALOGS_PROBE_CACHE.get_or_compute(_compute, use_cache=use_cache)
 
 
 def _http_probe(url: str, timeout: float = 1.5) -> tuple[bool, int | None, float]:
@@ -546,6 +586,8 @@ class _TTLCache:
 
 _SERVICES_PROBE_CACHE = _TTLCache()
 _HEALTH_PROBE_CACHE = _TTLCache()
+_CATALOGS_PROBE_CACHE = _TTLCache(ttl_seconds=CATALOGS_CACHE_TTL_SECONDS)
+_DIGEST_PROBE_CACHE = _TTLCache(ttl_seconds=DIGEST_CACHE_TTL_SECONDS)
 
 
 def get_health_status(*, use_cache: bool = True) -> dict[str, Any]:
@@ -565,6 +607,106 @@ def get_health_status(*, use_cache: bool = True) -> dict[str, Any]:
         }
 
     return _HEALTH_PROBE_CACHE.get_or_compute(_compute, use_cache=use_cache)
+
+
+def _effective_latency_ms(svc: dict[str, Any]) -> float:
+    lat = svc.get("latency_ms")
+    if lat is not None:
+        return float(lat)
+    return 0.0 if svc.get("ok") else 1500.0
+
+
+def _pick_binding_service(services: list[dict[str, Any]]) -> str | None:
+    failed = [s for s in services if not s.get("ok")]
+    if failed:
+        return sorted(failed, key=lambda s: (-_effective_latency_ms(s), str(s.get("id", ""))))[0]["id"]
+    if services:
+        slowest = max(services, key=_effective_latency_ms)
+        if _effective_latency_ms(slowest) >= 500.0:
+            return slowest["id"]
+    return None
+
+
+def get_leontief_digest(*, use_cache: bool = True) -> dict[str, Any]:
+    """Return Tier 0/1 pre-folded non-compensatory Leontief cluster & data digest."""
+    def _compute() -> dict[str, Any]:
+        svc_data = probe_stack_services(use_cache=use_cache)
+        services = svc_data.get("services") or []
+        online_count = int(svc_data.get("online_count") or 0)
+        total_count = int(svc_data.get("total_count") or len(services))
+        max_latency_ms = float(svc_data.get("max_latency_ms") or 0.0)
+        dataset_count = int(svc_data.get("dataset_count") or 0)
+        checked_at_utc = svc_data.get("checked_at_utc")
+        binding_service = _pick_binding_service(services)
+
+        con, fed_status = open_federated_connection()
+        try:
+            attached_catalogs = sum(
+                1 for k in ("lh", "pg", "review") if (fed_status.get(k) or {}).get("attached")
+            )
+            total_catalogs = 3
+            lh_attached = bool((fed_status.get("lh") or {}).get("attached"))
+            pg_attached = bool((fed_status.get("pg") or {}).get("attached"))
+
+            sig_min_zero_orders: int | None = None
+            total_orders: int | None = None
+            if lh_attached:
+                with contextlib.suppress(Exception):
+                    row = con.execute(
+                        "SELECT COUNT(*) FILTER (WHERE sig_min = 0), COUNT(*) FROM lh.gold.leontief_orders"
+                    ).fetchone()
+                    if row and len(row) >= 2 and isinstance(row[0], int) and isinstance(row[1], int):
+                        sig_min_zero_orders = int(row[0])
+                        total_orders = int(row[1])
+
+            embedded_chunks: int | None = None
+            total_chunks: int | None = None
+            if pg_attached:
+                with contextlib.suppress(Exception):
+                    row = con.execute(
+                        "SELECT COALESCE(SUM(embedded_chunks), 0), COALESCE(SUM(total_chunks), 0) "
+                        "FROM pg.gold.v_vector_readiness"
+                    ).fetchone()
+                    if row and len(row) >= 2 and isinstance(row[0], (int, float)) and isinstance(row[1], (int, float)):
+                        embedded_chunks = int(row[0])
+                        total_chunks = int(row[1])
+        finally:
+            with contextlib.suppress(Exception):
+                con.close()
+
+        critical_down = any(
+            not s.get("ok") and s.get("id") in ("postgres", "query-gateway") for s in services
+        )
+        if total_count > 0 and (online_count == 0 or critical_down or online_count <= total_count // 2):
+            regime = "REGIME_III_B"
+        elif not checked_at_utc or (online_count == total_count and not lh_attached) or attached_catalogs == 0:
+            regime = "REGIME_III_A"
+            if binding_service is None and not lh_attached:
+                binding_service = "lakehouse-catalog"
+        elif online_count < total_count or max_latency_ms >= 500.0 or (POSTGRES_ENABLED and not pg_attached):
+            regime = "DEGRADED"
+            if binding_service is None and POSTGRES_ENABLED and not pg_attached:
+                binding_service = "postgres"
+        else:
+            regime = "NOMINAL"
+
+        return {
+            "regime": regime,
+            "online_count": online_count,
+            "total_count": total_count,
+            "binding_service": binding_service,
+            "max_latency_ms": max_latency_ms,
+            "attached_catalogs": attached_catalogs,
+            "total_catalogs": total_catalogs,
+            "sig_min_zero_orders": sig_min_zero_orders,
+            "total_orders": total_orders,
+            "embedded_chunks": embedded_chunks,
+            "total_chunks": total_chunks,
+            "dataset_count": dataset_count,
+            "checked_at_utc": checked_at_utc,
+        }
+
+    return _DIGEST_PROBE_CACHE.get_or_compute(_compute, use_cache=use_cache)
 
 
 def probe_stack_services(*, use_cache: bool = True) -> dict[str, Any]:
@@ -736,11 +878,12 @@ def _probe_stack_services_uncached() -> dict[str, Any]:
     ]
 
     online_count = sum(1 for svc in services if svc["ok"])
-    max_latency_ms = max((svc["latency_ms"] for svc in services if svc["ok"] and svc["latency_ms"] is not None), default=0.0)
+    max_latency_ms = max((_effective_latency_ms(svc) for svc in services), default=0.0)
     return {
         "checked_at_utc": dt.datetime.now(dt.timezone.utc).replace(microsecond=0).isoformat(),
         "online_count": online_count,
         "total_count": len(services),
+        "binding_service": _pick_binding_service(services),
         "dataset_count": dataset_count,
         "git_head": cat.get("git_head"),
         "max_latency_ms": max_latency_ms,
@@ -911,6 +1054,11 @@ def build_openapi_spec() -> dict[str, Any]:
                 "Gateway health and attached federated catalog status",
                 "Health payload with catalog attachment state",
             ),
+            "/digest": _get_op(
+                "getLeontiefDigest",
+                "Tier 0/1 pre-folded non-compensatory Leontief regime, binding service, and data readiness digest",
+                "Leontief cluster & readiness digest JSON",
+            ),
             "/catalogs": _get_op(
                 "listLiveCatalogs",
                 "Live introspection of attached DuckDB catalogs (lh, pg, review), Parquet files, and external engines",
@@ -951,6 +1099,12 @@ def build_openapi_spec() -> dict[str, Any]:
                 {
                     "sql": {"type": "string", "description": "Read-only SQL statement (SELECT/WITH/SHOW/DESCRIBE/EXPLAIN)"},
                     "limit": {"type": "integer", "default": 500, "minimum": 1, "maximum": 5000},
+                    "format": {
+                        "type": "string",
+                        "enum": ["json", "arrays", "tsv"],
+                        "default": "json",
+                        "description": "Output shape: json (row objects, default), arrays (compact row lists), or tsv (tab-separated header + escaped rows).",
+                    },
                 },
                 "Tabular query result with columns, rows, row_count, and duration_ms",
                 "Rejected write/DDL SQL or syntax error",
@@ -966,6 +1120,7 @@ def build_openapi_spec() -> dict[str, Any]:
 
 _STATIC_DIR = Path(__file__).resolve().parent
 _STATIC_ASSETS: dict[str, tuple[str, str]] = {
+    "/assets/tokens.css": ("tokens.css", "text/css; charset=utf-8"),
     "/assets/ui.css": ("ui.css", "text/css; charset=utf-8"),
     "/assets/ui.js": ("ui.js", "application/javascript; charset=utf-8"),
     "/assets/favicon.svg": ("favicon.svg", "image/svg+xml; charset=utf-8"),
@@ -973,6 +1128,7 @@ _STATIC_ASSETS: dict[str, tuple[str, str]] = {
 _GET_JSON_ROUTES: dict[str, Any] = {
     "/services": probe_stack_services,
     "/health": get_health_status,
+    "/digest": get_leontief_digest,
     "/catalogs": inspect_live_catalogs,
     "/catalog.json": _CATALOG_CACHE.get,
     "/openapi.json": build_openapi_spec,
@@ -1007,7 +1163,7 @@ class QueryGatewayHandler(BaseHTTPRequestHandler):
         if origin and is_allowed_cors_origin(origin):
             self.send_header("Access-Control-Allow-Origin", origin)
             self.send_header("Vary", "Origin")
-            self.send_header("Access-Control-Allow-Methods", "GET, POST, OPTIONS")
+            self.send_header("Access-Control-Allow-Methods", "GET, HEAD, POST, OPTIONS")
             self.send_header("Access-Control-Allow-Headers", "Content-Type, Accept")
 
     def _send_text(
@@ -1016,6 +1172,7 @@ class QueryGatewayHandler(BaseHTTPRequestHandler):
         content: str | bytes,
         content_type: str = "text/html; charset=utf-8",
         vary_accept: bool = False,
+        send_body: bool = True,
     ) -> None:
         body = content if isinstance(content, bytes) else content.encode("utf-8")
         self.send_response(status)
@@ -1025,18 +1182,26 @@ class QueryGatewayHandler(BaseHTTPRequestHandler):
             self.send_header("Vary", "Accept")
         self._send_cors()
         self.end_headers()
-        self.wfile.write(body)
+        if send_body:
+            self.wfile.write(body)
 
-    def _send_json(self, status: int, payload: Any, vary_accept: bool = False) -> None:
+    def _send_json(
+        self,
+        status: int,
+        payload: Any,
+        vary_accept: bool = False,
+        send_body: bool = True,
+    ) -> None:
         self._send_text(
             status,
             json.dumps(payload, ensure_ascii=False).encode("utf-8"),
             content_type="application/json; charset=utf-8",
             vary_accept=vary_accept,
+            send_body=send_body,
         )
 
-    def _send_error(self, status: int, exc: Any) -> None:
-        self._send_json(status, {"error": _sanitize_error(str(exc))})
+    def _send_error(self, status: int, exc: Any, send_body: bool = True) -> None:
+        self._send_json(status, {"error": _sanitize_error(str(exc))}, send_body=send_body)
 
     def _read_json_body(self) -> dict[str, Any]:
         length = int(self.headers.get("Content-Length", "0") or "0")
@@ -1053,20 +1218,21 @@ class QueryGatewayHandler(BaseHTTPRequestHandler):
         self._send_cors()
         self.end_headers()
 
-    def do_GET(self) -> None:
+    def _handle_get_or_head(self, *, head_only: bool = False) -> None:
         parsed = urllib.parse.urlsplit(self.path)
         path = parsed.path.rstrip("/") or "/"
         qs = urllib.parse.parse_qs(parsed.query)
+        send_body = not head_only
 
         with _HANDLER_SEMAPHORE:
             try:
                 if path == "/":
-                    self._send_text(HTTPStatus.OK, _load_static_asset("hub.html"))
+                    self._send_text(HTTPStatus.OK, _load_static_asset("hub.html"), send_body=send_body)
                     return
 
                 if path in _STATIC_ASSETS:
                     filename, ctype = _STATIC_ASSETS[path]
-                    self._send_text(HTTPStatus.OK, _load_static_asset(filename), content_type=ctype)
+                    self._send_text(HTTPStatus.OK, _load_static_asset(filename), content_type=ctype, send_body=send_body)
                     return
 
                 if path == "/hub":
@@ -1079,16 +1245,17 @@ class QueryGatewayHandler(BaseHTTPRequestHandler):
 
                 json_handler = _GET_JSON_ROUTES.get(path)
                 if json_handler is not None:
-                    self._send_json(HTTPStatus.OK, json_handler())
+                    self._send_json(HTTPStatus.OK, json_handler(), send_body=send_body)
                     return
 
                 if path == "/catalog":
                     fmt = (qs.get("format") or [""])[0].strip().lower()
                     accept = (self.headers.get("Accept") or "").lower()
-                    if fmt == "json" or "text/html" not in accept:
-                        self._send_json(HTTPStatus.OK, _CATALOG_CACHE.get(), vary_accept=True)
+                    wants_json = fmt == "json" or ("application/json" in accept and "text/html" not in accept)
+                    if wants_json:
+                        self._send_json(HTTPStatus.OK, _CATALOG_CACHE.get(), vary_accept=True, send_body=send_body)
                     else:
-                        self._send_text(HTTPStatus.OK, _load_static_asset("catalog.html"), vary_accept=True)
+                        self._send_text(HTTPStatus.OK, _load_static_asset("catalog.html"), vary_accept=True, send_body=send_body)
                     return
 
                 if path == "/catalog/search":
@@ -1100,7 +1267,7 @@ class QueryGatewayHandler(BaseHTTPRequestHandler):
                         layer=(qs.get("layer") or [""])[0],
                         tag=(qs.get("tag") or [""])[0],
                     )
-                    self._send_json(HTTPStatus.OK, res)
+                    self._send_json(HTTPStatus.OK, res, send_body=send_body)
                     return
 
                 if path.startswith("/catalog/"):
@@ -1108,14 +1275,20 @@ class QueryGatewayHandler(BaseHTTPRequestHandler):
                     cat = _CATALOG_CACHE.get()
                     for ds in cat.get("datasets") or []:
                         if ds.get("id") == dataset_id or ds.get("fqn") == dataset_id:
-                            self._send_json(HTTPStatus.OK, ds)
+                            self._send_json(HTTPStatus.OK, ds, send_body=send_body)
                             return
-                    self._send_json(HTTPStatus.NOT_FOUND, {"error": f"Dataset '{dataset_id}' not found."})
+                    self._send_json(HTTPStatus.NOT_FOUND, {"error": f"Dataset '{dataset_id}' not found."}, send_body=send_body)
                     return
 
-                self._send_json(HTTPStatus.NOT_FOUND, {"error": f"Unknown path: {path}"})
+                self._send_json(HTTPStatus.NOT_FOUND, {"error": f"Unknown path: {path}"}, send_body=send_body)
             except Exception as exc:  # noqa: BLE001
-                self._send_error(HTTPStatus.INTERNAL_SERVER_ERROR, exc)
+                self._send_error(HTTPStatus.INTERNAL_SERVER_ERROR, exc, send_body=send_body)
+
+    def do_HEAD(self) -> None:
+        self._handle_get_or_head(head_only=True)
+
+    def do_GET(self) -> None:
+        self._handle_get_or_head(head_only=False)
 
     def do_POST(self) -> None:
         parsed = urllib.parse.urlsplit(self.path)
@@ -1133,6 +1306,7 @@ class QueryGatewayHandler(BaseHTTPRequestHandler):
                     result = execute_federated_sql(
                         body.get("sql", ""),
                         limit=body.get("limit", DEFAULT_ROW_LIMIT),
+                        fmt=body.get("format", "json"),
                     )
                     self._send_json(HTTPStatus.OK, result)
                 except TimeoutError as exc:

@@ -1,0 +1,254 @@
+/* ==========================================================================
+   Stochology — Canonical Design Tokens (Single Source of Truth)
+   Shared by:
+     - Web Book & Interactive Companion (theme/book.css)
+     - Federated Query Gateway, Services Hub & Data Catalog (ui.css)
+   Contract:
+     1. One unit: --u: 4px. Instrument corners are cut (--radius: 3px), not pillowed.
+     2. Rules, not shadows: 1px hairlines & borders; lift only for genuine modal layers.
+     3. Semantics own color: OKLCH triad (--plane-e / --plane-v / --plane-g) anchored
+        on T5 (575 nm · Yellow, H = 90°) with fixed metallic silver (--silver) neutrals.
+     4. Dark Cockpit: nominal state stays quiet monochrome; --state-ok is Tier 2+
+        only; --state-halt (Regime III-B) preempts Focus Mode and never dims.
+   ========================================================================== */
+
+:root {
+  --u: 4px;
+  --stoch-font-scale: 1;
+
+  /* Typography — unified across all 12 editions (incl. Devanagari & Arabic) */
+  --font-sans: "Inter", "IBM Plex Sans", system-ui, -apple-system, "Segoe UI", Roboto,
+    "Noto Sans Devanagari", "Noto Sans Arabic", sans-serif;
+  --font-serif: "Charter", "Bitstream Charter", "Sitka Text", "Iowan Old Style",
+    "Palatino Linotype", Palatino, Georgia, "Times New Roman",
+    "Noto Serif Devanagari", "Noto Naskh Arabic", serif;
+  --font-literata: "Literata", "Charter", Georgia,
+    "Noto Serif Devanagari", "Noto Naskh Arabic", serif;
+  --font-narrow: "Archivo Narrow", "Arial Narrow", "Helvetica Neue",
+    "Noto Sans Devanagari", "Noto Sans Arabic", sans-serif;
+  --font-slab: "Roboto Slab", "Rockwell", Georgia,
+    "Noto Serif Devanagari", "Noto Naskh Arabic", serif;
+  --font-typewriter: "Courier Prime", "Courier New", Courier,
+    "Noto Sans Devanagari", "Noto Sans Arabic", monospace;
+  --mono-font: "JetBrains Mono", "IBM Plex Mono", ui-monospace, "Source Code Pro",
+    "Cascadia Code", Menlo, Consolas, "Noto Sans Devanagari", "Noto Sans Arabic", monospace;
+  --font-read: var(--font-sans);
+  --font-label: var(--mono-font);
+  --code-font-size: 0.86em;
+
+  /* Geometry */
+  --radius-sm: 2px;
+  --radius: 3px;
+  --radius-lg: 4px;
+  --radius-pill: 999px;
+  --rule: 1px;
+  --rule-heavy: 2px;
+  --tick-gap: calc(var(--u) * 2);
+  --focus-ring: var(--rule-heavy) solid var(--silver);
+
+  accent-color: var(--accent);
+}
+
+/* Light — T5 (575 nm) fallback + live --sp-* OKLCH spectrum binding */
+:root,
+html[data-theme="light"],
+.light {
+  color-scheme: light;
+  --canvas: var(--sp-canvas, #ffffff);
+  --surface: var(--sp-surface, #f6f7f9);
+  --elevated: var(--sp-elevated, #eceff3);
+  --ink: var(--sp-ink, #11151c);
+  --muted: var(--sp-muted, #4e5866);
+  --border: var(--sp-border, #bcc4cf);
+  --hairline: var(--sp-hairline, #dde2e8);
+  --silver: #475569;
+  --accent: var(--sp-accent, #715900);
+  --triad-1: var(--accent);
+  --accent-2: var(--sp-accent-2, #006876);
+  --accent-3: var(--sp-accent-3, #8c2e87);
+  --on-accent: var(--sp-on-accent, #fdfcf8);
+  --code-bg: var(--sp-code-bg, #f2f4f7);
+  --code-border: var(--sp-code-border, #c5ccd6);
+  --code-ink: var(--sp-code-ink, #161c26);
+  --sky: var(--accent-3);
+  --sky-bg: #dfe8f8;
+  --sky-bg: color-mix(in oklab, var(--sky) 12%, var(--canvas));
+  --emerald: var(--accent-2);
+  --emerald-bg: #dcf0e2;
+  --emerald-bg: color-mix(in oklab, var(--emerald) 12%, var(--canvas));
+  --amber: var(--accent);
+  --amber-bg: #f9ebcd;
+  --amber-bg: color-mix(in oklab, var(--amber) 13%, var(--canvas));
+  --rose: var(--accent);
+  --rose-bg: #fbe2e7;
+  --rose-bg: color-mix(in oklab, var(--rose) 12%, var(--canvas));
+  --scroll-thumb: var(--sp-scroll-thumb, #94a3b8);
+  --logo-blue: var(--sky);
+  --logo-green: var(--emerald);
+  --logo-crimson: var(--rose);
+  --logo-gold: var(--amber);
+  --site-on: #ffffff;
+  --site-t1: #6d28d9;
+  --site-t1-bg: #eee6fa;
+  --site-t1-bg: color-mix(in oklab, var(--site-t1) 13%, var(--canvas));
+  --site-t2: #3730a3;
+  --site-t2-bg: #e7e6f7;
+  --site-t2-bg: color-mix(in oklab, var(--site-t2) 13%, var(--canvas));
+  --site-t3: #03669c;
+  --site-t3-bg: #e0eef7;
+  --site-t3-bg: color-mix(in oklab, var(--site-t3) 13%, var(--canvas));
+  --site-t4: #11723e;
+  --site-t4-bg: #e2f2e8;
+  --site-t4-bg: color-mix(in oklab, var(--site-t4) 13%, var(--canvas));
+  --site-t5: #825b00;
+  --site-t5-bg: #f5efd8;
+  --site-t5-bg: color-mix(in oklab, var(--site-t5) 13%, var(--canvas));
+  --site-t6: #b54008;
+  --site-t6-bg: #f9ebe2;
+  --site-t6-bg: color-mix(in oklab, var(--site-t6) 13%, var(--canvas));
+  --site-t7: #b91c1c;
+  --site-t7-bg: #f8e5e5;
+  --site-t7-bg: color-mix(in oklab, var(--site-t7) 13%, var(--canvas));
+  --mira-hi: #ffffff;
+  --mira-mid: #cbd5e1;
+  --mira-lo: #94a3b8;
+  --mira-core-hi: #ffffff;
+  --mira-pupil-rim: #475569;
+  --paper-grain: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='220' height='220' viewBox='0 0 220 220'%3E%3Cfilter id='n' x='0' y='0' width='100%25' height='100%25' color-interpolation-filters='sRGB'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.75' numOctaves='2' stitchTiles='stitch' seed='7'/%3E%3CfeColorMatrix type='matrix' values='0 0 0 0 1 0 0 0 0 1 0 0 0 0 1 3.4 0 0 0 -1.25'/%3E%3C/filter%3E%3Crect width='220' height='220' filter='url(%23n)'/%3E%3C/svg%3E");
+}
+
+/* Dark — T5 (575 nm) fallback + live --sp-* OKLCH spectrum binding */
+html[data-theme="dark"],
+.dark {
+  color-scheme: dark;
+  --canvas: var(--sp-canvas, #000000);
+  --surface: var(--sp-surface, #0f1216);
+  --elevated: var(--sp-elevated, #181d24);
+  --ink: var(--sp-ink, #e6eaf0);
+  --muted: var(--sp-muted, #9aa5b4);
+  --border: var(--sp-border, #323b48);
+  --hairline: var(--sp-hairline, #1f252e);
+  --silver: #cbd5e1;
+  --accent: var(--sp-accent, #d9ad09);
+  --triad-1: var(--accent);
+  --accent-2: var(--sp-accent-2, #00c9e1);
+  --accent-3: var(--sp-accent-3, #e98ce1);
+  --on-accent: var(--sp-on-accent, #110d02);
+  --code-bg: var(--sp-code-bg, #11151b);
+  --code-border: var(--sp-code-border, #2e3744);
+  --code-ink: var(--sp-code-ink, #dce3ec);
+  --sky: var(--accent-3);
+  --sky-bg: #101f3a;
+  --sky-bg: color-mix(in oklab, var(--sky) 16%, var(--canvas));
+  --emerald: var(--accent-2);
+  --emerald-bg: #082a1f;
+  --emerald-bg: color-mix(in oklab, var(--emerald) 16%, var(--canvas));
+  --amber: var(--accent);
+  --amber-bg: #33240a;
+  --amber-bg: color-mix(in oklab, var(--amber) 17%, var(--canvas));
+  --rose: var(--accent);
+  --rose-bg: #3a1018;
+  --rose-bg: color-mix(in oklab, var(--rose) 16%, var(--canvas));
+  --scroll-thumb: var(--sp-scroll-thumb, #64748b);
+  --logo-blue: var(--sky);
+  --logo-green: var(--emerald);
+  --logo-crimson: var(--rose);
+  --logo-gold: var(--amber);
+  --site-on: #121014;
+  --site-t1: #c79eff;
+  --site-t1-bg: #2a1f38;
+  --site-t1-bg: color-mix(in oklab, var(--site-t1) 17%, var(--canvas));
+  --site-t2: #96adff;
+  --site-t2-bg: #1f2338;
+  --site-t2-bg: color-mix(in oklab, var(--site-t2) 17%, var(--canvas));
+  --site-t3: #4cc9ff;
+  --site-t3-bg: #142b38;
+  --site-t3-bg: color-mix(in oklab, var(--site-t3) 17%, var(--canvas));
+  --site-t4: #52d98c;
+  --site-t4-bg: #152e22;
+  --site-t4-bg: color-mix(in oklab, var(--site-t4) 17%, var(--canvas));
+  --site-t5: #f2cb4b;
+  --site-t5-bg: #332c16;
+  --site-t5-bg: color-mix(in oklab, var(--site-t5) 17%, var(--canvas));
+  --site-t6: #ffa14d;
+  --site-t6-bg: #362417;
+  --site-t6-bg: color-mix(in oklab, var(--site-t6) 17%, var(--canvas));
+  --site-t7: #ff8078;
+  --site-t7-bg: #361d1d;
+  --site-t7-bg: color-mix(in oklab, var(--site-t7) 17%, var(--canvas));
+}
+
+/* Derived Triad, Dark-Cockpit State & Shared Interaction Tokens */
+:root:root {
+  --plane-e: var(--sky);
+  --plane-v: var(--emerald);
+  --plane-g: var(--rose);
+  --violet: var(--rose);
+
+  /* Dark-Cockpit State Tokens (ok only for explicit Tier 2+ inspection) */
+  --state-ok: var(--site-t4);
+  --state-ok-bg: var(--site-t4-bg);
+  --state-warn: var(--site-t6);
+  --state-warn-bg: var(--site-t6-bg);
+  --state-halt: var(--site-t7);
+  --state-halt-bg: var(--site-t7-bg);
+
+  /* Legacy aliases for ui.css compatibility */
+  --ok: var(--state-ok);
+  --warn: var(--state-warn);
+  --danger: var(--state-halt);
+
+  --state-hover: var(--elevated);
+  --state-hover: color-mix(in oklab, var(--ink) 8%, var(--canvas));
+  --rule-soft: var(--hairline);
+  --rule-soft: color-mix(in oklab, var(--ink) 18%, var(--canvas));
+  --shadow-ink: var(--muted);
+  --shadow-ink: color-mix(in oklab, var(--canvas) 22%, black);
+  --shadow-alpha: 7%;
+  --shadow: none;
+  --shadow-lift: 0 24px 64px -12px rgba(2, 6, 23, 0.35);
+  --shadow-lift: 0 24px 64px -12px color-mix(in oklab, var(--shadow-ink) 62%, transparent);
+}
+
+@supports (color: contrast-color(red)) {
+  :root:root {
+    --on-accent: contrast-color(var(--accent));
+  }
+}
+
+/* Universal High-Contrast Contract */
+:root:root[data-stoch-contrast="high"] {
+  --border: color-mix(in oklab, var(--ink) 45%, var(--canvas));
+  --hairline: color-mix(in oklab, var(--ink) 28%, var(--canvas));
+  --muted: color-mix(in oklab, var(--ink) 82%, var(--canvas));
+  --focus-ring: 3px solid var(--silver);
+  --rule: 1.5px;
+}
+
+/* Universal Focus Mode Contract (never attenuates Regime III-B halts) */
+html[data-stoch-focus="on"] :is(.stoch-peripheral, .colophon-bottom, .colophon-top, .cockpit-peripheral) {
+  opacity: 0.42;
+  transition: opacity 0.2s ease;
+}
+html[data-stoch-focus="on"] :is(.stoch-peripheral, .colophon-bottom, .colophon-top, .cockpit-peripheral):is(:hover, :focus-within) {
+  opacity: 1;
+}
+html[data-stoch-focus="on"] :is([data-regime="III-B"], .regime-halt-banner) {
+  opacity: 1 !important;
+  visibility: visible !important;
+}
+
+@media (forced-colors: active) {
+  :root:root {
+    --focus-ring: 2px solid Highlight;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after {
+    scroll-behavior: auto !important;
+  }
+  html[data-stoch-focus="on"] :is(.stoch-peripheral, .colophon-bottom, .colophon-top, .cockpit-peripheral) {
+    transition: none;
+  }
+}
