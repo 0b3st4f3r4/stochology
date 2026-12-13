@@ -166,7 +166,7 @@ def _check_03_adroitness_latency_floor() -> CheckResult:
 
 
 def _check_04_regime3_survival_scaling() -> CheckResult:
-    """Ch. 83 §3: Non-ergodic Poisson ruin scaling under throughput multiplier M."""
+    """Ch. 84 §2.2: Non-ergodic Poisson ruin scaling under throughput multiplier M."""
     lam0, p_ruin, W, M = sp.symbols("lam0 p_ruin W M", positive=True)
     S1 = sp.exp(-lam0 * p_ruin * W)
     SM = sp.exp(-M * lam0 * p_ruin * W)
@@ -181,7 +181,7 @@ def _check_04_regime3_survival_scaling() -> CheckResult:
 
     return CheckResult(
         id="M04",
-        chapter_ref="Ch. 41 §5, Ch. 83 §3",
+        chapter_ref="Ch. 41 §5, Ch. 84 §2.2",
         name="Regime III Poisson survival scaling S(W; M) = S(W; 1)^M",
         passed=True,
         symbolic_note="S(W;M) - S(W;1)^M = 0; lim_{M->oo} S(W;M) = 0; d(1-S)/dM > 0",
@@ -370,7 +370,7 @@ def _check_09_perdomo_ps_vs_po() -> CheckResult:
 
     return CheckResult(
         id="M09",
-        chapter_ref="Ch. 48, Ch. 82, App. A",
+        chapter_ref="Ch. 48, Ch. 78 §1.2, App. A",
         name="Perdomo performative stability vs performative optimality gap",
         passed=True,
         symbolic_note="theta_PS = mu0/(1-eps+lam) != theta_PO = (1-eps)mu0/((1-eps)^2+lam) when eps,lam,mu0 != 0",
@@ -485,7 +485,7 @@ def _check_12_gerstgrasser_basel_and_guard_sites() -> CheckResult:
 
 
 def _check_13_oracle_disjointness_and_correlated_survival() -> CheckResult:
-    """Ch. 56 §5 & Ch. 83 §3: Oracle set disjointness & correlated vs saturated survival."""
+    """Ch. 56 §5 & Ch. 84 §2.2: Oracle set disjointness & correlated vs saturated survival."""
     # Symbolic finite-set check: V_gauntlet <= Omega_spec and Omega_unspec = Omega_harm \ Omega_spec
     # => V_gauntlet intersect Omega_unspec = empty even when Omega_unspec is empty
     omega_spec = sp.FiniteSet(1, 2, 3)
@@ -513,7 +513,7 @@ def _check_13_oracle_disjointness_and_correlated_survival() -> CheckResult:
 
     return CheckResult(
         id="M13",
-        chapter_ref="Ch. 56 §5, Ch. 83 §3, App. A #19a",
+        chapter_ref="Ch. 56 §5, Ch. 84 §2.2, App. A #19a",
         name="Oracle set disjointness & correlated/saturated survival bounds",
         passed=True,
         symbolic_note="Intersection(V_gauntlet, Omega_unspec) = EmptySet; P(H in V | H in Omega_unspec)=0; S(W;M)=S_0(W;1) <=> p_ruin=p_0/M",
