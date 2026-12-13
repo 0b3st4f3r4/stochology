@@ -171,7 +171,7 @@ In plain words, taking shelter beats waiting whenever the expected damage your u
 
 Notice both ends of that ratio. If carrying cost $C$ shrinks toward zero, the cutoff $p^\ast$ drops toward zero too: even a tiny chance of rain justifies taking shelter. At the other extreme, suppose the harm prevented is only twice the carrying cost ($\eta L = 2C$); then $p^\ast = 1/2$, so you act only once rain is more likely than not. And if protection costs at least as much as the harm it prevents ($\eta L \le C$), the ratio $C / (\eta L)$ reaches or passes $1$, clamping $p^\ast = 1$ so acting never pays. You do not spend $10$ dollars on an umbrella to protect a $5$-dollar pair of shoes.
 
-Meteorologists have used this cost-to-loss cutoff $p^\ast = \min(1, C / L)$ for decades to decide when to issue storm warnings (Thompson & Brier 1955; Richardson 2000), and $\eta$ extends it cleanly when cover is only partial. In clinical medicine, Stephen Pauker and Jerome Kassirer built the sister rule for deciding when to treat or withhold treatment under unresolved diagnostic uncertainty (Pauker & Kassirer 1975). They compare the harm of treating a healthy patient against the total stakes of treating unnecessarily plus missing a sick patient, a logic that extends directly to three-zone testing rules.
+Meteorologists have used this cost-to-loss cutoff $p^\ast = \min(1, C / L)$ for decades to decide when to issue storm warnings (Thompson & Brier 1955; Richardson 2000), and $\eta$ extends it cleanly when cover is only partial. In clinical medicine, Stephen Pauker and Jerome Kassirer built the sister rule for deciding when to treat or withhold treatment under unresolved diagnostic uncertainty (Pauker & Kassirer 1975). They compare the harm of treating a healthy patient against the total stakes of treating unnecessarily plus missing a sick patient, a logic that extends to three-zone testing rules whenever a diagnostic test is sufficiently informative, with sensitivity and specificity summing to more than 1 (Pauker & Kassirer 1980).
 
 When $L$ towers over $C$ under full cover ($\eta = 1$), $p^\ast = \min(1, C / L)$ is tiny; someone with an underground garage faces almost zero soaking ($L \approx 0$) under the same grey sky and rightly leaves the umbrella in the stand.
 
@@ -205,7 +205,7 @@ Those three map onto the three arenas of the decision loop (**Archive**, **World
 
 ### The same forecast, two different losers
 
-A city flood official and a floodplain resident read the exact same rain forecast and disagree on whether to evacuate or reinforce the levee. Both can be completely rational inside their own ledgers. They share the action cost $C > 0$ and protection share $\eta \in (0, 1]$, separated only by whose loss $L$ enters the threshold:
+A city flood official and a floodplain resident read the exact same rain forecast and disagree on whether to evacuate or reinforce the levee. Both can be completely rational inside their own ledgers. To isolate the loss asymmetry, hold the action cost $C > 0$ and protection share $\eta \in (0, 1]$ fixed across two benchmarks: a public-welfare ledger counting household harm versus an agency ledger counting only capped institutional loss:
 
 $$p^\ast = \min\left(1,\mkern3mu \frac{C}{\eta\mkern3mu L}\right)$$
 
@@ -219,7 +219,7 @@ That disagreement is not about the weather. Below $p^\ast\_{\mathrm{affected}}$ 
 
 > **Where the model breaks in practice (Domain boundary):** "You cannot wait" governs all-or-nothing, irreversible stakes. When a choice works like a refundable ticket (most of the cost comes back if the storm misses), because a false alarm wastes little, acting pays sooner and waiting makes sense only at lower probabilities than for a permanent bet. And when you can test the waters with a small, reversible step while uncertainty spans the threshold, taking a partial precaution beats both locking in everything and waiting passively. Conversely, when acting *itself* locks in irreversible harm or freezes a bad rule against incoming facts, holding back or revising the rule beats rushing ahead unless standing still guarantees ruin.
 
-> **Practice audit (no answer key):** Recall a recent time-sensitive precaution your team took or delayed before full facts arrived (**World**). What incomplete or delayed evidence shaped your assessed likelihood (**Record**), and did the person deciding whether to spend $C$ face the same exposure $L$ as the people downstream (**Institution**)?
+> **Practice audit (no answer key):** Recall a recent time-sensitive precaution your team took or delayed before full facts arrived (**World**). What incomplete or delayed evidence shaped your assessed likelihood (**Archive**), and did the person deciding whether to spend $C$ face the same exposure $L$ as the people downstream (**Institution**)?
 
 ## Bridge
 

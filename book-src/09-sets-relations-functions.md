@@ -191,9 +191,9 @@ An **equivalence relation** sorts items into non-overlapping buckets using three
 - **Symmetric:** matching works both ways ($a \sim b \implies b \sim a$).
 - **Transitive:** matches chain cleanly ($a \sim b \text{ and } b \sim c \implies a \sim c$).
 
-Let us check a tiny four-patient set $S = \lbrace p\_1, p\_2, p\_3, p\_4 \rbrace$. Suppose $p\_1$ and $p\_2$ visit North Clinic while $p\_3$ and $p\_4$ visit South Clinic. Defining $a \sim b$ to mean "visited the same clinic" automatically splits $S$ into two disjoint equivalence classes: $[p\_1] = \lbrace p\_1, p\_2 \rbrace$ and $[p\_3] = \lbrace p\_3, p\_4 \rbrace$. By the fundamental theorem of equivalence relations, every equivalence relation partitions $S$ into non-overlapping classes $[a] = \lbrace x \in S : x \sim a \rbrace$.
+Let us check a tiny four-patient set $S = \lbrace p\_1, p\_2, p\_3, p\_4 \rbrace$, assuming each patient visits exactly one clinic in this model. Suppose $p\_1$ and $p\_2$ visit North Clinic while $p\_3$ and $p\_4$ visit South Clinic. Defining $a \sim b$ to mean "visited the same clinic" automatically splits $S$ into two disjoint equivalence classes: $[p\_1] = \lbrace p\_1, p\_2 \rbrace$ and $[p\_3] = \lbrace p\_3, p\_4 \rbrace$. By the fundamental theorem of equivalence relations, every equivalence relation partitions $S$ into non-overlapping classes $[a] = \lbrace x \in S : x \sim a \rbrace$.
 
-Shared clinic, district, or sensor buckets shrink independent information below the raw row count whenever items in the same bucket correlate. Relational databases rely on the exact same bucket geometry through **functional dependencies** (Codd 1970): grouping rows by candidate-key equivalence classes $[r]\_K$ keeps repeating facts consistent inside normalized tables.
+Shared clinic, district, or sensor buckets shrink independent information below the raw row count whenever items in the same bucket correlate. Relational databases rely on the exact same bucket geometry through **functional dependencies** (Codd 1970): partitioning rows by determinant-attribute equivalence classes $[r]\_X$ (rather than candidate keys, which yield singleton classes) identifies redundancy and keeps repeating facts consistent across normalized tables.
 
 Rankings follow a different grammar. A **preorder** is reflexive ($a \le a$) and transitive ($a \le b \text{ and } b \le c \implies a \le c$), while allowing ties. If two patients $a \ne b$ both rate a clinic `3`, then $a \le b$ and $b \le a$ hold together. Merging tied items into equivalence buckets yields a **partial order**, where mutual ranking forces equality ($a \le b \text{ and } b \le a \implies a = b$, called **antisymmetry**).
 
@@ -229,9 +229,9 @@ Real reporting chains compose several stages in sequence: $(f\_k \circ f\_{k-1} 
 
 ## 4. Why sets and maps come first
 
-Probability, expectation, and predictive modeling all build on sets of world states, relations among observations, and maps from evidence to action. Probability is a measure on a set algebra, expectation is a weighted integral over level sets, and a predictive model approximates a recording map across non-substitutable epistemic, vital, and governance margins.
+Probability, expectation, and predictive modeling all build on sets of world states, relations among observations, and maps from evidence to action. Probability is a measure on a set algebra, expectation is a probability-weighted integral over measurable preimages (or outcomes), and a predictive model approximates a recording map across non-substitutable epistemic, vital, and governance margins.
 
-### Thirty-five triples across seven strata
+### Thirty-five triples across seven check sites
 
 Seven check sites, derived from the six ordered crossings plus loop-wide closure of the three-plane circuit, combine in triples across the multilayer architecture. The counting arithmetic follows straight from basic set theory.
 
@@ -239,7 +239,7 @@ How many three-element subsets can you pick from $n$ distinct items, written $\b
 
 $$\binom{7}{3} = \frac{7 \times 6 \times 5}{3 \times 2 \times 1} = 35.$$
 
-In plain words, thirty-five is also $7 \times 5$, allowing five exposure-regime fibers (`R1`–`R5`, of sizes $12 + 9 + 9 + 4 + 1 = 35$) to be repeated across seven primary strata in the $7 \times 35 = 245$ orthogonal product $\mathcal{M} = \mathcal{S} \times \binom{\mathcal{T}}{3}$ and projected onto thirty-five canonical quotient chapters (`S1R1`–`S7R5`). Purely arithmetically, for any integer $n \ge 3$, setting $\binom{n}{3} = 5n$ yields $n^2 - 3n - 28 = 0$, whose unique positive integer root is $n = 7$ (since $n = -4 \notin \mathbb{N}$), and the ratio $b(n) = \binom{n}{3}/n = (n-1)(n-2)/6$ increases strictly by $b(n+1) - b(n) = (n-1)/3$ at every step, hitting $5$ only at $n = 7$; the grouping into seven strata anchored at designated primary sites is an architectural convention rather than a derived theorem. The seven sites themselves come solely from the three-plane circuit's transits, not from this combinatorial arithmetic.
+In plain words, thirty-five is also $7 \times 5$, allowing five exposure-regime fibers (`R1`–`R5`, of sizes $12 + 9 + 9 + 4 + 1 = 35$) to be repeated across seven primary strata in the $7 \times 35 = 245$ orthogonal product $\mathcal{M} = \mathcal{S} \times \binom{\mathcal{T}}{3}$ and projected onto thirty-five canonical quotient chapters (`S1R1`–`S7R5`). Purely arithmetically, for any integer $n \ge 3$, setting $\binom{n}{3} = 5n$ yields $n^2 - 3n - 28 = 0$, whose unique positive integer root is $n = 7$ (since $n = -4 \notin \mathbb{N}$), and the ratio $b(n) = \binom{n}{3}/n = (n-1)(n-2)/6$ increases strictly by $b(n+1) - b(n) = (n-1)/3$ at every step, hitting $5$ only at $n = 7$; the grouping into seven strata anchored at designated primary sites is an architectural convention rather than a derived theorem. The seven sites themselves come solely from the six ordered crossings and loop-wide closure of the three-plane circuit, not from this combinatorial arithmetic.
 
 ### When formalisation does not pay
 
@@ -249,4 +249,4 @@ In plain words, thirty-five is also $7 \times 5$, allowing five exposure-regime 
 
 ## Bridge
 
-Sets, equivalence partitions, partial orders, and non-injective recording maps fix the grammar of what an archive can distinguish before any numerical measurement begins. Turning those ordered spaces into quantitative guarantees requires knowing how the real line fills rational gaps, how extrema bound open sets, and how finite-precision arithmetic preserves enclosures. [Numbers, Order, and Bounds](10-numbers-order-bounds.md) constructs completeness, supremum and infimum bounds, and interval arithmetic.
+Sets, equivalence partitions, partial orders, and non-injective recording maps fix the grammar of what an archive can distinguish before any numerical measurement begins. Turning those ordered spaces into quantitative guarantees requires knowing how the real line fills rational gaps, how suprema and infima bound open sets, and how finite-precision arithmetic preserves enclosures. [Numbers, Order, and Bounds](10-numbers-order-bounds.md) constructs completeness, supremum and infimum bounds, and interval arithmetic.
