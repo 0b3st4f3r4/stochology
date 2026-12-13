@@ -73,7 +73,10 @@ pub fn probe_fraction(bounds: Bounds, c: i64) -> Result<i64, Error> {
     if num >= den {
         return Err(Error::BoundaryUnlicensed);
     }
-    let scaled = num.checked_mul(SCALE).ok_or(Error::ScaleOverflow)?;
+    if num > i64::MAX / SCALE {
+        return Err(Error::ScaleOverflow);
+    }
+    let scaled = num.wrapping_mul(SCALE);
     let q = scaled.checked_div(den).ok_or(Error::ScaleOverflow)?;
     if q == 0 {
         return Err(Error::ProbeUnderflow);

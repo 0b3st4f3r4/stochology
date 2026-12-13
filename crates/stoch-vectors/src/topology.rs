@@ -96,19 +96,35 @@ pub fn signatures_of_regime(regime: &str) -> Vec<(u8, u8, u8)> {
 
 /// Undirected edge count of `J(7, 3)` (`35 * 12 / 2 = 210`).
 pub fn j73_edge_count(triples: &[[u8; 3]]) -> usize {
-    let mut twice = 0usize;
-    for (i, a) in triples.iter().enumerate() {
-        for (j, b) in triples.iter().enumerate() {
-            if i != j && shared_count(*a, *b) == 2 {
-                twice += 1;
+    let mut masks = [0u8; 35];
+    if triples.len() <= masks.len() {
+        for (i, t) in triples.iter().enumerate() {
+            masks[i] = (1u8 << t[0]) | (1u8 << t[1]) | (1u8 << t[2]);
+        }
+        let mut count = 0usize;
+        for i in 0..triples.len() {
+            let mi = masks[i];
+            for &mj in &masks[(i + 1)..triples.len()] {
+                if (mi & mj).count_ones() == 2 {
+                    count += 1;
+                }
+            }
+        }
+        return count;
+    }
+    let vec_masks: Vec<u8> = triples
+        .iter()
+        .map(|t| (1u8 << t[0]) | (1u8 << t[1]) | (1u8 << t[2]))
+        .collect();
+    let mut count = 0usize;
+    for (i, &mi) in vec_masks.iter().enumerate() {
+        for &mj in &vec_masks[(i + 1)..] {
+            if (mi & mj).count_ones() == 2 {
+                count += 1;
             }
         }
     }
-    twice / 2
-}
-
-fn shared_count(a: [u8; 3], b: [u8; 3]) -> usize {
-    a.iter().filter(|x| b.contains(x)).count()
+    count
 }
 
 /// One Quotient 1 row of Appendix B's Table B.1.

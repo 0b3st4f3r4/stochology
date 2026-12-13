@@ -446,42 +446,46 @@ impl HaltCause {
 
 /// One of the seven sites whose reading is absent.
 ///
-/// Only `1 .. 7` exist; the type makes the eighth site unrepresentable rather than
-/// merely rejected.
+/// Only `1 .. 7` exist; the type uses [`Site`] as its niche representation, making
+/// the eighth site unrepresentable and eliminating out-of-range indexing across crates.
 #[derive(Clone, Copy, PartialEq, Eq, Debug)]
-pub struct MissingSlot(u8);
+pub struct MissingSlot(Site);
 
 impl MissingSlot {
     /// Missing slot for `T1` (`Framing`, e.g., sealed counter-inductive reopening).
-    pub const T1: MissingSlot = MissingSlot(1);
+    pub const T1: MissingSlot = MissingSlot(Site::T1);
     /// Missing slot for `T5` (`Temporal`, e.g., absent or uncalibrated rate clocks).
-    pub const T5: MissingSlot = MissingSlot(5);
+    pub const T5: MissingSlot = MissingSlot(Site::T5);
 
     /// The slot with the given tag, or `None` if it is not one of `1 .. 7`.
     pub const fn new(slot: u8) -> Option<MissingSlot> {
-        if slot >= 1 && slot <= 7 {
-            Some(MissingSlot(slot))
-        } else {
-            None
+        match Site::from_code(slot) {
+            Some(site) => Some(MissingSlot(site)),
+            None => None,
         }
     }
 
     /// The wire tag of the absent site, `1 .. 7`.
     pub const fn get(self) -> u8 {
-        self.0
+        self.0.code()
+    }
+
+    /// Zero-based guard array index (`0 .. 6`) for this absent site.
+    pub const fn index(self) -> usize {
+        match self.0 {
+            Site::T1 => 0,
+            Site::T2 => 1,
+            Site::T3 => 2,
+            Site::T4 => 3,
+            Site::T5 => 4,
+            Site::T6 => 5,
+            Site::T7 => 6,
+        }
     }
 
     /// The site this slot denotes.
     pub const fn site(self) -> Site {
-        match self.0 {
-            1 => Site::T1,
-            2 => Site::T2,
-            3 => Site::T3,
-            4 => Site::T4,
-            5 => Site::T5,
-            6 => Site::T6,
-            _ => Site::T7,
-        }
+        self.0
     }
 }
 

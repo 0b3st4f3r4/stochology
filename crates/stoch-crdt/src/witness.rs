@@ -110,6 +110,101 @@ pub enum WitnessOutcome {
     },
 }
 
+enum IssuerClaims {
+    Single(i64, [u8; 32]),
+    Multi(BTreeSet<(i64, [u8; 32])>),
+}
+
+impl IssuerClaims {
+    fn insert(&mut self, claim: (i64, [u8; 32])) {
+        match self {
+            IssuerClaims::Single(v, d) if *v == claim.0 && *d == claim.1 => {}
+            IssuerClaims::Single(v, d) => {
+                let mut set = BTreeSet::new();
+                set.insert((*v, *d));
+                set.insert(claim);
+                *self = IssuerClaims::Multi(set);
+            }
+            IssuerClaims::Multi(set) => {
+                set.insert(claim);
+            }
+        }
+    }
+}
+
+fn reconcile_with_quorum(
+    subject: &[u8; 32],
+    epoch: u64,
+    min_issuers: usize,
+    receipts: &[(&SignedWitness, ExilePhase)],
+) -> Result<WitnessOutcome, CrdtError> {
+    let mut per_issuer: BTreeMap<[u8; 32], IssuerClaims> = BTreeMap::new();
+    for (receipt, issuer_phase) in receipts {
+        if receipt.subject != *subject || receipt.epoch != epoch {
+            continue;
+        }
+        receipt.ensure_non_self()?;
+        if !issuer_phase.has_witness_power() {
+            continue;
+        }
+        let claim = (receipt.conductance_millionths, receipt.digest);
+        match per_issuer.get_mut(&receipt.issuer) {
+            Some(claims) => claims.insert(claim),
+            None => {
+                per_issuer.insert(receipt.issuer, IssuerClaims::Single(claim.0, claim.1));
+            }
+        }
+    }
+    if per_issuer.is_empty() && min_issuers <= 1 {
+        return Err(CrdtError::QuorumViolation(
+            "no active cross-witness receipts available",
+        ));
+    }
+    if per_issuer.len() < min_issuers {
+        return Err(CrdtError::QuorumViolation(
+            "active neighbor witness count below 2f + 1",
+        ));
+    }
+
+    let mut certificates = Vec::new();
+    let mut values = Vec::with_capacity(per_issuer.len());
+    let mut global_min = i64::MAX;
+
+    for (issuer, claims) in &per_issuer {
+        match claims {
+            IssuerClaims::Single(v, _) => {
+                global_min = global_min.min(*v);
+                if certificates.is_empty() {
+                    values.push(*v);
+                }
+            }
+            IssuerClaims::Multi(set) => {
+                let mut iter = set.iter();
+                if let Some(&first) = iter.next() {
+                    global_min = global_min.min(first.0);
+                    for &other in iter {
+                        global_min = global_min.min(other.0);
+                        certificates.push(EquivocationCertificate::from_claims(
+                            *issuer, *subject, epoch, first, other,
+                        )?);
+                    }
+                }
+            }
+        }
+    }
+
+    if !certificates.is_empty() {
+        return Ok(WitnessOutcome::Conflicted {
+            conservative_min_millionths: global_min,
+            certificates,
+        });
+    }
+
+    let mid = (values.len() - 1) / 2;
+    let (_, &mut median_millionths, _) = values.select_nth_unstable(mid);
+    Ok(WitnessOutcome::Consistent { median_millionths })
+}
+
 /// Reconciles neighbor health receipts for `(subject, epoch)` without erasing dissent.
 ///
 /// Enforces:
@@ -123,62 +218,7 @@ pub fn cross_witness_reconcile(
     epoch: u64,
     receipts: &[(&SignedWitness, ExilePhase)],
 ) -> Result<WitnessOutcome, CrdtError> {
-    let mut per_issuer: BTreeMap<[u8; 32], BTreeSet<(i64, [u8; 32])>> = BTreeMap::new();
-    for (receipt, issuer_phase) in receipts {
-        if receipt.subject != *subject || receipt.epoch != epoch {
-            continue;
-        }
-        receipt.ensure_non_self()?;
-        if !issuer_phase.has_witness_power() {
-            continue;
-        }
-        per_issuer
-            .entry(receipt.issuer)
-            .or_default()
-            .insert((receipt.conductance_millionths, receipt.digest));
-    }
-    if per_issuer.is_empty() {
-        return Err(CrdtError::QuorumViolation(
-            "no active cross-witness receipts available",
-        ));
-    }
-
-    let mut certificates = Vec::new();
-    for (issuer, claims) in &per_issuer {
-        if claims.len() > 1 {
-            let mut iter = claims.iter();
-            if let Some(&first) = iter.next() {
-                for &other in iter {
-                    certificates.push(EquivocationCertificate::from_claims(
-                        *issuer, *subject, epoch, first, other,
-                    )?);
-                }
-            }
-        }
-    }
-
-    if !certificates.is_empty() {
-        let conservative_min_millionths = per_issuer
-            .values()
-            .flat_map(|claims| claims.iter().map(|(v, _)| *v))
-            .min()
-            .ok_or(CrdtError::QuorumViolation(
-                "no active cross-witness receipts available",
-            ))?;
-        return Ok(WitnessOutcome::Conflicted {
-            conservative_min_millionths,
-            certificates,
-        });
-    }
-
-    let mut values: Vec<i64> = per_issuer
-        .values()
-        .filter_map(|claims| claims.iter().next().map(|(v, _)| *v))
-        .collect();
-    values.sort_unstable();
-    Ok(WitnessOutcome::Consistent {
-        median_millionths: values[(values.len() - 1) / 2],
-    })
+    reconcile_with_quorum(subject, epoch, 1, receipts)
 }
 
 /// Quorum-enforcing variant of [`cross_witness_reconcile`] requiring at least `2 * max_byzantine + 1`
@@ -193,22 +233,7 @@ pub fn cross_witness_reconcile_quorum(
         .checked_mul(2)
         .and_then(|v| v.checked_add(1))
         .ok_or(CrdtError::InvalidDomain("witness quorum overflow"))?;
-    let mut issuers = BTreeSet::new();
-    for (receipt, issuer_phase) in receipts {
-        if receipt.subject != *subject || receipt.epoch != epoch {
-            continue;
-        }
-        receipt.ensure_non_self()?;
-        if issuer_phase.has_witness_power() {
-            issuers.insert(receipt.issuer);
-        }
-    }
-    if issuers.len() < required {
-        return Err(CrdtError::QuorumViolation(
-            "active neighbor witness count below 2f + 1",
-        ));
-    }
-    cross_witness_reconcile(subject, epoch, receipts)
+    reconcile_with_quorum(subject, epoch, required, receipts)
 }
 
 /// Computes the lower median conductance for `subject` at `epoch` from neighbor receipts.

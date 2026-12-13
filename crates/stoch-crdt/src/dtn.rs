@@ -20,12 +20,23 @@ pub struct StoreCarryBundle<T> {
 /// When buffered occupancy reaches `shed_threshold`, routine non-urgent telemetry is refused
 /// (`Err(CrdtError::CapacityFull)`) while preserving headroom up to `capacity` for urgent
 /// survival signals; stale expired bundles are evicted deterministically ahead of insertion.
-#[derive(Clone, PartialEq, Eq, Debug)]
+#[derive(Clone, Debug)]
 pub struct StoreCarryQueue<T> {
     capacity: usize,
     shed_threshold: usize,
+    min_expiry_epoch: u64,
     items: VecDeque<StoreCarryBundle<T>>,
 }
+
+impl<T: PartialEq> PartialEq for StoreCarryQueue<T> {
+    fn eq(&self, other: &Self) -> bool {
+        self.capacity == other.capacity
+            && self.shed_threshold == other.shed_threshold
+            && self.items == other.items
+    }
+}
+
+impl<T: Eq> Eq for StoreCarryQueue<T> {}
 
 impl<T> StoreCarryQueue<T> {
     /// Creates a bounded DTN custody queue with Kingman backpressure shedding above `shed_threshold`.
@@ -38,6 +49,7 @@ impl<T> StoreCarryQueue<T> {
         Ok(Self {
             capacity,
             shed_threshold,
+            min_expiry_epoch: u64::MAX,
             items: VecDeque::with_capacity(capacity),
         })
     }
@@ -66,8 +78,17 @@ impl<T> StoreCarryQueue<T> {
 
     /// Purges bundles strictly past `now_epoch` (`expiry_epoch < now_epoch`), returning purged count.
     pub fn purge_expired(&mut self, now_epoch: u64) -> usize {
+        if now_epoch <= self.min_expiry_epoch {
+            return 0;
+        }
         let before = self.items.len();
         self.items.retain(|b| b.expiry_epoch >= now_epoch);
+        self.min_expiry_epoch = self
+            .items
+            .iter()
+            .map(|b| b.expiry_epoch)
+            .min()
+            .unwrap_or(u64::MAX);
         before - self.items.len()
     }
 
@@ -92,6 +113,7 @@ impl<T> StoreCarryQueue<T> {
                 return Err(CrdtError::CapacityFull);
             }
         }
+        self.min_expiry_epoch = self.min_expiry_epoch.min(bundle.expiry_epoch);
         self.items.push_back(bundle);
         Ok(())
     }
@@ -100,12 +122,19 @@ impl<T> StoreCarryQueue<T> {
     /// `shed_threshold`.
     pub fn pop_ready(&mut self, now_epoch: u64) -> Option<StoreCarryBundle<T>> {
         self.purge_expired(now_epoch);
-        if self.items.len() >= self.shed_threshold {
+        let popped = if self.items.len() >= self.shed_threshold {
             if let Some(idx) = self.items.iter().position(|b| b.urgent) {
-                return self.items.remove(idx);
+                self.items.remove(idx)
+            } else {
+                self.items.pop_front()
             }
+        } else {
+            self.items.pop_front()
+        };
+        if self.items.is_empty() {
+            self.min_expiry_epoch = u64::MAX;
         }
-        self.items.pop_front()
+        popped
     }
 }
 

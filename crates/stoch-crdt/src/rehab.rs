@@ -251,8 +251,7 @@ impl RehabLattice {
         self.fraud_votes.insert((next_gen, voter_id));
         let count = self
             .fraud_votes
-            .iter()
-            .filter(|(g, _)| *g == next_gen)
+            .range((next_gen, [0_u8; 32])..=(next_gen, [u8::MAX; 32]))
             .count();
         if count >= policy.q_fraud {
             self.generation = next_gen;
@@ -311,8 +310,7 @@ impl RehabLattice {
         self.rehab_votes.insert((self.generation, target, voter_id));
         let count = self
             .rehab_votes
-            .iter()
-            .filter(|(g, p, _)| *g == self.generation && *p == target)
+            .range((self.generation, target, [0_u8; 32])..=(self.generation, target, [u8::MAX; 32]))
             .count();
         if count >= policy.q_rehab {
             self.phase = target;
@@ -349,8 +347,8 @@ impl RehabLattice {
                 .ok_or(CrdtError::InvalidDomain("exile generation overflow"))?;
             let f_count = self
                 .fraud_votes
-                .iter()
-                .filter(|(g, id)| *g == next_gen && *id != self.subject_id)
+                .range((next_gen, [0_u8; 32])..=(next_gen, [u8::MAX; 32]))
+                .filter(|(_, id)| *id != self.subject_id)
                 .count();
             if f_count >= policy.q_fraud {
                 self.generation = next_gen;
@@ -373,8 +371,8 @@ impl RehabLattice {
             }
             let r_count = self
                 .rehab_votes
-                .iter()
-                .filter(|(g, p, id)| *g == self.generation && *p == target && *id != self.subject_id)
+                .range((self.generation, target, [0_u8; 32])..=(self.generation, target, [u8::MAX; 32]))
+                .filter(|(_, _, id)| *id != self.subject_id)
                 .count();
             if r_count >= policy.q_rehab {
                 self.phase = target;

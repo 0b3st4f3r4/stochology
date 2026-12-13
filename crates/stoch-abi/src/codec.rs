@@ -567,7 +567,7 @@ fn axis_reading(margins: &[i64; 7], first: usize, last: usize) -> Result<AxisRea
 pub(crate) fn verdict_from(rec: &StateRec) -> Result<Verdict, i32> {
     let (tape, missing) = validate_tape_and_instrument(rec)?;
     if let Some(slot) = missing {
-        if rec.guard[usize::from(slot.get() - 1)] != -1 {
+        if rec.guard[slot.index()] != -1 {
             return Err(E_CALLER_CONTRACT);
         }
     }
