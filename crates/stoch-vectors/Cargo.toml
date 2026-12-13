@@ -12,6 +12,7 @@
 name = "stoch-vectors"
 version.workspace = true
 edition.workspace = true
+publish = false
 description = "Stochology normative harness: fixture, coverage corpus, separation tests, Table B.1 parity"
 license.workspace = true
 repository.workspace = true
