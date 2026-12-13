@@ -1,0 +1,45 @@
+# OpenClaw Bootstrap (`tools/openclaw`)
+
+## Overview
+
+Bootstrap utility (`bootstrap.py`) for rendering and installing OpenClaw workspace templates (`stochology-contract.md`, `workspace/policy.jsonc`, and seven role-specific `AGENTS.md` files) and merging deterministic harness/agent/plugin settings into `~/.openclaw/openclaw.json` without overwriting existing secrets.
+
+## Interface
+
+- Constants:
+  - `DEFAULT_REPO_ROOT` — repository root resolved from `parents[2]` (`[bootstrap.py:DEFAULT_REPO_ROOT]`).
+  - `TEMPLATES_DIR` — path to `tools/openclaw/templates` (`[bootstrap.py:TEMPLATES_DIR]`).
+  - `AGENT_WORKSPACES` — mapping of 7 agent IDs (`main`, `rust-core`, `lean-formal`, `manuscript-editor`, `formal-auditor`, `redteam-auditor`, `ci-custody`) to workspace directory names (`[bootstrap.py:AGENT_WORKSPACES]`).
+- Functions:
+  - `detect_paired_host_node() -> tuple[str, str]` — detects paired host node label and node ID (`[bootstrap.py:detect_paired_host_node]`).
+  - `run_bootstrap(*, repo_root, openclaw_dir, review_root, node_label=None, node_id=None, detect_node=True, skip_config=False, dry_run=False) -> dict[str, Any]` — renders templates, merges configuration, and returns a summary dictionary (`[bootstrap.py:run_bootstrap]`).
+  - `main(argv: list[str] | None = None) -> int` — CLI entrypoint (`[bootstrap.py:main]`).
+- CLI flags (`[bootstrap.py:main]`):
+  - `--repo-root` (`Path`, default `DEFAULT_REPO_ROOT`) (`[bootstrap.py:--repo-root]`).
+  - `--openclaw-dir` (`Path`, default `OPENCLAW_DIR` env or `~/.openclaw`) (`[bootstrap.py:--openclaw-dir]`).
+  - `--review-root` (`Path`, default `STOCHOLOGY_REVIEW_ROOT` env or `~/stochology-review`) (`[bootstrap.py:--review-root]`).
+  - `--node-name` (default `None`) (`[bootstrap.py:--node-name]`).
+  - `--node-id` (default `None`) (`[bootstrap.py:--node-id]`).
+  - `--no-detect-node` (boolean flag disabling `detect_paired_host_node`) (`[bootstrap.py:--no-detect-node]`).
+  - `--skip-config` (boolean flag skipping `openclaw.json` merge) (`[bootstrap.py:--skip-config]`).
+  - `--dry-run` (boolean flag suppressing filesystem writes) (`[bootstrap.py:--dry-run]`).
+
+## Invariants
+
+- `_deep_merge_preserve_secrets` deep-merges template tools, agents (defaults and entries), and `plugins.entries` into existing `openclaw.json` while preserving unknown local fields/secrets and explicitly removing `plugins.allow` (`[bootstrap.py:_deep_merge_preserve_secrets]`).
+- `_atomic_write_text` writes UTF-8 with LF newlines to a temporary file in the target parent directory, applies explicit permissions (`0o644` for rendered markdown/policy files, `0o600` for `openclaw.json`), swaps atomically via `os.replace`, and cleans up temporary files on exit (`[bootstrap.py:_atomic_write_text]`).
+- `run_bootstrap` records any remaining `{{[A-Z0-9_]+}}` tokens in `unresolved_placeholders`; `main` returns exit code `1` when `unresolved_placeholders` is non-empty (`[bootstrap.py:run_bootstrap]`, `[bootstrap.py:main]`).
+- When `dry_run=True`, no files are written or backed up; when `skip_config=True`, `openclaw.json` is neither read nor modified (`[bootstrap.py:run_bootstrap]`).
+
+## Side Effects
+
+- `detect_paired_host_node` spawns subprocess `['openclaw', 'nodes', 'status', '--json']` with `timeout=6` when `openclaw` is on `PATH` (`[bootstrap.py:detect_paired_host_node]`).
+- `run_bootstrap` reads template files from `TEMPLATES_DIR` and existing `openclaw.json` from `openclaw_dir` (`[bootstrap.py:run_bootstrap]`).
+- `_atomic_write_text` creates parent directories and atomically writes `stochology-contract.md`, `workspace/policy.jsonc`, 7 workspace `AGENTS.md` files (`0o644`), and `openclaw.json` (`0o600`) when `dry_run=False` (`[bootstrap.py:_atomic_write_text]`).
+- `run_bootstrap` backs up existing `openclaw.json` to `openclaw.json.bak-bootstrap` via `shutil.copy2` before overwriting when `dry_run=False` and `skip_config=False` (`[bootstrap.py:run_bootstrap]`).
+- `main` prints a JSON summary to stdout (`[bootstrap.py:main]`).
+
+## Verification
+
+- Run: `ruff check tools/`
+- Run: `python3 -m coverage run -m unittest discover -s tools -p "test_*.py" && python3 -m coverage report`

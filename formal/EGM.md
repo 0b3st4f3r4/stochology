@@ -6,5 +6,5 @@ Parent directory grouping Stochology's Lean 4 formal verification packages (`lea
 
 ## Subdirectories & Boundaries
 
-- `lean`: [lean](./lean/EGM.md) — Zero-Mathlib Lake package (`stochology_invariants`) exporting 38 `Stochology.*` modules, the `StochologyInvariants` facade, and `CheckAxioms.lean` (`cd formal/lean && lake build --wfail && lake env lean CheckAxioms.lean && cd ../.. && python3 .agents/scripts/verify_formal_invariants.py`).
+- `lean`: [lean](./lean/EGM.md) — Zero-Mathlib Lake package (`stochology_invariants`) exporting 38 `Stochology.*` modules, the `StochologyInvariants` facade, and `CheckAxioms.lean` (`(cd formal/lean && lake build --wfail && lake env lean CheckAxioms.lean) && python3 .agents/scripts/verify_formal_invariants.py`).
 - `lean-mathlib`: [lean-mathlib](./lean-mathlib/EGM.md) — Mathlib-backed Lake package (`stochology_mathlib`) exporting 15 `StochologyMathlib.*` modules (`Calculus*`, `IsotonicProjection`, `Spectral`, `Stochastic*`, `StrategicAndCommons`, `WirtingerRCC`) and `CheckAxiomsMathlib.lean` (`cd formal/lean-mathlib && lake exe cache get && lake build --wfail && lake env lean CheckAxiomsMathlib.lean`).

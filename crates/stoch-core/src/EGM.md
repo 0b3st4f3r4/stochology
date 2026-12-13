@@ -22,6 +22,7 @@ Dependency-free `#![no_std]` deterministic formal core of Stochology (`[../Cargo
 - `[accept.rs:UnparsableReason]`, `[accept.rs:Verdict]`: `UnparsableReason` (`Skeleton`, `AxialCoverage`, `MarginMissing`, `BudgetExceeded`, `CounterInductiveReopen`, wire codes `1..=5`) and `Verdict` (`Interior`, `Boundary`, `Collapse`, `Unparsable`, wire tags `0..=3`) with `tag`, `site`, `reason`.
 - `[accept.rs:accept]`, `[accept.rs:accept_sentence]`: `pub fn accept(transcript: &Transcript) -> Result<Verdict, Error>` and `pub fn accept_sentence(transcripts: &[Transcript]) -> Result<Verdict, Error>`.
 - `[diagnose.rs:StepReading]`, `[diagnose.rs:Trajectory]`: Per-step trajectory reading and borrowed `Trajectory::seal(steps: &[StepReading])` (`len`, `is_empty`).
+- `[diagnose.rs:DiagnosisFold]`: Stack-allocated streaming fold accumulator (`new`, `default`, `push`, `finish`), re-exported in `lib.rs`.
 - `[diagnose.rs:Diagnosis]`, `[diagnose.rs:DiagnosisView]`, `[diagnose.rs:diagnose]`: `diagnose(&Trajectory<'_>) -> Diagnosis` and `Diagnosis::observe(&self) -> DiagnosisView`.
 
 ## Invariants
@@ -36,14 +37,13 @@ Dependency-free `#![no_std]` deterministic formal core of Stochology (`[../Cargo
 - `[accept.rs:check_structural_stages]`: Checks `proposition.axis() == site.axis()` (`Err(SitePropositionMismatch)`) before Stage 1 (`ControlTape::Attested`, `l <= u`, `c > 0`, `r >= 0`, `band_width > 0` -> `Skeleton`; `elapsed <= limit` -> `BudgetExceeded`; `!reopen_sealed` -> `CounterInductiveReopen`), Stage 2 (non-zero readings on all 3 axes -> `AxialCoverage`), and Stage 3 (present weakest score on all 3 axes -> `MarginMissing`).
 - `[accept.rs:judge_stages_4_5]`: Computes `min(epi, vital, gov)` without reading `Transcript.contingency`; below `accept_threshold` requires declared `proposition`, `site`, `step` and `site_attains_the_fold` for `Collapse`; inside `[accept_threshold, accept_threshold + band_width)` requires `site` attaining the fold for `Boundary`; otherwise `Interior`.
 - `[accept.rs:accept_sentence]`: Empty slice returns `Unparsable(Skeleton)`; Pass 1 checks `check_structural_stages` across all transcripts before Pass 2 runs `judge_stages_4_5` sequentially, halting on first `Unparsable`/`Collapse` or returning minimum-margin `Boundary` (earliest on ties) or `Interior`.
-- `[diagnose.rs:Diagnosis]` & `[diagnose.rs:diagnose]`: `Diagnosis` exposes no constructor, `Debug`, or conversion back to `State`/`Regime`/`ActionSet`; `diagnose` folds `s_vital` over non-absorbed steps only, folds `theta_basin` over all steps outside `binding_axis`, sets `ruin_step` to the first absorbed step index, and `[diagnose.rs:binding_axis]` omits `Vital` once `absorbed == true`, breaking ties `Epistemic < Vital < Governance`.
-- `[sha256.rs:digest]`: Stack-allocated `const fn` SHA-256 over compile-time `VECTORS_BYTES`.
+- `[diagnose.rs:Diagnosis]`, `[diagnose.rs:DiagnosisFold]`, & `[diagnose.rs:diagnose]`: `Diagnosis` exposes no constructor, `Debug`, `Deref`, `Serialize`, or conversion back to `State`/`Regime`/`ActionSet`; `[diagnose.rs:DiagnosisFold::push]` folds `s_epi`, `s_gov`, and `theta_basin` via `AxisFold` (min across `Score::Present`, permanently `Score::Missing` on any `Score::Missing`), skips `s_vital` when `step.absorbed == true`, latches `absorbed` and `ruin_step` (saturating at `u32::MAX`) on the first absorbed step, and overwrites `terminal_reserve` with `Score::Present(step.reserve)`; `[diagnose.rs:binding_axis]` omits `Vital` once `absorbed == true`, returning `None` if any evaluated axis is `Score::Missing` and breaking ties `Epistemic < Vital < Governance`.
+- `[sha256.rs:digest]`: Stack-allocated `const fn` SHA-256 over compile-time `VECTORS_BYTES` (`include_bytes!("../vectors.kv")`).
 
 ## Side Effects
 
-- `[lib.rs:panic]`: On `wasm32` with `not(test)`, the `#[panic_handler]` loops indefinitely without formatted output; otherwise no runtime I/O, heap allocation, or global mutable state exists.
-- `[lib.rs:VECTORS_BYTES]`: Embeds `../vectors.kv` at compile time via `include_bytes!`.
+- None
 
 ## Verification
 
-- Run: `cargo test --offline -p stoch-core && cargo test --doc --offline -p stoch-core`
+- Run: `cargo test --offline -p stoch-core && cargo test --doc --offline -p stoch-core` (workspace: `cargo test --offline && cargo clippy --workspace --all-targets --offline -- -D warnings`)

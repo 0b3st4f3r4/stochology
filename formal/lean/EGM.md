@@ -7,12 +7,12 @@ Root zero-Mathlib Lake package (`stochology_invariants`) pinning Lean `v4.36.0`,
 ## Interface
 
 - **Toolchain & Lake Configuration**:
-  - `[lean-toolchain:v4.36.0]` pins Lean `leanprover/lean4:v4.36.0`.
-  - `[lakefile.toml:stochology_invariants]` package `"stochology_invariants"` v0.1.0 with `defaultTargets = ["Stochology", "StochologyInvariants"]`, `leanOptions.warningAsError = true`, and `[[lean_lib]]` targets `Stochology` and `StochologyInvariants`.
+  - `[lean-toolchain:leanprover/lean4:v4.36.0]` pins Lean `leanprover/lean4:v4.36.0`.
+  - `[lakefile.toml:name]` package `"stochology_invariants"` (`[lakefile.toml:version]` `"0.1.0"`), `[lakefile.toml:defaultTargets]` `["Stochology", "StochologyInvariants"]`, `[lakefile.toml:warningAsError]` `warningAsError = true`, and `[lakefile.toml:lean_lib]` targets `Stochology` and `StochologyInvariants`.
 - **Root Umbrella Library (`Stochology.lean`)**:
   - `[Stochology.lean:import]` imports all 38 `Stochology.*` submodules (`Basic`, `Grammar`, `Accept`, `Step*`, `Diagnose`, `Vectors*`, `Topology*`, `Cone*`, `Crdt*`, `MathParaconsistent*`, `MathEpistemic*`, `MathVital*`, `RatAlgebra`, `AlgebraFilter1`/`2`/`3`, `MeasurementScale`, `L01Disclosure`, `PartsVI_VII`).
 - **Curated Invariants Facade (`StochologyInvariants.lean`)**:
-  - `[StochologyInvariants.lean:export]` imports `Stochology`, opens `Stochology` inside `namespace StochologyInvariants`, and re-exports 99 core symbols across types, acceptance, diagnostics, topology/cones, conformance vectors, and paraconsistent differential signs.
+  - `[StochologyInvariants.lean:export]` imports `Stochology`, opens `Stochology` inside `namespace StochologyInvariants`, and re-exports 105 core symbols across types, acceptance, diagnostics, topology/cones, conformance vectors, and paraconsistent differential signs.
   - `[StochologyInvariants.lean:contingency_invariance]`, `[StochologyInvariants.lean:non_compensatory_leontief]`, `[StochologyInvariants.lean:seven_guard_sites]`, `[StochologyInvariants.lean:vandermonde_35_and_partition]`, `[StochologyInvariants.lean:product_245_and_bipartition]`, `[StochologyInvariants.lean:stage_non_commutation_119]`, `[StochologyInvariants.lean:johnson_j73_invariants]`, `[StochologyInvariants.lean:core_vectors_conformance]`, `[StochologyInvariants.lean:pre_absorption_vital_ignores_absorbed]`, `[StochologyInvariants.lean:missing_nonabsorbed_vital_poisons_fold]`, `[StochologyInvariants.lean:absorbed_never_binds_vital]`, `[StochologyInvariants.lean:differential_sign_trichotomy]`.
 - **Axiom Audit Entrypoint (`CheckAxioms.lean`)**:
   - `[CheckAxioms.lean:import]` imports `Lean`, `Stochology`, and `StochologyInvariants`; defines `[CheckAxioms.lean:allowedAxioms]` and `[CheckAxioms.lean:isAuditedModule]`.
@@ -34,8 +34,8 @@ Root zero-Mathlib Lake package (`stochology_invariants`) pinning Lean `v4.36.0`,
 
 ## Side Effects
 
-- `[CheckAxioms.lean:#eval]` At elaboration time, iterates `env.constants.toList` across `Stochology` and `StochologyInvariants`, throwing an elaboration error (`throwError`) on any forbidden axiom or printing an audit summary line to stdout via `IO.println`.
+- `[CheckAxioms.lean:#eval]` At elaboration time, reads `env.constants.toList` across `Stochology` and `StochologyInvariants`, throwing an elaboration error (`throwError`) on any forbidden axiom/opaque or printing `"Audited {thmCount} theorems and {defCount} defs: zero sorryAx, zero custom axioms."` to stdout via `IO.println`.
 
 ## Verification
 
-- Run: `cd formal/lean && lake build --wfail && lake env lean CheckAxioms.lean && cd ../.. && python3 .agents/scripts/verify_formal_invariants.py`
+- Run: `(cd formal/lean && lake build --wfail && lake env lean CheckAxioms.lean) && python3 .agents/scripts/verify_formal_invariants.py`

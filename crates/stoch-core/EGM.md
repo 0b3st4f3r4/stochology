@@ -6,4 +6,4 @@ Crate root for `stoch-core` (`rlib`), the zero-dependency `#![no_std]` determini
 
 ## Subdirectories & Boundaries
 
-- `src`: [./src/EGM.md](./src/EGM.md) - `#![no_std]` formal core defining sealed inputs (`State`, `Transcript`, `Trajectory`), fixed-point millionths scalars (`SCALE = 1_000_000`), canonical operators (`step`, `accept`, `accept_sentence`, `diagnose`), and compile-time SHA-256 verification over `vectors.kv`.
+- `src`: [./src/EGM.md](./src/EGM.md) - `#![no_std]` formal core defining sealed inputs (`State`, `Transcript`, `Trajectory`), fixed-point millionths scalars (`SCALE = 1_000_000`), canonical operators (`step`, `accept`, `accept_sentence`, `diagnose`, `DiagnosisFold`), and compile-time SHA-256 verification over `vectors.kv`.

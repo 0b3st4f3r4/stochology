@@ -18,4 +18,4 @@ Host-only property-based testing harness crate (`crates/host-workspace/stoch-pro
 
 ## Verification
 
-- Run (so `crates/host-workspace/.cargo/config.toml` loads): `cd crates/host-workspace && cargo test --offline --locked -p stoch-proptest`
+- Run: `cargo build --release --offline --locked -p stoch-abi --target wasm32-unknown-unknown && (cd crates/host-workspace && cargo test --offline --locked && cargo test --offline --locked -p stoch-host --features simulated-hsm-ffi && cargo test --doc --offline --locked -p stoch-host)`

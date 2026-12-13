@@ -21,12 +21,14 @@ Standalone Node.js (V8) test-double consumer that rehearses the `crates/stoch-ab
 
 ## Invariants
 
-- CLI flags `--vectors` and `--wasm` require a following non-empty argument not starting with `--` (`[run.mjs:flagValue]`).
-- Scalar settings in `crates/stoch-vectors/fixture.toml` must parse as integers, and all 36 named schema columns must exist (`[run.mjs:loadFixtureToml]`, `[run.mjs:col]`).
-- Every non-blank, non-comment (`#`) line in `vectors.kv` must consist of space-separated `key=value` tokens with known keys, integer non-id values, and a non-empty `id`; omitted columns default to `ABSENT_MARKER` (`[run.mjs:parse]`).
-- For `FN.accept` rows, each axis (`epistemic`, `vital`, `governance`) is expressible on the 7-slot guard wire only when `count <= 1`, `count === 1` has `margin >= 0`, and `count === 0` has `margin < 0` (`[run.mjs:inexpressible]`).
-- The SHA-256 hex digest of `vectorsPath` must equal `core.digestHex()` from the WASM module opened with `ABI_VERSION` (`[run.mjs:core.digestHex]`).
-- Only `AbiError` instances with `abiCode === "E_CORE"` map to `${name} err=${error.coreCode}`; all other errors are rethrown (`[run.mjs:observedLine]`).
+- CLI flags `--vectors` and `--wasm` require a following non-empty argument not starting with `--`, exiting with status `2` otherwise (`[run.mjs:flagValue]`).
+- When `--wasm` is explicitly supplied, `wasmPath` must already exist on disk (no Cargo fallback build); when Cargo fallback builds, both `built.status === 0` and `existsSync(wasmPath)` must hold (`[run.mjs:loadWasm]`).
+- Scalar (non-array) settings in `crates/stoch-vectors/fixture.toml` must parse as integers (`/^-?\d+$/` `BigInt`), and all 36 named schema columns in `C` must exist (`[run.mjs:loadFixtureToml]`, `[run.mjs:col]`, `[run.mjs:C]`).
+- Every non-blank, non-comment (`#`) line in `vectors.kv` must consist of space-separated `key=value` tokens with known keys in `COLUMN_OF`, integer values (`/^-?\d+$/`) for non-`id` columns, and a non-empty `id`; omitted columns default to `ABSENT_MARKER` (`[run.mjs:parse]`).
+- `stateOf` constructs a 7-element `guard` array (`-1n` with indices `0`, `3`, `5` populated when axis count `>= 1n` for `FN.accept`; `500_000n` across all 7 slots for `FN.seal`; `mEpi > 0n ? mEpi : 0n` otherwise), sets `missingSlot` only when `instrument === 1`, and clamps `r >= 0n` for `FN.accept` and `FN.step` (`[run.mjs:stateOf]`).
+- For `FN.accept` rows, each axis (`epistemic`, `vital`, `governance`) is expressible on the 7-slot guard wire only when `count <= 1n`, `count === 1n` has `margin >= 0n`, and `count === 0n` has `margin < 0n` (`[run.mjs:inexpressible]`).
+- The SHA-256 hex digest of `vectorsPath` must equal `core.digestHex()` from the WASM module opened with `ABI_VERSION` (`[run.mjs:digest]`, `[run.mjs:core]`).
+- Only `AbiError` instances with `abiCode === "E_CORE"` and `coreCode !== null` map to `${name} err=${error.coreCode}`; all other errors are rethrown, and `FN.seal` delegates to `core.step(stateOf(row))` returning `"seal sealed"` on success (`[run.mjs:observedLine]`).
 - The set of skipped inexpressible row IDs must match `DECLARED_SKIPS = Set(["a10", "a11"])` exactly (`[run.mjs:DECLARED_SKIPS]`).
 - Every expressible row's `observedLine(core, row)` must strictly equal `expectedLine(row)` (`[run.mjs:diverged]`).
 
@@ -34,12 +36,12 @@ Standalone Node.js (V8) test-double consumer that rehearses the `crates/stoch-ab
 
 - Synchronously reads `crates/stoch-vectors/fixture.toml` at module evaluation (`[run.mjs:loadFixtureToml]`).
 - Reads `process.argv` and terminates with `process.exit(2)` on invalid CLI flag usage (`[run.mjs:flagValue]`).
-- When `wasmPath` does not exist on disk: creates `$HOME/.cache/rs-tmp` recursively if `TMPDIR` is unset, spawns `cargo build --offline --release -p stoch-abi --target wasm32-unknown-unknown` with inherited stdio, and exits `2` on build failure (`[run.mjs:loadWasm]`).
+- When `wasmPath` does not exist on disk and `--wasm` was not set: creates `$HOME/.cache/rs-tmp` recursively if `TMPDIR` is unset, spawns `cargo build --offline --release -p stoch-abi --target wasm32-unknown-unknown` with inherited stdio, and exits `2` on build failure (`[run.mjs:loadWasm]`).
 - Synchronously reads `wasmPath` and instantiates the WebAssembly module via `open(bytes, ABI_VERSION)` (`[run.mjs:open]`).
-- Synchronously reads `vectorsPath` once into a buffer (computing its SHA-256 digest and decoding UTF-8 rows) (`[run.mjs:parse]`).
-- Writes progress headers, per-row `SKIP` or outcome summaries, and final parity results to stdout via `console.log` (`[run.mjs:console.log]`).
-- Writes diagnostics to stderr via `console.error` and exits with `process.exit(1)` on digest mismatch, `DECLARED_SKIPS` drift, or any `MISMATCH` (`[run.mjs:console.error]`, `[run.mjs:process.exit]`).
+- Synchronously reads `vectorsPath` once into a buffer (computing its SHA-256 digest and decoding UTF-8 rows) (`[run.mjs:parse]`, `[run.mjs:vectorsRaw]`).
+- Writes progress headers, per-row `SKIP` or outcome summaries, and final parity results to stdout via `console.log` (`[run.mjs:rows]`).
+- Writes diagnostics to stderr via `console.error` and exits with `process.exit(1)` on digest mismatch, `DECLARED_SKIPS` drift, or any `MISMATCH` (`[run.mjs:digest]`, `[run.mjs:DECLARED_SKIPS]`, `[run.mjs:diverged]`).
 
 ## Verification
 
-- Run: `node consumers/node/run.mjs`
+- Run: `cargo build --release --offline --locked -p stoch-abi --target wasm32-unknown-unknown && node consumers/node/run.mjs`
