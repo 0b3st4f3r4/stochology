@@ -1,7 +1,4 @@
-import Stochology.Basic
 import Stochology.Accept
-import Stochology.Diagnose
-import Stochology.MathEpistemicTypes
 import Stochology.RatAlgebra
 
 namespace Stochology
@@ -105,7 +102,6 @@ structure TwoArcherParams where
   (tauTolB dB omegaB kappa : Rat)
   (hTauPos : 0 < tauTolB) (hdBNonneg : 0 ≤ dB) (hOmegaPos : 0 < omegaB) (hKappaPos : 0 < kappa)
 
-def clamp01Rat (u : Rat) : Rat := if u ≤ 0 then 0 else if 1 ≤ u then 1 else u
 def TwoArcherParams.bACrit (p : TwoArcherParams) : Rat := (p.tauTolB - p.dB) / (p.omegaB * p.kappa)
 def TwoArcherParams.thetaBasinStep (p : TwoArcherParams) (bA : Rat) : Rat :=
   clamp01Rat ((p.tauTolB - (p.dB + p.omegaB * (p.kappa * bA))) / p.tauTolB)
@@ -113,14 +109,6 @@ def foldMinRat : List Rat → Rat
   | [] => 1 | [x] => x | x :: y :: rest => let m := foldMinRat (y :: rest); if x ≤ m then x else m
 def TwoArcherParams.thetaBasinTraj (p : TwoArcherParams) (bs : List Rat) : Rat :=
   foldMinRat (bs.map p.thetaBasinStep)
-
-private theorem rat_div_mul_cancel {a b : Rat} (hb : b ≠ 0) : (a / b) * b = a := by
-  rw [Rat.div_def, Rat.mul_assoc, Rat.inv_mul_cancel b hb, Rat.mul_one]
-
-private theorem clamp01Rat_nonneg (u : Rat) : 0 ≤ clamp01Rat u := by
-  unfold clamp01Rat; by_cases h1 : u ≤ 0
-  · simp [h1]
-  · by_cases h2 : 1 ≤ u <;> simp [h1, h2] <;> grind
 
 private theorem foldMinRat_nonneg {xs : List Rat} (h : ∀ x ∈ xs, 0 ≤ x) : 0 ≤ foldMinRat xs := by
   induction xs with

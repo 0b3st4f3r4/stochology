@@ -1,5 +1,3 @@
-import Stochology.Basic
-
 namespace Stochology
 
 private theorem mid_pos_of_gt {x m : Nat} (h : ¬ m * m ≤ x) : 0 < m := by

@@ -1,8 +1,6 @@
-import Stochology.Basic
 import Stochology.Step
 import Stochology.ConeGraph
-import Stochology.RatAlgebra
-import Stochology.AlgebraFilter1A
+import Stochology.AlgebraFilter1
 
 namespace Stochology
 
@@ -75,7 +73,7 @@ def L01ClockHandoff.handoffSafe (h : L01ClockHandoff) : Bool :=
   decide (0 ≤ h.ttsSurvival ∧ 0 ≤ h.ttrEff ∧ h.ttrEff ≤ h.ttsSurvival) && h.dtnBudgetOk
 
 /-- Root cone singleton (`S1R1`, absorbing legacy `L01`). -/
-theorem l01_cone_is_singleton : cone (layer 1) = [layer 1] := by decide
+theorem l01_cone_is_singleton : cone (layer 1) = [layer 1] := cone_layer1
 
 /-- Quotient 1 alias for `l01_cone_is_singleton` (`S1R1 = layer 1`). -/
 abbrev s1r1_cone_is_singleton := l01_cone_is_singleton
@@ -101,36 +99,9 @@ structure StructuralSeries where
 def StructuralSeries.minStrength (s : StructuralSeries) : Option Int :=
   foldList s.strengths
 
-private theorem foldl_min_le_acc_int (xs : List Int) (acc : Int) :
-    xs.foldl min acc ≤ acc := by
-  induction xs generalizing acc with
-  | nil => exact Int.le_refl _
-  | cons y ys ih =>
-    have hstep : min acc y ≤ acc := by omega
-    exact Int.le_trans (ih (min acc y)) hstep
-
-private theorem foldl_min_le_mem_int (xs : List Int) (acc : Int) {x : Int} (hx : x ∈ xs) :
-    xs.foldl min acc ≤ x := by
-  induction xs generalizing acc with
-  | nil => simp at hx
-  | cons y ys ih =>
-    simp only [List.mem_cons] at hx
-    rcases hx with rfl | hys
-    · exact Int.le_trans (foldl_min_le_acc_int ys (min acc x)) (by omega)
-    · exact ih (min acc y) hys
-
 theorem structuralSeries_le_mem (s : StructuralSeries) {x m : Int}
-    (hfold : s.minStrength = some m) (hx : x ∈ s.strengths) : m ≤ x := by
-  rcases s with ⟨xs⟩
-  cases xs with
-  | nil => simp at hx
-  | cons hd tl =>
-    simp only [StructuralSeries.minStrength, foldList, Option.some.injEq] at hfold
-    rw [← hfold]
-    simp only [List.mem_cons] at hx
-    rcases hx with rfl | htl
-    · exact foldl_min_le_acc_int tl x
-    · exact foldl_min_le_mem_int tl hd htl
+    (hfold : s.minStrength = some m) (hx : x ∈ s.strengths) : m ≤ x :=
+  foldList_le_mem hfold hx
 
 theorem seriesMin_lt_arithmetic_mean_witness (rMin rMax n : Int)
     (hn : 1 < n) (hlt : rMin < rMax) :
@@ -155,7 +126,7 @@ structure PaukerKassirerSplitLedger where
   alphaInst : Rat
   deriving DecidableEq, Repr
 
-def pkThreshold (cfp lfn : Rat) : Rat := cfp / (cfp + lfn)
+abbrev pkThreshold := AlgebraFilter1.pStarPK
 
 def PaukerKassirerSplitLedger.localThreshold (l : PaukerKassirerSplitLedger) : Rat :=
   pkThreshold (l.alphaLoc * l.cfp) l.lfn
@@ -171,31 +142,23 @@ theorem split_ledger_asymmetry_bounds {cfp lfn alphaLoc alphaInst : Rat}
     (hI0 : 0 < alphaInst) (hI1 : alphaInst < 1) :
     pkThreshold (alphaLoc * cfp) lfn < pkThreshold cfp lfn ∧
     pkThreshold cfp lfn < pkThreshold cfp (alphaInst * lfn) := by
-  unfold pkThreshold
+  unfold pkThreshold AlgebraFilter1.pStarPK
   have hdBase : 0 < cfp + lfn := by grind
   have hdLoc : 0 < alphaLoc * cfp + lfn := by
     have := Rat.mul_pos hL0 hc; grind
   have hdInst : 0 < cfp + alphaInst * lfn := by
     have := Rat.mul_pos hI0 hl; grind
   have h1 : 0 < cfp / (cfp + lfn) - (alphaLoc * cfp) / (alphaLoc * cfp + lfn) := by
-    have hdiff : cfp / (cfp + lfn) - (alphaLoc * cfp) / (alphaLoc * cfp + lfn) =
-        (cfp * lfn * (1 - alphaLoc)) / ((cfp + lfn) * (alphaLoc * cfp + lfn)) := by
-      have hi1 := Rat.mul_inv_cancel (cfp + lfn) (by grind)
-      have hi2 := Rat.mul_inv_cancel (alphaLoc * cfp + lfn) (by grind)
-      have hi3 := Rat.mul_inv_cancel ((cfp + lfn) * (alphaLoc * cfp + lfn))
-        (by have := Rat.mul_pos hdBase hdLoc; grind)
-      rw [Rat.div_def, Rat.div_def, Rat.div_def]; grind
-    rw [hdiff]
+    rw [rat_div_sub_div (by grind) (by grind)]
+    have heq : cfp * (alphaLoc * cfp + lfn) - alphaLoc * cfp * (cfp + lfn) =
+        cfp * lfn * (1 - alphaLoc) := by grind
+    rw [heq]
     exact rat_div_pos (Rat.mul_pos (Rat.mul_pos hc hl) (by grind)) (Rat.mul_pos hdBase hdLoc)
   have h2 : 0 < cfp / (cfp + alphaInst * lfn) - cfp / (cfp + lfn) := by
-    have hdiff : cfp / (cfp + alphaInst * lfn) - cfp / (cfp + lfn) =
-        (cfp * lfn * (1 - alphaInst)) / ((cfp + alphaInst * lfn) * (cfp + lfn)) := by
-      have hi1 := Rat.mul_inv_cancel (cfp + alphaInst * lfn) (by grind)
-      have hi2 := Rat.mul_inv_cancel (cfp + lfn) (by grind)
-      have hi3 := Rat.mul_inv_cancel ((cfp + alphaInst * lfn) * (cfp + lfn))
-        (by have := Rat.mul_pos hdInst hdBase; grind)
-      rw [Rat.div_def, Rat.div_def, Rat.div_def]; grind
-    rw [hdiff]
+    rw [rat_div_sub_div (by grind) (by grind)]
+    have heq : cfp * (cfp + lfn) - cfp * (cfp + alphaInst * lfn) =
+        cfp * lfn * (1 - alphaInst) := by grind
+    rw [heq]
     exact rat_div_pos (Rat.mul_pos (Rat.mul_pos hc hl) (by grind)) (Rat.mul_pos hdInst hdBase)
   exact ⟨by grind, by grind⟩
 
@@ -224,12 +187,7 @@ theorem blackstone_pk_cl_equivalence (C_FP L_FN C eta L_loss : Rat)
   have hcl : AlgebraFilter1.pStarCL C eta L_loss = C / (eta * L_loss) := by
     unfold AlgebraFilter1.pStarCL
     have hden : 0 < eta * L_loss := Rat.mul_pos hPos.2.2.2.1 hPos.2.2.2.2
-    have hle : C / (eta * L_loss) ≤ 1 := by
-      have hd : 1 - C / (eta * L_loss) = (eta * L_loss - C) / (eta * L_loss) := by
-        have hi := Rat.mul_inv_cancel (eta * L_loss) (by grind)
-        rw [Rat.div_def, Rat.div_def]; grind
-      have hnn : 0 ≤ 1 - C / (eta * L_loss) := by rw [hd]; exact rat_div_nonneg (by grind) (by grind)
-      grind
+    have hle : C / (eta * L_loss) ≤ 1 := rat_le_one_of_le hden (by grind)
     change (if 1 ≤ C / (eta * L_loss) then 1 else C / (eta * L_loss)) = C / (eta * L_loss)
     split <;> grind
   rw [← hcl, show C_FP / (C_FP + L_FN) = AlgebraFilter1.pStarPK C_FP L_FN from rfl]
@@ -240,11 +198,8 @@ theorem blackstone_pk_gt_half_of_asymmetric {C_FP L_FN : Rat}
     (hFN : 0 < L_FN) (hAsym : L_FN < C_FP) :
     (1 : Rat) / 2 < C_FP / (C_FP + L_FN) := by
   have hden : 0 < C_FP + L_FN := by grind
-  have hdiff : C_FP / (C_FP + L_FN) - (1 : Rat) / 2 = (C_FP - L_FN) / (2 * (C_FP + L_FN)) := by
-    have hi1 := Rat.mul_inv_cancel (C_FP + L_FN) (by grind)
-    have hi2 := Rat.mul_inv_cancel (2 : Rat) (by decide)
-    have hi3 := Rat.mul_inv_cancel (2 * (C_FP + L_FN)) (by grind)
-    rw [Rat.div_def, Rat.div_def, Rat.div_def]; grind
+  have hdiff : C_FP / (C_FP + L_FN) - (1 : Rat) / 2 = (C_FP - L_FN) / ((C_FP + L_FN) * 2) := by
+    rw [rat_div_sub_div (by grind) (by decide)]; grind
   have hpos : 0 < C_FP / (C_FP + L_FN) - (1 : Rat) / 2 := by
     rw [hdiff]; exact rat_div_pos (by grind) (by grind)
   grind

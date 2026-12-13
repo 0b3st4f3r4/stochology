@@ -22,11 +22,6 @@ def factor : DifferentialSign → Int
   | .negative => -1
   | .neutral => 0
 
-def tag : DifferentialSign → Int
-  | .positive => 1
-  | .negative => -1
-  | .neutral => 0
-
 theorem factor_bounds (s : DifferentialSign) : -1 ≤ s.factor ∧ s.factor ≤ 1 := by
   cases s <;> decide
 
@@ -61,19 +56,44 @@ def signedDifferential (magnitude governance pivot : Int) : Except GovError Int 
 theorem differentialSign_ok_iff (governance pivot : Int) :
     (∃ s, differentialSign governance pivot = .ok s) ↔ ValidDifferentialDomain governance pivot := by
   unfold differentialSign ValidDifferentialDomain scale
-  by_cases h1 : governance < 0 <;> by_cases h2 : governance > 1000000 <;>
-    by_cases h3 : pivot ≤ 0 <;> by_cases h4 : pivot ≥ 1000000 <;>
-    by_cases h5 : governance > pivot <;> by_cases h6 : governance < pivot
-  all_goals
-    simp [h1, h2, h3, h4, h5, h6] <;> try omega
+  by_cases hg : (governance < 0 || governance > 1000000) = true
+  · have hg' : governance < 0 ∨ governance > 1000000 := by
+      simp only [Bool.or_eq_true, decide_eq_true_eq] at hg; exact hg
+    simp only [hg, ↓reduceIte]
+    constructor
+    · rintro ⟨_, h⟩; cases h
+    · intro hdom; omega
+  · have hg' : ¬(governance < 0) ∧ ¬(governance > 1000000) := by
+      simp only [Bool.or_eq_true, decide_eq_true_eq] at hg; omega
+    by_cases hp : (pivot ≤ 0 || pivot ≥ 1000000) = true
+    · have hp' : pivot ≤ 0 ∨ pivot ≥ 1000000 := by
+        simp only [Bool.or_eq_true, decide_eq_true_eq] at hp; exact hp
+      simp only [hg, Bool.false_eq_true, ↓reduceIte, hp]
+      constructor
+      · rintro ⟨_, h⟩; cases h
+      · intro hdom; omega
+    · have hp' : ¬(pivot ≤ 0) ∧ ¬(pivot ≥ 1000000) := by
+        simp only [Bool.or_eq_true, decide_eq_true_eq] at hp; omega
+      simp only [hg, hp, Bool.false_eq_true, ↓reduceIte]
+      constructor
+      · rintro ⟨_, _⟩; omega
+      · intro _
+        split
+        · exact ⟨.positive, rfl⟩
+        · split
+          · exact ⟨.negative, rfl⟩
+          · exact ⟨.neutral, rfl⟩
 
 theorem differentialSign_rejects_out_of_domain (governance pivot : Int)
     (h : ¬ ValidDifferentialDomain governance pivot) :
     differentialSign governance pivot = .error .outOfRange := by
   unfold differentialSign ValidDifferentialDomain scale at *
-  by_cases h1 : governance < 0 <;> by_cases h2 : governance > 1000000 <;>
-    by_cases h3 : pivot ≤ 0 <;> by_cases h4 : pivot ≥ 1000000
-  all_goals simp [h1, h2, h3, h4]; try omega
+  by_cases hg : (governance < 0 || governance > 1000000) = true
+  · simp [hg]
+  · by_cases hp : (pivot ≤ 0 || pivot ≥ 1000000) = true
+    · simp [hg, hp]
+    · simp only [Bool.or_eq_true, decide_eq_true_eq] at hg hp
+      exfalso; apply h; omega
 
 theorem differentialSign_trichotomy (governance pivot : Int)
     (hdom : ValidDifferentialDomain governance pivot) :

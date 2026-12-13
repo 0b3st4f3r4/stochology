@@ -1,14 +1,33 @@
-import Stochology.Basic
 import Stochology.StepTypes
 
 namespace Stochology
 
-def UNIT : Int := 1000000
-def SIGMA_CAP : Int := 1000000000
+def UNIT : Int := scale
+def SIGMA_CAP : Int := maxAbs
 def i128Min : Int := -170141183460469231731687303715884105728
 def i128Max : Int := 170141183460469231731687303715884105727
 
 def inI128 (x : Int) : Bool := i128Min ≤ x && x ≤ i128Max
+
+theorem inI128_iff (x : Int) : inI128 x = true ↔ i128Min ≤ x ∧ x ≤ i128Max := by
+  simp only [inI128, Bool.and_eq_true, decide_eq_true_eq]
+
+def checkRange {ε : Type} (pred : Int → Bool) (err : ε) (v : Int) : Except ε Int :=
+  if pred v then .ok v else .error err
+
+theorem checkRange_eq_ok {ε : Type} {pred : Int → Bool} {err : ε} {v r : Int}
+    (h : checkRange pred err v = .ok r) : r = v ∧ pred v = true := by
+  unfold checkRange at h; split at h <;> simp_all
+
+@[simp] theorem checkRange_of_true {ε : Type} {pred : Int → Bool} {err : ε} {v : Int}
+    (h : pred v = true) : checkRange pred err v = .ok v := by
+  simp [checkRange, h]
+
+theorem except_bind_eq_ok {ε α β : Type} {x : Except ε α} {f : α → Except ε β} {b : β}
+    (h : (x >>= f) = .ok b) : ∃ a, x = .ok a ∧ f a = .ok b := by
+  cases x with
+  | error e => simp [Bind.bind, Except.bind] at h
+  | ok a => exact ⟨a, rfl, h⟩
 
 inductive MathError
   | invalidDomain (msg : String)
@@ -30,49 +49,24 @@ def OperatorError.code : OperatorError → Int
   | .empty _ => -4
   | .nonPositive _ => -5
 
-def narrow64 (v : Int) : Except MathError Int :=
-  if inI64 v then .ok v else .error .overflow
-
-def narrowOp (v : Int) : Except OperatorError Int :=
-  if inI64 v then .ok v else .error .overflow
-
+def narrow64 (v : Int) : Except MathError Int := checkRange inI64 .overflow v
+def narrowOp (v : Int) : Except OperatorError Int := checkRange inI64 .overflow v
 def checkedAdd64 (a b : Int) : Except MathError Int := narrow64 (a + b)
 def checkedSub64 (a b : Int) : Except MathError Int := narrow64 (a - b)
-
-def checkedAdd128 (a b : Int) : Except MathError Int :=
-  if inI128 (a + b) then .ok (a + b) else .error .overflow
-
-def checkedMul128 (a b : Int) : Except MathError Int :=
-  if inI128 (a * b) then .ok (a * b) else .error .overflow
-
+def checkedAdd128 (a b : Int) : Except MathError Int := checkRange inI128 .overflow (a + b)
+def checkedMul128 (a b : Int) : Except MathError Int := checkRange inI128 .overflow (a * b)
 def checkedSubOp64 (a b : Int) : Except OperatorError Int := narrowOp (a - b)
-def checkedAddOp128 (a b : Int) : Except OperatorError Int :=
-  if inI128 (a + b) then .ok (a + b) else .error .overflow
-def checkedSubOp128 (a b : Int) : Except OperatorError Int :=
-  if inI128 (a - b) then .ok (a - b) else .error .overflow
-def checkedMulOp128 (a b : Int) : Except OperatorError Int :=
-  if inI128 (a * b) then .ok (a * b) else .error .overflow
+def checkedAddOp128 (a b : Int) : Except OperatorError Int := checkRange inI128 .overflow (a + b)
+def checkedSubOp128 (a b : Int) : Except OperatorError Int := checkRange inI128 .overflow (a - b)
+def checkedMulOp128 (a b : Int) : Except OperatorError Int := checkRange inI128 .overflow (a * b)
 
-theorem narrowOp_eq {x y : Int} (h : narrowOp x = .ok y) : y = x ∧ inI64 x = true := by
-  unfold narrowOp at h; split at h <;> simp_all
-
-theorem checkedSubOp128_eq {a b y : Int} (h : checkedSubOp128 a b = .ok y) : y = a - b := by
-  unfold checkedSubOp128 at h; split at h <;> simp_all
-
-theorem checkedAddOp128_eq {a b y : Int} (h : checkedAddOp128 a b = .ok y) : y = a + b := by
-  unfold checkedAddOp128 at h; split at h <;> simp_all
-
-theorem checkedMulOp128_eq {a b y : Int} (h : checkedMulOp128 a b = .ok y) : y = a * b := by
-  unfold checkedMulOp128 at h; split at h <;> simp_all
-
-theorem narrow64_eq {x y : Int} (h : narrow64 x = .ok y) : y = x ∧ inI64 x = true := by
-  unfold narrow64 at h; split at h <;> simp_all
-
-theorem checkedAdd128_eq {a b y : Int} (h : checkedAdd128 a b = .ok y) : y = a + b := by
-  unfold checkedAdd128 at h; split at h <;> simp_all
-
-theorem checkedMul128_eq {a b y : Int} (h : checkedMul128 a b = .ok y) : y = a * b := by
-  unfold checkedMul128 at h; split at h <;> simp_all
+theorem narrowOp_eq {x y : Int} (h : narrowOp x = .ok y) : y = x ∧ inI64 x = true := checkRange_eq_ok h
+theorem checkedSubOp128_eq {a b y : Int} (h : checkedSubOp128 a b = .ok y) : y = a - b := (checkRange_eq_ok h).1
+theorem checkedAddOp128_eq {a b y : Int} (h : checkedAddOp128 a b = .ok y) : y = a + b := (checkRange_eq_ok h).1
+theorem checkedMulOp128_eq {a b y : Int} (h : checkedMulOp128 a b = .ok y) : y = a * b := (checkRange_eq_ok h).1
+theorem narrow64_eq {x y : Int} (h : narrow64 x = .ok y) : y = x ∧ inI64 x = true := checkRange_eq_ok h
+theorem checkedAdd128_eq {a b y : Int} (h : checkedAdd128 a b = .ok y) : y = a + b := (checkRange_eq_ok h).1
+theorem checkedMul128_eq {a b y : Int} (h : checkedMul128 a b = .ok y) : y = a * b := (checkRange_eq_ok h).1
 
 def divCeilPosDen (num den : Int) : Except MathError Int :=
   if den ≤ 0 then .error (.invalidDomain "divisor must be positive")
@@ -150,27 +144,16 @@ theorem integerRoot_unique {x r s : Int} (_hx : 0 ≤ x) (hr : 0 ≤ r)
 theorem integerRootCeil_spec {x r : Int} (h : integerRootCeil x = .ok r) :
     0 ≤ r ∧ x ≤ r * r := by
   unfold integerRootCeil at h
-  cases hroot : integerRoot x with
-  | error e => simp [hroot, Bind.bind, Except.bind] at h
-  | ok r0 =>
-    simp only [hroot, Bind.bind, Except.bind] at h
-    obtain ⟨hr0, hle, hlt⟩ := integerRoot_spec hroot
-    cases hmul : checkedMul128 r0 r0 with
-    | error e => simp [hmul] at h
-    | ok sq =>
-      simp only [hmul] at h
-      have hsq : sq = r0 * r0 := by
-        unfold checkedMul128 at hmul; split at hmul <;> simp_all
-      subst hsq
-      by_cases hlt' : r0 * r0 < x
-      · simp only [hlt', ↓reduceIte] at h
-        unfold checkedAdd128 at h
-        split at h
-        · injection h with hr; subst hr
-          exact ⟨by omega, by omega⟩
-        · contradiction
-      · simp only [hlt', ↓reduceIte] at h
-        injection h with hr; subst hr
-        exact ⟨hr0, by omega⟩
+  obtain ⟨r0, hroot, h⟩ := except_bind_eq_ok h
+  obtain ⟨hr0, _, hlt⟩ := integerRoot_spec hroot
+  obtain ⟨sq, hmul, h⟩ := except_bind_eq_ok h
+  obtain rfl := checkedMul128_eq hmul
+  by_cases hlt' : r0 * r0 < x
+  · simp only [hlt', ↓reduceIte] at h
+    obtain rfl := checkedAdd128_eq h
+    exact ⟨by omega, by omega⟩
+  · simp only [hlt', ↓reduceIte, Except.ok.injEq] at h
+    subst h
+    exact ⟨hr0, by omega⟩
 
 end Stochology

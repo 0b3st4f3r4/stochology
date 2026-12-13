@@ -1,17 +1,10 @@
-import Stochology.Basic
 import Stochology.Step
 import Stochology.Diagnose
-import Stochology.MathParaconsistentCodd
-import Stochology.MathParaconsistentClaim
+import Stochology.MathParaconsistentCore
 import Stochology.MathEpistemicDeff
 import Stochology.MathEpistemicMoulton
 
 namespace Stochology
-
-/-- Stevens scale gate for Difference-in-Differences (DiD): requires interval or ratio scale. -/
-def didAllowed : ScaleKind → Bool
-  | .intervalScale | .ratio => true
-  | .nominal | .ordinal => false
 
 /-- Operations gated by Stevens measurement scale. -/
 inductive ScaleOp | mean | did | medianOdd | rankCorr deriving DecidableEq, Repr
@@ -30,12 +23,8 @@ structure LinearMetricKey where
   deriving DecidableEq
 
 theorem ordinal_did_forbids_mean (s : ScaleKind) (h : s = .nominal ∨ s = .ordinal) :
-    didAllowed s = false ∧ s.permitsArithmeticMean = false := by
+    s.allowsOp .did = false ∧ s.permitsArithmeticMean = false := by
   rcases h with rfl | rfl <;> decide
-
-theorem didAllowed_iff_permitsMean (s : ScaleKind) :
-    didAllowed s = s.permitsArithmeticMean := by
-  cases s <;> rfl
 
 /-- Constructive counterexample: strictly monotone relabeling flips DiD sign on ordinal data. -/
 theorem ordinal_did_not_scale_invariant :
@@ -103,7 +92,7 @@ theorem combineDeffAdditiveSigned_pos {deffCluster deffKish total : Int}
       omega
 
 theorem combineDeffAdditiveSigned_neg_icc_psd_ok {deffCluster deffKish : Int}
-    (hcPos : 0 < deffCluster) (hcSub : deffCluster < UNIT)
+    (hcPos : 0 < deffCluster) (_hcSub : deffCluster < UNIT)
     (hk : UNIT ≤ deffKish) (h64 : inI64 (deffCluster + deffKish - UNIT) = true) :
     combineDeffAdditiveSigned deffCluster deffKish = .ok (deffCluster + deffKish - UNIT) := by
   have hcnot : ¬(deffCluster ≤ 0) := by omega
@@ -111,7 +100,6 @@ theorem combineDeffAdditiveSigned_neg_icc_psd_ok {deffCluster deffKish : Int}
   have htot : ¬(deffCluster + deffKish - UNIT ≤ 0) := by omega
   have hdom : (deffCluster ≤ 0 || deffKish < UNIT) = false := by simp [hcnot, hknot]
   simp only [combineDeffAdditiveSigned, hdom, Bool.false_eq_true, ↓reduceIte, htot]
-  have hsub : deffCluster + deffKish - UNIT < deffKish := by omega
   simp [narrow64, h64]
 
 theorem combineDeffAdditiveSigned_moulton_psd_ok {n S mMax rho excess deffKish : Int}

@@ -1,4 +1,3 @@
-import Stochology.Basic
 import Stochology.MathEpistemicTypes
 
 namespace Stochology
@@ -48,39 +47,32 @@ theorem moultonAccum_bound : ∀ (cs : List Int) (n0 s0 mm0 n s mm : Int),
     unfold moultonAccum at h
     split at h
     · contradiction
-    · simp only [Bind.bind, Except.bind] at h
-      cases ha1 : checkedAdd128 n0 m with
-      | error _ => simp [ha1] at h
-      | ok n1 =>
-        simp only [ha1] at h; have hn1 := checkedAdd128_eq ha1
-        cases hm2 : checkedMul128 m m with
-        | error _ => simp [hm2] at h
-        | ok m2 =>
-          simp only [hm2] at h; have hm2e := checkedMul128_eq hm2
-          cases ha2 : checkedAdd128 s0 m2 with
-          | error _ => simp [ha2] at h
-          | ok sm2 =>
-            simp only [ha2] at h; have hsm2 := checkedAdd128_eq ha2
-            rename_i hm_pos
-            have hm1 : 1 ≤ m := by omega
-            let mm1 := if m > mm0 then m else mm0
-            have hmm1_ge : mm0 ≤ mm1 := by dsimp [mm1]; split <;> omega
-            have hmm1_m : m ≤ mm1 := by dsimp [mm1]; split <;> omega
-            have hsn1 : 0 ≤ sm2 - n1 := by
-              have : m ≤ m * m := by
-                have := Int.mul_le_mul_of_nonneg_left hm1 (by omega : 0 ≤ m); omega
-              omega
-            have hbd1 : sm2 - n1 ≤ n1 * (mm1 - 1) := by
-              have h1 : s0 - n0 ≤ n0 * (mm1 - 1) :=
-                Int.le_trans hbd (Int.mul_le_mul_of_nonneg_left (by omega) hn0)
-              have h2 : m * m - m ≤ m * (mm1 - 1) := by
-                have hm_le := Int.mul_le_mul_of_nonneg_left hmm1_m (by omega : 0 ≤ m)
-                rw [Int.mul_sub, Int.mul_one]; omega
-              have h3 : n1 * (mm1 - 1) = n0 * (mm1 - 1) + m * (mm1 - 1) := by
-                rw [hn1, Int.add_mul]
-              omega
-            have hih := moultonAccum_bound rest n1 sm2 mm1 n s mm (by omega) (by omega) hsn1 hbd1 h
-            exact ⟨fun _ => hih.1 (Or.inl (by omega)), hih.2.1, hih.2.2⟩
+    · obtain ⟨n1, ha1, h⟩ := except_bind_eq_ok h
+      have hn1 := checkedAdd128_eq ha1
+      obtain ⟨m2, hm2, h⟩ := except_bind_eq_ok h
+      have hm2e := checkedMul128_eq hm2
+      obtain ⟨sm2, ha2, h⟩ := except_bind_eq_ok h
+      have hsm2 := checkedAdd128_eq ha2
+      rename_i hm_pos
+      have hm1 : 1 ≤ m := by omega
+      let mm1 := if m > mm0 then m else mm0
+      have hmm1_ge : mm0 ≤ mm1 := by dsimp [mm1]; split <;> omega
+      have hmm1_m : m ≤ mm1 := by dsimp [mm1]; split <;> omega
+      have hsn1 : 0 ≤ sm2 - n1 := by
+        have : m ≤ m * m := by
+          have := Int.mul_le_mul_of_nonneg_left hm1 (by omega : 0 ≤ m); omega
+        omega
+      have hbd1 : sm2 - n1 ≤ n1 * (mm1 - 1) := by
+        have h1 : s0 - n0 ≤ n0 * (mm1 - 1) :=
+          Int.le_trans hbd (Int.mul_le_mul_of_nonneg_left (by omega) hn0)
+        have h2 : m * m - m ≤ m * (mm1 - 1) := by
+          have hm_le := Int.mul_le_mul_of_nonneg_left hmm1_m (by omega : 0 ≤ m)
+          rw [Int.mul_sub, Int.mul_one]; omega
+        have h3 : n1 * (mm1 - 1) = n0 * (mm1 - 1) + m * (mm1 - 1) := by
+          rw [hn1, Int.add_mul]
+        omega
+      have hih := moultonAccum_bound rest n1 sm2 mm1 n s mm (by omega) (by omega) hsn1 hbd1 h
+      exact ⟨fun _ => hih.1 (Or.inl (by omega)), hih.2.1, hih.2.2⟩
 
 theorem moulton_psd_implies_pos_deff {n S mMax rho excess : Int}
     (hn : 0 < n) (_hm : 1 ≤ mMax) (hS0 : 0 ≤ S) (hS : S ≤ n * (mMax - 1))
@@ -92,25 +84,23 @@ theorem moulton_psd_implies_pos_deff {n S mMax rho excess : Int}
   by_cases hsr : 0 ≤ S * rho
   · have hex_nn : 0 ≤ excess := by
       unfold divCeilPosDen at hex
-      simp only [hn_not, ↓reduceIte, hsr, Bind.bind, Except.bind] at hex
-      cases ha : checkedAdd128 (S * rho) (n - 1) with
-      | error _ => simp [ha] at hex
-      | ok adj =>
-        simp only [ha, Except.ok.injEq] at hex; have hae := checkedAdd128_eq ha
-        rw [← hex]; exact Int.tdiv_nonneg (by omega) (by omega)
+      simp only [hn_not, ↓reduceIte, hsr] at hex
+      obtain ⟨adj, ha, hex⟩ := except_bind_eq_ok hex
+      have hae := checkedAdd128_eq ha
+      simp only [Except.ok.injEq] at hex
+      rw [← hex]; exact Int.tdiv_nonneg (by omega) (by omega)
     have hle0 : rho ≤ 0 → S * rho = 0 := fun hr0 => by
       have : S * rho ≤ 0 := Int.mul_nonpos_of_nonneg_of_nonpos hS0 hr0
       omega
     have hex0 : rho ≤ 0 → excess = 0 := fun hr0 => by
       have hs0 := hle0 hr0
       unfold divCeilPosDen at hex
-      simp only [hn_not, ↓reduceIte, hs0, Int.le_refl, Bind.bind, Except.bind] at hex
-      cases ha : checkedAdd128 0 (n - 1) with
-      | error _ => simp [ha] at hex
-      | ok adj =>
-        simp only [ha, Except.ok.injEq] at hex; have hae := checkedAdd128_eq ha
-        rw [← hex, hae, Int.zero_add, Int.tdiv_eq_ediv_of_nonneg (by omega)]
-        exact Int.ediv_eq_zero_of_lt (by omega) (by omega)
+      simp only [hn_not, ↓reduceIte, hs0, Int.le_refl] at hex
+      obtain ⟨adj, ha, hex⟩ := except_bind_eq_ok hex
+      have hae := checkedAdd128_eq ha
+      simp only [Except.ok.injEq] at hex
+      rw [← hex, hae, Int.zero_add, Int.tdiv_eq_ediv_of_nonneg (by omega)]
+      exact Int.ediv_eq_zero_of_lt (by omega) (by omega)
     exact ⟨by omega, fun _ => by omega, fun hr0 => by have := hex0 hr0; omega⟩
   · have hsr_neg : S * rho < 0 := by omega
     have hr_neg : rho < 0 := by
@@ -147,47 +137,32 @@ theorem moultonClusterDeff_spec {cs : List Int} {rho d : Int}
   · simp [hemp] at h
   · by_cases hrho : (rho < -UNIT || rho > UNIT) = true
     · simp [hemp, hrho] at h
-    · simp only [hemp, hrho, Bool.false_eq_true, ↓reduceIte, Bind.bind, Except.bind] at h
-      cases hacc : moultonAccum 0 0 0 cs with
-      | error _ => simp [hacc] at h
-      | ok res =>
-        rcases res with ⟨n, s, mm⟩
-        simp only [hacc] at h
-        have hne : cs ≠ [] := by intro h0; subst h0; simp at hemp
-        have hb := moultonAccum_bound cs 0 0 0 n s mm (Int.le_refl 0) (Int.le_refl 0)
-          (Int.le_refl 0) (by decide) hacc
-        obtain ⟨hn_pos, hmm_ge⟩ := hb.1 (Or.inr hne)
-        cases hmm1 : checkedMul128 (mm - 1) rho with
-        | error _ => simp [hmm1] at h
-        | ok mm1 =>
-          simp only [hmm1] at h; have hmm1_eq := checkedMul128_eq hmm1
-          cases hpsd : checkedAdd128 UNIT mm1 with
-          | error _ => simp [hpsd] at h
-          | ok psd =>
-            simp only [hpsd] at h; have hpsd_eq := checkedAdd128_eq hpsd
-            by_cases hpsd_le : psd ≤ 0
-            · simp [hpsd_le] at h
-            · simp only [hpsd_le, ↓reduceIte] at h
-              cases hexn : checkedMul128 (s - n) rho with
-              | error _ => simp [hexn] at h
-              | ok exn =>
-                simp only [hexn] at h; have hexn_eq := checkedMul128_eq hexn
-                cases hex : divCeilPosDen exn n with
-                | error _ => simp [hex] at h
-                | ok ex =>
-                  simp only [hex] at h
-                  cases hde : checkedAdd128 UNIT ex with
-                  | error _ => simp [hde] at h
-                  | ok deff =>
-                    simp only [hde] at h; have hde_eq := checkedAdd128_eq hde
-                    by_cases hde_le : deff ≤ 0
-                    · simp [hde_le] at h
-                    · simp only [hde_le, ↓reduceIte] at h
-                      obtain ⟨hd_eq, _⟩ := narrow64_eq h
-                      have hex' : divCeilPosDen ((s - n) * rho) n = .ok ex := by rwa [← hexn_eq]
-                      have hm := moulton_psd_implies_pos_deff hn_pos hmm_ge hb.2.1 hb.2.2
-                        (by omega) hex'
-                      rw [hd_eq, hde_eq]
-                      exact hm
+    · simp only [hemp, hrho, Bool.false_eq_true, ↓reduceIte] at h
+      obtain ⟨⟨n, s, mm⟩, hacc, h⟩ := except_bind_eq_ok h
+      have hne : cs ≠ [] := by intro h0; subst h0; simp at hemp
+      have hb := moultonAccum_bound cs 0 0 0 n s mm (Int.le_refl 0) (Int.le_refl 0)
+        (Int.le_refl 0) (by decide) hacc
+      obtain ⟨hn_pos, hmm_ge⟩ := hb.1 (Or.inr hne)
+      obtain ⟨mm1, hmm1, h⟩ := except_bind_eq_ok h
+      have hmm1_eq := checkedMul128_eq hmm1
+      obtain ⟨psd, hpsd, h⟩ := except_bind_eq_ok h
+      have hpsd_eq := checkedAdd128_eq hpsd
+      by_cases hpsd_le : psd ≤ 0
+      · simp [hpsd_le] at h
+      · simp only [hpsd_le, ↓reduceIte] at h
+        obtain ⟨exn, hexn, h⟩ := except_bind_eq_ok h
+        have hexn_eq := checkedMul128_eq hexn
+        obtain ⟨ex, hex, h⟩ := except_bind_eq_ok h
+        obtain ⟨deff, hde, h⟩ := except_bind_eq_ok h
+        have hde_eq := checkedAdd128_eq hde
+        by_cases hde_le : deff ≤ 0
+        · simp [hde_le] at h
+        · simp only [hde_le, ↓reduceIte] at h
+          obtain ⟨hd_eq, _⟩ := narrow64_eq h
+          have hex' : divCeilPosDen ((s - n) * rho) n = .ok ex := by rwa [← hexn_eq]
+          have hm := moulton_psd_implies_pos_deff hn_pos hmm_ge hb.2.1 hb.2.2
+            (by rw [← hmm1_eq, ← hpsd_eq]; omega) hex'
+          rw [hd_eq, hde_eq]
+          exact hm
 
 end Stochology
