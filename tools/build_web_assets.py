@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import argparse
+import concurrent.futures
 import json
 import os
 import re
@@ -480,7 +481,7 @@ def _compact_css(text: str) -> str:
             i += 1
             continue
 
-        if text[i : i + 2] == "/*":
+        if ch == "/" and text[i : i + 2] == "/*":
             end = text.find("*/", i + 2)
             i = n if end == -1 else end + 2
             if (
@@ -494,7 +495,7 @@ def _compact_css(text: str) -> str:
                 out.append(" ")
             continue
 
-        if text[i : i + 4].lower() == "url(" and (i == 0 or not (text[i - 1].isalnum() or text[i - 1] in "-_")):
+        if ch in "uU" and text[i : i + 4].lower() == "url(" and (i == 0 or not (text[i - 1].isalnum() or text[i - 1] in "-_")):
             j = i + 4
             while j < n and text[j].isspace():
                 j += 1
@@ -519,7 +520,7 @@ def _compact_css(text: str) -> str:
             i += 1
             continue
 
-        if text[i : i + 5].lower() == "calc(" and (i == 0 or not (text[i - 1].isalnum() or text[i - 1] in "-_")):
+        if ch in "cC" and text[i : i + 5].lower() == "calc(" and (i == 0 or not (text[i - 1].isalnum() or text[i - 1] in "-_")):
             out.append(text[i : i + 5])
             calc_depth = 1
             i += 5
@@ -562,16 +563,29 @@ def _optimize_plates(out: Path) -> None:
     except ImportError:
         return
 
-    dims: dict[str, tuple[int, int]] = {}
-    for jpg in sorted(plates_dir.glob("*.jpg")):
+    jpgs = sorted(plates_dir.glob("*.jpg"))
+    if not jpgs:
+        return
+
+    def _encode_plate(jpg: Path) -> tuple[str, int, int]:
         with Image.open(jpg) as img:
             orig_w, orig_h = img.size
-            dims[jpg.stem] = (orig_w, orig_h)
             img.save(plates_dir / f"{jpg.stem}.webp", format="WEBP", quality=82, method=6)
             if orig_w > 480:
                 resized_h = max(1, round(orig_h * 480 / orig_w))
                 resized = img.resize((480, resized_h), Image.Resampling.LANCZOS)
                 resized.save(plates_dir / f"{jpg.stem}-480.webp", format="WEBP", quality=82, method=6)
+            return jpg.stem, orig_w, orig_h
+
+    dims: dict[str, tuple[int, int]] = {}
+    max_workers = min(len(jpgs), os.cpu_count() or 4)
+    if max_workers > 1:
+        with concurrent.futures.ThreadPoolExecutor(max_workers=max_workers) as pool:
+            for stem, orig_w, orig_h in pool.map(_encode_plate, jpgs):
+                dims[stem] = (orig_w, orig_h)
+    else:
+        stem, orig_w, orig_h = _encode_plate(jpgs[0])
+        dims[stem] = (orig_w, orig_h)
 
     if not dims:
         return

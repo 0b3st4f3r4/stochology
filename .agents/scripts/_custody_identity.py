@@ -16,7 +16,28 @@ from re import split as _bq
 from re import sub as _ru
 
 _hu,_uc,_un0=_hl.unescape,_ud.category,_ud.normalize
-_ah,_ri,_asw=lambda p:_rc(_nc(p),re.IGNORECASE),lambda p,s:_rs(p,s,re.IGNORECASE),lambda p:_rc(_sw(p),re.IGNORECASE)
+class _LazyRe:
+ __slots__=("_raw","_xform","_pat")
+ def __init__(self,raw,xform):
+  self._raw,self._xform,self._pat=raw,xform,None
+ def _compile(self):
+  pat=self._pat
+  if pat is None:
+   pat=_rc(self._xform(self._raw),re.IGNORECASE)
+   self._pat=pat
+  return pat
+ @property
+ def pattern(self):return self._compile().pattern
+ @property
+ def flags(self):return self._compile().flags
+ def search(self,*args,**kwargs):return self._compile().search(*args,**kwargs)
+ def match(self,*args,**kwargs):return self._compile().match(*args,**kwargs)
+ def fullmatch(self,*args,**kwargs):return self._compile().fullmatch(*args,**kwargs)
+ def findall(self,*args,**kwargs):return self._compile().findall(*args,**kwargs)
+ def finditer(self,*args,**kwargs):return self._compile().finditer(*args,**kwargs)
+ def sub(self,*args,**kwargs):return self._compile().sub(*args,**kwargs)
+ def split(self,*args,**kwargs):return self._compile().split(*args,**kwargs)
+_ah,_ri,_asw=lambda p:_LazyRe(p,_nc),lambda p,s:_rs(p,s,re.IGNORECASE),lambda p:_LazyRe(p,_sw)
 _sp=lambda p,s:[x for x in _bq(p,s) if x]
 _ar=lambda s:_ru(r"\s+"," ",s).strip()
 _aa=lambda xs:list(dict.fromkeys(xs))

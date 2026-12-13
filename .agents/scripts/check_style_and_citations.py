@@ -3,19 +3,28 @@
 from __future__ import annotations
 
 import argparse
-import http.client as _hc
 import json
 import re
 import subprocess
 import sys
 import time
 import unicodedata as _ud
-import urllib.error as _ue
-import urllib.parse as _up
-import urllib.request as _ur
 import xml.etree.ElementTree as ET
 from dataclasses import asdict, dataclass
 from pathlib import Path
+
+_hc = _ue = _up = _ur = _ONLINE_EXC = None
+
+
+def _ensure_http_libs():
+ global _hc, _ue, _up, _ur, _ONLINE_EXC
+ if _ur is None:
+  import http.client as hc
+  import urllib.error as ue
+  import urllib.parse as up
+  import urllib.request as ur
+  _hc, _ue, _up, _ur = hc, ue, up, ur
+  _ONLINE_EXC = (ue.URLError, hc.HTTPException, OSError, ValueError, ET.ParseError)
 
 _SCRIPTS_DIR=str(Path(__file__).resolve().parent)
 if _SCRIPTS_DIR not in sys.path:sys.path.insert(0,_SCRIPTS_DIR)
@@ -72,6 +81,7 @@ class Finding:
  detail:str
 def _ao(ch):return 0xFE00<=(cp:=ord(ch))<=0xFE0F or 0xE0100<=cp<=0xE01EF
 def _ap(tok,ak=False):
+ if tok.isascii():return False
  raw,sm=tok.strip("«»“”‘’*`$|{}_"),False
  for ch in tok:
   if (cp:=ord(ch))<128:continue
@@ -317,12 +327,13 @@ def scan_text_file(path:Path)->list[Finding]:
  ar=raw.decode(_U8).replace("\r\n","\n").split("\n")
  if ar and ar[-1]=="":ar.pop()
  for lno,ln in enumerate(ar,1):
-  for ch in ln:
-   cat=_ud.category(ch)
-   if ch in INVISIBLE_CHARS or _ao(ch) or cat=="Cf":
-    d=INVISIBLE_CHARS.get(ch) or f"{_ud.name(ch,'FORMAT')} ({cat})"
-    _ai(_B,"invisible-unicode",lno,f"Forbidden invisible/control character {d} (U+{ord(ch):04X}).")
-   elif ch in _AN:_ai(_B,"anomalous-space",lno,f"Forbidden Unicode space {_AN[ch]} (U+{ord(ch):04X}).")
+  if not ln.isascii():
+   for ch in ln:
+    cat=_ud.category(ch)
+    if ch in INVISIBLE_CHARS or _ao(ch) or cat=="Cf":
+     d=INVISIBLE_CHARS.get(ch) or f"{_ud.name(ch,'FORMAT')} ({cat})"
+     _ai(_B,"invisible-unicode",lno,f"Forbidden invisible/control character {d} (U+{ord(ch):04X}).")
+    elif ch in _AN:_ai(_B,"anomalous-space",lno,f"Forbidden Unicode space {_AN[ch]} (U+{ord(ch):04X}).")
   if ak:ts=ln
   else:
    cp,pos,n=[],0,len(ln)
@@ -448,6 +459,7 @@ def scan_text_file(path:Path)->list[Finding]:
   if flg:_ai(_B,f"unclosed-{k}",ol,f"Unclosed {lb} hides downstream file content from style inspection.")
  return fs
 def _hr(u,*,method="GET",headers=None,limit=None,opener=None,timeout=10,retries=2):
+ _ensure_http_libs()
  req=_ur.Request(u,method=method,headers={**_UA,**(headers or {})})
  fn=opener or _ur.urlopen
  for at in range(retries+1):
@@ -458,10 +470,15 @@ def _hr(u,*,method="GET",headers=None,limit=None,opener=None,timeout=10,retries=
    if opener is not None or e.code not in (429,503) or at>=retries:raise
    ra=(e.headers.get("Retry-After","") if e.headers else "").strip()
    time.sleep(min(10.0,max(0.0,float(ra))) if ra.isdigit() else 2.0*(at+1))
-_dq,_dc=lambda s,sf="":_up.quote(s,safe=sf),lambda b,e="replace":b.decode(_U8,e)
-def _em(x,pfx=""):return f"{pfx}HTTP {x.code}" if isinstance(x,_ue.HTTPError) else f"{pfx}{type(x).__name__}: {x}"
-_ONLINE_EXC=(_ue.URLError,_hc.HTTPException,OSError,ValueError,ET.ParseError)
+def _dq(s,sf=""):
+ _ensure_http_libs()
+ return _up.quote(s,safe=sf)
+_dc=lambda b,e="replace":b.decode(_U8,e)
+def _em(x,pfx=""):
+ _ensure_http_libs()
+ return f"{pfx}HTTP {x.code}" if isinstance(x,_ue.HTTPError) else f"{pfx}{type(x).__name__}: {x}"
 def _check_online_url(u,*,opener=None):
+ _ensure_http_libs()
  try:
   st,b=_hr(u,limit=16384,opener=opener)
   ok=200<=st<400
@@ -475,6 +492,7 @@ def _check_online_url(u,*,opener=None):
   return False,f"HTTP {e.code}"
  except _ONLINE_EXC as x:return False,_em(x)
 def _vd(doi,*,opener=None):
+ _ensure_http_libs()
  doi=_up.unquote(doi)
  dl=doi.lower()
  try:
@@ -494,6 +512,7 @@ def _vd(doi,*,opener=None):
   return (False,"DOI landing soft-404") if _AB.search(r) else (200<=st<400,f"HTTP {st}")
  except _ONLINE_EXC as x:return False,_em(x,"DOI ")
 def _vab(ids,*,opener=None,chunk_size=25):
+ _ensure_http_libs()
  ns={"a":"http://www.w3.org/2005/Atom"}
  bids,res=[],{}
  for ax in ids:
@@ -525,10 +544,12 @@ def _ac(raw):
   while out.endswith(")") and out.count(")")>out.count("("):out=out[:-1]
   if out==p:return out
 def _should_ignore_extra_url(url):
+ _ensure_http_libs()
  p=_up.urlparse(url)
  h,path=(p.hostname or "").lower(),p.path or ""
  return h in {"stochology.org","www.stochology.org"} or (h in {"w3.org","www.w3.org"} and path.startswith(("/2000/svg","/1999/"))) or (h in {"doi.org","dx.doi.org"} and bool(_AJ.search(url))) or (h in {"arxiv.org","www.arxiv.org"} and bool(_A7.fullmatch(path)))
 def _af(rev):
+ _ensure_http_libs()
  pr=subprocess.run(["git","diff","--no-renames","-U0",rev,"--","book-src/","AGENTS.md","README.md","CONTRIBUTING.md"],cwd=ROOT,capture_output=True,text=True,check=False)
  if pr.returncode!=0:raise RuntimeError(f"git diff {rev} failed: {(pr.stderr or pr.stdout).strip()}")
  ds,ax,ex,seen,cur,lno=set(),set(),[],set(),None,0
@@ -552,6 +573,7 @@ def _ae(fs,sev,k,rel,lno,lb,fn,a):
  ok,st=fn(a)
  if not ok:fs.append(Finding(sev,k,rel,lno,f"{lb} {a} online check returned {st}"))
 def scan_appendix_c_citations(verify_online:bool=False,strict_online:bool=False,citations_from_diff:str|None=None,diff_sets=None):
+ _ensure_http_libs()
  vo,cfd=verify_online,citations_from_diff
  if not _AC.exists():return [Finding(_B,"missing-appendix-c","book-src/appendix-c-sources.md",1,"Missing Appendix C.")],{"doi_count":0,"arxiv_count":0}
  dd,da=diff_sets if diff_sets is not None else (_af(cfd)[:2] if cfd else (None,None))

@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import functools
 import html
 import re
 from dataclasses import dataclass, field
@@ -376,6 +377,14 @@ def _extract_braced_raw(s: str, pos: int) -> tuple[str, int]:
     return s[start:], len(s)
 
 
+_TEXT_CMD_PREFIXES = (
+    (r"\operatorname", "operatorname"),
+    (r"\textit", "textit"),
+    (r"\texttt", "texttt"),
+    (r"\text", "text"),
+)
+
+
 class TexParser:
     """Compile a LaTeX math expression into a Presentation MathML `Node`."""
 
@@ -388,17 +397,19 @@ class TexParser:
         self.pos = 0
 
     def _mask_text_commands(self, s: str) -> str:
+        if r"\text" not in s and r"\operatorname" not in s:
+            return s
         out: list[str] = []
         i = 0
         n = len(s)
         while i < n:
             matched = None
-            for cmd in ("operatorname", "textit", "texttt", "text"):
-                prefix = "\\" + cmd
-                if s.startswith(prefix, i) and (i + len(prefix) == n or not s[i + len(prefix)].isalpha()):
-                    matched = cmd
-                    i += len(prefix)
-                    break
+            if s[i] == "\\":
+                for prefix, cmd in _TEXT_CMD_PREFIXES:
+                    if s.startswith(prefix, i) and (i + len(prefix) == n or not s[i + len(prefix)].isalpha()):
+                        matched = cmd
+                        i += len(prefix)
+                        break
             if matched is not None:
                 content, i = _extract_braced_raw(s, i)
                 clean = (
@@ -806,11 +817,12 @@ class TexParser:
         return items
 
 
-def _split_wide_display_tex(expr: str) -> list[str]:
+@functools.lru_cache(maxsize=1024)
+def _split_wide_display_tex(expr: str) -> tuple[str, ...]:
     """Break wide single-line display equations into readable stacked clauses for 16x23cm print."""
     cleaned = expr.strip()
     if r"\begin{" in cleaned or len(cleaned) <= 125:
-        return [cleaned]
+        return (cleaned,)
 
     def _scan_step(text: str, i: int, depth: int, lr_depth: int) -> tuple[int, int, int, str]:
         ch = text[i]
@@ -890,10 +902,15 @@ def _split_wide_display_tex(expr: str) -> list[str]:
         rem = clause[sub_start:].strip()
         if rem:
             result.append(rem)
-    return result or [cleaned]
+    return tuple(result) or (cleaned,)
 
 
 _MATH_SPAN_RE = re.compile(r"\$\$([\s\S]*?)\$\$|\$([^$]+?)\$")
+
+
+@functools.lru_cache(maxsize=4096)
+def _parse_tex_cached(clause: str, display: bool) -> Node:
+    return TexParser(clause, display=display).parse()
 
 
 def compile_math_in_text(text: str) -> list[Node | str]:
@@ -911,13 +928,18 @@ def compile_math_in_text(text: str) -> list[Node | str]:
             clauses = _split_wide_display_tex(match.group(1))
             math_nodes: list[Node | str] = []
             for clause in clauses:
-                math_node = TexParser(clause, display=True).parse()
+                math_node = _parse_tex_cached(clause, True)
                 if len(clause) > 135 or (r"\begin{" in clause and len(clause) > 220):
-                    math_node.attrs.append(("class", "math-compact"))
+                    math_node = Node(
+                        math_node.tag,
+                        [*math_node.attrs, ("class", "math-compact")],
+                        math_node.children,
+                        math_node.is_svg,
+                    )
                 math_nodes.append(math_node)
             parts.append(Node("span", [("class", "math-display")], math_nodes))
         else:
-            parts.append(TexParser(match.group(2), display=False).parse())
+            parts.append(_parse_tex_cached(match.group(2), False))
         pos = end
     if pos < len(text):
         parts.append(text[pos:])
