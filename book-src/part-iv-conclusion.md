@@ -7,7 +7,7 @@ The framework can be run. That is the operational result, and the only result a 
 Across *The Community and the Reserve*, the three margins operated as concrete per-step safeguards:
 
 - **Filter I ($S\_{\mathrm{epi}}$):** returns a non-collapsing interval and evidential weight $V$ under open framing, non-parametric partial-identification bounds, selection correlation $\rho\_{R,Y}$ (recording indicator $R$, distinct from physical reserve $R\_{t+1} \le 0$ below), additive design effects, and bitemporal vintages.
-- **Filter II ($S\_{\mathrm{vital}}$):** returns a shrunk leverage multiplier $k(n\_{\mathrm{eff}}^{\mathrm{var}})\in(0,1)$ inside the rational corridor $(0,f^\ast]$ and survival margin $\mathrm{TTS}\_{\mathrm{survival}}\ge\mathrm{TTR}\_{\mathrm{eff}}(\mathcal{I}\_t)$ above the absorbing ruin barrier ($R\_{t+1}\le 0$).
+- **Filter II ($S\_{\mathrm{vital}}$):** returns a shrunk leverage multiplier $k(n\_{\mathrm{eff}}^{\mathrm{var}})\in(0,1)$ inside the rational corridor $(0,f^\ast]$ and survival margin $\mathrm{TTS}\_{\mathrm{survival}}>\mathrm{TTR}\_{\mathrm{eff}}(\mathcal{I}\_t)$ above the absorbing ruin barrier ($R\_{t+1}\le 0$).
 - **Filter III ($S\_{\mathrm{gov}}$):** enforces calibration, causal invariance, performative stability, undiscounted frontline alarms ($\delta\_{\mathrm{status}}=0$), and pre-sealed custody vaults.
 - **Reflexive Synthesis:** closes the loop across five methodological families, four Reflexive Brakes, and five falsifiers designed for pre-registration ($F\_1$–$F\_5$).
 

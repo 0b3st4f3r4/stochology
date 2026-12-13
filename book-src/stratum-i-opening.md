@@ -20,7 +20,7 @@ Notice how the dependency graph $\mathcal{G}\_1$ anchors Stratum I cleanly: ever
 
 | Quotient / Chapter | Regime & Fiber (Endo/Exo) | Problem Resolved |
 | :--- | :--- | :--- |
-| [S1R1 (Ch. 51)](51-s1-r1-physical-keystones.md) | `R1` Keystone · `12 (6/6)` | Two-tape *télos*/*skopós* separation, $\mathrm{TTS}\_{\mathrm{survival}} \ge \mathrm{TTR}\_{\mathrm{eff}}$, friction circle, Griffith crack $a\_c$, fold $\mu\_{\mathrm{crit}}$, and Weibull $r\_1 = r\_0 N^{-1/m}$ (`L01`, `L05`). |
+| [S1R1 (Ch. 51)](51-s1-r1-physical-keystones.md) | `R1` Keystone · `12 (6/6)` | Two-tape *télos*/*skopós* separation, $\mathrm{TTS}\_{\mathrm{survival}} > \mathrm{TTR}\_{\mathrm{eff}}$, friction circle, Griffith crack $a\_c$, fold $\mu\_{\mathrm{crit}}$, and Weibull $r\_1 = r\_0 N^{-1/m}$ (`L01`, `L05`). |
 | [S1R2 (Ch. 52)](52-s1-r2-physical-governance-exposure.md) | `R2` Gov Exposure · `9 (6/3)` | Lyapunov horizon $\tau\_{\mathrm{Lyap}}$, Kolmogorov cascade, $\delta\_{\mathrm{KOH}}(x)$, convex gusts $\Delta\_J$, 4D-Var/EnKF, and $w\_1 = 0$ under $k\_3 = 0$ (`L04`). |
 | [S1R3 (Ch. 53)](53-s1-r3-physical-vital-exposure.md) | `R3` Vital Exposure · `9 (0/9)` | Challenger O-ring normalization of deviance, Endsley projection lag, Leveson control drift, and Power audit rituals under $k\_2 = 0$. |
 | [S1R4 (Ch. 54)](54-s1-r4-physical-epistemic-exposure.md) | `R4` Epi Exposure · `4 (3/1)` | Kingman $GI/G/1$ hyperbola, retry $(u, v)$ metastability, Motter–Lai $\alpha\_{\mathrm{tol}, i}$, Wirtinger–RCC ceiling, and $E\_{\mathrm{metric}}$ under $k\_1 = 0$ (`L02`, `L03`). |

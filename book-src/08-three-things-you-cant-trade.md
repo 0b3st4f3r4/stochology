@@ -175,7 +175,7 @@ The three lights generalize into three protections that this book's verdict does
 1. **The Epistemic Margin ($S\_{\mathrm{epi}} \in [0, 1]$): What you know and what you admit not knowing.**
    An honest account of what the **Archive** supports, refusing to hide skewed recording ($\rho\_{R,Y} \ne 0$), clustered rows ($\mathrm{DEFF}$), or wide missing bands inside false point certainty.
 2. **The Vital Margin ($S\_{\mathrm{vital}} \in [0, 1]$): What you can physically survive.**
-   Usable physical reserves and spare slack in the **World** holding survival time above recovery time ($\mathrm{TTS}\_{\mathrm{survival}} \ge \mathrm{TTR}\_{\mathrm{recovery}}$; Georgescu-Roegen 1971; Canguilhem 1943/1966; Holling 1973), instead of betting survival on smooth averages.
+   Usable physical reserves and spare slack in the **World** holding survival time above recovery time ($\mathrm{TTS}\_{\mathrm{survival}} > \mathrm{TTR}\_{\mathrm{recovery}}$; Georgescu-Roegen 1971; Canguilhem 1943/1966; Holling 1973), instead of betting survival on smooth averages.
 3. **Institutional Governance ($S\_{\mathrm{gov}} \in [0, 1]$): Who answers and who can speak.**
    Accountability in the **Institution** tying decision-makers to the risks they impose (Innes 1990; Holmström & Milgrom 1991), protecting direct frontline alarm channels (Beer 1972), judging craft separately from outcome luck, and counting unequal burdens borne by outsiders.
 
@@ -211,7 +211,7 @@ Strip one safeguard at a time and, outside the bounded exceptions noted below, e
 1. **Collapse Proposition 1 ($\neg S\_{\mathrm{epi}}$, *Blind Undersizing*):**
    Holding physical reserves and accountability yet sizing buffers around a naive mean (ignoring skewed recording $\rho\_{R,Y} \ne 0$, clustering $\mathrm{DEFF}$, and missing bands) leaves reserves short when storms arrive while an average reads safe, subject to observational transport tests (Falsifier $F\_1$), unless shocks stay mild and clear of irreversible collapse (tested separately against slack substitution under Falsifier $F\_4$) or validated structural floors govern (never self-certified by short quiet spells).
 2. **Collapse Proposition 2 ($\neg S\_{\mathrm{vital}}$, *Impotent Lucidity Before Ruin*):**
-   Measuring uncertainty accurately while running near $100\unicode{x25}$ capacity with no spare slack ($\mathrm{TTS}\_{\mathrm{survival}} < \mathrm{TTR}\_{\mathrm{recovery}}$) hits the ruin barrier even as an average scorecard hovers around two-thirds.
+   Measuring uncertainty accurately while running near $100\unicode{x25}$ capacity with no spare slack ($\mathrm{TTS}\_{\mathrm{survival}} \le \mathrm{TTR}\_{\mathrm{recovery}}$) hits the ruin barrier even as an average scorecard hovers around two-thirds.
 3. **Collapse Proposition 3 ($\neg S\_{\mathrm{gov}}$, *Cynical Capture and Pillaging*):**
    Doubt is weaponized as an excuse for inaction, shared reserves are stripped under limited liability, and frontline alarms are silenced. Governance performs two distinct jobs: it enters the minimum as $S\_{\mathrm{gov}}$ and fixes the institutional selection rules deciding whether stripping buffers pays better than keeping them, so it is not one reading among three, not merely one passive scoreboard gauge alongside the other two. Capture drains buffers in calm years before any storm hits while an averaged dashboard reads healthy.
 

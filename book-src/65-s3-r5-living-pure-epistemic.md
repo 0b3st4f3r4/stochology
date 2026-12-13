@@ -30,7 +30,7 @@ Each epistemic site governs one distinct layer of biological inference:
 
 Isolated from $\mathrm{Cone}(S\_3 R\_5)$, `S3R5` triggers **Collapse Propositions 2 and 3 jointly**:
 
-- **Impotent Lucidity (`¬S_vital`):** *In vitro* statistical associations ignore allostatic load, physiological thresholds (`T4`), and ecological release clocks (`T5`), failing whenever translational interventions breach living tolerance or $\mathrm{TTS}\_{\mathrm{survival}} < \mathrm{TTR}\_{\mathrm{cell}}$.
+- **Impotent Lucidity (`¬S_vital`):** *In vitro* statistical associations ignore allostatic load, physiological thresholds (`T4`), and ecological release clocks (`T5`), failing whenever translational interventions breach living tolerance or $\mathrm{TTS}\_{\mathrm{survival}} \le \mathrm{TTR}\_{\mathrm{cell}}$.
 - **Cynical Capture (`¬S_gov`):** Biobank extraction without benefit-sharing (`T7`), proprietary diagnostic scores optimized for European discovery cohorts (`T6`), and unconsented dual-use pathogen or gene-drive publications externalize harm onto underrepresented communities and external reception perimeters ($\Theta\_{\mathrm{basin}}$).
 
 - **Falsification (`S3R5`):** Collapse Proposition 2 fails if an isolated `(3, 0, 0)` genomic or experimental-biology protocol lacking `T4`–`T5` physiological bounds is observed to translate directly into *in vivo* or open-ecosystem interventions without unexpected toxicity or systemic failure; Collapse Proposition 3 fails if an uncoupled `(3, 0, 0)` biobank regime lacking `T6`–`T7` anti-gaming, consent custody, and dual-use halts is observed to distribute predictive benefit equitably without diagnostic disparity or spillover across $\Theta\_{\mathrm{basin}}$.

@@ -12,7 +12,7 @@ Across World ($P\_1$), Archive ($P\_2$), and Institution ($P\_3$), the mediation
 
 **`T4`: Curvature and scale.** Shows viable-box invariance under per-axis monotone rescaling $\psi\_a$ and exposes $\mathrm{argmin}$ rotation without **Ordinal Level Comparability (OLC)**, adapting Sen's (1985) informational-invariance condition. Multiplicative products are also shown to admit, once calibrated to the balanced corner, states that fail a threshold, while the five-sixths loss holds only at an uncalibrated common threshold.
 
-**`T5`: Irreversible clocks.** Enforces **`Regime III-B` survival pre-emption** whenever $\mathrm{TTS}\_{\mathrm{survival}} < \mathrm{TTR}\_{\mathrm{eff}}(\mathcal{I}\_t)$. It also tracks common-mode impairment $c\_{\mathrm{imp}}$ and endogenous recovery lengthening $\mathrm{TTR}(A)$.
+**`T5`: Irreversible clocks.** Enforces **`Regime III-B` survival pre-emption** whenever $\mathrm{TTS}\_{\mathrm{survival}} \le \mathrm{TTR}\_{\mathrm{eff}}(\mathcal{I}\_t)$. It also tracks common-mode impairment $c\_{\mathrm{imp}}$ and endogenous recovery lengthening $\mathrm{TTR}(A)$.
 
 **`T6`: Reactive targeting.** Pairs offline Gate 1 (`CORP-PAV`, causal invariance, anchored discrepancy) with performative $\mathrm{DRO}$ failure. It also models linear drift, period-2 oscillation, and exponential blow-up under non-contractive reactive feedback.
 

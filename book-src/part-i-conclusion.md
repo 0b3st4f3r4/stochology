@@ -6,7 +6,7 @@ Four linked results move from a single choice under irreversible time to the tri
 
 A decision cannot wait for certainty, and split ledgers divide reasonable people looking at the same forecast. Acting and waiting both carry costs, fixing a cost–loss cutoff $p^\ast = \min\bigl(1, C/(\eta L)\bigr)$ where the agency paying $C$ with capped liability $L\_{\mathrm{inst}} < L\_{\mathrm{affected}}$ holds back across forecasts sitting between their two thresholds while the household downstream begs for protection.
 
-An average is not a map of risk, and outcomes do not grade judgment. Danger lives in spread, curved harm, extreme shocks, and survival clocks ($\mathrm{TTS}\_{\mathrm{survival}} \ge \mathrm{TTR}\_{\mathrm{recovery}}$). Separating pre-outcome aim (*télos*) from lucky hits (*skopós*) shows that outcome-only grading tracks skill safely only when reckless shortcuts almost never pass, careful stewards almost never lose, and harms are neither gamed nor shifted onto outsiders.
+An average is not a map of risk, and outcomes do not grade judgment. Danger lives in spread, curved harm, extreme shocks, and survival clocks ($\mathrm{TTS}\_{\mathrm{survival}} > \mathrm{TTR}\_{\mathrm{recovery}}$). Separating pre-outcome aim (*télos*) from lucky hits (*skopós*) shows that outcome-only grading tracks skill safely only when reckless shortcuts almost never pass, careful stewards almost never lose, and harms are neither gamed nor shifted onto outsiders.
 
 A table is a selection before it is a count, and a published measure is an intervention. Calibration, rare-event denominators, and skewed intake doors shape every figure (where piling up biased rows shrinks error bars around the wrong answer), while actors adapt around high-stakes metrics until proxies break.
 

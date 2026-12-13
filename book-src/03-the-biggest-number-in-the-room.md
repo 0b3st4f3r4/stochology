@@ -122,7 +122,7 @@
 
 1. **Recognize in the world:** Distinguish thin-tailed averages from heavy-tailed regimes where a handful of rare extremes carries nearly all cumulative damage, and compare physical survival time against recovery latency.
 2. **Audit the record:** Evaluate why quiet decades inside a finite observation window offer weak proof against rare hazards, compute $(1 - 1/T)^n$, and check whether survivorship or short logs hide the tail index $\alpha$.
-3. **Declare the institutional limit:** Apply the survival inequality $\mathrm{TTS}\_{\mathrm{survival}} \ge \mathrm{TTR}\_{\mathrm{recovery}}$ alongside Kingman's queue multiplier $\rho/(1-\rho)$ to explain how zero-slack efficiency precipitates collapse, and identify when quick repair beats warehousing.
+3. **Declare the institutional limit:** Apply the survival inequality $\mathrm{TTS}\_{\mathrm{survival}} > \mathrm{TTR}\_{\mathrm{recovery}}$ alongside Kingman's queue multiplier $\rho/(1-\rho)$ to explain how zero-slack efficiency precipitates collapse, and identify when quick repair beats warehousing.
 
 ## 1. Where the total comes from
 
@@ -182,9 +182,9 @@ In plain words, **Time-to-Recovery adds the time to spot the trouble, the time t
 
 Physical survival (Simchi-Levi et al. 2014) therefore requires the **survival inequality**:
 
-$$\mathrm{TTS}\_{\mathrm{survival}} \ge \mathrm{TTR}\_{\mathrm{recovery}}$$
+$$\mathrm{TTS}\_{\mathrm{survival}} > \mathrm{TTR}\_{\mathrm{recovery}}$$
 
-In plain words, **survival time must meet or exceed recovery time.** Strict safety slack ($\mathrm{TTS}\_{\mathrm{survival}} > \mathrm{TTR}\_{\mathrm{recovery}}$) leaves breathing room; equality sits on the razor's edge; falling below ($\mathrm{TTS}\_{\mathrm{survival}} < \mathrm{TTR}\_{\mathrm{recovery}}$) hits ruin before help arrives. When a system sits near the boundary of its stability basin (Holling 1973), heavy-tailed shocks ($\alpha < 2$) deliver abrupt jumps that cross that cliff without gradual warning. Still, clearing the test once grants no permanent immunity: a common-mode storm can spoil part of the reserve stock $B$ right when demand spikes, and a second failure can double recovery time.
+In plain words, **survival time must strictly exceed recovery time.** Strict safety slack ($\mathrm{TTS}\_{\mathrm{survival}} > \mathrm{TTR}\_{\mathrm{recovery}}$) leaves breathing room, whereas reaching or falling below ($\mathrm{TTS}\_{\mathrm{survival}} \le \mathrm{TTR}\_{\mathrm{recovery}}$) hits the absorbing ruin boundary before help arrives. When a system sits near the boundary of its stability basin (Holling 1973), heavy-tailed shocks ($\alpha < 2$) deliver abrupt jumps that cross that cliff without gradual warning. Still, clearing the test once grants no permanent immunity: a common-mode storm can spoil part of the reserve stock $B$ right when demand spikes, and a second failure can double recovery time.
 
 Separating the crisis window from calm stretches also clears up how long-run buffers behave. When supply halts during a crisis (arrival rate $\lambda > 0$ of shocks averaging size $\mu > 0$ gives average burn rate $\dot{D}\_{\mathrm{crisis}} = \lambda \mu$), the deterministic fluid survival time is $B/\dot{D}\_{\mathrm{crisis}}$, though random bursts of shocks can still exhaust $B$ sooner and shift the actual mean exhaustion time. Over long peaceful stretches where steady replenishment $c$ exceeds average drain ($c > \lambda \mu > 0$), exponentially bounded light-tailed independent shocks (meeting Cramér's condition) allow safety buffers to cut ruin odds exponentially fast (Lundberg 1903; Cramér 1930). Under power-law heavy-tailed shocks with a finite mean ($1 < \alpha < \infty$), by contrast, single extreme hits ruin even large buffers, so ruin odds shrink far more slowly, only algebraically in buffer size $B$ (Embrechts, Klüppelberg & Mikosch 1997). For $\alpha \le 1$, the expected shock size $\mu$ itself becomes infinite, so no finite replenishment rate $c$ can keep up.
 
@@ -212,7 +212,7 @@ John Kingman (1961, 1962) proved that for steady renewal queues with finite arri
 
 $$\frac{\rho}{1 - \rho} = \frac{1}{s} - 1$$
 
-In plain words, **utilization divided by remaining slack equals one over slack minus one.** As slack $s$ shrinks toward zero (utilization $\rho$ approaches $1$), waiting times shoot toward infinity, stretching $\mathrm{TTR}\_{\mathrm{recovery}}$ right when you need help fastest. Keeping utilization low cannot replace reserve endurance ($\mathrm{TTS}\_{\mathrm{survival}} \ge \mathrm{TTR}\_{\mathrm{recovery}}$). When service times carry infinite variance ($1 < \alpha \le 2$), expected waiting delays diverge at *any* positive utilization $\rho \in (0, 1)$ (and for $\alpha \le 1$, no steady utilization $\rho < 1$ exists at all), while correlated (non-renewal) arrivals fall outside Kingman's renewal bound: short-range correlated bursts inflate waits while keeping average waiting time finite at $\rho < 1$, whereas long-range dependent arrival streams can drive far heavier backlogs.
+In plain words, **utilization divided by remaining slack equals one over slack minus one.** As slack $s$ shrinks toward zero (utilization $\rho$ approaches $1$), waiting times shoot toward infinity, stretching $\mathrm{TTR}\_{\mathrm{recovery}}$ right when you need help fastest. Keeping utilization low cannot replace reserve endurance ($\mathrm{TTS}\_{\mathrm{survival}} > \mathrm{TTR}\_{\mathrm{recovery}}$). When service times carry infinite variance ($1 < \alpha \le 2$), expected waiting delays diverge at *any* positive utilization $\rho \in (0, 1)$ (and for $\alpha \le 1$, no steady utilization $\rho < 1$ exists at all), while correlated (non-renewal) arrivals fall outside Kingman's renewal bound: short-range correlated bursts inflate waits while keeping average waiting time finite at $\rho < 1$, whereas long-range dependent arrival streams can drive far heavier backlogs.
 
 ### When the buffer is the wrong answer
 

@@ -61,7 +61,7 @@ Across $K\_3 \square K\_2 \square K\_2$, the four endogenous keystones (`{T1, T4
 In $\mathcal{G}\_1$, `S2R1` builds on [S1R1](51-s1-r1-physical-keystones.md) and [S1R4](54-s1-r4-physical-epistemic-exposure.md) across $\mathrm{Cone}(S\_2 R\_1)$, supplying the `(1, 1, 1)` formal anchor to Chapters `57`–`60` and downstream biological keystones. Removing any axis breaks metrological trust, each with its own falsifier:
 
 - **Blind Undersizing (`¬S_epi`):** Reporting $u\_A$ while zeroing $u\_B$, $\rho\_{R,Y}$, or $\Delta\_{\mathrm{id}}$ (*falsified if* a system using uncalibrated bounds without estimation-free floors is observed to absorb tail shocks).
-- **Impotent Lucidity Before Ruin (`¬S_vital`):** Sizing at $\phi(\mathbb{E}[X])$ without $\Delta\_J$, or recalibrating slower than ruin ($\tau\_{\mathrm{recal}} > \mathrm{TTS}\_{\mathrm{survival}}$) (*falsified if* an expired certificate is observed to survive surges when $\mathrm{TTS}\_{\mathrm{survival}} < \mathrm{TTR}\_{\mathrm{eff}}(\mathcal{I}\_t)$).
+- **Impotent Lucidity Before Ruin (`¬S_vital`):** Sizing at $\phi(\mathbb{E}[X])$ without $\Delta\_J$, or recalibrating slower than ruin ($\tau\_{\mathrm{recal}} > \mathrm{TTS}\_{\mathrm{survival}}$) (*falsified if* an expired certificate is observed to survive surges when $\mathrm{TTS}\_{\mathrm{survival}} \le \mathrm{TTR}\_{\mathrm{eff}}(\mathcal{I}\_t)$).
 - **Cynical Capture (`¬S_gov`):** Stripping uncertainty intervals, ignoring witnesses, or gaming $u\_B$/CORP (*falsified if* a capped-liability actor with silenced alarms is observed to protect reserves without spilling harm across external reception perimeters $\Theta\_{\mathrm{basin}}$).
 
 Three sharp limits bound uncertainty sums:

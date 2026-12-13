@@ -100,7 +100,7 @@ In plain words, luck never alters the step verdict inside step $t$, and scrambli
 
 Two impasses separate urgent triage from quarantine.
 
-**Survival crisis with governance corruption.** When both strike together, **survival pre-emption** ($\mathrm{TTS}\_{\mathrm{survival}} < \mathrm{TTR}\_{\mathrm{eff}}(\mathcal{I}\_t)$ verified against independent external clock telemetry) fires `Regime III-B (Algedonic Halt)` ahead of missing-slot quarantine (`Regime III-A`). Logging channel corruption alongside that halt defeats compliance denial-of-service.
+**Survival crisis with governance corruption.** When both strike together, **survival pre-emption** ($\mathrm{TTS}\_{\mathrm{survival}} \le \mathrm{TTR}\_{\mathrm{eff}}(\mathcal{I}\_t)$ verified against independent external clock telemetry) fires `Regime III-B (Algedonic Halt)` ahead of missing-slot quarantine (`Regime III-A`). Logging channel corruption alongside that halt defeats compliance denial-of-service.
 
 **Binary lethal-omission impasse.** Suppose binary choice ($a \in \lbrace 0, 1\rbrace$) pits fatal inaction against uncalibrated risk. No unilateral probe can certify itself: attested reopening (Feyerabend 1970) stays in `CounterInductiveReopen` quarantine and escalates to standpoint-threshold governance. That rule refuses Macondo's treatment of discrepant negative-pressure gauges as neutral evidence ($\mathbb{P}(E \mid H) = \mathbb{P}(E \mid \neg H)$, National Commission 2011).
 
