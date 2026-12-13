@@ -1321,7 +1321,11 @@
     }
 
     function warmStudio() {
-      openFeature("reading-studio", "warm", toggle);
+      loadModule("reading-studio")
+        .then(function (mod) {
+          if (mod && typeof mod.warm === "function") mod.warm(toggle);
+        })
+        .catch(function () {});
     }
     toggle.addEventListener("pointerenter", warmStudio, { once: true });
     toggle.addEventListener("focus", warmStudio, { once: true });
@@ -3204,34 +3208,42 @@
   var mathTypesetDone = false;
 
   function loadModule(name) {
+    var existing = stochFeatures[name] || (name === "i18n" && typeof window !== "undefined" && window.__stochI18n);
+    if (existing) return Promise.resolve(existing);
     if (modulePromises[name]) return modulePromises[name];
-    var siteUrl = getSiteRoot() + "assets/modules/" + name + ".js";
-    var pathUrl = getPathToRoot() + "assets/modules/" + name + ".js";
-    var fallbackUrl = pathUrl !== siteUrl ? pathUrl : null;
+    var rel = "assets/modules/" + name + ".js";
+    var siteUrl = getSiteRoot() + rel;
+    var pathUrl = getPathToRoot() + rel;
+    var candidates = [siteUrl, siteUrl + (siteUrl.indexOf("?") === -1 ? "?r=" : "&r=") + Date.now()];
+    if (pathUrl !== siteUrl) candidates.push(pathUrl);
+    if (typeof window !== "undefined" && window.location && /^https?:$/i.test(window.location.protocol || "")) {
+      var absUrl = "/" + rel;
+      if (candidates.indexOf(absUrl) === -1) candidates.push(absUrl);
+    }
     modulePromises[name] = new Promise(function (resolve, reject) {
       function fail(err) {
         delete modulePromises[name];
         reject(err);
       }
-      function attempt(src, nextFallback) {
+      function attempt(idx) {
         var sc = document.createElement("script");
-        sc.src = src;
+        sc.src = candidates[idx];
         sc.async = true;
         sc.onload = function () {
           var registered = stochFeatures[name] || (name === "i18n" && typeof window !== "undefined" && window.__stochI18n);
           if (registered) { resolve(stochFeatures[name] || true); return; }
           if (sc.parentNode) sc.parentNode.removeChild(sc);
-          if (nextFallback) attempt(nextFallback, null);
+          if (idx + 1 < candidates.length) attempt(idx + 1);
           else fail(new Error("Module did not register " + name));
         };
         sc.onerror = function () {
           if (sc.parentNode) sc.parentNode.removeChild(sc);
-          if (nextFallback) attempt(nextFallback, null);
+          if (idx + 1 < candidates.length) attempt(idx + 1);
           else fail(new Error("Failed to load module " + name));
         };
         document.head.appendChild(sc);
       }
-      attempt(siteUrl, fallbackUrl);
+      attempt(0);
     });
     return modulePromises[name];
   }

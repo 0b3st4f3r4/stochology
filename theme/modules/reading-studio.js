@@ -225,9 +225,8 @@
 
   function open(toggle) {
     if (!toggle) return;
-    var firstMount = !built;
     buildPanel(toggle);
-    if (firstMount && pm) pm.open();
+    if (pm) pm.open();
   }
 
   function syncUI() {

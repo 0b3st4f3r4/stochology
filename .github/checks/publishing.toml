@@ -77,9 +77,9 @@ name = "Japanese (Kana/Kanji)"
 pattern = '[\u3040-\u30ff\u4e00-\u9fff]'
 
 [pwa]
-shell_cache = "stochology-pwa-v2-shell"
-pages_cache = "stochology-pwa-v2-pages"
-assets_cache = "stochology-pwa-v2-assets"
+shell_cache = "stochology-pwa-v3-shell"
+pages_cache = "stochology-pwa-v3-pages"
+assets_cache = "stochology-pwa-v3-assets"
 precache_paths = [
     "./",
     "./index.html",

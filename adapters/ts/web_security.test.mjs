@@ -989,7 +989,7 @@ test("mathjax.js preserves newer localStorage over stale IDB, recovers loadModul
   const ctx = vm.createContext({
     window: fakeWindow,
     document: {
-      readyState: "loading",
+      readyState: "complete",
       documentElement: Object.assign(makeEl("html"), { getAttribute: (k) => (k === "lang" ? "pt-BR" : "ltr") }),
       head: makeEl("head"),
       body: makeEl("body"),
@@ -1061,4 +1061,206 @@ test("quote-bookmarks.js routes page bookmarks in active language and preserves 
   const api = features["quote-bookmarks"];
   assert.equal(api.bmHref({ type: "page", lang: "en", pageFile: "41-the-triad-and-the-minimum.html", fragment: "#sec" }), "../pt-BR/41-the-triad-and-the-minimum.html");
   assert.equal(api.bmHref({ type: "quote", lang: "en", pageFile: "41-the-triad-and-the-minimum.html", fragment: "#sec" }), "../41-the-triad-and-the-minimum.html#sec");
+});
+
+test("reading-studio.js opens panel even when warm(toggle) ran before open(toggle)", async () => {
+  const code = await readFile(join(root, "theme/modules/reading-studio.js"), "utf8");
+  const { ctx, features } = makeShellSandbox();
+  const shell = ctx.window.__stochShell;
+  let openCalls = 0;
+  const hostChildren = [];
+  const toggle = {
+    parentNode: {
+      insertBefore(node) { hostChildren.push(node); return node; },
+    },
+    nextSibling: null,
+  };
+  shell.loadModule = () => Promise.resolve({ attach() {} });
+  shell._studio = {
+    TYPEFACES: [{ id: "sans", label: "Sans" }],
+    SCALES: ["100", "110"],
+    KEYS: { font: "f", scale: "s", leading: "l", align: "a", focus: "fo", contrast: "c" },
+    DEFAULTS: { font: "sans", scale: "100", leading: "standard", align: "auto", focus: "off", contrast: "standard" },
+    readState: () => ({ font: "sans", scale: "100", leading: "standard", align: "auto", focus: "off", rulers: "off", contrast: "standard" }),
+    applyState: () => {},
+    readOption: () => "100",
+    writeOption: () => {},
+    syncFocusSidebar: () => {},
+    wirePopoverMenu: () => ({ open: () => { openCalls += 1; } }),
+  };
+  vm.runInContext(code, ctx);
+  const api = features["reading-studio"];
+  api.warm(toggle);
+  api.open(toggle);
+  assert.equal(hostChildren.length, 1);
+  assert.equal(openCalls, 1);
+  api.open(toggle);
+  assert.equal(openCalls, 2);
+});
+
+test("mathjax.js loadModule retries cache-busted URL after empty onload and warmStudio stays silent on error", async () => {
+  const code = await readFile(join(root, "mathjax.js"), "utf8");
+  const byId = new Map();
+  const loadedSrcs = [];
+  let failAllLoads = true;
+  let emptyFirstLoad = true;
+  const makeEl = (tag) => {
+    const classes = new Set();
+    const listeners = {};
+    const attrs = {};
+    const el = {
+      tagName: (tag || "DIV").toUpperCase(),
+      style: {},
+      children: [],
+      parentNode: null,
+      listeners,
+      classList: {
+        add(...xs) { xs.forEach((x) => classes.add(x)); },
+        contains(x) { return classes.has(x); },
+        remove(...xs) { xs.forEach((x) => classes.delete(x)); },
+        toggle() {},
+      },
+      setAttribute(k, v) { attrs[k] = String(v); if (k === "id") byId.set(String(v), el); },
+      getAttribute: (k) => (Object.prototype.hasOwnProperty.call(attrs, k) ? attrs[k] : null),
+      hasAttribute: (k) => Object.prototype.hasOwnProperty.call(attrs, k),
+      addEventListener(t, fn) { (listeners[t] ||= []).push(fn); },
+      dispatchEvent(ev) { (listeners[ev.type] || []).forEach((fn) => fn(ev)); },
+      appendChild(c) {
+        c.parentNode = el;
+        el.children.push(c);
+        if (c.tagName === "SCRIPT" && c.src) {
+          loadedSrcs.push(c.src);
+          queueMicrotask(() => {
+            if (failAllLoads) {
+              c.onerror && c.onerror(new Error("net"));
+            } else if (emptyFirstLoad && !c.src.includes("?r=")) {
+              c.onload && c.onload();
+            } else {
+              fakeWindow.__stochShell.registerFeature("reading-studio", { warm() {}, open() {}, syncUI() {} });
+              c.onload && c.onload();
+            }
+          });
+        }
+        return c;
+      },
+      insertBefore(c) { el.children.push(c); return c; },
+      removeChild() {},
+      querySelector: () => null,
+      querySelectorAll: () => [],
+    };
+    return el;
+  };
+  const rightBtns = makeEl("div");
+  const fakeWindow = {
+    path_to_root: "",
+    location: { protocol: "https:", origin: "https://stochology.org", pathname: "/pt-BR/01.html" },
+    innerWidth: 1280,
+    localStorage: { getItem: () => null, setItem() {}, removeItem() {}, key: () => null, length: 0 },
+    addEventListener() {},
+    dispatchEvent() {},
+    matchMedia: () => ({ matches: false, addEventListener() {} }),
+  };
+  const ctx = vm.createContext({
+    window: fakeWindow,
+    document: {
+      readyState: "complete",
+      documentElement: Object.assign(makeEl("html"), { getAttribute: (k) => (k === "lang" ? "pt-BR" : "ltr") }),
+      head: makeEl("head"),
+      body: makeEl("body"),
+      createElement: makeEl,
+      createTextNode: () => ({}),
+      createTreeWalker: () => ({ nextNode: () => null }),
+      getElementById: (id) => byId.get(id) || null,
+      querySelector: (s) => (s === "#mdbook-menu-bar .right-buttons" ? rightBtns : null),
+      querySelectorAll: () => [],
+      addEventListener() {},
+    },
+    navigator: {},
+    NodeFilter: { SHOW_TEXT: 4, FILTER_ACCEPT: 1, FILTER_REJECT: 2 },
+    CustomEvent: function CustomEvent(t) { this.type = t; },
+    Promise, JSON, Object, Array, String, RegExp, Math, Date, URL, Error,
+    setTimeout: () => 0,
+    clearTimeout: () => {},
+  });
+  ctx.window.document = ctx.document;
+  vm.runInContext(code, ctx);
+
+  // Trigger passive warm (pointerenter) while network fails -> must NOT render status toast.
+  const toggle = byId.get("stoch-font-toggle");
+  assert.ok(toggle);
+  toggle.dispatchEvent({ type: "pointerenter", preventDefault() {} });
+  await new Promise((r) => setImmediate(r));
+  assert.equal(byId.get("stoch-status-toast"), undefined);
+
+  // Now simulate 0-byte cached primary script firing onload without registering -> retries ?r= and succeeds.
+  failAllLoads = false;
+  const mod = await fakeWindow.__stochShell.loadModule("reading-studio");
+  assert.equal(typeof mod.open, "function");
+  assert.ok(loadedSrcs.some((s) => s.includes("reading-studio.js?r=")));
+});
+
+test("sw.js v3 rejects 0-byte or HTML code responses and serves modules network-first with cache fallback", async () => {
+  const swCode = await readFile(join(root, "theme/pwa/sw.js"), "utf8");
+  const listeners = {};
+  const cacheStore = new Map();
+  let nextNetworkRes = null;
+  const makeResp = ({ status = 200, type = "basic", body = "ok", contentLength = "2", contentType = "application/javascript" } = {}) => ({
+    status,
+    type,
+    body,
+    headers: {
+      get(k) {
+        const key = String(k).toLowerCase();
+        if (key === "content-length") return contentLength;
+        if (key === "content-type") return contentType;
+        return null;
+      },
+    },
+    clone() { return makeResp({ status, type, body, contentLength, contentType }); },
+  });
+  const ctx = vm.createContext({
+    self: {
+      location: { origin: "https://stochology.org" },
+      registration: { scope: "https://stochology.org/" },
+      addEventListener: (t, fn) => { listeners[t] = fn; },
+      clients: { matchAll: async () => [], claim: async () => {} },
+    },
+    caches: {
+      open: async (name) => ({
+        match: async (url) => cacheStore.get(name + "::" + url),
+        put: async (url, res) => { cacheStore.set(name + "::" + url, res); },
+        keys: async () => [],
+      }),
+      keys: async () => [],
+      delete: async () => true,
+    },
+    fetch: async () => nextNetworkRes,
+    Response: class MockResponse {
+      constructor(body, init = {}) { this.body = body; this.status = init.status ?? 200; }
+    },
+    Request: class MockRequest { constructor(url) { this.url = url; } },
+    URL, Promise, RegExp, String,
+  });
+  vm.runInContext(swCode, ctx);
+
+  assert.equal(vm.runInContext("ASSETS_CACHE", ctx), "stochology-pwa-v3-assets");
+  assert.equal(vm.runInContext('isCacheableBasic(makeResp({ contentLength: "0" }), "https://stochology.org/assets/modules/reading-studio.js")', Object.assign(ctx, { makeResp })), false);
+  assert.equal(vm.runInContext('isCacheableBasic(makeResp({ contentType: "text/html; charset=utf-8" }), "https://stochology.org/assets/modules/reading-studio.js")', ctx), false);
+  assert.equal(vm.runInContext('MODULE_ASSET_RE.test("/assets/modules/reading-studio.js")', ctx), true);
+
+  const req = {
+    method: "GET",
+    mode: "no-cors",
+    url: "https://stochology.org/assets/modules/reading-studio.js",
+    headers: { has: () => false, get: () => "*/*" },
+  };
+  nextNetworkRes = makeResp({ body: "valid-v3", contentLength: "8" });
+  let resP = null;
+  listeners.fetch({ request: req, respondWith(p) { resP = p; }, waitUntil() {} });
+  assert.equal((await resP).body, "valid-v3");
+
+  // Network transiently returns 0-byte response -> falls back to valid cached v3 module.
+  nextNetworkRes = makeResp({ body: "", contentLength: "0" });
+  listeners.fetch({ request: req, respondWith(p) { resP = p; }, waitUntil() {} });
+  assert.equal((await resP).body, "valid-v3");
 });

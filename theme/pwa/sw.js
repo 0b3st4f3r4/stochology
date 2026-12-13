@@ -1,9 +1,9 @@
 /* Stochology Service Worker — Offline Shell, Chapter Cache & Asset Strategy */
 "use strict";
 
-var SHELL_CACHE = "stochology-pwa-v2-shell";
-var PAGES_CACHE = "stochology-pwa-v2-pages";
-var ASSETS_CACHE = "stochology-pwa-v2-assets";
+var SHELL_CACHE = "stochology-pwa-v3-shell";
+var PAGES_CACHE = "stochology-pwa-v3-pages";
+var ASSETS_CACHE = "stochology-pwa-v3-assets";
 var VALID_CACHES = [SHELL_CACHE, PAGES_CACHE, ASSETS_CACHE];
 var cacheGeneration = 0;
 
@@ -22,13 +22,24 @@ var HASHED_OR_STATIC_RE =
   /(?:-[0-9a-f]{8}\.(?:css|js|woff2?|svg|png|jpe?g)$|\/(?:mathjax|fonts|plates|figures|icons)\/)/i;
 var MUTABLE_ASSET_RE =
   /(?:\/(?:mathjax\.js|spectrum\.js|theme\/(?:tokens|book)\.css|toc\.js|searchindex[^/]*\.js|manifest\.webmanifest)|\/assets\/(?:modules\/|data\/|offline-manifest\.json|stoch_abi\.wasm)).*$/i;
+var MODULE_ASSET_RE = /\/assets\/modules\/[^/]+\.js$/i;
+var CODE_ASSET_RE = /\.(?:m?js|css|json|wasm)(?:$|[?#])/i;
 
 function scopeUrl(rel) {
   return new URL(rel, self.registration.scope).href;
 }
 
-function isCacheableBasic(response) {
-  return !!(response && response.status === 200 && response.type === "basic");
+function isCacheableBasic(response, requestUrl) {
+  if (!(response && response.status === 200 && response.type === "basic")) return false;
+  if (response.headers && typeof response.headers.get === "function") {
+    if (response.headers.get("content-length") === "0") return false;
+    var url = requestUrl || response.url || "";
+    if (CODE_ASSET_RE.test(url)) {
+      var ctype = String(response.headers.get("content-type") || "").toLowerCase();
+      if (ctype.indexOf("text/html") !== -1) return false;
+    }
+  }
+  return true;
 }
 
 function isHtmlNavigation(request) {
@@ -74,7 +85,7 @@ self.addEventListener("install", function (event) {
         PRECACHE_PATHS.map(function (rel) {
           var url = scopeUrl(rel);
           return fetch(new Request(url, { cache: "reload" })).then(function (res) {
-            if (isCacheableBasic(res)) {
+            if (isCacheableBasic(res, url)) {
               return cache.put(url, res);
             }
           });
@@ -104,7 +115,7 @@ self.addEventListener("activate", function (event) {
 var SHELL_MUTABLE_RE = /\/(?:mathjax\.js|spectrum\.js|theme\/(?:tokens|book)\.css|manifest\.webmanifest)(?:$|\?)/;
 
 function putIfBasic(event, cacheOrName, key, response) {
-  if (!isCacheableBasic(response)) return;
+  if (!isCacheableBasic(response, key)) return;
   var copy = response.clone();
   var p = typeof cacheOrName === "string"
     ? caches.open(cacheOrName).then(function (c) { return c.put(key, copy); })
@@ -147,17 +158,42 @@ function handleNavigationFetch(event, request) {
 function handleCacheFirst(event, request) {
   return caches.open(ASSETS_CACHE).then(function (cache) {
     return cache.match(request.url).then(function (cached) {
-      if (cached) return cached;
+      if (isCacheableBasic(cached, request.url)) return cached;
       return caches.open(SHELL_CACHE).then(function (sc) {
         return sc.match(request.url);
       }).then(function (shellCached) {
-        if (shellCached) return shellCached;
+        if (isCacheableBasic(shellCached, request.url)) return shellCached;
         return fetch(request).then(function (response) {
           putIfBasic(event, cache, request.url, response);
           return response;
         });
       });
     });
+  });
+}
+
+function handleNetworkFirstAsset(event, request) {
+  return caches.open(ASSETS_CACHE).then(function (cache) {
+    return fetch(request)
+      .then(function (response) {
+        if (isCacheableBasic(response, request.url)) {
+          putIfBasic(event, cache, request.url, response);
+          return response;
+        }
+        return cache.match(request.url).then(function (cached) {
+          return isCacheableBasic(cached, request.url) ? cached : response;
+        });
+      })
+      .catch(function () {
+        return cache.match(request.url).then(function (cached) {
+          if (isCacheableBasic(cached, request.url)) return cached;
+          return new Response("Offline", {
+            status: 503,
+            statusText: "Service Unavailable",
+            headers: { "Content-Type": "text/plain; charset=utf-8" }
+          });
+        });
+      });
   });
 }
 
@@ -170,7 +206,7 @@ function handleStaleWhileRevalidate(event, request) {
         putIfBasic(event, cache, request.url, response);
         return response;
       });
-      if (cached) {
+      if (isCacheableBasic(cached, request.url)) {
         event.waitUntil(networkPromise.catch(function () {}));
         return cached;
       }
@@ -199,9 +235,11 @@ self.addEventListener("fetch", function (event) {
   }
 
   event.respondWith(
-    !HASHED_OR_STATIC_RE.test(url.pathname) && MUTABLE_ASSET_RE.test(url.pathname)
-      ? handleStaleWhileRevalidate(event, request)
-      : handleCacheFirst(event, request)
+    MODULE_ASSET_RE.test(url.pathname)
+      ? handleNetworkFirstAsset(event, request)
+      : (!HASHED_OR_STATIC_RE.test(url.pathname) && MUTABLE_ASSET_RE.test(url.pathname)
+        ? handleStaleWhileRevalidate(event, request)
+        : handleCacheFirst(event, request))
   );
 });
 
@@ -252,7 +290,7 @@ function cacheUrlsInBatches(event, rawUrls) {
           return fetch(new Request(href, { credentials: "same-origin" }))
             .then(function (res) {
               if (gen !== cacheGeneration) return;
-              if (isCacheableBasic(res)) {
+              if (isCacheableBasic(res, href)) {
                 return cache.put(href, res);
               }
               failed += 1;
