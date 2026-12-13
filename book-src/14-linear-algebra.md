@@ -287,6 +287,22 @@ In plain words, even when every eigenvalue sits strictly below $1$ so trajectori
 
 Feature dimension is column rank (and continuous $d\_{\mathrm{eff}}$ when columns correlate), never raw column count or raw row count, while effective sample size $n\_{\mathrm{eff}}^{\mathrm{var}}$ reflects survey weights and clustering rather than row space; neither compensates for the other. Reducing the rank of a linear representation $P$ enlarges its null kernel $\ker(P)$ and may erase minority anomalies lying in it under shifting conditions and hiding costs spilled onto external reception perimeters, namely outside communities and habitats.
 
+### From finite vectors to lifted linear operators
+
+Finite-dimensional linear algebra presupposes a flat vector space where vectors at distant locations can be added and subtracted unambiguously. On a curved manifold, tangent spaces sit at separate points and **parallel transport** around a closed loop rotates a vector by an angle governed by local curvature, obstructing any global finite-matrix representation $A\mathbf{x}$ of curved state evolution.
+
+Three mathematical lifts recover linear operator structure by replacing finite state coordinates $\mathbf{x} \in \mathbb{R}^d$ with infinite-dimensional spaces of functions or path integrals:
+
+1. **Koopman composition operators:** Given a nonlinear deterministic flow $\mathbf{x}(t) = \Phi\_t(\mathbf{x}\_0)$ on state space $X$, Bernard Koopman (1931) lifted the dynamics from points to scalar observables $g : X \to \mathbb{R}$ through the composition operator:
+
+   $$(U^t g)(x) = g\bigl(\Phi\_t(x)\bigr).$$
+
+   Because $(U^t(a g\_1 + b g\_2))(x) = a g\_1(\Phi\_t(x)) + b g\_2(\Phi\_t(x))$, $U^t$ acts linearly on observable functions even when $\Phi\_t$ is strongly nonlinear (distinct from the static feature lift $\Phi(X)$ below).
+2. **Carleman linearization:** Torsten Carleman (1932) embedded finite-dimensional polynomial or analytic differential equations $\dot{\mathbf{x}} = \mathbf{f}(\mathbf{x})$ into an infinite hierarchy of linear differential equations over monomial tensor powers $(\mathbf{x}, \mathbf{x}^{\otimes 2}, \mathbf{x}^{\otimes 3}, \dots)$, trading nonlinear state products for infinite-dimensional linear coupling.
+3. **Iterated rough-path signatures:** Terry Lyons (1998) mapped irregular driving paths $X\_t$ into the tensor algebra of iterated integrals $\mathrm{Sig}(X)\_{0,t} = \bigl(1, \int dX, \iint dX \otimes dX, \dots\bigr)$, turning nonlinear path-driven differential responses into linear functionals of signature coordinates.
+
+In plain words, exact linearity can always be bought at the price of infinite dimension, yet finite practice never holds the infinite limit. Three distinct mechanisms break lifted linearity on real data: shifting the observational frame $\mathcal{F}$ (distinct from a probability $\sigma$-algebra) invalidates the chosen observable basis (`T1`); missing-not-at-random (**MNAR**) omission drops entire trajectory families before recording so empirical operators span a biased subspace (`T3`); and finite-order matrix or tensor truncations square Gram ill-conditioning $\kappa\_2(\Phi(X))^2$ faster than effective sample size $n\_{\mathrm{eff}}^{\mathrm{var}}$ can stabilize.
+
 ### When the relation is not linear
 
 > **Where the model breaks in practice (Domain boundary):** Because affine maps $\mathbf{x} \mapsto W\mathbf{x} + \mathbf{b}$ add features without cross-product terms ($\partial^2 f / \partial x\_i \partial x\_j = 0$), they miss interactions above order one and fail altogether on non-separable tasks like parity ($\psi\_{\mathrm{PARITY}}$). An explicit nonlinear lift $\Phi(X)$ breaks that linear ceiling yet risks squaring the spectral condition number $\kappa\_2(\Phi(X))^2$ in its Gram matrix, floating-point schedule drift, and oversight overload. When a model fails, inspect $\ker(P)$ (the null space of linear projection $P$) and linear additivity before blaming sample size.
