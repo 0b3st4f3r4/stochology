@@ -13,6 +13,7 @@ structure StepReading where
 
 structure Diagnosis where
   bindingAxis : Option Axis
+  bindingMask : Nat
   absorbed : Bool
   ruinStep : Option Nat
   terminalReserve : Option Int
@@ -41,6 +42,36 @@ def bindingAxisGo (best : Option (Axis × Int)) : List (Axis × Option Int) → 
 def bindingAxis (absorbed : Bool) (e v g : Option Int) : Option Axis :=
   bindingAxisGo none (if absorbed then [(.epi, e), (.gov, g)] else [(.epi, e), (.vital, v), (.gov, g)])
 
+def axisScore (e v g : Option Int) : Axis → Option Int
+  | .epi => e
+  | .vital => v
+  | .gov => g
+
+def maskWithin (absorbed : Bool) (e v g : Option Int) (threshold : Int) : Nat :=
+  (match e with | some x => if x ≤ threshold then 1 else 0 | none => 0) +
+  (if absorbed then 0 else match v with | some x => if x ≤ threshold then 2 else 0 | none => 0) +
+  (match g with | some x => if x ≤ threshold then 4 else 0 | none => 0)
+
+/-- Bitmask (`1 = epi`, `2 = vital`, `4 = gov`, `0 = none`) of all active axes attaining the minimum score. -/
+def bindingMask (ruinStep : Option Nat) (absorbed : Bool) (e v g : Option Int) : Nat :=
+  if ruinStep == some 0 then 0
+  else match bindingAxis absorbed e v g with
+    | none => 0
+    | some ax =>
+      match axisScore e v g ax with
+      | none => 0
+      | some mMin => maskWithin absorbed e v g mMin
+
+/-- Bitmask of active axes within `fwerBand` of the minimum; `none` outside `0 ..= maxAbs`. -/
+def bindingSetWithin (d : Diagnosis) (fwerBand : Int) : Option Nat :=
+  if fwerBand < 0 || fwerBand > maxAbs then none
+  else match d.bindingAxis with
+    | none => some 0
+    | some ax =>
+      match axisScore d.sEpi d.sVital d.sGov ax with
+      | none => some 0
+      | some mMin => some (maskWithin d.absorbed d.sEpi d.sVital d.sGov (mMin + fwerBand))
+
 def firstAbsorbedGo (idx : Nat) : List StepReading → Option Nat
   | [] => none
   | s :: rest => if s.absorbed then some idx else firstAbsorbedGo (idx + 1) rest
@@ -62,7 +93,8 @@ def diagnose (steps : List StepReading) : Diagnosis :=
   let sVital := foldScores ((steps.filter (fun s => !s.absorbed)).map (·.sVital))
   let sGov := foldScores (steps.map (·.sGov))
   let binding := if ruinStep == some 0 then none else bindingAxis absorbed sEpi sVital sGov
-  { bindingAxis := binding, absorbed
+  let mask := bindingMask ruinStep absorbed sEpi sVital sGov
+  { bindingAxis := binding, bindingMask := mask, absorbed
     ruinStep := ruinStep, terminalReserve := terminalReserveOf steps
     sEpi, sVital, sGov, thetaBasin := foldScores (steps.map (·.thetaBasin)) }
 theorem foldScores_append_none (xs ys : List (Option Int)) :
@@ -186,9 +218,157 @@ theorem theta_basin_non_interference (steps : List StepReading) (f : StepReading
     (diagnose steps').bindingAxis = (diagnose steps).bindingAxis ∧ (diagnose steps').absorbed = (diagnose steps).absorbed ∧
     (diagnose steps').ruinStep = (diagnose steps).ruinStep ∧ (diagnose steps').terminalReserve = (diagnose steps).terminalReserve ∧
     (diagnose steps').sEpi = (diagnose steps).sEpi ∧ (diagnose steps').sVital = (diagnose steps).sVital ∧
-    (diagnose steps').sGov = (diagnose steps).sGov := by
+    (diagnose steps').sGov = (diagnose steps).sGov ∧ (diagnose steps').bindingMask = (diagnose steps).bindingMask := by
   rcases theta_basin_map_parts steps f with ⟨hA, hR, hT, hV⟩
   simp [diagnose, firstAbsorbed?, List.map_map, Function.comp_def, hA, hR 0, hT, hV]
+
+private theorem maskWithin_absorbed_vital_zero (e v g : Option Int) (t : Int) :
+    (maskWithin true e v g t &&& 2) = 0 := by
+  have he : (match e with | some x => if x ≤ t then 1 else 0 | none => 0) = 0 ∨
+            (match e with | some x => if x ≤ t then 1 else 0 | none => 0) = 1 := by
+    cases e with | none => left; rfl | some x => by_cases h : x ≤ t <;> simp [h]
+  have hg : (match g with | some x => if x ≤ t then 4 else 0 | none => 0) = 0 ∨
+            (match g with | some x => if x ≤ t then 4 else 0 | none => 0) = 4 := by
+    cases g with | none => left; rfl | some x => by_cases h : x ≤ t <;> simp [h]
+  simp only [maskWithin, ↓reduceIte, Nat.add_zero]
+  rcases he with he' | he' <;> rcases hg with hg' | hg' <;> rw [he', hg'] <;> decide
+
+theorem absorbed_never_sets_vital_in_bindingMask (steps : List StepReading)
+    (hAbs : (diagnose steps).absorbed = true) :
+    ((diagnose steps).bindingMask &&& 2) = 0 := by
+  simp only [diagnose] at hAbs ⊢
+  simp only [bindingMask, hAbs]
+  split
+  · rfl
+  · cases hba : bindingAxis true (foldScores (steps.map (·.sEpi)))
+      (foldScores ((steps.filter (fun s => !s.absorbed)).map (·.sVital)))
+      (foldScores (steps.map (·.sGov))) with
+    | none => simp
+    | some ax =>
+      dsimp only
+      cases has : axisScore (foldScores (steps.map (·.sEpi)))
+        (foldScores ((steps.filter (fun s => !s.absorbed)).map (·.sVital)))
+        (foldScores (steps.map (·.sGov))) ax with
+      | none => simp
+      | some mMin => dsimp only; exact maskWithin_absorbed_vital_zero _ _ _ mMin
+
+theorem step0_absorption_bindingMask_zero (steps : List StepReading)
+    (h0 : (diagnose steps).ruinStep = some 0) :
+    (diagnose steps).bindingMask = 0 := by
+  simp only [diagnose] at h0 ⊢
+  simp [bindingMask, h0]
+
+private theorem bindingMask_zero_iff_aux (ruinStep : Option Nat) (absorbed : Bool) (e v g : Option Int) :
+    bindingMask ruinStep absorbed e v g = 0 ↔
+      (if ruinStep == some 0 then none else bindingAxis absorbed e v g) = none := by
+  by_cases h0 : ruinStep = some 0
+  · simp [bindingMask, h0]
+  · simp only [bindingMask, h0, beq_iff_eq, ↓reduceIte]
+    cases absorbed with
+    | true =>
+      cases e with
+      | none => simp [bindingAxis, bindingAxisGo]
+      | some ev =>
+        cases g with
+        | none => simp [bindingAxis, bindingAxisGo]
+        | some gv =>
+          by_cases h : ev ≤ gv <;>
+            simp [bindingAxis, bindingAxisGo, axisScore, maskWithin, h] <;> omega
+    | false =>
+      cases e with
+      | none => simp [bindingAxis, bindingAxisGo]
+      | some ev =>
+        cases v with
+        | none => simp [bindingAxis, bindingAxisGo]
+        | some vv =>
+          cases g with
+          | none => simp [bindingAxis, bindingAxisGo]
+          | some gv =>
+            by_cases h1 : ev ≤ vv <;> by_cases h2 : ev ≤ gv <;> by_cases h3 : vv ≤ gv <;>
+              simp [bindingAxis, bindingAxisGo, axisScore, maskWithin, h1, h2, h3] <;> omega
+
+theorem bindingMask_zero_iff_bindingAxis_none (steps : List StepReading) :
+    (diagnose steps).bindingMask = 0 ↔ (diagnose steps).bindingAxis = none := by
+  simpa [diagnose] using bindingMask_zero_iff_aux (firstAbsorbed? steps) (steps.any (·.absorbed))
+    (foldScores (steps.map (·.sEpi)))
+    (foldScores ((steps.filter (fun s => !s.absorbed)).map (·.sVital)))
+    (foldScores (steps.map (·.sGov)))
+
+theorem bindingSetWithin_zero_eq_bindingMask (steps : List StepReading) :
+    bindingSetWithin (diagnose steps) 0 = some (diagnose steps).bindingMask := by
+  have hcond : (0 < (0 : Int) || 0 > maxAbs) = false := by decide
+  simp only [diagnose, bindingSetWithin, hcond, Bool.false_eq_true, ↓reduceIte, bindingMask]
+  by_cases h0 : firstAbsorbed? steps = some 0
+  · simp [h0]
+  · simp only [h0, beq_iff_eq, ↓reduceIte]
+    cases hba : bindingAxis (steps.any (·.absorbed)) (foldScores (steps.map (·.sEpi)))
+      (foldScores ((steps.filter (fun s => !s.absorbed)).map (·.sVital)))
+      (foldScores (steps.map (·.sGov))) with
+    | none => simp
+    | some ax =>
+      dsimp only
+      cases has : axisScore (foldScores (steps.map (·.sEpi)))
+        (foldScores ((steps.filter (fun s => !s.absorbed)).map (·.sVital)))
+        (foldScores (steps.map (·.sGov))) ax with
+      | none => simp
+      | some mMin => simp
+
+private theorem term_mono (x : Option Int) (w : Nat) {t₁ t₂ : Int} (ht : t₁ ≤ t₂) :
+    let a := match x with | some v => if v ≤ t₁ then w else 0 | none => 0
+    let b := match x with | some v => if v ≤ t₂ then w else 0 | none => 0
+    (a = 0 ∧ b = 0) ∨ (a = 0 ∧ b = w) ∨ (a = w ∧ b = w) := by
+  cases x with
+  | none => exact Or.inl ⟨rfl, rfl⟩
+  | some v =>
+    by_cases h1 : v ≤ t₁
+    · have h2 : v ≤ t₂ := Int.le_trans h1 ht
+      exact Or.inr (Or.inr ⟨by simp [h1], by simp [h2]⟩)
+    · by_cases h2 : v ≤ t₂
+      · exact Or.inr (Or.inl ⟨by simp [h1], by simp [h2]⟩)
+      · exact Or.inl ⟨by simp [h1], by simp [h2]⟩
+
+private theorem maskWithin_mono (absorbed : Bool) (e v g : Option Int) {t₁ t₂ : Int} (ht : t₁ ≤ t₂) :
+    maskWithin absorbed e v g t₁ ≤ maskWithin absorbed e v g t₂ ∧
+    (maskWithin absorbed e v g t₁ &&& maskWithin absorbed e v g t₂) = maskWithin absorbed e v g t₁ := by
+  have he := term_mono e 1 ht
+  have hg := term_mono g 4 ht
+  cases absorbed with
+  | true =>
+    simp only [maskWithin, ↓reduceIte]
+    rcases he with ⟨he1, he2⟩ | ⟨he1, he2⟩ | ⟨he1, he2⟩ <;>
+      rcases hg with ⟨hg1, hg2⟩ | ⟨hg1, hg2⟩ | ⟨hg1, hg2⟩ <;>
+      rw [he1, he2, hg1, hg2] <;> decide
+  | false =>
+    have hv := term_mono v 2 ht
+    simp only [maskWithin, Bool.false_eq_true, ↓reduceIte]
+    rcases he with ⟨he1, he2⟩ | ⟨he1, he2⟩ | ⟨he1, he2⟩ <;>
+      rcases hv with ⟨hv1, hv2⟩ | ⟨hv1, hv2⟩ | ⟨hv1, hv2⟩ <;>
+      rcases hg with ⟨hg1, hg2⟩ | ⟨hg1, hg2⟩ | ⟨hg1, hg2⟩ <;>
+      rw [he1, he2, hv1, hv2, hg1, hg2] <;> decide
+
+theorem bindingSetWithin_monotone (d : Diagnosis) (b₁ b₂ : Int) (m₁ m₂ : Nat)
+    (hb₁ : 0 ≤ b₁) (h12 : b₁ ≤ b₂) (hb₂ : b₂ ≤ maxAbs)
+    (h₁ : bindingSetWithin d b₁ = some m₁) (h₂ : bindingSetWithin d b₂ = some m₂) :
+    m₁ ≤ m₂ ∧ (m₁ &&& m₂) = m₁ := by
+  have hc1 : (b₁ < 0 || b₁ > maxAbs) = false := by
+    simp only [Bool.or_eq_false_iff, decide_eq_false_iff_not]; omega
+  have hc2 : (b₂ < 0 || b₂ > maxAbs) = false := by
+    simp only [Bool.or_eq_false_iff, decide_eq_false_iff_not]; omega
+  simp only [bindingSetWithin, hc1, hc2, Bool.false_eq_true, ↓reduceIte] at h₁ h₂
+  cases hax : d.bindingAxis with
+  | none =>
+    simp only [hax, Option.some.injEq] at h₁ h₂
+    subst h₁; subst h₂; decide
+  | some ax =>
+    simp only [hax] at h₁ h₂
+    cases has : axisScore d.sEpi d.sVital d.sGov ax with
+    | none =>
+      simp only [has, Option.some.injEq] at h₁ h₂
+      subst h₁; subst h₂; decide
+    | some mMin =>
+      simp only [has, Option.some.injEq] at h₁ h₂
+      subst h₁; subst h₂
+      exact maskWithin_mono d.absorbed d.sEpi d.sVital d.sGov (by omega)
 
 theorem theta_basin_missing_poisons_basin_only (pfx sfx : List StepReading)
     (missStep : StepReading) (hBasin : missStep.thetaBasin = none) :

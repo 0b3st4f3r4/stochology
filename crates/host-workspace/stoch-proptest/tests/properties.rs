@@ -6,11 +6,11 @@ use stoch_abi::{
     StepTriple, VerdictOut, E_CALLER_CONTRACT, MAX_STEPS,
 };
 use stoch_core::{
-    accept, diagnose, probe_fraction, step, Assessment, AxialReadings, Axis, AxisReading, Bounds,
-    Budget, Capacity, Constraint, ContingencyTape, ControlTape, Declared, Error, Guards, HaltCause,
-    Instrument, MissingSlot, Params, Proposition, Regime, Score, Sentence, SevenReadings, Site,
-    State, StepReading, Thresholds, Trajectory, Transcript, UnparsableReason, Verdict, MAX_ABS,
-    SCALE,
+    accept, diagnose, probe_fraction, step, Assessment, AxialReadings, Axis, AxisMask, AxisReading,
+    Bounds, Budget, Capacity, Constraint, ContingencyTape, ControlTape, Declared, Error, Guards,
+    HaltCause, Instrument, MissingSlot, Params, Proposition, Regime, Score, Sentence,
+    SevenReadings, Site, State, StepReading, Thresholds, Trajectory, Transcript, UnparsableReason,
+    Verdict, MAX_ABS, SCALE,
 };
 use stoch_crdt::{
     cross_witness_median, cross_witness_reconcile, CrdtError, EquivocationCertificate, ExilePhase,
@@ -1128,5 +1128,60 @@ proptest! {
             let is_consistent = matches!(forward, WitnessOutcome::Consistent { .. });
             prop_assert!(is_consistent);
         }
+    }
+
+    #[test]
+    fn prop_diagnose_binding_mask_and_fwer_band(
+        steps in prop::collection::vec(
+            (arb_score(), arb_score(), arb_score(), arb_score(), any::<bool>(), -1000i64..=1000i64),
+            0..=32
+        ),
+        b1 in 0i64..=SCALE,
+        delta in 0i64..=SCALE,
+        bad_neg in -1_000_000i64..=-1i64,
+        bad_hi in (MAX_ABS + 1)..=(MAX_ABS + 1_000_000),
+        alt_basin in arb_score(),
+    ) {
+        let b2 = (b1 + delta).min(MAX_ABS);
+        let readings: Vec<StepReading> = steps
+            .iter()
+            .map(|&(e, v, g, b, abs, r)| StepReading::new(e, v, g, b, abs, r))
+            .collect();
+        let view = diagnose(&Trajectory::seal(&readings)).observe();
+
+        prop_assert_eq!(view.binding_mask.is_empty(), view.binding_axis.is_none());
+        prop_assert_eq!(view.binding_mask.is_tied(), view.binding_mask.count() > 1);
+        prop_assert_eq!(view.binding_set_within(0), Ok(view.binding_mask));
+        prop_assert_eq!(view.binding_set_within(bad_neg), Err(Error::ScaleOverflow));
+        prop_assert_eq!(view.binding_set_within(bad_hi), Err(Error::ScaleOverflow));
+
+        if let Some(ax) = view.binding_axis {
+            prop_assert!(view.binding_mask.contains(ax));
+        }
+        if view.absorbed {
+            prop_assert!(!view.binding_mask.contains(Axis::Vital));
+        }
+        if view.ruin_step == Some(0) {
+            prop_assert!(view.binding_mask.is_empty());
+            prop_assert_eq!(view.binding_set_within(b2), Ok(AxisMask::empty()));
+        }
+
+        let m1 = view.binding_set_within(b1).expect("b1 in range");
+        let m2 = view.binding_set_within(b2).expect("b2 in range");
+        prop_assert_eq!(m1.bits() & m2.bits(), m1.bits());
+        prop_assert!(m1.count() <= m2.count());
+        if view.absorbed {
+            prop_assert!(!m2.contains(Axis::Vital));
+        }
+
+        // Non-interference of theta_basin on binding_mask and binding_set_within.
+        let alt_readings: Vec<StepReading> = steps
+            .iter()
+            .map(|&(e, v, g, _, abs, r)| StepReading::new(e, v, g, alt_basin, abs, r))
+            .collect();
+        let alt_view = diagnose(&Trajectory::seal(&alt_readings)).observe();
+        prop_assert_eq!(view.binding_mask, alt_view.binding_mask);
+        prop_assert_eq!(view.binding_set_within(b1), alt_view.binding_set_within(b1));
+        prop_assert_eq!(view.binding_set_within(b2), alt_view.binding_set_within(b2));
     }
 }

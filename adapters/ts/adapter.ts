@@ -96,6 +96,10 @@ const I64_MIN = -(1n << 63n);
 const I64_MAX = (1n << 63n) - 1n;
 const I32_MIN = -2147483648;
 const I32_MAX = 2147483647;
+export const MAX_ABS = 1_000_000_000n;
+export const AXIS_MASK_EPI = 1;
+export const AXIS_MASK_VITAL = 2;
+export const AXIS_MASK_GOV = 4;
 
 /** The declared `bigint` → `number` conversion, and its whole domain. */
 export function toSafeNumber(value: bigint): number {
@@ -311,6 +315,7 @@ export interface Verdict {
 
 export interface DiagnosisOut {
   bindingAxis: number;
+  bindingMask: number;
   absorbed: number;
   sEpi: bigint;
   sVital: bigint;
@@ -381,6 +386,36 @@ export function decodeRegime(tag: number, payload0: bigint, payload1: number): R
     return { ...base, cause: payload1 };
   }
   return base;
+}
+
+/** Bitmask of active axes (`1=epi, 2=vital, 4=gov`) within `fwerBand` of the minimum. */
+export function bindingSetWithin(d: DiagnosisOut, fwerBand: bigint): number {
+  i64(fwerBand, "fwer_band");
+  if (fwerBand < 0n || fwerBand > MAX_ABS) {
+    throw new AbiError("E_CORE", `fwerBand ${fwerBand} is outside 0..=${MAX_ABS}`, -5);
+  }
+  if (d.bindingAxis === 0 || d.ruinStep === 0n) {
+    return 0;
+  }
+  let mMin: bigint;
+  if (d.bindingAxis === 1) {
+    mMin = d.sEpi;
+  } else if (d.bindingAxis === 2) {
+    mMin = d.sVital;
+  } else if (d.bindingAxis === 3) {
+    mMin = d.sGov;
+  } else {
+    throw new AbiError("E_UNKNOWN_TAG", `bindingAxis ${d.bindingAxis} is outside 0..=3`);
+  }
+  if (mMin < 0n) {
+    return 0;
+  }
+  const threshold = mMin + fwerBand;
+  let mask = 0;
+  if (d.sEpi >= 0n && d.sEpi <= threshold) mask |= AXIS_MASK_EPI;
+  if (d.absorbed === 0 && d.sVital >= 0n && d.sVital <= threshold) mask |= AXIS_MASK_VITAL;
+  if (d.sGov >= 0n && d.sGov <= threshold) mask |= AXIS_MASK_GOV;
+  return mask;
 }
 
 /** Decode a verdict out of the tag and its payload. */
@@ -622,8 +657,9 @@ export function open(
       const status = live.diagnose(stride, triples.length, out);
       if (status !== 0) core(status, "diagnose");
       refresh();
-      return {
+      const result: DiagnosisOut = {
         bindingAxis: view.getInt32(out, true),
+        bindingMask: 0,
         absorbed: view.getInt32(out + 4, true),
         sEpi: view.getBigInt64(out + 8, true),
         sVital: view.getBigInt64(out + 16, true),
@@ -632,6 +668,8 @@ export function open(
         terminalReserve: view.getBigInt64(out + 40, true),
         thetaBasin: view.getBigInt64(out + 48, true),
       };
+      result.bindingMask = bindingSetWithin(result, 0n);
+      return result;
     },
     reserve(steps: number): number {
       assertOpen();

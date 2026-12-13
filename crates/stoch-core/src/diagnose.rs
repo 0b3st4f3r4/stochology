@@ -26,7 +26,63 @@
 //! number they do not have. An absorbed trajectory is complete, not truncated: the
 //! loss is the remainder of the horizon (`42` §1.4, line 231).
 
-use crate::{Axis, Score};
+use crate::{Axis, Error, Score, MAX_ABS};
+
+/// Bitmask over the three axes of the Nuclear Triad (`1 = Epistemic`, `2 = Vital`, `4 = Governance`).
+///
+/// Represents either an exact tied bottleneck set (`binding_mask`) or a simultaneous
+/// FWER/Tukey-HSD near-tie bottleneck set (`binding_set_within`).
+#[derive(Clone, Copy, PartialEq, Eq, Debug)]
+pub struct AxisMask(u8);
+
+impl AxisMask {
+    /// Bit flag for [`Axis::Epistemic`].
+    pub const EPI: u8 = 1;
+    /// Bit flag for [`Axis::Vital`].
+    pub const VITAL: u8 = 2;
+    /// Bit flag for [`Axis::Governance`].
+    pub const GOV: u8 = 4;
+
+    /// Returns an empty mask with no axes marked.
+    pub const fn empty() -> Self {
+        Self(0)
+    }
+
+    /// Constructs a mask from raw bits, masking out any bits above the three triad axes (`& 0b111`).
+    pub const fn from_bits(bits: u8) -> Self {
+        Self(bits & (Self::EPI | Self::VITAL | Self::GOV))
+    }
+
+    /// Returns the raw bit representation (`0 ..= 7`).
+    pub const fn bits(self) -> u8 {
+        self.0
+    }
+
+    /// Returns `true` if `axis` is marked in this mask.
+    pub const fn contains(self, axis: Axis) -> bool {
+        let bit = match axis {
+            Axis::Epistemic => Self::EPI,
+            Axis::Vital => Self::VITAL,
+            Axis::Governance => Self::GOV,
+        };
+        (self.0 & bit) != 0
+    }
+
+    /// Returns the number of axes marked in this mask (`0 ..= 3`).
+    pub const fn count(self) -> u8 {
+        (self.0 & Self::EPI) + ((self.0 & Self::VITAL) >> 1) + ((self.0 & Self::GOV) >> 2)
+    }
+
+    /// Returns `true` when no axis is marked.
+    pub const fn is_empty(self) -> bool {
+        self.0 == 0
+    }
+
+    /// Returns `true` when two or more axes are marked.
+    pub const fn is_tied(self) -> bool {
+        self.count() > 1
+    }
+}
 
 /// One step of a finished trajectory: the three axis readings, the reception-basin margin, the absorption flag, and the reserve.
 #[derive(Clone, Copy, PartialEq, Eq, Debug)]
@@ -106,6 +162,7 @@ impl<'a> Trajectory<'a> {
 #[derive(Clone, Copy)]
 pub struct Diagnosis {
     binding_axis: Option<Axis>,
+    binding_mask: AxisMask,
     absorbed: bool,
     ruin_step: Option<u32>,
     terminal_reserve: Score,
@@ -123,6 +180,8 @@ pub struct Diagnosis {
 pub struct DiagnosisView {
     /// The axis the minimum names, or `None` when an axis that must be read is absent.
     pub binding_axis: Option<Axis>,
+    /// Bitmask of all active triad axes attaining the minimum score (or empty when `binding_axis` is `None`).
+    pub binding_mask: AxisMask,
     /// Whether the trajectory crossed the absorbing barrier.
     pub absorbed: bool,
     /// The step at which the barrier was crossed, if it was.
@@ -139,11 +198,40 @@ pub struct DiagnosisView {
     pub theta_basin: Score,
 }
 
+impl DiagnosisView {
+    /// Returns the bitmask of active axes whose folded score lies within `fwer_band` of the minimum.
+    ///
+    /// Rejects `fwer_band < 0 || fwer_band > MAX_ABS` with [`Error::ScaleOverflow`].
+    /// Returns [`AxisMask::empty()`] when `binding_axis` is `None` (empty trajectory,
+    /// missing active axis, or step-0 absorption). When `absorbed` is `true`, [`Axis::Vital`]
+    /// is never marked.
+    pub fn binding_set_within(&self, fwer_band: i64) -> Result<AxisMask, Error> {
+        if !(0..=MAX_ABS).contains(&fwer_band) {
+            return Err(Error::ScaleOverflow);
+        }
+        let Some(ax) = self.binding_axis else {
+            return Ok(AxisMask::empty());
+        };
+        let Some(min_val) = axis_score(ax, self.s_epi, self.s_vital, self.s_gov) else {
+            return Ok(AxisMask::empty());
+        };
+        let threshold = min_val.checked_add(fwer_band).ok_or(Error::ScaleOverflow)?;
+        Ok(mask_within(
+            self.absorbed,
+            self.s_epi,
+            self.s_vital,
+            self.s_gov,
+            threshold,
+        ))
+    }
+}
+
 impl Diagnosis {
     /// The observable content of this diagnosis.
     pub fn observe(&self) -> DiagnosisView {
         DiagnosisView {
             binding_axis: self.binding_axis,
+            binding_mask: self.binding_mask,
             absorbed: self.absorbed,
             ruin_step: self.ruin_step,
             terminal_reserve: self.terminal_reserve,
@@ -257,9 +345,17 @@ impl DiagnosisFold {
         } else {
             binding_axis(self.absorbed, s_epi, s_vital, s_gov)
         };
+        let binding_mask = match binding {
+            None => AxisMask::empty(),
+            Some(ax) => match axis_score(ax, s_epi, s_vital, s_gov) {
+                None => AxisMask::empty(),
+                Some(min_val) => mask_within(self.absorbed, s_epi, s_vital, s_gov, min_val),
+            },
+        };
 
         Diagnosis {
             binding_axis: binding,
+            binding_mask,
             absorbed: self.absorbed,
             ruin_step: self.ruin_step,
             terminal_reserve: self.terminal_reserve,
@@ -298,6 +394,42 @@ fn binding_axis(absorbed: bool, s_epi: Score, s_vital: Score, s_gov: Score) -> O
         }
     }
     best.map(|(axis, _)| axis)
+}
+
+const fn axis_score(axis: Axis, s_epi: Score, s_vital: Score, s_gov: Score) -> Option<i64> {
+    match axis {
+        Axis::Epistemic => s_epi.value(),
+        Axis::Vital => s_vital.value(),
+        Axis::Governance => s_gov.value(),
+    }
+}
+
+fn mask_within(
+    absorbed: bool,
+    s_epi: Score,
+    s_vital: Score,
+    s_gov: Score,
+    threshold: i64,
+) -> AxisMask {
+    let mut bits = 0u8;
+    if let Score::Present(v) = s_epi {
+        if v <= threshold {
+            bits |= AxisMask::EPI;
+        }
+    }
+    if !absorbed {
+        if let Score::Present(v) = s_vital {
+            if v <= threshold {
+                bits |= AxisMask::VITAL;
+            }
+        }
+    }
+    if let Score::Present(v) = s_gov {
+        if v <= threshold {
+            bits |= AxisMask::GOV;
+        }
+    }
+    AxisMask::from_bits(bits)
 }
 
 /// The diagnostic fold: `Trajectory -> Diagnosis`, total, never fails.
@@ -648,5 +780,132 @@ mod tests {
                 fold_readings(steps.iter().map(|s| s.theta_basin))
             );
         }
+    }
+
+    #[test]
+    fn axis_mask_constructors_and_queries_work() {
+        let empty = AxisMask::empty();
+        assert_eq!(empty.bits(), 0);
+        assert_eq!(empty.count(), 0);
+        assert!(empty.is_empty());
+        assert!(!empty.is_tied());
+        assert!(!empty.contains(Axis::Epistemic));
+        assert!(!empty.contains(Axis::Vital));
+        assert!(!empty.contains(Axis::Governance));
+
+        let masked = AxisMask::from_bits(0b1111_1101);
+        assert_eq!(masked.bits(), AxisMask::EPI | AxisMask::GOV);
+        assert_eq!(masked.count(), 2);
+        assert!(!masked.is_empty());
+        assert!(masked.is_tied());
+        assert!(masked.contains(Axis::Epistemic));
+        assert!(!masked.contains(Axis::Vital));
+        assert!(masked.contains(Axis::Governance));
+
+        let all = AxisMask::from_bits(AxisMask::EPI | AxisMask::VITAL | AxisMask::GOV);
+        assert_eq!(all.count(), 3);
+        assert!(all.is_tied());
+
+        let single = AxisMask::from_bits(AxisMask::VITAL);
+        assert_eq!(single.count(), 1);
+        assert!(!single.is_tied());
+    }
+
+    #[test]
+    fn exact_ties_populate_binding_mask_without_changing_binding_axis() {
+        let two_tied = one(
+            Score::Present(400_000),
+            Score::Present(400_000),
+            Score::Present(700_000),
+            false,
+        );
+        let view2 = diagnose(&Trajectory::seal(&two_tied)).observe();
+        assert_eq!(view2.binding_axis, Some(Axis::Epistemic));
+        assert_eq!(view2.binding_mask.bits(), AxisMask::EPI | AxisMask::VITAL);
+        assert!(view2.binding_mask.is_tied());
+        assert_eq!(view2.binding_mask.count(), 2);
+
+        let three_tied = one(
+            Score::Present(250_000),
+            Score::Present(250_000),
+            Score::Present(250_000),
+            false,
+        );
+        let view3 = diagnose(&Trajectory::seal(&three_tied)).observe();
+        assert_eq!(view3.binding_axis, Some(Axis::Epistemic));
+        assert_eq!(
+            view3.binding_mask.bits(),
+            AxisMask::EPI | AxisMask::VITAL | AxisMask::GOV
+        );
+        assert_eq!(view3.binding_mask.count(), 3);
+    }
+
+    #[test]
+    fn binding_set_within_handles_fwer_band_absorption_and_bounds() {
+        let steps = one(
+            Score::Present(400_000),
+            Score::Present(430_000),
+            Score::Present(500_000),
+            false,
+        );
+        let view = diagnose(&Trajectory::seal(&steps)).observe();
+        assert_eq!(view.binding_set_within(0), Ok(view.binding_mask));
+        assert_eq!(view.binding_set_within(29_999), Ok(AxisMask::from_bits(AxisMask::EPI)));
+        assert_eq!(
+            view.binding_set_within(30_000),
+            Ok(AxisMask::from_bits(AxisMask::EPI | AxisMask::VITAL))
+        );
+        assert_eq!(
+            view.binding_set_within(100_000),
+            Ok(AxisMask::from_bits(AxisMask::EPI | AxisMask::VITAL | AxisMask::GOV))
+        );
+        assert_eq!(view.binding_set_within(-1), Err(Error::ScaleOverflow));
+        assert_eq!(view.binding_set_within(MAX_ABS + 1), Err(Error::ScaleOverflow));
+        assert_eq!(
+            view.binding_set_within(MAX_ABS),
+            Ok(AxisMask::from_bits(AxisMask::EPI | AxisMask::VITAL | AxisMask::GOV))
+        );
+
+        // Delayed absorption skips Vital even if pre-absorption s_vital is below threshold.
+        let delayed = [
+            StepReading::new(
+                Score::Present(400_000),
+                Score::Present(200_000),
+                Score::Present(450_000),
+                Score::Present(500_000),
+                false,
+                20,
+            ),
+            StepReading::new(
+                Score::Present(400_000),
+                Score::Missing,
+                Score::Present(450_000),
+                Score::Present(500_000),
+                true,
+                0,
+            ),
+        ];
+        let delayed_view = diagnose(&Trajectory::seal(&delayed)).observe();
+        assert_eq!(delayed_view.binding_mask, AxisMask::from_bits(AxisMask::EPI));
+        assert_eq!(
+            delayed_view.binding_set_within(50_000),
+            Ok(AxisMask::from_bits(AxisMask::EPI | AxisMask::GOV))
+        );
+        assert!(!delayed_view.binding_set_within(MAX_ABS).unwrap().contains(Axis::Vital));
+
+        // Step-0 absorption and empty trajectory yield empty masks.
+        let step0 = one(
+            Score::Present(400_000),
+            Score::Missing,
+            Score::Present(400_000),
+            true,
+        );
+        let step0_view = diagnose(&Trajectory::seal(&step0)).observe();
+        assert!(step0_view.binding_mask.is_empty());
+        assert_eq!(step0_view.binding_set_within(100_000), Ok(AxisMask::empty()));
+
+        let empty_view = diagnose(&Trajectory::seal(&[])).observe();
+        assert!(empty_view.binding_mask.is_empty());
+        assert_eq!(empty_view.binding_set_within(0), Ok(AxisMask::empty()));
     }
 }

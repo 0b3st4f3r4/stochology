@@ -166,6 +166,6 @@ theorem brake4_diagnose_thetaBasin_non_interference (s : State) (steps : List St
     (Brake4Closure.evaluate s steps').diagReport.diagnosis.sGov =
       (Brake4Closure.evaluate s steps).diagReport.diagnosis.sGov := by
   have h := theta_basin_non_interference steps f
-  exact ⟨rfl, h.1, h.2.1, h.2.2.2.2.1, h.2.2.2.2.2.1, h.2.2.2.2.2.2⟩
+  exact ⟨rfl, h.1, h.2.1, h.2.2.2.2.1, h.2.2.2.2.2.1, h.2.2.2.2.2.2.1⟩
 
 end Stochology

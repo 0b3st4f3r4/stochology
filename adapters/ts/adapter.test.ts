@@ -10,13 +10,18 @@ import { readFile } from "node:fs/promises";
 
 import {
   ABI_VERSION,
+  AXIS_MASK_EPI,
+  AXIS_MASK_GOV,
+  AXIS_MASK_VITAL,
   AbiError,
   type Core,
+  MAX_ABS,
   MAX_STEPS,
   actionSet,
   arenaBase,
   arenaBytes,
   assertBase,
+  bindingSetWithin,
   decodeRegime,
   decodeVerdict,
   open,
@@ -234,6 +239,8 @@ test("ESC-03 wire extensions: lethal_omission, reopen_sealed, and theta_basin", 
   ]);
   assert.equal(step0Absorbed.ruinStep, 0n);
   assert.equal(step0Absorbed.bindingAxis, 0);
+  assert.equal(step0Absorbed.bindingMask, 0);
+  assert.equal(bindingSetWithin(step0Absorbed, 100_000n), 0);
 
   const zeroBand = core.accept(state({ bandWidth: 0n }));
   assert.equal(zeroBand.tag, 3);
@@ -243,7 +250,57 @@ test("ESC-03 wire extensions: lethal_omission, reopen_sealed, and theta_basin", 
     { sEpi: 800_000n, sVital: 900_000n, sGov: 950_000n, thetaBasin: 50_000n, absorbed: 0, reserve: 10 },
   ]);
   assert.equal(fold.bindingAxis, 1);
+  assert.equal(fold.bindingMask, AXIS_MASK_EPI);
   assert.equal(fold.thetaBasin, 50_000n);
+});
+
+test("FWER bindingMask and bindingSetWithin handle exact ties, bands, absorption, and bounds", () => {
+  const core = getCore();
+  const tied = core.diagnose([
+    { sEpi: 400_000n, sVital: 400_000n, sGov: 450_000n, thetaBasin: 500_000n, absorbed: 0, reserve: 10 },
+  ]);
+  assert.equal(tied.bindingAxis, 1);
+  assert.equal(tied.bindingMask, AXIS_MASK_EPI | AXIS_MASK_VITAL);
+  assert.equal(bindingSetWithin(tied, 0n), tied.bindingMask);
+  assert.equal(bindingSetWithin(tied, 49_999n), AXIS_MASK_EPI | AXIS_MASK_VITAL);
+  assert.equal(bindingSetWithin(tied, 50_000n), AXIS_MASK_EPI | AXIS_MASK_VITAL | AXIS_MASK_GOV);
+
+  const allTied = core.diagnose([
+    { sEpi: 300_000n, sVital: 300_000n, sGov: 300_000n, thetaBasin: 500_000n, absorbed: 0, reserve: 10 },
+  ]);
+  assert.equal(allTied.bindingMask, AXIS_MASK_EPI | AXIS_MASK_VITAL | AXIS_MASK_GOV);
+
+  const delayedAbs = core.diagnose([
+    { sEpi: 400_000n, sVital: 200_000n, sGov: 450_000n, thetaBasin: 500_000n, absorbed: 0, reserve: 20 },
+    { sEpi: 400_000n, sVital: -1n, sGov: 450_000n, thetaBasin: 500_000n, absorbed: 1, reserve: 0 },
+  ]);
+  assert.equal(delayedAbs.bindingAxis, 1);
+  assert.equal(delayedAbs.bindingMask, AXIS_MASK_EPI);
+  assert.equal(bindingSetWithin(delayedAbs, 50_000n), AXIS_MASK_EPI | AXIS_MASK_GOV);
+  assert.equal(bindingSetWithin(delayedAbs, MAX_ABS), AXIS_MASK_EPI | AXIS_MASK_GOV);
+
+  const empty = core.diagnose([]);
+  assert.equal(empty.bindingAxis, 0);
+  assert.equal(empty.bindingMask, 0);
+  assert.equal(bindingSetWithin(empty, 0n), 0);
+
+  const govBound = core.diagnose([
+    { sEpi: 700_000n, sVital: 600_000n, sGov: 300_000n, thetaBasin: 500_000n, absorbed: 0, reserve: 10 },
+  ]);
+  assert.equal(govBound.bindingAxis, 3);
+  assert.equal(govBound.bindingMask, AXIS_MASK_GOV);
+
+  const vitalBound = core.diagnose([
+    { sEpi: 700_000n, sVital: 300_000n, sGov: 600_000n, thetaBasin: 500_000n, absorbed: 0, reserve: 10 },
+  ]);
+  assert.equal(vitalBound.bindingAxis, 2);
+  assert.equal(vitalBound.bindingMask, AXIS_MASK_VITAL);
+
+  assertAbiError(() => bindingSetWithin(tied, 0 as unknown as bigint), "E_BIGINT_REQUIRED");
+  assertAbiError(() => bindingSetWithin(tied, -1n), "E_CORE", -5);
+  assertAbiError(() => bindingSetWithin(tied, MAX_ABS + 1n), "E_CORE", -5);
+  assertAbiError(() => bindingSetWithin({ ...tied, bindingAxis: 4 }, 0n), "E_UNKNOWN_TAG");
+  assert.equal(bindingSetWithin({ ...tied, sEpi: -1n }, 0n), 0);
 });
 
 test("the handshake refuses another ABI version by name", () => {

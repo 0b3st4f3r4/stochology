@@ -368,7 +368,7 @@ fn no_public_constructor_of_the_diagnosis_appears_in_the_source() {
     let block = &diagnose_code[start..];
     let block = &block[..block.find('}').expect("a block")];
     assert_eq!(count(block, "pub "), 1, "only the declaration itself is public");
-    assert_eq!(count(block, ":"), 8, "and it has eight private fields");
+    assert_eq!(count(block, ":"), 9, "and it has nine private fields");
     for forbidden in ["impl From<Diagnosis", "impl Deref", "derive(Debug)"] {
         assert_eq!(count(&diagnose_code, forbidden), 0, "{}", forbidden);
     }

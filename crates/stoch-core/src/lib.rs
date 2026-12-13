@@ -89,6 +89,7 @@
 //!     absorbed: false,
 //!     ruin_step: None,
 //!     binding_axis: None,
+//!     binding_mask: stoch_core::AxisMask::empty(),
 //!     s_epi: stoch_core::Score::Missing,
 //!     s_vital: stoch_core::Score::Missing,
 //!     s_gov: stoch_core::Score::Missing,
@@ -132,7 +133,9 @@ pub use accept::{
     accept, accept_sentence, Assessment, AxialReadings, AxisReading, Budget, Declared, Sentence,
     Transcript, UnparsableReason, Verdict,
 };
-pub use diagnose::{diagnose, Diagnosis, DiagnosisFold, DiagnosisView, StepReading, Trajectory};
+pub use diagnose::{
+    diagnose, AxisMask, Diagnosis, DiagnosisFold, DiagnosisView, StepReading, Trajectory,
+};
 pub use step::{probe_fraction, step};
 
 /// Fixed point scale: 1_000_000 units per whole quantity (100 %).
