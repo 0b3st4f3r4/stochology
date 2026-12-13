@@ -7,8 +7,6 @@ import { test } from "node:test";
 import assert from "node:assert/strict";
 import { createHash } from "node:crypto";
 import { readFile } from "node:fs/promises";
-import { dirname, join } from "node:path";
-import { fileURLToPath } from "node:url";
 
 import {
   ABI_VERSION,
@@ -20,51 +18,14 @@ import {
   arenaBytes,
   assertBase,
   decodeRegime,
+  decodeVerdict,
   open,
   readDataEnd,
   toSafeNumber,
-  type StateRecord,
 } from "./adapter.ts";
+import { assertAbiError, fixturePath, loadWasmBytes, state } from "./test_support.ts";
 
-const here = dirname(fileURLToPath(import.meta.url));
-const root = join(here, "..", "..");
-const wasmPath =
-  process.env.STOCH_WASM_PATH ||
-  join(root, "target/wasm32-unknown-unknown/release/stoch_abi.wasm");
-const fixturePath =
-  process.env.STOCH_FIXTURE_PATH || join(root, "crates/stoch-core/vectors.kv");
-const bytes = new Uint8Array(await readFile(wasmPath));
-
-const BASE_STATE: StateRecord = {
-  instrument: 0,
-  missingSlot: 0,
-  l: 0n,
-  u: 1400n,
-  c: 400n,
-  b: 0n,
-  r: 0n,
-  tts: 10n,
-  ttrEff: 10n,
-  nEff: 1000n,
-  defect: 0n,
-  reversible: 1,
-  govCorrupt: 0,
-  vitalFloor: 0,
-  govFloor: 0,
-  tape: 1,
-  site: 0,
-  acceptThreshold: 100_000n,
-  bandWidth: 50_000n,
-  guard: [500_000n, 500_000n, 500_000n, 500_000n, 500_000n, 500_000n, 500_000n],
-  budget: 1000n,
-  elapsed: 10n,
-  proposition: 0,
-  stepIndex: -1,
-  lethalOmission: 0,
-  reopenSealed: 0,
-};
-
-const state = (patch: Partial<StateRecord> = {}): StateRecord => ({ ...BASE_STATE, ...patch });
+const bytes = await loadWasmBytes();
 
 let cachedCore: Core | null = null;
 const getCore = (): Core => (cachedCore ??= open(bytes));
@@ -74,15 +35,9 @@ test("D1 — i64 crosses as bigint, and the one declared conversion refuses 2**5
   assert.equal(typeof core.version, "bigint");
   assert.equal(core.version, ABI_VERSION);
   assert.equal(toSafeNumber(9007199254740991n), 9007199254740991);
-  assert.throws(
-    () => toSafeNumber(9007199254740992n),
-    (error: unknown) => error instanceof AbiError && error.abiCode === "E_BIGINT_PRECISION",
-  );
+  assertAbiError(() => toSafeNumber(9007199254740992n), "E_BIGINT_PRECISION");
   // A number is refused at the write door, not silently truncated.
-  assert.throws(
-    () => core.step(state({ l: 0 as unknown as bigint })),
-    (error: unknown) => error instanceof AbiError && error.abiCode === "E_BIGINT_REQUIRED",
-  );
+  assertAbiError(() => core.step(state({ l: 0 as unknown as bigint })), "E_BIGINT_REQUIRED");
   // A fraction of 999999 millionths is a bigint end to end.
   const regime = core.step(state({ l: 0n, u: 1_000_000_000n, c: 1n }));
   assert.equal(regime.tag, 1);
@@ -107,10 +62,10 @@ test("D3 — the record is little-endian; a big-endian read would answer differe
   view.setBigInt64(0, 1n, true);
   assert.equal(view.getBigInt64(0, false), 72057594037927936n);
   // A big-endian reader would hand the core 2**56 as `l` and be refused for scale.
-  assert.throws(
+  assertAbiError(
     () => core.step(state({ l: 72057594037927936n, u: 216172782113783808n, c: 2n })),
-    (error: unknown) =>
-      error instanceof AbiError && error.abiCode === "E_CORE" && error.coreCode === -5,
+    "E_CORE",
+    -5,
   );
 });
 
@@ -130,10 +85,7 @@ test("D4 — -1 is Missing on the wire, and it is not zero", () => {
 });
 
 test("D5 — a tag outside 0..=5 is refused, never coerced", () => {
-  assert.throws(
-    () => decodeRegime(6, 0n, 0),
-    (error: unknown) => error instanceof AbiError && error.abiCode === "E_UNKNOWN_TAG",
-  );
+  assertAbiError(() => decodeRegime(6, 0n, 0), "E_UNKNOWN_TAG");
   assert.throws(() => decodeRegime(-1, 0n, 0), /E_UNKNOWN_TAG/);
   assert.throws(() => decodeRegime(5.5, 0n, 0), /E_UNKNOWN_TAG/);
 });
@@ -166,10 +118,7 @@ test("D7 — the arena sits at the top of memory, above the module's image", () 
   const storeEnd = readDataEnd(bytes) + MAX_STEPS * 80;
   assert.ok(core.base >= storeEnd, `base ${core.base} is above the store end ${storeEnd}`);
   assert.equal(arenaBase(core.memoryBytes(), 1) <= core.base + 7, true);
-  assert.throws(
-    () => assertBase(storeEnd, storeEnd + 8),
-    (error: unknown) => error instanceof AbiError && error.abiCode === "E_ARENA_BASE",
-  );
+  assertAbiError(() => assertBase(storeEnd, storeEnd + 8), "E_ARENA_BASE");
   assert.throws(() => assertBase(16, 1024), /below the floor/);
   assert.throws(() => arenaBytes(MAX_STEPS + 1), /outside 0\.\.=/);
 });
@@ -179,17 +128,12 @@ test("D8 — negative return throws with core code; Ch. 41 boundaries answer tag
   assert.equal(core.step(state({ l: 5n, u: 10n, c: 5n })).tag, 0);
   assert.equal(core.step(state({ l: 1n, u: 5n, c: 5n })).tag, 5);
   assert.equal(core.step(state({ l: 5n, u: 5n, c: 5n })).tag, 5);
-  assert.throws(
-    () =>
-      core.step(state({ l: 0n, u: 1_000_000_000n, c: 999_999_999n })),
-    (error: unknown) =>
-      error instanceof AbiError && error.abiCode === "E_CORE" && error.coreCode === -9,
+  assertAbiError(
+    () => core.step(state({ l: 0n, u: 1_000_000_000n, c: 999_999_999n })),
+    "E_CORE",
+    -9,
   );
-  assert.throws(
-    () => core.step(state({ l: 10n, u: 5n, c: 5n })),
-    (error: unknown) =>
-      error instanceof AbiError && error.abiCode === "E_CORE" && error.coreCode === -2,
-  );
+  assertAbiError(() => core.step(state({ l: 10n, u: 5n, c: 5n })), "E_CORE", -2);
 });
 
 test("D9 — survival latency and channel corruption pre-empt quarantine; intact channel quarantines incomplete slot", () => {
@@ -245,19 +189,13 @@ test("D12 — the digest the module carries is the digest of the fixture on disk
 test("D13 — ActionSet is derived on this side and only tag 5 is None", () => {
   const table = [0, 1, 2, 3, 4, 5].map((tag) => actionSet(tag));
   assert.deepEqual(table, [0, 0, 1, 1, 1, 2]);
-  assert.throws(
-    () => actionSet(6),
-    (error: unknown) => error instanceof AbiError && error.abiCode === "E_UNKNOWN_TAG",
-  );
+  assertAbiError(() => actionSet(6), "E_UNKNOWN_TAG");
 });
 
 test("D14 — an unknown payload is refused, never defaulted to the first case", () => {
   assert.equal(decodeRegime(4, 0n, 3).cause, 3);
   assert.equal(decodeRegime(4, 0n, 4).cause, 4);
-  assert.throws(
-    () => decodeRegime(4, 0n, 5),
-    (error: unknown) => error instanceof AbiError && error.abiCode === "E_UNKNOWN_PAYLOAD",
-  );
+  assertAbiError(() => decodeRegime(4, 0n, 5), "E_UNKNOWN_PAYLOAD");
   assert.throws(() => decodeRegime(2, 0n, 2), /E_UNKNOWN_PAYLOAD/);
   assert.throws(() => decodeRegime(3, 0n, 0), /E_UNKNOWN_PAYLOAD/);
 });
@@ -299,4 +237,163 @@ test("the handshake refuses another ABI version by name", () => {
       error.abiCode === "E_ABI_VERSION" &&
       /ABI 1n.*ABI 2n|1.*2/.test((error as Error).message),
   );
+});
+
+function wasmUleb(n: number): number[] {
+  const out: number[] = [];
+  let v = n >>> 0;
+  do {
+    let b = v & 0x7f;
+    v >>>= 7;
+    if (v !== 0) b |= 0x80;
+    out.push(b);
+  } while (v !== 0);
+  return out;
+}
+
+function wasmSection(id: number, payload: number[]): number[] {
+  return [id, ...wasmUleb(payload.length), ...payload];
+}
+
+function wasmStr(s: string): number[] {
+  const encoded = [...new TextEncoder().encode(s)];
+  return [...wasmUleb(encoded.length), ...encoded];
+}
+
+test("readDataEnd, arena helpers, decodeRegime, and decodeVerdict reject malformed inputs", () => {
+  // Unexpected EOF while reading section size
+  assertAbiError(() => readDataEnd(new Uint8Array([0x00, 0x61, 0x73, 0x6d, 0x01, 0x00, 0x00, 0x00, 11])), "E_ARENA_BASE");
+  // Unterminated 5-byte LEB128 (bit 7 set on byte 5)
+  assertAbiError(
+    () => readDataEnd(new Uint8Array([0x00, 0x61, 0x73, 0x6d, 0x01, 0x00, 0x00, 0x00, 11, 0x80, 0x80, 0x80, 0x80, 0x80])),
+    "E_ARENA_BASE",
+  );
+  // Unsigned 5-byte LEB128 overflow
+  assertAbiError(
+    () => readDataEnd(new Uint8Array([0x00, 0x61, 0x73, 0x6d, 0x01, 0x00, 0x00, 0x00, 11, 0x80, 0x80, 0x80, 0x80, 0x10])),
+    "E_ARENA_BASE",
+  );
+  // Signed 5-byte LEB128 overflow in active segment i32.const offset
+  const badSlebBody = [1, 0, 0x41, 0x80, 0x80, 0x80, 0x80, 0x20, 0x0b, 1, 0xaa];
+  assertAbiError(
+    () => readDataEnd(new Uint8Array([0x00, 0x61, 0x73, 0x6d, 0x01, 0x00, 0x00, 0x00, ...wasmSection(11, badSlebBody)])),
+    "E_ARENA_BASE",
+  );
+  // Memory-indexed segment (flag=2) and unknown flag (flag=3)
+  assertAbiError(
+    () => readDataEnd(new Uint8Array([0x00, 0x61, 0x73, 0x6d, 0x01, 0x00, 0x00, 0x00, ...wasmSection(11, [1, 2, 0])])),
+    "E_ARENA_BASE",
+  );
+  assertAbiError(
+    () => readDataEnd(new Uint8Array([0x00, 0x61, 0x73, 0x6d, 0x01, 0x00, 0x00, 0x00, ...wasmSection(11, [1, 3])])),
+    "E_ARENA_BASE",
+  );
+  // Active segment missing 0x41 (i32.const) opcode
+  assertAbiError(
+    () => readDataEnd(new Uint8Array([0x00, 0x61, 0x73, 0x6d, 0x01, 0x00, 0x00, 0x00, ...wasmSection(11, [1, 0, 0x42, 0x00, 0x0b, 0])])),
+    "E_ARENA_BASE",
+  );
+  // Data segment length exceeds section
+  assertAbiError(
+    () => readDataEnd(new Uint8Array([0x00, 0x61, 0x73, 0x6d, 0x01, 0x00, 0x00, 0x00, ...wasmSection(11, [1, 1, 10, 0xaa])])),
+    "E_ARENA_BASE",
+  );
+  // Data section trailing byte mismatch
+  assertAbiError(
+    () => readDataEnd(new Uint8Array([0x00, 0x61, 0x73, 0x6d, 0x01, 0x00, 0x00, 0x00, ...wasmSection(11, [1, 1, 1, 0xaa, 0xff])])),
+    "E_ARENA_BASE",
+  );
+
+  // Alignment and arena bounds
+  assertAbiError(() => assertBase(1028, 1024), "E_ARENA_BASE");
+  assertAbiError(() => arenaBytes(-1), "E_ARENA_OVERFLOW");
+  assertAbiError(() => arenaBase(64, 1), "E_ARENA_OVERFLOW");
+
+  // Regime tag 2 (InwardAction) valid decode
+  const inward = decodeRegime(2, 0n, 1);
+  assert.equal(inward.tag, 2);
+  assert.equal(inward.constraint, 1);
+
+  // Verdict decode valid and error paths
+  const okVerdict = decodeVerdict(0, { proposition: 1, site: 1, margin: 0n, atStep: 0n, reason: 0 });
+  assert.equal(okVerdict.name, "Interior");
+  assertAbiError(() => decodeVerdict(4, { proposition: 1, site: 1, margin: 0n, atStep: 0n, reason: 0 }), "E_UNKNOWN_TAG");
+  assertAbiError(() => decodeVerdict(-1, { proposition: 1, site: 1, margin: 0n, atStep: 0n, reason: 0 }), "E_UNKNOWN_TAG");
+  assertAbiError(() => decodeVerdict(3, { proposition: 1, site: 1, margin: 0n, atStep: 0n, reason: 0 }), "E_UNKNOWN_PAYLOAD");
+  assertAbiError(() => decodeVerdict(3, { proposition: 1, site: 1, margin: 0n, atStep: 0n, reason: 6 }), "E_UNKNOWN_PAYLOAD");
+  assertAbiError(() => decodeVerdict(0, { proposition: 1, site: 1, margin: 0n, atStep: 0n, reason: 1 }), "E_UNKNOWN_PAYLOAD");
+});
+
+test("open(), step(), and diagnose() enforce WASM contract, memory limits, and array bounds", () => {
+  // 1. Module with an import -> E_IMPORTS_PRESENT
+  const withImport = new Uint8Array([
+    0x00, 0x61, 0x73, 0x6d, 0x01, 0x00, 0x00, 0x00,
+    ...wasmSection(1, [1, 0x60, 0, 0]),
+    ...wasmSection(2, [1, ...wasmStr("env"), ...wasmStr("f"), 0x00, 0]),
+  ]);
+  assertAbiError(() => open(withImport), "E_IMPORTS_PRESENT");
+
+  // 2. Module missing required exports -> E_MISSING_EXPORT
+  const missingExports = new Uint8Array([0x00, 0x61, 0x73, 0x6d, 0x01, 0x00, 0x00, 0x00]);
+  assertAbiError(() => open(missingExports), "E_MISSING_EXPORT");
+
+  // 3. Module whose abi_version returns i32 (not bigint) -> E_ABI_VERSION
+  // Types: (0) () -> i32; (1) (i32) -> i32; (2) (i32, i32) -> i32; (3) (i32, i32, i32) -> i32
+  const buildSyntheticModule = (abiReturnsI64: boolean, maxPages: number): Uint8Array => {
+    const abiRet = abiReturnsI64 ? 0x7e : 0x7f;
+    const abiBody = abiReturnsI64 ? [0x42, 0x01, 0x0b] : [0x41, 0x01, 0x0b];
+    const zeroBody = [0x41, 0x00, 0x0b];
+    const types = [
+      4,
+      0x60, 0, 1, abiRet,
+      0x60, 1, 0x7f, 1, 0x7f,
+      0x60, 2, 0x7f, 0x7f, 1, 0x7f,
+      0x60, 3, 0x7f, 0x7f, 0x7f, 1, 0x7f,
+    ];
+    const funcs = [5, 0, 1, 2, 2, 3];
+    const mem = [1, 0x01, ...wasmUleb(1), ...wasmUleb(maxPages)];
+    const exports = [
+      6,
+      ...wasmStr("memory"), 0x02, 0,
+      ...wasmStr("abi_version"), 0x00, 0,
+      ...wasmStr("vectors_hash"), 0x00, 1,
+      ...wasmStr("step"), 0x00, 2,
+      ...wasmStr("accept"), 0x00, 2,
+      ...wasmStr("diagnose"), 0x00, 3,
+    ];
+    const bodies = [
+      5,
+      ...wasmUleb(abiBody.length + 1), 0, ...abiBody,
+      ...wasmUleb(zeroBody.length + 1), 0, ...zeroBody,
+      ...wasmUleb(zeroBody.length + 1), 0, ...zeroBody,
+      ...wasmUleb(zeroBody.length + 1), 0, ...zeroBody,
+      ...wasmUleb(zeroBody.length + 1), 0, ...zeroBody,
+    ];
+    return new Uint8Array([
+      0x00, 0x61, 0x73, 0x6d, 0x01, 0x00, 0x00, 0x00,
+      ...wasmSection(1, types),
+      ...wasmSection(3, funcs),
+      ...wasmSection(5, mem),
+      ...wasmSection(7, exports),
+      ...wasmSection(10, bodies),
+    ]);
+  };
+
+  assertAbiError(() => open(buildSyntheticModule(false, 2)), "E_ABI_VERSION");
+
+  // 4. Module with max memory = 1 page -> ensure(1) during open() hits memory.grow failure -> E_ARENA_OVERFLOW
+  assertAbiError(() => open(buildSyntheticModule(true, 1)), "E_ARENA_OVERFLOW");
+
+  // 5. Invalid guard length and diagnose > MAX_STEPS
+  const core = getCore();
+  assertAbiError(() => core.step(state({ guard: [0n, 1n] })), "E_CORE");
+  const overMax = new Array(MAX_STEPS + 1).fill({
+    sEpi: 0n,
+    sVital: 0n,
+    sGov: 0n,
+    thetaBasin: 0n,
+    absorbed: 0 as const,
+    reserve: 0,
+  });
+  assertAbiError(() => core.diagnose(overMax), "E_ARENA_OVERFLOW");
 });

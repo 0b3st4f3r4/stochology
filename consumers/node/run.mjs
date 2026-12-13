@@ -78,15 +78,19 @@ function loadFixtureToml() {
   for (const raw of text.split(/\r?\n/)) {
     const line = raw.replace(/#.*$/, "").trim();
     if (!line) continue;
-    if (arrayKey !== null) {
+    if (arrayKey !== null || valStartsArray(line)) {
+      if (arrayKey !== null) {
+        arrayBuf.push(line.endsWith("]") ? line.slice(0, -1) : line);
+      } else {
+        const eq = line.indexOf("=");
+        arrayKey = line.slice(0, eq).trim();
+        const val = line.slice(eq + 1).trim();
+        arrayBuf = [val.endsWith("]") ? val.slice(1, -1) : val.slice(1)];
+      }
       if (line.endsWith("]")) {
-        arrayBuf.push(line.slice(0, -1));
-        const items = [...arrayBuf.join(" ").matchAll(/"([^"]*)"/g)].map((m) => m[1]);
-        out[section][arrayKey] = items;
+        out[section][arrayKey] = [...arrayBuf.join(" ").matchAll(/"([^"]*)"/g)].map((m) => m[1]);
         arrayKey = null;
         arrayBuf = [];
-      } else {
-        arrayBuf.push(line);
       }
       continue;
     }
@@ -98,17 +102,7 @@ function loadFixtureToml() {
     const eq = line.indexOf("=");
     if (eq < 0) continue;
     const key = line.slice(0, eq).trim();
-    const val = line.slice(eq + 1).trim();
-    if (val.startsWith("[")) {
-      if (val.endsWith("]")) {
-        out[section][key] = [...val.slice(1, -1).matchAll(/"([^"]*)"/g)].map((m) => m[1]);
-      } else {
-        arrayKey = key;
-        arrayBuf = [val.slice(1)];
-      }
-      continue;
-    }
-    const cleaned = val.replace(/_/g, "");
+    const cleaned = line.slice(eq + 1).trim().replace(/_/g, "");
     if (!/^-?\d+$/.test(cleaned)) {
       throw new Error(`fixture.toml: invalid integer for ${section}.${key}`);
     }
@@ -116,6 +110,10 @@ function loadFixtureToml() {
   }
   return out;
 }
+const valStartsArray = (line) => {
+  const eq = line.indexOf("=");
+  return eq >= 0 && line.slice(eq + 1).trimStart().startsWith("[");
+};
 
 const FIXTURE_CFG = loadFixtureToml();
 const KEYS = FIXTURE_CFG.schema.columns;
@@ -184,15 +182,15 @@ function parse(text) {
 const at = (row, column) => row.values[column];
 const flag = (row, column) => (at(row, column) === 1n ? 1 : 0);
 const score = (value) => (value < 0n ? -1n : value);
-const dash = (value) => (value < 0n ? "-" : value.toString());
+const dash = (value) => (value == null || value < 0 ? "-" : value.toString());
+const fnName = (fn) => Object.keys(FN).find((key) => FN[key] === fn) ?? `fn=${fn}`;
 
 /** The fixture's own declaration, spelled as the Rust harness spells it. */
 function expectedLine(row) {
   const fn = at(row, C.fn);
   const error = at(row, C.expectError);
   if (error !== 0n) {
-    const name = Object.keys(FN).find((key) => FN[key] === fn) ?? `fn=${fn}`;
-    return `${name} err=${error}`;
+    return `${fnName(fn)} err=${error}`;
   }
   if (fn === FN.step) {
     const variant = at(row, C.expectVariant);
@@ -267,22 +265,22 @@ const BASE = {
 function stateOf(row) {
   const fn = at(row, C.fn);
   const instrument = at(row, C.instrument) === 1n ? 1 : 0;
-  const sealedAll = (value) => Array.from({ length: 7 }, () => value);
+  const sealedAll = (value) => new Array(7).fill(value);
   // A step row carries one margin, read on all seven sites; a seal row declares the
   // flat 500_000 the core's seal vectors use; an accept row derives the axis
   // readings from the counts and the per-axis margins it declares.
-  const mEpi = at(row, C.mEpi);
-  let guard = sealedAll(mEpi > 0n ? mEpi : 0n);
-  if (fn === FN.seal) guard = sealedAll(500_000n);
+  let guard;
   if (fn === FN.accept) {
-    guard = [-1n, -1n, -1n, -1n, -1n, -1n, -1n];
-    const axis = (count, margin, first, last) => {
+    guard = sealedAll(-1n);
+    const axis = (count, margin, first) => {
       if (count >= 1n) guard[first] = score(margin);
-      for (let k = first + 1; k <= last; k += 1) guard[k] = -1n;
     };
-    axis(at(row, C.epi), at(row, C.mEpi), 0, 2);
-    axis(at(row, C.vital), at(row, C.mVital), 3, 4);
-    axis(at(row, C.gov), at(row, C.mGov), 5, 6);
+    axis(at(row, C.epi), at(row, C.mEpi), 0);
+    axis(at(row, C.vital), at(row, C.mVital), 3);
+    axis(at(row, C.gov), at(row, C.mGov), 5);
+  } else {
+    const mEpi = at(row, C.mEpi);
+    guard = sealedAll(fn === FN.seal ? 500_000n : mEpi > 0n ? mEpi : 0n);
   }
   const rVal = at(row, C.r);
   const siteVal = at(row, C.site);
@@ -339,11 +337,9 @@ function observedLine(core, row) {
     if (fn === FN.step || fn === FN.seal) {
       const regime = core.step(stateOf(row));
       if (fn === FN.seal) return "seal sealed";
-      return `step regime=${regime.tag} cause=${dash(BigInt(regime.cause ?? -1))} constraint=${dash(
-        BigInt(regime.constraint ?? -1),
-      )} fraction=${regime.fraction === null ? "-" : regime.fraction.toString()} missing=${
-        regime.missing === null ? "-" : regime.missing
-      }`;
+      return `step regime=${regime.tag} cause=${dash(regime.cause)} constraint=${dash(
+        regime.constraint,
+      )} fraction=${dash(regime.fraction)} missing=${dash(regime.missing)}`;
     }
     if (fn === FN.accept) {
       const verdict = core.accept(stateOf(row));
@@ -369,21 +365,18 @@ function observedLine(core, row) {
           reserve: rVal > 0n ? toSafeNumber(rVal) : 0,
         },
       ]);
-      const value = (big) => (big < 0n ? "-" : big.toString());
       return `diagnose binding=${view.bindingAxis === 0 ? "-" : view.bindingAxis} absorbed=${
         view.absorbed
-      } ruin=${view.ruinStep < 0n ? "-" : view.ruinStep.toString()} reserve=${value(
-        view.terminalReserve,
-      )} epi=${value(view.sEpi)} vital=${absorbed ? "-" : value(view.sVital)} gov=${value(
-        view.sGov,
-      )} basin=${value(view.thetaBasin)}`;
+      } ruin=${dash(view.ruinStep)} reserve=${dash(view.terminalReserve)} epi=${dash(
+        view.sEpi,
+      )} vital=${absorbed ? "-" : dash(view.sVital)} gov=${dash(view.sGov)} basin=${dash(
+        view.thetaBasin,
+      )}`;
     }
     return `fn=${fn}`;
   } catch (error) {
-    const name =
-      fn === FN.seal ? "seal" : fn === FN.accept ? "accept" : fn === FN.diagnose ? "diagnose" : "step";
     if (error instanceof AbiError && error.abiCode === "E_CORE" && error.coreCode !== null) {
-      return `${name} err=${error.coreCode}`;
+      return `${fnName(fn)} err=${error.coreCode}`;
     }
     throw error;
   }
@@ -393,13 +386,14 @@ function observedLine(core, row) {
 
 const bytes = loadWasm();
 const core = open(bytes, ABI_VERSION);
-const digest = createHash("sha256").update(readFileSync(vectorsPath)).digest("hex");
+const vectorsRaw = readFileSync(vectorsPath);
+const digest = createHash("sha256").update(vectorsRaw).digest("hex");
 if (core.digestHex() !== digest) {
   console.error(`fixture digest diverges: module ${core.digestHex()}, file ${digest}`);
   process.exit(1);
 }
 
-const rows = parse(readFileSync(vectorsPath, "utf8"));
+const rows = parse(vectorsRaw.toString("utf8"));
 const skipped = [];
 const diverged = [];
 let compared = 0;
@@ -415,16 +409,9 @@ for (const row of rows) {
   const expected = expectedLine(row);
   const actual = observedLine(core, row);
   compared += 1;
-  const fn = at(row, C.fn);
-  const head = actual.includes(" err=")
-    ? `err=${actual.match(/err=(-?\d+)/)?.[1] ?? "?"}`
-    : fn === FN.step
-      ? `regime=${actual.match(/regime=(\d+)/)?.[1] ?? "?"}`
-      : fn === FN.accept
-        ? `verdict=${actual.match(/verdict=(\d+)/)?.[1] ?? "?"}`
-        : fn === FN.diagnose
-          ? "fold"
-          : "seal";
+  const head =
+    actual.match(/\b(err=-?\d+|regime=\d+|verdict=\d+)/)?.[1] ??
+    (at(row, C.fn) === FN.diagnose ? "fold" : "seal");
   console.log(`${row.id} ${head}`);
   const same = expected === actual;
   if (!same) {

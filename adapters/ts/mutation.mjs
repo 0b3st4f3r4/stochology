@@ -16,9 +16,9 @@ import { fileURLToPath } from "node:url";
 
 const here = dirname(fileURLToPath(import.meta.url));
 const root = join(here, "..", "..");
-const corePath = join(here, "core.ts");
 const adapterPath = join(here, "adapter.ts");
 const testsPath = join(here, "adapter.test.ts");
+const supportPath = join(here, "test_support.ts");
 const abiTomlPath = process.env.STOCH_ABI_PATH || join(root, "crates/stoch-abi/abi.toml");
 const wasmPath =
   process.env.STOCH_WASM_PATH ||
@@ -46,8 +46,8 @@ const MUTATIONS = [
     point: "D3",
     pattern: "D3 ",
     why: "the low word is written big-endian",
-    from: 'view.setBigInt64(offset + 8, i64(state.l, "l"), true);',
-    to: 'view.setBigInt64(offset + 8, i64(state.l, "l"), false);',
+    from: "      if (is64) view.setBigInt64(offset + at, i64(val, wire), true);",
+    to: '      if (is64) view.setBigInt64(offset + at, i64(val, wire), key !== "l");',
   },
   {
     point: "D4",
@@ -94,15 +94,15 @@ const MUTATIONS = [
     point: "D9",
     pattern: "D9 ",
     why: "the instrument field is dropped, so a quarantined row reaches the channel check",
-    from: '    view.setInt32(offset + 0, i32(state.instrument, "instrument"), true);',
-    to: "    view.setInt32(offset + 0, 0, true);",
+    from: '[0, 0, "instrument", "instrument"],',
+    to: '[0, 0, "govFloor", "instrument"],',
   },
   {
     point: "D10",
     pattern: "D10 ",
     why: "the acceptance threshold moves by one, so the band edge lands on the wrong side",
-    from: 'view.setBigInt64(offset + 104, i64(state.acceptThreshold, "accept_threshold"), true);',
-    to: 'view.setBigInt64(offset + 104, i64(state.acceptThreshold + 1n, "accept_threshold"), true);',
+    from: "      const val = state[key] ?? 0;",
+    to: '      const val = key === "acceptThreshold" ? (state[key] as bigint) + 1n : (state[key] ?? 0);',
   },
   {
     point: "D11",
@@ -154,13 +154,12 @@ function run(pattern, file) {
   return { status: result.status, pass, fail, output };
 }
 
-const coreSource = await readFile(corePath, "utf8");
 const adapterSource = await readFile(adapterPath, "utf8");
 const testSource = await readFile(testsPath, "utf8");
 const workDir = await mkdtemp(join(tmpdir(), "stoch-mutation-"));
-const tmpCore = join(workDir, "core.ts");
 const tmpAdapter = join(workDir, "adapter.ts");
 const tmpTests = join(workDir, "adapter.test.ts");
+const tmpSupport = join(workDir, "test_support.ts");
 
 let cleaned = false;
 async function cleanup() {
@@ -179,26 +178,18 @@ const rows = [];
 let clean = true;
 
 try {
-  await writeFile(tmpAdapter, adapterSource);
   await writeFile(tmpTests, testSource);
+  await writeFile(tmpSupport, await readFile(supportPath, "utf8"));
 
   for (const mutation of MUTATIONS) {
-    const coreHits = coreSource.split(mutation.from).length - 1;
-    const adapterHits = adapterSource.split(mutation.from).length - 1;
-    const totalHits = coreHits + adapterHits;
+    const totalHits = adapterSource.split(mutation.from).length - 1;
     if (totalHits !== 1) {
       rows.push({ ...mutation, verdict: `the mutation point occurs ${totalHits} times` });
       clean = false;
       continue;
     }
 
-    if (coreHits === 1) {
-      await writeFile(tmpCore, coreSource.replace(mutation.from, mutation.to));
-      await writeFile(tmpAdapter, adapterSource);
-    } else {
-      await writeFile(tmpCore, coreSource);
-      await writeFile(tmpAdapter, adapterSource.replace(mutation.from, mutation.to));
-    }
+    await writeFile(tmpAdapter, adapterSource.replace(mutation.from, mutation.to));
 
     const control = run(mutation.pattern, testsPath);
     const mutated = run(mutation.pattern, tmpTests);

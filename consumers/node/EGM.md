@@ -36,7 +36,7 @@ Standalone Node.js (V8) test-double consumer that rehearses the `crates/stoch-ab
 - Reads `process.argv` and terminates with `process.exit(2)` on invalid CLI flag usage (`[run.mjs:flagValue]`).
 - When `wasmPath` does not exist on disk: creates `$HOME/.cache/rs-tmp` recursively if `TMPDIR` is unset, spawns `cargo build --offline --release -p stoch-abi --target wasm32-unknown-unknown` with inherited stdio, and exits `2` on build failure (`[run.mjs:loadWasm]`).
 - Synchronously reads `wasmPath` and instantiates the WebAssembly module via `open(bytes, ABI_VERSION)` (`[run.mjs:open]`).
-- Synchronously reads `vectorsPath` twice (raw bytes for SHA-256 digest and UTF-8 text for row parsing) (`[run.mjs:parse]`).
+- Synchronously reads `vectorsPath` once into a buffer (computing its SHA-256 digest and decoding UTF-8 rows) (`[run.mjs:parse]`).
 - Writes progress headers, per-row `SKIP` or outcome summaries, and final parity results to stdout via `console.log` (`[run.mjs:console.log]`).
 - Writes diagnostics to stderr via `console.error` and exits with `process.exit(1)` on digest mismatch, `DECLARED_SKIPS` drift, or any `MISMATCH` (`[run.mjs:console.error]`, `[run.mjs:process.exit]`).
 
