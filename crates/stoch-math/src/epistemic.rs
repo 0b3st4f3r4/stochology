@@ -220,7 +220,7 @@ pub fn negative_icc_cluster_deff(
     if cluster_size <= 0 {
         return Err(OperatorError::NonPositive("cluster_size"));
     }
-    if rho_icc_scaled > 0 || rho_icc_scaled < -UNIT {
+    if !(-UNIT..=0).contains(&rho_icc_scaled) {
         return Err(OperatorError::OutOfRange(
             "negative_icc_cluster_deff: rho_icc outside [-UNIT, 0]",
         ));

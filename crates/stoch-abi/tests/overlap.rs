@@ -13,95 +13,16 @@
 //! caller-contract code; the same call with an arena at least `65536` bytes above the
 //! floor, on the heap, answers normally.
 
+mod common;
+
+use common::{buffered_record, diagnosis_out, regime_out, triple, verdict_out};
 use stoch_abi::{
     accept_at, diagnose_at, step_at, store_overlaps, store_span, vectors_hash_at, DiagnosisOut,
-    RegimeOut, StateRec, StepTriple, VerdictOut, E_CALLER_CONTRACT, MAX_STEPS,
+    RegimeOut, StateRec, StepTriple, E_CALLER_CONTRACT, MAX_STEPS,
 };
 
 /// The bytes the store occupies, as the module computes them (`MAX_STEPS` slots of 80 bytes).
 const STORE_BYTES: usize = 81_920;
-
-// ---------------------------------------------------------------------------
-// Records.
-// ---------------------------------------------------------------------------
-
-/// A sealed state that takes the buffered branch: `l > c`, no floor, no latency.
-fn buffered_record() -> StateRec {
-    StateRec {
-        instrument: 0,
-        missing_slot: 0,
-        l: 200,
-        u: 400,
-        c: 120,
-        b: 0,
-        r: 1000,
-        tts: 100,
-        ttr_eff: 100,
-        n_eff: 1000,
-        defect: 0,
-        reversible: 1,
-        gov_corrupt: 0,
-        vital_floor: 0,
-        gov_floor: 0,
-        tape: 1,
-        site: 0,
-        accept_threshold: 100_000,
-        band_width: 50_000,
-        guard: [900_000; 7],
-        budget: 1000,
-        elapsed: 10,
-        proposition: 0,
-        step_index: -1,
-        lethal_omission: 0,
-        reopen_sealed: 0,
-        clocks_missing: 0,
-        reserved1: [0u8; 44],
-    }
-}
-
-fn regime_out() -> RegimeOut {
-    RegimeOut {
-        payload_0: -7,
-        payload_1: -7,
-        payload_2: -7,
-        reserved: [0x7F; 48],
-    }
-}
-
-fn verdict_out() -> VerdictOut {
-    VerdictOut {
-        proposition: -7,
-        site: -7,
-        margin: -7,
-        at_step: -7,
-        reason: -7,
-        reserved: [0x7F; 36],
-    }
-}
-
-fn diagnosis_out() -> DiagnosisOut {
-    DiagnosisOut {
-        binding_axis: -7,
-        absorbed: -7,
-        s_epi: -7,
-        s_vital: -7,
-        s_gov: -7,
-        ruin_step: -7,
-        terminal_reserve: -7,
-        theta_basin: -7,
-    }
-}
-
-fn triple() -> StepTriple {
-    StepTriple {
-        s_epi: 900_000,
-        s_vital: 700_000,
-        s_gov: 800_000,
-        theta_basin: 850_000,
-        absorbed: 0,
-        reserve: 1000,
-    }
-}
 
 /// An arena on the heap, at least `65536` bytes above the store's first byte.
 ///
@@ -197,7 +118,7 @@ fn diagnose_refuses_a_trajectory_that_overlaps_the_store() {
 #[test]
 fn diagnose_refuses_an_output_record_that_overlaps_the_store() {
     let (start, _) = store_span();
-    let steps = [triple()];
+    let steps = [triple(900_000, 700_000, 800_000, 850_000, 0, 1000)];
     // SAFETY: the input slice is a live local; the output pointer is inside the static guard.
     let answer = unsafe { diagnose_at(steps.as_ptr(), 1, start as *mut DiagnosisOut) };
     assert_eq!(answer, E_CALLER_CONTRACT);
@@ -252,7 +173,7 @@ fn the_same_calls_answer_normally_an_arena_of_65536_bytes_above_the_floor() {
 
     // diagnose over one triple placed in the arena.
     // SAFETY: 32 bytes of the 320-byte arena, 8-aligned.
-    unsafe { core::ptr::write(at as *mut StepTriple, triple()) };
+    unsafe { core::ptr::write(at as *mut StepTriple, triple(900_000, 700_000, 800_000, 850_000, 0, 1000)) };
     let mut diagnosis = diagnosis_out();
     // SAFETY: one triple at `at`, output is a live local, both clear of the store.
     let status = unsafe { diagnose_at(at as *const StepTriple, 1, &mut diagnosis) };

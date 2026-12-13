@@ -679,7 +679,79 @@ mod tests {
         }
         assert!(!render(&MathError::Overflow).is_empty());
         assert!(!render(&MathError::InvalidDomain("bad")).is_empty());
+        assert!(!render(&OperatorError::Overflow).is_empty());
         assert!(!render(&OperatorError::BelowUnit).is_empty());
         assert!(!render(&OperatorError::OutOfRange("range")).is_empty());
+        assert!(!render(&OperatorError::Empty("empty")).is_empty());
+        assert!(!render(&OperatorError::NonPositive("nonpos")).is_empty());
+
+        assert_eq!(OperatorError::Overflow.code(), -1);
+        assert_eq!(OperatorError::BelowUnit.code(), -2);
+        assert_eq!(OperatorError::OutOfRange("range").code(), -3);
+        assert_eq!(OperatorError::Empty("empty").code(), -4);
+        assert_eq!(OperatorError::NonPositive("nonpos").code(), -5);
+    }
+
+    #[test]
+    fn integer_root_i64_and_ceil_cover_boundaries_and_errors() {
+        assert_eq!(integer_root_i64(0), Ok(0));
+        assert_eq!(integer_root_i64(1), Ok(1));
+        assert_eq!(integer_root_i64(15), Ok(3));
+        assert_eq!(integer_root_i64(i64::MAX), Ok(3_037_000_499));
+        assert_eq!(
+            integer_root_i64(-1),
+            Err(OperatorError::OutOfRange("integer_root of a negative value"))
+        );
+
+        assert_eq!(integer_root_ceil(0), Ok(0));
+        assert_eq!(integer_root_ceil(9), Ok(3));
+        assert_eq!(integer_root_ceil(10), Ok(4));
+        assert!(matches!(integer_root_ceil(-1), Err(MathError::InvalidDomain(_))));
+    }
+
+    #[test]
+    fn widen_and_delay_cover_non_square_deff_and_error_branches() {
+        // Non-square deff_total = 2 * UNIT exercises integer_root_ceil's r + 1 branch.
+        let base = Interval::new(0, 100_000).expect("valid");
+        let widened = widen_before_seal(base, 0, 2 * UNIT, 0).expect("non-square deff");
+        assert!(widened.lo < base.lo && widened.hi > base.hi);
+
+        // Zero-width interval with deff_total > UNIT adds zero deff_half_expand.
+        let point = Interval::new(50_000, 50_000).expect("point");
+        assert_eq!(widen_before_seal(point, 5, 2 * UNIT, 3), Ok(Interval { lo: 49_992, hi: 50_008 }));
+
+        // Negative parameter rejections.
+        assert!(matches!(widen_before_seal(base, -1, UNIT, 0), Err(MathError::InvalidDomain(_))));
+        assert!(matches!(widen_before_seal(base, 0, UNIT - 1, 0), Err(MathError::InvalidDomain(_))));
+        assert!(matches!(widen_before_seal(base, 0, UNIT, -1), Err(MathError::InvalidDomain(_))));
+
+        // Delay overflow when gamma_cap * lambda_max overflows i128? Use large i64 values so eta * gamma * lambda > i128::MAX.
+        assert_eq!(
+            thm3_max_delay(0, i64::MAX, UNIT, i64::MAX, i64::MAX, true),
+            Err(MathError::Overflow)
+        );
+    }
+
+    #[test]
+    fn kish_moulton_div_ceil_and_chao2_cover_remaining_branches() {
+        assert!(matches!(div_ceil_pos_den(1, 0), Err(MathError::InvalidDomain(_))));
+        assert_eq!(div_ceil_pos_den(-5, 2), Ok(-2));
+        assert_eq!(div_ceil_pos_den(5, 2), Ok(3));
+
+        // Large weights where n * sum_w2 * UNIT overflows i128 while n * sum_w2 fits in i128.
+        let w = 100_000_000_000_000_000_i64; // 10^17
+        assert_eq!(kish_design_effect(&[w, w + 1]), Ok(UNIT + 1));
+
+        // Moulton domain errors and negative rho_cl within PSD bound (triggers negative numerator in div_ceil_pos_den).
+        assert!(matches!(moulton_cluster_deff(&[], 0), Err(MathError::InvalidDomain(_))));
+        assert!(matches!(moulton_cluster_deff(&[2, 2], UNIT + 1), Err(MathError::InvalidDomain(_))));
+        assert!(matches!(moulton_cluster_deff(&[2, 2], -UNIT - 1), Err(MathError::InvalidDomain(_))));
+        // [2, 6]: n=8, sum_m2=40, excess=32; rho=-50_000 => excess_num = -1_600_000 / 8 = -200_000 => DEFF = 800_000.
+        assert_eq!(moulton_cluster_deff(&[2, 6], -50_000), Ok(800_000));
+
+        assert!(matches!(combine_deff_additive(UNIT, UNIT - 1), Err(MathError::InvalidDomain(_))));
+        assert_eq!(chao2_two_list_lower_bound(u64::MAX, 0, 1), Err(MathError::Overflow));
+        assert_eq!(chao2_two_list_lower_bound(u64::MAX, 0, 0), Err(MathError::Overflow));
+        assert_eq!(chao1_lower_bound(u64::MAX, 0), Err(MathError::Overflow));
     }
 }

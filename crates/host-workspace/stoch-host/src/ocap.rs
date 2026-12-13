@@ -5,7 +5,7 @@ use core::sync::atomic::Ordering;
 use ed25519_dalek::{Signature, VerifyingKey};
 use stoch_custody::CustodyLedger;
 
-use crate::config::{const_toml_u64, OcapPolicyConfig, DEFAULT_HOST_TOML};
+use crate::config::{const_toml_i64, OcapPolicyConfig, DEFAULT_HOST_TOML};
 use crate::metrics::LockFreeMetrics;
 use crate::HostError;
 
@@ -16,8 +16,11 @@ pub const DOMAIN_TRANSPORT_POP: &[u8; 23] = b"STOCH_TRANSPORT_POP_V01";
 /// Exact canonical byte length of a serialized transport delegation payload (`25 + 32 + 32 + 8 + 8 + 8`).
 pub const TRANSPORT_DELEG_PAYLOAD_LEN: usize = 113;
 /// Default maximum allowed TTL in seconds for ephemeral Level-2 transport keys (from `host.toml`).
-pub const MAX_TRANSPORT_DELEG_TTL_SECS: u64 =
-    const_toml_u64(DEFAULT_HOST_TOML, "ocap", "max_transport_deleg_ttl_secs");
+pub const MAX_TRANSPORT_DELEG_TTL_SECS: u64 = {
+    let ttl = const_toml_i64(DEFAULT_HOST_TOML, "ocap", "max_transport_deleg_ttl_secs");
+    assert!(ttl >= 0, "negative ocap.max_transport_deleg_ttl_secs in host.toml");
+    ttl.unsigned_abs()
+};
 
 const _: () = assert!(DOMAIN_TRANSPORT_DELEG.len() == 25);
 const _: () = assert!(TRANSPORT_DELEG_PAYLOAD_LEN == 113);

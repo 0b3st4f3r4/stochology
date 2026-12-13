@@ -8,13 +8,10 @@
 use std::collections::{BTreeMap, BTreeSet};
 use std::fmt::Write as _;
 
-/// The seven constitutive guard sites, numbered 1..=7 as in Chapters 29 and 50.
-pub const SITES: [u8; 7] = [1, 2, 3, 4, 5, 6, 7];
-
 /// Triadic plane of a guard site: 3 epistemic (`T1..T3`), 2 vital (`T4..T5`), 2 governance (`T6..T7`).
 pub fn axis_of(site: u8) -> &'static str {
     match site {
-        1 | 2 | 3 => "epistemic",
+        1..=3 => "epistemic",
         4 | 5 => "vital",
         6 | 7 => "governance",
         _ => panic!("no guard site T{site}"),
@@ -161,14 +158,14 @@ pub fn parse_table(text: &str) -> Result<Vec<TableRow>, String> {
         let chapter: u8 = cells[1]
             .parse()
             .map_err(|_| format!("line {line_no}: malformed chapter {:?}", cells[1]))?;
-        let stratum = parse_code(cells[2], 'S')
+        let stratum = parse_site_or_stratum(cells[2], 'S')
             .ok_or_else(|| format!("line {line_no}: malformed stratum {:?}", cells[2]))?;
         if stratum != q_s {
             return Err(format!(
                 "line {line_no}: quotient {qid} stratum S{q_s} disagrees with column S{stratum}"
             ));
         }
-        let anchor = parse_code(cells[3], 'T')
+        let anchor = parse_site_or_stratum(cells[3], 'T')
             .ok_or_else(|| format!("line {line_no}: malformed anchor {:?}", cells[3]))?;
         let regime = cells[4].to_string();
         let signatures = parse_signatures_list(cells[5])
@@ -209,9 +206,9 @@ pub fn parse_anchors(text: &str) -> Result<Vec<Anchor>, String> {
         if cells.len() < 2 {
             continue;
         }
-        let stratum = parse_stratum_cell(cells[0])
+        let stratum = parse_site_or_stratum(cells[0], 'S')
             .ok_or_else(|| format!("line {line_no}: malformed stratum {:?}", cells[0]))?;
-        let anchor = parse_site_cell(cells[1])
+        let anchor = parse_site_or_stratum(cells[1], 'T')
             .ok_or_else(|| format!("line {line_no}: malformed anchor site {:?}", cells[1]))?;
         anchors.push(Anchor {
             stratum,
@@ -222,12 +219,15 @@ pub fn parse_anchors(text: &str) -> Result<Vec<Anchor>, String> {
     Ok(anchors)
 }
 
-fn parse_stratum_cell(cell: &str) -> Option<u8> {
+fn parse_site_or_stratum(cell: &str, prefix: char) -> Option<u8> {
     let stripped: String = cell
         .chars()
         .filter(|&c| c.is_ascii_alphanumeric())
         .collect();
-    let rest = stripped.strip_prefix('S')?;
+    let rest = stripped.strip_prefix(prefix)?;
+    if rest.as_bytes().get(1).is_some_and(u8::is_ascii_digit) {
+        return None;
+    }
     let d = rest.chars().next()?.to_digit(10)? as u8;
     if (1..=7).contains(&d) {
         Some(d)
@@ -246,31 +246,6 @@ fn parse_quotient_code(cell: &str) -> Option<(u8, u8)> {
         }
     }
     None
-}
-
-fn parse_code(cell: &str, prefix: char) -> Option<u8> {
-    let bare = cell.trim().trim_matches('`');
-    let rest = bare.strip_prefix(prefix)?;
-    let n: u8 = rest.parse().ok()?;
-    if (1..=7).contains(&n) {
-        Some(n)
-    } else {
-        None
-    }
-}
-
-fn parse_site_cell(cell: &str) -> Option<u8> {
-    let stripped: String = cell
-        .chars()
-        .filter(|&c| c.is_ascii_alphanumeric())
-        .collect();
-    let rest = stripped.strip_prefix('T')?;
-    let n: u8 = rest.parse().ok()?;
-    if (1..=7).contains(&n) {
-        Some(n)
-    } else {
-        None
-    }
 }
 
 fn parse_signatures_list(cell: &str) -> Option<Vec<(u8, u8, u8)>> {
@@ -520,4 +495,78 @@ pub fn render(p: &Parity) -> String {
         );
     }
     out
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    #[should_panic(expected = "no guard site")]
+    fn axis_of_panics_on_unknown_site() {
+        let _ = axis_of(8);
+    }
+
+    #[test]
+    #[should_panic(expected = "cannot come from a triple")]
+    fn exposure_of_panics_on_impossible_signature() {
+        let _ = exposure_of((2, 2, 2));
+    }
+
+    #[test]
+    fn helpers_and_parsers_reject_malformed_inputs() {
+        assert_eq!(binom(3, 5), 0);
+        assert!(signatures_of_regime("Unknown").is_empty());
+
+        assert_eq!(parse_site_or_stratum("S12", 'S'), None);
+        assert_eq!(parse_site_or_stratum("S8", 'S'), None);
+        assert_eq!(parse_quotient_code("S8R1"), None);
+        assert_eq!(parse_quotient_code("S1R6"), None);
+        assert_eq!(parse_quotient_code("bad"), None);
+
+        assert_eq!(parse_signatures_list("none"), None);
+        assert_eq!(parse_signatures_list("(1,1)"), None);
+        assert_eq!(parse_signatures_list("(1,1,2)"), None);
+
+        assert_eq!(parse_fiber_counts("12"), None);
+        assert_eq!(parse_fiber_counts("12 (5)"), None);
+
+        assert!(parse_table("| `S1R1` | 51 | `S1` |\n").is_err());
+        assert!(parse_table("| `S9R1` | 51 | `S1` | `T5` | Trans-Triadic Keystone | `(1,1,1)` | `12 (5/7)` |\n").is_err());
+        assert!(parse_table("| `S1R1` | xx | `S1` | `T5` | Trans-Triadic Keystone | `(1,1,1)` | `12 (5/7)` |\n").is_err());
+        assert!(parse_table("| `S1R1` | 51 | `S2` | `T5` | Trans-Triadic Keystone | `(1,1,1)` | `12 (5/7)` |\n").is_err());
+        assert!(parse_table("| `S1R1` | 51 | `S1` | `T9` | Trans-Triadic Keystone | `(1,1,1)` | `12 (5/7)` |\n").is_err());
+        assert!(parse_table("| `S1R1` | 51 | `S1` | `T5` | Trans-Triadic Keystone | `(bad)` | `12 (5/7)` |\n").is_err());
+        assert!(parse_table("| `S1R1` | 51 | `S1` | `T5` | Trans-Triadic Keystone | `(1,1,1)` | `bad` |\n").is_err());
+
+        assert_eq!(parse_anchors("| `S1` |\n").unwrap().len(), 0);
+        assert!(parse_anchors("| `S9` | `T5` |\n").is_err());
+        assert!(parse_anchors("| `S1` | `T9` |\n").is_err());
+    }
+
+    #[test]
+    fn reconcile_reports_structural_and_count_mismatches() {
+        let bad_table = "| `S1R1` | xx | `S1` | `T5` | R | `(1,1,1)` | `12 (5/7)` |\n";
+        assert!(reconcile(bad_table, "").is_err());
+
+        let bad_anchors = "| `S9` | `T5` |\n";
+        assert!(reconcile("", bad_anchors).is_err());
+
+        // Valid single row + duplicate/mismatch anchors triggers every reconcile error branch cleanly.
+        let one_row = "| `S1R2` | 52 | `S1` | `T5` | Unknown Regime | `(1,1,1)` | `12 (5/6)` |\n";
+        let dup_anchors = "| `S1` | `T4` |\n| `S1` | `T4` |\n";
+        let errs = reconcile(one_row, dup_anchors).unwrap_err();
+        assert!(errs.iter().any(|e| e.contains("expected 35")));
+        assert!(errs.iter().any(|e| e.contains("expected 7")));
+        assert!(errs.iter().any(|e| e.contains("duplicate or out-of-range stratum")));
+        assert!(errs.iter().any(|e| e.contains("duplicate or invalid anchor site")));
+        assert!(errs.iter().any(|e| e.contains("expected quotient S1R1")));
+        assert!(errs.iter().any(|e| e.contains("expected chapter 51")));
+        assert!(errs.iter().any(|e| e.contains("disagrees with Part V intro")));
+        assert!(errs.iter().any(|e| e.contains("disagree with regime")));
+        assert!(errs.iter().any(|e| e.contains("unknown exposure regime")));
+        assert!(errs.iter().any(|e| e.contains("5 + 6 != fiber 12")));
+        assert!(errs.iter().any(|e| e.contains("global bipartition mismatch")));
+        assert!(errs.iter().any(|e| e.contains("expected 15/20")));
+    }
 }

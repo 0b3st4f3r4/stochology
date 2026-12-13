@@ -10,4 +10,4 @@ description = "Host-only bitemporal two-tape custody storage using redb 2PC and 
 [dependencies]
 redb = "2"
 subtle = "2"
-zeroize = { version = "1", features = ["derive"] }
+zeroize = "1"

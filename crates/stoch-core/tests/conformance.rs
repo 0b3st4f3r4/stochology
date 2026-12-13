@@ -26,282 +26,89 @@ use stoch_core::{
 
 const FIXTURE_TOML: &str = include_str!("../../stoch-vectors/fixture.toml");
 
-const fn trim_ascii(mut s: &[u8]) -> &[u8] {
-    while let Some((&first, rest)) = s.split_first() {
-        if first == b' ' || first == b'\t' || first == b'\r' || first == b'\n' {
-            s = rest;
-        } else {
-            break;
-        }
-    }
-    while let Some((&last, rest)) = s.split_last() {
-        if last == b' ' || last == b'\t' || last == b'\r' || last == b'\n' {
-            s = rest;
-        } else {
-            break;
-        }
-    }
-    s
+struct FixtureMeta {
+    headers: Vec<&'static str>,
+    n_eff: i64,
+    defect: i64,
+    budget_limit: i64,
+    budget_elapsed: i64,
+    accept_threshold: i64,
+    band_width: i64,
+    contingency: u64,
+    absent: i64,
+    max_fn_code: i64,
 }
 
-const fn strip_comment(s: &[u8]) -> &[u8] {
-    let mut i = 0;
-    while i < s.len() {
-        if s[i] == b'#' {
-            let (head, _) = s.split_at(i);
-            return head;
-        }
-        i += 1;
-    }
-    s
-}
+impl FixtureMeta {
+    fn load() -> Self {
+        let mut section = "";
+        let mut vals = std::collections::BTreeMap::<(&str, &str), i64>::new();
+        let mut headers = Vec::new();
+        let mut in_columns = false;
 
-const fn bytes_eq(a: &[u8], b: &[u8]) -> bool {
-    if a.len() != b.len() {
-        return false;
-    }
-    let mut i = 0;
-    while i < a.len() {
-        if a[i] != b[i] {
-            return false;
-        }
-        i += 1;
-    }
-    true
-}
-
-const fn find_byte(s: &[u8], needle: u8) -> Option<usize> {
-    let mut i = 0;
-    while i < s.len() {
-        if s[i] == needle {
-            return Some(i);
-        }
-        i += 1;
-    }
-    None
-}
-
-const fn parse_const_i64(bytes: &[u8]) -> i64 {
-    let s = trim_ascii(bytes);
-    let (neg, digits) = if let Some((&first, rest)) = s.split_first() {
-        if first == b'-' {
-            (true, rest)
-        } else {
-            (false, s)
-        }
-    } else {
-        panic!("empty integer in fixture.toml")
-    };
-    let mut acc: i64 = 0;
-    let mut i = 0;
-    while i < digits.len() {
-        let b = digits[i];
-        if b == b'_' {
-            i += 1;
-            continue;
-        }
-        acc = acc * 10 + (b - b'0') as i64;
-        i += 1;
-    }
-    if neg { -acc } else { acc }
-}
-
-const fn toml_i64(section: &str, key: &str) -> i64 {
-    let bytes = FIXTURE_TOML.as_bytes();
-    let sec_bytes = section.as_bytes();
-    let key_bytes = key.as_bytes();
-    let mut current_sec: &[u8] = b"";
-    let mut start = 0;
-    while start <= bytes.len() {
-        let mut end = start;
-        while end < bytes.len() && bytes[end] != b'\n' {
-            end += 1;
-        }
-        let (_, tail) = bytes.split_at(start);
-        let (raw_line, _) = tail.split_at(end - start);
-        let line = trim_ascii(strip_comment(raw_line));
-        if !line.is_empty() {
-            if let Some((&b'[', rest)) = line.split_first() {
-                if let Some((&b']', sec_inner)) = rest.split_last() {
-                    current_sec = trim_ascii(sec_inner);
+        for raw in FIXTURE_TOML.lines() {
+            let line = raw.split('#').next().unwrap_or("").trim();
+            if line.is_empty() {
+                continue;
+            }
+            if in_columns {
+                for seg in line.split('"').skip(1).step_by(2) {
+                    headers.push(seg);
                 }
-            } else if bytes_eq(current_sec, sec_bytes) {
-                if let Some(eq_idx) = find_byte(line, b'=') {
-                    let (raw_k, raw_v_eq) = line.split_at(eq_idx);
-                    let (_, raw_v) = raw_v_eq.split_at(1);
-                    if bytes_eq(trim_ascii(raw_k), key_bytes) {
-                        return parse_const_i64(raw_v);
+                if line.contains(']') {
+                    in_columns = false;
+                }
+                continue;
+            }
+            if let Some(sec) = line.strip_prefix('[').and_then(|s| s.strip_suffix(']')) {
+                section = sec.trim();
+                continue;
+            }
+            if let Some((raw_k, raw_v)) = line.split_once('=') {
+                let key = raw_k.trim();
+                let val = raw_v.trim();
+                if section == "schema" && key == "columns" {
+                    for seg in val.split('"').skip(1).step_by(2) {
+                        headers.push(seg);
                     }
+                    in_columns = !val.contains(']');
+                } else {
+                    let parsed: i64 = val
+                        .replace('_', "")
+                        .parse()
+                        .unwrap_or_else(|_| panic!("invalid integer for {section}.{key}: {val}"));
+                    vals.insert((section, key), parsed);
                 }
             }
         }
-        if end == bytes.len() {
-            break;
+        let get = |sec: &str, k: &str| -> i64 {
+            *vals
+                .get(&(sec, k))
+                .unwrap_or_else(|| panic!("missing [{sec}].{k} in fixture.toml"))
+        };
+        let contingency = u64::try_from(get("defaults", "contingency"))
+            .expect("defaults.contingency must be non-negative");
+        Self {
+            headers,
+            n_eff: get("defaults", "n_eff"),
+            defect: get("defaults", "defect"),
+            budget_limit: get("defaults", "budget_limit"),
+            budget_elapsed: get("defaults", "budget_elapsed"),
+            accept_threshold: get("defaults", "accept_threshold"),
+            band_width: get("defaults", "band_width"),
+            contingency,
+            absent: get("schema", "absent"),
+            max_fn_code: get("functions", "seal"),
         }
-        start = end + 1;
     }
-    panic!("missing key in fixture.toml")
-}
 
-const fn columns_block() -> &'static [u8] {
-    let bytes = FIXTURE_TOML.as_bytes();
-    let mut in_schema = false;
-    let mut start = 0;
-    while start <= bytes.len() {
-        let mut end = start;
-        while end < bytes.len() && bytes[end] != b'\n' {
-            end += 1;
-        }
-        let (_, tail) = bytes.split_at(start);
-        let (raw_line, _) = tail.split_at(end - start);
-        let line = trim_ascii(strip_comment(raw_line));
-        if !line.is_empty() {
-            if let Some((&b'[', rest)) = line.split_first() {
-                if let Some((&b']', sec_inner)) = rest.split_last() {
-                    in_schema = bytes_eq(trim_ascii(sec_inner), b"schema");
-                }
-            } else if in_schema {
-                if let Some(eq_idx) = find_byte(line, b'=') {
-                    let (raw_k, _) = line.split_at(eq_idx);
-                    if bytes_eq(trim_ascii(raw_k), b"columns") {
-                        let open = start + eq_idx + 1;
-                        let (_, after_eq) = bytes.split_at(open);
-                        let rel_lbrack = find_byte(after_eq, b'[').expect("columns [");
-                        let (_, after_lbrack) = after_eq.split_at(rel_lbrack + 1);
-                        let rel_rbrack = find_byte(after_lbrack, b']').expect("columns ]");
-                        let (inner, _) = after_lbrack.split_at(rel_rbrack);
-                        return inner;
-                    }
-                }
-            }
-        }
-        if end == bytes.len() {
-            break;
-        }
-        start = end + 1;
+    fn col(&self, name: &str) -> usize {
+        self.headers
+            .iter()
+            .position(|&h| h == name)
+            .unwrap_or_else(|| panic!("missing column {name:?} in fixture.toml"))
     }
-    panic!("missing [schema].columns in fixture.toml")
 }
-
-const fn columns_count() -> usize {
-    let block = columns_block();
-    let mut count = 0;
-    let mut in_str = false;
-    let mut i = 0;
-    while i < block.len() {
-        if block[i] == b'"' {
-            if in_str {
-                count += 1;
-                in_str = false;
-            } else {
-                in_str = true;
-            }
-        }
-        i += 1;
-    }
-    count
-}
-
-const fn column_at(index: usize) -> &'static str {
-    let block = columns_block();
-    let mut current = 0;
-    let mut in_str = false;
-    let mut str_start = 0;
-    let mut i = 0;
-    while i < block.len() {
-        if block[i] == b'"' {
-            if in_str {
-                if current == index {
-                    let (_, tail) = block.split_at(str_start);
-                    let (slice, _) = tail.split_at(i - str_start);
-                    return match core::str::from_utf8(slice) {
-                        Ok(s) => s,
-                        Err(_) => panic!("non-utf8 column name"),
-                    };
-                }
-                current += 1;
-                in_str = false;
-            } else {
-                in_str = true;
-                str_start = i + 1;
-            }
-        }
-        i += 1;
-    }
-    panic!("column index out of range")
-}
-
-const fn column_index(name: &str) -> usize {
-    let target = name.as_bytes();
-    let mut i = 0;
-    while i < HEADER_COLUMNS {
-        if bytes_eq(column_at(i).as_bytes(), target) {
-            return i;
-        }
-        i += 1;
-    }
-    panic!("missing column")
-}
-
-const fn build_header_keys() -> [&'static str; HEADER_COLUMNS] {
-    let mut out = [""; HEADER_COLUMNS];
-    let mut i = 0;
-    while i < HEADER_COLUMNS {
-        out[i] = column_at(i);
-        i += 1;
-    }
-    out
-}
-
-const HEADER_COLUMNS: usize = columns_count();
-
-// Column indices, in file order.
-const C_ID: usize = column_index("id");
-const C_FN: usize = column_index("fn");
-const C_TAPE: usize = column_index("tape");
-const C_INSTRUMENT: usize = column_index("instrument");
-const C_MISSING_SLOT: usize = column_index("missing_slot");
-const C_TTS: usize = column_index("tts");
-const C_TTR: usize = column_index("ttr");
-const C_L: usize = column_index("l");
-const C_U: usize = column_index("u");
-const C_C: usize = column_index("c");
-const C_R: usize = column_index("r");
-const C_REVERSIBLE: usize = column_index("reversible");
-const C_GOV_CORRUPT: usize = column_index("gov_corrupt");
-const C_VITAL_FLOOR: usize = column_index("vital_floor");
-const C_GOV_FLOOR: usize = column_index("gov_floor");
-const C_EPI: usize = column_index("epi");
-const C_VITAL: usize = column_index("vital");
-const C_GOV: usize = column_index("gov");
-const C_SITE: usize = column_index("site");
-const C_PROPOSITION: usize = column_index("proposition");
-const C_STEP_INDEX: usize = column_index("step_index");
-const C_M_EPI: usize = column_index("m_epi");
-const C_M_VITAL: usize = column_index("m_vital");
-const C_M_GOV: usize = column_index("m_gov");
-const C_ABSORBED: usize = column_index("absorbed");
-const C_LETHAL_OMISSION: usize = column_index("lethal_omission");
-const C_REOPEN_SEALED: usize = column_index("reopen_sealed");
-const C_BASIN: usize = column_index("basin");
-const C_EXPECT_VARIANT: usize = column_index("expect_variant");
-const C_EXPECT_CAUSE: usize = column_index("expect_cause");
-const C_EXPECT_CONSTRAINT: usize = column_index("expect_constraint");
-const C_EXPECT_FRACTION: usize = column_index("expect_fraction");
-const C_EXPECT_VERDICT: usize = column_index("expect_verdict");
-const C_EXPECT_BINDING: usize = column_index("expect_binding_axis");
-const C_EXPECT_REASON: usize = column_index("expect_reason");
-const C_EXPECT_ERROR: usize = column_index("expect_error");
-
-const DEFAULT_N_EFF: i64 = toml_i64("defaults", "n_eff");
-const DEFAULT_DEFECT: i64 = toml_i64("defaults", "defect");
-const DEFAULT_BUDGET_LIMIT: i64 = toml_i64("defaults", "budget_limit");
-const DEFAULT_BUDGET_ELAPSED: i64 = toml_i64("defaults", "budget_elapsed");
-const DEFAULT_ACCEPT_THRESHOLD: i64 = toml_i64("defaults", "accept_threshold");
-const DEFAULT_BAND_WIDTH: i64 = toml_i64("defaults", "band_width");
-const DEFAULT_CONTINGENCY: u64 = toml_i64("defaults", "contingency") as u64;
-const DEFAULT_ABSENT: i64 = toml_i64("schema", "absent");
-const MAX_FN_CODE: i64 = toml_i64("functions", "seal");
 
 /// The fixture, embedded so the test cannot pass against a different file on disk.
 const FIXTURE: &str = include_str!("../vectors.kv");
@@ -321,16 +128,16 @@ impl Row {
     }
 }
 
-/// The record keys, in the order the fixture writes them.
-const HEADER_KEYS: [&str; HEADER_COLUMNS] = build_header_keys();
-
 /// Parse the fixture as it is written: one record per line, `key=value` pairs
 /// separated by a single space, `#` opening a comment and a blank line ignored.
 ///
 /// This is a second, independent reader of the same bytes — the crate's own parser
 /// is not a dependency of the core — so a grammar the writer and the harness agree
 /// on but the fixture does not obey still fails here.
-fn rows() -> Vec<Row> {
+fn rows(meta: &FixtureMeta) -> Vec<Row> {
+    let c_id = meta.col("id");
+    let c_fn = meta.col("fn");
+    let n_cols = meta.headers.len();
     let mut rows = Vec::new();
     for (index, raw) in FIXTURE.lines().enumerate() {
         let line = raw.trim();
@@ -339,19 +146,20 @@ fn rows() -> Vec<Row> {
         }
         let number = index + 1;
         let mut id = String::new();
-        let mut values = vec![DEFAULT_ABSENT; HEADER_COLUMNS];
-        let mut seen = [false; HEADER_COLUMNS];
+        let mut values = vec![meta.absent; n_cols];
+        let mut seen = vec![false; n_cols];
         for field in line.split(' ') {
             let (key, spelling) = field
                 .split_once('=')
                 .unwrap_or_else(|| panic!("line {number}: {field:?} is not key=value"));
-            let column = HEADER_KEYS
+            let column = meta
+                .headers
                 .iter()
                 .position(|name| *name == key)
                 .unwrap_or_else(|| panic!("line {number}: unknown key {key:?}"));
             assert!(!seen[column], "line {number}: key {key:?} appears twice");
             seen[column] = true;
-            if column == C_ID {
+            if column == c_id {
                 id = spelling.to_string();
                 continue;
             }
@@ -361,9 +169,9 @@ fn rows() -> Vec<Row> {
         }
         assert!(!id.is_empty(), "line {number}: record without an id");
         assert!(
-            (0..=MAX_FN_CODE).contains(&values[C_FN]),
+            (0..=meta.max_fn_code).contains(&values[c_fn]),
             "line {number}: fn={} is not one of the four entry points",
-            values[C_FN]
+            values[c_fn]
         );
         rows.push(Row { id, values });
     }
@@ -465,29 +273,50 @@ struct Observed {
     fractions: Vec<i64>,
 }
 
-fn run_step(row: &Row, seen: &mut Observed) {
-    let instrument = if row.at(C_INSTRUMENT) == 1 {
-        let slot = row.at(C_MISSING_SLOT) as u8;
+fn run_step(row: &Row, meta: &FixtureMeta, seen: &mut Observed) {
+    let c_instrument = meta.col("instrument");
+    let c_missing_slot = meta.col("missing_slot");
+    let c_tts = meta.col("tts");
+    let c_ttr = meta.col("ttr");
+    let c_l = meta.col("l");
+    let c_u = meta.col("u");
+    let c_c = meta.col("c");
+    let c_r = meta.col("r");
+    let c_reversible = meta.col("reversible");
+    let c_vital_floor = meta.col("vital_floor");
+    let c_gov_floor = meta.col("gov_floor");
+    let c_gov_corrupt = meta.col("gov_corrupt");
+    let c_m_epi = meta.col("m_epi");
+    let c_tape = meta.col("tape");
+    let c_lethal_omission = meta.col("lethal_omission");
+    let c_expect_error = meta.col("expect_error");
+    let c_expect_variant = meta.col("expect_variant");
+    let c_expect_cause = meta.col("expect_cause");
+    let c_expect_constraint = meta.col("expect_constraint");
+    let c_expect_fraction = meta.col("expect_fraction");
+
+    let instrument = if row.at(c_instrument) == 1 {
+        let slot = row.at(c_missing_slot) as u8;
         Instrument::Incomplete(MissingSlot::new(slot).expect("slot in 1..7"))
     } else {
-        Instrument::Sealed(readings(row.at(C_M_EPI).max(0)))
+        Instrument::Sealed(readings(row.at(c_m_epi).max(0)))
     };
-    let bounds = Bounds::new(row.at(C_L), row.at(C_U), DEFAULT_N_EFF, DEFAULT_DEFECT);
-    let capacity = Capacity::new(row.at(C_C), 0, row.at(C_R).max(0));
+    let bounds = Bounds::new(row.at(c_l), row.at(c_u), meta.n_eff, meta.defect);
+    let capacity = Capacity::new(row.at(c_c), 0, row.at(c_r).max(0));
     let guards = Guards::new(instrument);
     let params = Params::new(
-        row.at(C_TTS),
-        row.at(C_TTR),
-        row.flag(C_REVERSIBLE),
-        row.flag(C_VITAL_FLOOR),
-        row.flag(C_GOV_FLOOR),
-        row.flag(C_GOV_CORRUPT),
-        Thresholds::new(DEFAULT_ACCEPT_THRESHOLD, DEFAULT_BAND_WIDTH),
+        row.at(c_tts),
+        row.at(c_ttr),
+        row.flag(c_reversible),
+        row.flag(c_vital_floor),
+        row.flag(c_gov_floor),
+        row.flag(c_gov_corrupt),
+        Thresholds::new(meta.accept_threshold, meta.band_width),
     )
-    .with_lethal_omission(row.flag(C_LETHAL_OMISSION));
+    .with_lethal_omission(row.flag(c_lethal_omission));
 
-    let sealed = State::seal(tape_of(row.at(C_TAPE)), bounds, capacity, guards, params);
-    let expect_error = row.at(C_EXPECT_ERROR) as i32;
+    let sealed = State::seal(tape_of(row.at(c_tape)), bounds, capacity, guards, params);
+    let expect_error = row.at(c_expect_error) as i32;
 
     let state = match sealed {
         Ok(state) => state,
@@ -503,29 +332,29 @@ fn run_step(row: &Row, seen: &mut Observed) {
             assert_eq!(expect_error, 0, "{}: step returned where an error was due", row.id);
             assert_eq!(
                 regime.tag() as i64,
-                row.at(C_EXPECT_VARIANT),
+                row.at(c_expect_variant),
                 "{}: regime tag",
                 row.id
             );
             seen.regime_tags[regime.tag() as usize] += 1;
 
             if let Some(cause) = regime.cause() {
-                assert_eq!(cause.code() as i64, row.at(C_EXPECT_CAUSE), "{}: cause", row.id);
+                assert_eq!(cause.code() as i64, row.at(c_expect_cause), "{}: cause", row.id);
                 // The column names a cause that exists: the same value rebuilt from the
                 // column is the value the operator returned, so a typo in the fixture
                 // cannot pass as an unknown code.
-                assert_eq!(cause, cause_of(row.at(C_EXPECT_CAUSE)), "{}: cause", row.id);
+                assert_eq!(cause, cause_of(row.at(c_expect_cause)), "{}: cause", row.id);
             }
             if let Some(breached) = regime.constraint() {
                 assert_eq!(
                     breached.code() as i64,
-                    row.at(C_EXPECT_CONSTRAINT),
+                    row.at(c_expect_constraint),
                     "{}: constraint",
                     row.id
                 );
                 assert_eq!(
                     breached,
-                    constraints_of(row.at(C_EXPECT_CONSTRAINT)),
+                    constraints_of(row.at(c_expect_constraint)),
                     "{}: constraint",
                     row.id
                 );
@@ -533,7 +362,7 @@ fn run_step(row: &Row, seen: &mut Observed) {
             if let Some(fraction) = regime.fraction() {
                 assert_eq!(
                     fraction,
-                    row.at(C_EXPECT_FRACTION),
+                    row.at(c_expect_fraction),
                     "{}: probe fraction",
                     row.id
                 );
@@ -555,115 +384,118 @@ fn run_step(row: &Row, seen: &mut Observed) {
 
     // The scenario flags are read from the row's own inputs, and only asserted when
     // the regime the fixture declares was actually produced.
-    if row.at(C_INSTRUMENT) == 1
-        && row.at(C_TTS) < row.at(C_TTR)
-        && row.at(C_EXPECT_VARIANT) == 4
-        && row.at(C_EXPECT_CAUSE) == 0
+    if row.at(c_instrument) == 1
+        && row.at(c_tts) < row.at(c_ttr)
+        && row.at(c_expect_variant) == 4
+        && row.at(c_expect_cause) == 0
     {
         seen.saw_survival_before_quarantine = true;
     }
-    if row.flag(C_GOV_CORRUPT) && row.flag(C_VITAL_FLOOR) && row.at(C_EXPECT_CAUSE) == 1 {
+    if row.flag(c_gov_corrupt) && row.flag(c_vital_floor) && row.at(c_expect_cause) == 1 {
         seen.saw_q2_before_q3 = true;
     }
-    if row.flag(C_GOV_CORRUPT) && row.flag(C_VITAL_FLOOR) {
+    if row.flag(c_gov_corrupt) && row.flag(c_vital_floor) {
         seen.saw_channel_and_floor = true;
     }
-    if row.at(C_U) < row.at(C_C) && row.at(C_EXPECT_VARIANT) == 5 {
+    if row.at(c_u) < row.at(c_c) && row.at(c_expect_variant) == 5 {
         seen.saw_extent_below_capacity = true;
     }
-    if row.at(C_L) == row.at(C_C)
-        && row.at(C_U) > row.at(C_C)
-        && row.at(C_EXPECT_VARIANT) == 0
-        && row.at(C_EXPECT_ERROR) == 0
+    if row.at(c_l) == row.at(c_c)
+        && row.at(c_u) > row.at(c_c)
+        && row.at(c_expect_variant) == 0
+        && row.at(c_expect_error) == 0
     {
         seen.saw_extent_equal_capacity = true;
     }
-    if row.at(C_U) == row.at(C_C)
-        && row.at(C_EXPECT_VARIANT) == 5
-        && row.at(C_EXPECT_ERROR) == 0
+    if row.at(c_u) == row.at(c_c)
+        && row.at(c_expect_variant) == 5
+        && row.at(c_expect_error) == 0
     {
         seen.saw_upper_equal_capacity = true;
     }
-    if row.at(C_TTS) == row.at(C_TTR) && row.at(C_EXPECT_VARIANT) != 4 {
+    if row.at(c_tts) == row.at(c_ttr) && row.at(c_expect_variant) != 4 {
         seen.saw_latency_equal = true;
     }
-    if row.at(C_EXPECT_ERROR) == -9 {
+    if row.at(c_expect_error) == -9 {
         seen.saw_underflow = true;
     }
-    if row.at(C_EXPECT_CAUSE) == 2 && row.at(C_EXPECT_VARIANT) == 4 {
+    if row.at(c_expect_cause) == 2 && row.at(c_expect_variant) == 4 {
         seen.saw_irreversible_probe = true;
     }
-    if row.at(C_EXPECT_CAUSE) == 3 && row.at(C_EXPECT_VARIANT) == 4 {
+    if row.at(c_expect_cause) == 3 && row.at(c_expect_variant) == 4 {
         seen.saw_survival_and_governance = true;
     }
-    if row.at(C_EXPECT_CAUSE) == 4 && row.at(C_EXPECT_VARIANT) == 4 {
+    if row.at(c_expect_cause) == 4 && row.at(c_expect_variant) == 4 {
         seen.saw_lethal_omission = true;
     }
-    if row.at(C_EXPECT_FRACTION) == 666_666 {
+    if row.at(c_expect_fraction) == 666_666 {
         seen.saw_truncation = true;
     }
 }
 
 /// The margin a boundary names is the reading of the declared site's own axis.
-fn axis_margin(row: &Row, site: i64) -> i64 {
+fn axis_margin(row: &Row, meta: &FixtureMeta, site: i64) -> i64 {
     match site {
-        1..=3 => row.at(C_M_EPI),
-        4..=5 => row.at(C_M_VITAL),
-        6..=7 => row.at(C_M_GOV),
+        1..=3 => row.at(meta.col("m_epi")),
+        4..=5 => row.at(meta.col("m_vital")),
+        6..=7 => row.at(meta.col("m_gov")),
         _ => -1,
     }
 }
 
-fn run_accept(row: &Row, seen: &mut Observed) {
+fn run_accept(row: &Row, meta: &FixtureMeta, seen: &mut Observed) {
+    let c_site = meta.col("site");
+    let c_prop = meta.col("proposition");
+    let c_step_idx = meta.col("step_index");
     let axes = AxialReadings::new(
-        AxisReading::new(row.at(C_EPI).max(0) as usize, score_of(row.at(C_M_EPI))),
-        AxisReading::new(row.at(C_VITAL).max(0) as usize, score_of(row.at(C_M_VITAL))),
-        AxisReading::new(row.at(C_GOV).max(0) as usize, score_of(row.at(C_M_GOV))),
+        AxisReading::new(row.at(meta.col("epi")).max(0) as usize, score_of(row.at(meta.col("m_epi")))),
+        AxisReading::new(row.at(meta.col("vital")).max(0) as usize, score_of(row.at(meta.col("m_vital")))),
+        AxisReading::new(row.at(meta.col("gov")).max(0) as usize, score_of(row.at(meta.col("m_gov")))),
     );
     let declared = Declared::new(
-        proposition_of(row.at(C_PROPOSITION)),
-        site_of(row.at(C_SITE)),
-        if row.at(C_STEP_INDEX) < 0 {
+        proposition_of(row.at(c_prop)),
+        site_of(row.at(c_site)),
+        if row.at(c_step_idx) < 0 {
             None
         } else {
-            Some(row.at(C_STEP_INDEX) as u32)
+            Some(row.at(c_step_idx) as u32)
         },
     )
-    .with_reopen_sealed(row.flag(C_REOPEN_SEALED));
+    .with_reopen_sealed(row.flag(meta.col("reopen_sealed")));
     let sentence = Sentence::new(
         // The tape column is `-1` in the accept rows: absence, not unattestation.
-        if row.at(C_TAPE) == 0 {
+        if row.at(meta.col("tape")) == 0 {
             ControlTape::Unattested
         } else {
             ControlTape::Attested
         },
-        ContingencyTape::new(DEFAULT_CONTINGENCY),
-        Bounds::new(row.at(C_L), row.at(C_U), DEFAULT_N_EFF, DEFAULT_DEFECT),
-        Capacity::new(row.at(C_C), 0, row.at(C_R).max(0)),
-        Budget::new(DEFAULT_BUDGET_LIMIT, DEFAULT_BUDGET_ELAPSED),
+        ContingencyTape::new(meta.contingency),
+        Bounds::new(row.at(meta.col("l")), row.at(meta.col("u")), meta.n_eff, meta.defect),
+        Capacity::new(row.at(meta.col("c")), 0, row.at(meta.col("r")).max(0)),
+        Budget::new(meta.budget_limit, meta.budget_elapsed),
         axes,
         declared,
-        Assessment::new(DEFAULT_ACCEPT_THRESHOLD, DEFAULT_BAND_WIDTH),
+        Assessment::new(meta.accept_threshold, meta.band_width),
     );
     let transcript = Transcript::seal(sentence).expect("an accept row seals");
-    let expect_error = row.at(C_EXPECT_ERROR) as i32;
+    let expect_error = row.at(meta.col("expect_error")) as i32;
 
     match accept(&transcript) {
         Ok(verdict) => {
             assert_eq!(expect_error, 0, "{}: accepted where an error was due", row.id);
             assert_eq!(
                 verdict.tag() as i64,
-                row.at(C_EXPECT_VERDICT),
+                row.at(meta.col("expect_verdict")),
                 "{}: verdict tag",
                 row.id
             );
             seen.verdict_tags[verdict.tag() as usize] += 1;
             match verdict {
                 Verdict::Boundary { site, margin } => {
-                    assert_eq!(site.code() as i64, row.at(C_SITE), "{}: boundary site", row.id);
+                    assert_eq!(site.code() as i64, row.at(c_site), "{}: boundary site", row.id);
                     assert_eq!(
                         margin,
-                        axis_margin(row, site.code() as i64),
+                        axis_margin(row, meta, site.code() as i64),
                         "{}: boundary margin",
                         row.id
                     );
@@ -674,19 +506,19 @@ fn run_accept(row: &Row, seen: &mut Observed) {
                     step,
                 } => {
                     assert_eq!(
-                        proposition.code() as i64,
-                        row.at(C_PROPOSITION),
+                        proposition.code(),
+                        row.at(c_prop),
                         "{}: collapse proposition",
                         row.id
                     );
-                    assert_eq!(site.code() as i64, row.at(C_SITE), "{}: collapse site", row.id);
-                    assert_eq!(step as i64, row.at(C_STEP_INDEX), "{}: collapse step", row.id);
+                    assert_eq!(site.code() as i64, row.at(c_site), "{}: collapse site", row.id);
+                    assert_eq!(step as i64, row.at(c_step_idx), "{}: collapse step", row.id);
                     seen.collapse_sites[site.code() as usize] += 1;
                 }
                 Verdict::Unparsable { reason } => {
                     assert_eq!(
                         reason.code() as i64,
-                        row.at(C_EXPECT_REASON),
+                        row.at(meta.col("expect_reason")),
                         "{}: unparsable reason",
                         row.id
                     );
@@ -707,23 +539,27 @@ fn run_accept(row: &Row, seen: &mut Observed) {
     }
 }
 
-fn run_diagnose(row: &Row, seen: &mut Observed) {
-    let absorbed = row.at(C_ABSORBED) == 1;
+fn run_diagnose(row: &Row, meta: &FixtureMeta, seen: &mut Observed) {
+    let absorbed = row.at(meta.col("absorbed")) == 1;
+    let c_epi = meta.col("epi");
+    let c_vital = meta.col("vital");
+    let c_gov = meta.col("gov");
+    let c_basin = meta.col("basin");
     let steps = [StepReading::new(
-        score_of(row.at(C_EPI)),
-        score_of(row.at(C_VITAL)),
-        score_of(row.at(C_GOV)),
-        score_of(row.at(C_BASIN)),
+        score_of(row.at(c_epi)),
+        score_of(row.at(c_vital)),
+        score_of(row.at(c_gov)),
+        score_of(row.at(c_basin)),
         absorbed,
-        row.at(C_R).max(0),
+        row.at(meta.col("r")).max(0),
     )];
     let view = diagnose(&Trajectory::seal(&steps)).observe();
     if view.theta_basin.is_present() {
         seen.saw_basin_present = true;
     }
-    assert_eq!(view.theta_basin, score_of(row.at(C_BASIN)), "{}: basin fold", row.id);
+    assert_eq!(view.theta_basin, score_of(row.at(c_basin)), "{}: basin fold", row.id);
 
-    let expected = row.at(C_EXPECT_BINDING);
+    let expected = row.at(meta.col("expect_binding_axis"));
     assert_eq!(
         view.binding_axis,
         axis_of(expected),
@@ -732,7 +568,7 @@ fn run_diagnose(row: &Row, seen: &mut Observed) {
     );
     seen.binding[expected as usize] += 1;
 
-    assert_eq!(view.s_epi, score_of(row.at(C_EPI)), "{}: epi fold", row.id);
+    assert_eq!(view.s_epi, score_of(row.at(c_epi)), "{}: epi fold", row.id);
     if absorbed {
         seen.saw_absorbed = true;
         assert_eq!(view.ruin_step, Some(0), "{}: ruin step", row.id);
@@ -740,36 +576,36 @@ fn run_diagnose(row: &Row, seen: &mut Observed) {
         // the fold reports only the steps that were not absorbed: none here.
         assert_eq!(view.s_vital, Score::Missing, "{}: vital after absorption", row.id);
     } else {
-        assert_eq!(view.s_vital, score_of(row.at(C_VITAL)), "{}: vital fold", row.id);
+        assert_eq!(view.s_vital, score_of(row.at(c_vital)), "{}: vital fold", row.id);
     }
-    assert_eq!(view.s_gov, score_of(row.at(C_GOV)), "{}: gov fold", row.id);
+    assert_eq!(view.s_gov, score_of(row.at(c_gov)), "{}: gov fold", row.id);
     assert_eq!(view.absorbed, absorbed, "{}: absorbed flag", row.id);
 }
 
-fn run_seal(row: &Row, seen: &mut Observed) {
-    let instrument = if row.at(C_INSTRUMENT) == 1 {
+fn run_seal(row: &Row, meta: &FixtureMeta, seen: &mut Observed) {
+    let instrument = if row.at(meta.col("instrument")) == 1 {
         Instrument::Incomplete(
-            MissingSlot::new(row.at(C_MISSING_SLOT) as u8).expect("slot in 1..7"),
+            MissingSlot::new(row.at(meta.col("missing_slot")) as u8).expect("slot in 1..7"),
         )
     } else {
         Instrument::Sealed(readings(500_000))
     };
     let result = State::seal(
-        tape_of(row.at(C_TAPE)),
-        Bounds::new(row.at(C_L), row.at(C_U), DEFAULT_N_EFF, DEFAULT_DEFECT),
-        Capacity::new(row.at(C_C), 0, row.at(C_R)),
+        tape_of(row.at(meta.col("tape"))),
+        Bounds::new(row.at(meta.col("l")), row.at(meta.col("u")), meta.n_eff, meta.defect),
+        Capacity::new(row.at(meta.col("c")), 0, row.at(meta.col("r"))),
         Guards::new(instrument),
         Params::new(
-            row.at(C_TTS),
-            row.at(C_TTR),
-            row.flag(C_REVERSIBLE),
-            row.flag(C_VITAL_FLOOR),
-            row.flag(C_GOV_FLOOR),
-            row.flag(C_GOV_CORRUPT),
-            Thresholds::new(DEFAULT_ACCEPT_THRESHOLD, DEFAULT_BAND_WIDTH),
+            row.at(meta.col("tts")),
+            row.at(meta.col("ttr")),
+            row.flag(meta.col("reversible")),
+            row.flag(meta.col("vital_floor")),
+            row.flag(meta.col("gov_floor")),
+            row.flag(meta.col("gov_corrupt")),
+            Thresholds::new(meta.accept_threshold, meta.band_width),
         ),
     );
-    let expect_error = row.at(C_EXPECT_ERROR) as i32;
+    let expect_error = row.at(meta.col("expect_error")) as i32;
     match result {
         Ok(_) => assert_eq!(expect_error, 0, "{}: sealed where an error was due", row.id),
         Err(error) => {
@@ -781,14 +617,16 @@ fn run_seal(row: &Row, seen: &mut Observed) {
 
 #[test]
 fn every_fixture_row_is_executed_and_matches_its_expectation() {
-    let rows = rows();
+    let meta = FixtureMeta::load();
+    let rows = rows(&meta);
+    let c_fn = meta.col("fn");
     assert_eq!(rows.len(), VECTORS_DATA_ROWS, "{} data rows", VECTORS_DATA_ROWS);
 
     let mut seen = Observed::default();
     let mut functions = [0usize; 4];
 
     for row in &rows {
-        let function = row.at(C_FN);
+        let function = row.at(c_fn);
         assert!(
             (0..=3).contains(&function),
             "{}: unknown entry point {}",
@@ -797,10 +635,10 @@ fn every_fixture_row_is_executed_and_matches_its_expectation() {
         );
         functions[function as usize] += 1;
         match function {
-            0 => run_step(row, &mut seen),
-            1 => run_accept(row, &mut seen),
-            2 => run_diagnose(row, &mut seen),
-            _ => run_seal(row, &mut seen),
+            0 => run_step(row, &meta, &mut seen),
+            1 => run_accept(row, &meta, &mut seen),
+            2 => run_diagnose(row, &meta, &mut seen),
+            _ => run_seal(row, &meta, &mut seen),
         }
     }
 
@@ -816,8 +654,8 @@ fn every_fixture_row_is_executed_and_matches_its_expectation() {
     assert_eq!(seen.collapse_sites[1..8], [3, 1, 1, 1, 1, 1, 1]);
     // `01` §6.2 — all seven slots quarantined.
     assert_eq!(&seen.slots[1..8], &[1, 1, 1, 1, 1, 1, 1]);
-    for slot in 1..=7 {
-        assert!(seen.saw_quarantine_every_slot[slot], "slot {}", slot);
+    for (slot, &saw) in seen.saw_quarantine_every_slot.iter().enumerate().skip(1) {
+        assert!(saw, "slot {}", slot);
     }
     // `01` §6.3 — binding axis across none, epistemic, vital, governance.
     assert_eq!(&seen.binding, &[2, 3, 1, 1], "binding axis histogram");
@@ -850,7 +688,8 @@ fn every_fixture_row_is_executed_and_matches_its_expectation() {
 fn the_harness_does_not_invent_a_row() {
     // `01` §6.4: the fixture is `VECTORS_DATA_ROWS` records under a comment header,
     // and every id is distinct with a single letter prefix.
-    let rows = rows();
+    let meta = FixtureMeta::load();
+    let rows = rows(&meta);
     assert_eq!(rows.len(), VECTORS_DATA_ROWS, "one record per data line");
     let mut ids: Vec<&str> = rows.iter().map(|row| row.id.as_str()).collect();
     let total = ids.len();
@@ -889,10 +728,15 @@ fn the_probe_fraction_table_is_the_one_the_fixture_states() {
 fn the_fixture_drives_the_seven_sites_and_three_propositions() {
     // The collapse rows must pair sites with the proposition of the same axis: the
     // fixture is the evidence that the -11 pre-gate is not masking a real collapse.
-    for row in rows() {
-        if row.at(C_FN) == 1 && row.at(C_EXPECT_VERDICT) == 2 {
-            let site = Site::from_code(row.at(C_SITE) as u8).unwrap();
-            let proposition = Proposition::from_code(row.at(C_PROPOSITION)).unwrap();
+    let meta = FixtureMeta::load();
+    let c_fn = meta.col("fn");
+    let c_expect_verdict = meta.col("expect_verdict");
+    let c_site = meta.col("site");
+    let c_proposition = meta.col("proposition");
+    for row in rows(&meta) {
+        if row.at(c_fn) == 1 && row.at(c_expect_verdict) == 2 {
+            let site = Site::from_code(row.at(c_site) as u8).unwrap();
+            let proposition = Proposition::from_code(row.at(c_proposition)).unwrap();
             assert_eq!(
                 site.axis(),
                 proposition.axis(),

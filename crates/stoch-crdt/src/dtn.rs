@@ -156,4 +156,52 @@ mod tests {
         .expect("urgent bypass");
         assert_eq!(dtn.pop_ready(1).map(|b| b.payload), Some(99));
     }
+
+    #[test]
+    fn dtn_validation_utilization_eviction_and_expiry_paths() {
+        assert!(matches!(StoreCarryQueue::<u8>::new(0, 1), Err(CrdtError::InvalidDomain(_))));
+        assert!(matches!(StoreCarryQueue::<u8>::new(2, 0), Err(CrdtError::InvalidDomain(_))));
+        assert!(matches!(StoreCarryQueue::<u8>::new(2, 3), Err(CrdtError::InvalidDomain(_))));
+
+        let mut q = StoreCarryQueue::new(2, 1).expect("valid");
+        assert!(q.is_empty());
+        assert_eq!(q.len(), 0);
+        assert_eq!(q.utilization_millionths(), Ok(0));
+
+        // Already expired bundle is refused.
+        assert!(matches!(
+            q.enqueue(StoreCarryBundle { payload: 1_u8, expiry_epoch: 4, urgent: false }, 5),
+            Err(CrdtError::InvalidDomain(_))
+        ));
+
+        // Fill capacity=2 with 1 routine + 1 urgent; then a 2nd urgent evicts the routine item.
+        q.enqueue(StoreCarryBundle { payload: 10, expiry_epoch: 20, urgent: false }, 5).unwrap();
+        assert!(!q.is_empty());
+        assert_eq!(q.len(), 1);
+        assert_eq!(q.utilization_millionths(), Ok(500_000));
+
+        q.enqueue(StoreCarryBundle { payload: 20, expiry_epoch: 20, urgent: true }, 5).unwrap();
+        assert_eq!(q.utilization_millionths(), Ok(UNIT));
+
+        q.enqueue(StoreCarryBundle { payload: 30, expiry_epoch: 20, urgent: true }, 5).unwrap();
+        assert_eq!(q.len(), 2);
+
+        // Once all slots are urgent, another urgent bundle hits CapacityFull.
+        assert_eq!(
+            q.enqueue(StoreCarryBundle { payload: 40, expiry_epoch: 20, urgent: true }, 5),
+            Err(CrdtError::CapacityFull)
+        );
+
+        // Pop urgent items, then test routine pop_front when below shed_threshold=2.
+        assert_eq!(q.pop_ready(5).map(|b| b.payload), Some(20));
+        assert_eq!(q.pop_ready(5).map(|b| b.payload), Some(30));
+        assert_eq!(q.pop_ready(5), None);
+
+        let mut q2 = StoreCarryQueue::new(2, 2).expect("valid");
+        q2.enqueue(StoreCarryBundle { payload: 7, expiry_epoch: 10, urgent: false }, 1).unwrap();
+        q2.enqueue(StoreCarryBundle { payload: 8, expiry_epoch: 10, urgent: false }, 1).unwrap();
+        // Saturated at shed_threshold=2 with no urgent bundles -> falls through to pop_front.
+        assert_eq!(q2.pop_ready(1).map(|b| b.payload), Some(7));
+        assert_eq!(q2.pop_ready(11), None);
+    }
 }

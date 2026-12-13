@@ -36,7 +36,7 @@ fn the_scale_and_the_bound_are_the_normative_values() {
     // inside the bound stays inside `i64` for the divisions the core performs:
     // `MAX_ABS * SCALE = 1e15`, four orders of magnitude under `i64::MAX`.
     assert_eq!(MAX_ABS * SCALE, 1_000_000_000_000_000);
-    assert!(MAX_ABS * SCALE < i64::MAX / 1000);
+    const { assert!(MAX_ABS * SCALE < i64::MAX / 1000) };
 }
 
 #[test]
@@ -108,7 +108,7 @@ fn the_probe_refuses_its_own_preconditions_defensively() {
 
 #[test]
 fn the_bound_is_enforced_at_the_door_and_not_by_luck() {
-    assert_eq!(seal(120, 400, 200, 0).is_ok(), true);
+    assert!(seal(120, 400, 200, 0).is_ok());
     assert_eq!(
         seal(120, MAX_ABS + 1, 200, 0),
         Err(Error::ScaleOverflow),

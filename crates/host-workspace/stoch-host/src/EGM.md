@@ -28,7 +28,7 @@ Host runtime governance, cryptography, capability firewall, overlay, HSM seam, a
 - `[lib.rs:#![deny(unsafe_code)]]` Enforces `#![deny(unsafe_code)]` (except localized FFI under `simulated-hsm-ffi`), `#![deny(missing_docs)]`, `#![deny(clippy::float_arithmetic)]`, and `#![forbid(clippy::cast_possible_truncation)]`.
 - `[lib.rs:RetrospectiveAudit]` Provides no conversion back into `stoch_core::State`, `Bounds`, or `Params` (enforced by `compile_fail` doctest), isolating ex-post diagnosis from control actions.
 - `[config.rs:HostConfig::from_toml_str]` and `[config.rs:OcapPolicyConfig::validate]` Reject unknown sections/keys, duplicate keys, missing keys, malformed integer literals, and `max_transport_deleg_ttl_secs == 0`.
-- `[config.rs:const_toml_i64]` / `[config.rs:const_toml_u64]` Panic at compile time on missing or malformed `DEFAULT_HOST_TOML` keys.
+- `[config.rs:const_toml_i64]` Panics at compile time on missing or malformed `DEFAULT_HOST_TOML` keys.
 - `[disclosure.rs:Level1Cue::pack]` and `[disclosure.rs:Level1Cue::unpack]` Pack/unpack 1-byte cues while rejecting invalid 3-bit regime tags `6..=7`; `[disclosure.rs:Level1Cue::within_throughput_ceiling]` holds iff `cues_per_sec.saturating_mul(8) <= 10`.
 - `[emergency.rs:LocalEmergencyController::evaluate_local_survival]` Evaluates `stoch_core::step` locally without distributed locks or consensus.
 - `[frost.rs:SingleUseNonceStore::commit_round1]` Enforces strictly increasing `ceremony.attempt` per `(assembly_id, ucan_cid)` and rejects spent UCANs via `CustodyLedger::is_ucan_spent`.

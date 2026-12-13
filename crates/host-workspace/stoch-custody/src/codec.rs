@@ -143,6 +143,26 @@ fn encode_u64_mac(
     Ok(out)
 }
 
+fn verify_hmac_suffix(
+    stored: &[u8],
+    expected: &[u8],
+    err_msg: &'static str,
+) -> Result<(), CustodyError> {
+    let stored_tag: [u8; 32] = stored
+        .get(stored.len().saturating_sub(32)..)
+        .and_then(|s| s.try_into().ok())
+        .ok_or(CustodyError::IntegrityCorruption(err_msg))?;
+    let expected_tag: [u8; 32] = expected
+        .get(expected.len().saturating_sub(32)..)
+        .and_then(|s| s.try_into().ok())
+        .ok_or(CustodyError::IntegrityCorruption(err_msg))?;
+    if ct_eq(&stored_tag, &expected_tag) {
+        Ok(())
+    } else {
+        Err(CustodyError::IntegrityCorruption(err_msg))
+    }
+}
+
 fn verify_u64_mac(
     mac_key: &[u8; 32],
     domain: &[u8],
@@ -152,17 +172,8 @@ fn verify_u64_mac(
 ) -> Result<u64, CustodyError> {
     let value = read_u64(&stored[0..8])?;
     let expected = encode_u64_mac(mac_key, domain, key_bytes, value)?;
-    let stored_tag: [u8; 32] = stored[8..40]
-        .try_into()
-        .map_err(|_| CustodyError::IntegrityCorruption(err_msg))?;
-    let expected_tag: [u8; 32] = expected[8..40]
-        .try_into()
-        .map_err(|_| CustodyError::IntegrityCorruption(err_msg))?;
-    if ct_eq(&stored_tag, &expected_tag) {
-        Ok(value)
-    } else {
-        Err(CustodyError::IntegrityCorruption(err_msg))
-    }
+    verify_hmac_suffix(stored, &expected, err_msg)?;
+    Ok(value)
 }
 
 pub(crate) fn encode_deleg_seq(
@@ -529,16 +540,8 @@ pub(crate) fn decode_heads(mac_key: &[u8; 32], bytes: &[u8]) -> Result<CustodyHe
         contingency_total_sealed: read_u64(&bytes[24..32])?,
         reopen_total: read_u64(&bytes[32..40])?,
     };
-    let stored: [u8; 32] = bytes[40..72]
-        .try_into()
-        .map_err(|_| CustodyError::IntegrityCorruption("invalid heads digest"))?;
     let expected = encode_heads(mac_key, &heads)?;
-    let expected_tag: [u8; 32] = expected[40..72]
-        .try_into()
-        .map_err(|_| CustodyError::IntegrityCorruption("invalid heads digest"))?;
-    if !ct_eq(&stored, &expected_tag) {
-        return Err(CustodyError::IntegrityCorruption("metadata heads HMAC mismatch"));
-    }
+    verify_hmac_suffix(bytes, &expected, "metadata heads HMAC mismatch")?;
     Ok(heads)
 }
 
@@ -594,16 +597,8 @@ pub(crate) fn decode_snapshot(
             .try_into()
             .map_err(|_| CustodyError::IntegrityCorruption("snapshot hash width"))?,
     };
-    let stored: [u8; 32] = bytes[88..120]
-        .try_into()
-        .map_err(|_| CustodyError::IntegrityCorruption("snapshot tag width"))?;
     let expected = encode_snapshot(mac_key, &snap)?;
-    let expected_tag: [u8; 32] = expected[88..120]
-        .try_into()
-        .map_err(|_| CustodyError::IntegrityCorruption("snapshot tag width"))?;
-    if !ct_eq(&stored, &expected_tag) {
-        return Err(CustodyError::IntegrityCorruption("snapshot HMAC mismatch"));
-    }
+    verify_hmac_suffix(bytes, &expected, "snapshot HMAC mismatch")?;
     Ok(snap)
 }
 

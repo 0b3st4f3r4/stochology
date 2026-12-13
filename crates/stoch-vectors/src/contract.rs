@@ -258,3 +258,105 @@ pub fn sweep(root: &Path) -> Result<Sweep, String> {
         errors,
     })
 }
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use std::time::{SystemTime, UNIX_EPOCH};
+
+    struct TempDir(PathBuf);
+
+    impl TempDir {
+        fn new(label: &str) -> Self {
+            let nanos = SystemTime::now()
+                .duration_since(UNIX_EPOCH)
+                .map(|d| d.as_nanos())
+                .unwrap_or(0);
+            let dir = std::env::temp_dir().join(format!(
+                "stoch_vectors_contract_{label}_{}_{}",
+                std::process::id(),
+                nanos
+            ));
+            fs::create_dir_all(&dir).expect("create temp dir");
+            Self(dir)
+        }
+    }
+
+    impl Drop for TempDir {
+        fn drop(&mut self) {
+            let _ = fs::remove_dir_all(&self.0);
+        }
+    }
+
+    fn valid_agents_doc() -> &'static str {
+        concat!(
+            "9. **Concordance.**\n",
+            "| Proposition | Canonical | Contradicting variants |\n",
+            "| :--- | :--- | :--- |\n",
+            "| P1 | `canon one` | `bad one` |\n",
+            "| P2 | `canon two` | `bad two` |\n",
+            "| P3 | `canon three` | `bad three` |\n",
+            "| P4 | `canon four` | `bad four` |\n",
+        )
+    }
+
+    #[test]
+    fn parse_contract_rejects_malformed_sections_and_rows() {
+        assert!(parse_contract("no concordance here").is_err());
+
+        let bad_canon = concat!(
+            "9. **Concordance.**\n",
+            "| Proposition | C | V |\n| :--- | :--- | :--- |\n",
+            "| P1 | none | `v1` |\n",
+        );
+        assert!(parse_contract(bad_canon).unwrap_err().contains("canonical strings"));
+
+        let no_variants = concat!(
+            "9. **Concordance.**\n",
+            "| Proposition | C | V |\n| :--- | :--- | :--- |\n",
+            "| P1 | `c1` | none |\n",
+        );
+        assert!(parse_contract(no_variants).unwrap_err().contains("contradicting variant"));
+
+        let too_few_rows = concat!(
+            "9. **Concordance.**\n",
+            "| Proposition | C | V |\n| :--- | :--- | :--- |\n",
+            "| short |\n",
+            "| P1 | `c1` | `v1` |\n",
+            "\n",
+        );
+        assert!(parse_contract(too_few_rows).unwrap_err().contains("expected 4"));
+
+        assert_eq!(backticked("`ok` and `unclosed"), vec!["ok".to_string()]);
+    }
+
+    #[test]
+    fn book_files_and_sweep_flag_missing_canon_and_crate_prose() {
+        let tmp = TempDir::new("sweep");
+        let root = &tmp.0;
+
+        assert!(book_files(root).is_err());
+
+        fs::write(root.join("AGENTS.md"), valid_agents_doc()).unwrap();
+        fs::create_dir_all(root.join("book-src")).unwrap();
+        fs::create_dir_all(root.join("crates/demo/src")).unwrap();
+
+        // Only 3 of 4 canonical strings present in book-src/, plus crate carries canonical & variant.
+        fs::write(
+            root.join("book-src/01.md"),
+            "canon one\ncanon two\ncanon three\n",
+        )
+        .unwrap();
+        fs::write(
+            root.join("crates/demo/src/lib.rs"),
+            "const A: &str = \"canon one\";\nconst B: &str = \"bad two\";\n",
+        )
+        .unwrap();
+
+        let res = sweep(root).expect("sweep runs");
+        assert!(!res.passed());
+        assert!(res.errors.iter().any(|e| e.contains("canon four")));
+        assert!(res.errors.iter().any(|e| e.contains("carries the canonical string")));
+        assert!(res.errors.iter().any(|e| e.contains("carries a contradicting variant")));
+    }
+}

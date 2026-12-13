@@ -25,6 +25,7 @@ Host-only bitemporal two-tape custody storage engine backed by `redb` two-phase 
   - `[lib.rs:CustodyLedger::append_counter_inductive_reopen]` Appends an escrowed counter-inductive reopen record to `REOPEN_LOG` linked to a prior control record.
   - `[lib.rs:CustodyLedger::read_reopen]` Reads and verifies a record by sequence from `REOPEN_LOG`.
   - `[lib.rs:CustodyLedger::verify_full_chain]` Audits all 8 tables end-to-end for HMAC tags, contiguous 1-based sequences, and hash backlinks.
+  - `[lib.rs:CustodyLedger::compact]` Compacts the underlying `redb` database file to reclaim freelist pages while preserving all authenticated custody invariants.
 - `[codec.rs:TapeRecord]` (re-exported via `[lib.rs:TapeRecord]`) Decoded, verified tape record (`seq`, `valid_ts`, `tx_ts`, `prev_seq`, `prev_hash`, `payload`, `seal_hash`).
 - `[codec.rs:CounterInductiveReopen]` (re-exported via `[lib.rs:CounterInductiveReopen]`) Decoded, verified counter-inductive reopen record (`seq`, `valid_ts`, `tx_ts`, `escrow_deposit`, `prior_control_seq`, `prior_control_hash`, `prev_seq`, `prev_hash`, `rationale`, `seal_hash`).
 - `[codec.rs:CustodyHeads]` (re-exported via `[lib.rs:CustodyHeads]`) Active heads and total seal counters (`control_active_seq`, `control_total_sealed`, `contingency_active_seq`, `contingency_total_sealed`, `reopen_total`).

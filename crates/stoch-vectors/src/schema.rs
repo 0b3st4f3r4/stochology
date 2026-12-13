@@ -816,4 +816,40 @@ mod tests {
         let rows = vec![step, diagnose];
         assert_eq!(parse(&render(&rows)).expect("round trip"), rows);
     }
+
+    #[test]
+    fn toml_const_helpers_and_edge_errors_are_covered() {
+        assert_eq!(trim_ascii(b" \t\r\nx\n\r\t "), b"x");
+        assert_eq!(trim_ascii(b"   "), b"");
+        assert_eq!(strip_comment(b"a = 1 # comment"), b"a = 1 ");
+        assert_eq!(strip_comment(b"plain"), b"plain");
+        assert!(bytes_eq(b"id", b"id"));
+        assert!(!bytes_eq(b"id", b"fn"));
+        assert!(!bytes_eq(b"id", b"ids"));
+        assert_eq!(find_byte(b"a=b", b'='), Some(1));
+        assert_eq!(find_byte(b"abc", b'='), None);
+        assert_eq!(parse_const_i64(b" 1_000 "), 1000);
+        assert_eq!(parse_const_i64(b" -7 "), -7);
+        assert_eq!(toml_i64(FIXTURE_TOML, "functions", "step"), FN_STEP);
+        assert!(!columns_block(FIXTURE_TOML).is_empty());
+        assert_eq!(toml_columns_count(FIXTURE_TOML), COLUMNS);
+        assert_eq!(toml_column_at(FIXTURE_TOML, 0), "id");
+        assert_eq!(toml_column_index(FIXTURE_TOML, "id"), 0);
+        assert_eq!(build_header(), HEADER);
+
+        assert_eq!(required_keys(99), &["fn"]);
+        assert_eq!(axis_margin_key(6), Some("m_gov"));
+        assert_eq!(axis_margin_key(0), None);
+        let gov_boundary = one("id=r21 fn=1 l=200 u=400 c=120 epi=1 vital=1 gov=1 site=6 m_gov=100 expect_verdict=1 expect_error=0\n");
+        assert_eq!(expectation_column(&gov_boundary), Some(C_EXPECT_VERDICT));
+
+        let empty_id = parse("id= fn=2 absorbed=1 expect_binding_axis=2 expect_error=0\n").unwrap_err();
+        assert!(empty_id.message.contains("empty id"), "{empty_id}");
+        let no_fn = parse("id=r22 absorbed=1 expect_binding_axis=2 expect_error=0\n").unwrap_err();
+        assert!(no_fn.message.contains("names no function"), "{no_fn}");
+
+        let mut unknown_fn = Row::new("r23");
+        unknown_fn.set(C_FN, 99).set(C_EXPECT_ERROR, 0);
+        assert_eq!(expectation_column(&unknown_fn), None);
+    }
 }

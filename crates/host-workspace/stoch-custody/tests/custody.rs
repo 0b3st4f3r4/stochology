@@ -359,3 +359,26 @@ fn duplicate_r0_snapshot_rejected_and_verify_full_chain_catches_orphans_and_reop
         Err(CustodyError::IntegrityCorruption(_))
     ));
 }
+
+#[test]
+fn compact_preserves_authenticated_custody_chain() {
+    let tmp = TempDb::new("compact");
+    let key = [0x5A_u8; 32];
+    {
+        let mut ledger = CustodyLedger::open_with_key(&tmp.db_path, key).expect("open");
+        let _ = ledger.append_control(10, 10, b"seal-before-compact").expect("c1");
+        for i in 0_u8..16 {
+            let target = [i; 32];
+            ledger.refuse_r2_target(&target).expect("refuse");
+            ledger.unrefuse_r2_target(&target).expect("unrefuse");
+        }
+        ledger.create_r0_snapshot(1).expect("snap");
+        let _compacted = ledger.compact().expect("compact succeeds");
+        assert_eq!(ledger.verify_full_chain().expect("chain intact").control_total_sealed, 1);
+    }
+
+    let reopened = CustodyLedger::open_with_key(&tmp.db_path, key).expect("reopen after compact");
+    let heads = reopened.verify_full_chain().expect("reopened chain verified");
+    assert_eq!(heads.control_total_sealed, 1);
+    assert_eq!(reopened.read_control(1).expect("read control 1").payload, b"seal-before-compact");
+}

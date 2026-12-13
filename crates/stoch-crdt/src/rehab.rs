@@ -569,4 +569,91 @@ mod tests {
             }
         }
     }
+
+    #[test]
+    fn rehab_policy_boundaries_verified_advance_and_quorum_transitions() {
+        assert_eq!(ExilePhase::Active.conductance_cap_millionths(), UNIT);
+        assert!(matches!(
+            RehabPolicy::new_byzantine(1, 2, 10, usize::MAX),
+            Err(CrdtError::InvalidDomain(_))
+        ));
+
+        let policy = RehabPolicy::new(2, 3, 10).expect("valid");
+        assert_eq!(policy.vigil_duration(0), Ok(0));
+        assert!(matches!(
+            policy.vigil_duration(u64::from(u32::MAX) + 2),
+            Err(CrdtError::InvalidDomain(_))
+        ));
+
+        // Graph floor rejections for q_fraud and q_rehab bounds.
+        let bad_fraud = RehabPolicy::new(5, 6, 10).unwrap();
+        assert!(matches!(
+            bad_fraud.validate_graph_floor(4, 5, 1),
+            Err(CrdtError::QuorumViolation(_))
+        ));
+        let bad_rehab = RehabPolicy::new(2, 4, 10).unwrap();
+        assert!(matches!(
+            bad_rehab.validate_graph_floor(4, 5, 1),
+            Err(CrdtError::QuorumViolation(_))
+        ));
+
+        let def = RehabLattice::default();
+        assert_eq!(def, RehabLattice::new_active());
+        let snap = RehabLattice::at_state(2, ExilePhase::Canary);
+        assert_eq!(snap.generation(), 2);
+        assert_eq!(snap.phase(), ExilePhase::Canary);
+
+        // Self-vote and Active no-op on vote_advance, plus vote_advance_verified.
+        let mut node = RehabLattice::new_active_for(id(1));
+        assert!(matches!(
+            node.vote_advance(&policy, id(1), 0),
+            Err(CrdtError::QuorumViolation(_))
+        ));
+        assert_eq!(node.vote_advance(&policy, id(2), 0), Ok(ExilePhase::Active));
+
+        assert!(!node.vote_quarantine(&policy, id(2), id(88)).unwrap());
+        assert!(node.vote_quarantine(&policy, id(3), id(88)).unwrap());
+        assert_eq!(node.phase(), ExilePhase::Quarantined);
+
+        assert!(matches!(
+            node.vote_advance_verified(&policy, id(2), ExilePhase::Canary, 0),
+            Err(CrdtError::QuorumViolation(_))
+        ));
+        for voter in [id(2), id(3), id(4)] {
+            let _ = node.vote_advance_verified(&policy, voter, ExilePhase::Active, 0).unwrap();
+        }
+        assert_eq!(node.phase(), ExilePhase::Canary);
+
+        // Advance Canary -> Pharmacovigilance -> Active via join + apply_quorum.
+        let mut replica = RehabLattice::at_state(1, ExilePhase::Canary);
+        for voter in [id(2), id(3), id(4)] {
+            let _ = replica.vote_advance(&policy, voter, 0).unwrap();
+        }
+        assert_eq!(replica.phase(), ExilePhase::Pharmacovigilance);
+        let mut copy = replica.clone();
+        for voter in [id(2), id(3), id(4)] {
+            let _ = copy.vote_advance(&policy, voter, 10).unwrap();
+        }
+        assert_eq!(copy.phase(), ExilePhase::Active);
+
+        // Re-join an older generation/phase with a higher-phase replica, and test apply_quorum backoff halt.
+        let mut stalled = RehabLattice::new_active_for(id(1));
+        stalled.join(&replica);
+        assert_eq!(stalled.phase(), ExilePhase::Pharmacovigilance);
+        let mut active_votes = RehabLattice::new_active_for(id(1));
+        active_votes.join(&copy);
+        // Copy had subject_id=[0;32], so join_with_policy with matching subject_id=id(1) via vote_advance on node:
+        for voter in [id(2), id(3), id(4)] {
+            let _ = node.vote_advance(&policy, voter, 0).unwrap();
+        }
+        assert_eq!(node.phase(), ExilePhase::Pharmacovigilance);
+        let mut node_clone = node.clone();
+        for voter in [id(2), id(3), id(4)] {
+            let _ = node_clone.vote_advance(&policy, voter, 10).unwrap();
+        }
+        node.apply_quorum(&policy, 5).unwrap();
+        assert_eq!(node.phase(), ExilePhase::Pharmacovigilance);
+        node.join_with_policy(&node_clone, &policy, 10).unwrap();
+        assert_eq!(node.phase(), ExilePhase::Active);
+    }
 }

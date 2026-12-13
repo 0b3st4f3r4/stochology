@@ -203,6 +203,7 @@ pub struct Sentence {
 
 impl Sentence {
     /// A sentence from its eight records.
+    #[allow(clippy::too_many_arguments)]
     pub const fn new(
         tape: ControlTape,
         contingency: ContingencyTape,
@@ -276,7 +277,7 @@ impl Transcript {
             sentence.assessment.accept_threshold,
             sentence.assessment.band_width,
         ] {
-            if q > MAX_ABS || q < -MAX_ABS {
+            if !(-MAX_ABS..=MAX_ABS).contains(&q) {
                 return Err(Error::ScaleOverflow);
             }
         }

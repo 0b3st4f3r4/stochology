@@ -763,6 +763,12 @@ impl CustodyLedger {
 
         Ok(heads)
     }
+
+    /// Compacts the underlying `redb` database file to reclaim freelist pages after
+    /// snapshot or refusal turnover while preserving all authenticated custody invariants.
+    pub fn compact(&mut self) -> Result<bool, CustodyError> {
+        self.db.compact().map_err(map_storage)
+    }
 }
 
 fn verify_tape_chain(

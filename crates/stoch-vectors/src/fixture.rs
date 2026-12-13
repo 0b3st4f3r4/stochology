@@ -151,10 +151,10 @@ pub fn expected_line(row: &Row) -> String {
                 absorbed as i64,
                 if absorbed { "0" } else { "-" },
                 row.at(C_R).max(0),
-                score_cell(row.at(C_EPI)),
-                if absorbed { "-".to_string() } else { score_cell(row.at(C_VITAL)) },
-                score_cell(row.at(C_GOV)),
-                score_cell(row.at(C_BASIN)),
+                dash(row.at(C_EPI)),
+                if absorbed { "-".to_string() } else { dash(row.at(C_VITAL)) },
+                dash(row.at(C_GOV)),
+                dash(row.at(C_BASIN)),
             )
         }
         FN_SEAL => "seal sealed".to_string(),
@@ -217,10 +217,10 @@ pub fn observed_line(row: &Row) -> String {
                     Score::Present(v) => v.to_string(),
                     Score::Missing => "-".to_string(),
                 },
-                score_cell(score_code(view.s_epi)),
-                score_cell(score_code(view.s_vital)),
-                score_cell(score_code(view.s_gov)),
-                score_cell(score_code(view.theta_basin)),
+                dash(score_code(view.s_epi)),
+                dash(score_code(view.s_vital)),
+                dash(score_code(view.s_gov)),
+                dash(score_code(view.theta_basin)),
             )
         }
         FN_SEAL => match run_seal(row) {
@@ -367,14 +367,6 @@ fn score_code(score: Score) -> i64 {
     match score {
         Score::Present(value) => value,
         Score::Missing => -1,
-    }
-}
-
-fn score_cell(value: i64) -> String {
-    if value < 0 {
-        "-".to_string()
-    } else {
-        value.to_string()
     }
 }
 

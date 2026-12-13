@@ -24,12 +24,10 @@ impl OcapPolicyConfig {
     /// Calibrated default OCap policy loaded at compile time from `host.toml`.
     #[must_use]
     pub const fn default_calibrated() -> Self {
+        let ttl = const_toml_i64(DEFAULT_HOST_TOML, "ocap", "max_transport_deleg_ttl_secs");
+        assert!(ttl >= 0, "negative ocap.max_transport_deleg_ttl_secs in host.toml");
         Self {
-            max_transport_deleg_ttl_secs: const_toml_u64(
-                DEFAULT_HOST_TOML,
-                "ocap",
-                "max_transport_deleg_ttl_secs",
-            ),
+            max_transport_deleg_ttl_secs: ttl.unsigned_abs(),
         }
     }
 
@@ -204,10 +202,7 @@ fn set_unique<T>(slot: &mut Option<T>, value: T) -> Result<(), HostError> {
 }
 
 fn strip_toml_comment(line: &str) -> &str {
-    match line.find('#') {
-        Some(idx) => &line[..idx],
-        None => line,
-    }
+    &line[..strip_comment_bytes(line.as_bytes()).len()]
 }
 
 fn parse_toml_u64(raw: &str) -> Result<u64, HostError> {
@@ -355,39 +350,6 @@ const fn parse_const_i64(bytes: &[u8]) -> i64 {
     if neg { -acc } else { acc }
 }
 
-const fn parse_const_u64(bytes: &[u8]) -> u64 {
-    let s = trim_ascii(bytes);
-    let mut acc: u64 = 0;
-    let mut saw_digit = false;
-    let mut i = 0;
-    while i < s.len() {
-        let b = s[i];
-        if b == b'_' {
-            assert!(saw_digit, "leading underscore in TOML u64");
-            i += 1;
-            continue;
-        }
-        saw_digit = true;
-        let d = match b {
-            b'0' => 0_u64,
-            b'1' => 1_u64,
-            b'2' => 2_u64,
-            b'3' => 3_u64,
-            b'4' => 4_u64,
-            b'5' => 5_u64,
-            b'6' => 6_u64,
-            b'7' => 7_u64,
-            b'8' => 8_u64,
-            b'9' => 9_u64,
-            _ => panic!("invalid digit in TOML u64 constant"),
-        };
-        acc = acc * 10 + d;
-        i += 1;
-    }
-    assert!(saw_digit, "no digits in TOML u64");
-    acc
-}
-
 const fn find_toml_value<'a>(toml: &'a str, target_section: &str, target_key: &str) -> &'a [u8] {
     let bytes = toml.as_bytes();
     let sec_bytes = target_section.as_bytes();
@@ -430,10 +392,4 @@ const fn find_toml_value<'a>(toml: &'a str, target_section: &str, target_key: &s
 #[must_use]
 pub(crate) const fn const_toml_i64(toml: &str, section: &str, key: &str) -> i64 {
     parse_const_i64(find_toml_value(toml, section, key))
-}
-
-/// Compile-time lookup of a `u64` key inside a TOML `[section]`.
-#[must_use]
-pub(crate) const fn const_toml_u64(toml: &str, section: &str, key: &str) -> u64 {
-    parse_const_u64(find_toml_value(toml, section, key))
 }

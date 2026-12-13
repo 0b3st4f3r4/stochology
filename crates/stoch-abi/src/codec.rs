@@ -170,7 +170,7 @@ pub const MAX_STEPS: usize = abi_toml_i64("max_steps") as usize;
 
 /// One sealed state on the wire, `02` §2.2: 256 bytes, alignment 8.
 #[repr(C)]
-#[derive(Clone, Copy)]
+#[derive(Clone, Copy, PartialEq, Eq, Debug)]
 pub struct StateRec {
     /// `0`: instrument of observation: `0` sealed, `1` incomplete.
     pub instrument: i32,
@@ -232,7 +232,7 @@ pub struct StateRec {
 
 /// One regime on the wire, `02` §2.2 and §2.4: 64 bytes, alignment 8.
 #[repr(C)]
-#[derive(Clone, Copy)]
+#[derive(Clone, Copy, PartialEq, Eq, Debug)]
 pub struct RegimeOut {
     /// `0`: the probe fraction in millionths; `0` for every other regime.
     pub payload_0: i64,
@@ -246,7 +246,7 @@ pub struct RegimeOut {
 
 /// One verdict on the wire, `02` §2.2: 64 bytes, alignment 8.
 #[repr(C)]
-#[derive(Clone, Copy)]
+#[derive(Clone, Copy, PartialEq, Eq, Debug)]
 pub struct VerdictOut {
     /// `0`: the collapse proposition, `0` when the verdict names none.
     pub proposition: i32,
@@ -264,7 +264,7 @@ pub struct VerdictOut {
 
 /// One step of a finished trajectory on the wire, `02` §8.1: 40 bytes, alignment 8.
 #[repr(C)]
-#[derive(Clone, Copy)]
+#[derive(Clone, Copy, PartialEq, Eq, Debug)]
 pub struct StepTriple {
     /// `0`: the epistemic reading, `-1` for absent.
     pub s_epi: i64,
@@ -282,7 +282,7 @@ pub struct StepTriple {
 
 /// The diagnostic fold on the wire, `02` §2.2: 56 bytes, alignment 8.
 #[repr(C)]
-#[derive(Clone, Copy)]
+#[derive(Clone, Copy, PartialEq, Eq, Debug)]
 pub struct DiagnosisOut {
     /// `0`: the binding axis, `0` for none, `1 ..= 3` by axis tag.
     pub binding_axis: i32,
@@ -449,8 +449,8 @@ pub(crate) fn step_index(value: i32) -> Result<Option<u32>, i32> {
     }
 }
 
-/// Rebuild a sealed [`State`] from the record, or name why the record is not one.
-pub(crate) fn state_from(rec: &StateRec) -> Result<State, i32> {
+/// Validate `reserved1`, `tape`, and `instrument`/`missing_slot` for a wire [`StateRec`].
+fn validate_tape_and_instrument(rec: &StateRec) -> Result<(ControlTape, Option<MissingSlot>), i32> {
     if rec.reserved1 != [0u8; 44] {
         return Err(E_CALLER_CONTRACT);
     }
@@ -461,23 +461,34 @@ pub(crate) fn state_from(rec: &StateRec) -> Result<State, i32> {
         _ => return Err(E_CALLER_CONTRACT),
     };
 
-    let instrument = match rec.instrument {
+    let missing = match rec.instrument {
         0 => {
             if rec.missing_slot != 0 {
                 return Err(E_CALLER_CONTRACT);
             }
-            Instrument::Sealed(SevenReadings::new(rec.guard))
+            None
         }
         1 => {
             if !(1..=7).contains(&rec.missing_slot) {
                 return Err(E_CALLER_CONTRACT);
             }
             match MissingSlot::new(rec.missing_slot as u8) {
-                Some(slot) => Instrument::Incomplete(slot),
+                Some(slot) => Some(slot),
                 None => return Err(E_CALLER_CONTRACT),
             }
         }
         _ => return Err(E_CALLER_CONTRACT),
+    };
+
+    Ok((tape, missing))
+}
+
+/// Rebuild a sealed [`State`] from the record, or name why the record is not one.
+pub(crate) fn state_from(rec: &StateRec) -> Result<State, i32> {
+    let (tape, missing) = validate_tape_and_instrument(rec)?;
+    let instrument = match missing {
+        None => Instrument::Sealed(SevenReadings::new(rec.guard)),
+        Some(slot) => Instrument::Incomplete(slot),
     };
 
     let params = Params::new(
@@ -554,25 +565,11 @@ fn axis_reading(margins: &[i64; 7], first: usize, last: usize) -> Result<AxisRea
 
 /// Rebuild the transcript from the record and judge it.
 pub(crate) fn verdict_from(rec: &StateRec) -> Result<Verdict, i32> {
-    if rec.reserved1 != [0u8; 44] {
-        return Err(E_CALLER_CONTRACT);
-    }
-
-    let tape = match rec.tape {
-        0 => ControlTape::Unattested,
-        1 => ControlTape::Attested,
-        _ => return Err(E_CALLER_CONTRACT),
-    };
-
-    if rec.instrument == 1 {
-        if !(1..=7).contains(&rec.missing_slot) {
+    let (tape, missing) = validate_tape_and_instrument(rec)?;
+    if let Some(slot) = missing {
+        if rec.guard[usize::from(slot.get() - 1)] != -1 {
             return Err(E_CALLER_CONTRACT);
         }
-        if rec.guard[(rec.missing_slot - 1) as usize] != -1 {
-            return Err(E_CALLER_CONTRACT);
-        }
-    } else if rec.instrument != 0 || rec.missing_slot != 0 {
-        return Err(E_CALLER_CONTRACT);
     }
 
     let axes = AxialReadings::new(
@@ -740,5 +737,74 @@ mod tests {
             ..valid
         };
         assert_eq!(triple_to_reading(&over_reserve), Err(E_CALLER_CONTRACT));
+    }
+
+    #[test]
+    fn toml_const_helpers_work_at_runtime() {
+        assert_eq!(trim_ascii(b" \t\rhello\r\t "), b"hello");
+        assert_eq!(trim_ascii(b"   "), b"");
+        assert_eq!(strip_comment(b"abi_version = 1 # comment"), b"abi_version = 1 ");
+        assert_eq!(strip_comment(b"no_comment"), b"no_comment");
+        assert!(bytes_eq(b"abc", b"abc"));
+        assert!(!bytes_eq(b"ab", b"abc"));
+        assert!(!bytes_eq(b"abc", b"abd"));
+        assert_eq!(find_byte(b"a=1", b'='), Some(1));
+        assert_eq!(find_byte(b"abc", b'='), None);
+        assert_eq!(parse_toml_i64(b" 1_024 "), 1024);
+        assert_eq!(parse_toml_i64(b" -42 "), -42);
+        assert_eq!(abi_toml_i64("abi_version"), ABI_VERSION);
+    }
+
+    fn valid_base_state_rec() -> StateRec {
+        StateRec {
+            tape: 1,
+            instrument: 0,
+            missing_slot: 0,
+            reversible: 1,
+            vital_floor: 0,
+            gov_floor: 0,
+            gov_corrupt: 0,
+            lethal_omission: 0,
+            reopen_sealed: 0,
+            clocks_missing: 0,
+            proposition: 0,
+            site: 0,
+            step_index: -1,
+            reserved1: [0u8; 44],
+            l: 200,
+            u: 400,
+            c: 120,
+            b: 0,
+            r: 100,
+            n_eff: 1000,
+            defect: 0,
+            tts: 20,
+            ttr_eff: 10,
+            accept_threshold: 500_000,
+            band_width: 50_000,
+            budget: 100,
+            elapsed: 10,
+            guard: [800_000; 7],
+        }
+    }
+
+    #[test]
+    fn state_and_verdict_gates_reject_invalid_tags_and_handle_all_missing_axes() {
+        let mut bad_tape = valid_base_state_rec();
+        bad_tape.tape = 2;
+        assert_eq!(step_record(&bad_tape), Err(E_CALLER_CONTRACT));
+
+        let mut bad_missing = valid_base_state_rec();
+        bad_missing.instrument = 0;
+        bad_missing.missing_slot = 1;
+        assert_eq!(step_record(&bad_missing), Err(E_CALLER_CONTRACT));
+
+        let mut bad_inst = valid_base_state_rec();
+        bad_inst.instrument = 2;
+        assert_eq!(step_record(&bad_inst), Err(E_CALLER_CONTRACT));
+
+        let mut all_missing = valid_base_state_rec();
+        all_missing.guard = [-1; 7];
+        assert!(verdict_from(&all_missing).is_ok());
     }
 }

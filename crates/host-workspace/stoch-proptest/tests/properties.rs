@@ -52,65 +52,32 @@ fn arb_instrument() -> impl Strategy<Value = Instrument> {
 #[repr(C, align(8))]
 struct AlignedScratch([u8; 512]);
 
-fn sentinel_regime_out() -> RegimeOut {
-    RegimeOut {
-        payload_0: -7,
-        payload_1: -7,
-        payload_2: -7,
-        reserved: [0x7F; 48],
-    }
-}
+const SENTINEL_REGIME_OUT: RegimeOut = RegimeOut {
+    payload_0: -7,
+    payload_1: -7,
+    payload_2: -7,
+    reserved: [0x7F; 48],
+};
 
-fn regime_out_unchanged(out: &RegimeOut) -> bool {
-    out.payload_0 == -7
-        && out.payload_1 == -7
-        && out.payload_2 == -7
-        && out.reserved == [0x7F; 48]
-}
+const SENTINEL_VERDICT_OUT: VerdictOut = VerdictOut {
+    proposition: -7,
+    site: -7,
+    margin: -7,
+    at_step: -7,
+    reason: -7,
+    reserved: [0x7F; 36],
+};
 
-fn sentinel_verdict_out() -> VerdictOut {
-    VerdictOut {
-        proposition: -7,
-        site: -7,
-        margin: -7,
-        at_step: -7,
-        reason: -7,
-        reserved: [0x7F; 36],
-    }
-}
-
-fn verdict_out_unchanged(out: &VerdictOut) -> bool {
-    out.proposition == -7
-        && out.site == -7
-        && out.margin == -7
-        && out.at_step == -7
-        && out.reason == -7
-        && out.reserved == [0x7F; 36]
-}
-
-fn sentinel_diagnosis_out() -> DiagnosisOut {
-    DiagnosisOut {
-        binding_axis: -7,
-        absorbed: -7,
-        s_epi: -7,
-        s_vital: -7,
-        s_gov: -7,
-        ruin_step: -7,
-        terminal_reserve: -7,
-        theta_basin: -7,
-    }
-}
-
-fn diagnosis_out_unchanged(out: &DiagnosisOut) -> bool {
-    out.binding_axis == -7
-        && out.absorbed == -7
-        && out.s_epi == -7
-        && out.s_vital == -7
-        && out.s_gov == -7
-        && out.ruin_step == -7
-        && out.terminal_reserve == -7
-        && out.theta_basin == -7
-}
+const SENTINEL_DIAGNOSIS_OUT: DiagnosisOut = DiagnosisOut {
+    binding_axis: -7,
+    absorbed: -7,
+    s_epi: -7,
+    s_vital: -7,
+    s_gov: -7,
+    ruin_step: -7,
+    terminal_reserve: -7,
+    theta_basin: -7,
+};
 
 #[allow(clippy::too_many_arguments)]
 fn make_sealed_state(
@@ -503,20 +470,20 @@ proptest! {
             reserved1: [0u8; 44],
         };
 
-        let mut r_out = sentinel_regime_out();
+        let mut r_out = SENTINEL_REGIME_OUT;
         // SAFETY: `rec` and `r_out` are live aligned stack locals of full size.
         let step_tag = unsafe { step_at(&rec, &mut r_out) };
         if step_tag < 0 {
-            prop_assert!(regime_out_unchanged(&r_out));
+            prop_assert_eq!(r_out, SENTINEL_REGIME_OUT);
         } else {
             prop_assert!((0..=5).contains(&step_tag));
         }
 
-        let mut v_out = sentinel_verdict_out();
+        let mut v_out = SENTINEL_VERDICT_OUT;
         // SAFETY: `rec` and `v_out` are live aligned stack locals of full size.
         let acc_tag = unsafe { accept_at(&rec, &mut v_out) };
         if acc_tag < 0 {
-            prop_assert!(verdict_out_unchanged(&v_out));
+            prop_assert_eq!(v_out, SENTINEL_VERDICT_OUT);
         } else {
             prop_assert!((0..=3).contains(&acc_tag));
         }
@@ -531,23 +498,23 @@ proptest! {
         let misaligned_rec = scratch.0.as_ptr().wrapping_add(offset) as *const StateRec;
         let misaligned_triples = scratch.0.as_ptr().wrapping_add(offset) as *const StepTriple;
 
-        let mut r_out = sentinel_regime_out();
+        let mut r_out = SENTINEL_REGIME_OUT;
         // SAFETY: intentionally misaligned or null pointers must be rejected by alignment/null gates prior to read.
         prop_assert_eq!(unsafe { step_at(core::ptr::null(), &mut r_out) }, E_CALLER_CONTRACT);
-        prop_assert!(regime_out_unchanged(&r_out));
+        prop_assert_eq!(r_out, SENTINEL_REGIME_OUT);
         // SAFETY: `misaligned_rec` is refused before dereference.
         prop_assert_eq!(unsafe { step_at(misaligned_rec, &mut r_out) }, E_CALLER_CONTRACT);
-        prop_assert!(regime_out_unchanged(&r_out));
+        prop_assert_eq!(r_out, SENTINEL_REGIME_OUT);
 
-        let mut v_out = sentinel_verdict_out();
+        let mut v_out = SENTINEL_VERDICT_OUT;
         // SAFETY: null/misaligned inputs refused before dereference.
         prop_assert_eq!(unsafe { accept_at(core::ptr::null(), &mut v_out) }, E_CALLER_CONTRACT);
-        prop_assert!(verdict_out_unchanged(&v_out));
+        prop_assert_eq!(v_out, SENTINEL_VERDICT_OUT);
         // SAFETY: `misaligned_rec` refused before dereference.
         prop_assert_eq!(unsafe { accept_at(misaligned_rec, &mut v_out) }, E_CALLER_CONTRACT);
-        prop_assert!(verdict_out_unchanged(&v_out));
+        prop_assert_eq!(v_out, SENTINEL_VERDICT_OUT);
 
-        let mut d_out = sentinel_diagnosis_out();
+        let mut d_out = SENTINEL_DIAGNOSIS_OUT;
         let valid_triple = StepTriple {
             s_epi: 500_000,
             s_vital: 500_000,
@@ -558,10 +525,10 @@ proptest! {
         };
         // SAFETY: out-of-range length or misaligned input pointer refused without writing `d_out`.
         prop_assert_eq!(unsafe { diagnose_at(&valid_triple, bad_len, &mut d_out) }, E_CALLER_CONTRACT);
-        prop_assert!(diagnosis_out_unchanged(&d_out));
+        prop_assert_eq!(d_out, SENTINEL_DIAGNOSIS_OUT);
         // SAFETY: `misaligned_triples` refused before dereference.
         prop_assert_eq!(unsafe { diagnose_at(misaligned_triples, 1, &mut d_out) }, E_CALLER_CONTRACT);
-        prop_assert!(diagnosis_out_unchanged(&d_out));
+        prop_assert_eq!(d_out, SENTINEL_DIAGNOSIS_OUT);
 
         // SAFETY: null hash buffer refused cleanly.
         prop_assert_eq!(unsafe { vectors_hash_at(core::ptr::null_mut()) }, E_CALLER_CONTRACT);

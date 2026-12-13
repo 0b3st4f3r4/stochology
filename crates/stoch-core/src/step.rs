@@ -713,11 +713,11 @@ mod grid_tests {
 
         // All six regimes are reachable inside the grid except the quarantine, which
         // needs an incomplete instrument and is covered by grid A.
-        assert_eq!(histogram[0] > 0, true);
-        assert_eq!(histogram[1] > 0, true, "a probe is reachable");
-        assert_eq!(histogram[2] > 0, true, "an inward action is reachable");
-        assert_eq!(histogram[4] > 0, true, "a halt is reachable");
-        assert_eq!(histogram[5] > 0, true, "no action is reachable");
+        assert!(histogram[0] > 0);
+        assert!(histogram[1] > 0, "a probe is reachable");
+        assert!(histogram[2] > 0, "an inward action is reachable");
+        assert!(histogram[4] > 0, "a halt is reachable");
+        assert!(histogram[5] > 0, "no action is reachable");
     }
 
     /// The ten reach rows of `02` §2.5.3, one per named cell of the operator.

@@ -350,6 +350,12 @@ mod port_tests {
             assert_eq!(step_at(core::ptr::null(), core::ptr::null_mut()), E_CALLER_CONTRACT);
             assert_eq!(accept_at(core::ptr::null(), core::ptr::null_mut()), E_CALLER_CONTRACT);
             assert_eq!(diagnose_at(core::ptr::null(), 0, core::ptr::null_mut()), E_CALLER_CONTRACT);
+
+            assert_eq!(vectors_hash(0), E_CALLER_CONTRACT);
+            assert_eq!(step(0, 0), E_CALLER_CONTRACT);
+            assert_eq!(accept(0, 0), E_CALLER_CONTRACT);
+            assert_eq!(diagnose(0, 0, 0), E_CALLER_CONTRACT);
         }
+        assert!(store_overlaps(usize::MAX, 1));
     }
 }

@@ -13,8 +13,11 @@
 //! (differential) or a value the document fixes (`02` §2.2, §2.4). No expectation is
 //! a number the port invented.
 
+mod common;
+
 use std::process::Command;
 
+use common::{buffered_record, diagnosis_out, regime_out, triple, verdict_out};
 use stoch_abi::{
     accept_at, diagnose_at, step_at, vectors_hash_at, DiagnosisOut, RegimeOut, StateRec, StepTriple,
     VerdictOut, ARENA_STEP_BYTES, E_CALLER_CONTRACT, MAX_STEPS,
@@ -23,94 +26,6 @@ use stoch_abi::{
 // ---------------------------------------------------------------------------
 // Records.
 // ---------------------------------------------------------------------------
-
-/// A sealed state that takes the buffered branch: `l > c`, no floor, no latency.
-fn buffered_record() -> StateRec {
-    StateRec {
-        instrument: 0,
-        missing_slot: 0,
-        l: 200,
-        u: 400,
-        c: 120,
-        b: 0,
-        r: 1000,
-        tts: 100,
-        ttr_eff: 100,
-        n_eff: 1000,
-        defect: 0,
-        reversible: 1,
-        gov_corrupt: 0,
-        vital_floor: 0,
-        gov_floor: 0,
-        tape: 1,
-        site: 0,
-        accept_threshold: 100_000,
-        band_width: 50_000,
-        guard: [900_000; 7],
-        budget: 1000,
-        elapsed: 10,
-        proposition: 0,
-        step_index: -1,
-        lethal_omission: 0,
-        reopen_sealed: 0,
-        clocks_missing: 0,
-        reserved1: [0u8; 44],
-    }
-}
-
-/// The empty regime record a caller writes into before the call.
-fn regime_out() -> RegimeOut {
-    RegimeOut {
-        payload_0: -7,
-        payload_1: -7,
-        payload_2: -7,
-        reserved: [0x7F; 48],
-    }
-}
-
-/// The empty verdict record a caller writes into before the call.
-fn verdict_out() -> VerdictOut {
-    VerdictOut {
-        proposition: -7,
-        site: -7,
-        margin: -7,
-        at_step: -7,
-        reason: -7,
-        reserved: [0x7F; 36],
-    }
-}
-
-/// The empty diagnosis record a caller writes into before the call.
-fn diagnosis_out() -> DiagnosisOut {
-    DiagnosisOut {
-        binding_axis: -7,
-        absorbed: -7,
-        s_epi: -7,
-        s_vital: -7,
-        s_gov: -7,
-        ruin_step: -7,
-        terminal_reserve: -7,
-        theta_basin: -7,
-    }
-}
-
-fn triple(
-    s_epi: i64,
-    s_vital: i64,
-    s_gov: i64,
-    theta_basin: i64,
-    absorbed: i32,
-    reserve: i32,
-) -> StepTriple {
-    StepTriple {
-        s_epi,
-        s_vital,
-        s_gov,
-        theta_basin,
-        absorbed,
-        reserve,
-    }
-}
 
 /// Run one step through the port.
 fn run_step(rec: &StateRec) -> (i32, RegimeOut) {

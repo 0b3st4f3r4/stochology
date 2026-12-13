@@ -112,87 +112,6 @@ const fn parse_toml_i64(bytes: &[u8]) -> i64 {
     if neg { -acc } else { acc }
 }
 
-const fn parse_toml_i32(bytes: &[u8]) -> i32 {
-    let s = trim_ascii(bytes);
-    let (neg, digits) = if let Some((&first, rest)) = s.split_first() {
-        if first == b'-' {
-            (true, rest)
-        } else {
-            (false, s)
-        }
-    } else {
-        panic!("empty i32 in abi.toml")
-    };
-    let mut acc: i32 = 0;
-    let mut i = 0;
-    while i < digits.len() {
-        let b = digits[i];
-        if b == b'_' {
-            i += 1;
-            continue;
-        }
-        let d = match b {
-            b'0' => 0,
-            b'1' => 1,
-            b'2' => 2,
-            b'3' => 3,
-            b'4' => 4,
-            b'5' => 5,
-            b'6' => 6,
-            b'7' => 7,
-            b'8' => 8,
-            b'9' => 9,
-            _ => panic!("invalid digit in abi.toml"),
-        };
-        acc = match acc.checked_mul(10) {
-            Some(v) => v,
-            None => panic!("i32 overflow in abi.toml"),
-        };
-        acc = if neg {
-            match acc.checked_sub(d) {
-                Some(v) => v,
-                None => panic!("i32 underflow in abi.toml"),
-            }
-        } else {
-            match acc.checked_add(d) {
-                Some(v) => v,
-                None => panic!("i32 overflow in abi.toml"),
-            }
-        };
-        i += 1;
-    }
-    acc
-}
-
-const fn parse_toml_usize(bytes: &[u8]) -> usize {
-    let s = trim_ascii(bytes);
-    let mut acc: usize = 0;
-    let mut i = 0;
-    while i < s.len() {
-        let b = s[i];
-        if b == b'_' {
-            i += 1;
-            continue;
-        }
-        let d = match b {
-            b'0' => 0,
-            b'1' => 1,
-            b'2' => 2,
-            b'3' => 3,
-            b'4' => 4,
-            b'5' => 5,
-            b'6' => 6,
-            b'7' => 7,
-            b'8' => 8,
-            b'9' => 9,
-            _ => panic!("invalid usize digit in abi.toml"),
-        };
-        acc = acc * 10 + d;
-        i += 1;
-    }
-    acc
-}
-
 const fn abi_raw(key: &str) -> &[u8] {
     let bytes = ABI_TOML.as_bytes();
     let key_bytes = key.as_bytes();
@@ -234,11 +153,26 @@ const fn abi_i64(key: &str) -> i64 {
 }
 
 const fn abi_i32(key: &str) -> i32 {
-    parse_toml_i32(abi_raw(key))
+    let v = abi_i64(key);
+    assert!(v >= i32::MIN as i64 && v <= i32::MAX as i64, "i32 overflow in abi.toml");
+    let b = v.to_le_bytes();
+    i32::from_le_bytes([b[0], b[1], b[2], b[3]])
 }
 
 const fn abi_usize(key: &str) -> usize {
-    parse_toml_usize(abi_raw(key))
+    let v = abi_i64(key);
+    assert!(v >= 0, "negative usize in abi.toml");
+    let u = v.unsigned_abs();
+    assert!(u <= usize::MAX as u64, "usize overflow in abi.toml");
+    let b = u.to_le_bytes();
+    #[cfg(target_pointer_width = "64")]
+    {
+        usize::from_le_bytes(b)
+    }
+    #[cfg(target_pointer_width = "32")]
+    {
+        usize::from_le_bytes([b[0], b[1], b[2], b[3]])
+    }
 }
 
 const ABI_VERSION: i64 = abi_i64("abi_version");

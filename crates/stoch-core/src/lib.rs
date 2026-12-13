@@ -787,7 +787,7 @@ impl State {
             params.tts,
             params.ttr_eff,
         ] {
-            if q > MAX_ABS || q < -MAX_ABS {
+            if !(-MAX_ABS..=MAX_ABS).contains(&q) {
                 return Err(Error::ScaleOverflow);
             }
         }
