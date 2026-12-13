@@ -217,9 +217,15 @@ Four canonical shapes summarize how curvature and support control $\Delta\_J$:
 
 An emergency-room director pushes average bed utilization toward $100\%$ to eliminate "idle slack" and is shocked when waiting times explode. Evaluating convex congestion at average load understates expected delay by $\Delta\_J$. For stationary $GI/G/1$ queues with independent, identically distributed renewal arrivals and service times having finite variances ($\sigma\_a^2, \sigma\_s^2 < \infty$) and non-zero jitter ($\sigma\_a^2 + \sigma\_s^2 > 0$, since a deterministic $D/D/1$ queue with $\sigma\_a^2 = \sigma\_s^2 = 0$ has zero wait for $\rho < 1$; broken whenever infinite-variance heavy-tailed service with $\alpha < 2$, or $\alpha = 2$ and $\int^\infty x^{-1}L(x)\,dx = \infty$, sends $\sigma\_s^2 = \infty$), John Kingman's (1961, 1962) heavy-traffic bound scales waiting time through the strictly convex hyperbola $\phi(\rho)$ on utilization load $\rho \in [0, 1)$:
 
+To differentiate $\phi(\rho) = \frac{\rho}{1 - \rho} = \frac{1}{1 - \rho} - 1$ directly from difference quotients, take $g(\rho) = \frac{1}{1 - \rho}$ with tiny nudge $h \ne 0$:
+
+$$\frac{g(\rho + h) - g(\rho)}{h} = \frac{1}{h}\left(\frac{1}{1 - \rho - h} - \frac{1}{1 - \rho}\right) = \frac{1}{(1 - \rho - h)(1 - \rho)} \xrightarrow{h \to 0} \frac{1}{(1 - \rho)^2}.$$
+
+Dropping the constant $-1$ leaves the slope unchanged, and repeating the same difference quotient on $(1 - \rho)^{-2}$ yields the curvature of Kingman's hyperbola on utilization load $\rho \in [0, 1)$:
+
 $$\phi(\rho) = \frac{\rho}{1 - \rho}, \qquad \rho \in [0, 1), \qquad \phi'(\rho) = \frac{1}{(1 - \rho)^2}, \qquad \phi''(\rho) = \frac{2}{(1 - \rho)^3}.$$
 
-In plain words, pushing average load toward $100\%$ sends both waiting delay and its upward curvature exploding toward infinity. As utilization climbs from half capacity toward saturation, shrinking slack $s := 1 - \rho \in (0, 1)$ tenfold toward $\rho \to 1^-$ multiplies delay $\phi$ roughly tenfold while exploding curvature $\phi''$ by a factor of $1{,}000$, and for $\rho \in (0, 1)$, load elasticity $d\ln\phi / d\ln\rho = (1 - \rho)^{-1} = 1 + \phi(\rho)$ crosses $2$ right at $\rho = 1/2$, compounding arrival–service variability, deliberation delays, and soft-budget spillover onto external reception perimeters (outside communities and habitats; Kornai 1986).
+In plain words, pushing average load toward $100\%$ sends both waiting delay and its upward curvature exploding toward infinity. As utilization climbs from half capacity toward saturation, shrinking slack $s := 1 - \rho \in (0, 1)$ tenfold toward $\rho \to 1^-$ multiplies delay $\phi$ roughly tenfold while exploding curvature $\phi''$ by a factor of $1{,}000$, and for $\rho \in (0, 1)$, the proportional sensitivity ratio $(\rho/\phi(\rho))\phi'(\rho) = (1 - \rho)^{-1} = 1 + \phi(\rho)$ crosses $2$ right at $\rho = 1/2$, compounding arrival–service variability, deliberation delays, and soft-budget spillover onto external reception perimeters (outside communities and habitats; Kornai 1986).
 
 ## 5. What Curvature Decides
 
