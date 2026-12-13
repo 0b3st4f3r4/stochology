@@ -153,7 +153,7 @@ On non-negative losses $X \ge 0$ (or two-sided tails $\mathbb{P}(|X| > x) \sim L
 3. **$1 < \alpha \le 2$:** The mean stays finite, yet for pure Pareto tails ($L(x) = c > 0$, or whenever $\int^\infty x L(x)x^{-\alpha}\mkern3mu dx = \infty$) theoretical variance explodes to infinity and sample variances grow indefinitely (unless a decaying factor like $L(x) = (\ln x)^{-2}$ rescues finiteness right at $\alpha = 2$).
 4. **$\alpha \le 1$:** For pure Pareto tails (and whenever $\int^\infty L(x)x^{-\alpha}\mkern3mu dx = \infty$), even the mean does not exist. Sample averages climb upward whenever a bigger extreme arrives.
 
-To model shocks above a high threshold $u$ without guessing the whole body of a distribution, extreme-value theory looks only at excesses $y = X - u > 0$. For laws in the maximum domain of attraction $F \in \mathrm{MDA}(H\_\xi)$, the **Pickands–Balkema–de Haan theorem** (Balkema & de Haan 1974; Pickands 1975) proves that excesses converge toward the **Generalized Pareto Distribution (GPD)** with shape $\xi$ and threshold-dependent scale $\beta = \beta(u) > 0$:
+To model shocks above a high threshold $u$ without guessing the whole body of a distribution, extreme-value theory slices away everything below the flood wall $u$ and zooms in solely on the overshoots $y = X - u > 0$. For laws whose standardized maxima converge to one of the three extreme-value shapes $H\_\xi$ (written $F \in \mathrm{MDA}(H\_\xi)$), the **Pickands–Balkema–de Haan theorem** (Balkema & de Haan 1974; Pickands 1975) proves that overshoots converge toward the **Generalized Pareto Distribution (GPD)** with shape $\xi$ and threshold-dependent scale $\beta = \beta(u) > 0$:
 
 $$G(y; \xi, \beta) = 1 - \left(1 + \frac{\xi y}{\beta}\right)^{-1/\xi} \qquad \left(\beta > 0,\mkern5mu y > 0,\mkern5mu 1 + \frac{\xi y}{\beta} > 0,\mkern5mu \xi \ne 0\right).$$
 
@@ -163,7 +163,7 @@ When tails follow power laws, how do we estimate $\alpha$ from data? Sort the $n
 
 $$\hat{\alpha}\_k = \frac{k}{S\_k}, \qquad S\_k = \sum\_{i=1}^k \ln\\!\left(\frac{X\_{(n-i+1)}}{X\_{(n-k)}}\right) > 0.$$
 
-In plain words, Hill's estimator measures how steeply the top $k$ observations stretch above the cutoff on a log scale, so wider extreme jumps shrink $\hat{\alpha}\_k$ and signal a heavier tail. Requiring $X\_{(n-k)} > 0$ and $S\_k > 0$ prevents undefined logarithms and division-by-zero blow-up when top observations tie ($X\_{(n)} = X\_{(n-k)}$). Because $\hat{\alpha}\_k$ shifts as $k$ changes, Embrechts, Klüppelberg, and Mikosch (1997) warn against "Hill horror plots," where slowly varying factors $L(x)$ or log-normal shapes mimic fake plateaus. A pre-registered $k$-grid with uncertainty bands therefore serves only as an offline diagnostic, never crisis proof of finite moments.
+In plain words, Hill's estimator measures how steeply the top $k$ observations stretch above the cutoff on a log scale, so wider extreme jumps shrink $\hat{\alpha}\_k$ and signal a heavier tail. For a 4-number algebraic check, take sorted losses $(10, 20, 40, 80)$ with $k = 3$ top values above cutoff $X\_{(1)} = 10$: the log-ratios are $\ln(20/10) = \ln 2$, $\ln(40/10) = 2\ln 2$, and $\ln(80/10) = 3\ln 2$, summing to $S\_3 = 6\ln 2 \approx 4.16$ and giving $\hat{\alpha}\_3 = 3/(6\ln 2) \approx 0.72$. Requiring $X\_{(n-k)} > 0$ and $S\_k > 0$ prevents undefined logarithms and division-by-zero blow-up when top observations tie ($X\_{(n)} = X\_{(n-k)}$). Because $\hat{\alpha}\_k$ shifts as $k$ changes, Embrechts, Klüppelberg, and Mikosch (1997) warn against "Hill horror plots," where slowly varying factors $L(x)$ or log-normal shapes mimic fake plateaus. A pre-registered $k$-grid with uncertainty bands therefore serves only as an offline diagnostic, never crisis proof of finite moments.
 
 ### 3.1 Where the index comes from
 
@@ -193,7 +193,7 @@ $$\sum\_{i=1}^{k}\ln\frac{X\_{(n-i+1)}}{X\_{(n-k+1)}} \mkern5mu=\mkern5mu \sum\_
 
 In plain words, moving the anchor up by one step drops one exponential spacing from the sum, shrinking it in expectation by $(k - 1)/k$. Their expectations stand in the ratio $(k-1)/k$ because $\mathbb{E}[S\_k] = k/\alpha$ while $\mathbb{E}[S\_k - D\_k] = (k-1)/\alpha$. Why doesn't moving the anchor shift the total $k$ times as much? Because the anchor enters $S\_k$ with weight $k$ and enters $D\_k$ with the exact same weight $k$, so both terms cancel in $S\_k - D\_k$.
 
-Even with the standard anchor, taking a reciprocal introduces systematic upward bias. Under exact Pareto tails, $\sum\_{j=1}^k D\_j$ follows a Gamma$(k, \alpha)$ law, and the expectation of its reciprocal sits above $\alpha$:
+Even with the standard anchor, taking a reciprocal introduces systematic upward bias. Under exact Pareto tails, $\sum\_{j=1}^k D\_j$ follows a Gamma$(k, \alpha)$ law (the waiting-time distribution of $k$ independent exponential timers added end to end), and the expectation of its reciprocal sits above $\alpha$:
 
 $$\mathbb{E}[\hat{\alpha}\_k] = \alpha\mkern3mu\frac{k}{k-1}, \qquad
 \mathrm{Var}(\hat{\alpha}\_k) = \alpha^2\mkern3mu\frac{k^2}{(k-1)^2(k-2)} \quad (k > 1 \text{ for } \mathbb{E};\mkern5mu k > 2 \text{ for } \mathrm{Var}).$$
@@ -202,7 +202,7 @@ In plain words, taking the reciprocal pushes the expected Hill estimate strictly
 
 ### 3.3 The cut-off trades bias for variance
 
-When $L(x)$ varies slowly rather than staying constant, picking $k$ trades threshold fidelity against sampling noise. Under a Hall second-order expansion $L(x) = C(1 + c\mkern2mu x^{-\kappa} + o(x^{-\kappa}))$ (Hall 1982, writing $\beta$ on the $x$-scale for convergence rate $\kappa > 0$, distinct from GPD scale $\beta > 0$), the log-excess tail ratio perturbs as:
+When $L(x)$ varies slowly rather than staying constant, picking $k$ trades threshold fidelity against sampling noise. Intuitively, Hall's second-order expansion below checks how quickly a near-Pareto curve flattens onto a straight line on a log-log plot, and its asymptotic details can be skipped on a first reading. Under a Hall second-order expansion $L(x) = C(1 + c\mkern2mu x^{-\kappa} + o(x^{-\kappa}))$ (Hall 1982, writing $\beta$ on the $x$-scale for convergence rate $\kappa > 0$, distinct from GPD scale $\beta > 0$), the log-excess tail ratio perturbs as:
 
 $$\frac{L(u e^y)}{L(u)} = 1 + c\mkern3mu u^{-\kappa}\bigl(e^{-\kappa y} - 1\bigr) + o(u^{-\kappa}).$$
 
@@ -223,7 +223,7 @@ How do we grade a full forecast distribution $F$ rather than a single guessed po
 
 $$\mathrm{CRPS}(F, y) = \int\_{-\infty}^{\infty} \bigl(F(x) - \mathbf{1}\_{\lbrace{}x \ge y\rbrace}\bigr)^2\mkern3mu dx.$$
 
-In plain words, CRPS integrates the squared gap between your predicted probability curve and the step jump at the realized outcome $y$, measured in the physical units of $y$. Gneiting and Raftery (2007) prove that the integral form is proper across Borel probability laws $\mathcal{P}$ (including vacuously $\infty \le \infty$ when expectations diverge) and that finite expected-score comparisons and non-vacuous **strict propriety** hold strictly on the finite-first-moment subclass $\mathcal{P}\_1$ ($\mathbb{E}[|Y|] < \infty$, requiring Pareto $\alpha > 1$, where the kernel form $\mathbb{E}\_F|X - y| - \frac{1}{2}\mathbb{E}\_F|X - X'|$ applies). Under power-law tails, pointwise $\mathrm{CRPS}(F, y)$ converges for every $y \in \mathbb{R}$ when $\alpha > 1/2$ (diverging identically to $+\infty$ for $\alpha \le 1/2$), yet for $\alpha \in (1/2, 1]$ we have $\mathrm{CRPS}(F, y) \sim y$ as $y \to \infty$ so expected CRPS still diverges to $+\infty$ and the kernel difference collapses to $\infty - \infty$. Within $\mathcal{P}\_1$ for finite ensemble or binned empirical forecasts, Hersbach (2000) splits mean CRPS into three legible pieces:
+In plain words, CRPS integrates the squared gap between your predicted probability curve and the step jump at the realized outcome $y$, measured in the physical units of $y$. Gneiting and Raftery (2007) prove that the integral form is proper across Borel probability laws $\mathcal{P}$ (including vacuously $\infty \le \infty$ when expectations diverge) and that finite expected-score comparisons and non-vacuous **strict propriety** hold strictly on the finite-first-moment subclass $\mathcal{P}\_1$ ($\mathbb{E}[|Y|] < \infty$, requiring Pareto $\alpha > 1$, where the kernel form $\mathbb{E}\_F|X - y| - \frac{1}{2}\mathbb{E}\_F|X - X'|$ applies, scoring the average distance from forecast draws $X$ to $y$ minus half the average spread between two independent forecast draws $X, X'$). Under power-law tails, pointwise $\mathrm{CRPS}(F, y)$ converges for every $y \in \mathbb{R}$ when $\alpha > 1/2$ (diverging identically to $+\infty$ for $\alpha \le 1/2$), yet for $\alpha \in (1/2, 1]$ we have $\mathrm{CRPS}(F, y) \sim y$ as $y \to \infty$ so expected CRPS still diverges to $+\infty$ and the kernel difference collapses to $\infty - \infty$. Within $\mathcal{P}\_1$ for finite ensemble or binned empirical forecasts, Hersbach (2000) splits mean CRPS into three legible pieces:
 
 $$\mathrm{CRPS} = \text{Reliability (Miscalibration)} - \text{Resolution} + \text{Uncertainty}.$$
 
@@ -251,7 +251,7 @@ What the archive *cannot* identify without untestable assumptions is each cause'
 
 $$S\_T(t) \le S\_j(t) \le 1 - P\_j^\ast(t) \qquad (j \in \lbrace 1, 2 \rbrace).$$
 
-In plain words, because one failure hides whether the competing cause would have struck later, observed survival traps each isolated cause's curve inside an interval rather than a single line. Conversely, given latent net curves $S\_1(t)$ and $S\_2(t)$ without pretending both hazards are independent ($S\_1(t) S\_2(t)$), Peterson (1976) applied the **Fréchet–Hoeffding copula inequalities** to bound overall survival $S\_T(t)$:
+In plain words, because one failure hides whether the competing cause would have struck later, observed survival traps each isolated cause's curve inside an interval rather than a single line. Conversely, given latent net curves $S\_1(t)$ and $S\_2(t)$ without pretending both hazards are independent ($S\_1(t) S\_2(t)$), overall survival sits between worst-case disjoint failures (shrinking survival down to $\max(0, S\_1 + S\_2 - 1)$) and complete overlap ($\min(S\_1, S\_2)$), formalized by Peterson (1976) via the **Fréchet–Hoeffding copula inequalities**:
 
 $$\max\bigl(0,\mkern3mu S\_1(t) + S\_2(t) - 1\bigr) \le S\_T(t) \le \min\bigl(S\_1(t),\mkern3mu S\_2(t)\bigr).$$
 

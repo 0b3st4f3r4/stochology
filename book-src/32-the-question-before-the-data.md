@@ -130,7 +130,7 @@
 
 A national labor ministry commissions an evaluation of an automated youth job-placement platform. Months before the first row is logged, the procurement tender defines "program success" as thirty-day software completion among trainees with residential broadband, measured over one fiscal quarter. Displaced youths lacking home internet never enter the denominator. Trainees whose short-term jobs vanish in month four sit beyond the measurement window. No statistician faked a number; the flattering outcome was built into the question before observation started. When every row in the log is genuine, how can an evaluation still lock in its answer before data arrive?
 
-An empirical inquiry never opens an unmediated window onto nature. Every study arrives carrying an institutional sponsor, a budget, a deadline, and a preferred answer. Philosophical hermeneutics states an even stronger limit: Hans-Georg Gadamer argued that every question asks inside an inherited horizon, which is the very condition making any answer visible at all (Gadamer 1960). Because no view sits outside all horizons, auditing a frame means comparing one declared frame against a wider declared frame, comparing concealed width against disclosed width rather than claiming a view from nowhere.
+An empirical inquiry never opens an unmediated window onto nature. Every study arrives carrying an institutional sponsor, a budget, a deadline, and a preferred answer. Philosophical hermeneutics (the study of how interpretation depends on background context) states an even stronger limit: Hans-Georg Gadamer argued that every question asks inside an inherited horizon, which is the very condition making any answer visible at all (Gadamer 1960). Because no view sits outside all horizons, auditing a frame means comparing one declared frame against a wider declared frame, comparing concealed width against disclosed width rather than claiming a view from nowhere.
 
 Procurement terms sit clearly on paper, yet vanish from database rows. Who pays sets which groups get sampled; promotion rules pick which findings get published; liability decides which variables become actionable.
 
@@ -174,7 +174,7 @@ $$\tilde{\theta} - \theta^\ast = (\theta\_{\mathrm{scope}} - \theta^\ast) + (\th
 
 In plain words, collecting ten million extra rows shrinks sampling noise around $\tilde{\theta}$ toward zero while leaving the framing gap $|\tilde{\theta} - \theta^\ast|$ completely untouched.
 
-In philosophy of science, Imre Lakatos (1970) split **progressive** programmes, which predict novel facts as their protective belt grows, from **degenerating** programmes that tack on *ad hoc* excuses to survive failure. When institutions manufacture doubt or narrow frames to conceal hazards, they practice **agnotology** (Proctor & Schiebinger 2008). For anytime-valid *e*-processes ($\mathbb{E}\_{H\_0}[E\_T] \le 1$), pre-declaring a ceiling $K\_{\max}$ of protective variants penalizes opportunistic scope-shrinking ($\mathcal{F}\_{t+1} \subset \mathcal{F}\_t$) via divisor $K\_{\max} + 1$, while sparing **attested counter-inductive reopening** ($\mathcal{F}\_t \subsetneq \mathcal{F}\_{t+1}^\ast$; Feyerabend 1970) routed into provisional quarantine.
+In philosophy of science, Imre Lakatos (1970) split **progressive** programmes, which predict novel facts as their protective belt grows, from **degenerating** programmes that tack on *ad hoc* excuses to survive failure. When institutions manufacture doubt or narrow frames to conceal hazards, they practice **agnotology** (the deliberate production of ignorance or doubt; Proctor & Schiebinger 2008). For anytime-valid *e*-processes ($\mathbb{E}\_{H\_0}[E\_T] \le 1$), pre-declaring a ceiling $K\_{\max}$ of protective variants penalizes opportunistic scope-shrinking ($\mathcal{F}\_{t+1} \subset \mathcal{F}\_t$) via divisor $K\_{\max} + 1$, while sparing **attested counter-inductive reopening** ($\mathcal{F}\_t \subsetneq \mathcal{F}\_{t+1}^\ast$; Feyerabend 1970) routed into provisional quarantine.
 
 ## 3. Severe testing and the Kennedy-O'Hagan discrepancy model
 
@@ -185,9 +185,9 @@ To block degenerate framing, Deborah Mayo (2018) formulated the **Severity Princ
 1. $x\_0$ agrees with the predictions of $H$, and
 2. There was a very high probability the procedure would have yielded a result *worse* for $H$ if $H$ were false in a specified, important way.
 
-Mayo (2018) separates pre-data design **power** from **post-data severity** $\mathrm{SEV}(\delta \le \delta\_{\min}; x\_0)$ once statistical model assumptions pass residual adequacy checks (Spanos 2021). An underpowered non-rejection provides no severe evidence of safety ($\delta \le \delta\_{\min}$), though asymmetric losses ($C < \eta L$) may still compel precaution.
+Mayo (2018) separates pre-data design **power** from **post-data severity** $\mathrm{SEV}(\delta \le \delta\_{\min}; x\_0)$ (the probability the test would have produced a worse fit if a harmful error $\delta > \delta\_{\min}$ held, formalized in Chapter 35) once statistical model assumptions pass residual adequacy checks (Spanos 2021). An underpowered non-rejection provides no severe evidence of safety ($\delta \le \delta\_{\min}$), though asymmetric losses ($C < \eta L$) may still compel precaution.
 
-For computer simulations, Marc Kennedy and Anthony O'Hagan (2001) separate simulator output $\eta(x, \theta)$ from systematic **model discrepancy** $\delta(x)$ (distinct from §3's harm boundary $\delta\_{\min}$ and an insurance deductible $\delta$) and measurement noise $\epsilon$. Omitting $\delta(x)$ forces structural flaws into distorted parameter tunes $\theta$. Honest inference models $\delta(x)$ explicitly with disciplined priors so simulators cannot pretend uncalibrated extrapolation is certainty.
+For computer simulations, Marc Kennedy and Anthony O'Hagan (2001) separate simulator output $\eta(x, \theta)$ (the model's predicted value at input $x$ and tuning parameter $\theta$) from systematic **model discrepancy** $\delta(x)$ (distinct from §3's harm boundary $\delta\_{\min}$ and an insurance deductible $\delta$) and measurement noise $\epsilon$. Omitting $\delta(x)$ forces structural flaws into distorted parameter tunes $\theta$. Honest inference models $\delta(x)$ explicitly with disciplined priors so simulators cannot pretend uncalibrated extrapolation is certainty.
 
 ## 4. Pre-registration, Cromwell's rule, and the multiverse
 
@@ -201,7 +201,14 @@ Across the "garden of forking paths" (Gelman & Loken 2014), **multiverse** and *
 
 $$E\_{(k^\ast)} \ge \frac{K}{k^\ast \alpha},$$
 
-and rejecting zero hypotheses ($k^\ast = 0$) if no specification clears the bar. In plain words, the top result must clear $K/\alpha$, the second must clear $K/(2\alpha)$, and so on, protecting error control without independence assumptions.
+and rejecting zero hypotheses ($k^\ast = 0$) if no specification clears the bar. In plain words, the top result must clear $K/\alpha$, the second must clear $K/(2\alpha)$, and so on, protecting error control without independence assumptions. For an algebraic $e$-BH walkthrough with $K = 4$ specifications at $\alpha = 0.05$, the cutoff at rank $k$ is $4 / (0.05 k) = 80 / k$:
+
+| Rank $k$ | Sorted $E\_{(k)}$ | Required Bar $80/k$ | Clears? | Decision |
+| :---: | :---: | :---: | :---: | :--- |
+| $1$ | $95$ | $80.00$ | Yes | Accepted ($k \le k^\ast$) |
+| $2$ | $45$ | $40.00$ | Yes | Accepted ($k^\ast = 2$) |
+| $3$ | $18$ | $26.67$ | No | Rejected |
+| $4$ | $4$ | $20.00$ | No | Rejected |
 
 Because Steegen et al. (2016) warn against collapsing a multiverse into one scalar, and because Simonsohn, Simmons, and Nelson (2020) report median effect, dominant sign share, and significance share, let $\hat{\beta}\_j$ denote specification $j$'s estimated effect ($j \in \lbrace 1, \dots, K\rbrace$, distinct from Type II error $\beta$ and Generalized Pareto scale $\beta$). Multiverse auditing reports both the effect range $[\min\_j \hat{\beta}\_j,\mkern3mu \max\_j \hat{\beta}\_j]$ and its **directional-and-evidential consistency ratio**: the fraction of all $K$ pre-registered specifications that match the median sign and clear $e$-BH ($k^\ast \ge 1$ with $E\_j \ge K/(k^\ast \alpha)$, falling among the top $k^\ast$ sorted $e$-values). Notice two limits: inflating $K$ with near-duplicates distorts the ratio, and leaving specifications unenumerated outside $K$ makes the effect range only a lower bound on model spread while the consistency ratio tracks only discovered branches, whereas adding specifications post hoc breaks $e$-BH false discovery rate control and can move the consistency ratio up or down. Failing on evidence differs from flipping effect sign, so reporting both keeps disagreement visible.
 
