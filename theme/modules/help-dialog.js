@@ -32,7 +32,7 @@
       tabs: [
         ["guide", S.mt("helpTabGuide", "Guide")],
         ["controls", S.mt("helpTabControls", "Controls")],
-        ["shortcuts", S.mt("helpTabShortcuts", "Shortcuts")]
+        ["shortcuts", S.isTouchUI && S.isTouchUI() ? S.mt("helpTabGestures", "Gestures") : S.mt("helpTabShortcuts", "Shortcuts")]
       ]
     });
 
@@ -86,25 +86,45 @@
     pControls.appendChild(ctrlList);
 
     var pShortcuts = tabModal.panels.shortcuts;
-    var scGrid = S.makeEl("div", "stoch-help-shortcuts-grid");
-    [
-      [["←", "→"], "helpShortcutNav", "Previous / Next chapter"], [["/", "S"], "helpShortcutSearch", "Toggle search bar"],
-      [["?"], "helpShortcutHelp", "Toggle this reader guide"], [["F"], "helpShortcutFocus", "Toggle Focus Mode"],
-      [["B"], "helpShortcutBookmarks", "Open local bookmarks"], [["G"], "atlasTitle", "35-Quotient Dual Atlas"],
-      [["⌘/Ctrl+K"], "cmdPalette", "Command Palette"], [["Esc"], "helpShortcutEsc", "Close active dialog, menu, or search"]
-    ].forEach(function (sc) {
-      var row = S.makeEl("div", "stoch-help-shortcut-row");
-      var keyWrap = S.makeEl("span", "stoch-help-shortcut-keys");
-      for (var ki = 0; ki < sc[0].length; ki++) {
-        if (ki > 0) keyWrap.appendChild(document.createTextNode(" / "));
-        keyWrap.appendChild(S.makeEl("kbd", null, null, sc[0][ki]));
+    function syncInputMode() {
+      var touch = Boolean(S.isTouchUI && S.isTouchUI());
+      var tabBtn = document.getElementById("stoch-help-tab-shortcuts");
+      if (tabBtn) {
+        tabBtn.textContent = touch ? S.mt("helpTabGestures", "Gestures") : S.mt("helpTabShortcuts", "Shortcuts");
       }
-      row.appendChild(keyWrap);
-      row.appendChild(S.makeEl("span", "stoch-help-shortcut-desc", null, S.mt(sc[1], sc[2])));
-      scGrid.appendChild(row);
-    });
-    pShortcuts.appendChild(scGrid);
+      while (pShortcuts.firstChild) pShortcuts.removeChild(pShortcuts.firstChild);
+      var scGrid = S.makeEl("div", "stoch-help-shortcuts-grid" + (touch ? " is-touch-gestures" : ""));
+      var rows = touch ? [
+        [[S.mt("gestureSwipeNav", "Swipe → / ←")], "helpShortcutNav", "Previous / Next chapter"],
+        [[S.mt("gestureTwoTap", "2-finger tap")], "helpShortcutFocus", "Toggle Focus Mode"],
+        [[S.mt("gestureTwoDown", "2-finger swipe ↓")], "cmdPalette", "Command Palette"],
+        [[S.mt("gestureTwoUp", "2-finger swipe ↑")], "helpShortcutBookmarks", "Open local bookmarks"],
+        [[S.mt("gestureTwoLeft", "2-finger swipe ←")], "atlasTitle", "35-Quotient Dual Atlas"],
+        [[S.mt("gestureTwoRight", "2-finger swipe →")], "helpShortcutSearch", "Toggle search bar"],
+        [[S.mt("gestureThreeTap", "3-finger tap")], "helpShortcutHelp", "Toggle this reader guide"],
+        [[S.mt("gestureDismiss", "Swipe ↓ / Tap outside")], "helpShortcutEsc", "Close active dialog, menu, or search"]
+      ] : [
+        [["←", "→"], "helpShortcutNav", "Previous / Next chapter"], [["/", "S"], "helpShortcutSearch", "Toggle search bar"],
+        [["?"], "helpShortcutHelp", "Toggle this reader guide"], [["F"], "helpShortcutFocus", "Toggle Focus Mode"],
+        [["B"], "helpShortcutBookmarks", "Open local bookmarks"], [["G"], "atlasTitle", "35-Quotient Dual Atlas"],
+        [["⌘/Ctrl+K"], "cmdPalette", "Command Palette"], [["Esc"], "helpShortcutEsc", "Close active dialog, menu, or search"]
+      ];
+      rows.forEach(function (sc) {
+        var row = S.makeEl("div", "stoch-help-shortcut-row");
+        var keyWrap = S.makeEl("span", "stoch-help-shortcut-keys");
+        for (var ki = 0; ki < sc[0].length; ki++) {
+          if (ki > 0) keyWrap.appendChild(document.createTextNode(" / "));
+          keyWrap.appendChild(S.makeEl(touch ? "span" : "kbd", touch ? "stoch-help-gesture-chip" : null, null, sc[0][ki]));
+        }
+        row.appendChild(keyWrap);
+        row.appendChild(S.makeEl("span", "stoch-help-shortcut-desc", null, S.mt(sc[1], sc[2])));
+        scGrid.appendChild(row);
+      });
+      pShortcuts.appendChild(scGrid);
+    }
 
+    syncInputMode();
+    tabModal.syncInputMode = syncInputMode;
     helpModalState = tabModal;
     return tabModal;
   }
@@ -115,6 +135,7 @@
       h.mdl.close();
       return;
     }
+    if (h.syncInputMode) h.syncInputMode();
     h.mdl.open(opener || document.activeElement || document.getElementById("stoch-help-toggle"));
     var activeTab = h.mdl.el.querySelector('.stoch-help-tab[aria-selected="true"]');
     if (activeTab) activeTab.focus();

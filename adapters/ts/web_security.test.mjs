@@ -795,3 +795,97 @@ test("mathjax.js __stochShell IndexedDB write-through stores large payloads beyo
   assert.equal((await shell.readJsonAsync("stoch-big", null)).payload.length, 80000);
   assert.equal(shell.readJson("stoch-big", null).payload.length, 80000);
 });
+
+test("mathjax.js touch gesture classifier maps mobile gestures and rejects pinch/edge noise", async () => {
+  const code = await readFile(join(root, "mathjax.js"), "utf8");
+  const makeEl = () => ({
+    tagName: "DIV",
+    style: {},
+    classList: { add: () => {}, remove: () => {}, toggle: () => {} },
+    setAttribute: () => {},
+    getAttribute: () => null,
+    appendChild: () => {},
+    insertBefore: () => {},
+    addEventListener: () => {},
+    querySelector: () => null,
+    querySelectorAll: () => [],
+  });
+  const fakeWindow = {
+    location: { protocol: "https:", origin: "https://stochology.org", pathname: "/01-decisions.html" },
+    innerWidth: 390,
+    localStorage: { getItem: () => null, setItem: () => {}, removeItem: () => {}, key: () => null, length: 0 },
+    addEventListener: () => {},
+    dispatchEvent: () => {},
+    matchMedia: (q) => ({ matches: q.includes("pointer: coarse"), addEventListener: () => {} }),
+  };
+  const ctx = vm.createContext({
+    window: fakeWindow,
+    document: {
+      readyState: "loading",
+      documentElement: {
+        classList: { add: () => {}, remove: () => {} },
+        setAttribute: () => {},
+        getAttribute: () => "ltr",
+        style: { setProperty: () => {} },
+      },
+      head: makeEl(),
+      body: makeEl(),
+      createElement: makeEl,
+      createTextNode: () => ({}),
+      createTreeWalker: () => ({ nextNode: () => null }),
+      getElementById: () => null,
+      querySelector: () => null,
+      querySelectorAll: () => [],
+      addEventListener: () => {},
+    },
+    navigator: { maxTouchPoints: 5 },
+    NodeFilter: { SHOW_TEXT: 4, FILTER_ACCEPT: 1, FILTER_REJECT: 2 },
+    CustomEvent: function CustomEvent(t) { this.type = t; },
+    Promise,
+    JSON,
+    Object,
+    Array,
+    String,
+    RegExp,
+    Math,
+    Date,
+    URL,
+    setTimeout: () => 0,
+    clearTimeout: () => {},
+  });
+  ctx.window.document = ctx.document;
+  vm.runInContext(code, ctx);
+
+  const shell = fakeWindow.__stochShell;
+  assert.equal(shell.isTouchUI(), true);
+  const g = shell.classifyTouchGesture;
+
+  // 1-finger chapter swipe (LTR + RTL)
+  assert.equal(g({ maxTouches: 1, dt: 220, vw: 390, isRtl: false, allowSingleSwipe: true, points: [{ sx: 260, sy: 300, ex: 120, ey: 310 }] }), "next-chapter");
+  assert.equal(g({ maxTouches: 1, dt: 220, vw: 390, isRtl: false, allowSingleSwipe: true, points: [{ sx: 120, sy: 300, ex: 260, ey: 310 }] }), "prev-chapter");
+  assert.equal(g({ maxTouches: 1, dt: 220, vw: 390, isRtl: true, allowSingleSwipe: true, points: [{ sx: 260, sy: 300, ex: 120, ey: 310 }] }), "prev-chapter");
+  assert.equal(g({ maxTouches: 1, dt: 220, vw: 390, isRtl: true, allowSingleSwipe: true, points: [{ sx: 120, sy: 300, ex: 260, ey: 310 }] }), "next-chapter");
+
+  // 1-finger safety guards: OS edge back-swipe, vertical scroll, overlay/table block, slow drag
+  assert.equal(g({ maxTouches: 1, dt: 200, vw: 390, isRtl: false, allowSingleSwipe: true, points: [{ sx: 16, sy: 300, ex: 200, ey: 300 }] }), null);
+  assert.equal(g({ maxTouches: 1, dt: 200, vw: 390, isRtl: false, allowSingleSwipe: true, points: [{ sx: 375, sy: 300, ex: 180, ey: 300 }] }), null);
+  assert.equal(g({ maxTouches: 1, dt: 200, vw: 390, isRtl: false, allowSingleSwipe: true, points: [{ sx: 200, sy: 400, ex: 220, ey: 200 }] }), null);
+  assert.equal(g({ maxTouches: 1, dt: 200, vw: 390, isRtl: false, allowSingleSwipe: false, points: [{ sx: 260, sy: 300, ex: 120, ey: 310 }] }), null);
+  assert.equal(g({ maxTouches: 1, dt: 750, vw: 390, isRtl: false, allowSingleSwipe: true, points: [{ sx: 260, sy: 300, ex: 120, ey: 310 }] }), null);
+
+  // 2-finger tap -> Focus Mode; 2-finger parallel swipes -> Command Palette / Bookmarks / Atlas / Search
+  assert.equal(g({ maxTouches: 2, dt: 140, vw: 390, isRtl: false, points: [{ sx: 150, sy: 300, ex: 152, ey: 302 }, { sx: 230, sy: 300, ex: 232, ey: 301 }] }), "focus");
+  assert.equal(g({ maxTouches: 2, dt: 260, vw: 390, isRtl: false, points: [{ sx: 140, sy: 200, ex: 145, ey: 310 }, { sx: 220, sy: 200, ex: 224, ey: 312 }] }), "command-palette");
+  assert.equal(g({ maxTouches: 2, dt: 260, vw: 390, isRtl: false, points: [{ sx: 140, sy: 320, ex: 145, ey: 200 }, { sx: 220, sy: 320, ex: 224, ey: 202 }] }), "bookmarks");
+  assert.equal(g({ maxTouches: 2, dt: 260, vw: 390, isRtl: false, points: [{ sx: 260, sy: 250, ex: 140, ey: 255 }, { sx: 260, sy: 310, ex: 142, ey: 314 }] }), "atlas");
+  assert.equal(g({ maxTouches: 2, dt: 260, vw: 390, isRtl: false, points: [{ sx: 140, sy: 250, ex: 260, ey: 255 }, { sx: 142, sy: 310, ex: 262, ey: 314 }] }), "search");
+  assert.equal(g({ maxTouches: 2, dt: 260, vw: 390, isRtl: true, points: [{ sx: 260, sy: 250, ex: 140, ey: 255 }, { sx: 260, sy: 310, ex: 142, ey: 314 }] }), "search");
+  assert.equal(g({ maxTouches: 2, dt: 260, vw: 390, isRtl: true, points: [{ sx: 140, sy: 250, ex: 260, ey: 255 }, { sx: 142, sy: 310, ex: 262, ey: 314 }] }), "atlas");
+
+  // Pinch-zoom rejection (diverging fingers)
+  assert.equal(g({ maxTouches: 2, dt: 260, vw: 390, isRtl: false, points: [{ sx: 180, sy: 300, ex: 100, ey: 300 }, { sx: 210, sy: 300, ex: 290, ey: 300 }] }), null);
+
+  // 3-finger tap -> Help dialog
+  assert.equal(g({ maxTouches: 3, dt: 180, vw: 390, isRtl: false, points: [{ sx: 120, sy: 300, ex: 122, ey: 301 }, { sx: 190, sy: 300, ex: 192, ey: 301 }, { sx: 260, sy: 300, ex: 262, ey: 301 }] }), "help");
+  assert.equal(g({ maxTouches: 3, dt: 450, vw: 390, isRtl: false, points: [{ sx: 120, sy: 300, ex: 120, ey: 300 }, { sx: 190, sy: 300, ex: 190, ey: 300 }, { sx: 260, sy: 300, ex: 260, ey: 300 }] }), null);
+});

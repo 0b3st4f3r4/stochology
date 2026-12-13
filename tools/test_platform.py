@@ -1001,6 +1001,52 @@ class TestTier0To3UiUxAndHygiene(unittest.TestCase):
         mj = (ROOT / "mathjax.js").read_text(encoding="utf-8")
         self.assertIn("y >= maxScroll - 24", mj)
 
+    def test_mobile_touch_gestures_replace_keyboard_shortcuts(self) -> None:
+        mj = (ROOT / "mathjax.js").read_text(encoding="utf-8")
+        for tok in ("isTouchUI", "classifyTouchGesture", "installTouchGestures", "showGestureFeedback"):
+            self.assertIn(tok, mj)
+        help_js = (ROOT / "theme" / "modules" / "help-dialog.js").read_text(encoding="utf-8")
+        self.assertIn("helpTabGestures", help_js)
+        self.assertIn("gestureTwoDown", help_js)
+        self.assertIn("stoch-help-gesture-chip", help_js)
+        tools_js = (ROOT / "theme" / "modules" / "scholar-tools.js").read_text(encoding="utf-8")
+        self.assertIn("S.isTouchUI", tools_js)
+        css = (ROOT / "theme" / "book.css").read_text(encoding="utf-8")
+        self.assertIn(".stoch-gesture-hud", css)
+        self.assertIn(".stoch-help-gesture-chip", css)
+
+    def test_hero_svg_aligned_to_h1_and_deduplicated(self) -> None:
+        import html
+        import re
+
+        css = (ROOT / "theme" / "book.css").read_text(encoding="utf-8")
+        self.assertIn("main:has(> .stoch-logo-figure) > h1:first-of-type", css)
+        pdf_css = (ROOT / ".github" / "checks" / "pdf_base.css").read_text(encoding="utf-8")
+        self.assertIn("article.pdf-chapter:has(> figure.stoch-logo-figure) > h1:first-of-type", pdf_css)
+        mj = (ROOT / "mathjax.js").read_text(encoding="utf-8")
+        self.assertIn('var heroTarget = document.querySelector("main > .stoch-logo-figure") || h1;', mj)
+
+        svg_re = re.compile(r"<svg\b[\s\S]*?</svg>", re.I)
+        grp_re = re.compile(r'<g\b[^>]*transform="translate\(148,\s*0\)"[^>]*>([\s\S]*?)</g>\s*</svg>')
+        txt_re = re.compile(r"<text\b[^>]*>([\s\S]*?)</text>")
+        checked = 0
+        for p in sorted((ROOT / "book-src").glob("*.md")):
+            if p.name == "index.md":
+                continue
+            raw = p.read_text(encoding="utf-8")
+            ms = svg_re.search(raw)
+            if not ms:
+                continue
+            mh = re.search(r"^#\s+(.+)$", raw, re.M)
+            self.assertIsNotNone(mh, f"Missing H1 in {p.name}")
+            sub = re.sub(r"^(?:S[1-7]R[1-5]:\s*|Appendix\s+[A-G]\s*[—-]\s*)", "", mh.group(1).strip()).upper()
+            gm = grp_re.search(ms.group(0))
+            self.assertIsNotNone(gm, f"Missing translate(148, 0) group in {p.name}")
+            txts = [html.unescape(m.group(1)).strip() for m in txt_re.finditer(gm.group(1))]
+            self.assertEqual(txts[2], sub, f"Hero Line 3 mismatch in {p.name}")
+            checked += 1
+        self.assertEqual(checked, 106)
+
 
 if __name__ == "__main__":
     unittest.main()

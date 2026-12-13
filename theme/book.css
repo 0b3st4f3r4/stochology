@@ -770,6 +770,24 @@ mjx-container[jax="CHTML"][display="true"]::after {
   border-inline-end: var(--rule-heavy) solid var(--silver);
 }
 
+/* Keep <h1> semantically intact for a11y/TOC/bar-title while avoiding visual duplication
+   on chapters and appendices whose hero SVG emblem renders the exact H1 on Line 3. */
+main:has(> .stoch-logo-figure) > h1:first-of-type {
+  position: absolute !important;
+  inline-size: 1px !important;
+  block-size: 1px !important;
+  margin: -1px !important;
+  padding: 0 !important;
+  overflow: hidden !important;
+  clip-path: inset(50%) !important;
+  white-space: nowrap !important;
+  border: 0 !important;
+}
+
+main:has(> .stoch-logo-figure) > .stoch-logo-figure {
+  margin-block-start: calc(var(--u) * 1);
+}
+
 /* The emblem is wordmark, not a figure card. */
 .content img[src$="logo.svg"],
 .stoch-logo-figure {
@@ -5150,6 +5168,53 @@ dialog#stoch-help-dialog.stoch-help-dialog {
   line-height: 1.3;
   box-shadow: inset 0 -1px 0 var(--border);
 }
+.stoch-help-gesture-chip {
+  display: inline-flex;
+  align-items: center;
+  padding: 3px 9px;
+  border: var(--rule) solid color-mix(in oklab, var(--accent) 42%, var(--border));
+  border-radius: var(--radius-pill);
+  background-color: color-mix(in oklab, var(--accent) 10%, var(--surface));
+  color: var(--ink);
+  font-family: var(--font-label);
+  font-size: 0.8em;
+  font-weight: 650;
+  line-height: 1.3;
+  white-space: nowrap;
+}
+.stoch-gesture-hud {
+  position: fixed;
+  inset-block-end: calc(var(--u) * 18);
+  inset-inline-start: 50%;
+  z-index: 10002;
+  max-inline-size: min(86vw, 320px);
+  padding: calc(var(--u) * 1.5) calc(var(--u) * 3.5);
+  border: var(--rule) solid color-mix(in oklab, var(--accent) 45%, var(--border));
+  border-radius: var(--radius-pill);
+  background-color: color-mix(in oklab, var(--surface) 88%, transparent);
+  -webkit-backdrop-filter: saturate(160%) blur(14px);
+  backdrop-filter: saturate(160%) blur(14px);
+  color: var(--ink);
+  font-family: var(--font-label);
+  font-size: 0.84em;
+  font-weight: 650;
+  text-align: center;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  box-shadow: var(--shadow-lift);
+  pointer-events: none;
+  opacity: 0;
+  transform: translate3d(-50%, 8px, 0);
+  transition: opacity 0.16s ease, transform 0.2s cubic-bezier(0.22, 1, 0.36, 1);
+}
+.stoch-gesture-hud.is-visible {
+  opacity: 1;
+  transform: translate3d(-50%, 0, 0);
+}
+@media (prefers-reduced-motion: reduce) {
+  .stoch-gesture-hud { transition: none; }
+}
 
 @media (max-width: 640px) {
   .stoch-help-header, .stoch-help-tabs, #stoch-help-dialog [role="tablist"], .stoch-help-body { padding-inline: calc(var(--u) * 3.5); }
@@ -6227,6 +6292,7 @@ dialog#stoch-bookmarks-dialog.stoch-bookmarks-dialog {
 
 @media print {
   .stoch-quote-bar,
+  .stoch-gesture-hud,
   dialog:is(.stoch-modal, .stoch-help-dialog),
   #stoch-bottom-bar,
   #stoch-bookmarks-toggle,

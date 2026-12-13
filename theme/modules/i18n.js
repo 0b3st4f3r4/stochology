@@ -231,7 +231,9 @@
     "pwaInstallDone", "pwaIosHint", "pwaUpdateMsg", "pwaReload", "pwaDismiss", "pwaOfflinePill", "pwaSwUnavailable",
     "minimapAria", "minimapKickerV", "minimapKickerVI", "minimapActiveGuards", "minimapSignature",
     "minimapKeystone", "minimapExpE", "minimapExpV", "minimapExpG", "minimapLaminar", "bottomBarAria",
-    "cmdResults", "cmdEmpty", "moduleLoadError"
+    "cmdResults", "cmdEmpty", "moduleLoadError",
+    "helpTabGestures", "helpTitleTouch", "gestureSwipeNav", "gestureTwoTap", "gestureTwoDown",
+    "gestureTwoUp", "gestureTwoLeft", "gestureTwoRight", "gestureThreeTap", "gestureDismiss"
   ];
   var U_ROWS = {
     en: [
@@ -274,7 +276,9 @@
       "k₃ = 0 · Governance exposed locally (covered via Cone)",
       "Isolated single-site transit along laminar shot", "Chapter tools and navigation",
       "{v} results", "No matching chapters, quotients, sources, or tools.",
-      "Unable to load tool ({v}). Check connection or local assets and try again."
+      "Unable to load tool ({v}). Check connection or local assets and try again.",
+      "Gestures", "Guide, controls & gestures", "Swipe → / ←", "2-finger tap", "2-finger swipe ↓",
+      "2-finger swipe ↑", "2-finger swipe ←", "2-finger swipe →", "3-finger tap", "Swipe ↓ / Tap outside"
     ],
     "pt-BR": [
       "Voltar ao topo", "Estúdio de leitura e acessibilidade", "Estúdio de leitura e acessibilidade",
@@ -317,7 +321,9 @@
       "k₃ = 0 · Governança exposta localmente (coberto via Cone)",
       "Trânsito isolado de sítio único no disparo laminar", "Ferramentas e navegação do capítulo",
       "{v} resultados", "Nenhum capítulo, quociente, fonte ou ferramenta correspondente.",
-      "Não foi possível carregar o módulo ({v}). Verifique a conexão ou os arquivos locais."
+      "Não foi possível carregar o módulo ({v}). Verifique a conexão ou os arquivos locais.",
+      "Gestos", "Guia, controles e gestos", "Deslizar → / ←", "Toque com 2 dedos", "2 dedos para ↓",
+      "2 dedos para ↑", "2 dedos para ←", "2 dedos para →", "Toque com 3 dedos", "Deslizar ↓ / Tocar fora"
     ],
     es: [
       "Volver arriba", "Estudio de lectura y accesibilidad", "Estudio de lectura y accesibilidad",
@@ -360,7 +366,9 @@
       "k₃ = 0 · Gobernanza expuesta localmente (cubierto vía Cono)",
       "Tránsito aislado de sitio único en disparo laminar", "Herramientas y navegación del capítulo",
       "{v} resultados", "Sin capítulos, cocientes, fuentes o herramientas coincidentes.",
-      "No se pudo cargar el módulo ({v}). Verifica tu conexión o los archivos locales."
+      "No se pudo cargar el módulo ({v}). Verifica tu conexión o los archivos locales.",
+      "Gestos", "Guía, controles y gestos", "Deslizar → / ←", "Toque con 2 dedos", "2 dedos hacia ↓",
+      "2 dedos hacia ↑", "2 dedos hacia ←", "2 dedos hacia →", "Toque con 3 dedos", "Deslizar ↓ / Tocar fuera"
     ],
     "zh-CN": [
       "返回顶部", "阅读与无障碍工作室", "阅读与无障碍工作室", "字号", "缩小字号", "放大字号", "字体",
@@ -390,7 +398,9 @@
       "(1, 1, 1) 跨三元组基石 · 三轴均受局部守卫", "k₁ = 0 · 认知轴局部暴露（由锥体覆盖）",
       "k₂ = 0 · 生命轴局部暴露（由锥体覆盖）", "k₃ = 0 · 治理轴局部暴露（由锥体覆盖）",
       "层流路径上的单点隔离通行", "章节工具与导航", "{v} 条结果", "未找到匹配的章节、商、文献或工具。",
-      "无法加载工具 ({v})。请检查网络或本地资源。"
+      "无法加载工具 ({v})。请检查网络或本地资源。",
+      "手势", "指南、控件与手势", "左右滑动 → / ←", "双指轻点", "双指下滑 ↓",
+      "双指上滑 ↑", "双指左滑 ←", "双指右滑 →", "三指轻点", "下滑 ↓ / 点击外部"
     ],
     hi: [
       "शीर्ष पर जाएँ", "पठन और सुगम्यता स्टूडियो", "पठन और सुगम्यता स्टूडियो", "टेक्स्ट आकार", "टेक्स्ट छोटा करें",
@@ -428,7 +438,9 @@
       "k₃ = 0 · शासन अक्ष स्थानीय रूप से खुला (Cone द्वारा आच्छादित)",
       "लैमिनार शॉट पर एकल-स्थल पारगमन", "अध्याय उपकरण और नेविगेशन", "{v} परिणाम",
       "कोई मेल खाने वाला अध्याय, भागफल, स्रोत या उपकरण नहीं मिला।",
-      "टूल ({v}) लोड नहीं हो सका। कनेक्शन या स्थानीय फ़ाइलें जांचें।"
+      "टूल ({v}) लोड नहीं हो सका। कनेक्शन या स्थानीय फ़ाइलें जांचें।",
+      "जेस्चर", "मार्गदर्शिका, नियंत्रण और जेस्चर", "स्वाइप → / ←", "2-उंगली टैप", "2-उंगली स्वाइप ↓",
+      "2-उंगली स्वाइप ↑", "2-उंगली स्वाइप ←", "2-उंगली स्वाइप →", "3-उंगली टैप", "स्वाइप ↓ / बाहर टैप"
     ],
     ru: [
       "Наверх", "Студия чтения и доступности", "Студия чтения и доступности", "Размер текста",
@@ -468,7 +480,9 @@
       "k₃ = 0 · Управленческая ось открыта локально (покрыта через Конус)",
       "Изолированный транзит по одному узлу", "Инструменты и навигация главы", "{v} результатов",
       "Нет подходящих глав, факторов, источников или инструментов.",
-      "Не удалось загрузить модуль ({v}). Проверьте подключение или локальные файлы."
+      "Не удалось загрузить модуль ({v}). Проверьте подключение или локальные файлы.",
+      "Жесты", "Справка, управление и жесты", "Свайп → / ←", "Касание 2 пальцами", "2 пальца ↓",
+      "2 пальца ↑", "2 пальца ←", "2 пальца →", "Касание 3 пальцами", "Свайп ↓ / Тап вне окна"
     ],
     ar: [
       "العودة للأعلى", "استوديو القراءة وإمكانية الوصول", "استوديو القراءة وإمكانية الوصول", "حجم النص",
@@ -502,7 +516,9 @@
       "(1, 1, 1) حجر الأساس · جميع المحاور محروسة محلياً", "k₁ = 0 · المعرفي مكشوف محلياً (مغطى عبر المخروط)",
       "k₂ = 0 · الحيوي مكشوف محلياً (مغطى عبر المخروط)", "k₃ = 0 · الحوكمة مكشوفة محلياً (مغطى عبر المخروط)",
       "عبور موقع مفرد معزول", "أدوات الفصل والتنقل", "{v} نتائج", "لا توجد فصول أو نواتج أو مصادر مطابقة.",
-      "تعذر تحميل الأداة ({v}). تحقق من الاتصال أو الملفات المحلية."
+      "تعذر تحميل الأداة ({v}). تحقق من الاتصال أو الملفات المحلية.",
+      "الإيماءات", "الدليل والأدوات والإيماءات", "سحب → / ←", "نقر بإصبعين", "سحب بإصبعين ↓",
+      "سحب بإصبعين ↑", "سحب بإصبعين ←", "سحب بإصبعين →", "نقر بثلاث أصابع", "سحب ↓ / نقر بالخارج"
     ],
     af: [
       "Terug na bo", "Lees- en toeganklikheidsateljee", "Lees- en toeganklikheidsateljee", "Teksgrootte",
@@ -538,7 +554,9 @@
       "k₂ = 0 · Vitaal plaaslik blootgestel (via Kegel gedek)", "k₃ = 0 · Bestuur plaaslik blootgestel (via Kegel gedek)",
       "Geïsoleerde enkel-terrein deurgang", "Hoofstuknutsgoed en navigasie", "{v} resultate",
       "Geen bypassende hoofstukke, kwosiënte, bronne of nutsgoed nie.",
-      "Kon nie module ({v}) laai nie. Gaan verbinding of plaaslike lêers na."
+      "Kon nie module ({v}) laai nie. Gaan verbinding of plaaslike lêers na.",
+      "Gebare", "Gids, kontroles & gebare", "Swiep → / ←", "2-vinger tik", "2-vinger swiep ↓",
+      "2-vinger swiep ↑", "2-vinger swiep ←", "2-vinger swiep →", "3-vinger tik", "Swiep ↓ / Tik buite"
     ],
     fr: [
       "Haut de page", "Atelier de lecture et d’accessibilité", "Atelier de lecture et d’accessibilité",
@@ -578,7 +596,9 @@
       "k₃ = 0 · Gouvernance exposée localement (couverte via Cône)",
       "Transit isolé sur un site unique", "Outils et navigation du chapitre", "{v} résultats",
       "Aucun chapitre, quotient, source ou outil correspondant.",
-      "Impossible de charger le module ({v}). Vérifiez la connexion ou les fichiers locaux."
+      "Impossible de charger le module ({v}). Vérifiez la connexion ou les fichiers locaux.",
+      "Gestes", "Guide, contrôles et gestes", "Glisser → / ←", "Toucher à 2 doigts", "2 doigts vers ↓",
+      "2 doigts vers ↑", "2 doigts vers ←", "2 doigts vers →", "Toucher à 3 doigts", "Glisser ↓ / Toucher hors fenêtre"
     ],
     it: [
       "Torna su", "Studio di lettura e accessibilità", "Studio di lettura e accessibilità", "Dimensione testo",
@@ -618,7 +638,9 @@
       "k₃ = 0 · Governance esposta localmente (coperta via Cono)",
       "Transito isolato su singolo sito", "Strumenti e navigazione del capitolo", "{v} risultati",
       "Nessun capitolo, quoziente, fonte o strumento corrispondente.",
-      "Impossibile caricare il modulo ({v}). Controlla connessione o file locali."
+      "Impossibile caricare il modulo ({v}). Controlla connessione o file locali.",
+      "Gesti", "Guida, controlli e gesti", "Scorri → / ←", "Tocco con 2 dita", "2 dita verso ↓",
+      "2 dita verso ↑", "2 dita verso ←", "2 dita verso →", "Tocco con 3 dita", "Scorri ↓ / Tocca fuori"
     ],
     de: [
       "Nach oben", "Lese- und Barrierefreiheitsstudio", "Lese- und Barrierefreiheitsstudio", "Textgröße",
@@ -657,7 +679,9 @@
       "k₃ = 0 · Governance lokal exponiert (über Kegel abgedeckt)",
       "Isolierter Einzelstandort-Transit", "Kapitelwerkzeuge und Navigation", "{v} Treffer",
       "Keine passenden Kapitel, Quotienten, Quellen oder Werkzeuge.",
-      "Modul ({v}) konnte nicht geladen werden. Verbindung oder lokale Dateien prüfen."
+      "Modul ({v}) konnte nicht geladen werden. Verbindung oder lokale Dateien prüfen.",
+      "Gesten", "Anleitung, Steuerung & Gesten", "Wischen → / ←", "2-Finger-Tippen", "2-Finger-Wisch ↓",
+      "2-Finger-Wisch ↑", "2-Finger-Wisch ←", "2-Finger-Wisch →", "3-Finger-Tippen", "Wisch ↓ / Außen tippen"
     ],
     ja: [
       "先頭へ", "読書・アクセシビリティスタジオ", "読書・アクセシビリティスタジオ", "文字サイズ", "文字を小さく",
@@ -691,7 +715,9 @@
       "k₁ = 0 · 認識軸が局所露出（錐で被覆）", "k₂ = 0 · 生命軸が局所露出（錐で被覆）",
       "k₃ = 0 · 統治軸が局所露出（錐で被覆）", "層流ショット上の単一サイト通過",
       "章ツールとナビゲーション", "{v} 件の結果", "一致する章・商・出典・ツールがありません。",
-      "ツール ({v}) を読み込めませんでした。接続やローカル資産を確認してください。"
+      "ツール ({v}) を読み込めませんでした。接続やローカル資産を確認してください。",
+      "ジェスチャー", "ガイド・操作・ジェスチャー", "スワイプ → / ←", "2本指タップ", "2本指スワイプ ↓",
+      "2本指スワイプ ↑", "2本指スワイプ ←", "2本指スワイプ →", "3本指タップ", "下スワイプ ↓ / 外をタップ"
     ]
   };
   var D = {};

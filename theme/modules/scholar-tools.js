@@ -185,19 +185,20 @@
       return out;
     }
 
+    var touch = Boolean(S.isTouchUI && S.isTouchUI());
     var actions = [
-      ["Toggle Focus Mode (F)", function () { S.setFocusModeActive(document.documentElement.getAttribute("data-stoch-focus") !== "on"); }],
+      ["Toggle Focus Mode" + (touch ? "" : " (F)"), function () { S.setFocusModeActive(document.documentElement.getAttribute("data-stoch-focus") !== "on"); }],
       ["Toggle Margin Rulers", function () { if (S.setRulersVisible) S.setRulersVisible(document.documentElement.getAttribute("data-stoch-rulers") !== "on"); }],
       ["On This Page (Outline)", function () { outlineMode = true; inp.value = ""; render(); inp.focus(); }, null, true],
-      ["Open Bookmarks (B)", "quote-bookmarks", "toggleBookmarks"],
-      ["Open 35-Quotient Atlas (G) · Tier 3", "atlas", "openAtlas"],
+      ["Open Bookmarks" + (touch ? "" : " (B)"), "quote-bookmarks", "toggleBookmarks"],
+      ["Open 35-Quotient Atlas" + (touch ? "" : " (G)") + " · Tier 3", "atlas", "openAtlas"],
       ["Open WASM Triad Lab · Tier 3", "wasm-lab", "openWasmLab"],
       ["Open Anagnórisis & Autopsy Vault · Tier 3", "anagnorisis", "openAnagnorisis"],
       ["Working Rooms: Real-Indicator Autopsies", "anagnorisis", "openAnagnorisis", { tab: "rooms" }],
       ["Real-Indicator Workbench (CSV/WASM)", "anagnorisis", "openAnagnorisis", { tab: "workbench" }],
       ["Collective Anagnórisis Room", "anagnorisis", "openAnagnorisis", { tab: "collective" }],
       ["Open Provenance & Lean 4 Proofs", "provenance", "openProofs"],
-      ["Open Reader Guide / Help (?)", "help-dialog", "toggle"],
+      ["Open Reader Guide / Help" + (touch ? "" : " (?)"), "help-dialog", "toggle"],
       ["Compare Edition (12 langs)", function () { openParallel(opener); }],
       ["Listen to Chapter (Voice)", openVoice],
       ["Cockpit Hub (:8088)", null, "http://127.0.0.1:8088/", true],

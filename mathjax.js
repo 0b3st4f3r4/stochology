@@ -104,6 +104,15 @@
     return !!document.querySelector("dialog[open]");
   }
 
+  function isTouchUI() {
+    if (typeof window === "undefined") return false;
+    try {
+      if (window.matchMedia && window.matchMedia("(pointer: coarse)").matches) return true;
+      if (window.matchMedia && window.matchMedia("(hover: none) and (max-width: 900px)").matches) return true;
+    } catch (e) {}
+    return typeof navigator !== "undefined" && (navigator.maxTouchPoints || 0) > 0 && (window.innerWidth || 1024) <= 900;
+  }
+
   function ensureA11yAnnouncer() {
     if (typeof document === "undefined" || !document.body) return null;
     var el = document.getElementById("stoch-a11y-announcer");
@@ -1258,7 +1267,7 @@
     if (typeof document === "undefined" || document.getElementById("stoch-cmd-toggle")) return;
     var rightButtons = document.querySelector("#mdbook-menu-bar .right-buttons");
     if (!rightButtons) return;
-    var label = mt("cmdPalette", "Command Palette") + " (Cmd/Ctrl+K)";
+    var label = isTouchUI() ? mt("cmdPalette", "Command Palette") : (mt("cmdPalette", "Command Palette") + " (Cmd/Ctrl+K)");
     var isMac = typeof navigator !== "undefined" && /Mac|iPhone|iPad|iPod/i.test(navigator.platform || navigator.userAgent || "");
     var btn = makeEl("button", "icon-button stoch-cmd-toggle", {
       type: "button",
@@ -1267,7 +1276,7 @@
       "aria-label": label,
       "aria-keyshortcuts": "Control+k Meta+k"
     });
-    btn.appendChild(makeEl("kbd", "stoch-cmd-keycap", { "aria-hidden": "true" }, isMac ? "⌘K" : "Ctrl+K"));
+    btn.appendChild(makeEl("kbd", "stoch-cmd-keycap", { "aria-hidden": "true" }, isTouchUI() ? "⌘" : (isMac ? "⌘K" : "Ctrl+K")));
     btn.addEventListener("click", function (event) {
       event.preventDefault();
       openFeature("scholar-tools", "openCommandPalette", btn);
@@ -1569,15 +1578,178 @@
     );
   }
 
+  function classifyTouchGesture(session) {
+    if (!session || session.dt > 650 || !session.points || !session.points.length) return null;
+    var pts = session.points;
+    if (session.maxTouches === 3) {
+      if (pts.length < 3 || session.dt > 350) return null;
+      for (var i = 0; i < 3; i++) {
+        if (Math.hypot(pts[i].ex - pts[i].sx, pts[i].ey - pts[i].sy) >= 24) return null;
+      }
+      return "help";
+    }
+    if (session.maxTouches === 2) {
+      if (pts.length < 2) return null;
+      var p0 = pts[0], p1 = pts[1];
+      var dx0 = p0.ex - p0.sx, dy0 = p0.ey - p0.sy, dx1 = p1.ex - p1.sx, dy1 = p1.ey - p1.sy;
+      if (session.dt <= 300 && Math.hypot(dx0, dy0) < 18 && Math.hypot(dx1, dy1) < 18) return "focus";
+      var startDist = Math.hypot(p1.sx - p0.sx, p1.sy - p0.sy), endDist = Math.hypot(p1.ex - p0.ex, p1.ey - p0.ey);
+      if (Math.abs(endDist - startDist) >= 48) return null;
+      var avgDx = (dx0 + dx1) / 2, avgDy = (dy0 + dy1) / 2;
+      if (Math.abs(avgDy) >= 64 && Math.abs(avgDy) > Math.abs(avgDx) * 1.4 && dy0 * dy1 > 0) return avgDy > 0 ? "command-palette" : "bookmarks";
+      if (Math.abs(avgDx) >= 64 && Math.abs(avgDx) > Math.abs(avgDy) * 1.4 && dx0 * dx1 > 0) return (session.isRtl ? avgDx > 0 : avgDx < 0) ? "atlas" : "search";
+      return null;
+    }
+    if (session.maxTouches === 1) {
+      if (session.allowSingleSwipe !== true || session.dt > 600) return null;
+      var q = pts[0], vw = session.vw || 375;
+      if (q.sx <= 24 || q.sx >= vw - 24) return null;
+      var dx = q.ex - q.sx, dy = q.ey - q.sy;
+      if (Math.abs(dx) >= 72 && Math.abs(dx) > Math.abs(dy) * 1.6) return (session.isRtl ? dx > 0 : dx < 0) ? "next-chapter" : "prev-chapter";
+    }
+    return null;
+  }
+
+  var gestureHudTimer = null;
+  function showGestureFeedback(label) {
+    if (!label || typeof document === "undefined" || !document.body) return;
+    var hud = document.getElementById("stoch-gesture-hud");
+    if (!hud) {
+      hud = makeEl("div", "stoch-gesture-hud", { id: "stoch-gesture-hud", "aria-hidden": "true" });
+      document.body.appendChild(hud);
+    }
+    hud.textContent = label;
+    hud.classList.add("is-visible");
+    if (gestureHudTimer) clearTimeout(gestureHudTimer);
+    gestureHudTimer = setTimeout(function () { hud.classList.remove("is-visible"); }, 950);
+    announceStatus(label);
+  }
+
+  var touchGesturesInstalled = false;
+  function installTouchGestures() {
+    if (touchGesturesInstalled || typeof document === "undefined") return;
+    touchGesturesInstalled = true;
+    function isAnyOverlayOpen() {
+      if (isAnyDialogOpen()) return true;
+      for (var i = 0; i < registeredMenus.length; i++) {
+        if (registeredMenus[i] && registeredMenus[i].menu && isMenuOpen(registeredMenus[i].menu)) return true;
+      }
+      var sw = document.getElementById("mdbook-search-wrapper");
+      return Boolean(sw && !sw.classList.contains("hidden"));
+    }
+    function hasTextSelection() {
+      if (typeof window === "undefined" || typeof window.getSelection !== "function") return false;
+      var sel = window.getSelection();
+      return Boolean(sel && String(sel).trim().length > 0);
+    }
+    function isMobileSidebarOpen() {
+      var cb = document.getElementById("mdbook-sidebar-toggle-anchor");
+      return Boolean(cb && cb.checked && (window.innerWidth || 1024) <= 1080);
+    }
+    function isGestureBlockedTarget(el, checkHorizontalScroll) {
+      if (!el || isEditableTarget(el)) return true;
+      if (el.closest && el.closest("a, button, input, textarea, select, label, summary, [role='slider'], .stoch-epigraph-track, .stoch-table-wrap, pre, table, mjx-container[display='true'], .stoch-figure, svg, #mdbook-sidebar, #mdbook-menu-bar, #stoch-bottom-bar")) return true;
+      if (!checkHorizontalScroll || typeof getComputedStyle !== "function") return false;
+      for (var cur = el; cur && cur !== document.body && cur !== document.documentElement; cur = cur.parentElement) {
+        if ((cur.scrollWidth || 0) > (cur.clientWidth || 0) + 4) {
+          var ox = getComputedStyle(cur).overflowX;
+          if (ox === "auto" || ox === "scroll") return true;
+        }
+      }
+      return false;
+    }
+
+    var session = null;
+    function resetSession() { session = null; }
+    function recordTouches(touchList, isStart) {
+      if (!session || !touchList) return;
+      for (var i = 0; i < touchList.length; i++) {
+        var t = touchList[i], existing = session.pointsById[t.identifier];
+        if (isStart && !existing) {
+          session.pointsById[t.identifier] = { sx: t.clientX, sy: t.clientY, ex: t.clientX, ey: t.clientY };
+          session.order.push(t.identifier);
+        } else if (existing) { existing.ex = t.clientX; existing.ey = t.clientY; }
+      }
+    }
+
+    document.addEventListener("touchstart", function (event) {
+      if (!event.touches || !event.touches.length) return;
+      if (!session) session = { startTime: Date.now(), maxTouches: event.touches.length, pointsById: {}, order: [], startTarget: event.target, canceled: false };
+      else session.maxTouches = Math.max(session.maxTouches, event.touches.length);
+      if (session.maxTouches > 3) { session.canceled = true; return; }
+      recordTouches(event.touches, true);
+    }, { passive: true });
+    document.addEventListener("touchmove", function (event) {
+      if (session && !session.canceled) recordTouches(event.touches, false);
+    }, { passive: true });
+    document.addEventListener("touchcancel", resetSession, { passive: true });
+    document.addEventListener("touchend", function (event) {
+      if (!session) return;
+      recordTouches(event.changedTouches, false);
+      if (event.touches && event.touches.length > 0) return;
+      var cur = session;
+      resetSession();
+      if (cur.canceled || isEditableTarget(cur.startTarget)) return;
+      var pts = [];
+      for (var i = 0; i < cur.order.length; i++) {
+        var pt = cur.pointsById[cur.order[i]];
+        if (pt) pts.push(pt);
+      }
+      var vw = (typeof window !== "undefined" && (window.innerWidth || document.documentElement.clientWidth)) || 375;
+      var isRtl = Boolean(document.documentElement && ((typeof getComputedStyle === "function" && getComputedStyle(document.documentElement).direction === "rtl") || document.documentElement.dir === "rtl"));
+      var allowSingleSwipe = !isAnyOverlayOpen() && !hasTextSelection() && !isMobileSidebarOpen() && !isGestureBlockedTarget(cur.startTarget, true);
+      var cmd = classifyTouchGesture({ maxTouches: cur.maxTouches, dt: Date.now() - cur.startTime, points: pts, vw: vw, isRtl: isRtl, allowSingleSwipe: allowSingleSwipe });
+      if (!cmd) return;
+      if (cmd === "help") {
+        var openDlgs = document.querySelectorAll("dialog[open]");
+        for (var d = 0; d < openDlgs.length; d++) { if (openDlgs[d].id !== "stoch-help-dialog") return; }
+        openFeature("help-dialog", "toggle");
+        showGestureFeedback(mt("helpTabGestures", "Gestures"));
+        return;
+      }
+      if (cmd === "bookmarks") {
+        var bmOpen = document.getElementById("stoch-bookmarks-dialog");
+        var onlyBm = bmOpen && (bmOpen.open || bmOpen.hasAttribute("open"));
+        if (isAnyOverlayOpen() && !onlyBm) return;
+        openFeature("quote-bookmarks", "toggleBookmarks");
+        showGestureFeedback(mt("bookmarks", "Bookmarks"));
+        return;
+      }
+      if (isAnyOverlayOpen()) return;
+      if (cmd === "focus") {
+        var isOn = document.documentElement.getAttribute("data-stoch-focus") === "on";
+        setFocusModeActive(!isOn);
+        showGestureFeedback(mt(!isOn ? "announceFocusOn" : "announceFocusOff", !isOn ? "Focus mode enabled" : "Focus mode disabled"));
+      } else if (cmd === "command-palette") {
+        openFeature("scholar-tools", "openCommandPalette");
+        showGestureFeedback(mt("cmdPalette", "Command Palette"));
+      } else if (cmd === "atlas") {
+        openFeature("atlas", "openAtlas");
+        showGestureFeedback(mt("atlasTitle", "35-Quotient Dual Atlas"));
+      } else if (cmd === "search") {
+        var stBtn = document.getElementById("mdbook-search-toggle");
+        if (stBtn) { stBtn.click(); showGestureFeedback(stBtn.getAttribute("aria-label") || "Search"); }
+      } else if (cmd === "next-chapter" || cmd === "prev-chapter") {
+        var sel = cmd === "next-chapter" ? ".nav-chapters.next, .mobile-nav-chapters.next" : ".nav-chapters.previous, .mobile-nav-chapters.previous";
+        var link = document.querySelector(sel);
+        if (link && link.getAttribute("href")) {
+          showGestureFeedback(link.getAttribute("aria-label") || link.getAttribute("title") || cmd);
+          link.click();
+        }
+      }
+    }, { passive: true });
+  }
+
   function injectHelpButton() {
     if (typeof document === "undefined") return;
     installGlobalShortcuts();
+    installTouchGestures();
     if (document.getElementById("stoch-help-toggle")) return;
     var bottom = ensureBottomBar();
     if (!bottom) return;
     var leftButtons = bottom.left;
 
-    var helpLbl = mt("helpTitle", "Guide, controls & shortcuts (?)");
+    var helpLbl = isTouchUI() ? mt("helpTitleTouch", "Guide, controls & gestures") : mt("helpTitle", "Guide, controls & shortcuts (?)");
     var toggle = makeEl("button", "icon-button stoch-help-toggle", {
       type: "button", id: "stoch-help-toggle", title: helpLbl,
       "aria-label": helpLbl, "aria-haspopup": "dialog", "aria-controls": "stoch-help-dialog"
@@ -1718,6 +1890,7 @@
     var btn = document.getElementById("stoch-bar-title");
     var h1 = document.querySelector("main h1");
     if (!btn || !h1) return;
+    var heroTarget = document.querySelector("main > .stoch-logo-figure") || h1;
 
     btn.setAttribute("aria-label", mt("scrollToTop", "Scroll to top"));
     refreshBarTitleText();
@@ -1729,7 +1902,7 @@
             var b = document.getElementById("mdbook-menu-bar");
             return b ? b.getBoundingClientRect().bottom : 52;
           })();
-      var rect = h1.getBoundingClientRect();
+      var rect = heroTarget.getBoundingClientRect();
       btn.classList.toggle("is-visible", rect.bottom <= barBottom + 2);
     }
 
@@ -1745,7 +1918,7 @@
         },
         { rootMargin: "-" + barHeight + "px 0px 0px 0px", threshold: [0, 1] }
       );
-      obs.observe(h1);
+      obs.observe(heroTarget);
     } else {
       window.addEventListener("scroll", function () { updateVisibility(); }, { passive: true });
     }
@@ -3149,6 +3322,18 @@
     dlg.addEventListener("click", function (e) { if (e.target === dlg) closeFn(); });
     dlg.addEventListener("keydown", function (e) { if (e.key === "ArrowLeft" || e.key === "ArrowRight") e.stopPropagation(); });
 
+    var hdrTouch = null;
+    hdr.addEventListener("touchstart", function (e) {
+      if (!e.touches || e.touches.length !== 1 || (e.target && e.target.closest && e.target.closest("button, a, input, select, textarea"))) { hdrTouch = null; return; }
+      hdrTouch = { x: e.touches[0].clientX, y: e.touches[0].clientY, t: Date.now() };
+    }, { passive: true });
+    hdr.addEventListener("touchend", function (e) {
+      if (!hdrTouch || !e.changedTouches || !e.changedTouches.length) return;
+      var dx = e.changedTouches[0].clientX - hdrTouch.x, dy = e.changedTouches[0].clientY - hdrTouch.y, dt = Date.now() - hdrTouch.t;
+      hdrTouch = null;
+      if (dt <= 500 && dy >= 56 && Math.abs(dy) > Math.abs(dx) * 1.4) closeFn();
+    }, { passive: true });
+
     handle = {
       el: dlg, headerEl: hdr, titleEl: titleEl, closeBtn: closeBtn, body: body,
       isOpen: function () { return !!(dlg.open || dlg.hasAttribute("open")); },
@@ -3566,10 +3751,11 @@
     var bottom = ensureBottomBar();
     if (!bottom) return;
     var rightButtons = bottom.right;
+    var bmLabel = isTouchUI() ? mt("bookmarks", "Bookmarks") : (mt("bookmarks", "Bookmarks") + " (B)");
     var btn = makeEl("button", "icon-button stoch-bookmarks-toggle", {
       id: "stoch-bookmarks-toggle",
       type: "button",
-      title: mt("bookmarks", "Bookmarks") + " (B)",
+      title: bmLabel,
       "aria-label": mt("bookmarks", "Bookmarks")
     });
     btn.innerHTML =
@@ -3610,9 +3796,10 @@
 
     function populate() {
       list.innerHTML = "";
+      var touch = isTouchUI();
       [
-        ["⌘", "cmdPalette", "scholar-tools", "openCommandPalette", "⌘K"],
-        ["◈", "atlasTitle", "atlas", "openAtlas", "G"],
+        ["⌘", "cmdPalette", "scholar-tools", "openCommandPalette", touch ? null : "⌘K"],
+        ["◈", "atlasTitle", "atlas", "openAtlas", touch ? null : "G"],
         ["⚙", "wasmTitle", "wasm-lab", "openWasmLab", "WASM"],
         ["⚖", "autopsyTitle", "anagnorisis", "openAnagnorisis", "SHA"],
         ["§", "provTitle", "provenance", "openProofs", "Lean"],
@@ -3651,7 +3838,7 @@
         ["stoch-lang-toggle", "languageTitle", "Switch language"],
         ["stoch-font-toggle", "readingStudioTitle", "Reading & accessibility studio"],
         ["stoch-outline-toggle", "outlineTitle", "On this page"],
-        ["stoch-help-toggle", "helpTitle", "Guide, controls & shortcuts (?)"],
+        ["stoch-help-toggle", isTouchUI() ? "helpTitleTouch" : "helpTitle", isTouchUI() ? "Guide, controls & gestures" : "Guide, controls & shortcuts (?)"],
         ["stoch-more-toggle", "moreTitle", "More tools"]
       ].forEach(function (sp) {
         var el = document.getElementById(sp[0]);
@@ -3660,11 +3847,20 @@
       var barTitle = document.getElementById("stoch-bar-title");
       if (barTitle) barTitle.setAttribute("aria-label", mt("scrollToTop", "Scroll to top"));
       var bt = document.getElementById("stoch-bookmarks-toggle");
-      if (bt) { bt.title = mt("bookmarks", "Bookmarks") + " (B)"; bt.setAttribute("aria-label", mt("bookmarks", "Bookmarks")); }
+      if (bt) { bt.title = isTouchUI() ? mt("bookmarks", "Bookmarks") : (mt("bookmarks", "Bookmarks") + " (B)"); bt.setAttribute("aria-label", mt("bookmarks", "Bookmarks")); }
       var tt = document.getElementById("stoch-tools-toggle");
       if (tt) { tt.title = mt("toolsTitle", "Instruments & Studio"); tt.setAttribute("aria-label", mt("toolsTitle", "Instruments & Studio")); }
       var ct = document.getElementById("stoch-cmd-toggle");
-      if (ct) { var clbl = mt("cmdPalette", "Command Palette") + " (Cmd/Ctrl+K)"; ct.title = clbl; ct.setAttribute("aria-label", clbl); }
+      if (ct) {
+        var clbl = isTouchUI() ? mt("cmdPalette", "Command Palette") : (mt("cmdPalette", "Command Palette") + " (Cmd/Ctrl+K)");
+        ct.title = clbl;
+        ct.setAttribute("aria-label", clbl);
+        var ckbd = ct.querySelector(".stoch-cmd-keycap");
+        if (ckbd) {
+          var isMac = typeof navigator !== "undefined" && /Mac|iPhone|iPad|iPod/i.test(navigator.platform || navigator.userAgent || "");
+          ckbd.textContent = isTouchUI() ? "⌘" : (isMac ? "⌘K" : "Ctrl+K");
+        }
+      }
       var bb = document.getElementById("stoch-bottom-bar");
       if (bb) bb.setAttribute("aria-label", mt("bottomBarAria", "Chapter tools and navigation"));
       loadModule("quote-bookmarks");
@@ -3694,6 +3890,8 @@
       normalizeMathText: normalizeMathText,
       isAnyDialogOpen: isAnyDialogOpen,
       isEditableTarget: isEditableTarget,
+      isTouchUI: isTouchUI,
+      classifyTouchGesture: classifyTouchGesture,
       createModal: createModal,
       createTabbedModal: createTabbedModal,
       createPopover: createPopover,

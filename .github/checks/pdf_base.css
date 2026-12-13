@@ -1438,6 +1438,18 @@ figure, .stoch-figure {
   border-right: 1.2pt solid var(--ch-accent);
 }
 
+article.pdf-chapter:has(> figure.stoch-logo-figure) > h1:first-of-type {
+  position: absolute !important;
+  width: 1px !important;
+  height: 1px !important;
+  margin: -1px !important;
+  padding: 0 !important;
+  overflow: hidden !important;
+  clip-path: inset(50%) !important;
+  white-space: nowrap !important;
+  border: 0 !important;
+}
+
 figure.stoch-logo-figure {
   max-width: 100%;
   margin: 2pt auto 9pt auto;
