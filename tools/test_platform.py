@@ -323,6 +323,64 @@ class TestDatabaseConsolidation(unittest.TestCase):
             prom_svc = next(s for s in res["services"] if s["id"] == "prometheus")
             self.assertIn("VictoriaMetrics", prom_svc["name"])
             self.assertNotIn("/cypher", qg.build_openapi_spec()["paths"])
+            fmt_schema = qg.build_openapi_spec()["paths"]["/query"]["post"]["requestBody"]["content"]["application/json"]["schema"]["properties"]["format"]
+            self.assertEqual(fmt_schema["enum"], ["json", "arrays", "tsv"])
+
+    def test_query_gateway_output_formats(self) -> None:
+        from unittest import mock
+
+        import duckdb
+
+        qg = _load_module(
+            "test_query_gateway_formats_mod",
+            TOOLS_DIR / "helm" / "stochology-stack" / "files" / "query_gateway.py",
+        )
+        sql = "SELECT * FROM (VALUES (1, 'a\tb\nc', NULL), (2, 'ok', 3.5)) AS t(id, label, score)"
+
+        def _fresh_mem():
+            con = duckdb.connect(":memory:")
+            return con, {}
+
+        with mock.patch.object(qg, "open_federated_connection", side_effect=lambda **_: _fresh_mem()):
+            res_json = qg.execute_federated_sql(sql)
+            self.assertEqual(res_json["columns"], ["id", "label", "score"])
+            self.assertEqual(res_json["rows"], [{"id": 1, "label": "a\tb\nc", "score": None}, {"id": 2, "label": "ok", "score": 3.5}])
+
+            res_arr = qg.execute_federated_sql(sql, fmt="arrays")
+            self.assertEqual(res_arr["format"], "arrays")
+            self.assertEqual(res_arr["rows"], [[1, "a\tb\nc", None], [2, "ok", 3.5]])
+
+            res_tsv = qg.execute_federated_sql(sql, fmt="tsv")
+            self.assertEqual(res_tsv["format"], "tsv")
+            lines = res_tsv["tsv"].split("\n")
+            self.assertEqual(len(lines), 3)
+            self.assertEqual(lines[0], "id\tlabel\tscore")
+            self.assertEqual(lines[1], "1\ta\\tb\\nc\t")
+            self.assertEqual(lines[2], "2\tok\t3.5")
+
+            with self.assertRaises(ValueError):
+                qg.execute_federated_sql(sql, fmt="xml")
+
+    def test_tokenjuice_rules_valid_and_rtk_preserved(self) -> None:
+        import json
+
+        rules_dir = ROOT / ".tokenjuice" / "rules"
+        rule_files = sorted(rules_dir.glob("*.json"))
+        self.assertGreaterEqual(len(rule_files), 5)
+        rules_by_id = {}
+        for rf in rule_files:
+            data = json.loads(rf.read_text(encoding="utf-8"))
+            self.assertIn("id", data, f"Missing id in {rf.name}")
+            self.assertIn("match", data, f"Missing match in {rf.name}")
+            rules_by_id[data["id"]] = data
+        rtk_rule = rules_by_id["stochology/rtk-passthrough"]
+        self.assertGreaterEqual(rtk_rule["summarize"]["head"], 1000)
+        self.assertGreaterEqual(rtk_rule["summarize"]["tail"], 1000)
+        self.assertTrue(rtk_rule["failure"]["preserveOnFailure"])
+        layer0 = rules_by_id["stochology/layer0-checks"]
+        self.assertIn("commandIncludesAny", layer0["match"])
+        cargo_rule = rules_by_id["stochology/cargo-build-clippy"]
+        self.assertIn("argvIncludesAny", cargo_rule["match"])
 
     def test_blackboard_sqlite_mirror_reader(self) -> None:
         import sqlite3
@@ -417,6 +475,19 @@ class TestDatabaseConsolidation(unittest.TestCase):
                     ),
                 ),
             )
+            con.execute(
+                "INSERT INTO session_nodes VALUES (?, ?, ?, ?, ?, ?, ?, ?)",
+                (
+                    "agent:main:s2_unattributed",
+                    "sid-1b",
+                    "done",
+                    "historical-no-model",
+                    1797170000000,
+                    1797170005000,
+                    1797170005000,
+                    json.dumps({"totalTokens": 5000, "cacheRead": 2000}),
+                ),
+            )
             con.commit()
             con.close()
 
@@ -438,11 +509,14 @@ class TestDatabaseConsolidation(unittest.TestCase):
 
             snap = ops_mod.collect_snapshot(oc_dir, include_live_usage=False)
             self.assertEqual(snap["extraction_errors"], [])
-            self.assertEqual(len(snap["sessions"]), 2)
+            self.assertEqual(len(snap["sessions"]), 3)
             usage = {(r[0], r[1]): r for r in snap["provider_usage"]}
             self.assertIn(("google", "google/gemini-4-hydrogen"), usage)
             self.assertEqual(usage[("google", "google/gemini-4-hydrogen")][5], 1280)
-            self.assertIn(("openai", "openai/gpt-6.3-astra"), usage)
+            self.assertNotIn(("openai", "openai/gpt-6.3-astra"), usage)
+            self.assertIn(("unknown", "unknown"), usage)
+            self.assertEqual(usage[("unknown", "unknown")][5], 5000)
+            self.assertEqual(usage[("unknown", "unknown")][6], 2000)
             quotas = {r[0]: r for r in snap["provider_quotas"]}
             self.assertEqual(set(quotas.keys()), {"google", "openai", "xai", "openrouter"})
             self.assertEqual(quotas["google"][6], "local_telemetry")

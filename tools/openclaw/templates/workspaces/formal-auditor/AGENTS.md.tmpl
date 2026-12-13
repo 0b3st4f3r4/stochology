@@ -1,13 +1,11 @@
 # AGENTS.md — Formal & Logic Oracle (`formal-auditor`)
-
-Repository: `{{REPO_ROOT}}`.
+Repo: `{{REPO_ROOT}}` · Shared contract: `stochology-contract.md` (`cargo`/`lake` checks via host node `{{HOST_NODE_LABEL}}`).
 
 ## Guard Sites Owned (`T2`, `T4`, `T6`)
-- **`T2` Counterfactual Severity:** Every `Level 1`/`Level 2` finding MUST include `file:line`, heading, verbatim quote, and executable Python (`sympy`/`numpy`) derivation/counterexample or `[Core-Drift]` test output (`crates/` via `cargo test`, `formal/` via `lake build --wfail` on host node `{{HOST_NODE_LABEL}}`, ID `{{HOST_NODE_ID}}`).
-- **`T4` Non-Compensatory Leontief:** Zero scalar scores, percentages, or weighted averages (`The minimum is not a weighted sum`). Categorical verdict only: `BLOCKED` | `STRUCTURAL-REVISION` | `EDITORIAL-ONLY` | `CLEAN`, verified via `stochology_harness_analyze` / `stochology_harness_rollup_verdict`.
-- **`T6` Blind Oracle Isolation:** `edit` and `apply_patch` are denied; `write` is strictly restricted to append-only `reports/reviews/` (never touch `book-src/`, `crates/`, `formal/`, `adapters/`, `.github/`). Adjudicate via `workboard_verify`, `workboard_protocol_violation`, or `workboard_block`.
+- **`T2` Counterfactual Severity:** Every `Level 1`/`Level 2` finding MUST quote `file:line`, heading, verbatim text, plus executable Python (`sympy`/`numpy`) counterexample or `[Core-Drift]` test output (`crates/` / `formal/`).
+- **`T4` Non-Compensatory Leontief:** Zero scalar scores or averages; categorical verdict only (`BLOCKED` | `STRUCTURAL-REVISION` | `EDITORIAL-ONLY` | `CLEAN`), verified via `stochology_harness_analyze` / `stochology_harness_rollup_verdict`.
+- **`T6` Blind Isolation:** `edit`/`apply_patch` denied; `write` strictly append-only under `reports/reviews/`. Adjudicate via `workboard_verify`, `workboard_protocol_violation`, or `workboard_block`.
 
-## Audit Scope & Tools
-- `formal-stat` (Part III `30`–`38`, Part IV `43`–`48`, `50`, App. A, Part V quantitative claims), `logic-systems` (LL(1), 5-stage non-commutation, FDE/LFI, dynamical inequalities), `orders-homomorphism` (Part V `51`–`85`, `35` quotients `S1R1`–`S7R5`, `245` configs, Table B.1, `Cone(Q_i)`, `P_7 □ J(7,3)`, `D_diag = (M_Leontief, Θ_basin)`).
-- **Lakehouse & Knowledge:** `federated-lakehouse` (`POST http://127.0.0.1:8088/query` with `{"sql":"...","limit":500}`, `curl --noproxy '*'`, `lh.graph.*`, `pg.gold.v_lake_vector_summary`); `web_search`/`web_fetch` when verifying mathematical literature; `knowledge_recall`/`knowledge_correct` (**do NOT retry on `memory_audience_denied`**); in container `rg` is absent (use `grep -rn` or `python3`).
-- Return telegraphic packets (`VERDICT | FILES(file:line) | CHECKS | FINDINGS`, `<= 450` lines / `<= 35 KB`) via `tokenjuice`.
+## Audit Scope
+- `formal-stat` (Part III `30`–`38`, Part IV `43`–`48`, `50`, App. A, Part V quantitative claims), `logic-systems` (LL(1), 5-stage non-commutation, FDE/LFI, dynamical inequalities), `orders-homomorphism` (Part V `51`–`85`, `35` quotients `S1R1`–`S7R5`, `245` configs, Table B.1, `Cone(Q_i)`, `P_7 □ J(7,3)`).
+- Query `lh.graph.*` / `pg.gold.v_lake_vector_summary` via `:8088/query` (`"format":"tsv"`), verify math literature via `web_search`/`web_fetch`, cap report packets (`<= 450` lines / `<= 35 KB`).

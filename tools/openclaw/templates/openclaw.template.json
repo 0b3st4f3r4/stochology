@@ -29,7 +29,7 @@
         "enabled": true,
         "mode": "safeguard",
         "model": "google/gemini-3.5-flash-lite",
-        "thinkingLevel": "low",
+        "thinkingLevel": "off",
         "identifierPolicy": "strict",
         "qualityGuard": {
           "enabled": true
@@ -48,7 +48,35 @@
         "archiveAfterMinutes": 20,
         "runTimeoutSeconds": 600
       },
-      "timeoutSeconds": 600
+      "timeoutSeconds": 600,
+      "experimental": {
+        "usageRankedToolIndex": true
+      },
+      "params": {
+        "cacheRetention": "short"
+      },
+      "models": {
+        "openrouter/anthropic/claude-fable-5.2": {
+          "params": {
+            "cacheRetention": "long"
+          }
+        },
+        "openrouter/anthropic/claude-sonnet-5.5": {
+          "params": {
+            "cacheRetention": "long"
+          }
+        },
+        "openai/gpt-6.3-astra": {
+          "params": {
+            "parallelToolCalls": true
+          }
+        },
+        "openai/gpt-6.2-sol": {
+          "params": {
+            "parallelToolCalls": true
+          }
+        }
+      }
     },
     "ownership": "explicit",
     "entries": {
@@ -68,9 +96,17 @@
             "stochology_harness_rollup_verdict",
             "stochology_harness_get_forks",
             "stochology_harness_corpus_status",
-            "workboard",
             "web_search",
-            "web_fetch"
+            "web_fetch",
+            "workboard_create",
+            "workboard_specify",
+            "workboard_decompose",
+            "workboard_dispatch",
+            "workboard_list",
+            "workboard_read",
+            "workboard_verify",
+            "workboard_complete",
+            "workboard_stats"
           ]
         },
         "identity": {
@@ -121,7 +157,12 @@
             "stochology_harness_rollup_verdict",
             "stochology_harness_get_forks",
             "stochology_harness_corpus_status",
-            "workboard"
+            "workboard_list",
+            "workboard_read",
+            "workboard_specify",
+            "workboard_claim",
+            "workboard_proof",
+            "workboard_comment"
           ]
         },
         "identity": {
@@ -163,7 +204,12 @@
             "stochology_harness_rollup_verdict",
             "stochology_harness_get_forks",
             "stochology_harness_corpus_status",
-            "workboard"
+            "workboard_list",
+            "workboard_read",
+            "workboard_specify",
+            "workboard_claim",
+            "workboard_proof",
+            "workboard_comment"
           ]
         },
         "identity": {
@@ -205,9 +251,14 @@
             "stochology_harness_rollup_verdict",
             "stochology_harness_get_forks",
             "stochology_harness_corpus_status",
-            "workboard",
             "web_search",
-            "web_fetch"
+            "web_fetch",
+            "workboard_list",
+            "workboard_read",
+            "workboard_specify",
+            "workboard_claim",
+            "workboard_proof",
+            "workboard_comment"
           ]
         },
         "identity": {
@@ -256,9 +307,15 @@
             "stochology_harness_rollup_verdict",
             "stochology_harness_get_forks",
             "stochology_harness_corpus_status",
-            "workboard",
             "web_search",
-            "web_fetch"
+            "web_fetch",
+            "workboard_list",
+            "workboard_read",
+            "workboard_verify",
+            "workboard_protocol_violation",
+            "workboard_block",
+            "workboard_unblock",
+            "workboard_comment"
           ]
         },
         "identity": {
@@ -297,7 +354,7 @@
             "openrouter/anthropic/claude-sonnet-5.5"
           ]
         },
-        "thinkingDefault": "high",
+        "thinkingDefault": "medium",
         "tools": {
           "profile": "coding",
           "deny": [
@@ -309,9 +366,15 @@
             "stochology_harness_rollup_verdict",
             "stochology_harness_get_forks",
             "stochology_harness_corpus_status",
-            "workboard",
             "web_search",
-            "web_fetch"
+            "web_fetch",
+            "workboard_list",
+            "workboard_read",
+            "workboard_verify",
+            "workboard_protocol_violation",
+            "workboard_block",
+            "workboard_unblock",
+            "workboard_comment"
           ]
         },
         "identity": {
@@ -358,7 +421,13 @@
             "stochology_harness_rollup_verdict",
             "stochology_harness_get_forks",
             "stochology_harness_corpus_status",
-            "workboard"
+            "workboard_list",
+            "workboard_read",
+            "workboard_verify",
+            "workboard_protocol_violation",
+            "workboard_block",
+            "workboard_unblock",
+            "workboard_comment"
           ]
         },
         "identity": {
@@ -383,10 +452,49 @@
       }
     }
   },
+  "models": {
+    "providers": {
+      "google": {
+        "models": [
+          {
+            "id": "gemini-4-hydrogen",
+            "name": "Gemini 4 Hydrogen",
+            "contextWindow": 1048576,
+            "contextTokens": 160000
+          },
+          {
+            "id": "gemini-4-neon",
+            "name": "Gemini 4 Neon",
+            "contextWindow": 1048576,
+            "contextTokens": 160000
+          }
+        ]
+      },
+      "xai": {
+        "models": [
+          {
+            "id": "grok-4.7",
+            "name": "Grok 4.7",
+            "contextWindow": 500000,
+            "contextTokens": 140000
+          }
+        ]
+      }
+    }
+  },
   "plugins": {
     "entries": {
       "active-memory": {
-        "enabled": true
+        "enabled": true,
+        "config": {
+          "enabled": true,
+          "mode": "escalate",
+          "agents": [
+            "main"
+          ],
+          "model": "google/gemini-3.5-flash-lite",
+          "thinking": "off"
+        }
       },
       "agent-guidance": {
         "config": {
@@ -474,6 +582,12 @@
     }
   },
   "tools": {
-    "profile": "coding"
+    "profile": "coding",
+    "codeMode": {
+      "enabled": "auto",
+      "executor": "quickjs",
+      "timeoutMs": 10000,
+      "memoryLimitBytes": 67108864
+    }
   }
 }

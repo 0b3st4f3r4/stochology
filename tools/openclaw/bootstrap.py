@@ -137,6 +137,37 @@ def _deep_merge_preserve_secrets(existing: dict[str, Any], template_cfg: dict[st
         new_p_entries[pid] = combined_p
 
     merged["plugins"] = {**cur_plugins, "entries": new_p_entries}
+
+    # Merge non-secret model caps (e.g., contextTokens) by model id while preserving OAuth/provider endpoints
+    tpl_providers = template_cfg.get("models", {}).get("providers")
+    if isinstance(tpl_providers, dict):
+        cur_models = merged.get("models") if isinstance(merged.get("models"), dict) else {}
+        cur_provs = cur_models.get("providers") if isinstance(cur_models.get("providers"), dict) else {}
+        new_provs = {**cur_provs}
+        for prov_id, tpl_prov in tpl_providers.items():
+            if not isinstance(tpl_prov, dict):
+                continue
+            prev_prov = cur_provs.get(prov_id) if isinstance(cur_provs.get(prov_id), dict) else {}
+            tpl_m_list = [m for m in (tpl_prov.get("models") or []) if isinstance(m, dict) and m.get("id")]
+            prev_m_list = [m for m in (prev_prov.get("models") or []) if isinstance(m, dict) and m.get("id")]
+            if prev_m_list:
+                by_id = {m["id"]: dict(m) for m in prev_m_list}
+                for tm in tpl_m_list:
+                    mid = tm["id"]
+                    if mid in by_id:
+                        for cap_k in ("contextTokens", "contextWindow", "maxTokens"):
+                            if cap_k in tm:
+                                by_id[mid][cap_k] = tm[cap_k]
+                    elif not prev_prov.get("baseUrl"):
+                        by_id[mid] = dict(tm)
+                merged_prov = {**prev_prov, "models": list(by_id.values())}
+            elif tpl_m_list and not prev_prov.get("baseUrl"):
+                merged_prov = {**prev_prov, "models": tpl_m_list}
+            else:
+                merged_prov = {**prev_prov}
+            new_provs[prov_id] = merged_prov
+        merged["models"] = {**cur_models, "providers": new_provs}
+
     return merged
 
 

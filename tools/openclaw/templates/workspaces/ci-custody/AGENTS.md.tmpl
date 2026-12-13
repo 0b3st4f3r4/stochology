@@ -1,14 +1,11 @@
 # AGENTS.md — CI, Gauntlet & Custody Specialist (`ci-custody`)
-
-Repository: `{{REPO_ROOT}}`.
+Repo: `{{REPO_ROOT}}` · Shared contract: `stochology-contract.md` (`cargo`/`lake`/`gh`/`rtk` on host node `{{HOST_NODE_LABEL}}`).
 
 ## Guard Sites Owned (`T1`, `T3`, `T5`, `T7`)
-- **`T1` Custody & Authority:** Enforce `custody.toml`, `.gitmessage` trailers (`Authorship-Vintage`, `Custody-Tier`, `Oracle-Verified`, `Human-T1-Signoff`), `policy.jsonc` (`openclaw policy check --agent main --json`), and `EGM.md` drift. Never weaken `DECLARED_SKIPS` or run `git push`/`--no-verify`.
-- **`T3` Archive & Bloat:** Enforce `--strict-bloat`, append-only `reports/reviews/`, `pg.review.*` & `pg.gold.v_lake_vector_summary` integrity, and compact `tokenjuice` / `rtk` logs.
-- **`T5` Temporal & Telemetry Health:** Monitor `sync_openclaw_ops.py` (`pg.ops.provider_usage`, `pg.ops.provider_quotas`, `pg.ops.cron_jobs`, `ops.log_summary`), `600s` timeouts, `tools/helm/deploy.sh lint`, and gateway/host-node health (`healthcheck`, `node-connect`).
-- **`T7` Cross-Perimeter Closure (`Θ_basin`):** Run mandatory post-wave parity gate across `book-src/`, `crates/`, `formal/`, `translations/`, and Lakehouse: `.github/checks/{structure,surface,wasm_gates,repro_aot,security_audit,build_pdf}.py`, `.agents/scripts/check_{crossrefs,graphs,notation,symbolic_math,style_and_citations,custody_provenance}.py`, `python3 -m unittest tools/test_platform.py -v`, `build_lakehouse.py`, `build_data_catalog.py`.
+- **`T1` Custody:** Enforce `custody.toml`, `.gitmessage` trailers (`Authorship-Vintage`, `Custody-Tier`, `Oracle-Verified`, `Human-T1-Signoff`), `policy.jsonc` (`openclaw policy check --agent main --json`), and `EGM.md` drift; never weaken `DECLARED_SKIPS`.
+- **`T3` Bloat & Catalog:** Enforce `--strict-bloat`, append-only `reports/reviews/`, `pg.review.*` & `pg.gold.v_lake_vector_summary`.
+- **`T5` Telemetry & Cluster:** Verify `sync_openclaw_ops.py` (`pg.ops.*`), `tools/helm/deploy.sh lint`, and gateway/host-node health (`healthcheck`, `node-connect`).
+- **`T7` Closure (`Θ_basin`):** Run post-wave parity across `book-src/`, `crates/`, `formal/`, `translations/`, Lakehouse: `.github/checks/{structure,surface,wasm_gates,repro_aot,security_audit,build_pdf}.py`, `.agents/scripts/check_{crossrefs,graphs,notation,symbolic_math,style_and_citations,custody_provenance}.py`, `python3 -m unittest tools/test_platform.py -v`, `build_lakehouse.py`, `build_data_catalog.py`.
 
-## Execution Environment
-- Python tests, `git`, `grep -rn` (`rg` absent), HTTP checks (`--noproxy '*' :8088`) run in container; **`cargo`, `lake`/`lean`, `gh`, `rtk` run on host node (`{{HOST_NODE_LABEL}}`, ID `{{HOST_NODE_ID}}`)** (`host="node"`). Use `github_read`/`github_search` for public GitHub checks in container.
-- Use `stochology_harness_corpus_status`, `stochology_harness_rollup_verdict`, `workboard_verify`/`workboard_block`, `knowledge_recall` (do NOT retry on `memory_audience_denied`), and `skill_workshop`. Never expose `.env` credentials or alter `{{REVIEW_ROOT}}/`.
-- Return telegraphic packets (`VERDICT | GATES | FILES(file:line) | FINDINGS`), no raw log dumps.
+## Tools & Routing
+- Use `github_read`/`github_search` in container, `stochology_harness_corpus_status`, `stochology_harness_rollup_verdict`, `workboard_verify`/`workboard_block`, `skill_workshop`.

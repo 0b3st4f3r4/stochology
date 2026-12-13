@@ -1,4 +1,5 @@
 {{- if .Values.queryGateway.enabled }}
+{{- $openclawHostNet := and .Values.openclaw.enabled .Values.openclaw.hostNetwork }}
 apiVersion: apps/v1
 kind: Deployment
 metadata:
@@ -22,6 +23,10 @@ spec:
         checksum/secret: {{ include (print $.Template.BasePath "/secret-db.yaml") . | sha256sum }}
     spec:
       automountServiceAccountToken: false
+      {{- if $openclawHostNet }}
+      hostNetwork: true
+      dnsPolicy: ClusterFirstWithHostNet
+      {{- end }}
       securityContext:
         runAsUser: {{ .Values.runAs.uid }}
         runAsGroup: {{ .Values.runAs.gid }}
@@ -80,7 +85,7 @@ spec:
           ports:
             - name: http
               containerPort: {{ .Values.queryGateway.port }}
-              {{- if .Values.hostBind.enabled }}
+              {{- if and .Values.hostBind.enabled (not $openclawHostNet) }}
               hostPort: {{ .Values.queryGateway.port }}
               hostIP: {{ .Values.hostBind.hostIP | quote }}
               {{- end }}
@@ -89,7 +94,7 @@ spec:
                 name: stochology-db-credentials
           env:
             - name: GATEWAY_HOST
-              value: "0.0.0.0"
+              value: {{ ternary "127.0.0.1" "0.0.0.0" $openclawHostNet | quote }}
             - name: GATEWAY_PORT
               value: {{ .Values.queryGateway.port | quote }}
             - name: LAKEHOUSE_DIR
@@ -121,11 +126,18 @@ spec:
             - name: OPENCLAW_ENABLED
               value: {{ .Values.openclaw.enabled | quote }}
             - name: OPENCLAW_URL
+              {{- if $openclawHostNet }}
+              value: {{ printf "http://127.0.0.1:%v" .Values.openclaw.port | quote }}
+              {{- else }}
               value: {{ printf "http://%s:%v" .Values.openclaw.serviceName .Values.openclaw.port | quote }}
+              {{- end }}
           readinessProbe:
             httpGet:
               path: /health
               port: http
+              {{- if $openclawHostNet }}
+              host: 127.0.0.1
+              {{- end }}
             initialDelaySeconds: 3
             periodSeconds: 5
             timeoutSeconds: 3
@@ -134,6 +146,9 @@ spec:
             httpGet:
               path: /health
               port: http
+              {{- if $openclawHostNet }}
+              host: 127.0.0.1
+              {{- end }}
             initialDelaySeconds: 10
             periodSeconds: 20
             timeoutSeconds: 3

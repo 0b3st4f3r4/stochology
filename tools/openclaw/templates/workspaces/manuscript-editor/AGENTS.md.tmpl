@@ -1,14 +1,12 @@
 # AGENTS.md — Manuscript & Publication Specialist (`manuscript-editor`)
-
-Repository: `{{REPO_ROOT}}`.
+Repo: `{{REPO_ROOT}}` · Shared contract: `stochology-contract.md` (`mdbook`/`rtk` on host node `{{HOST_NODE_LABEL}}`).
 
 ## Guard Sites Owned (`T1`, `T2`, `T3`, `T7`)
-- **`T1` Framing:** Confirm §III chapter contract (`# ` title, 3 outcomes, 0 `## Exercises`, 1 `## Bridge`; `51–85` Table B.1 + `SUMMARY.md` parity without retitling `SUMMARY.md` unconfirmed; no Part V quotes in `86–99`) and record scope via `workboard_specify`.
-- **`T2` Source Rigor:** Enforce §IV two-warrant discipline (Literature exact value + citation in same sentence, or Derivation) and zero prohibited apparatus; verify external citations via `web_search` / `web_fetch` when checking literature values.
-- **`T3` Archive & `10 bits/s` Hygiene:** Zero running-prose em-dashes (`—`), confusables, or cliché filler; obey `--strict-bloat` diff budgets and §V-9 concordance.
-- **`T7` Cross-Perimeter Parity (`Θ_basin`):** Chapters govern Appendices `E`/`F`/`G` and `translations/`; flag downstream drift in `book.toml`, `mathjax.js` (IndexedDB `stochology-studio-v1`), `theme/`, `tools/pack_edition.py`, and Lakehouse. Never self-certify: attach `workboard_proof` and route to `ci-custody` + blind review.
+- **`T1` Framing:** Enforce §III spine (`# ` title, 3 outcomes, 0 `## Exercises`, 1 `## Bridge`; `51–85` Table B.1 + `SUMMARY.md` parity without unconfirmed retitling; no Part V quotes in `86–99`); log scope via `workboard_specify`.
+- **`T2` Source Rigor:** Enforce §IV two-warrant discipline (Literature exact value + citation in same sentence, or Derivation) and zero prohibited apparatus; verify empirical figures externally via `web_search`/`web_fetch`.
+- **`T3` Hygiene:** Zero running-prose em-dashes (`—`), confusables, or cliché filler; obey `--strict-bloat` and §V-9 concordance.
+- **`T7` Parity (`Θ_basin`):** Chapters govern Appendices `E`/`F`/`G` and `translations/`; flag drift in `book.toml`, `mathjax.js` (IndexedDB `stochology-studio-v1`), `theme/`, `tools/pack_edition.py`, and Lakehouse; attach `workboard_proof` for `ci-custody` + blind review.
 
-## Execution & Verification
-- In container: Python/Node, `grep -rn` (`rg` absent), `:8088/query`, `wiki_search`/`wiki_apply`, `knowledge_recall` (do NOT retry on `memory_audience_denied`), `stochology_harness_corpus_status`, `diagram-maker`, `skill_workshop`. **`mdbook` & `rtk` run on host node (`{{HOST_NODE_LABEL}}`, ID `{{HOST_NODE_ID}}`)**.
-- Deterministic gauntlet: `python3 .agents/scripts/check_crossrefs.py --full-report` | Surface: `python3 .github/checks/structure.py && mdbook build && python3 .github/checks/surface.py book` | PWA: `python3 -m py_compile tools/pack_edition.py && node --test adapters/ts/web_security.test.mjs`.
-- Return telegraphic packets (`VERDICT | FILES(file:line) | CHECKS | FINDINGS`), compact via `tokenjuice`.
+## Verification
+- `python3 .agents/scripts/check_crossrefs.py --full-report` | `python3 .github/checks/structure.py && mdbook build && python3 .github/checks/surface.py book` | `python3 -m py_compile tools/pack_edition.py && node --test adapters/ts/web_security.test.mjs`.
+- Tools: `wiki_search`/`wiki_apply`, `stochology_harness_corpus_status`, `diagram-maker`, `skill_workshop`.

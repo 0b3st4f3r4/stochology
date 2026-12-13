@@ -575,7 +575,8 @@ def collect_snapshot(openclaw_dir: Path, *, include_live_usage: bool = True) -> 
                             except json.JSONDecodeError:
                                 pass
 
-                        raw_model = model_by_key.get(sk) or entry_obj.get("model") or primary_model
+                        # Do not attribute historical sessions lacking a recorded model to the agent's current primary_model.
+                        raw_model = model_by_key.get(sk) or entry_obj.get("model")
                         prov_id, full_model = _split_provider_model(
                             str(raw_model) if raw_model else None,
                             str(entry_obj.get("modelProvider")) if entry_obj.get("modelProvider") else None,
