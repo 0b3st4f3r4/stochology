@@ -444,6 +444,7 @@ The six strands of argument do not map one-to-one onto the seven parts; the tabl
 - **Geurts, P., Ernst, D., & Wehenkel, L.** (2006). Extremely randomized trees. *Machine Learning*, 63(1), 3–42.
 - **Ghazvinian, A., Noy, N. F., & Musen, M. A.** (2011). How orthogonal are the OBO Foundry ontologies? *Journal of Biomedical Semantics*, 2(Suppl. 2), S2. <https://doi.org/10.1186/2041-1480-2-S2-S2>
 - **Gigerenzer, G., & Hoffrage, U.** (1995). How to improve Bayesian reasoning without instruction: Frequency formats. *Psychological Review*, 102(4), 684–704.
+- **Gilbert, D. T., King, G., Pettigrew, S., & Wilson, T. D.** (2016). Comment on "Estimating the reproducibility of psychological science." *Science*, 351(6277), 1037 (PMID 26941311). <https://doi.org/10.1126/science.aad7243>
 - **Gilboa, I., & Schmeidler, D.** (1986). Maxmin expected utility with a non-unique prior. Working Paper No. 16-86, Foerder Institute for Economic Research, Tel-Aviv University [Published version: *Journal of Mathematical Economics*, 18(2), 141–153, 1989].
 - **Gillespie, T.** (2018). *Custodians of the Internet: Platforms, Content Moderation, and the Hidden Decisions That Shape Social Media*. Yale University Press.
 - **Girard, J.-Y.** (1987). Linear logic. *Theoretical Computer Science*, 50(1), 1–101.
@@ -463,6 +464,7 @@ The six strands of argument do not map one-to-one onto the seven parts; the tabl
 - **Goodhart, C. A. E.** (1984). Problems of monetary management: the U.K. experience. In *Monetary Theory and Practice*, 91–121. Macmillan.
 - **Goodin, R. E., & Dryzek, J. S.** (2006). Deliberative impacts: The macro-political uptake of mini-publics. *Politics & Society*, 34(2), 219–244.
 - **Goodman, N.** (1955). *Fact, Fiction, and Forecast*. Harvard University Press.
+- **Goodman, S. N., & Greenland, S.** (2007). Why most published research findings are false: problems in the analysis. *PLoS Medicine*, 4(4), e168 (PMID 17456002). <https://doi.org/10.1371/journal.pmed.0040168>
 - **Gordon, H. S.** (1954). The economic theory of a common-property resource: The fishery. *Journal of Political Economy*, 62(2), 124–142.
 - **Gramsci, A.** (1971). *Selections from the Prison Notebooks* (Q. Hoare & G. Nowell Smith, Eds. & Trans.). International Publishers.
 - **Griffith, A. A.** (1921). The phenomena of rupture and flow in solids. *Philosophical Transactions of the Royal Society of London. Series A*, 221, 163–198.
@@ -589,6 +591,7 @@ The six strands of argument do not map one-to-one onto the seven parts; the tabl
 - **Kerr, S.** (1975). On the folly of rewarding A, while hoping for B. *Academy of Management Journal*, 18(4), 769–783.
 - **Kersh, G. J., Kersh, E. N., Fremont, D. H., & Allen, P. M.** (1998). High- and low-potency ligands with similar affinities for the TCR: the importance of kinetics in TCR signaling. *Immunity*, 9(6), 817–826. <https://doi.org/10.1016/s1074-7613(00)80647-0>
 - **Kestemont, M., & Karsdorp, F.** (2020). Estimating the loss of medieval literature with an unseen species model from ecodiversity. *Proceedings of the Workshop on Computational Humanities Research (CHR 2020)*, CEUR Workshop Proceedings, Vol. 2723, 44–55. <https://ceur-ws.org/Vol-2723/short10.pdf>
+- **Kestemont, M., Karsdorp, F., de Bruijn, E., Driscoll, M. J., Kapitan, K. A., Ó Macháin, P., Sawyer, D., Sleiderink, R., & Chao, A.** (2022). Forgotten books: The application of unseen species models to the survival of culture. *Science*, 375(6582), 765–769 (PMID 35175807). <https://doi.org/10.1126/science.abl7655>
 - **Keynes, J. M.** (1921). *A Treatise on Probability*. Macmillan.
 - **Khan, S., Komarova, T., & Nekipelov, D.** (2026). Random set quantile estimation of partially identified discrete response models. *arXiv:2606.02200v1*. <https://arxiv.org/abs/2606.02200>
 - **Kidd, J., & Lin, D.-Y.** (2021). Improving the power to detect indirect effects in mediation analysis. *arXiv:2107.09812v1*. <https://arxiv.org/abs/2107.09812> [Published version: *Statistics in Biosciences*, 16(1), 129–141, 2024; online 2023. <https://doi.org/10.1007/s12561-023-09386-6>].
@@ -659,7 +662,7 @@ The six strands of argument do not map one-to-one onto the seven parts; the tabl
 - **Li, P., Yang, J., Islam, M. A., & Ren, S.** (2025). Making AI less 'thirsty'. *Communications of the ACM*, 68(7), 54–61 (preprint arXiv:2304.03271v5). <https://doi.org/10.1145/3724499>
 - **Lichtheim, M.** (1973). *Ancient Egyptian Literature, Volume I: The Old and Middle Kingdoms* (*The Instruction of Ptahhotep*). University of California Press, Berkeley.
 - **Liddell, H. G., Scott, R., & Jones, H. S.** (1940). *A Greek-English Lexicon* (9th ed.). Clarendon Press, Oxford.
-- **Liddell, T. M., & Kruschke, J. K.** (2018). Analyzing ordinal data with metric models: What could possibly go wrong? *Journal of Experimental Social Psychology*, 79, 328–348. Accepted manuscript at <https://osf.io/9h3et/download> (<https://doi.org/10.31219/osf.io/9h3et>).
+- **Liddell, T. M., & Kruschke, J. K.** (2018). Analyzing ordinal data with metric models: What could possibly go wrong? *Journal of Experimental Social Psychology*, 79, 328–348. <https://doi.org/10.1016/j.jesp.2018.08.009> [Accepted manuscript at <https://osf.io/9h3et/download> (<https://doi.org/10.31219/osf.io/9h3et>).]
 - **Liebig, J. von** (1855). *Die Grundsätze der Agricultur-Chemie mit Rücksicht auf die in England angestellten Untersuchungen*. Friedrich Vieweg und Sohn, Braunschweig.
 - **Lighthill, J.** (1973). *Artificial Intelligence: A General Survey*. Science Research Council, London.
 - **Lightman, N., & Kevins, A.** (2025/2026). When caring comes at a cost: Psychological wellbeing of unpaid and paid carers and the role of social expenditure. *Journal of European Social Policy*, 36(2), 150–164. <https://doi.org/10.1177/09589287251356978>
@@ -691,13 +694,14 @@ The six strands of argument do not map one-to-one onto the seven parts; the tabl
 - **Maas, P.** (1958 [1927]). *Textual Criticism* (B. Flower, Trans.). Clarendon Press, Oxford. [Original German ed.: *Textkritik*, B. G. Teubner, Leipzig, 1927; 3rd rev. ed. 1957.]
 - **MacKenzie, D.** (2006). *An Engine, Not a Camera: How Financial Models Shape Markets*. MIT Press.
 - **MacKenzie, D., & Millo, Y.** (2003). Constructing a market, performing theory: The historical sociology of a financial derivatives exchange. *American Journal of Sociology*, 109(1), 107–145.
+- **Mahaffey, K. W., Hafley, G. E., Dickerson, S., Burns, S., Tourt-Uhlig, S., White, J. A., Newby, L. K., Komajda, M., McMurray, J. J. V., Bigelow, R., Home, P., & Lopes, R. D.** (2013). Results of a reevaluation of cardiovascular outcomes in the RECORD trial. *American Heart Journal*, 166(2), 240–249.e1 (PMID 23895806). <https://doi.org/10.1016/j.ahj.2013.05.004>
 - **Mahalanobis, P. C.** (1936). On the generalized distance in statistics. *Proceedings of the National Institute of Sciences of India*, 2(1), 49–55.
 - **Mahalanobis, P. C.** (1944). On large-scale sample surveys. *Philosophical Transactions of the Royal Society of London. Series B, Biological Sciences*, 231(584), 329–451.
 - **Mahalanobis, P. C.** (1946). Recent experiments in statistical sampling in the Indian Statistical Institute. *Journal of the Royal Statistical Society*, 109(4), 325–378.
 - **Malatesta, E.** (1891/2014). *L'Anarchia*. Biblioteca dell'Associazione, London. [Critical English ed.: "Anarchy," in D. Turcato (Ed.), *The Method of Freedom: An Errico Malatesta Reader* (P. Sharkey, Trans.). AK Press, Oakland, CA, 2014.]
 - **Malchow, S., Leventhal, D. S., Lee, V., Nishi, S., Socci, N. D., & Savage, P. A.** (2016). Aire enforces immune tolerance by directing autoreactive T cells into the regulatory T cell lineage. *Immunity*, 44(5), 1102–1113. <https://doi.org/10.1016/j.immuni.2016.02.009>
 - **Maltagliati, A. J., Paree, J. H., McIntosh, K. L., Moynahan, K. F., & Vanderah, T. W.** (2023). Development and evaluation of a pre-clerkship spiral curriculum: data from three medical school classes. *Medical Education Online*, 28(1), 2167258 (PMID 36642963; PMCID PMC9848358). <https://doi.org/10.1080/10872981.2023.2167258>
-- **Maluf, C. B., Brito, F. A., Simões, T. C., Peixoto, S. V., & Vidigal, P. G.** (2022). Laboratory profile after mining dam breach: Brumadinho Health Project results. *Revista Brasileira de Epidemiologia*, 25(Supl. 2), e220013 (PMID 36327418). <https://doi.org/10.1590/1980-549720220013.supl.2>
+- **Maluf, C. B., Brito, F. A., Simões, T. C., Peixoto, S. V., & Vidigal, P. G.** (2022). Laboratory profile after mining dam breach: Brumadinho Health Project results. *Revista Brasileira de Epidemiologia*, 25(Supl. 2), e220013 (PMID 36327418). <https://doi.org/10.1590/1980-549720220013.supl.2.1>
 - **Mandelbrot, B.** (1963). The variation of certain speculative prices. *The Journal of Business*, 36(4), 394–419.
 - **Mandelbrot, B. B., & Wallis, J. R.** (1968). Noah, Joseph, and operational hydrology. *Water Resources Research*, 4(5), 909–918.
 - **Mangel, M., & Samaniego, F. J.** (1984). Abraham Wald's work on aircraft survivability. *Journal of the American Statistical Association*, 79(386), 259–267.
@@ -733,6 +737,7 @@ The six strands of argument do not map one-to-one onto the seven parts; the tabl
 - **McKeithan, T. W.** (1995). Kinetic proofreading in T-cell receptor signal transduction. *Proceedings of the National Academy of Sciences (PNAS)*, 92(11), 5042–5046.
 - **McNeil, A. J.** (1997). Estimating the tails of loss severity distributions using extreme value theory. *ASTIN Bulletin*, 27(1), 117–137.
 - **Meehl, P. E.** (1954). *Clinical Versus Statistical Prediction: A Theoretical Analysis and a Review of the Evidence*. University of Minnesota Press.
+- **Meehl, P. E.** (1957). When shall we use our heads instead of the formula? *Journal of Counseling Psychology*, 4(4), 268–273. <https://doi.org/10.1037/h0047554>
 - **Mellers, B., Stone, E., Murray, T., Minster, A., Rohrbaugh, N., Bishop, M., Chen, E., Baker, J., Hou, Y., Horowitz, M., Ungar, L., & Tetlock, P.** (2015). Identifying and cultivating superforecasters as a method of improving probabilistic predictions. *Perspectives on Psychological Science*, 10(3), 267–281. <https://doi.org/10.1177/1745691615577794>
 - **Mellers, B., Ungar, L., Baron, J., Ramos, J., Gurcay, B., Fincher, K., Scott, S. E., Moore, D., Atanasov, P., Swift, S. A., Murray, T., Stone, E., & Tetlock, P. E.** (2014). Psychological strategies for winning a geopolitical forecasting tournament. *Psychological Science*, 25(5), 1106–1115. <https://doi.org/10.1177/0956797614524255>
 - **Meng, X.-L.** (2018). Statistical paradises and paradoxes in big data (I): Law of large populations, big data paradox, and the 2016 US presidential election. *The Annals of Applied Statistics*, 12(2), 685–726.
@@ -741,7 +746,7 @@ The six strands of argument do not map one-to-one onto the seven parts; the tabl
 - **Merton, R. K.** (1949). *Social Theory and Social Structure*. Free Press.
 - **Messick, S.** (1995). Validity of psychological assessment. *American Psychologist*, 50(9), 741–749.
 - **Metz, T.** (2007). Toward an African moral theory. *The Journal of Political Philosophy*, 15(3), 321–341.
-- **Miao, W., Liu, L., Tchetgen Tchetgen, E., & Geng, Z.** (2019). Identification, doubly robust estimation, and semiparametric efficiency theory of nonignorable missing data with a shadow variable. *arXiv:1509.02556*. <https://arxiv.org/pdf/1509.02556>
+- **Miao, W., Liu, L., Tchetgen Tchetgen, E., & Geng, Z.** (2019). Identification, doubly robust estimation, and semiparametric efficiency theory of nonignorable missing data with a shadow variable. *arXiv:1509.02556*. <https://arxiv.org/pdf/1509.02556> [Published version: Miao, W., Liu, L., Li, Y., Tchetgen Tchetgen, E. J., & Geng, Z. (2024). Identification and semiparametric efficiency theory of nonignorable missing data with a shadow variable. *ACM / IMS Journal of Data Science*, 1(2), 1–23. <https://doi.org/10.1145/3592389>.]
 - **Michaelis, L., & Menten, M. L.** (1913). Die Kinetik der Invertinwirkung. *Biochemische Zeitschrift*, 49, 333–369.
 - **Michaels, D.** (2008). *Doubt Is Their Product: How Industry's Assault on Science Threatens Your Health*. Oxford University Press.
 - **Mikenberg, I., da Costa, N. C. A., & Chuaqui, R.** (1986). Pragmatic truth and approximation to truth. *The Journal of Symbolic Logic*, 51(1), 201–221.
@@ -791,6 +796,7 @@ The six strands of argument do not map one-to-one onto the seven parts; the tabl
 - **Nigrini, M. J.** (2012). *Benford's Law: Applications for Forensic Accounting, Auditing, and Fraud Detection*. John Wiley & Sons. <https://doi.org/10.1002/9781119203094>
 - **Ninio, J.** (1975). Kinetic amplification of enzyme discrimination. *Biochimie*, 57(5), 587–595.
 - **Nissen, S. E., & Wolski, K.** (2007). Effect of rosiglitazone on the risk of myocardial infarction and death from cardiovascular causes. *New England Journal of Medicine*, 356(24), 2457–2471.
+- **Nissen, S. E., & Wolski, K.** (2010). Rosiglitazone revisited: an updated meta-analysis of risk for myocardial infarction and cardiovascular mortality. *Archives of Internal Medicine*, 170(14), 1191–1201 (PMID 20656674). <https://doi.org/10.1001/archinternmed.2010.207>
 - **Nordgren, A.** (2023). Pandemics and the precautionary principle: An analysis taking the Swedish Corona Commission's report as a point of departure. *Medicine, Health Care and Philosophy*, 26(2), 163–173.
 - **Nordhaus, W. D.** (2011). The economics of tail events with an application to climate change. *Review of Environmental Economics and Policy*, 5(2), 240–257.
 - **North, D. C.** (1990). *Institutions, Institutional Change and Economic Performance*. Cambridge University Press, Cambridge.
@@ -926,6 +932,7 @@ The six strands of argument do not map one-to-one onto the seven parts; the tabl
 - **Schröter, C., Rué, P., Mackenzie, J. P., & Martinez Arias, A.** (2015). FGF/MAPK signaling sets the switching threshold of a bistable circuit controlling cell fate decisions in embryonic stem cells. *Development*, 142(24), 4205–4216. <https://doi.org/10.1242/dev.127530>
 - **Schunck, F., Wiedermann, M., Heitzig, J., & Donges, J. F.** (2024). A dynamic network model of societal complexity and resilience inspired by Tainter's theory of collapse. *Entropy*, 26(2), Article 98. <https://doi.org/10.3390/e26020098>
 - **Schwartz, J. M., & Cook, T.** (2002). Archives, records, and power: the making of modern memory. *Archival Science*, 2(1–2), 1–19. <https://doi.org/10.1007/bf02435628>
+- **Schymanski, E. L., Jeon, J., Gulde, R., Fenner, K., Ruff, M., Singer, H. P., & Hollender, J.** (2014). Identifying small molecules via high resolution mass spectrometry: communicating confidence. *Environmental Science & Technology*, 48(4), 2097–2098 (PMID 24476540). <https://doi.org/10.1021/es5002105>
 - **Scott, J. C.** (1998). *Seeing Like a State: How Certain Schemes to Improve the Human Condition Have Failed*. Yale University Press.
 - **Seaford, R.** (2004). *Money and the Early Greek Mind: Homer, Philosophy, Tragedy*. Cambridge University Press, Cambridge.
 - **Seaman, S., Galati, J., Jackson, D., & Carlin, J.** (2013). What is meant by "missing at random"? *Statistical Science*, 28(2), 257–268 (preprint arXiv:1306.2812). <https://arxiv.org/pdf/1306.2812>
@@ -962,7 +969,7 @@ The six strands of argument do not map one-to-one onto the seven parts; the tabl
 - **Smith, C. P., & Freyd, J. J.** (2014). Institutional betrayal. *American Psychologist*, 69(6), 575–587.
 - **Snell, J. L.** (1952). Applications of martingale system theorems. *Transactions of the American Mathematical Society*, 73(2), 293–312.
 - **Sniedovich, M.** (2007). The art and science of modeling decision-making under severe uncertainty. *Decision Making in Manufacturing and Services*, 1(1–2), 111–136.
-- **Sniedovich, M.** (2012). Black Swans, New Nostradamuses, Voodoo decision theories, and the science of decision making in the face of severe uncertainty. *International Transactions in Operational Research*, 19(1–2), 253–281. <https://doi.org/10.1111/j.1475-3995.2010.00790.x>
+- **Sniedovich, M.** (2012). Black Swans, New Nostradamuses, Voodoo decision theories, and the science of decision making in the face of severe uncertainty. *International Transactions in Operational Research*, 19(1–2), 253–281. <https://doi.org/10.1111/j.1475-3995.2011.00790.x>
 - **Snodgrass, R. T.** (2000). *Developing Time-Oriented Database Applications in SQL*. Morgan Kaufmann, San Francisco. <https://www2.cs.arizona.edu/~rts/tdbbook.pdf>
 - **Sohn-Rethel, A.** (1978 [1970]). *Intellectual and Manual Labour: A Critique of Epistemology*. Macmillan.
 - **Sophocles** (*c.* 441 BCE / *c.* 429 BCE / 409 BCE). *Antigone* (Loeb Classical Library 21); *Oedipus Tyrannus* (Loeb Classical Library 20); *Philoctetes* (Loeb Classical Library 21). In H. Lloyd-Jones (Ed. & Trans.), *Sophocles* (Loeb Classical Library). Harvard University Press, 1994.
