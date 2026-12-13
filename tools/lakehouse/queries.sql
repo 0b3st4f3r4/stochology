@@ -42,10 +42,32 @@ WHERE tsv @@ websearch_to_tsquery('english', 'Leontief')
 ORDER BY rank DESC, chunk_id
 LIMIT 20;
 
--- B3. Semantic cosine similarity search via pgvector HNSW (replace :query_vec with 384-d vector)
+-- B3. Semantic cosine similarity search via pgvector halfvec HNSW (replace :query_vec with 384-d vector)
 -- SELECT chunk_id, source_type, source_ref, title, section,
---        1 - (embedding <=> :query_vec::vector) AS cosine_similarity
+--        1 - (embedding <=> :query_vec::halfvec(384)) AS cosine_similarity
 -- FROM silver.chunks
 -- WHERE embedding IS NOT NULL
--- ORDER BY embedding <=> :query_vec::vector
+-- ORDER BY embedding <=> :query_vec::halfvec(384)
 -- LIMIT 10;
+
+
+-- ----------------------------------------------------------------------------
+-- C. DuckDB Native Graph Views (Replaces Neo4j for Read-Only Traversals)
+-- ----------------------------------------------------------------------------
+
+-- C1. Topological summary invariants (35 orders, 83 G1 edges, J(7,3) & lateral bridges)
+SELECT * FROM graph.v_topology_summary;
+
+-- C2. Causal cone Cone(S7R5) via recursive SQL
+SELECT ancestor_id, target_id, min_hops
+FROM graph.v_g1_cone
+WHERE target_id = 'S7R5'
+ORDER BY min_hops, ancestor_id;
+
+-- C3. Cross-stratum lateral J(7,3) bridges
+SELECT * FROM graph.v_j73_lateral_bridges
+ORDER BY stratum_a, stratum_b, order_a;
+
+-- C4. Guard-site coverage & Leontief entry-door minimums
+SELECT * FROM graph.v_guard_site_coverage;
+SELECT * FROM graph.v_leontief_entry_doors;

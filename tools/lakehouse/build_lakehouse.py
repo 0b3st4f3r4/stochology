@@ -13,12 +13,10 @@ Outputs:
 from __future__ import annotations
 
 import argparse
-import glob
 import hashlib
 import json
 import os
 import re
-import subprocess
 import sys
 from datetime import datetime, timezone
 from pathlib import Path
@@ -32,12 +30,19 @@ BOOK_SRC = ROOT / "book-src"
 if str(TOOLS_DIR) not in sys.path:
     sys.path.insert(0, str(TOOLS_DIR))
 
-from _stoch_corpus import (  # noqa: E402
+from _stoch_corpus import (
     chapter_part as _chapter_part,
+)
+from _stoch_corpus import (
     extract_claim_source_key,
     group_source_aliases,
+    http_json,
+    resolve_out_dir,
 )
-from build_web_assets import build_atlas_json, build_provenance_json  # noqa: E402
+from _stoch_corpus import (
+    git_head as _git_head,
+)
+from build_web_assets import build_atlas_json, build_provenance_json
 
 _PART_MAP = {
     "Prologue": 0,
@@ -61,15 +66,6 @@ def _sha256_file(path: Path) -> str:
         for chunk in iter(lambda: fh.read(65536), b""):
             h.update(chunk)
     return h.hexdigest()
-
-
-def _git_head() -> str:
-    try:
-        return subprocess.check_output(
-            ["git", "rev-parse", "--short", "HEAD"], cwd=ROOT, text=True
-        ).strip()
-    except Exception:
-        return "unknown"
 
 
 def _first_heading(raw_md: str, fallback: str) -> str:
@@ -114,57 +110,17 @@ def _register_arrow(
     con.register(name, table)
 
 
-def _materialize(
+def _write_parquet_and_manifest(
     con: duckdb.DuckDBPyConnection,
     out_dir: Path,
     layer: str,
     table_name: str,
-    rows: list[dict],
-    schema: pa.Schema,
+    row_count: int,
     built_at: str,
     git_head: str,
     manifest_rows: list[dict],
 ) -> None:
-    tmp_name = f"_tmp_{layer}_{table_name}"
-    _register_arrow(con, tmp_name, rows, schema)
     fq = f"{layer}.{table_name}"
-    con.execute(f"CREATE OR REPLACE TABLE {fq} AS SELECT * FROM {tmp_name}")
-    con.unregister(tmp_name)
-
-    pq_dir = out_dir / layer
-    pq_dir.mkdir(parents=True, exist_ok=True)
-    pq_path = pq_dir / f"{layer}_{table_name}.parquet"
-    pq_sql = str(pq_path).replace("'", "''")
-    con.execute(f"COPY {fq} TO '{pq_sql}' (FORMAT PARQUET, COMPRESSION ZSTD)")
-
-    manifest_rows.append(
-        {
-            "built_at_utc": built_at,
-            "git_head": git_head,
-            "layer": layer,
-            "table_name": table_name,
-            "parquet_path": pq_path.relative_to(out_dir).as_posix(),
-            "row_count": len(rows),
-            "file_bytes": pq_path.stat().st_size,
-            "sha256": _sha256_file(pq_path),
-        }
-    )
-
-
-def _materialize_sql(
-    con: duckdb.DuckDBPyConnection,
-    out_dir: Path,
-    layer: str,
-    table_name: str,
-    sql: str,
-    built_at: str,
-    git_head: str,
-    manifest_rows: list[dict],
-) -> int:
-    fq = f"{layer}.{table_name}"
-    con.execute(f"CREATE OR REPLACE TABLE {fq} AS {sql}")
-    row_count = int(con.execute(f"SELECT count(*) FROM {fq}").fetchone()[0])
-
     pq_dir = out_dir / layer
     pq_dir.mkdir(parents=True, exist_ok=True)
     pq_path = pq_dir / f"{layer}_{table_name}.parquet"
@@ -183,11 +139,53 @@ def _materialize_sql(
             "sha256": _sha256_file(pq_path),
         }
     )
+
+
+def _materialize(
+    con: duckdb.DuckDBPyConnection,
+    out_dir: Path,
+    layer: str,
+    table_name: str,
+    rows: list[dict],
+    schema: pa.Schema,
+    built_at: str,
+    git_head: str,
+    manifest_rows: list[dict],
+    *,
+    write_parquet: bool = True,
+) -> None:
+    tmp_name = f"_tmp_{layer}_{table_name}"
+    _register_arrow(con, tmp_name, rows, schema)
+    con.execute(f"CREATE OR REPLACE TABLE {layer}.{table_name} AS SELECT * FROM {tmp_name}")
+    con.unregister(tmp_name)
+    if write_parquet:
+        _write_parquet_and_manifest(con, out_dir, layer, table_name, len(rows), built_at, git_head, manifest_rows)
+
+
+def _materialize_sql(
+    con: duckdb.DuckDBPyConnection,
+    out_dir: Path,
+    layer: str,
+    table_name: str,
+    sql: str,
+    built_at: str,
+    git_head: str,
+    manifest_rows: list[dict],
+    recorded_tables: list[tuple[str, str]] | None = None,
+) -> int:
+    fq = f"{layer}.{table_name}"
+    con.execute(f"CREATE OR REPLACE TABLE {fq} AS {sql}")
+    row_count = int(con.execute(f"SELECT count(*) FROM {fq}").fetchone()[0])
+    _write_parquet_and_manifest(con, out_dir, layer, table_name, row_count, built_at, git_head, manifest_rows)
+    if recorded_tables is not None:
+        recorded_tables.append((layer, table_name))
     return row_count
 
 
-def _postgres_schema_sql() -> str:
-    return """-- Stochology Medallion Lakehouse (Serving Layer: Silver + Gold + Meta)
+def _postgres_schema_sql(embed_dim: int = 384, use_halfvec: bool = True) -> str:
+    vec_type = "halfvec" if use_halfvec else "vector"
+    op_class = "halfvec_cosine_ops" if use_halfvec else "vector_cosine_ops"
+    return f"""-- Stochology Medallion Lakehouse (Serving Layer: Silver + Gold + Meta)
 -- Generated deterministically by tools/lakehouse/build_lakehouse.py
 
 CREATE EXTENSION IF NOT EXISTS vector;
@@ -328,12 +326,32 @@ CREATE TABLE IF NOT EXISTS silver.chunks (
     tsv tsvector GENERATED ALWAYS AS (
         to_tsvector('english', coalesce(title, '') || ' ' || coalesce(section, '') || ' ' || coalesce(text, ''))
     ) STORED,
-    embedding vector(384)
+    embedding {vec_type}({embed_dim})
 );
+
+DO $$
+BEGIN
+    IF EXISTS (
+        SELECT 1
+        FROM pg_attribute a
+        JOIN pg_class c ON c.oid = a.attrelid
+        JOIN pg_namespace n ON n.oid = c.relnamespace
+        WHERE n.nspname = 'silver'
+          AND c.relname = 'chunks'
+          AND a.attname = 'embedding'
+          AND format_type(a.atttypid, a.atttypmod) <> '{vec_type}({embed_dim})'
+    ) THEN
+        DROP INDEX IF EXISTS silver.idx_silver_chunks_embedding_hnsw;
+        DROP VIEW IF EXISTS gold.v_vector_readiness;
+        ALTER TABLE silver.chunks
+            ALTER COLUMN embedding TYPE {vec_type}({embed_dim})
+            USING NULL::{vec_type}({embed_dim});
+    END IF;
+END $$;
 
 CREATE INDEX IF NOT EXISTS idx_silver_chunks_tsv ON silver.chunks USING GIN (tsv);
 CREATE INDEX IF NOT EXISTS idx_silver_chunks_source_type ON silver.chunks (source_type);
-CREATE INDEX IF NOT EXISTS idx_silver_chunks_embedding_hnsw ON silver.chunks USING hnsw (embedding vector_cosine_ops);
+CREATE INDEX IF NOT EXISTS idx_silver_chunks_embedding_hnsw ON silver.chunks USING hnsw (embedding {op_class});
 
 CREATE TABLE IF NOT EXISTS gold.leontief_orders (
     id TEXT PRIMARY KEY,
@@ -421,10 +439,153 @@ SELECT
 FROM silver.chunks
 GROUP BY source_type
 ORDER BY source_type;
+
+CREATE OR REPLACE VIEW gold.v_topology_summary AS
+SELECT
+    (SELECT COUNT(*)::INTEGER FROM silver.orders) AS orders,
+    (SELECT COUNT(*)::INTEGER FROM silver.edges_g1) AS g1_edges,
+    (SELECT COUNT(*)::INTEGER FROM silver.edges_j73) AS j73_edges,
+    (SELECT COUNT(*)::INTEGER FROM silver.edges_j73 WHERE is_lateral) AS lateral_bridges;
+
+DO $$
+BEGIN
+    IF to_regclass('lake.sections_semantic') IS NOT NULL
+       AND to_regclass('lake.definitions_propositions') IS NOT NULL
+       AND to_regclass('lake.claims_sources') IS NOT NULL
+       AND to_regclass('lake.findings_memory') IS NOT NULL THEN
+        EXECUTE $lake_view$
+            CREATE OR REPLACE VIEW gold.v_lake_vector_summary AS
+            SELECT
+                'lake.sections_semantic'::TEXT AS corpus_table,
+                COUNT(*)::INTEGER AS total_rows,
+                COUNT(embedding)::INTEGER AS embedded_rows,
+                COALESCE(MAX(vector_dims(embedding)), 1024)::INTEGER AS vector_dim,
+                'BAAI/bge-m3'::TEXT AS embedding_model
+            FROM lake.sections_semantic
+            UNION ALL
+            SELECT
+                'lake.definitions_propositions'::TEXT AS corpus_table,
+                COUNT(*)::INTEGER AS total_rows,
+                COUNT(embedding)::INTEGER AS embedded_rows,
+                COALESCE(MAX(vector_dims(embedding)), 1024)::INTEGER AS vector_dim,
+                'BAAI/bge-m3'::TEXT AS embedding_model
+            FROM lake.definitions_propositions
+            UNION ALL
+            SELECT
+                'lake.claims_sources'::TEXT AS corpus_table,
+                COUNT(*)::INTEGER AS total_rows,
+                COUNT(embedding)::INTEGER AS embedded_rows,
+                COALESCE(MAX(vector_dims(embedding)), 1024)::INTEGER AS vector_dim,
+                'BAAI/bge-m3'::TEXT AS embedding_model
+            FROM lake.claims_sources
+            UNION ALL
+            SELECT
+                'lake.findings_memory'::TEXT AS corpus_table,
+                COUNT(*)::INTEGER AS total_rows,
+                COUNT(embedding)::INTEGER AS embedded_rows,
+                COALESCE(MAX(vector_dims(embedding)), 1024)::INTEGER AS vector_dim,
+                'BAAI/bge-m3'::TEXT AS embedding_model
+            FROM lake.findings_memory
+        $lake_view$;
+    ELSE
+        EXECUTE $lake_view$
+            CREATE OR REPLACE VIEW gold.v_lake_vector_summary AS
+            SELECT
+                NULL::TEXT AS corpus_table,
+                0::INTEGER AS total_rows,
+                0::INTEGER AS embedded_rows,
+                1024::INTEGER AS vector_dim,
+                'BAAI/bge-m3'::TEXT AS embedding_model
+            WHERE FALSE
+        $lake_view$;
+    END IF;
+END $$;
 """
 
 
-def build_lakehouse(out_dir: Path) -> dict:
+def _compute_chunk_embeddings(
+    chunks: list[dict],
+    *,
+    embed_model: str,
+    embed_dim: int,
+    embed_api_url: str = "",
+) -> list[list[float]]:
+    """Compute normalized dense embeddings for silver.chunks via HTTP API or local SentenceTransformer."""
+    texts = [f"{c['title']} — {c['section']}\n{c['text']}" for c in chunks]
+    vectors: list[list[float]] = []
+
+    if embed_api_url:
+        endpoint = embed_api_url.rstrip("/")
+        if not endpoint.endswith("/embeddings"):
+            endpoint = f"{endpoint}/v1/embeddings"
+        batch_size = 32
+        for start in range(0, len(texts), batch_size):
+            batch = texts[start : start + batch_size]
+            data = http_json(endpoint, method="POST", payload={"input": batch, "model": embed_model}, timeout=120)
+            items = sorted(data["data"], key=lambda x: int(x["index"]))
+            for item in items:
+                vec = [float(x) for x in item["embedding"]]
+                if len(vec) != embed_dim:
+                    raise ValueError(
+                        f"Embedding dimension mismatch from {endpoint}: expected {embed_dim}, got {len(vec)}"
+                    )
+                vectors.append(vec)
+        return vectors
+
+    from sentence_transformers import SentenceTransformer
+
+    model = SentenceTransformer(embed_model)
+    encoded = model.encode(texts, batch_size=64, normalize_embeddings=True, show_progress_bar=False)
+    for row in encoded:
+        vec = [float(x) for x in row.tolist()]
+        if len(vec) != embed_dim:
+            raise ValueError(
+                f"Embedding dimension mismatch for {embed_model}: expected {embed_dim}, got {len(vec)}"
+            )
+        vectors.append(vec)
+    return vectors
+
+
+def _reachable(adj: dict[str, set[str]], start: str) -> set[str]:
+    seen: set[str] = set()
+    stack = list(adj[start])
+    while stack:
+        cur = stack.pop()
+        if cur not in seen:
+            seen.add(cur)
+            stack.extend(adj[cur])
+    return seen
+
+
+def _make_chunk(
+    chunk_id: str,
+    source_type: str,
+    source_ref: str,
+    title: str,
+    section: str,
+    text: str,
+) -> dict:
+    return {
+        "chunk_id": chunk_id,
+        "source_type": source_type,
+        "source_ref": source_ref,
+        "title": title,
+        "section": section,
+        "text": text,
+        "word_count": len(text.split()),
+        "sha256": _sha256_text(text),
+    }
+
+
+def build_lakehouse(
+    out_dir: Path,
+    *,
+    embed: bool = False,
+    embed_model: str = "BAAI/bge-small-en-v1.5",
+    embed_dim: int = 384,
+    embed_api_url: str = "",
+    use_halfvec: bool = True,
+) -> dict:
     built_at = datetime.now(timezone.utc).replace(microsecond=0).isoformat()
     git_head = _git_head()
 
@@ -432,10 +593,9 @@ def build_lakehouse(out_dir: Path) -> dict:
     prov = build_provenance_json()
 
     # --- Bronze extraction ---
-    chapter_files = sorted(glob.glob(str(BOOK_SRC / "[0-9][0-9]-*.md")))
+    chapter_files = sorted(BOOK_SRC.glob("[0-9][0-9]-*.md"))
     bronze_chapters: list[dict] = []
-    for path_str in chapter_files:
-        p = Path(path_str)
+    for p in chapter_files:
         num = int(p.name[:2])
         raw = p.read_text(encoding="utf-8")
         bronze_chapters.append(
@@ -528,24 +688,10 @@ def build_lakehouse(out_dir: Path) -> dict:
         children_map[src].add(dst)
 
     def _ancestors(oid: str) -> set[str]:
-        seen: set[str] = set()
-        stack = list(parents_map[oid])
-        while stack:
-            cur = stack.pop()
-            if cur not in seen:
-                seen.add(cur)
-                stack.extend(parents_map[cur])
-        return seen
+        return _reachable(parents_map, oid)
 
     def _descendants(oid: str) -> set[str]:
-        seen: set[str] = set()
-        stack = list(children_map[oid])
-        while stack:
-            cur = stack.pop()
-            if cur not in seen:
-                seen.add(cur)
-                stack.extend(children_map[cur])
-        return seen
+        return _reachable(children_map, oid)
 
     lateral_deg = {o["order"]: 0 for o in atlas["orders"]}
     silver_edges_j73: list[dict] = []
@@ -620,16 +766,7 @@ def build_lakehouse(out_dir: Path) -> dict:
         )
         for sidx, (sec_title, sec_body) in enumerate(_split_chapter_sections(bc["raw_markdown"]), start=1):
             silver_chunks.append(
-                {
-                    "chunk_id": f"CH{num:02d}-{sidx:02d}",
-                    "source_type": "chapter",
-                    "source_ref": bc["file"],
-                    "title": title,
-                    "section": sec_title,
-                    "text": sec_body,
-                    "word_count": len(sec_body.split()),
-                    "sha256": _sha256_text(sec_body),
-                }
+                _make_chunk(f"CH{num:02d}-{sidx:02d}", "chapter", bc["file"], title, sec_title, sec_body)
             )
 
     silver_guard_sites: list[dict] = []
@@ -686,16 +823,14 @@ def build_lakehouse(out_dir: Path) -> dict:
         )
         claim_text = f"{row['claim']} ({row['source_label']})\n{row['report']}"
         silver_chunks.append(
-            {
-                "chunk_id": row["id"],
-                "source_type": "claim",
-                "source_ref": src_id or row["source_label"],
-                "title": row["source_label"],
-                "section": "Appendix D Claim Ledger",
-                "text": claim_text,
-                "word_count": len(claim_text.split()),
-                "sha256": _sha256_text(claim_text),
-            }
+            _make_chunk(
+                row["id"],
+                "claim",
+                src_id or row["source_label"],
+                row["source_label"],
+                "Appendix D Claim Ledger",
+                claim_text,
+            )
         )
 
     silver_sources: list[dict] = []
@@ -720,16 +855,7 @@ def build_lakehouse(out_dir: Path) -> dict:
     for bg in silver_glossary:
         g_text = f"{bg['term']}: {bg['definition']}"
         silver_chunks.append(
-            {
-                "chunk_id": bg["id"],
-                "source_type": "glossary",
-                "source_ref": "appendix-g-glossary.md",
-                "title": bg["term"],
-                "section": "Appendix G.1 Glossary",
-                "text": g_text,
-                "word_count": len(g_text.split()),
-                "sha256": _sha256_text(g_text),
-            }
+            _make_chunk(bg["id"], "glossary", "appendix-g-glossary.md", bg["term"], "Appendix G.1 Glossary", g_text)
         )
 
     silver_symbols = list(bronze_symbols)
@@ -750,6 +876,16 @@ def build_lakehouse(out_dir: Path) -> dict:
         for ch_num in item["chapters"]:
             silver_theorem_chapters.append({"theorem_id": item["thm"], "ch": int(ch_num)})
 
+    if embed:
+        vectors = _compute_chunk_embeddings(
+            silver_chunks,
+            embed_model=embed_model,
+            embed_dim=embed_dim,
+            embed_api_url=embed_api_url,
+        )
+        for chunk, vec in zip(silver_chunks, vectors):
+            chunk["embedding"] = vec
+
     # --- Materialize into DuckDB + Parquet ---
     out_dir.mkdir(parents=True, exist_ok=True)
     catalog_path = out_dir / "catalog.duckdb"
@@ -759,179 +895,52 @@ def build_lakehouse(out_dir: Path) -> dict:
 
     con = duckdb.connect(str(tmp_catalog_path))
     try:
-        con.execute("CREATE SCHEMA bronze; CREATE SCHEMA silver; CREATE SCHEMA gold; CREATE SCHEMA meta;")
+        con.execute("CREATE SCHEMA bronze; CREATE SCHEMA silver; CREATE SCHEMA gold; CREATE SCHEMA graph; CREATE SCHEMA meta;")
 
         manifest_rows: list[dict] = []
 
-        # Bronze
-        _materialize(
-            con, out_dir, "bronze", "chapters", bronze_chapters,
-            pa.schema([
-                ("num", pa.int32()), ("file", pa.string()), ("raw_markdown", pa.string()),
-                ("sha256", pa.string()), ("byte_count", pa.int64()), ("line_count", pa.int32()),
-                ("word_count", pa.int32()),
-            ]),
-            built_at, git_head, manifest_rows,
-        )
-        _materialize(
-            con, out_dir, "bronze", "orders", bronze_orders,
-            pa.schema([
-                ("id", pa.string()), ("ch", pa.int32()), ("file", pa.string()),
-                ("stratum", pa.string()), ("name", pa.string()), ("primary_site", pa.string()),
-                ("triple_json", pa.string()), ("sig_json", pa.string()),
-                ("regime", pa.string()), ("parents_json", pa.string()),
-            ]),
-            built_at, git_head, manifest_rows,
-        )
-        _materialize(
-            con, out_dir, "bronze", "sources", bronze_sources,
-            pa.schema([
-                ("id", pa.string()), ("author", pa.string()), ("year_raw", pa.string()),
-                ("entry", pa.string()), ("doi", pa.string()),
-            ]),
-            built_at, git_head, manifest_rows,
-        )
-        _materialize(
-            con, out_dir, "bronze", "claims", bronze_claims,
-            pa.schema([
-                ("id", pa.string()), ("claim", pa.string()),
-                ("source_label", pa.string()), ("report", pa.string()),
-            ]),
-            built_at, git_head, manifest_rows,
-        )
-        _materialize(
-            con, out_dir, "bronze", "glossary", bronze_glossary,
-            pa.schema([("id", pa.string()), ("term", pa.string()), ("definition", pa.string())]),
-            built_at, git_head, manifest_rows,
-        )
-        _materialize(
-            con, out_dir, "bronze", "symbols", bronze_symbols,
-            pa.schema([
-                ("id", pa.string()), ("plain", pa.string()), ("latex", pa.string()),
-                ("name", pa.string()), ("role", pa.string()), ("collision", pa.bool_()),
-            ]),
-            built_at, git_head, manifest_rows,
-        )
-        _materialize(
-            con, out_dir, "bronze", "theorems", bronze_theorems,
-            pa.schema([
-                ("id", pa.string()), ("plane", pa.string()), ("note", pa.string()),
-                ("sig", pa.string()), ("module", pa.string()), ("chapters_json", pa.string()),
-            ]),
-            built_at, git_head, manifest_rows,
-        )
-
-        # Silver
-        _materialize(
-            con, out_dir, "silver", "chapters", silver_chapters,
-            pa.schema([
-                ("num", pa.int32()), ("file", pa.string()), ("part", pa.string()),
-                ("title", pa.string()), ("word_count", pa.int32()), ("line_count", pa.int32()),
-                ("order_id", pa.string()), ("stratum", pa.string()), ("sha256", pa.string()),
-            ]),
-            built_at, git_head, manifest_rows,
-        )
-        _materialize(
-            con, out_dir, "silver", "orders", silver_orders,
-            pa.schema([
-                ("id", pa.string()), ("ch", pa.int32()), ("file", pa.string()),
-                ("stratum", pa.string()), ("stratum_rank", pa.int32()), ("name", pa.string()),
-                ("primary_site", pa.string()), ("regime", pa.string()),
-                ("sig_e", pa.int32()), ("sig_v", pa.int32()), ("sig_g", pa.int32()),
-                ("sig_min", pa.int32()), ("binding_axes", pa.string()),
-                ("cone_size", pa.int32()), ("downstream_count", pa.int32()), ("lateral_degree", pa.int32()),
-            ]),
-            built_at, git_head, manifest_rows,
-        )
-        _materialize(
-            con, out_dir, "silver", "guard_sites", silver_guard_sites,
-            pa.schema([
-                ("id", pa.string()), ("window_label", pa.string()), ("title", pa.string()),
-                ("note", pa.string()), ("laminar_ch", pa.int32()), ("superposed_ch", pa.int32()),
-                ("primary_order_count", pa.int32()), ("total_order_count", pa.int32()),
-            ]),
-            built_at, git_head, manifest_rows,
-        )
-        _materialize(
-            con, out_dir, "silver", "entry_doors", silver_entry_doors,
-            pa.schema([
-                ("id", pa.string()), ("title", pa.string()), ("order_count", pa.int32()),
-                ("keystone_count", pa.int32()), ("exposed_count", pa.int32()),
-            ]),
-            built_at, git_head, manifest_rows,
-        )
-        _materialize(
-            con, out_dir, "silver", "entry_door_orders", silver_entry_door_orders,
-            pa.schema([("door_id", pa.string()), ("order_id", pa.string())]),
-            built_at, git_head, manifest_rows,
-        )
-        _materialize(
-            con, out_dir, "silver", "edges_g1", silver_edges_g1,
-            pa.schema([("src", pa.string()), ("dst", pa.string())]),
-            built_at, git_head, manifest_rows,
-        )
-        _materialize(
-            con, out_dir, "silver", "edges_j73", silver_edges_j73,
-            pa.schema([
-                ("src", pa.string()), ("dst", pa.string()),
-                ("is_lateral", pa.bool_()), ("direct", pa.bool_()), ("cross_stratum", pa.bool_()),
-            ]),
-            built_at, git_head, manifest_rows,
-        )
-        _materialize(
-            con, out_dir, "silver", "sources", silver_sources,
-            pa.schema([
-                ("id", pa.string()), ("author", pa.string()), ("year_raw", pa.string()),
-                ("year_num", pa.int32()), ("decade", pa.int32()), ("entry", pa.string()),
-                ("doi", pa.string()), ("claim_count", pa.int32()),
-            ]),
-            built_at, git_head, manifest_rows,
-        )
-        _materialize(
-            con, out_dir, "silver", "claims", silver_claims,
-            pa.schema([
-                ("id", pa.string()), ("claim", pa.string()), ("source_label", pa.string()),
-                ("source_id", pa.string()), ("report", pa.string()),
-            ]),
-            built_at, git_head, manifest_rows,
-        )
-        _materialize(
-            con, out_dir, "silver", "glossary", silver_glossary,
-            pa.schema([("id", pa.string()), ("term", pa.string()), ("definition", pa.string())]),
-            built_at, git_head, manifest_rows,
-        )
-        _materialize(
-            con, out_dir, "silver", "symbols", silver_symbols,
-            pa.schema([
-                ("id", pa.string()), ("plain", pa.string()), ("latex", pa.string()),
-                ("name", pa.string()), ("role", pa.string()), ("collision", pa.bool_()),
-            ]),
-            built_at, git_head, manifest_rows,
-        )
-        _materialize(
-            con, out_dir, "silver", "theorems", silver_theorems,
-            pa.schema([
-                ("id", pa.string()), ("plane", pa.string()), ("note", pa.string()),
-                ("sig", pa.string()), ("module", pa.string()), ("chapter_count", pa.int32()),
-            ]),
-            built_at, git_head, manifest_rows,
-        )
-        _materialize(
-            con, out_dir, "silver", "theorem_chapters", silver_theorem_chapters,
-            pa.schema([("theorem_id", pa.string()), ("ch", pa.int32())]),
-            built_at, git_head, manifest_rows,
-        )
-        _materialize(
-            con, out_dir, "silver", "chunks", silver_chunks,
-            pa.schema([
-                ("chunk_id", pa.string()), ("source_type", pa.string()), ("source_ref", pa.string()),
-                ("title", pa.string()), ("section", pa.string()), ("text", pa.string()),
-                ("word_count", pa.int32()), ("sha256", pa.string()),
-            ]),
-            built_at, git_head, manifest_rows,
-        )
+        table_specs: list[tuple[str, str, list[dict], list[tuple[str, pa.DataType]]]] = [
+            ("bronze", "chapters", bronze_chapters, [("num", pa.int32()), ("file", pa.string()), ("raw_markdown", pa.string()), ("sha256", pa.string()), ("byte_count", pa.int64()), ("line_count", pa.int32()), ("word_count", pa.int32())]),
+            ("bronze", "orders", bronze_orders, [("id", pa.string()), ("ch", pa.int32()), ("file", pa.string()), ("stratum", pa.string()), ("name", pa.string()), ("primary_site", pa.string()), ("triple_json", pa.string()), ("sig_json", pa.string()), ("regime", pa.string()), ("parents_json", pa.string())]),
+            ("bronze", "sources", bronze_sources, [("id", pa.string()), ("author", pa.string()), ("year_raw", pa.string()), ("entry", pa.string()), ("doi", pa.string())]),
+            ("bronze", "claims", bronze_claims, [("id", pa.string()), ("claim", pa.string()), ("source_label", pa.string()), ("report", pa.string())]),
+            ("bronze", "glossary", bronze_glossary, [("id", pa.string()), ("term", pa.string()), ("definition", pa.string())]),
+            ("bronze", "symbols", bronze_symbols, [("id", pa.string()), ("plain", pa.string()), ("latex", pa.string()), ("name", pa.string()), ("role", pa.string()), ("collision", pa.bool_())]),
+            ("bronze", "theorems", bronze_theorems, [("id", pa.string()), ("plane", pa.string()), ("note", pa.string()), ("sig", pa.string()), ("module", pa.string()), ("chapters_json", pa.string())]),
+            ("silver", "chapters", silver_chapters, [("num", pa.int32()), ("file", pa.string()), ("part", pa.string()), ("title", pa.string()), ("word_count", pa.int32()), ("line_count", pa.int32()), ("order_id", pa.string()), ("stratum", pa.string()), ("sha256", pa.string())]),
+            ("silver", "orders", silver_orders, [("id", pa.string()), ("ch", pa.int32()), ("file", pa.string()), ("stratum", pa.string()), ("stratum_rank", pa.int32()), ("name", pa.string()), ("primary_site", pa.string()), ("regime", pa.string()), ("sig_e", pa.int32()), ("sig_v", pa.int32()), ("sig_g", pa.int32()), ("sig_min", pa.int32()), ("binding_axes", pa.string()), ("cone_size", pa.int32()), ("downstream_count", pa.int32()), ("lateral_degree", pa.int32())]),
+            ("silver", "guard_sites", silver_guard_sites, [("id", pa.string()), ("window_label", pa.string()), ("title", pa.string()), ("note", pa.string()), ("laminar_ch", pa.int32()), ("superposed_ch", pa.int32()), ("primary_order_count", pa.int32()), ("total_order_count", pa.int32())]),
+            ("silver", "entry_doors", silver_entry_doors, [("id", pa.string()), ("title", pa.string()), ("order_count", pa.int32()), ("keystone_count", pa.int32()), ("exposed_count", pa.int32())]),
+            ("silver", "entry_door_orders", silver_entry_door_orders, [("door_id", pa.string()), ("order_id", pa.string())]),
+            ("silver", "edges_g1", silver_edges_g1, [("src", pa.string()), ("dst", pa.string())]),
+            ("silver", "edges_j73", silver_edges_j73, [("src", pa.string()), ("dst", pa.string()), ("is_lateral", pa.bool_()), ("direct", pa.bool_()), ("cross_stratum", pa.bool_())]),
+            ("silver", "sources", silver_sources, [("id", pa.string()), ("author", pa.string()), ("year_raw", pa.string()), ("year_num", pa.int32()), ("decade", pa.int32()), ("entry", pa.string()), ("doi", pa.string()), ("claim_count", pa.int32())]),
+            ("silver", "claims", silver_claims, [("id", pa.string()), ("claim", pa.string()), ("source_label", pa.string()), ("source_id", pa.string()), ("report", pa.string())]),
+            ("silver", "glossary", silver_glossary, [("id", pa.string()), ("term", pa.string()), ("definition", pa.string())]),
+            ("silver", "symbols", silver_symbols, [("id", pa.string()), ("plain", pa.string()), ("latex", pa.string()), ("name", pa.string()), ("role", pa.string()), ("collision", pa.bool_())]),
+            ("silver", "theorems", silver_theorems, [("id", pa.string()), ("plane", pa.string()), ("note", pa.string()), ("sig", pa.string()), ("module", pa.string()), ("chapter_count", pa.int32())]),
+            ("silver", "theorem_chapters", silver_theorem_chapters, [("theorem_id", pa.string()), ("ch", pa.int32())]),
+            (
+                "silver",
+                "chunks",
+                silver_chunks,
+                [
+                    ("chunk_id", pa.string()),
+                    ("source_type", pa.string()),
+                    ("source_ref", pa.string()),
+                    ("title", pa.string()),
+                    ("section", pa.string()),
+                    ("text", pa.string()),
+                    ("word_count", pa.int32()),
+                    ("sha256", pa.string()),
+                ] + ([("embedding", pa.list_(pa.float32(), embed_dim))] if embed else []),
+            ),
+        ]
+        for layer, table_name, rows, fields in table_specs:
+            _materialize(con, out_dir, layer, table_name, rows, pa.schema(fields), built_at, git_head, manifest_rows)
 
         # Gold marts computed via DuckDB SQL from Silver
+        gold_tables: list[tuple[str, str]] = []
         _materialize_sql(
             con, out_dir, "gold", "leontief_orders",
             """
@@ -941,7 +950,7 @@ def build_lakehouse(out_dir: Path) -> dict:
             FROM silver.orders
             ORDER BY sig_min ASC, id ASC
             """,
-            built_at, git_head, manifest_rows,
+            built_at, git_head, manifest_rows, gold_tables,
         )
         _materialize_sql(
             con, out_dir, "gold", "stratum_regime_mart",
@@ -955,7 +964,7 @@ def build_lakehouse(out_dir: Path) -> dict:
             GROUP BY stratum, stratum_rank, regime
             ORDER BY stratum_rank ASC, order_count DESC, regime ASC
             """,
-            built_at, git_head, manifest_rows,
+            built_at, git_head, manifest_rows, gold_tables,
         )
         _materialize_sql(
             con, out_dir, "gold", "entry_door_mart",
@@ -964,7 +973,7 @@ def build_lakehouse(out_dir: Path) -> dict:
             FROM silver.entry_doors
             ORDER BY id ASC
             """,
-            built_at, git_head, manifest_rows,
+            built_at, git_head, manifest_rows, gold_tables,
         )
 
         part_case = " ".join(f"WHEN '{k}' THEN {v}" for k, v in _PART_MAP.items())
@@ -981,7 +990,7 @@ def build_lakehouse(out_dir: Path) -> dict:
             GROUP BY part
             ORDER BY part_order ASC
             """,
-            built_at, git_head, manifest_rows,
+            built_at, git_head, manifest_rows, gold_tables,
         )
         _materialize_sql(
             con, out_dir, "gold", "bibliographic_decades_mart",
@@ -992,7 +1001,7 @@ def build_lakehouse(out_dir: Path) -> dict:
             GROUP BY decade
             ORDER BY decade ASC
             """,
-            built_at, git_head, manifest_rows,
+            built_at, git_head, manifest_rows, gold_tables,
         )
         _materialize_sql(
             con, out_dir, "gold", "top_sources_mart",
@@ -1002,7 +1011,7 @@ def build_lakehouse(out_dir: Path) -> dict:
             WHERE claim_count > 0
             ORDER BY claim_count DESC, author ASC
             """,
-            built_at, git_head, manifest_rows,
+            built_at, git_head, manifest_rows, gold_tables,
         )
 
         # Quotient 1 invariant check: 245 product (105 endo / 140 exo) & 7 distinct anchors
@@ -1055,46 +1064,129 @@ def build_lakehouse(out_dir: Path) -> dict:
             SELECT 'Anchor-Coverage Violations (Expected 0)' AS gate, {anchor_bad}::INTEGER AS observed, 0 AS expected,
                    CASE WHEN {anchor_bad} = 0 THEN 'PASS' ELSE 'FAIL' END AS verdict
             """,
-            built_at, git_head, manifest_rows,
+            built_at, git_head, manifest_rows, gold_tables,
+        )
+
+        # Graph views computed natively in DuckDB (replaces Neo4j JVM for read-only topology/cone queries)
+        con.execute(
+            """
+            CREATE OR REPLACE VIEW graph.v_topology_summary AS
+            SELECT
+                (SELECT COUNT(*)::INTEGER FROM silver.orders) AS orders,
+                (SELECT COUNT(*)::INTEGER FROM silver.edges_g1) AS g1_edges,
+                (SELECT COUNT(*)::INTEGER FROM silver.edges_j73) AS j73_edges,
+                (SELECT COUNT(*)::INTEGER FROM silver.edges_j73 WHERE is_lateral) AS lateral_bridges;
+
+            CREATE OR REPLACE VIEW graph.v_g1_cone AS
+            WITH RECURSIVE cone(ancestor_id, target_id, hops) AS (
+                SELECT id, id, 0
+                FROM silver.orders
+                UNION ALL
+                SELECT e.src, c.target_id, c.hops + 1
+                FROM silver.edges_g1 e
+                JOIN cone c ON e.dst = c.ancestor_id
+                WHERE c.hops < 35
+            )
+            SELECT ancestor_id, target_id, MIN(hops)::INTEGER AS min_hops
+            FROM cone
+            GROUP BY ancestor_id, target_id;
+
+            CREATE OR REPLACE VIEW graph.v_j73_lateral_bridges AS
+            SELECT e.src AS order_a, a.name AS name_a, a.stratum AS stratum_a, a.regime AS regime_a,
+                   e.dst AS order_b, b.name AS name_b, b.stratum AS stratum_b, b.regime AS regime_b,
+                   e.direct, e.cross_stratum
+            FROM silver.edges_j73 e
+            JOIN silver.orders a ON e.src = a.id
+            JOIN silver.orders b ON e.dst = b.id
+            WHERE e.is_lateral;
+
+            CREATE OR REPLACE VIEW graph.v_guard_site_coverage AS
+            SELECT gs.id, gs.window_label, gs.title, gs.note,
+                   gs.laminar_ch, cl.title AS laminar_title,
+                   gs.superposed_ch, cs.title AS superposed_title,
+                   gs.primary_order_count, gs.total_order_count
+            FROM silver.guard_sites gs
+            LEFT JOIN silver.chapters cl ON cl.num = gs.laminar_ch
+            LEFT JOIN silver.chapters cs ON cs.num = gs.superposed_ch
+            ORDER BY gs.id;
+
+            CREATE OR REPLACE VIEW graph.v_leontief_entry_doors AS
+            SELECT d.id AS door_id, d.title,
+                   COUNT(o.id)::INTEGER AS order_count,
+                   MIN(o.sig_e)::INTEGER AS min_e,
+                   MIN(o.sig_v)::INTEGER AS min_v,
+                   MIN(o.sig_g)::INTEGER AS min_g,
+                   MIN(o.sig_min)::INTEGER AS door_leontief_min
+            FROM silver.entry_doors d
+            JOIN silver.entry_door_orders edo ON edo.door_id = d.id
+            JOIN silver.orders o ON o.id = edo.order_id
+            GROUP BY d.id, d.title
+            ORDER BY d.id;
+
+            CREATE OR REPLACE VIEW graph.v_theorem_traceability AS
+            SELECT t.id AS theorem_id, t.plane, t.module, t.sig, t.note,
+                   tc.ch, c.title AS chapter_title, c.order_id, o.stratum
+            FROM silver.theorems t
+            JOIN silver.theorem_chapters tc ON tc.theorem_id = t.id
+            LEFT JOIN silver.chapters c ON c.num = tc.ch
+            LEFT JOIN silver.orders o ON o.id = c.order_id
+            ORDER BY t.plane, t.id, tc.ch;
+            """
         )
 
         # Meta manifest table (DuckDB)
-        _register_arrow(
-            con, "_tmp_meta_manifest", manifest_rows,
+        _materialize(
+            con,
+            out_dir,
+            "meta",
+            "build_manifest",
+            manifest_rows,
             pa.schema([
                 ("built_at_utc", pa.string()), ("git_head", pa.string()),
                 ("layer", pa.string()), ("table_name", pa.string()),
                 ("parquet_path", pa.string()), ("row_count", pa.int32()),
                 ("file_bytes", pa.int64()), ("sha256", pa.string()),
             ]),
+            built_at,
+            git_head,
+            manifest_rows,
+            write_parquet=False,
         )
-        con.execute("CREATE OR REPLACE TABLE meta.build_manifest AS SELECT * FROM _tmp_meta_manifest")
-        con.unregister("_tmp_meta_manifest")
 
         # Postgres DDL + CSV export
         pg_dir = out_dir / "postgres"
         pg_csv_dir = pg_dir / "csv"
         pg_csv_dir.mkdir(parents=True, exist_ok=True)
-        (pg_dir / "schema_postgres.sql").write_text(_postgres_schema_sql(), encoding="utf-8", newline="\n")
+        (pg_dir / "schema_postgres.sql").write_text(
+            _postgres_schema_sql(embed_dim=embed_dim, use_halfvec=use_halfvec),
+            encoding="utf-8",
+            newline="\n",
+        )
 
-        pg_tables = [
-            ("silver", t) for t in (
-                "chapters", "orders", "guard_sites", "entry_doors", "entry_door_orders",
-                "edges_g1", "edges_j73", "sources", "claims", "glossary", "symbols",
-                "theorems", "theorem_chapters", "chunks",
-            )
-        ] + [
-            ("gold", t) for t in (
-                "leontief_orders", "stratum_regime_mart", "entry_door_mart",
-                "manuscript_parts_mart", "bibliographic_decades_mart",
-                "top_sources_mart", "audit_gates_mart",
-            )
-        ] + [("meta", "build_manifest")]
+        pg_tables = (
+            [(layer, tbl) for layer, tbl, *_ in table_specs if layer == "silver"]
+            + gold_tables
+            + [("meta", "build_manifest")]
+        )
 
         for schema_name, tbl in pg_tables:
             csv_out = pg_csv_dir / f"{schema_name}__{tbl}.csv"
             csv_sql = str(csv_out).replace("'", "''")
-            con.execute(f"COPY {schema_name}.{tbl} TO '{csv_sql}' (HEADER, FORMAT CSV)")
+            if embed and schema_name == "silver" and tbl == "chunks":
+                con.execute(
+                    f"COPY ("
+                    f"SELECT chunk_id, source_type, source_ref, title, section, text, word_count, sha256, "
+                    f"'[' || list_aggr(list_transform(embedding::FLOAT[], x -> printf('%.7g', x)), 'string_agg', ',') || ']' AS embedding "
+                    f"FROM silver.chunks"
+                    f") TO '{csv_sql}' (HEADER, FORMAT CSV)"
+                )
+            else:
+                con.execute(f"COPY {schema_name}.{tbl} TO '{csv_sql}' (HEADER, FORMAT CSV)")
+        (pg_dir / "tables.txt").write_text(
+            "\n".join(f"{schema_name}.{tbl}" for schema_name, tbl in pg_tables) + "\n",
+            encoding="utf-8",
+            newline="\n",
+        )
 
         manifest_doc = {
             "built_at_utc": built_at,
@@ -1111,8 +1203,11 @@ def build_lakehouse(out_dir: Path) -> dict:
         gate_fails = con.execute(
             "SELECT count(*) FROM gold.audit_gates_mart WHERE verdict <> 'PASS'"
         ).fetchone()[0]
-    finally:
+    except Exception:
         con.close()
+        tmp_catalog_path.unlink(missing_ok=True)
+        raise
+    con.close()
 
     os.replace(tmp_catalog_path, catalog_path)
 
@@ -1138,17 +1233,44 @@ def main() -> int:
         action="store_true",
         help="Exit 0 even when gold.audit_gates_mart reports FAIL verdicts",
     )
+    parser.add_argument(
+        "--embed",
+        action="store_true",
+        help="Compute normalized batch embeddings for silver.chunks (offline via SentenceTransformer or --embed-api-url)",
+    )
+    parser.add_argument(
+        "--embed-model",
+        default="BAAI/bge-small-en-v1.5",
+        help="Embedding model ID when --embed is set (default: BAAI/bge-small-en-v1.5, 384-d)",
+    )
+    parser.add_argument(
+        "--embed-dim",
+        type=int,
+        default=384,
+        help="Vector dimension for silver.chunks.embedding (default: 384)",
+    )
+    parser.add_argument(
+        "--embed-api-url",
+        default="",
+        help="Optional OpenAI-compatible /v1/embeddings base URL (e.g., http://127.0.0.1:8090) when --embed is set",
+    )
+    parser.add_argument(
+        "--no-halfvec",
+        action="store_true",
+        help="Use float32 vector(N) instead of float16 halfvec(N) in PostgreSQL DDL",
+    )
     args = parser.parse_args()
 
-    out_dir = Path(args.out_dir)
-    if not out_dir.is_absolute():
-        out_dir = (ROOT / out_dir).resolve()
+    out_dir, rel_out = resolve_out_dir(args.out_dir, ROOT)
 
-    stats = build_lakehouse(out_dir)
-    try:
-        rel_out = out_dir.relative_to(ROOT).as_posix()
-    except ValueError:
-        rel_out = str(out_dir)
+    stats = build_lakehouse(
+        out_dir,
+        embed=args.embed,
+        embed_model=args.embed_model,
+        embed_dim=args.embed_dim,
+        embed_api_url=args.embed_api_url,
+        use_halfvec=not args.no_halfvec,
+    )
 
     print(
         f"build_lakehouse: ok ({rel_out}, bronze={stats['bronze_tables']}, "

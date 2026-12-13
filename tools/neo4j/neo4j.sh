@@ -3,6 +3,7 @@ set -euo pipefail
 
 SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 REPO_ROOT="$(cd "$SCRIPT_DIR/../.." && pwd)"
+source "$REPO_ROOT/tools/lib/docker_common.sh"
 
 NEO4J_CONTAINER="${NEO4J_CONTAINER:-stochology-neo4j}"
 NEODASH_CONTAINER="${NEODASH_CONTAINER:-stochology-neodash}"
@@ -55,25 +56,6 @@ Environment overrides:
   NEODASH_PATCH_PAGESIZE (default: true; enables per-card table settings.pageSize)
   NEODASH_DASHBOARD_NAME (default: Stochology Knowledge Graph & Dual Atlas)
 EOF
-}
-
-require_docker() {
-  if ! command -v docker >/dev/null 2>&1; then
-    echo "Error: docker CLI not found in PATH." >&2
-    exit 1
-  fi
-  if ! docker info >/dev/null 2>&1; then
-    echo "Error: Docker daemon is not reachable." >&2
-    exit 1
-  fi
-}
-
-container_exists() {
-  docker ps -a --format '{{.Names}}' | grep -Fxq "$1"
-}
-
-container_running() {
-  docker ps --format '{{.Names}}' | grep -Fxq "$1"
 }
 
 wait_for_neo4j() {
@@ -228,12 +210,7 @@ cmd_down() {
 
 cmd_reset() {
   cmd_down
-  local resolved_root
-  resolved_root="$(realpath -m "$DATA_ROOT" 2>/dev/null || printf '%s' "$DATA_ROOT")"
-  if [[ -z "$DATA_ROOT" || "$DATA_ROOT" != /* || "$DATA_ROOT" == "." || "$DATA_ROOT" == ".." || "$DATA_ROOT" == *".."* || "$resolved_root" == "/" || "$resolved_root" == "${HOME:-/}" || "$resolved_root" == "$REPO_ROOT" ]]; then
-    echo "Error: refusing to remove unsafe DATA_ROOT='$DATA_ROOT'." >&2
-    exit 1
-  fi
+  assert_safe_data_root "$DATA_ROOT" "$REPO_ROOT"
   rm -rf "$DATA_ROOT/data" "$DATA_ROOT/logs"
   echo "Cleared $DATA_ROOT/data and $DATA_ROOT/logs."
 }

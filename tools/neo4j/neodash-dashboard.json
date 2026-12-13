@@ -37,7 +37,7 @@
           "selection": {},
           "settings": {
             "fontSize": 44,
-            "color": "#0f4c81",
+            "color": "#715900",
             "textAlign": "center",
             "verticalAlign": "middle"
           },
@@ -56,7 +56,7 @@
           "selection": {},
           "settings": {
             "fontSize": 44,
-            "color": "#1b7a58",
+            "color": "#006876",
             "textAlign": "center",
             "verticalAlign": "middle"
           },
@@ -75,7 +75,7 @@
           "selection": {},
           "settings": {
             "fontSize": 44,
-            "color": "#6b4c9a",
+            "color": "#8c2e87",
             "textAlign": "center",
             "verticalAlign": "middle"
           },
@@ -94,7 +94,7 @@
           "selection": {},
           "settings": {
             "fontSize": 44,
-            "color": "#c05621",
+            "color": "#b45309",
             "textAlign": "center",
             "verticalAlign": "middle"
           },
@@ -252,7 +252,7 @@
           "selection": {},
           "settings": {
             "fontSize": 22,
-            "color": "#0f4c81",
+            "color": "#715900",
             "textAlign": "center",
             "verticalAlign": "middle"
           },
@@ -439,7 +439,7 @@
         },
         {
           "id": "10000000-0000-4000-8000-000000000304",
-          "title": "Entry Doors (d1-d5): Keystones (min=1) vs Axial Exposure (min=0)",
+          "title": "Stratum Rooms (d1-d7): Keystones (min=1) vs Axial Exposure (min=0)",
           "query": "MATCH (d:EntryDoor)-[:INCLUDES]->(o:Order)\nWITH d, CASE WHEN o.sigMin = 1 THEN 'Keystone (min=1)' ELSE 'Axial Exposure (min=0)' END AS Status, count(o) AS Orders\nRETURN d.id + ' · ' + d.title AS Door, Status, Orders\nORDER BY Door, Status",
           "width": 12,
           "height": 4,
@@ -502,7 +502,7 @@
           "selection": {},
           "settings": {
             "fontSize": 44,
-            "color": "#0f4c81",
+            "color": "#715900",
             "textAlign": "center",
             "verticalAlign": "middle"
           },
@@ -521,7 +521,7 @@
           "selection": {},
           "settings": {
             "fontSize": 44,
-            "color": "#1b7a58",
+            "color": "#006876",
             "textAlign": "center",
             "verticalAlign": "middle"
           },
@@ -540,7 +540,7 @@
           "selection": {},
           "settings": {
             "fontSize": 44,
-            "color": "#c05621",
+            "color": "#b45309",
             "textAlign": "center",
             "verticalAlign": "middle"
           },
@@ -559,7 +559,7 @@
           "selection": {},
           "settings": {
             "fontSize": 44,
-            "color": "#6b4c9a",
+            "color": "#8c2e87",
             "textAlign": "center",
             "verticalAlign": "middle"
           },

@@ -1,27 +1,95 @@
-#!/usr/bin/env python3
 """Shared book-src parsing and Quotient 1 topology helpers for platform scripts."""
 from __future__ import annotations
 
+import base64
 import itertools
+import json
 import re
+import subprocess
+import sys
+import urllib.request
 from pathlib import Path
+from typing import Any
 
-TABLE_B1_ROW_RE = re.compile(
-    r"^\|\s*`(S[1-7]R[1-5])`\s*\|\s*(\d+)\s*\|\s*`(S[1-7])`\s*\|\s*`(T[1-7])`\s*\|\s*"
-    r"([^|]+?)\s*\|\s*`([^`]+)`\s*\|\s*`(\d+)\s*\((\d+)/(\d+)\)`\s*\|"
+_REPO_ROOT = Path(__file__).resolve().parents[1]
+_SCRIPTS_DIR = str(_REPO_ROOT / ".agents" / "scripts")
+if _SCRIPTS_DIR not in sys.path:
+    sys.path.insert(0, _SCRIPTS_DIR)
+
+from check_graphs import (
+    ALL_SITES,
+    B1_ROW_RE,
+    BQ_RE,
+    PARENT_LINK_RE,
+    REGIME_SPECS,
+    parse_signatures,
+    parse_table_b1,
+    triple_signature,
 )
-QUOTIENT_BQ_RE = re.compile(
-    r"^>\s*Quotient `(S[1-7]R[1-5])` of Part V · Stratum ([IVX]+) \(`(T[1-7])\*`\) · "
-    r"Chapter (\d{2}) · Regime `([^`]+)` · Signatures `([^`]+)` · Fiber `(\d+)` triples? \(`(\d+)` endogenous, `(\d+)` exogenous\) · (.+)$",
-    re.MULTILINE,
+from check_graphs import (
+    APP_B as _DEFAULT_APP_B,
 )
-PARENT_LINK_RE = re.compile(r"\[(S[1-7]R[1-5])\]\([^)]+\)")
+
+QUOTIENT_BQ_RE = re.compile(BQ_RE.pattern, re.MULTILINE)
+
+_NO_PROXY_OPENER = urllib.request.build_opener(urllib.request.ProxyHandler({}))
+
+_PART_RANGES: tuple[tuple[int, int, str], ...] = (
+    (0, 0, "Prologue"),
+    (1, 8, "I"),
+    (9, 26, "II"),
+    (27, 41, "III"),
+    (42, 50, "IV"),
+    (51, 85, "V"),
+    (86, 92, "VI"),
+    (93, 99, "VII"),
+)
+
+
+def http_json(
+    url: str,
+    method: str = "GET",
+    payload: dict[str, Any] | None = None,
+    basic_auth: tuple[str, str] | None = None,
+    timeout: int = 8,
+) -> dict[str, Any]:
+    """Perform a proxy-bypassing HTTP JSON request and return parsed JSON."""
+    headers = {"Accept": "application/json"}
+    data = None
+    if payload is not None:
+        data = json.dumps(payload).encode()
+        headers["Content-Type"] = "application/json"
+    if basic_auth is not None:
+        token = base64.b64encode(f"{basic_auth[0]}:{basic_auth[1]}".encode()).decode("ascii")
+        headers["Authorization"] = f"Basic {token}"
+    req = urllib.request.Request(url, data=data, headers=headers, method=method)
+    with _NO_PROXY_OPENER.open(req, timeout=timeout) as resp:
+        return json.loads(resp.read().decode("utf-8"))
+
+
+def resolve_out_dir(raw_out: str, root: Path = _REPO_ROOT) -> tuple[Path, str]:
+    """Resolve an output directory against `root` and return `(abs_path, display_rel)`."""
+    out_dir = Path(raw_out)
+    if not out_dir.is_absolute():
+        out_dir = (root / out_dir).resolve()
+    try:
+        rel_out = out_dir.relative_to(root).as_posix()
+    except ValueError:
+        rel_out = str(out_dir)
+    return out_dir, rel_out
+
+
 CITE_YEAR_RE = re.compile(r"\*\*([^*]+)\*\*\s*\(([^)]+)\)\.?\s*(.*)$")
 
-EPI_SITES = {"T1", "T2", "T3"}
-VITAL_SITES = {"T4", "T5"}
-GOV_SITES = {"T6", "T7"}
-ALL_SITES = tuple(f"T{i}" for i in range(1, 8))
+
+def git_head(repo_root: Path = _REPO_ROOT) -> str:
+    """Return short git HEAD revision or 'unknown' when unavailable."""
+    try:
+        return subprocess.check_output(
+            ["git", "rev-parse", "--short", "HEAD"], cwd=repo_root, text=True
+        ).strip()
+    except (OSError, subprocess.SubprocessError):
+        return "unknown"
 
 
 def clean_md_inline(s: str) -> str:
@@ -67,55 +135,24 @@ def extract_claim_source_key(src_str: str) -> str | None:
 
 def group_source_aliases(sources: dict[str, dict]) -> tuple[list[tuple[str, dict]], dict[str, str]]:
     """Collapse alias lookup keys pointing to the same bibliography entry cleanly."""
-    canonical_entries: dict[int, tuple[str, dict]] = {}
-    key_to_canon: dict[str, str] = {}
-    seen_payloads: dict[tuple, str] = {}
-
+    sig_entry: dict[tuple, tuple[str, dict]] = {}
+    key_sigs: dict[str, tuple] = {}
     for k, entry in sources.items():
         sig = (entry["author"], entry["year"], entry.get("doi", ""), entry["entry"])
-        if id(entry) in canonical_entries:
-            canon_k, _ = canonical_entries[id(entry)]
-            if len(k) > len(canon_k):
-                canonical_entries[id(entry)] = (k, entry)
-                seen_payloads[sig] = k
-        elif sig in seen_payloads:
-            canon_k = seen_payloads[sig]
-            if len(k) > len(canon_k):
-                seen_payloads[sig] = k
-                canon_k = k
-            canonical_entries[id(entry)] = (canon_k, entry)
-        else:
-            canonical_entries[id(entry)] = (k, entry)
-            seen_payloads[sig] = k
-
-    for k, entry in sources.items():
-        sig = (entry["author"], entry["year"], entry.get("doi", ""), entry["entry"])
-        key_to_canon[k] = seen_payloads[sig]
-
-    unique_list = sorted(
-        {seen_payloads[(e["author"], e["year"], e.get("doi", ""), e["entry"])]: e for e in sources.values()}.items()
-    )
+        key_sigs[k] = sig
+        prev = sig_entry.get(sig)
+        if prev is None or len(k) > len(prev[0]):
+            sig_entry[sig] = (k, entry)
+    key_to_canon = {k: sig_entry[sig][0] for k, sig in key_sigs.items()}
+    unique_list = sorted(sig_entry.values(), key=lambda pair: pair[0])
     return unique_list, key_to_canon
 
 
 def chapter_part(ch: int) -> str:
     """Map chapter number `0..99` to Part label (`Prologue`, `I`..`VII`, or `Other`)."""
-    if ch == 0:
-        return "Prologue"
-    if 1 <= ch <= 8:
-        return "I"
-    if 9 <= ch <= 26:
-        return "II"
-    if 27 <= ch <= 41:
-        return "III"
-    if 42 <= ch <= 50:
-        return "IV"
-    if 51 <= ch <= 85:
-        return "V"
-    if 86 <= ch <= 92:
-        return "VI"
-    if 93 <= ch <= 99:
-        return "VII"
+    for lo, hi, label in _PART_RANGES:
+        if lo <= ch <= hi:
+            return label
     return "Other"
 
 
@@ -125,55 +162,57 @@ def chapter_file(book_src: Path, ch: int) -> Path | None:
     return hits[0] if hits else None
 
 
-def _sig(tr: frozenset[str]) -> tuple[int, int, int]:
-    return (
-        sum(1 for t in tr if t in EPI_SITES),
-        sum(1 for t in tr if t in VITAL_SITES),
-        sum(1 for t in tr if t in GOV_SITES),
-    )
-
-
-def _regime_of_sig(sig: tuple[int, int, int]) -> str:
-    if sig == (1, 1, 1):
-        return "Trans-Triadic Keystone"
-    if sig == (3, 0, 0):
-        return "Pure Epistemic Concentration"
-    if sig[2] == 0:
-        return "Governance Axial Exposure"
-    if sig[1] == 0:
-        return "Vital Axial Exposure"
-    return "Epistemic Axial Exposure"
+def _triples_by_regime() -> dict[str, list[frozenset[str]]]:
+    by_sig: dict[tuple[int, int, int], list[frozenset[str]]] = {}
+    for tr in (frozenset(c) for c in itertools.combinations(ALL_SITES, 3)):
+        by_sig.setdefault(triple_signature(tr), []).append(tr)
+    return {
+        regime: [tr for sig in sigs for tr in by_sig.get(sig, [])]
+        for regime, (_, sigs) in REGIME_SPECS.items()
+    }
 
 
 def parse_table_b1_orders(app_b: Path) -> dict[str, dict]:
     """Parse Appendix B Table B.1 Quotient 1 rows into a dict keyed by `S1R1`..`S7R5`."""
-    all_triples = [frozenset(c) for c in itertools.combinations(ALL_SITES, 3)]
-    by_regime: dict[str, list[frozenset[str]]] = {}
-    for tr in all_triples:
-        by_regime.setdefault(_regime_of_sig(_sig(tr)), []).append(tr)
+    by_regime = _triples_by_regime()
+    if app_b.resolve() == _DEFAULT_APP_B.resolve():
+        b1_rows = parse_table_b1()
+    else:
+        b1_rows = {}
+        for line in app_b.read_text(encoding="utf-8").splitlines():
+            m = B1_ROW_RE.match(line.strip())
+            if not m:
+                continue
+            qid, ch, stratum, anchor, regime, sig_text, fib, endo, exo = m.groups()
+            b1_rows[qid] = {
+                "quotient": qid,
+                "chapter": int(ch),
+                "stratum": stratum,
+                "anchor": anchor,
+                "regime": regime.strip(),
+                "signatures": parse_signatures(sig_text),
+                "fiber": int(fib),
+                "endo": int(endo),
+                "exo": int(exo),
+            }
 
     orders: dict[str, dict] = {}
-    for line in app_b.read_text(encoding="utf-8").splitlines():
-        m = TABLE_B1_ROW_RE.match(line.strip())
-        if not m:
-            continue
-        qid, ch, stratum, anchor, regime, sig_text, fib, endo, exo = m.groups()
-        sigs = sorted({(int(e), int(v), int(g)) for e, v, g in re.findall(r"\((\d),\s*(\d),\s*(\d)\)", sig_text)})
-        fiber_triples = by_regime.get(regime.strip(), [])
-        fiber_sites = sorted({t for tr in fiber_triples for t in tr})
+    for qid, row in b1_rows.items():
+        sigs = row["signatures"]
+        fiber_sites = sorted({t for tr in by_regime.get(row["regime"], []) for t in tr})
         orders[qid] = {
             "order": qid,
-            "ch": int(ch),
-            "stratum": stratum,
-            "primary": anchor,
-            "anchor": anchor,
+            "ch": row["chapter"],
+            "stratum": row["stratum"],
+            "primary": row["anchor"],
+            "anchor": row["anchor"],
             "triple": fiber_sites,
             "sig": list(sigs[0]) if sigs else [0, 0, 0],
             "sigs": [list(s) for s in sigs],
-            "regime": regime.strip(),
-            "fiber": int(fib),
-            "endo": int(endo),
-            "exo": int(exo),
+            "regime": row["regime"],
+            "fiber": row["fiber"],
+            "endo": row["endo"],
+            "exo": row["exo"],
             "file": "",
             "name": "",
             "parents": [],
@@ -202,10 +241,6 @@ def populate_part_v_parents(orders_map: dict[str, dict], book_src: Path) -> None
             orders_map[qid]["parents"] = parents
 
 
-def _quotient_idx(qid: str) -> int:
-    return (int(qid[1]) - 1) * 5 + (int(qid[3]) - 1)
-
-
 def compute_g1_and_j73_edges(orders_map: dict[str, dict]) -> tuple[list[dict], list[list[str]], list[dict]]:
     """Build deterministic `orders` list, 83-edge `G1` DAG, and `P_7 □ J(7,3)` quotient projection."""
     orders = sorted(orders_map.values(), key=lambda r: r["ch"])
@@ -230,11 +265,9 @@ def compute_g1_and_j73_edges(orders_map: dict[str, dict]) -> tuple[list[dict], l
     # Project P_7 □ J(7,3) adjacency onto distinct quotient nodes:
     # (1) same stratum with >= 1 J(7,3)-adjacent triple pair across fibers, or
     # (2) adjacent strata S_i <-> S_{i+1} with same Vandermonde regime.
-    all_triples = [frozenset(c) for c in itertools.combinations(ALL_SITES, 3)]
-    by_regime: dict[str, list[frozenset[str]]] = {}
-    for tr in all_triples:
-        by_regime.setdefault(_regime_of_sig(_sig(tr)), []).append(tr)
+    by_regime = _triples_by_regime()
 
+    g1_pair_set = {(a, b) for a, b in g1_edges} | {(b, a) for a, b in g1_edges}
     j73_edges: list[dict] = []
     for i, a in enumerate(orders):
         for b in orders[i + 1:]:
@@ -247,6 +280,13 @@ def compute_g1_and_j73_edges(orders_map: dict[str, dict]) -> tuple[list[dict], l
                 coupled = True
             if coupled:
                 comparable = (a["order"] in ancestors[b["order"]]) or (b["order"] in ancestors[a["order"]])
-                j73_edges.append({"a": a["order"], "b": b["order"], "lateral": not comparable})
+                j73_edges.append(
+                    {
+                        "a": a["order"],
+                        "b": b["order"],
+                        "lateral": not comparable,
+                        "direct": (a["order"], b["order"]) in g1_pair_set,
+                    }
+                )
 
     return orders, g1_edges, j73_edges

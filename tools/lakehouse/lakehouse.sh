@@ -3,6 +3,8 @@ set -euo pipefail
 
 SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 REPO_ROOT="$(cd "$SCRIPT_DIR/../.." && pwd)"
+source "$REPO_ROOT/tools/lib/docker_common.sh"
+source "$REPO_ROOT/tools/lib/postgres_load_stream.sh"
 
 LAKEHOUSE_NET="${LAKEHOUSE_NET:-stochology-net}"
 PG_CONTAINER="${PG_CONTAINER:-stochology-postgres}"
@@ -54,25 +56,6 @@ Environment overrides:
   DATA_ROOT          (default: <repo>/target/lakehouse)
   AUTO_SEED          (default: true; set false to skip seed on up)
 EOF
-}
-
-require_docker() {
-  if ! command -v docker >/dev/null 2>&1; then
-    echo "Error: docker CLI not found in PATH." >&2
-    exit 1
-  fi
-  if ! docker info >/dev/null 2>&1; then
-    echo "Error: Docker daemon is not reachable." >&2
-    exit 1
-  fi
-}
-
-container_exists() {
-  docker ps -a --format '{{.Names}}' | grep -Fxq "$1"
-}
-
-container_running() {
-  docker ps --format '{{.Names}}' | grep -Fxq "$1"
 }
 
 ensure_network() {
@@ -136,47 +119,8 @@ cmd_seed() {
   docker exec -i -e PGPASSWORD "$PG_CONTAINER" psql -v ON_ERROR_STOP=1 -U "$PG_USER" -d "$PG_DB" \
     < "$DATA_ROOT/postgres/schema_postgres.sql" >/dev/null
 
-  local csv_dir="$DATA_ROOT/postgres/csv"
-  local tables=(
-    "silver.chapters" "silver.orders" "silver.guard_sites" "silver.entry_doors"
-    "silver.entry_door_orders" "silver.edges_g1" "silver.edges_j73" "silver.sources"
-    "silver.claims" "silver.glossary" "silver.symbols" "silver.theorems"
-    "silver.theorem_chapters" "silver.chunks"
-    "gold.leontief_orders" "gold.stratum_regime_mart" "gold.entry_door_mart"
-    "gold.manuscript_parts_mart" "gold.bibliographic_decades_mart"
-    "gold.top_sources_mart" "gold.audit_gates_mart"
-    "meta.build_manifest"
-  )
-
-  {
-    local trunc_list=""
-    local fq schema tbl csv_file cols quoted_cols c
-    for fq in "${tables[@]}"; do
-      schema="${fq%%.*}"
-      tbl="${fq#*.}"
-      trunc_list+="${trunc_list:+, }\"${schema}\".\"${tbl}\""
-    done
-    printf 'TRUNCATE TABLE %s;\n' "$trunc_list"
-    for fq in "${tables[@]}"; do
-      schema="${fq%%.*}"
-      tbl="${fq#*.}"
-      csv_file="$csv_dir/${schema}__${tbl}.csv"
-      cols="$(head -n 1 "$csv_file" | tr -d '\r')"
-      quoted_cols=""
-      IFS=',' read -ra col_arr <<< "$cols"
-      for c in "${col_arr[@]}"; do
-        c="${c#\"}"
-        c="${c%\"}"
-        quoted_cols+="${quoted_cols:+,}\"${c//\"/\"\"}\""
-      done
-      printf '\\copy "%s"."%s" (%s) FROM STDIN WITH (FORMAT csv, HEADER true)\n' "$schema" "$tbl" "$quoted_cols"
-      cat "$csv_file"
-      if [[ -s "$csv_file" && -n "$(tail -c 1 "$csv_file" | tr -d '\n')" ]]; then
-        printf '\n'
-      fi
-      printf '\\.\n'
-    done
-  } | docker exec -i -e PGPASSWORD "$PG_CONTAINER" psql --single-transaction -v ON_ERROR_STOP=1 -U "$PG_USER" -d "$PG_DB" >/dev/null
+  emit_postgres_copy_stream "$DATA_ROOT/postgres" \
+    | docker exec -i -e PGPASSWORD "$PG_CONTAINER" psql --single-transaction -v ON_ERROR_STOP=1 -U "$PG_USER" -d "$PG_DB" >/dev/null
   echo "Loaded Silver/Gold/Meta Lakehouse into $PG_CONTAINER ($PG_DB)."
 }
 
@@ -227,7 +171,9 @@ cmd_up() {
     -e "GF_AUTH_ANONYMOUS_ORG_ROLE=Admin" \
     -e "GF_AUTH_DISABLE_LOGIN_FORM=false" \
     -e "GF_DASHBOARDS_DEFAULT_HOME_DASHBOARD_PATH=/etc/grafana/provisioning/dashboards/json/lakehouse-overview.json" \
-    -v "$SCRIPT_DIR/grafana/provisioning:/etc/grafana/provisioning:ro" \
+    -v "$SCRIPT_DIR/grafana/provisioning/datasources:/etc/grafana/provisioning/datasources:ro" \
+    -v "$SCRIPT_DIR/grafana/provisioning/dashboards/dashboards.yml:/etc/grafana/provisioning/dashboards/dashboards.yml:ro" \
+    -v "$REPO_ROOT/tools/helm/stochology-stack/dashboards/lakehouse-overview.json:/etc/grafana/provisioning/dashboards/json/lakehouse-overview.json:ro" \
     -v "$DATA_ROOT/grafana-data:/var/lib/grafana" \
     "$GRAFANA_IMAGE" >/dev/null
 
@@ -270,12 +216,7 @@ cmd_down_all() {
 
 cmd_reset() {
   cmd_down
-  local resolved_root
-  resolved_root="$(realpath -m "$DATA_ROOT" 2>/dev/null || printf '%s' "$DATA_ROOT")"
-  if [[ -z "$DATA_ROOT" || "$DATA_ROOT" != /* || "$DATA_ROOT" == "." || "$DATA_ROOT" == ".." || "$DATA_ROOT" == *".."* || "$resolved_root" == "/" || "$resolved_root" == "${HOME:-/}" || "$resolved_root" == "$REPO_ROOT" ]]; then
-    echo "Error: refusing to remove unsafe DATA_ROOT='$DATA_ROOT'." >&2
-    exit 1
-  fi
+  assert_safe_data_root "$DATA_ROOT" "$REPO_ROOT"
   rm -rf "$DATA_ROOT"
   echo "Cleared $DATA_ROOT."
 }

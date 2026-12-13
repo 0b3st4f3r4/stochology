@@ -15,12 +15,15 @@ ROOT = TOOLS_DIR.parent
 if str(TOOLS_DIR) not in sys.path:
     sys.path.insert(0, str(TOOLS_DIR))
 
-from _stoch_corpus import (  # noqa: E402
+from _stoch_corpus import (
     chapter_part as _chapter_part,
+)
+from _stoch_corpus import (
     extract_claim_source_key,
     group_source_aliases,
+    resolve_out_dir,
 )
-from build_web_assets import build_atlas_json, build_provenance_json  # noqa: E402
+from build_web_assets import build_atlas_json, build_provenance_json
 
 CHUNK_SIZE = 100
 DASHBOARD_JSON = Path(__file__).resolve().parent / "neodash-dashboard.json"
@@ -136,7 +139,12 @@ def _collect_data(atlas_only: bool, include_dashboard: bool = True) -> dict:
 
     edges_feeds = [{"from": a, "to": b} for a, b in atlas["g1Edges"]]
     edges_j73 = [
-        {"a": e["a"], "b": e["b"], "lateral": bool(e["lateral"]), "direct": bool(e["direct"])}
+        {
+            "a": e["a"],
+            "b": e["b"],
+            "lateral": bool(e["lateral"]),
+            "direct": bool(e["direct"]),
+        }
         for e in atlas["j73Edges"]
     ]
 
@@ -250,30 +258,39 @@ def _emit_unwind(lines: list[str], rows: list[dict], cypher_body: str) -> None:
         lines.append("")
 
 
+_ATLAS_CONSTRAINTS: tuple[tuple[str, str, str, str], ...] = (
+    ("order_id", "o", "Order", "id"),
+    ("stratum_id", "s", "Stratum", "id"),
+    ("site_id", "t", "GuardSite", "id"),
+    ("door_id", "d", "EntryDoor", "id"),
+    ("chapter_num", "c", "Chapter", "num"),
+)
+_FULL_CONSTRAINTS: tuple[tuple[str, str, str, str], ...] = (
+    ("source_id", "s", "Source", "id"),
+    ("claim_id", "c", "Claim", "id"),
+    ("symbol_id", "s", "Symbol", "id"),
+    ("theorem_id", "t", "Theorem", "id"),
+)
+
+
+def _constraint_stmts(specs: tuple[tuple[str, str, str, str], ...]) -> list[str]:
+    return [
+        f"CREATE CONSTRAINT {name} IF NOT EXISTS FOR ({var}:{label}) REQUIRE {var}.{prop} IS UNIQUE;"
+        for name, var, label, prop in specs
+    ]
+
+
 def _build_seed_cypher(data: dict) -> str:
     lines: list[str] = [
         "// Stochology Knowledge Graph Seed (Neo4j 5+, zero-APOC, idempotent)",
         "// Generated deterministically by tools/neo4j/export_neo4j.py from book-src/ via tools/build_web_assets.py.",
         "",
-        "CREATE CONSTRAINT order_id IF NOT EXISTS FOR (o:Order) REQUIRE o.id IS UNIQUE;",
-        "CREATE CONSTRAINT stratum_id IF NOT EXISTS FOR (s:Stratum) REQUIRE s.id IS UNIQUE;",
-        "CREATE CONSTRAINT site_id IF NOT EXISTS FOR (t:GuardSite) REQUIRE t.id IS UNIQUE;",
-        "CREATE CONSTRAINT door_id IF NOT EXISTS FOR (d:EntryDoor) REQUIRE d.id IS UNIQUE;",
-        "CREATE CONSTRAINT chapter_num IF NOT EXISTS FOR (c:Chapter) REQUIRE c.num IS UNIQUE;",
+        *_constraint_stmts(_ATLAS_CONSTRAINTS),
     ]
     if not data["atlas_only"]:
-        lines.extend(
-            [
-                "CREATE CONSTRAINT source_id IF NOT EXISTS FOR (s:Source) REQUIRE s.id IS UNIQUE;",
-                "CREATE CONSTRAINT claim_id IF NOT EXISTS FOR (c:Claim) REQUIRE c.id IS UNIQUE;",
-                "CREATE CONSTRAINT symbol_id IF NOT EXISTS FOR (s:Symbol) REQUIRE s.id IS UNIQUE;",
-                "CREATE CONSTRAINT theorem_id IF NOT EXISTS FOR (t:Theorem) REQUIRE t.id IS UNIQUE;",
-            ]
-        )
+        lines.extend(_constraint_stmts(_FULL_CONSTRAINTS))
     if data.get("dashboard") is not None:
-        lines.append(
-            "CREATE CONSTRAINT neodash_dashboard_uuid IF NOT EXISTS FOR (d:_Neodash_Dashboard) REQUIRE d.uuid IS UNIQUE;"
-        )
+        lines.extend(_constraint_stmts((("neodash_dashboard_uuid", "d", "_Neodash_Dashboard", "uuid"),)))
     lines.append("")
 
     _emit_unwind(
@@ -399,42 +416,32 @@ def _build_seed_cypher(data: dict) -> str:
     return "\n".join(lines).rstrip() + "\n"
 
 
-def _write_all_csvs(csv_dir: Path, data: dict) -> None:
-    _write_csv(
-        csv_dir / "orders.csv",
-        ["id", "ch", "file", "stratum", "name", "primary", "regime", "sigE", "sigV", "sigG", "sigMin"],
-        data["orders"],
-    )
-    _write_csv(csv_dir / "strata.csv", ["id", "rank"], data["strata"])
-    _write_csv(csv_dir / "guard_sites.csv", ["id", "window", "title", "note"], data["guard_sites"])
-    _write_csv(csv_dir / "entry_doors.csv", ["id", "title"], data["entry_doors"])
-    _write_csv(csv_dir / "chapters.csv", ["num", "part", "file"], data["chapters"])
-    _write_csv(csv_dir / "edges_argued_in.csv", ["order", "ch"], data["edges_argued_in"])
-    _write_csv(csv_dir / "edges_feeds.csv", ["from", "to"], data["edges_feeds"])
-    _write_csv(csv_dir / "edges_j73.csv", ["a", "b", "lateral", "direct"], data["edges_j73"])
-    _write_csv(csv_dir / "edges_guards.csv", ["order", "site", "primary"], data["edges_guards"])
-    _write_csv(csv_dir / "edges_door_includes.csv", ["door", "order"], data["edges_door_includes"])
-    _write_csv(csv_dir / "edges_horizon.csv", ["site", "ch", "kind"], data["edges_horizon"])
+_CSV_SPECS: tuple[tuple[str, str, list[str], bool], ...] = (
+    ("orders.csv", "orders", ["id", "ch", "file", "stratum", "name", "primary", "regime", "sigE", "sigV", "sigG", "sigMin"], False),
+    ("strata.csv", "strata", ["id", "rank"], False),
+    ("guard_sites.csv", "guard_sites", ["id", "window", "title", "note"], False),
+    ("entry_doors.csv", "entry_doors", ["id", "title"], False),
+    ("chapters.csv", "chapters", ["num", "part", "file"], False),
+    ("edges_argued_in.csv", "edges_argued_in", ["order", "ch"], False),
+    ("edges_feeds.csv", "edges_feeds", ["from", "to"], False),
+    ("edges_j73.csv", "edges_j73", ["a", "b", "lateral", "direct"], False),
+    ("edges_guards.csv", "edges_guards", ["order", "site", "primary"], False),
+    ("edges_door_includes.csv", "edges_door_includes", ["door", "order"], False),
+    ("edges_horizon.csv", "edges_horizon", ["site", "ch", "kind"], False),
+    ("sources.csv", "sources", ["id", "author", "year", "entry", "doi"], True),
+    ("claims.csv", "claims", ["id", "claim", "sourceLabel", "report"], True),
+    ("edges_claim_cites.csv", "edges_claim_cites", ["claim", "source"], True),
+    ("symbols.csv", "symbols", ["id", "plain", "latex", "name", "role", "collision"], True),
+    ("theorems.csv", "theorems", ["id", "name", "plane", "note", "sig", "module"], True),
+    ("edges_theorem_verifies.csv", "edges_theorem_verifies", ["theorem", "ch"], True),
+)
 
-    if not data["atlas_only"]:
-        _write_csv(csv_dir / "sources.csv", ["id", "author", "year", "entry", "doi"], data["sources"])
-        _write_csv(csv_dir / "claims.csv", ["id", "claim", "sourceLabel", "report"], data["claims"])
-        _write_csv(csv_dir / "edges_claim_cites.csv", ["claim", "source"], data["edges_claim_cites"])
-        _write_csv(
-            csv_dir / "symbols.csv",
-            ["id", "plain", "latex", "name", "role", "collision"],
-            data["symbols"],
-        )
-        _write_csv(
-            csv_dir / "theorems.csv",
-            ["id", "name", "plane", "note", "sig", "module"],
-            data["theorems"],
-        )
-        _write_csv(
-            csv_dir / "edges_theorem_verifies.csv",
-            ["theorem", "ch"],
-            data["edges_theorem_verifies"],
-        )
+
+def _write_all_csvs(csv_dir: Path, data: dict) -> None:
+    for filename, data_key, fieldnames, full_only in _CSV_SPECS:
+        if full_only and data["atlas_only"]:
+            continue
+        _write_csv(csv_dir / filename, fieldnames, data[data_key])
 
 
 def main() -> int:
@@ -456,9 +463,7 @@ def main() -> int:
     )
     args = parser.parse_args()
 
-    out_dir = Path(args.out_dir)
-    if not out_dir.is_absolute():
-        out_dir = (ROOT / out_dir).resolve()
+    out_dir, rel_out = resolve_out_dir(args.out_dir, ROOT)
     out_dir.mkdir(parents=True, exist_ok=True)
 
     data = _collect_data(atlas_only=args.atlas_only, include_dashboard=not args.no_dashboard)
@@ -467,10 +472,6 @@ def main() -> int:
     _write_all_csvs(out_dir / "csv", data)
 
     lateral_count = sum(1 for e in data["edges_j73"] if e["lateral"])
-    try:
-        rel_out = out_dir.relative_to(ROOT).as_posix()
-    except ValueError:
-        rel_out = str(out_dir)
 
     summary = (
         f"export_neo4j: ok ({rel_out}, orders={len(data['orders'])}, "
