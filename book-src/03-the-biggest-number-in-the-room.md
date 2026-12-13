@@ -138,6 +138,14 @@ Alexander McNeil's study of $2{,}156$ Danish fire-insurance losses exceeding one
 
 Bruce Hill (1975) built a classic way to estimate that tail index $\hat{\alpha}\_k$ from the spacing among the top $k$ biggest extremes. The plain intuition is simple. When $\alpha > 2$, population average damage and variance are finite (though across $2 < \alpha \le 4$ the fourth moment still diverges, so sample spread stabilizes cleanly only once $\alpha > 4$). When $1 < \alpha \le 2$, the long-run average stays finite while spread runs wild, so sample averages lurch every time a giant shock lands. And when $\alpha \le 1$, even the population average is infinite, so the running average drifts higher the longer you watch. Because single-cutoff estimates wiggle with $k$, honest analysts plot the tail index across several high thresholds with its uncertainty band instead of trusting one number.
 
+To see why $\alpha = 1, 2, 4$ behave so differently without calculus, check an idealized algebraic tail $\mathbb{P}(X > x) = 1/x^\alpha$ for $x \ge 1$ every time the shock threshold $x$ doubles (deferring fourth-moment rigor to Part II):
+
+| Tail index $\alpha$ | Tail fraction as $x$ doubles ($1, 2, 4, 8$) | Algebraic balance of tail shrink vs. size growth |
+| :--- | :--- | :--- |
+| $\alpha = 1$ | $1,\; 1/2,\; 1/4,\; 1/8$ | Size doubles ($2\times$) while fraction halves ($1/2$): $2 \times \frac{1}{2} = 1$, so running averages keep climbing |
+| $\alpha = 2$ | $1,\; 1/4,\; 1/16,\; 1/64$ | Average settles, yet squared losses quadruple ($4\times$) against $1/4$ ($4 \times \frac{1}{4} = 1$), keeping variance infinite |
+| $\alpha = 4$ | $1,\; 1/16,\; 1/256,\; 1/4{,}096$ | Tail shrinks faster than fourth powers ($16\times$ vs. $1/16$), so both variance and sample spread stabilize |
+
 For the **Archive** the lesson is sharp: when one rare shock decides the total, yesterday's average tells you mostly whether a big shock happened to fall inside the short window you watched.
 
 ## 2. "It never happened before"
@@ -155,7 +163,7 @@ In plain words, the probability of zero events in $n$ years equals the single-ye
 
 - **A short window ($n = 20$ years):** $(0.99)^{20} \approx 0.82$. There is an $82\unicode{x25}$ chance of watching for two decades and seeing nothing at all. Silence is normal, not proof of safety.
 - **A full return period ($n = 100$ years):** Even when your archive spans the full $T = 100$ years ($n = T$), $(0.99)^{100} \approx 0.366$ (and $(1 - 1/T)^T$ exceeds $1/3$ for every $T \ge 6$). A full century still carries more than a one-in-three chance of missing a $100$-year flood completely.
-- **Waiting for confidence:** To be $95\unicode{x25}$ sure of witnessing a $100$-year shock at least once (keeping the chance of total silence below failure threshold $\delta = 0.05$), you have to wait roughly three times the return period, around $n \approx T\ln(1/\delta) \approx 300$ years. And if storms cluster in bad decades, independent opportunities shrink further, making quiet stretches even easier to misread.
+- **Waiting for confidence:** Here the natural logarithm $\ln$ (developed in Part II) simply counts repeated multiplication steps, just as base-$10$ logs count tenfolds ($\log\_{10} 100 = 2$) and base-$2$ logs count doublings ($\log\_2 8 = 3$), using the continuous growth base $e \approx 2.718$. To be $95\unicode{x25}$ sure of witnessing a $100$-year shock at least once (keeping the chance of total silence below failure threshold $\delta = 0.05$, so $1/\delta = 20$), you need $\ln(20) \approx 3.0$ continuous steps per return period, or around $n \approx T\ln(1/\delta) \approx 300$ years. And if storms cluster in bad decades, independent opportunities shrink further, making quiet stretches even easier to misread.
 
 A second trap sits inside the **Institution**. Records are kept by organizations that pay for disasters, and when a shock wipes out the record-keeper, the failed cohort vanishes from the archive through survivorship filtering. So the honest statement is never *this cannot happen*; it is *this has not happened in the period we watched, which is short*.
 
@@ -208,7 +216,7 @@ Put that intuition into simple arithmetic. Write $\rho \in [0, 1)$ for utilizati
 - At $90\unicode{x25}$ busy ($\rho = 0.90$, slack $s = 0.10$), the multiplier jumps to $0.90 / 0.10 = 9$, nine times worse.
 - At $99\unicode{x25}$ busy ($\rho = 0.99$, slack $s = 0.01$), it explodes to $0.99 / 0.01 = 99$.
 
-John Kingman (1961, 1962) proved that for steady renewal queues with finite arrival and service variance ($\alpha > 2$) and positive variability in arrivals or service times ($c\_a^2 + c\_s^2 > 0$, unlike a strictly clockwork schedule where nothing varies), average waiting time scales directly with that **heavy-traffic congestion multiplier**:
+John Kingman (1961, 1962) proved that for steady renewal queues (whose exact probability rigor sits in Part II) with finite arrival and service variance ($\alpha > 2$) and positive variability in arrivals or service times ($c\_a^2 + c\_s^2 > 0$, where $c\_a$ and $c\_s$ measure standard deviation relative to the mean for arrival gaps and service durations, unlike a strictly clockwork schedule where nothing varies), average waiting time scales directly with that **heavy-traffic congestion multiplier**:
 
 $$\frac{\rho}{1 - \rho} = \frac{1}{s} - 1$$
 
