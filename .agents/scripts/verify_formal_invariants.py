@@ -423,7 +423,7 @@ def _parse_vector_row_schema() -> dict[str, int]:
         fm = re.fullmatch(r"([a-z_][a-z0-9_]*)\s*:\s*Int\s*:=\s*(-?\d+)", s)
         _require(fm is not None, f"unexpected VectorRow field line: {s!r}")
         defaults[fm.group(1)] = int(fm.group(2))
-    _require(has_id and len(defaults) == 35, f"expected id + 35 Int fields, got {len(defaults)}")
+    _require(has_id and len(defaults) == 36, f"expected id + 36 Int fields, got {len(defaults)}")
     return defaults
 
 
@@ -467,7 +467,7 @@ def _parse_lean_vector_records(
 
 
 def parse_all_vectors_kv() -> list[dict[str, int | str]]:
-    """Parse all 57 records from `crates/stoch-core/vectors.kv`."""
+    """Parse all 60 records from `crates/stoch-core/vectors.kv`."""
     rows: list[dict[str, int | str]] = []
     for raw in VECTORS_PATH.read_text(encoding="utf-8").splitlines():
         line = raw.strip()
@@ -484,10 +484,10 @@ def parse_all_vectors_kv() -> list[dict[str, int | str]]:
 
 
 def verify_vectors_kv_lean_parity() -> int:
-    """Verify 57/57 row-by-row parity between `vectors.kv` and `Vectors*.lean`."""
+    """Verify 60/60 row-by-row parity between `vectors.kv` and `Vectors*.lean`."""
     defaults = _parse_vector_row_schema()
     kv_rows = parse_all_vectors_kv()
-    _require(len(kv_rows) == 57, f"expected 57 rows in vectors.kv, got {len(kv_rows)}")
+    _require(len(kv_rows) == 60, f"expected 60 rows in vectors.kv, got {len(kv_rows)}")
 
     step_text = VECTORS_STEP_PATH.read_text(encoding="utf-8")
     ad_text = VECTORS_ACCEPT_DIAG_PATH.read_text(encoding="utf-8")
@@ -507,17 +507,17 @@ def verify_vectors_kv_lean_parity() -> int:
     lean_seal = _parse_lean_vector_records(step_text, "sealVectors", defaults)
     lean_accept = _parse_lean_vector_records(ad_text, "acceptVectors", defaults)
     lean_diag = _parse_lean_vector_records(ad_text, "diagnoseVectors", defaults)
-    _require((len(lean_step), len(lean_seal), len(lean_accept), len(lean_diag)) == (25, 4, 21, 7), "Lean vector group counts mismatch")
+    _require((len(lean_step), len(lean_seal), len(lean_accept), len(lean_diag)) == (28, 4, 21, 7), "Lean vector group counts mismatch")
 
     lean_rows = lean_step + lean_seal + lean_accept + lean_diag
-    _require(len(lean_rows) == 57, f"expected 57 Lean vector rows, got {len(lean_rows)}")
+    _require(len(lean_rows) == 60, f"expected 60 Lean vector rows, got {len(lean_rows)}")
     lean_by_id = {str(r["id"]): r for r in lean_rows}
-    _require(len(lean_by_id) == 57, "duplicate IDs in Vectors*.lean")
+    _require(len(lean_by_id) == 60, "duplicate IDs in Vectors*.lean")
 
     kv_by_id = {str(r["id"]): r for r in kv_rows}
-    _require(len(kv_by_id) == 57, "duplicate IDs in vectors.kv")
+    _require(len(kv_by_id) == 60, "duplicate IDs in vectors.kv")
     expected_ids = (
-        {f"s{i:02d}" for i in range(1, 26)}
+        {f"s{i:02d}" for i in range(1, 29)}
         | {f"a{i:02d}" for i in range(1, 22)}
         | {f"d{i:02d}" for i in range(1, 8)}
         | {f"f{i:02d}" for i in range(1, 5)}
@@ -643,7 +643,7 @@ def main() -> int:
     n_sep = verify_non_commutation()
     n_lean_b1, n_g1_edges, gsum = verify_topology_and_g1_lean_parity()
     print(f"vectors_conformance: PASS ({n_vec}/21 fn=1 rows + 5x contingency invariance)")
-    print(f"vectors_kv_lean_parity: PASS ({n_all_vec}/57 rows verbatim parity)")
+    print(f"vectors_kv_lean_parity: PASS ({n_all_vec}/60 rows verbatim parity)")
     print(f"stage_non_commutation: PASS ({n_sep}/119 non-identity stage permutations separated)")
     print(
         f"table_b1_j73_parity: PASS ({gsum['quotients']} quotients, {gsum['configurations']} configs "
