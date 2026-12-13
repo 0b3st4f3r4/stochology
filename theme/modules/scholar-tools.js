@@ -187,7 +187,7 @@
 
     var actions = [
       ["Toggle Focus Mode (F)", function () { S.setFocusModeActive(document.documentElement.getAttribute("data-stoch-focus") !== "on"); }],
-      ["Toggle Margin Rulers & Bar", function () { if (S.setRulersVisible) S.setRulersVisible(document.documentElement.getAttribute("data-stoch-rulers") !== "on"); }],
+      ["Toggle Margin Rulers", function () { if (S.setRulersVisible) S.setRulersVisible(document.documentElement.getAttribute("data-stoch-rulers") !== "on"); }],
       ["On This Page (Outline)", function () { outlineMode = true; inp.value = ""; render(); inp.focus(); }, null, true],
       ["Open Bookmarks (B)", "quote-bookmarks", "toggleBookmarks"],
       ["Open 35-Quotient Atlas (G) · Tier 3", "atlas", "openAtlas"],

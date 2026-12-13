@@ -984,6 +984,23 @@ class TestTier0To3UiUxAndHygiene(unittest.TestCase):
         help_js = (ROOT / "theme" / "modules" / "help-dialog.js").read_text(encoding="utf-8")
         self.assertNotIn("L01", help_js)
 
+    def test_bottom_bar_decoupled_and_mobile_ready(self) -> None:
+        css = (ROOT / "theme" / "book.css").read_text(encoding="utf-8")
+        self.assertNotIn('html:not([data-stoch-rulers="on"]) #stoch-bottom-bar', css)
+        self.assertIn('html:not([data-stoch-rulers="on"]) .stoch-margin-ruler', css)
+        self.assertIn('html[data-stoch-focus="on"] #stoch-bottom-bar', css)
+        self.assertIn(
+            'html:is([data-stoch-scroll="top"], [data-stoch-scroll="down"], [data-stoch-scroll="both"]) #stoch-bottom-bar',
+            css,
+        )
+        self.assertIn("#stoch-bottom-bar { --bar-control: 44px; }", css)
+        self.assertIn(
+            'html:not([data-stoch-scroll="up"]):not([data-stoch-focus="on"]) .stoch-outline-popup',
+            css,
+        )
+        mj = (ROOT / "mathjax.js").read_text(encoding="utf-8")
+        self.assertIn("y >= maxScroll - 24", mj)
+
 
 if __name__ == "__main__":
     unittest.main()

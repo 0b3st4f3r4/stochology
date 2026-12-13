@@ -1251,7 +1251,7 @@
     document.documentElement.setAttribute("data-stoch-rulers", val);
     var rs = stochFeatures["reading-studio"];
     if (rs && rs.syncUI) rs.syncUI();
-    announceStatus(mt("marginRulers", "Margin rulers & bar") + ": " + val);
+    announceStatus(mt("marginRulers", "Margin rulers") + ": " + val);
   }
 
   function injectCommandPaletteButton() {
@@ -1831,7 +1831,7 @@
       var se = document.scrollingElement || root;
       var maxScroll = Math.max(0, (se.scrollHeight || 0) - (window.innerHeight || root.clientHeight || 0));
       var y = getScrollY();
-      if (maxScroll <= 24) {
+      if (maxScroll <= 24 || y >= maxScroll - 24) {
         root.setAttribute("data-stoch-scroll", "both");
         lastY = y;
         return;
@@ -1842,8 +1842,8 @@
         return;
       }
       if (!isScrollEvent) {
-        if (!root.getAttribute("data-stoch-scroll") || root.getAttribute("data-stoch-scroll") === "both") {
-          root.setAttribute("data-stoch-scroll", "top");
+        if (!root.getAttribute("data-stoch-scroll")) {
+          root.setAttribute("data-stoch-scroll", "both");
         }
         lastY = y;
         return;

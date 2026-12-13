@@ -545,7 +545,7 @@ body::before {
   inset-inline-end: var(--u);
 }
 
-/* Tier 0 Calm Canvas: mirrored margin rulers & bottom bar stay hidden by default unless opted in */
+/* Tier 0 Calm Canvas: mirrored margin rulers stay hidden by default unless opted in */
 html:not([data-stoch-rulers="on"]) .stoch-margin-ruler {
   display: none;
 }
@@ -4260,12 +4260,8 @@ html[data-stoch-scroll="down"]:not(:has(#mdbook-search-wrapper:not(.hidden))) #m
   }
 }
 
-html:not([data-stoch-rulers="on"]) #stoch-bottom-bar {
-  display: none;
-}
-
 /* Floating Bottom Bar: mirrors the floating glass island grammar of the top bar,
-   aligned to the reading viewport (respecting sidebar open/resize state) and shown on scroll-down. */
+   aligned to the reading viewport (respecting sidebar open/resize state) and shown at top, bottom, or on scroll-down. */
 #stoch-bottom-bar {
   --bar-control: calc(var(--u) * 9.5);
   position: fixed;
@@ -4322,7 +4318,7 @@ html.sidebar-resizing #stoch-bottom-bar {
   transition: transform 0.24s cubic-bezier(0.22, 1, 0.36, 1), opacity 0.2s ease;
 }
 
-html:is([data-stoch-scroll="down"], [data-stoch-scroll="both"]) #stoch-bottom-bar :is(.left-buttons, .right-buttons),
+html:is([data-stoch-scroll="top"], [data-stoch-scroll="down"], [data-stoch-scroll="both"]) #stoch-bottom-bar :is(.left-buttons, .right-buttons),
 #stoch-bottom-bar :is(.left-buttons, .right-buttons):is(:hover, :focus-within),
 #stoch-bottom-bar :is(.left-buttons, .right-buttons):has([aria-haspopup][aria-expanded="true"], :popover-open) {
   transform: none;
@@ -4936,6 +4932,8 @@ html:is([data-stoch-scroll="down"], [data-stoch-scroll="both"]) #stoch-bottom-ba
   }
 
   #mdbook-menu-bar { --bar-control: 44px; }
+  #stoch-bottom-bar { --bar-control: 44px; }
+  #stoch-bottom-bar :is(.left-buttons, .right-buttons) { block-size: calc(var(--bar-control) + 6px); }
   #mdbook-menu-bar .stoch-bar-overflow-item { display: none !important; }
   #stoch-more-toggle { display: inline-flex !important; }
 
@@ -4954,10 +4952,10 @@ html:is([data-stoch-scroll="down"], [data-stoch-scroll="both"]) #stoch-bottom-ba
     margin: 0 !important;
   }
 
-  .stoch-outline-popup {
+  html:not([data-stoch-scroll="up"]):not([data-stoch-focus="on"]) .stoch-outline-popup {
     inset-block-start: auto !important;
-    inset-block-end: calc(var(--u) * 16) !important;
-    max-block-size: calc(100dvh - var(--menu-bar-height) - 80px) !important;
+    inset-block-end: calc(var(--u) * 18) !important;
+    max-block-size: calc(100dvh - var(--menu-bar-height) - 88px) !important;
   }
 }
 

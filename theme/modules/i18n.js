@@ -237,7 +237,7 @@
     en: [
       "Scroll to top", "Reading & accessibility studio", "Reading and accessibility studio", "Text size",
       "Decrease text size", "Increase text size", "Typeface", "Line spacing", "Compact", "Standard", "Relaxed",
-      "Alignment", "Auto", "Left", "Justify", "Focus mode", "Margin rulers & bar", "High contrast", "Reset defaults",
+      "Alignment", "Auto", "Left", "Justify", "Focus mode", "Margin rulers", "High contrast", "Reset defaults",
       "On this page", "On This Page", "Switch language", "Download PDF editions", "Guide, controls & shortcuts (?)",
       "More tools", "On This Page", "Bookmarks", "Language", "PDF Editions", "GitHub Repository", "⤢ Zoom Plate",
       "Open plate in full-screen zoom modal", "Editorial Plate", "⤢ Zoom SVG",
@@ -280,7 +280,7 @@
       "Voltar ao topo", "Estúdio de leitura e acessibilidade", "Estúdio de leitura e acessibilidade",
       "Tamanho do texto", "Diminuir texto", "Aumentar texto", "Tipografia", "Entrelinha",
       "Compacta", "Padrão", "Ampla", "Alinhamento", "Auto", "Esquerda", "Justificado", "Modo foco",
-      "Réguas de margem e barra", "Alto contraste", "Restaurar padrão", "Nesta página", "Nesta página",
+      "Réguas de margem", "Alto contraste", "Restaurar padrão", "Nesta página", "Nesta página",
       "Alternar idioma", "Baixar edições em PDF", "Guia, controles e atalhos (?)", "Mais opções",
       "Nesta página", "Marcadores", "Idioma", "Edições em PDF", "Repositório GitHub", "⤢ Ampliar prancha",
       "Abrir prancha em modo ampliado", "Prancha editorial", "⤢ Ampliar SVG", "Abrir diagrama SVG ampliado",
@@ -323,7 +323,7 @@
       "Volver arriba", "Estudio de lectura y accesibilidad", "Estudio de lectura y accesibilidad",
       "Tamaño de texto", "Reducir texto", "Aumentar texto", "Tipografía", "Interlineado",
       "Compacto", "Estándar", "Amplio", "Alineación", "Auto", "Izquierda", "Justificado", "Modo enfoque",
-      "Reglas de margen y barra", "Alto contraste", "Restaurar valores", "En esta página", "En esta página",
+      "Reglas de margen", "Alto contraste", "Restaurar valores", "En esta página", "En esta página",
       "Cambiar idioma", "Descargar PDF", "Guía, controles y atajos (?)", "Más herramientas",
       "En esta página", "Marcadores", "Idioma", "Ediciones PDF", "Repositorio GitHub", "⤢ Ampliar lámina",
       "Abrir lámina en modal de zoom", "Lámina editorial", "⤢ Ampliar SVG", "Abrir diagrama SVG ampliado",
@@ -364,7 +364,7 @@
     ],
     "zh-CN": [
       "返回顶部", "阅读与无障碍工作室", "阅读与无障碍工作室", "字号", "缩小字号", "放大字号", "字体",
-      "行距", "紧凑", "标准", "宽松", "对齐", "自动", "左对齐", "两端对齐", "专注模式", "页边标尺与底栏",
+      "行距", "紧凑", "标准", "宽松", "对齐", "自动", "左对齐", "两端对齐", "专注模式", "页边标尺",
       "高对比度", "恢复默认", "本页目录", "本页目录", "切换语言", "下载 PDF", "指南、控件与快捷键 (?)",
       "更多工具", "本页目录", "书签", "语言", "PDF 版本", "GitHub 仓库", "⤢ 放大图版", "全屏缩放图版",
       "专题图版", "⤢ 放大 SVG", "全屏缩放 SVG 图", "SVG 架构图", "缩小", "重置 100%", "放大", "✕ 关闭",
@@ -395,7 +395,7 @@
     hi: [
       "शीर्ष पर जाएँ", "पठन और सुगम्यता स्टूडियो", "पठन और सुगम्यता स्टूडियो", "टेक्स्ट आकार", "टेक्स्ट छोटा करें",
       "टेक्स्ट बड़ा करें", "फ़ॉन्ट", "पंक्ति अंतराल", "सघन", "मानक", "विस्तृत", "संरेखण", "स्वतः", "बाएँ",
-      "जस्टिफ़ाई", "फ़ोकस मोड", "मार्जिन रूलर और बार", "उच्च कंट्रास्ट", "डिफ़ॉल्ट रीसेट", "इस पृष्ठ पर",
+      "जस्टिफ़ाई", "फ़ोकस मोड", "मार्जिन रूलर", "उच्च कंट्रास्ट", "डिफ़ॉल्ट रीसेट", "इस पृष्ठ पर",
       "इस पृष्ठ पर", "भाषा बदलें", "PDF डाउनलोड करें", "मार्गदर्शिका, नियंत्रण और शॉर्टकट (?)", "अधिक उपकरण",
       "इस पृष्ठ पर", "बुकमार्क", "भाषा", "PDF संस्करण", "GitHub रिपॉजिटरी", "⤢ प्लेट ज़ूम",
       "प्लेट को ज़ूम मोडल में खोलें", "संपादकीय प्लेट", "⤢ SVG ज़ूम", "SVG आरेख ज़ूम मोडल में खोलें",
@@ -433,7 +433,7 @@
     ru: [
       "Наверх", "Студия чтения и доступности", "Студия чтения и доступности", "Размер текста",
       "Уменьшить текст", "Увеличить текст", "Шрифт", "Интервал", "Плотный", "Обычный", "Свободный",
-      "Выравнивание", "Авто", "По левому краю", "По ширине", "Режим фокуса", "Линейки полей и панель",
+      "Выравнивание", "Авто", "По левому краю", "По ширине", "Режим фокуса", "Линейки полей",
       "Высокий контраст", "Сбросить настройки", "На этой странице", "На этой странице", "Сменить язык",
       "Скачать PDF", "Справка, управление и клавиши (?)", "Ещё инструменты", "На этой странице", "Закладки",
       "Язык", "PDF-издания", "Репозиторий GitHub", "⤢ Увеличить таблицу", "Открыть таблицу крупно",
@@ -473,7 +473,7 @@
     ar: [
       "العودة للأعلى", "استوديو القراءة وإمكانية الوصول", "استوديو القراءة وإمكانية الوصول", "حجم النص",
       "تصغير النص", "تكبير النص", "الخط", "تباعد الأسطر", "مضغوط", "قياسي", "مريح", "المحاذاة", "تلقائي",
-      "يسار", "ضبط", "وضع التركيز", "مساطر الهوامش والشريط", "تباين عالٍ", "استعادة الافتراضي", "في هذه الصفحة",
+      "يسار", "ضبط", "وضع التركيز", "مساطر الهوامش", "تباين عالٍ", "استعادة الافتراضي", "في هذه الصفحة",
       "في هذه الصفحة", "تبديل اللغة", "تنزيل PDF", "الدليل والأدوات والاختصارات (?)", "المزيد", "في هذه الصفحة",
       "الإشارات", "اللغة", "إصدارات PDF", "مستودع GitHub", "⤢ تكبير اللوحة", "فتح اللوحة بملء الشاشة",
       "لوحة تحريرية", "⤢ تكبير SVG", "فتح مخطط SVG مكبراً", "مخطط SVG", "تصغير", "إعادة 100%", "تكبير",
@@ -507,7 +507,7 @@
     af: [
       "Terug na bo", "Lees- en toeganklikheidsateljee", "Lees- en toeganklikheidsateljee", "Teksgrootte",
       "Verklein teks", "Vergroot teks", "Lettertipe", "Lynspasiëring", "Kompak", "Standaard", "Ruim",
-      "Belyning", "Outo", "Links", "Belyn", "Fokusmodus", "Kantlyne en balk", "Hoë kontras", "Herstel verstek",
+      "Belyning", "Outo", "Links", "Belyn", "Fokusmodus", "Kantlyne", "Hoë kontras", "Herstel verstek",
       "Op hierdie bladsy", "Op Hierdie Bladsy", "Wissel taal", "Laai PDF af", "Gids, kontroles & kortpaaie (?)",
       "Meer nutsgoed", "Op Hierdie Bladsy", "Boekmerke", "Taal", "PDF-uitgawes", "GitHub-bewaarplek",
       "⤢ Zoem plaat", "Open plaat in zoemvenster", "Redaksionele plaat", "⤢ Zoem SVG", "Open SVG in zoemvenster",
@@ -543,7 +543,7 @@
     fr: [
       "Haut de page", "Atelier de lecture et d’accessibilité", "Atelier de lecture et d’accessibilité",
       "Taille du texte", "Réduire le texte", "Agrandir le texte", "Police", "Interligne", "Compact",
-      "Standard", "Aéré", "Alignement", "Auto", "Gauche", "Justifié", "Mode focus", "Règles de marge et barre",
+      "Standard", "Aéré", "Alignement", "Auto", "Gauche", "Justifié", "Mode focus", "Règles de marge",
       "Contraste élevé", "Réinitialiser", "Sur cette page", "Sur Cette Page", "Changer de langue",
       "Télécharger les PDF", "Guide, contrôles et raccourcis (?)", "Plus d’outils", "Sur Cette Page",
       "Signets", "Langue", "Éditions PDF", "Dépôt GitHub", "⤢ Zoom planche", "Ouvrir la planche en plein écran",
@@ -583,7 +583,7 @@
     it: [
       "Torna su", "Studio di lettura e accessibilità", "Studio di lettura e accessibilità", "Dimensione testo",
       "Riduci testo", "Aumenta testo", "Carattere", "Interlinea", "Compatta", "Standard", "Ampia",
-      "Allineamento", "Auto", "Sinistra", "Giustificato", "Modalità focus", "Righelli e barra",
+      "Allineamento", "Auto", "Sinistra", "Giustificato", "Modalità focus", "Righelli di margine",
       "Alto contrasto", "Ripristina", "In questa pagina", "In Questa Pagina", "Cambia lingua", "Scarica PDF",
       "Guida, controlli e scorciatoie (?)", "Altri strumenti", "In Questa Pagina", "Segnalibri", "Lingua",
       "Edizioni PDF", "Repository GitHub", "⤢ Zoom tavola", "Apri tavola in zoom", "Tavola editoriale",
@@ -623,7 +623,7 @@
     de: [
       "Nach oben", "Lese- und Barrierefreiheitsstudio", "Lese- und Barrierefreiheitsstudio", "Textgröße",
       "Text kleiner", "Text größer", "Schriftart", "Zeilenabstand", "Kompakt", "Standard", "Locker",
-      "Ausrichtung", "Auto", "Links", "Blocksatz", "Fokusmodus", "Randlineale & Leiste", "Hoher Kontrast",
+      "Ausrichtung", "Auto", "Links", "Blocksatz", "Fokusmodus", "Randlineale", "Hoher Kontrast",
       "Zurücksetzen", "Auf dieser Seite", "Auf Dieser Seite", "Sprache wechseln", "PDF laden",
       "Anleitung & Kürzel (?)", "Weitere Tools", "Auf Dieser Seite", "Lesezeichen", "Sprache", "PDF-Ausgaben",
       "GitHub-Repository", "⤢ Tafel zoomen", "Tafel im Zoom-Dialog öffnen", "Tafel", "⤢ SVG zoomen",
@@ -662,7 +662,7 @@
     ja: [
       "先頭へ", "読書・アクセシビリティスタジオ", "読書・アクセシビリティスタジオ", "文字サイズ", "文字を小さく",
       "文字を大きく", "書体", "行間", "狭め", "標準", "広め", "配置", "自動", "左揃え", "両端揃え",
-      "集中モード", "余白ルーラーとバー", "ハイコントラスト", "初期値に戻す", "このページ内", "このページ内",
+      "集中モード", "余白ルーラー", "ハイコントラスト", "初期値に戻す", "このページ内", "このページ内",
       "言語を切替", "PDF を保存", "ガイド・操作・ショートカット (?)", "その他のツール", "このページ内",
       "ブックマーク", "言語", "PDF 版", "GitHub リポジトリ", "⤢ 図版を拡大", "図版を拡大モーダルで開く",
       "編集図版", "⤢ SVG を拡大", "SVG 図を拡大モーダルで開く", "SVG 構成図", "縮小", "100% に戻す",

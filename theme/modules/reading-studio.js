@@ -74,7 +74,7 @@
       return sw;
     }
     var focusSwitch = buildSwitch("stoch-focus-switch", "focusMode", "Focus mode", "focus");
-    var rulersSwitch = buildSwitch("stoch-rulers-switch", "marginRulers", "Margin rulers & bar", "rulers");
+    var rulersSwitch = buildSwitch("stoch-rulers-switch", "marginRulers", "Margin rulers", "rulers");
     var contrastSwitch = buildSwitch("stoch-contrast-switch", "highContrast", "High contrast", "contrast");
     secSwitches.appendChild(focusSwitch);
     secSwitches.appendChild(rulersSwitch);
