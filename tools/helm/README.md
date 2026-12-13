@@ -17,7 +17,6 @@ The chart deploys the **consolidated profile** using DuckDB `graph.*` views, Pos
 | **OpenClaw Gateway** | `ghcr.io/openclaw/openclaw:2026.12.8` (UID `1000:1000`) | Enabled | `18789` | `stochology-openclaw` | `openclaw.stochology.local` |
 
 - **Loki Ingress paths:** `loki.stochology.local` exposes `/ready` and `/loki` (Loki returns `404` on `/`; Grafana queries Loki internally via `stochology-loki:3100`).
-- **Optional off-stack Neo4j & NeoDash (retired from consolidated k3s stack):** Neo4j/NeoDash is retired from the consolidated k3s stack (which uses DuckDB `graph.*` views and PostgreSQL `silver.*`/`gold.*`). If needed standalone, `./tools/neo4j/neo4j.sh up` runs Docker Neo4j (`127.0.0.1:7474` / `7687`) and NeoDash (`http://127.0.0.1:5005`) outside this Helm chart; see [`tools/neo4j/README.md`](../neo4j/README.md).
 
 ## Persistence Map (`persistence.mode: hostPath` default)
 

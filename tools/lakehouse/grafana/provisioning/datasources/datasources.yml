@@ -20,17 +20,3 @@ datasources:
       timescaledb: false
     secureJsonData:
       password: stochology-dev
-
-  - name: Stochology Graph (Neo4j 5 HTTP)
-    uid: stochology-neo4j-http
-    type: yesoreyeram-infinity-datasource
-    access: proxy
-    basicAuth: true
-    basicAuthUser: neo4j
-    editable: true
-    jsonData:
-      auth_method: basicAuth
-      allowedHosts:
-        - http://stochology-neo4j:7474
-    secureJsonData:
-      basicAuthPassword: stochology-dev

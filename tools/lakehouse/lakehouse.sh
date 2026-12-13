@@ -16,7 +16,6 @@ PG_PASSWORD="${PG_PASSWORD:-stochology-dev}"
 GRAFANA_CONTAINER="${GRAFANA_CONTAINER:-stochology-grafana}"
 GRAFANA_IMAGE="${GRAFANA_IMAGE:-grafana/grafana-oss:latest}"
 GRAFANA_PORT="${GRAFANA_PORT:-3000}"
-NEO4J_CONTAINER="${NEO4J_CONTAINER:-stochology-neo4j}"
 DATA_ROOT="${DATA_ROOT:-$REPO_ROOT/target/lakehouse}"
 AUTO_SEED="${AUTO_SEED:-true}"
 
@@ -29,10 +28,8 @@ Manage the Stochology Medallion Lakehouse (Parquet + DuckDB + PostgreSQL/pgvecto
 Commands:
   build              Build Bronze/Silver/Gold Parquet, DuckDB catalog, and Postgres DDL/CSVs
   seed               Build Lakehouse and atomically load Silver/Gold/Meta into PostgreSQL
-  up                 Start PostgreSQL + pgvector and Grafana (auto-connects Neo4j if running)
-  up-all             Start Neo4j + NeoDash (tools/neo4j/neo4j.sh up) and Lakehouse stack
+  up                 Start PostgreSQL + pgvector and Grafana
   down               Stop and remove Postgres + Grafana containers (preserves pgdata)
-  down-all           Stop Lakehouse stack plus Neo4j + NeoDash
   reset              Run down and delete DATA_ROOT/pgdata and generated artifacts
   status             Show Lakehouse containers, network, and local Parquet/DuckDB status
   logs [postgres|grafana]
@@ -52,7 +49,6 @@ Environment overrides:
   GRAFANA_CONTAINER  (default: stochology-grafana)
   GRAFANA_IMAGE      (default: grafana/grafana-oss:latest)
   GRAFANA_PORT       (default: 3000)
-  NEO4J_CONTAINER    (default: stochology-neo4j)
   DATA_ROOT          (default: <repo>/target/lakehouse)
   AUTO_SEED          (default: true; set false to skip seed on up)
 EOF
@@ -61,9 +57,6 @@ EOF
 ensure_network() {
   if ! docker network ls --format '{{.Name}}' | grep -Fxq "$LAKEHOUSE_NET"; then
     docker network create "$LAKEHOUSE_NET" >/dev/null
-  fi
-  if container_running "$NEO4J_CONTAINER"; then
-    docker network connect "$LAKEHOUSE_NET" "$NEO4J_CONTAINER" >/dev/null 2>&1 || true
   fi
 }
 
@@ -189,11 +182,6 @@ Ready:
 EOF
 }
 
-cmd_up_all() {
-  "$REPO_ROOT/tools/neo4j/neo4j.sh" up
-  cmd_up "$@"
-}
-
 cmd_down() {
   require_docker
   local removed=0
@@ -209,11 +197,6 @@ cmd_down() {
   fi
 }
 
-cmd_down_all() {
-  cmd_down
-  "$REPO_ROOT/tools/neo4j/neo4j.sh" down
-}
-
 cmd_reset() {
   cmd_down
   assert_safe_data_root "$DATA_ROOT" "$REPO_ROOT"
@@ -223,7 +206,7 @@ cmd_reset() {
 
 cmd_status() {
   require_docker
-  docker ps -a --filter "name=^(${PG_CONTAINER}|${GRAFANA_CONTAINER}|${NEO4J_CONTAINER})$" \
+  docker ps -a --filter "name=^(${PG_CONTAINER}|${GRAFANA_CONTAINER})$" \
     --format "table {{.Names}}\t{{.Image}}\t{{.Status}}\t{{.Ports}}"
   echo ""
   echo "DATA_ROOT      : $DATA_ROOT"
@@ -285,9 +268,7 @@ case "$cmd" in
   build) cmd_build "$@" ;;
   seed) cmd_seed "$@" ;;
   up) cmd_up "$@" ;;
-  up-all) cmd_up_all "$@" ;;
   down) cmd_down "$@" ;;
-  down-all) cmd_down_all "$@" ;;
   reset) cmd_reset "$@" ;;
   status) cmd_status "$@" ;;
   logs) cmd_logs "$@" ;;

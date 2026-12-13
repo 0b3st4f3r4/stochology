@@ -18,9 +18,9 @@ Medallion Lakehouse builder (`build_lakehouse.py`), Docker/PostgreSQL/Grafana or
     - `graph` (DuckDB views): `v_topology_summary`, `v_g1_cone`, `v_j73_lateral_bridges`, `v_guard_site_coverage`, `v_leontief_entry_doors`, `v_theorem_traceability`.
     - `meta`: `build_manifest`.
 - `lakehouse.sh`:
-  - CLI subcommands (`usage`): `build`, `seed`, `up`, `up-all`, `down`, `down-all`, `reset`, `status`, `logs [postgres|grafana]`, `psql [file.sql]`, `duckdb [sql]`, `help|-h|--help` (`[lakehouse.sh:usage]`).
-  - Environment overrides: `LAKEHOUSE_NET`, `PG_CONTAINER`, `PG_IMAGE`, `PG_PORT`, `PG_DB`, `PG_USER`, `PG_PASSWORD`, `GRAFANA_CONTAINER`, `GRAFANA_IMAGE`, `GRAFANA_PORT`, `NEO4J_CONTAINER`, `DATA_ROOT`, `AUTO_SEED` (`[lakehouse.sh:LAKEHOUSE_NET]`, `[lakehouse.sh:PG_CONTAINER]`, `[lakehouse.sh:DATA_ROOT]`).
-  - Shell handlers: `ensure_network`, `wait_for_postgres`, `wait_for_grafana`, `cmd_build`, `cmd_seed`, `cmd_up`, `cmd_up_all`, `cmd_down`, `cmd_down_all`, `cmd_reset`, `cmd_status`, `cmd_logs`, `cmd_psql`, `cmd_duckdb` (`[lakehouse.sh:cmd_build]`, `[lakehouse.sh:cmd_seed]`, `[lakehouse.sh:cmd_up]`).
+  - CLI subcommands (`usage`): `build`, `seed`, `up`, `down`, `reset`, `status`, `logs [postgres|grafana]`, `psql [file.sql]`, `duckdb [sql]`, `help|-h|--help` (`[lakehouse.sh:usage]`).
+  - Environment overrides: `LAKEHOUSE_NET`, `PG_CONTAINER`, `PG_IMAGE`, `PG_PORT`, `PG_DB`, `PG_USER`, `PG_PASSWORD`, `GRAFANA_CONTAINER`, `GRAFANA_IMAGE`, `GRAFANA_PORT`, `DATA_ROOT`, `AUTO_SEED` (`[lakehouse.sh:LAKEHOUSE_NET]`, `[lakehouse.sh:PG_CONTAINER]`, `[lakehouse.sh:DATA_ROOT]`).
+  - Shell handlers: `ensure_network`, `wait_for_postgres`, `wait_for_grafana`, `cmd_build`, `cmd_seed`, `cmd_up`, `cmd_down`, `cmd_reset`, `cmd_status`, `cmd_logs`, `cmd_psql`, `cmd_duckdb` (`[lakehouse.sh:cmd_build]`, `[lakehouse.sh:cmd_seed]`, `[lakehouse.sh:cmd_up]`).
 - `queries.sql`:
   - DuckDB queries `A1`–`A4`, PostgreSQL FTS/vector queries `B1`–`B3`, and DuckDB graph queries `C1`–`C4` (`[queries.sql:meta.build_manifest]`, `[queries.sql:gold_audit_gates_mart.parquet]`, `[queries.sql:gold.leontief_orders]`, `[queries.sql:silver.chunks]`, `[queries.sql:graph.v_g1_cone]`).
 
@@ -37,7 +37,7 @@ Medallion Lakehouse builder (`build_lakehouse.py`), Docker/PostgreSQL/Grafana or
 
 - Importing `build_lakehouse.py` prepends `TOOLS_DIR` to `sys.path` if absent (`[build_lakehouse.py:sys.path]`).
 - `build_lakehouse` reads `[0-9][0-9]-*.md` from `BOOK_SRC`, writes Parquet files, `catalog.duckdb`, `manifest.json`, `postgres/schema_postgres.sql`, `postgres/tables.txt`, and `postgres/csv/{schema}__{tbl}.csv` under `out_dir`, and optionally issues batched HTTP POST requests (`embed_api_url`) or loads `SentenceTransformer` (`[build_lakehouse.py:build_lakehouse]`, `[build_lakehouse.py:_compute_chunk_embeddings]`).
-- `lakehouse.sh` creates Docker network `$LAKEHOUSE_NET`, manages `$PG_CONTAINER`, `$GRAFANA_CONTAINER`, and optionally `$NEO4J_CONTAINER` (via `tools/neo4j/neo4j.sh`), creates/deletes `$DATA_ROOT` directories, and executes SQL/DDL against PostgreSQL or DuckDB (`[lakehouse.sh:ensure_network]`, `[lakehouse.sh:cmd_up]`, `[lakehouse.sh:cmd_up_all]`, `[lakehouse.sh:cmd_down]`, `[lakehouse.sh:cmd_reset]`).
+- `lakehouse.sh` creates Docker network `$LAKEHOUSE_NET`, manages `$PG_CONTAINER` and `$GRAFANA_CONTAINER`, creates/deletes `$DATA_ROOT` directories, and executes SQL/DDL against PostgreSQL or DuckDB (`[lakehouse.sh:ensure_network]`, `[lakehouse.sh:cmd_up]`, `[lakehouse.sh:cmd_down]`, `[lakehouse.sh:cmd_reset]`).
 
 ## Verification
 

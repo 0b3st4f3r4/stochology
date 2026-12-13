@@ -825,12 +825,7 @@ class TestTier0To3UiUxAndHygiene(unittest.TestCase):
         lh = json.loads(lh_raw)
         self.assertTrue(lh.get("timepicker", {}).get("hidden", False))
 
-        neo_raw = (ROOT / "tools" / "neo4j" / "neodash-dashboard.json").read_text(encoding="utf-8")
-        neo = json.loads(neo_raw)
-        for page in neo.get("pages", []):
-            for rep in page.get("reports", []):
-                self.assertNotEqual(rep.get("type"), "radar", f"Compensatory radar forbidden: {rep.get('title')}")
-                self.assertNotEqual(rep.get("type"), "sunburst", f"35-leaf dark2 sunburst forbidden: {rep.get('title')}")
+        self.assertFalse((ROOT / "tools" / "neo4j").exists(), "Retired tools/neo4j/ directory must not exist")
 
         # T5 (575 nm) and Part V S1R1-S7R5 taxonomy hygiene
         quote_card = (ROOT / "theme" / "modules" / "quote-card.js").read_text(encoding="utf-8")
