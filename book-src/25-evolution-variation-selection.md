@@ -143,7 +143,16 @@ Natural selection (Darwin 1859), later formalized into three canonical condition
 2. **Differential fitness**: Variants differ in survival and reproduction rates ($w\_i \ge 0$) in their shared environment.
 3. **Heritability**: Successful traits pass forward to descendants through genes, teaching, or operating manuals.
 
-Before touching algebra, notice the simple bookkeeping rule behind evolutionary change. Across one generation, the average trait in a population can shift for only two reasons: either individuals with higher trait values leave more offspring (**selection**), or offspring fail to copy their parents identically (**transmission bias**, such as mutation or drift).
+Before touching algebra, notice the simple bookkeeping rule behind evolutionary change. Across one generation, the average trait in a population can shift for only two reasons: either individuals with higher trait values leave more offspring (**selection**), or offspring fail to copy their parents identically (**transmission bias**, such as mutation or drift). Check this in a four-organism algebraic illustration with exact copying ($\Delta z\_i = 0$):
+
+| Unit $i$ | Trait $z\_i$ | Offspring Count $w\_i$ | Copying Shift $\Delta z\_i$ | Weighted Offspring Trait $w\_i z\_i'$ |
+| :---: | :---: | :---: | :---: | :---: |
+| `1` | $1$ | $1$ | $0$ | $1 \times 1 = 1$ |
+| `2` | $1$ | $1$ | $0$ | $1 \times 1 = 1$ |
+| `3` | $3$ | $3$ | $0$ | $3 \times 3 = 9$ |
+| `4` | $3$ | $3$ | $0$ | $3 \times 3 = 9$ |
+
+Parent averages give $\bar{z} = 2$ and $\bar{w} = 2$, while offspring average $\bar{z}' = (1 + 1 + 9 + 9)/(1 + 1 + 3 + 3) = 20/8 = 2.5$, rising by $\Delta\bar{z} = +0.5$. Notice that covariance $\mathrm{Cov}(w\_i, z\_i) = \frac{1}{4}[(-1)(-1) + (-1)(-1) + (1)(1) + (1)(1)] = 1$, and dividing by $\bar{w} = 2$ yields $1/2 = 0.5$ directly.
 
 Price (1970) and Fisher (1930) turned that bookkeeping into an exact identity. Suppose a population of $n$ units carries traits $z\_i$ and fitness scores $w\_i \ge 0$ under uniform $1/n$ empirical weighting ($\mathbb{E}[f\_i] := \frac{1}{n}\sum\_{i=1}^n f\_i$, mean fitness $\bar{w} = \mathbb{E}[w\_i] > 0$), while offspring mean trait is $\bar{z}' := \mathbb{E}[w\_i z\_i']/\bar{w}$ and copying shifts satisfy $\Delta z\_i = z\_i' - z\_i$ (with convention $w\_i = 0 \implies w\_i \Delta z\_i := 0$ for any finite dummy $z\_i'$). The change in population mean $\Delta \bar{z} = \bar{z}' - \bar{z}$ satisfies **Price's covariance equation**:
 
@@ -182,7 +191,14 @@ W. Ross Ashby (1956) established a fundamental cybernetic limit on control in *A
 
 > *"only variety in R can force down the variety due to D; variety can destroy variety."*
 
-Consider a regulator confronting finite non-empty sets ($1 \le |D|, |R|, |O| < \infty$) of outside disturbances $D$, response repertoire $R$, and outcomes $O$ via payoff table $\Phi : D \times R \to O$, where logarithmic variety $\mathcal{V} = \log\_2 |S\_{\mathrm{set}}|$ counts binary distinctions in a finite set $S\_{\mathrm{set}}$. Suppose every fixed response $r \in R$ keeps different disturbances separate: no passive shielding maps two disturbances to one outcome (under $k$-fold overlap, the bound relaxes by $\log\_2 k$; Ashby 1956). Ashby's law bounds outcome variety $\mathcal{V}\_O$ against disturbance variety $\mathcal{V}\_D$, regulator variety $\mathcal{V}\_R$, and tolerable outcome spread $\mathcal{V}\_O^{\mathrm{tolerable}}$:
+Consider a regulator confronting finite non-empty sets ($1 \le |D|, |R|, |O| < \infty$) of outside disturbances $D$, response repertoire $R$, and outcomes $O$ via payoff table $\Phi : D \times R \to O$, where logarithmic variety $\mathcal{V} = \log\_2 |S\_{\mathrm{set}}|$ counts binary distinctions in a finite set $S\_{\mathrm{set}}$. See that count in a $2 \times 2$ thermostat table before writing symbols:
+
+| Disturbance $D$ | Response $r\_1$ (`heat`) | Response $r\_2$ (`cool`) |
+| :--- | :---: | :---: |
+| $d\_1$ (`cold snap`) | `safe` | `freeze` |
+| $d\_2$ (`heatwave`) | `overheat` | `safe` |
+
+With $2$ matching responses ($\mathcal{V}\_R = \log\_2 2 = 1$ bit) against $2$ disturbances ($\mathcal{V}\_D = 1$ bit), the regulator hits the single outcome `safe` ($\mathcal{V}\_O = \log\_2 1 = 0$ bits); locked to one rigid rule (`heat` only, $\mathcal{V}\_R = 0$ bits), the two shocks produce $2$ distinct outcomes (`safe` and `overheat`, $\mathcal{V}\_O = 1 \ge 1 - 0$). Suppose every fixed response $r \in R$ keeps different disturbances separate: no passive shielding maps two disturbances to one outcome (under $k$-fold overlap, the bound relaxes by $\log\_2 k$; Ashby 1956). Ashby's law bounds outcome variety $\mathcal{V}\_O$ against disturbance variety $\mathcal{V}\_D$, regulator variety $\mathcal{V}\_R$, and tolerable outcome spread $\mathcal{V}\_O^{\mathrm{tolerable}}$:
 
 $$\mathcal{V}\_O \ge \mathcal{V}\_D - \mathcal{V}\_R, \qquad \mathcal{V}\_R \ge \mathcal{V}\_D - \mathcal{V}\_O^{\mathrm{tolerable}}.$$
 
@@ -202,9 +218,9 @@ In institutions, this selective erosion appears as **Goodhart's Law** and **Camp
 
 ### Selection among institutional forms
 
-Selection acts across competing organizations, not only inside one unit. Even when holding emergency reserves protects the whole community during rare storms, any single firm or clinic that quietly strips its reserve cuts operating costs, and grows faster during quiet years, unless an overarching rule charges every player for unheld risk.
+Selection acts across competing organizations, not only inside one unit. Even when holding emergency reserves protects the whole community during rare storms, any single firm or clinic that quietly strips its reserve cuts operating costs, and grows faster during quiet years, unless an overarching rule charges every player for unheld risk. Picture discrete yearly compounding first as an algebraic illustration: suppose prudent stewards pay $4\%$ calm upkeep ($0.96$ annual factor) while unbuffered rivals pay $0\%$ ($1.00$ annual factor). Starting at $50\%$ market share, over $10$ quiet years prudent stewards shrink by $0.96^{10} \approx 0.6648$ relative to rivals, dropping from $50\%$ to $0.6648/(1 + 0.6648) \approx 39.9\%$ before a storm arrives.
 
-Let share $x \in (0, 1)$ of competing units hold a vital reserve at continuous calm cost rate $c > 0$ ($\pi\_R = -c$), while unbuffered rivals (temptation type, subscript $T$) hold none and pay only a calm regulatory charge $q \ge 0$ ($\pi\_T = -q$). Shocks arrive randomly as a Poisson process with mean inter-shock interval $T\_{\mathrm{shock}} > 0$ (rate $1/T\_{\mathrm{shock}}$), wiping out any unbuffered unit on its first shock. Between shocks, replicator competition $\dot{x} = x(1 - x)(\pi\_R - \pi\_T) = (q - c) x(1 - x)$ drives the log-odds ratio $\ln(x/(1-x))$ via net divestment advantage $\gamma\_{\mathrm{select}} := c - q$:
+Passing to continuous time, let share $x \in (0, 1)$ of competing units hold a vital reserve at continuous calm cost rate $c > 0$ ($\pi\_R = -c$), while unbuffered rivals (temptation type, subscript $T$) hold none and pay only a calm regulatory charge $q \ge 0$ ($\pi\_T = -q$). Shocks arrive randomly as a Poisson process with mean inter-shock interval $T\_{\mathrm{shock}} > 0$ (rate $1/T\_{\mathrm{shock}}$, meaning waiting time $\tau\_{\mathrm{shock}}$ follows the memoryless exponential curve $\mathrm{Exp}(1/T\_{\mathrm{shock}})$ with average wait $T\_{\mathrm{shock}}$), wiping out any unbuffered unit on its first shock. Between shocks, replicator competition $\dot{x} = x(1 - x)(\pi\_R - \pi\_T) = (q - c) x(1 - x)$ drives the log-odds ratio $\ln(x/(1-x))$ via net divestment advantage $\gamma\_{\mathrm{select}} := c - q$:
 
 $$\frac{d}{dt}\ln\\!\left(\frac{x}{1-x}\right) = \frac{\dot{x}}{x(1-x)} = \pi\_R - \pi\_T = q - c = -\gamma\_{\mathrm{select}}, \qquad \gamma\_{\mathrm{select}} := c - q.$$
 
