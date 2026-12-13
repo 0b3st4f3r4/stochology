@@ -9,7 +9,7 @@
         },
         "enable": true,
         "hide": true,
-        "iconColor": "rgba(0, 211, 255, 1)",
+        "iconColor": "#c99a00",
         "name": "Annotations & Alerts",
         "type": "dashboard"
       }
@@ -28,7 +28,7 @@
           "color": { "mode": "thresholds" },
           "thresholds": {
             "mode": "absolute",
-            "steps": [{ "color": "blue", "value": null }]
+            "steps": [{ "color": "#c99a00", "value": null }]
           }
         },
         "overrides": []
@@ -63,7 +63,7 @@
           "color": { "mode": "thresholds" },
           "thresholds": {
             "mode": "absolute",
-            "steps": [{ "color": "green", "value": null }]
+            "steps": [{ "color": "#0097a7", "value": null }]
           }
         },
         "overrides": []
@@ -98,7 +98,7 @@
           "color": { "mode": "thresholds" },
           "thresholds": {
             "mode": "absolute",
-            "steps": [{ "color": "purple", "value": null }]
+            "steps": [{ "color": "#b455ad", "value": null }]
           }
         },
         "overrides": []
@@ -133,7 +133,7 @@
           "color": { "mode": "thresholds" },
           "thresholds": {
             "mode": "absolute",
-            "steps": [{ "color": "orange", "value": null }]
+            "steps": [{ "color": "#d97706", "value": null }]
           }
         },
         "overrides": []
@@ -168,7 +168,7 @@
           "color": { "mode": "thresholds" },
           "thresholds": {
             "mode": "absolute",
-            "steps": [{ "color": "semi-dark-purple", "value": null }]
+            "steps": [{ "color": "#4f6bed", "value": null }]
           }
         },
         "overrides": []
@@ -203,7 +203,7 @@
           "color": { "mode": "thresholds" },
           "thresholds": {
             "mode": "absolute",
-            "steps": [{ "color": "super-light-blue", "value": null }]
+            "steps": [{ "color": "#94a3b8", "value": null }]
           }
         },
         "overrides": []
@@ -244,8 +244,8 @@
                 "value": [
                   {
                     "options": {
-                      "FAIL": { "color": "red", "index": 1 },
-                      "PASS": { "color": "green", "index": 0 }
+                      "FAIL": { "color": "#dc2626", "index": 1 },
+                      "PASS": { "color": "#0097a7", "index": 0 }
                     },
                     "type": "value"
                   }
@@ -316,13 +316,13 @@
           {
             "matcher": { "id": "byName", "options": "keystone_count" },
             "properties": [
-              { "id": "color", "value": { "fixedColor": "green", "mode": "fixed" } }
+              { "id": "color", "value": { "fixedColor": "#0097a7", "mode": "fixed" } }
             ]
           },
           {
             "matcher": { "id": "byName", "options": "exposed_count" },
             "properties": [
-              { "id": "color", "value": { "fixedColor": "orange", "mode": "fixed" } }
+              { "id": "color", "value": { "fixedColor": "#c99a00", "mode": "fixed" } }
             ]
           }
         ]
@@ -346,12 +346,12 @@
           "refId": "A"
         }
       ],
-      "title": "Entry Doors (d1-d5): Keystones vs Axial Exposure",
+      "title": "Stratum Rooms (d1-d7): Keystones vs Axial Exposure",
       "type": "barchart"
     },
     {
       "datasource": { "type": "postgres", "uid": "stochology-pg" },
-      "fieldConfig": { "defaults": {}, "overrides": [] },
+      "fieldConfig": { "defaults": { "color": { "mode": "fixed", "fixedColor": "#c99a00" } }, "overrides": [] },
       "gridPos": { "h": 8, "w": 8, "x": 0, "y": 12 },
       "id": 10,
       "options": {
@@ -376,7 +376,7 @@
     },
     {
       "datasource": { "type": "postgres", "uid": "stochology-pg" },
-      "fieldConfig": { "defaults": {}, "overrides": [] },
+      "fieldConfig": { "defaults": { "color": { "mode": "fixed", "fixedColor": "#0097a7" } }, "overrides": [] },
       "gridPos": { "h": 8, "w": 8, "x": 8, "y": 12 },
       "id": 11,
       "options": {
@@ -431,8 +431,8 @@
                 "value": [
                   {
                     "options": {
-                      "0": { "color": "orange", "index": 0 },
-                      "1": { "color": "green", "index": 1 }
+                      "0": { "color": "#c99a00", "index": 0 },
+                      "1": { "color": "#0097a7", "index": 1 }
                     },
                     "type": "value"
                   }
@@ -460,37 +460,22 @@
       "type": "table"
     },
     {
-      "datasource": { "type": "yesoreyeram-infinity-datasource", "uid": "stochology-neo4j-http" },
+      "datasource": { "type": "postgres", "uid": "stochology-pg" },
       "fieldConfig": { "defaults": {}, "overrides": [] },
       "gridPos": { "h": 4, "w": 10, "x": 14, "y": 20 },
       "id": 14,
       "options": { "cellHeight": "sm", "showHeader": true },
       "targets": [
         {
-          "columns": [
-            { "selector": "orders", "text": "orders", "type": "number" },
-            { "selector": "g1_edges", "text": "g1_edges", "type": "number" },
-            { "selector": "j73_edges", "text": "j73_edges", "type": "number" },
-            { "selector": "lateral_bridges", "text": "lateral_bridges", "type": "number" }
-          ],
-          "datasource": { "type": "yesoreyeram-infinity-datasource", "uid": "stochology-neo4j-http" },
+          "datasource": { "type": "postgres", "uid": "stochology-pg" },
+          "editorMode": "code",
           "format": "table",
-          "global_query_id": "",
-          "parser": "backend",
-          "refId": "A",
-          "root_selector": "data.values.0",
-          "source": "url",
-          "type": "json",
-          "url": "http://stochology-neo4j:7474/db/neo4j/query/v2",
-          "url_options": {
-            "body_content_type": "application/json",
-            "body_type": "raw",
-            "data": "{\"statement\":\"MATCH (o:Order) WITH count(o) AS orders MATCH ()-[g:FEEDS]->() WITH orders, count(g) AS g1 MATCH ()-[j:J73_COUPLES]->() WITH orders, g1, count(j) AS j73, count(CASE WHEN j.lateral THEN 1 END) AS lateral RETURN {orders: orders, g1_edges: g1, j73_edges: j73, lateral_bridges: lateral} AS metrics\"}",
-            "method": "POST"
-          }
+          "rawQuery": true,
+          "rawSql": "SELECT orders, g1_edges, j73_edges, lateral_bridges FROM gold.v_topology_summary;",
+          "refId": "A"
         }
       ],
-      "title": "Live Neo4j 5 HTTP Query API Check",
+      "title": "Graph Topology Invariants (G1 & J(7,3))",
       "type": "table"
     },
     {
@@ -552,7 +537,7 @@
     }
   ],
   "schemaVersion": 39,
-  "tags": ["stochology", "lakehouse", "pgvector", "neo4j"],
+  "tags": ["stochology", "lakehouse", "pgvector"],
   "templating": {
     "list": [
       {

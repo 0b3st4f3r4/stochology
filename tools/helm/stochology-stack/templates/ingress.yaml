@@ -15,88 +15,25 @@ spec:
   ingressClassName: {{ .Values.ingress.className }}
   {{- end }}
   rules:
-    {{- if .Values.openclaw.enabled }}
-    - host: {{ printf "openclaw.%s" .Values.ingress.domain | quote }}
+    {{- $routes := list
+      (dict "enabled" .Values.openclaw.enabled "sub" "openclaw" "svc" .Values.openclaw.serviceName "port" .Values.openclaw.port)
+      (dict "enabled" .Values.grafana.enabled "sub" "grafana" "svc" .Values.grafana.serviceName "port" .Values.grafana.port)
+      (dict "enabled" .Values.loki.enabled "sub" "loki" "svc" .Values.loki.serviceName "port" .Values.loki.port)
+      (dict "enabled" .Values.prometheus.enabled "sub" "prometheus" "svc" .Values.prometheus.serviceName "port" .Values.prometheus.port)
+      (dict "enabled" .Values.queryGateway.enabled "sub" "catalog" "svc" .Values.queryGateway.serviceName "port" .Values.queryGateway.port)
+    -}}
+    {{- range $r := $routes }}
+    {{- if $r.enabled }}
+    - host: {{ printf "%s.%s" $r.sub $.Values.ingress.domain | quote }}
       http:
         paths:
           - path: /
             pathType: Prefix
             backend:
               service:
-                name: {{ .Values.openclaw.serviceName }}
+                name: {{ $r.svc }}
                 port:
-                  number: {{ .Values.openclaw.port }}
+                  number: {{ $r.port }}
     {{- end }}
-    {{- if .Values.grafana.enabled }}
-    - host: {{ printf "grafana.%s" .Values.ingress.domain | quote }}
-      http:
-        paths:
-          - path: /
-            pathType: Prefix
-            backend:
-              service:
-                name: {{ .Values.grafana.serviceName }}
-                port:
-                  number: {{ .Values.grafana.port }}
-    {{- end }}
-    {{- if .Values.neodash.enabled }}
-    - host: {{ printf "neodash.%s" .Values.ingress.domain | quote }}
-      http:
-        paths:
-          - path: /
-            pathType: Prefix
-            backend:
-              service:
-                name: {{ .Values.neodash.serviceName }}
-                port:
-                  number: {{ .Values.neodash.port }}
-    {{- end }}
-    {{- if .Values.neo4j.enabled }}
-    - host: {{ printf "neo4j.%s" .Values.ingress.domain | quote }}
-      http:
-        paths:
-          - path: /
-            pathType: Prefix
-            backend:
-              service:
-                name: {{ .Values.neo4j.serviceName }}
-                port:
-                  number: {{ .Values.neo4j.httpPort }}
-    {{- end }}
-    {{- if .Values.loki.enabled }}
-    - host: {{ printf "loki.%s" .Values.ingress.domain | quote }}
-      http:
-        paths:
-          - path: /
-            pathType: Prefix
-            backend:
-              service:
-                name: {{ .Values.loki.serviceName }}
-                port:
-                  number: {{ .Values.loki.port }}
-    {{- end }}
-    {{- if .Values.prometheus.enabled }}
-    - host: {{ printf "prometheus.%s" .Values.ingress.domain | quote }}
-      http:
-        paths:
-          - path: /
-            pathType: Prefix
-            backend:
-              service:
-                name: {{ .Values.prometheus.serviceName }}
-                port:
-                  number: {{ .Values.prometheus.port }}
-    {{- end }}
-    {{- if .Values.queryGateway.enabled }}
-    - host: {{ printf "catalog.%s" .Values.ingress.domain | quote }}
-      http:
-        paths:
-          - path: /
-            pathType: Prefix
-            backend:
-              service:
-                name: {{ .Values.queryGateway.serviceName }}
-                port:
-                  number: {{ .Values.queryGateway.port }}
     {{- end }}
 {{- end }}

@@ -18,8 +18,6 @@ persistence:
   hostDataRoot: /home/silvano-neto/.local/share/stochology-stack
   storageClassName: ""
   sizes:
-    neo4jData: 5Gi
-    neo4jLogs: 1Gi
     postgres: 5Gi
     grafana: 2Gi
     loki: 5Gi
@@ -42,45 +40,6 @@ runAs:
   uid: 1000
   gid: 1000
 
-neo4j:
-  enabled: true
-  image: neo4j:5-community
-  imagePullPolicy: IfNotPresent
-  serviceName: stochology-neo4j
-  httpPort: 7474
-  boltPort: 7687
-  user: neo4j
-  password: stochology-dev
-  heapInitial: 512m
-  heapMax: 1G
-  pagecache: 512m
-  resources:
-    requests:
-      cpu: 100m
-      memory: 768Mi
-    limits:
-      memory: 2Gi
-
-neodash:
-  enabled: true
-  image: neo4jlabs/neodash:latest
-  imagePullPolicy: IfNotPresent
-  serviceName: stochology-neodash
-  port: 5005
-  standalone: true
-  patchPageSize: true
-  dashboardName: "Stochology Knowledge Graph & Dual Atlas"
-  standaloneProtocol: bolt
-  standaloneHost: "127.0.0.1"
-  standalonePort: 7687
-  standaloneDatabase: neo4j
-  resources:
-    requests:
-      cpu: 50m
-      memory: 64Mi
-    limits:
-      memory: 256Mi
-
 postgres:
   enabled: true
   image: pgvector/pgvector:pg17
@@ -92,10 +51,10 @@ postgres:
   password: stochology-dev
   resources:
     requests:
-      cpu: 100m
-      memory: 256Mi
+      cpu: 50m
+      memory: 64Mi
     limits:
-      memory: 1536Mi
+      memory: 512Mi
 
 loki:
   enabled: true
@@ -106,10 +65,10 @@ loki:
   retentionPeriod: 720h
   resources:
     requests:
-      cpu: 50m
-      memory: 128Mi
+      cpu: 25m
+      memory: 64Mi
     limits:
-      memory: 1Gi
+      memory: 384Mi
 
 alloy:
   enabled: true
@@ -119,10 +78,10 @@ alloy:
   uiPort: 12345
   resources:
     requests:
-      cpu: 50m
-      memory: 128Mi
+      cpu: 25m
+      memory: 48Mi
     limits:
-      memory: 512Mi
+      memory: 256Mi
 
 grafana:
   enabled: true
@@ -134,13 +93,14 @@ grafana:
   allowEmbedding: true
   anonymousEnabled: true
   anonymousOrgRole: Admin
+  defaultTheme: "system"
   defaultHomeDashboard: /etc/grafana/provisioning/dashboards/json/lakehouse-overview.json
   resources:
     requests:
-      cpu: 100m
-      memory: 256Mi
+      cpu: 50m
+      memory: 128Mi
     limits:
-      memory: 1Gi
+      memory: 512Mi
 
 openclaw:
   enabled: true
@@ -171,6 +131,8 @@ ingress:
 
 prometheus:
   enabled: true
+  backend: victoriametrics
+  vmImage: victoriametrics/victoria-metrics:v1.115.0
   image: prom/prometheus:latest
   imagePullPolicy: IfNotPresent
   serviceName: stochology-prometheus
@@ -179,10 +141,10 @@ prometheus:
   scrapeInterval: 15s
   resources:
     requests:
-      cpu: 100m
-      memory: 256Mi
+      cpu: 50m
+      memory: 64Mi
     limits:
-      memory: 1Gi
+      memory: 384Mi
 
 nodeExporter:
   enabled: true
@@ -223,6 +185,6 @@ queryGateway:
   resources:
     requests:
       cpu: 50m
-      memory: 128Mi
+      memory: 64Mi
     limits:
-      memory: 1Gi
+      memory: 384Mi

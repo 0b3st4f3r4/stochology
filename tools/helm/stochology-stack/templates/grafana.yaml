@@ -26,21 +26,7 @@ spec:
         runAsGroup: {{ .Values.runAs.gid }}
         fsGroup: {{ .Values.runAs.gid }}
       initContainers:
-        - name: init-grafana-perms
-          image: {{ .Values.grafana.image }}
-          imagePullPolicy: {{ .Values.grafana.imagePullPolicy }}
-          securityContext:
-            runAsUser: 0
-          command:
-            - /bin/sh
-            - -ec
-            - |
-              if [ "$(stat -c '%u:%g' /var/lib/grafana)" != "{{ .Values.runAs.uid }}:{{ .Values.runAs.gid }}" ]; then
-                chown -R {{ .Values.runAs.uid }}:{{ .Values.runAs.gid }} /var/lib/grafana
-              fi
-          volumeMounts:
-            - name: grafana-data
-              mountPath: /var/lib/grafana
+        {{- include "stochology-stack.chownInit" (dict "root" . "name" "init-grafana-perms" "image" .Values.grafana.image "pullPolicy" .Values.grafana.imagePullPolicy "dirs" "/var/lib/grafana" "mounts" (list (dict "name" "grafana-data" "mountPath" "/var/lib/grafana"))) | nindent 8 }}
       containers:
         - name: grafana
           image: {{ .Values.grafana.image }}
@@ -66,6 +52,8 @@ spec:
               value: {{ .Values.grafana.anonymousOrgRole | quote }}
             - name: GF_AUTH_DISABLE_LOGIN_FORM
               value: "false"
+            - name: GF_USERS_DEFAULT_THEME
+              value: {{ .Values.grafana.defaultTheme | default "system" | quote }}
             - name: GF_DASHBOARDS_DEFAULT_HOME_DASHBOARD_PATH
               value: {{ .Values.grafana.defaultHomeDashboard | quote }}
           readinessProbe:
@@ -107,20 +95,5 @@ spec:
         - name: grafana-dashboards
           configMap:
             name: stochology-grafana-dashboards
----
-apiVersion: v1
-kind: Service
-metadata:
-  name: {{ .Values.grafana.serviceName }}
-  namespace: {{ include "stochology-stack.namespace" . }}
-  labels:
-    {{- include "stochology-stack.componentLabels" (list . "grafana") | nindent 4 }}
-spec:
-  type: ClusterIP
-  selector:
-    {{- include "stochology-stack.selectorLabels" (list "grafana") | nindent 4 }}
-  ports:
-    - name: http
-      port: {{ .Values.grafana.port }}
-      targetPort: http
+{{- include "stochology-stack.service" (dict "root" . "component" "grafana" "name" .Values.grafana.serviceName "ports" (list (dict "name" "http" "port" .Values.grafana.port))) }}
 {{- end }}

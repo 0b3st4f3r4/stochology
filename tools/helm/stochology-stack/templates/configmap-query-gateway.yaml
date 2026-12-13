@@ -7,6 +7,9 @@ metadata:
   labels:
     {{- include "stochology-stack.componentLabels" (list . "query-gateway") | nindent 4 }}
 data:
-  query_gateway.py: |
-{{ .Files.Get "files/query_gateway.py" | indent 4 }}
+{{- $files := fromYaml (.Files.Glob "files/*").AsConfig }}
+{{- range $name, $content := $files }}
+  {{ $name }}: |
+{{ $content | indent 4 }}
+{{- end }}
 {{- end }}

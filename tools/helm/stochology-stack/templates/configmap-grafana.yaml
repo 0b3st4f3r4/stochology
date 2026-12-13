@@ -11,6 +11,7 @@ data:
     apiVersion: 1
 
     datasources:
+      {{- if .Values.postgres.enabled }}
       - name: Stochology Lakehouse (PostgreSQL + pgvector)
         uid: stochology-pg
         type: postgres
@@ -30,20 +31,8 @@ data:
           timescaledb: false
         secureJsonData:
           password: $__env{POSTGRES_PASSWORD}
-
-      - name: Stochology Graph (Neo4j 5 HTTP)
-        uid: stochology-neo4j-http
-        type: yesoreyeram-infinity-datasource
-        access: proxy
-        basicAuth: true
-        basicAuthUser: {{ .Values.neo4j.user }}
-        editable: true
-        jsonData:
-          auth_method: basicAuth
-          allowedHosts:
-            - http://{{ .Values.neo4j.serviceName }}:{{ .Values.neo4j.httpPort }}
-        secureJsonData:
-          basicAuthPassword: $__env{NEO4J_PASSWORD}
+      {{- end }}
+      {{- if .Values.loki.enabled }}
 
       - name: Stochology Logs (Grafana Loki)
         uid: stochology-loki
@@ -53,6 +42,7 @@ data:
         editable: true
         jsonData:
           maxLines: 1000
+      {{- end }}
       {{- if .Values.prometheus.enabled }}
 
       - name: Stochology Prometheus

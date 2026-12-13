@@ -80,20 +80,5 @@ spec:
           hostPath:
             path: /
             type: Directory
----
-apiVersion: v1
-kind: Service
-metadata:
-  name: {{ .Values.nodeExporter.serviceName }}
-  namespace: {{ include "stochology-stack.namespace" . }}
-  labels:
-    {{- include "stochology-stack.componentLabels" (list . "node-exporter") | nindent 4 }}
-spec:
-  type: ClusterIP
-  selector:
-    {{- include "stochology-stack.selectorLabels" (list "node-exporter") | nindent 6 }}
-  ports:
-    - name: metrics
-      port: {{ .Values.nodeExporter.port }}
-      targetPort: metrics
+{{- include "stochology-stack.service" (dict "root" . "component" "node-exporter" "name" .Values.nodeExporter.serviceName "ports" (list (dict "name" "metrics" "port" .Values.nodeExporter.port))) }}
 {{- end }}

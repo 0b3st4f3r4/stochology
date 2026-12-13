@@ -25,21 +25,7 @@ spec:
         runAsGroup: {{ .Values.runAs.gid }}
         fsGroup: {{ .Values.runAs.gid }}
       initContainers:
-        - name: init-loki-perms
-          image: {{ .Values.loki.image }}
-          imagePullPolicy: {{ .Values.loki.imagePullPolicy }}
-          securityContext:
-            runAsUser: 0
-          command:
-            - /bin/sh
-            - -ec
-            - |
-              if [ "$(stat -c '%u:%g' /loki)" != "{{ .Values.runAs.uid }}:{{ .Values.runAs.gid }}" ]; then
-                chown -R {{ .Values.runAs.uid }}:{{ .Values.runAs.gid }} /loki
-              fi
-          volumeMounts:
-            - name: loki-data
-              mountPath: /loki
+        {{- include "stochology-stack.chownInit" (dict "root" . "name" "init-loki-perms" "image" .Values.loki.image "pullPolicy" .Values.loki.imagePullPolicy "dirs" "/loki" "mounts" (list (dict "name" "loki-data" "mountPath" "/loki"))) | nindent 8 }}
       containers:
         - name: loki
           image: {{ .Values.loki.image }}
@@ -81,20 +67,5 @@ spec:
           configMap:
             name: stochology-loki-config
         {{- include "stochology-stack.statefulVolume" (list . "loki-data" "loki/data" "stochology-loki-data") | nindent 8 }}
----
-apiVersion: v1
-kind: Service
-metadata:
-  name: {{ .Values.loki.serviceName }}
-  namespace: {{ include "stochology-stack.namespace" . }}
-  labels:
-    {{- include "stochology-stack.componentLabels" (list . "loki") | nindent 4 }}
-spec:
-  type: ClusterIP
-  selector:
-    {{- include "stochology-stack.selectorLabels" (list "loki") | nindent 4 }}
-  ports:
-    - name: http
-      port: {{ .Values.loki.port }}
-      targetPort: http
+{{- include "stochology-stack.service" (dict "root" . "component" "loki" "name" .Values.loki.serviceName "ports" (list (dict "name" "http" "port" .Values.loki.port))) }}
 {{- end }}

@@ -49,23 +49,5 @@ spec:
             timeoutSeconds: 3
           resources:
             {{- toYaml .Values.kubeStateMetrics.resources | nindent 12 }}
----
-apiVersion: v1
-kind: Service
-metadata:
-  name: {{ .Values.kubeStateMetrics.serviceName }}
-  namespace: {{ include "stochology-stack.namespace" . }}
-  labels:
-    {{- include "stochology-stack.componentLabels" (list . "kube-state-metrics") | nindent 4 }}
-spec:
-  type: ClusterIP
-  selector:
-    {{- include "stochology-stack.selectorLabels" (list "kube-state-metrics") | nindent 6 }}
-  ports:
-    - name: http-metrics
-      port: {{ .Values.kubeStateMetrics.port }}
-      targetPort: http-metrics
-    - name: telemetry
-      port: {{ .Values.kubeStateMetrics.telemetryPort }}
-      targetPort: telemetry
+{{- include "stochology-stack.service" (dict "root" . "component" "kube-state-metrics" "name" .Values.kubeStateMetrics.serviceName "ports" (list (dict "name" "http-metrics" "port" .Values.kubeStateMetrics.port) (dict "name" "telemetry" "port" .Values.kubeStateMetrics.telemetryPort))) }}
 {{- end }}

@@ -6,7 +6,7 @@
         "datasource": { "type": "grafana", "uid": "-- Grafana --" },
         "enable": true,
         "hide": true,
-        "iconColor": "rgba(0, 211, 255, 1)",
+        "iconColor": "#c99a00",
         "name": "Annotations & Alerts",
         "type": "dashboard"
       }
@@ -28,9 +28,9 @@
           "thresholds": {
             "mode": "absolute",
             "steps": [
-              { "color": "green", "value": null },
-              { "color": "yellow", "value": 65 },
-              { "color": "red", "value": 85 }
+              { "color": "#0097a7", "value": null },
+              { "color": "#c99a00", "value": 65 },
+              { "color": "#dc2626", "value": 85 }
             ]
           },
           "unit": "percent"
@@ -67,9 +67,9 @@
           "thresholds": {
             "mode": "absolute",
             "steps": [
-              { "color": "green", "value": null },
-              { "color": "yellow", "value": 70 },
-              { "color": "red", "value": 88 }
+              { "color": "#0097a7", "value": null },
+              { "color": "#c99a00", "value": 70 },
+              { "color": "#dc2626", "value": 88 }
             ]
           },
           "unit": "percent"
@@ -106,9 +106,9 @@
           "thresholds": {
             "mode": "absolute",
             "steps": [
-              { "color": "green", "value": null },
-              { "color": "yellow", "value": 75 },
-              { "color": "red", "value": 90 }
+              { "color": "#0097a7", "value": null },
+              { "color": "#c99a00", "value": 75 },
+              { "color": "#dc2626", "value": 90 }
             ]
           },
           "unit": "percent"
@@ -145,9 +145,9 @@
           "thresholds": {
             "mode": "absolute",
             "steps": [
-              { "color": "blue", "value": null },
-              { "color": "yellow", "value": 6 },
-              { "color": "red", "value": 12 }
+              { "color": "#94a3b8", "value": null },
+              { "color": "#c99a00", "value": 6 },
+              { "color": "#dc2626", "value": 12 }
             ]
           },
           "unit": "short"
@@ -183,7 +183,7 @@
           "decimals": 0,
           "thresholds": {
             "mode": "absolute",
-            "steps": [{ "color": "green", "value": null }]
+            "steps": [{ "color": "#c99a00", "value": null }]
           },
           "unit": "short"
         },
@@ -219,9 +219,9 @@
           "thresholds": {
             "mode": "absolute",
             "steps": [
-              { "color": "green", "value": null },
-              { "color": "yellow", "value": 5 },
-              { "color": "orange", "value": 25 }
+              { "color": "#0097a7", "value": null },
+              { "color": "#c99a00", "value": 5 },
+              { "color": "#d97706", "value": 25 }
             ]
           },
           "unit": "short"
@@ -455,9 +455,9 @@
           "thresholds": {
             "mode": "absolute",
             "steps": [
-              { "color": "green", "value": null },
-              { "color": "yellow", "value": 1 },
-              { "color": "red", "value": 5 }
+              { "color": "#0097a7", "value": null },
+              { "color": "#c99a00", "value": 1 },
+              { "color": "#dc2626", "value": 5 }
             ]
           },
           "unit": "short"

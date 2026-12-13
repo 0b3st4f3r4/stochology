@@ -63,8 +63,6 @@ spec:
               value: {{ .Values.hostPaths.stochologyReview | quote }}
             - name: STOCHOLOGY_PG_HOST
               value: {{ .Values.postgres.serviceName | quote }}
-            - name: STOCHOLOGY_NEO4J_HOST
-              value: {{ .Values.neo4j.serviceName | quote }}
             - name: STOCHOLOGY_LOKI_URL
               value: {{ printf "http://%s:%d" .Values.loki.serviceName (int .Values.loki.port) | quote }}
             - name: STOCHOLOGY_GRAFANA_URL
@@ -77,6 +75,9 @@ spec:
             httpGet:
               path: /healthz
               port: gateway
+              {{- if .Values.openclaw.hostNetwork }}
+              host: 127.0.0.1
+              {{- end }}
             initialDelaySeconds: 10
             periodSeconds: 5
             timeoutSeconds: 3
@@ -85,7 +86,10 @@ spec:
             httpGet:
               path: /healthz
               port: gateway
-            initialDelaySeconds: 30
+              {{- if .Values.openclaw.hostNetwork }}
+              host: 127.0.0.1
+              {{- end }}
+            initialDelaySeconds: 45
             periodSeconds: 20
             timeoutSeconds: 5
             failureThreshold: 5
@@ -123,20 +127,5 @@ spec:
           hostPath:
             path: {{ .Values.hostPaths.documents }}
             type: DirectoryOrCreate
----
-apiVersion: v1
-kind: Service
-metadata:
-  name: {{ .Values.openclaw.serviceName }}
-  namespace: {{ include "stochology-stack.namespace" . }}
-  labels:
-    {{- include "stochology-stack.componentLabels" (list . "openclaw") | nindent 4 }}
-spec:
-  type: ClusterIP
-  selector:
-    {{- include "stochology-stack.selectorLabels" (list "openclaw") | nindent 4 }}
-  ports:
-    - name: gateway
-      port: {{ .Values.openclaw.port }}
-      targetPort: gateway
+{{- include "stochology-stack.service" (dict "root" . "component" "openclaw" "name" .Values.openclaw.serviceName "ports" (list (dict "name" "gateway" "port" .Values.openclaw.port))) }}
 {{- end }}

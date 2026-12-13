@@ -4,6 +4,7 @@ set -euo pipefail
 SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 REPO_ROOT="$(cd "$SCRIPT_DIR/../.." && pwd)"
 CHART_DIR="$SCRIPT_DIR/stochology-stack"
+source "$REPO_ROOT/tools/lib/postgres_load_stream.sh"
 
 export KUBECONFIG="${KUBECONFIG:-$HOME/.kube/config}"
 
@@ -11,12 +12,9 @@ RELEASE="${RELEASE:-stochology-stack}"
 NAMESPACE="${NAMESPACE:-stochology}"
 HOST_DATA_ROOT="${HOST_DATA_ROOT:-$HOME/.local/share/stochology-stack}"
 LAKEHOUSE_BUILD_DIR="${LAKEHOUSE_BUILD_DIR:-$REPO_ROOT/target/lakehouse}"
-NEO4J_BUILD_DIR="${NEO4J_BUILD_DIR:-$REPO_ROOT/target/neo4j}"
 PG_DB="${PG_DB:-stochology}"
 PG_USER="${PG_USER:-stochology}"
 PG_PASSWORD="${PG_PASSWORD:-stochology-dev}"
-NEO4J_USER="${NEO4J_USER:-neo4j}"
-NEO4J_PASSWORD="${NEO4J_PASSWORD:-stochology-dev}"
 AUTO_SEED="${AUTO_SEED:-true}"
 SKIP_BACKUP="${SKIP_BACKUP:-false}"
 CONNECT_HOST_NODE="${CONNECT_HOST_NODE:-true}"
@@ -27,18 +25,15 @@ usage() {
   cat <<'EOF'
 Usage: tools/helm/deploy.sh <command> [args]
 
-Manage the unified Stochology k3s Helm stack:
-  Neo4j 5 + NeoDash + PostgreSQL 17/pgvector + Loki + Alloy + Prometheus + Node Exporter +
-  kube-state-metrics + Grafana + Federated Query Gateway / Data Catalog & Hub + OpenClaw 2026.12.8
+Manage the unified Stochology k3s Helm stack (PostgreSQL 17/pgvector, DuckDB/Parquet Medallion + graph.* views,
+VictoriaMetrics, Loki, Alloy, Grafana, Query Gateway, and OpenClaw 2026.12.8):
 
 Commands:
-  up [--sync-dashboards]
-                     Perform clean local cutover, deploy Helm release, seed DBs, wait for all HTTP services, and open the Hub
-                     (--sync-dashboards copies updated lakehouse-overview.json into chart dashboards/)
-  seed               Rebuild & load Lakehouse (silver/gold/meta), Neo4j graph + NeoDash, OpenClaw ops.*, and Data Catalog
-  open [hub|all]     Open the Stochology Services Hub (default) or all service URLs in the system default browser
+  up                 Perform clean local cutover, deploy Helm release, seed DBs, wait for active HTTP services, and open the Hub
+  seed               Rebuild & load Lakehouse (silver/gold/meta), Blackboard PG mirror, OpenClaw ops.*, and Data Catalog
+  open [hub|all]     Open the Stochology Services Hub (default) or active service URLs in the system default browser
   status             Show pods, services, ingress, host ports, and openclaw-node systemd status
-  logs [component]   Show last 100 log lines (neo4j|neodash|postgres|loki|alloy|grafana|prometheus|node-exporter|kube-state-metrics|query-gateway|openclaw; default: openclaw)
+  logs [component]   Show last 100 log lines (postgres|loki|alloy|grafana|prometheus|node-exporter|kube-state-metrics|query-gateway|openclaw; default: openclaw)
   down               Uninstall Helm release (preserves all hostPath data under HOST_DATA_ROOT and ~/.openclaw)
   lint               Run helm lint and render templates in both hostPath and PVC modes
   help               Show this help message
@@ -76,13 +71,12 @@ require_tools() {
 
 prepare_host_dirs() {
   mkdir -p \
-    "$HOST_DATA_ROOT/neo4j/data" \
-    "$HOST_DATA_ROOT/neo4j/logs" \
     "$HOST_DATA_ROOT/postgres/pgdata" \
     "$HOST_DATA_ROOT/grafana/data" \
     "$HOST_DATA_ROOT/loki/data" \
     "$HOST_DATA_ROOT/alloy/data" \
     "$HOST_DATA_ROOT/prometheus/data" \
+    "$HOST_DATA_ROOT/prometheus/vmdata" \
     "$HOST_DATA_ROOT/query-gateway/duckdb-ext" \
     "$LAKEHOUSE_BUILD_DIR" \
     "$HOME/.openclaw/logs" \
@@ -90,13 +84,8 @@ prepare_host_dirs() {
     "$HOME/.config/openclaw"
 }
 
-sync_lakehouse_dashboard() {
-  local src="$REPO_ROOT/tools/lakehouse/grafana/provisioning/dashboards/json/lakehouse-overview.json"
-  local dst="$CHART_DIR/dashboards/lakehouse-overview.json"
-  if [[ -f "$src" ]] && ! cmp -s "$src" "$dst" 2>/dev/null; then
-    cp "$src" "$dst"
-    echo "Synced updated lakehouse-overview.json into Helm chart."
-  fi
+deploy_exists() {
+  kubectl -n "$NAMESPACE" get deploy "$1" >/dev/null 2>&1
 }
 
 stop_docker_standalone() {
@@ -104,7 +93,7 @@ stop_docker_standalone() {
     return 0
   fi
   local name
-  for name in stochology-grafana stochology-postgres stochology-neodash stochology-neo4j; do
+  for name in stochology-grafana stochology-postgres; do
     if docker ps -a --format '{{.Names}}' | grep -Fxq "$name"; then
       echo "Stopping standalone Docker container: $name"
       docker rm -f "$name" >/dev/null
@@ -177,15 +166,53 @@ cutover_local_openclaw() {
 
 sync_openclaw_env_secret() {
   kubectl create namespace "$NAMESPACE" --dry-run=client -o yaml | kubectl apply -f - >/dev/null
-  local env_file="$HOME/.openclaw/gateway.systemd.env"
-  if [[ -f "$env_file" ]]; then
+  local merged_env
+  merged_env="$(mktemp /tmp/openclaw-env.XXXXXX)"
+  chmod 600 "$merged_env"
+
+  local sources_desc
+  sources_desc="$(
+    python3 - "$merged_env" "$HOME/.openclaw/gateway.systemd.env" "$HOME/.openclaw/xai.env" <<'PY'
+import sys
+from pathlib import Path
+
+out_path = Path(sys.argv[1])
+merged: dict[str, str] = {}
+used_files: list[str] = []
+
+for raw_file in sys.argv[2:]:
+    fp = Path(raw_file)
+    if not fp.is_file():
+        continue
+    file_had_entries = False
+    for raw_line in fp.read_text(encoding="utf-8").splitlines():
+        line = raw_line.strip()
+        if not line or line.startswith("#") or "=" not in line:
+            continue
+        key, val = line.split("=", 1)
+        key = key.strip()
+        if not key or not val.strip():
+            continue
+        merged[key] = val
+        file_had_entries = True
+    if file_had_entries:
+        used_files.append(fp.name)
+
+out_path.write_text("".join(f"{k}={v}\n" for k, v in merged.items()), encoding="utf-8")
+print(", ".join(used_files))
+PY
+  )"
+
+  if [[ -s "$merged_env" ]]; then
     kubectl create secret generic openclaw-env \
       --namespace "$NAMESPACE" \
-      --from-env-file="$env_file" \
+      --from-env-file="$merged_env" \
       --dry-run=client -o yaml | kubectl apply -f - >/dev/null
-    echo "Synced $env_file into Kubernetes Secret $NAMESPACE/openclaw-env."
+    rm -f "$merged_env"
+    echo "Synced [${sources_desc}] into Kubernetes Secret $NAMESPACE/openclaw-env."
   else
-    echo "Note: $env_file not found; skipping openclaw-env Secret sync."
+    rm -f "$merged_env"
+    echo "Note: no non-empty OpenClaw env entries found; skipping openclaw-env Secret sync."
   fi
 }
 
@@ -204,14 +231,36 @@ wait_for_http() {
   return 1
 }
 
+wait_for_metrics() {
+  local attempts="${1:-30}"
+  local i
+  for ((i = 1; i <= attempts; i++)); do
+    if curl -sf --noproxy '*' "http://127.0.0.1:9090/health" >/dev/null 2>&1 \
+      || curl -sf --noproxy '*' "http://127.0.0.1:9090/-/ready" >/dev/null 2>&1; then
+      return 0
+    fi
+    sleep 1
+  done
+  echo "Error: Metrics TSDB (http://127.0.0.1:9090) did not become ready within ${attempts}s." >&2
+  return 1
+}
+
 wait_for_all_services() {
-  wait_for_http "OpenClaw gateway" "http://127.0.0.1:18789/healthz" 45
-  wait_for_http "Grafana" "http://127.0.0.1:3000/api/health" 45
-  wait_for_http "NeoDash" "http://127.0.0.1:5005/" 30
-  wait_for_http "Neo4j" "http://127.0.0.1:7474/" 30
-  wait_for_http "Loki" "http://127.0.0.1:3100/ready" 30
-  wait_for_http "Prometheus" "http://127.0.0.1:9090/-/ready" 30
-  wait_for_http "Services Hub & Data Catalog" "http://127.0.0.1:8088/health" 45
+  if deploy_exists "stochology-openclaw"; then
+    wait_for_http "OpenClaw gateway" "http://127.0.0.1:18789/healthz" 45
+  fi
+  if deploy_exists "stochology-grafana"; then
+    wait_for_http "Grafana" "http://127.0.0.1:3000/api/health" 45
+  fi
+  if deploy_exists "stochology-loki"; then
+    wait_for_http "Loki" "http://127.0.0.1:3100/ready" 30
+  fi
+  if deploy_exists "stochology-prometheus"; then
+    wait_for_metrics 30
+  fi
+  if deploy_exists "stochology-query-gateway"; then
+    wait_for_http "Services Hub & Data Catalog" "http://127.0.0.1:8088/health" 45
+  fi
 }
 
 open_url() {
@@ -239,16 +288,14 @@ cmd_open() {
   local urls=()
   case "$mode" in
     hub)
-      urls=("http://127.0.0.1:8088/hub")
+      urls=("http://127.0.0.1:8088/")
       ;;
     all)
       urls=(
-        "http://127.0.0.1:8088/hub"
-        "http://127.0.0.1:3000/"
-        "http://127.0.0.1:5005/"
-        "http://127.0.0.1:18789/"
         "http://127.0.0.1:8088/"
-        "http://127.0.0.1:7474/browser/"
+        "http://127.0.0.1:3000/"
+        "http://127.0.0.1:18789/"
+        "http://127.0.0.1:8088/catalog"
         "http://127.0.0.1:9090/targets"
       )
       ;;
@@ -283,103 +330,61 @@ cmd_seed() {
   echo "Building Medallion Lakehouse artifacts..."
   python3 "$REPO_ROOT/tools/lakehouse/build_lakehouse.py" --out-dir "$LAKEHOUSE_BUILD_DIR"
 
-  echo "Loading Silver/Gold/Meta into PostgreSQL ($NAMESPACE/deploy/stochology-postgres)..."
-  kubectl -n "$NAMESPACE" exec -i deploy/stochology-postgres -c postgres -- \
-    sh -c 'PGPASSWORD="${POSTGRES_PASSWORD:-}" exec psql -v ON_ERROR_STOP=1 -U "$1" -d "$2"' _ "$PG_USER" "$PG_DB" \
-    < "$LAKEHOUSE_BUILD_DIR/postgres/schema_postgres.sql" >/dev/null
+  if deploy_exists "stochology-postgres"; then
+    echo "Loading Silver/Gold/Meta into PostgreSQL ($NAMESPACE/deploy/stochology-postgres)..."
+    kubectl -n "$NAMESPACE" exec -i deploy/stochology-postgres -c postgres -- \
+      sh -c 'PGPASSWORD="${POSTGRES_PASSWORD:-}" exec psql -v ON_ERROR_STOP=1 -U "$1" -d "$2"' _ "$PG_USER" "$PG_DB" \
+      < "$LAKEHOUSE_BUILD_DIR/postgres/schema_postgres.sql" >/dev/null
 
-  local csv_dir="$LAKEHOUSE_BUILD_DIR/postgres/csv"
-  local tables=(
-    "silver.chapters" "silver.orders" "silver.guard_sites" "silver.entry_doors"
-    "silver.entry_door_orders" "silver.edges_g1" "silver.edges_j73" "silver.sources"
-    "silver.claims" "silver.glossary" "silver.symbols" "silver.theorems"
-    "silver.theorem_chapters" "silver.chunks"
-    "gold.leontief_orders" "gold.stratum_regime_mart" "gold.entry_door_mart"
-    "gold.manuscript_parts_mart" "gold.bibliographic_decades_mart"
-    "gold.top_sources_mart" "gold.audit_gates_mart"
-    "meta.build_manifest"
-  )
+    emit_postgres_copy_stream "$LAKEHOUSE_BUILD_DIR/postgres" \
+      | kubectl -n "$NAMESPACE" exec -i deploy/stochology-postgres -c postgres -- \
+      sh -c 'PGPASSWORD="${POSTGRES_PASSWORD:-}" exec psql --single-transaction -v ON_ERROR_STOP=1 -U "$1" -d "$2"' _ "$PG_USER" "$PG_DB" >/dev/null
+    echo "Loaded Silver/Gold/Meta Lakehouse tables into PostgreSQL."
 
-  {
-    local trunc_list=""
-    local fq schema tbl csv_file cols quoted_cols c
-    for fq in "${tables[@]}"; do
-      schema="${fq%%.*}"
-      tbl="${fq#*.}"
-      trunc_list+="${trunc_list:+, }\"${schema}\".\"${tbl}\""
-    done
-    printf 'TRUNCATE TABLE %s;\n' "$trunc_list"
-    for fq in "${tables[@]}"; do
-      schema="${fq%%.*}"
-      tbl="${fq#*.}"
-      csv_file="$csv_dir/${schema}__${tbl}.csv"
-      cols="$(head -n 1 "$csv_file" | tr -d '\r')"
-      quoted_cols=""
-      IFS=',' read -ra col_arr <<< "$cols"
-      for c in "${col_arr[@]}"; do
-        c="${c#\"}"
-        c="${c%\"}"
-        quoted_cols+="${quoted_cols:+,}\"${c//\"/\"\"}\""
-      done
-      printf '\\copy "%s"."%s" (%s) FROM STDIN WITH (FORMAT csv, HEADER true)\n' "$schema" "$tbl" "$quoted_cols"
-      cat "$csv_file"
-      if [[ -s "$csv_file" && -n "$(tail -c 1 "$csv_file" | tr -d '\n')" ]]; then
-        printf '\n'
-      fi
-      printf '\\.\n'
-    done
-  } | kubectl -n "$NAMESPACE" exec -i deploy/stochology-postgres -c postgres -- \
-    sh -c 'PGPASSWORD="${POSTGRES_PASSWORD:-}" exec psql --single-transaction -v ON_ERROR_STOP=1 -U "$1" -d "$2"' _ "$PG_USER" "$PG_DB" >/dev/null
-  echo "Loaded Silver/Gold/Meta Lakehouse tables into PostgreSQL."
+    local review_db="${STOCHOLOGY_REVIEW_ROOT:-$HOME/stochology-review}/blackboard/book_review.sqlite"
+    if [[ -f "$review_db" && -f "$SCRIPT_DIR/migrate_blackboard_to_pg.py" ]]; then
+      echo "Mirroring Review Blackboard SQLite -> PostgreSQL review.*..."
+      PGPASSWORD="$PG_PASSWORD" python3 "$SCRIPT_DIR/migrate_blackboard_to_pg.py" \
+        --sqlite-path "$review_db" \
+        --pg-host 127.0.0.1 \
+        --pg-port 5432 \
+        --pg-db "$PG_DB" \
+        --pg-user "$PG_USER" || echo "Warning: Review Blackboard mirror skipped due to non-fatal error." >&2
+    fi
 
-  echo "Exporting & loading Neo4j Knowledge Graph + NeoDash dashboard..."
-  python3 "$REPO_ROOT/tools/neo4j/export_neo4j.py" --out-dir "$NEO4J_BUILD_DIR"
-  kubectl -n "$NAMESPACE" exec -i deploy/stochology-neo4j -- \
-    sh -c 'NEO4J_USERNAME="${NEO4J_AUTH%%/*}" NEO4J_PASSWORD="${NEO4J_AUTH#*/}" exec cypher-shell --fail-fast' \
-    < "$NEO4J_BUILD_DIR/seed.cypher"
-  echo "Loaded Neo4j graph + NeoDash dashboard."
+    echo "Syncing OpenClaw operational telemetry into PostgreSQL ops.*..."
+    PGPASSWORD="$PG_PASSWORD" python3 "$SCRIPT_DIR/sync_openclaw_ops.py" \
+      --pg-host 127.0.0.1 \
+      --pg-port 5432 \
+      --pg-db "$PG_DB" \
+      --pg-user "$PG_USER"
+  fi
 
-  echo "Syncing OpenClaw operational telemetry into PostgreSQL ops.*..."
-  PGPASSWORD="$PG_PASSWORD" PG_PASSWORD="$PG_PASSWORD" python3 "$SCRIPT_DIR/sync_openclaw_ops.py" \
-    --pg-host 127.0.0.1 \
-    --pg-port 5432 \
-    --pg-db "$PG_DB" \
-    --pg-user "$PG_USER"
+  local loki_cat_url=""
+  if deploy_exists "stochology-loki"; then
+    loki_cat_url="http://127.0.0.1:3100"
+  fi
+  local prom_cat_url=""
+  if deploy_exists "stochology-prometheus"; then
+    prom_cat_url="http://127.0.0.1:9090"
+  fi
 
   echo "Generating complete Stochology Data Catalog (JSON + Markdown)..."
-  PGPASSWORD="$PG_PASSWORD" PG_PASSWORD="$PG_PASSWORD" NEO4J_PASSWORD="$NEO4J_PASSWORD" \
+  PGPASSWORD="$PG_PASSWORD" \
     python3 "$SCRIPT_DIR/build_data_catalog.py" \
     --lakehouse-dir "$LAKEHOUSE_BUILD_DIR" \
     --pg-host 127.0.0.1 \
     --pg-port 5432 \
     --pg-db "$PG_DB" \
     --pg-user "$PG_USER" \
-    --neo4j-url "http://127.0.0.1:7474/db/neo4j/query/v2" \
-    --neo4j-user "$NEO4J_USER" \
-    --loki-url "http://127.0.0.1:3100" \
-    --prometheus-url "http://127.0.0.1:9090"
+    --loki-url "$loki_cat_url" \
+    --prometheus-url "$prom_cat_url"
 }
 
 cmd_up() {
-  local sync_dashboards="false"
-  local helm_args=()
-  while [[ $# -gt 0 ]]; do
-    case "$1" in
-      --sync-dashboards)
-        sync_dashboards="true"
-        shift
-        ;;
-      *)
-        helm_args+=("$1")
-        shift
-        ;;
-    esac
-  done
+  local helm_args=("$@")
 
   require_tools
-  if [[ "$sync_dashboards" == "true" ]]; then
-    sync_lakehouse_dashboard
-  fi
   prepare_host_dirs
   cutover_local_openclaw
 
@@ -399,8 +404,6 @@ cmd_up() {
     --set "postgres.database=$PG_DB" \
     --set "postgres.user=$PG_USER" \
     --set "postgres.password=$PG_PASSWORD" \
-    --set "neo4j.user=$NEO4J_USER" \
-    --set "neo4j.password=$NEO4J_PASSWORD" \
     ${helm_args[@]+"${helm_args[@]}"} \
     --wait \
     --timeout 8m
@@ -422,13 +425,11 @@ cmd_up() {
   cat <<EOF
 
 Stochology k3s stack is Ready:
-  Services Hub       : http://127.0.0.1:8088/hub (Ingress: http://catalog.stochology.local/hub)
-  OpenClaw Gateway   : http://127.0.0.1:18789    (Ingress: http://openclaw.stochology.local)
-  Data Catalog & SQL : http://127.0.0.1:8088     (Ingress: http://catalog.stochology.local)
+  Services Hub       : http://127.0.0.1:8088         (Ingress: http://catalog.stochology.local)
+  OpenClaw Gateway   : http://127.0.0.1:18789        (Ingress: http://openclaw.stochology.local)
+  Data Catalog & SQL : http://127.0.0.1:8088/catalog (Ingress: http://catalog.stochology.local/catalog)
   Grafana (Multi-DB) : http://127.0.0.1:3000     (Ingress: http://grafana.stochology.local)
-  Prometheus (k3s)   : http://127.0.0.1:9090     (Ingress: http://prometheus.stochology.local)
-  NeoDash (Atlas)    : http://127.0.0.1:5005     (Ingress: http://neodash.stochology.local)
-  Neo4j 5 Browser    : http://127.0.0.1:7474     (Bolt: bolt://127.0.0.1:7687)
+  Metrics (VM/Prom)  : http://127.0.0.1:9090     (Ingress: http://prometheus.stochology.local)
   PostgreSQL+pgvector: postgresql://${PG_USER}@127.0.0.1:5432/${PG_DB}
   Grafana Loki       : http://127.0.0.1:3100/ready
   Persistent Data    : ${HOST_DATA_ROOT}
@@ -455,8 +456,6 @@ cmd_logs() {
   local comp="${1:-openclaw}"
   local dep
   case "$comp" in
-    neo4j) dep="stochology-neo4j" ;;
-    neodash) dep="stochology-neodash" ;;
     postgres|pg) dep="stochology-postgres" ;;
     loki) dep="stochology-loki" ;;
     alloy) dep="stochology-alloy" ;;

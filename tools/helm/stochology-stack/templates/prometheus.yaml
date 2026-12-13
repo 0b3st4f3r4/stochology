@@ -1,4 +1,5 @@
 {{- if .Values.prometheus.enabled }}
+{{- $isVm := eq (.Values.prometheus.backend | default "victoriametrics") "victoriametrics" }}
 apiVersion: apps/v1
 kind: Deployment
 metadata:
@@ -26,22 +27,55 @@ spec:
         runAsGroup: {{ .Values.runAs.gid }}
         fsGroup: {{ .Values.runAs.gid }}
       initContainers:
-        - name: init-prometheus-perms
-          image: {{ .Values.prometheus.image }}
-          imagePullPolicy: {{ .Values.prometheus.imagePullPolicy }}
-          securityContext:
-            runAsUser: 0
-          command:
-            - /bin/sh
-            - -ec
-            - |
-              if [ "$(stat -c '%u:%g' /prometheus 2>/dev/null || true)" != "{{ .Values.runAs.uid }}:{{ .Values.runAs.gid }}" ]; then
-                chown -R {{ .Values.runAs.uid }}:{{ .Values.runAs.gid }} /prometheus
-              fi
-          volumeMounts:
-            - name: prometheus-data
-              mountPath: /prometheus
+        {{- if $isVm }}
+        {{- include "stochology-stack.chownInit" (dict "root" . "name" "init-prometheus-perms" "image" "busybox:1.36" "pullPolicy" "IfNotPresent" "dirs" "/vmdata" "mounts" (list (dict "name" "prometheus-data" "mountPath" "/vmdata"))) | nindent 8 }}
+        {{- else }}
+        {{- include "stochology-stack.chownInit" (dict "root" . "name" "init-prometheus-perms" "image" .Values.prometheus.image "pullPolicy" .Values.prometheus.imagePullPolicy "dirs" "/prometheus" "mounts" (list (dict "name" "prometheus-data" "mountPath" "/prometheus"))) | nindent 8 }}
+        {{- end }}
       containers:
+        {{- if $isVm }}
+        - name: victoriametrics
+          image: {{ .Values.prometheus.vmImage | default "victoriametrics/victoria-metrics:v1.115.0" }}
+          imagePullPolicy: {{ .Values.prometheus.imagePullPolicy }}
+          args:
+            - -storageDataPath=/vmdata
+            - -promscrape.config=/etc/prometheus/prometheus.yml
+            - -promscrape.config.strictParse=false
+            - -retentionPeriod={{ .Values.prometheus.retentionTime }}
+            - -httpListenAddr=:{{ .Values.prometheus.port }}
+            - -selfScrapeInterval={{ .Values.prometheus.scrapeInterval }}
+            - -memory.allowedPercent=60
+          ports:
+            - name: http
+              containerPort: {{ .Values.prometheus.port }}
+              {{- if .Values.hostBind.enabled }}
+              hostPort: {{ .Values.prometheus.port }}
+              hostIP: {{ .Values.hostBind.hostIP | quote }}
+              {{- end }}
+          readinessProbe:
+            httpGet:
+              path: /health
+              port: http
+            initialDelaySeconds: 3
+            periodSeconds: 5
+            timeoutSeconds: 3
+            failureThreshold: 18
+          livenessProbe:
+            httpGet:
+              path: /health
+              port: http
+            initialDelaySeconds: 15
+            periodSeconds: 20
+            timeoutSeconds: 3
+          volumeMounts:
+            - name: prometheus-config
+              mountPath: /etc/prometheus
+              readOnly: true
+            - name: prometheus-data
+              mountPath: /vmdata
+          resources:
+            {{- toYaml .Values.prometheus.resources | nindent 12 }}
+        {{- else }}
         - name: prometheus
           image: {{ .Values.prometheus.image }}
           imagePullPolicy: {{ .Values.prometheus.imagePullPolicy }}
@@ -80,25 +114,15 @@ spec:
               mountPath: /prometheus
           resources:
             {{- toYaml .Values.prometheus.resources | nindent 12 }}
+        {{- end }}
       volumes:
         - name: prometheus-config
           configMap:
             name: stochology-prometheus-config
+        {{- if $isVm }}
+        {{- include "stochology-stack.statefulVolume" (list . "prometheus-data" "prometheus/vmdata" "stochology-prometheus-data") | nindent 8 }}
+        {{- else }}
         {{- include "stochology-stack.statefulVolume" (list . "prometheus-data" "prometheus/data" "stochology-prometheus-data") | nindent 8 }}
----
-apiVersion: v1
-kind: Service
-metadata:
-  name: {{ .Values.prometheus.serviceName }}
-  namespace: {{ include "stochology-stack.namespace" . }}
-  labels:
-    {{- include "stochology-stack.componentLabels" (list . "prometheus") | nindent 4 }}
-spec:
-  type: ClusterIP
-  selector:
-    {{- include "stochology-stack.selectorLabels" (list "prometheus") | nindent 6 }}
-  ports:
-    - name: http
-      port: {{ .Values.prometheus.port }}
-      targetPort: http
+        {{- end }}
+{{- include "stochology-stack.service" (dict "root" . "component" "prometheus" "name" .Values.prometheus.serviceName "ports" (list (dict "name" "http" "port" .Values.prometheus.port))) }}
 {{- end }}

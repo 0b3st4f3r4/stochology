@@ -98,16 +98,30 @@ spec:
               value: "/review-blackboard"
             - name: DUCKDB_EXTENSION_DIR
               value: "/opt/query-gateway/duckdb-ext"
+            - name: POSTGRES_ENABLED
+              value: {{ .Values.postgres.enabled | quote }}
             - name: POSTGRES_HOST
               value: {{ .Values.postgres.serviceName | quote }}
             - name: POSTGRES_PORT
               value: {{ .Values.postgres.port | quote }}
-            - name: NEO4J_URL
-              value: {{ printf "http://%s:%v/db/neo4j/query/v2" .Values.neo4j.serviceName .Values.neo4j.httpPort | quote }}
+            - name: LOKI_ENABLED
+              value: {{ .Values.loki.enabled | quote }}
             - name: LOKI_URL
               value: {{ printf "http://%s:%v" .Values.loki.serviceName .Values.loki.port | quote }}
+            - name: PROMETHEUS_ENABLED
+              value: {{ .Values.prometheus.enabled | quote }}
+            - name: METRICS_BACKEND
+              value: {{ .Values.prometheus.backend | default "victoriametrics" | quote }}
             - name: PROMETHEUS_URL
               value: {{ printf "http://%s:%v" .Values.prometheus.serviceName .Values.prometheus.port | quote }}
+            - name: GRAFANA_ENABLED
+              value: {{ .Values.grafana.enabled | quote }}
+            - name: GRAFANA_URL
+              value: {{ printf "http://%s:%v" .Values.grafana.serviceName .Values.grafana.port | quote }}
+            - name: OPENCLAW_ENABLED
+              value: {{ .Values.openclaw.enabled | quote }}
+            - name: OPENCLAW_URL
+              value: {{ printf "http://%s:%v" .Values.openclaw.serviceName .Values.openclaw.port | quote }}
           readinessProbe:
             httpGet:
               path: /health
@@ -155,20 +169,5 @@ spec:
             path: {{ .Values.hostPaths.reviewBlackboard }}
             type: DirectoryOrCreate
         {{- end }}
----
-apiVersion: v1
-kind: Service
-metadata:
-  name: {{ .Values.queryGateway.serviceName }}
-  namespace: {{ include "stochology-stack.namespace" . }}
-  labels:
-    {{- include "stochology-stack.componentLabels" (list . "query-gateway") | nindent 4 }}
-spec:
-  type: ClusterIP
-  selector:
-    {{- include "stochology-stack.selectorLabels" (list "query-gateway") | nindent 6 }}
-  ports:
-    - name: http
-      port: {{ .Values.queryGateway.port }}
-      targetPort: http
+{{- include "stochology-stack.service" (dict "root" . "component" "query-gateway" "name" .Values.queryGateway.serviceName "ports" (list (dict "name" "http" "port" .Values.queryGateway.port))) }}
 {{- end }}

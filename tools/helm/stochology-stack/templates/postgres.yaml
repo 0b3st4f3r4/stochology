@@ -19,20 +19,7 @@ spec:
         {{- include "stochology-stack.componentLabels" (list . "postgres") | nindent 8 }}
     spec:
       initContainers:
-        - name: init-pgdata-perms
-          image: {{ .Values.postgres.image }}
-          imagePullPolicy: {{ .Values.postgres.imagePullPolicy }}
-          securityContext:
-            runAsUser: 0
-          command:
-            - /bin/sh
-            - -ec
-            - |
-              chown -R 999:999 /var/lib/postgresql/data
-              chmod 700 /var/lib/postgresql/data
-          volumeMounts:
-            - name: pgdata
-              mountPath: /var/lib/postgresql/data
+        {{- include "stochology-stack.chownInit" (dict "root" . "name" "init-pgdata-perms" "image" .Values.postgres.image "pullPolicy" .Values.postgres.imagePullPolicy "uid" 999 "gid" 999 "force" true "chmod" "700" "dirs" "/var/lib/postgresql/data" "mounts" (list (dict "name" "pgdata" "mountPath" "/var/lib/postgresql/data"))) | nindent 8 }}
       containers:
         - name: postgres
           image: {{ .Values.postgres.image }}
@@ -88,20 +75,5 @@ spec:
             {{- toYaml .Values.postgres.resources | nindent 12 }}
       volumes:
         {{- include "stochology-stack.statefulVolume" (list . "pgdata" "postgres/pgdata" "stochology-postgres-data") | nindent 8 }}
----
-apiVersion: v1
-kind: Service
-metadata:
-  name: {{ .Values.postgres.serviceName }}
-  namespace: {{ include "stochology-stack.namespace" . }}
-  labels:
-    {{- include "stochology-stack.componentLabels" (list . "postgres") | nindent 4 }}
-spec:
-  type: ClusterIP
-  selector:
-    {{- include "stochology-stack.selectorLabels" (list "postgres") | nindent 4 }}
-  ports:
-    - name: postgres
-      port: {{ .Values.postgres.port }}
-      targetPort: postgres
+{{- include "stochology-stack.service" (dict "root" . "component" "postgres" "name" .Values.postgres.serviceName "ports" (list (dict "name" "postgres" "port" .Values.postgres.port))) }}
 {{- end }}

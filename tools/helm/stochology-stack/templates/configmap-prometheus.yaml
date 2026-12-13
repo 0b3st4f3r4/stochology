@@ -13,9 +13,11 @@ data:
       evaluation_interval: {{ .Values.prometheus.scrapeInterval }}
 
     scrape_configs:
+      {{- if ne (.Values.prometheus.backend | default "victoriametrics") "victoriametrics" }}
       - job_name: prometheus
         static_configs:
           - targets: ["{{ .Values.prometheus.serviceName }}:{{ .Values.prometheus.port }}"]
+      {{- end }}
 
       {{- if .Values.nodeExporter.enabled }}
       - job_name: node-exporter

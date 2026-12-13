@@ -25,22 +25,7 @@ spec:
         runAsGroup: {{ .Values.runAs.gid }}
         fsGroup: {{ .Values.runAs.gid }}
       initContainers:
-        - name: init-alloy-perms
-          image: {{ .Values.alloy.image }}
-          imagePullPolicy: {{ .Values.alloy.imagePullPolicy }}
-          securityContext:
-            runAsUser: 0
-          command:
-            - /bin/sh
-            - -ec
-            - |
-              mkdir -p /var/lib/alloy/data
-              if [ "$(stat -c '%u:%g' /var/lib/alloy)" != "{{ .Values.runAs.uid }}:{{ .Values.runAs.gid }}" ] || [ "$(stat -c '%u:%g' /var/lib/alloy/data)" != "{{ .Values.runAs.uid }}:{{ .Values.runAs.gid }}" ]; then
-                chown -R {{ .Values.runAs.uid }}:{{ .Values.runAs.gid }} /var/lib/alloy
-              fi
-          volumeMounts:
-            - name: alloy-root
-              mountPath: /var/lib/alloy
+        {{- include "stochology-stack.chownInit" (dict "root" . "name" "init-alloy-perms" "image" .Values.alloy.image "pullPolicy" .Values.alloy.imagePullPolicy "mkdir" "/var/lib/alloy/data" "dirs" "/var/lib/alloy /var/lib/alloy/data" "mounts" (list (dict "name" "alloy-root" "mountPath" "/var/lib/alloy"))) | nindent 8 }}
       containers:
         - name: alloy
           image: {{ .Values.alloy.image }}
@@ -88,20 +73,5 @@ spec:
           hostPath:
             path: {{ .Values.hostPaths.openclawLogs }}
             type: DirectoryOrCreate
----
-apiVersion: v1
-kind: Service
-metadata:
-  name: {{ .Values.alloy.serviceName }}
-  namespace: {{ include "stochology-stack.namespace" . }}
-  labels:
-    {{- include "stochology-stack.componentLabels" (list . "alloy") | nindent 4 }}
-spec:
-  type: ClusterIP
-  selector:
-    {{- include "stochology-stack.selectorLabels" (list "alloy") | nindent 4 }}
-  ports:
-    - name: http
-      port: {{ .Values.alloy.uiPort }}
-      targetPort: http
+{{- include "stochology-stack.service" (dict "root" . "component" "alloy" "name" .Values.alloy.serviceName "ports" (list (dict "name" "http" "port" .Values.alloy.uiPort))) }}
 {{- end }}
