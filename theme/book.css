@@ -16,13 +16,16 @@
      3. Semantics own the colour. The triad rotates on an equilateral OKLCH circle
         (`0° / +120° / +240°`) from the active spectrum stop, defaulting to **T3**
         (`575 nm · Yellow`, `H = 90°`: `#715900` / `#006876` / `#8c2e87` Light on
-        `#ffffff`; `#d9ad09` / `#00c9e1` / `#e98ce1` Dark on `#000000`). Accent carries
-        interaction.
+        `#ffffff`; `#d9ad09` / `#00c9e1` / `#e98ce1` Dark on `#000000`) for background
+        grain, prominent highlights, and triad accents, while neutral chrome and
+        structural instrument details stay fixed metallic silver (`--silver`: `#475569`
+        Light, `#cbd5e1` Dark).
 
    theme/index.hbs publishes Auto / Light / Dark polarity alongside a continuous
    Red-to-Ultraviolet light-spectrum color selector (700 nm–360 nm, 7 stops T1–T7,
    defaulting to T3 / 575 nm, mirrored in book.toml). The pre-paint script writes `--sp-*`
-   tokens in gamut-mapped OKLCH onto `<html>`; `.light` and `.dark` bind those tokens
+   tokens onto `<html>` with spectrum-rotated highlights/triad accents alongside fixed
+   silver neutral chrome and instrument details; `.light` and `.dark` bind those tokens
    into the semantic palette contract so high-contrast mode and `@media print` still
    override cleanly.
 
@@ -47,15 +50,6 @@
   --content-max-width: 74ch;
   --page-padding: calc(var(--u) * 6);
   --menu-bar-height: 52px;
-  /* How far the reading sheet is offset from the window's inline edge. mdBook parks the table
-     of contents by a start margin on the page wrapper, so the offset must use the same width the
-     sidebar actually occupies — including its resize indicator — and must fall to zero when the
-     sidebar is away. Anything drawn in the outer gutter is positioned from this, never from the
-     sidebar token directly: a gutter computed as if the sidebar were present lands on the text
-     the moment a reader hides it. */
-  --stoch-sheet-offset: calc(
-    var(--sidebar-width, var(--sidebar-target-width)) + var(--sidebar-resize-indicator-width, 0px)
-  );
 
   /* Type */
   --font-sans: "Inter", "IBM Plex Sans", system-ui, -apple-system, "Segoe UI", Roboto,
@@ -76,7 +70,7 @@
     "Noto Serif Devanagari", "Noto Naskh Arabic", serif;
   --font-typewriter: "Courier Prime", "Courier New", Courier,
     "Noto Sans Devanagari", "Noto Sans Arabic", monospace;
-  --mono-font: "JetBrains Mono", "IBM Plex Mono", "Source Code Pro", ui-monospace,
+  --mono-font: "JetBrains Mono", "IBM Plex Mono", ui-monospace, "Source Code Pro",
     "Cascadia Code", Menlo, Consolas, "Noto Sans Devanagari", "Noto Sans Arabic", monospace;
   --font-read: var(--font-sans);
   /* Every label, caption, metadata line and control is set in the machine face. */
@@ -105,60 +99,47 @@
   --rule: 1px;
   --rule-heavy: 2px;
   --tick-gap: calc(var(--u) * 2);
-  --focus-ring: var(--rule-heavy) solid var(--accent);
+  --focus-ring: var(--rule-heavy) solid var(--silver);
 
   accent-color: var(--accent);
 }
 
-/* mdBook 0.5 parks the table of contents with a checkbox rather than a class: `:checked` is the
-   sidebar shown, and the page wrapper loses its start margin when it is not. Below 620px the
-   sidebar overlays the page instead of pushing it, so the sheet is flush there as well. */
-:root:has(#mdbook-sidebar-toggle-anchor:not(:checked)) {
-  --stoch-sheet-offset: 0px;
-}
-
-@media (max-width: 619px) {
-  :root {
-    --stoch-sheet-offset: 0px;
-  }
-}
-
 /* ---------- Polarity & Spectrum Palettes ----------------------------------- */
 
-/* Light — continuous spectral paper (575 nm Yellow (T3) default, 700 nm Red -> 360 nm UV). */
+/* Light — spectrum highlights & T3 triad with fixed metallic silver neutrals & instrument details. */
 :root,
 .light {
   color-scheme: light;
-  --plate-hue: var(--sp-plate-hue, 12deg);
   --canvas: var(--sp-canvas, #ffffff);
-  --surface: var(--sp-surface, #f9f8f3);
-  --elevated: var(--sp-elevated, #f0ede4);
-  --ink: var(--sp-ink, #161209);
-  --muted: var(--sp-muted, #534e40);
-  --border: var(--sp-border, #c0baaa);
-  --hairline: var(--sp-hairline, #ddd9ce);
+  --surface: var(--sp-surface, #f6f7f9);
+  --elevated: var(--sp-elevated, #eceff3);
+  --ink: var(--sp-ink, #11151c);
+  --muted: var(--sp-muted, #4e5866);
+  --border: var(--sp-border, #bcc4cf);
+  --hairline: var(--sp-hairline, #dde2e8);
+  --silver: #475569;
   --accent: var(--sp-accent, #715900);
+  --triad-1: var(--accent);
   --accent-2: var(--sp-accent-2, #006876);
   --accent-3: var(--sp-accent-3, #8c2e87);
   --on-accent: var(--sp-on-accent, #fdfcf8);
-  --code-bg: var(--sp-code-bg, #f2f0e9);
-  --code-border: var(--sp-code-border, #c1bcad);
-  --code-ink: var(--sp-code-ink, #1a1608);
-  --sky: var(--sp-sky, #8c2e87); --sky-bg: #dfe8f8; --sky-bg: color-mix(in oklab, var(--sky) 12%, var(--canvas));
-  --emerald: var(--sp-emerald, #006876); --emerald-bg: #dcf0e2; --emerald-bg: color-mix(in oklab, var(--emerald) 12%, var(--canvas));
-  --amber: var(--sp-amber, #715900); --amber-bg: #f9ebcd; --amber-bg: color-mix(in oklab, var(--amber) 13%, var(--canvas));
-  --rose: var(--sp-rose, #715900); --rose-bg: #fbe2e7; --rose-bg: color-mix(in oklab, var(--rose) 12%, var(--canvas));
-  --scroll-thumb: var(--sp-scroll-thumb, #9a9586);
-  --scroll-track: var(--sp-scroll-track, #f4f2ec);
+  --code-bg: var(--sp-code-bg, #f2f4f7);
+  --code-border: var(--sp-code-border, #c5ccd6);
+  --code-ink: var(--sp-code-ink, #161c26);
+  --sky: var(--accent-3); --sky-bg: #dfe8f8; --sky-bg: color-mix(in oklab, var(--sky) 12%, var(--canvas));
+  --emerald: var(--accent-2); --emerald-bg: #dcf0e2; --emerald-bg: color-mix(in oklab, var(--emerald) 12%, var(--canvas));
+  --amber: var(--accent); --amber-bg: #f9ebcd; --amber-bg: color-mix(in oklab, var(--amber) 13%, var(--canvas));
+  --rose: var(--accent); --rose-bg: #fbe2e7; --rose-bg: color-mix(in oklab, var(--rose) 12%, var(--canvas));
+  --scroll-thumb: var(--sp-scroll-thumb, #94a3b8);
   --logo-blue: var(--sky); --logo-green: var(--emerald); --logo-crimson: var(--rose); --logo-gold: var(--amber);
   --site-on: #ffffff;
-  --site-t1: #b91c1c; --site-t1-bg: #f8e5e5; --site-t1-bg: color-mix(in oklab, var(--site-t1) 13%, var(--canvas));
-  --site-t2: #b54008; --site-t2-bg: #f9ebe2; --site-t2-bg: color-mix(in oklab, var(--site-t2) 13%, var(--canvas));
-  --site-t3: #825b00; --site-t3-bg: #f5efd8; --site-t3-bg: color-mix(in oklab, var(--site-t3) 13%, var(--canvas));
+  --site-t1: #6d28d9; --site-t1-bg: #eee6fa; --site-t1-bg: color-mix(in oklab, var(--site-t1) 13%, var(--canvas));
+  --site-t2: #3730a3; --site-t2-bg: #e7e6f7; --site-t2-bg: color-mix(in oklab, var(--site-t2) 13%, var(--canvas));
+  --site-t3: #03669c; --site-t3-bg: #e0eef7; --site-t3-bg: color-mix(in oklab, var(--site-t3) 13%, var(--canvas));
   --site-t4: #11723e; --site-t4-bg: #e2f2e8; --site-t4-bg: color-mix(in oklab, var(--site-t4) 13%, var(--canvas));
-  --site-t5: #03669c; --site-t5-bg: #e0eef7; --site-t5-bg: color-mix(in oklab, var(--site-t5) 13%, var(--canvas));
-  --site-t6: #3730a3; --site-t6-bg: #e7e6f7; --site-t6-bg: color-mix(in oklab, var(--site-t6) 13%, var(--canvas));
-  --site-t7: #6d28d9; --site-t7-bg: #eee6fa; --site-t7-bg: color-mix(in oklab, var(--site-t7) 13%, var(--canvas));
+  --site-t5: #825b00; --site-t5-bg: #f5efd8; --site-t5-bg: color-mix(in oklab, var(--site-t5) 13%, var(--canvas));
+  --site-t6: #b54008; --site-t6-bg: #f9ebe2; --site-t6-bg: color-mix(in oklab, var(--site-t6) 13%, var(--canvas));
+  --site-t7: #b91c1c; --site-t7-bg: #f8e5e5; --site-t7-bg: color-mix(in oklab, var(--site-t7) 13%, var(--canvas));
   --mira-hi: #ffffff;
   --mira-mid: #cbd5e1;
   --mira-lo: #94a3b8;
@@ -167,39 +148,39 @@
   --paper-grain: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='220' height='220' viewBox='0 0 220 220'%3E%3Cfilter id='n' x='0' y='0' width='100%25' height='100%25' color-interpolation-filters='sRGB'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.75' numOctaves='2' stitchTiles='stitch' seed='7'/%3E%3CfeColorMatrix type='matrix' values='0 0 0 0 1 0 0 0 0 1 0 0 0 0 1 3.4 0 0 0 -1.25'/%3E%3C/filter%3E%3Crect width='220' height='220' filter='url(%23n)'/%3E%3C/svg%3E");
 }
 
-/* Dark — continuous spectral stone (575 nm Yellow (T3) default, 700 nm Red -> 360 nm UV). */
+/* Dark — spectrum highlights & T3 triad with fixed luminous silver neutrals & instrument details. */
 .dark {
   color-scheme: dark;
-  --plate-hue: var(--sp-plate-hue, 12deg);
   --canvas: var(--sp-canvas, #000000);
-  --surface: var(--sp-surface, #110e07);
-  --elevated: var(--sp-elevated, #1d190d);
-  --ink: var(--sp-ink, #ebe7dc);
-  --muted: var(--sp-muted, #aea99a);
-  --border: var(--sp-border, #3e3726);
-  --hairline: var(--sp-hairline, #242014);
+  --surface: var(--sp-surface, #0f1216);
+  --elevated: var(--sp-elevated, #181d24);
+  --ink: var(--sp-ink, #e6eaf0);
+  --muted: var(--sp-muted, #9aa5b4);
+  --border: var(--sp-border, #323b48);
+  --hairline: var(--sp-hairline, #1f252e);
+  --silver: #cbd5e1;
   --accent: var(--sp-accent, #d9ad09);
+  --triad-1: var(--accent);
   --accent-2: var(--sp-accent-2, #00c9e1);
   --accent-3: var(--sp-accent-3, #e98ce1);
   --on-accent: var(--sp-on-accent, #110d02);
-  --code-bg: var(--sp-code-bg, #131008);
-  --code-border: var(--sp-code-border, #373122);
-  --code-ink: var(--sp-code-ink, #e5d7af);
-  --sky: var(--sp-sky, #e98ce1); --sky-bg: #101f3a; --sky-bg: color-mix(in oklab, var(--sky) 16%, var(--canvas));
-  --emerald: var(--sp-emerald, #00c9e1); --emerald-bg: #082a1f; --emerald-bg: color-mix(in oklab, var(--emerald) 16%, var(--canvas));
-  --amber: var(--sp-amber, #d9ad09); --amber-bg: #33240a; --amber-bg: color-mix(in oklab, var(--amber) 17%, var(--canvas));
-  --rose: var(--sp-rose, #d9ad09); --rose-bg: #3a1018; --rose-bg: color-mix(in oklab, var(--rose) 16%, var(--canvas));
-  --scroll-thumb: var(--sp-scroll-thumb, #605a4b);
-  --scroll-track: var(--sp-scroll-track, #090704);
+  --code-bg: var(--sp-code-bg, #11151b);
+  --code-border: var(--sp-code-border, #2e3744);
+  --code-ink: var(--sp-code-ink, #dce3ec);
+  --sky: var(--accent-3); --sky-bg: #101f3a; --sky-bg: color-mix(in oklab, var(--sky) 16%, var(--canvas));
+  --emerald: var(--accent-2); --emerald-bg: #082a1f; --emerald-bg: color-mix(in oklab, var(--emerald) 16%, var(--canvas));
+  --amber: var(--accent); --amber-bg: #33240a; --amber-bg: color-mix(in oklab, var(--amber) 17%, var(--canvas));
+  --rose: var(--accent); --rose-bg: #3a1018; --rose-bg: color-mix(in oklab, var(--rose) 16%, var(--canvas));
+  --scroll-thumb: var(--sp-scroll-thumb, #64748b);
   --logo-blue: var(--sky); --logo-green: var(--emerald); --logo-crimson: var(--rose); --logo-gold: var(--amber);
   --site-on: #121014;
-  --site-t1: #ff8078; --site-t1-bg: #361d1d; --site-t1-bg: color-mix(in oklab, var(--site-t1) 17%, var(--canvas));
-  --site-t2: #ffa14d; --site-t2-bg: #362417; --site-t2-bg: color-mix(in oklab, var(--site-t2) 17%, var(--canvas));
-  --site-t3: #f2cb4b; --site-t3-bg: #332c16; --site-t3-bg: color-mix(in oklab, var(--site-t3) 17%, var(--canvas));
+  --site-t1: #c79eff; --site-t1-bg: #2a1f38; --site-t1-bg: color-mix(in oklab, var(--site-t1) 17%, var(--canvas));
+  --site-t2: #96adff; --site-t2-bg: #1f2338; --site-t2-bg: color-mix(in oklab, var(--site-t2) 17%, var(--canvas));
+  --site-t3: #4cc9ff; --site-t3-bg: #142b38; --site-t3-bg: color-mix(in oklab, var(--site-t3) 17%, var(--canvas));
   --site-t4: #52d98c; --site-t4-bg: #152e22; --site-t4-bg: color-mix(in oklab, var(--site-t4) 17%, var(--canvas));
-  --site-t5: #4cc9ff; --site-t5-bg: #142b38; --site-t5-bg: color-mix(in oklab, var(--site-t5) 17%, var(--canvas));
-  --site-t6: #96adff; --site-t6-bg: #1f2338; --site-t6-bg: color-mix(in oklab, var(--site-t6) 17%, var(--canvas));
-  --site-t7: #c79eff; --site-t7-bg: #2a1f38; --site-t7-bg: color-mix(in oklab, var(--site-t7) 17%, var(--canvas));
+  --site-t5: #f2cb4b; --site-t5-bg: #332c16; --site-t5-bg: color-mix(in oklab, var(--site-t5) 17%, var(--canvas));
+  --site-t6: #ffa14d; --site-t6-bg: #362417; --site-t6-bg: color-mix(in oklab, var(--site-t6) 17%, var(--canvas));
+  --site-t7: #ff8078; --site-t7-bg: #361d1d; --site-t7-bg: color-mix(in oklab, var(--site-t7) 17%, var(--canvas));
 }
 
 /* ---------- Derived tokens & mdBook chrome (declared once) --------------- */
@@ -209,7 +190,7 @@
 :root:root {
   /* The emblem inherits the palette instead of carrying its own copy. */
   --logo-ink: var(--ink); --logo-sub: var(--accent); --logo-meta: var(--muted);
-  --logo-frame: var(--border); --logo-ticks: var(--muted);
+  --logo-ticks: var(--muted);
   --logo-node-bg: var(--canvas); --logo-well-hi: var(--elevated);
 
   /* Favicon and loader emblem tokens */
@@ -229,18 +210,16 @@
   --plane-g: var(--rose);    /* institutional gov. */
 
   /* Five diagnostic names, four tones: violet folds into rose (same value). */
-  --violet: var(--rose); --violet-bg: var(--rose-bg);
+  --violet: var(--rose);
 
   /* mdBook chrome */
   --bg: var(--canvas); --fg: var(--ink);
-  --surface-bg: var(--surface); --elevated-bg: var(--elevated);
-  --fg-muted: var(--muted); --border-subtle: var(--hairline);
+  --elevated-bg: var(--elevated);
   --inline-code-bg: var(--code-bg); --inline-code-border: var(--code-border);
   --inline-code-color: var(--code-ink);
-  --brand-accent: var(--accent); --brand-accent-secondary: var(--accent-2);
   --sidebar-bg: var(--surface); --sidebar-fg: var(--ink);
   --sidebar-active: var(--accent); --sidebar-spacer: var(--hairline);
-  --sidebar-non-existant: var(--muted); --sidebar-header-border-color: var(--accent);
+  --sidebar-non-existant: var(--muted); --sidebar-header-border-color: var(--silver);
   --scrollbar: var(--muted); --icons: var(--muted); --icons-hover: var(--ink);
   --links: var(--accent);
   --theme-popup-bg: var(--surface); --theme-popup-border: var(--border);
@@ -250,12 +229,12 @@
   --table-alternate-bg: var(--canvas);
   --searchbar-bg: var(--surface); --searchbar-border-color: var(--border);
   --searchbar-fg: var(--ink);
-  --searchbar-shadow-color: rgba(10, 63, 158, 0.2);
-  --searchbar-shadow-color: color-mix(in oklab, var(--accent) 20%, transparent);
+  --searchbar-shadow-color: rgba(71, 85, 105, 0.22);
+  --searchbar-shadow-color: color-mix(in oklab, var(--silver) 22%, transparent);
   --searchresults-header-fg: var(--muted); --searchresults-border-color: var(--border);
   --searchresults-li-bg: var(--elevated);
-  --search-mark-bg: rgba(192, 122, 6, 0.3);
-  --search-mark-bg: color-mix(in oklab, var(--amber) 30%, transparent);
+  --search-mark-bg: rgba(71, 85, 105, 0.24);
+  --search-mark-bg: color-mix(in oklab, var(--accent) 26%, transparent);
   --warning-border: var(--amber); --footnote-highlight: var(--accent);
   --overlay-bg: rgba(2, 6, 23, 0.4);
   --overlay-bg: color-mix(in oklab, var(--canvas) 60%, transparent);
@@ -374,8 +353,8 @@
   *::-webkit-scrollbar-thumb:hover,
   .sidebar::-webkit-scrollbar-thumb:hover,
   .sidebar-scrollbox::-webkit-scrollbar-thumb:hover {
-    background-color: var(--accent);
-    background-color: color-mix(in oklab, var(--accent) 75%, transparent);
+    background-color: var(--silver);
+    background-color: color-mix(in oklab, var(--silver) 75%, transparent);
     border: 1px solid transparent;
     background-clip: content-box;
   }
@@ -384,7 +363,7 @@
   *::-webkit-scrollbar-thumb:active,
   .sidebar::-webkit-scrollbar-thumb:active,
   .sidebar-scrollbox::-webkit-scrollbar-thumb:active {
-    background-color: var(--accent);
+    background-color: var(--silver);
     border: 1px solid transparent;
     background-clip: content-box;
   }
@@ -434,7 +413,7 @@
   --border: color-mix(in oklab, var(--ink) 45%, var(--canvas));
   --hairline: color-mix(in oklab, var(--ink) 28%, var(--canvas));
   --muted: color-mix(in oklab, var(--ink) 82%, var(--canvas));
-  --focus-ring: 3px solid var(--accent);
+  --focus-ring: 3px solid var(--silver);
   --rule: 1.5px;
 }
 
@@ -677,7 +656,7 @@ body::before {
 
 .stoch-ruler-mark.is-anchor {
   font-weight: 700;
-  color: var(--accent);
+  color: var(--silver);
   opacity: 0.92;
 }
 
@@ -685,7 +664,7 @@ body::before {
   inset-inline-start: var(--u);
   inline-size: calc(var(--u) * 3.5);
   block-size: var(--rule-heavy);
-  background-color: var(--accent);
+  background-color: var(--silver);
 }
 
 .stoch-book-ruler[hidden] {
@@ -931,16 +910,16 @@ mjx-container[jax="CHTML"][display="true"]::after {
 mjx-container[jax="CHTML"][display="true"]::before {
   inset-block-start: calc(var(--u) * -1);
   inset-inline-start: calc(var(--u) * -1);
-  border-block-start: var(--rule-heavy) solid var(--accent);
-  border-inline-start: var(--rule-heavy) solid var(--accent);
+  border-block-start: var(--rule-heavy) solid var(--silver);
+  border-inline-start: var(--rule-heavy) solid var(--silver);
 }
 
 .stoch-figure::after,
 mjx-container[jax="CHTML"][display="true"]::after {
   inset-block-end: calc(var(--u) * -1);
   inset-inline-end: calc(var(--u) * -1);
-  border-block-end: var(--rule-heavy) solid var(--accent);
-  border-inline-end: var(--rule-heavy) solid var(--accent);
+  border-block-end: var(--rule-heavy) solid var(--silver);
+  border-inline-end: var(--rule-heavy) solid var(--silver);
 }
 
 /* The emblem is wordmark, not a figure card. */
@@ -1004,10 +983,10 @@ mjx-container[jax="CHTML"][display="true"]::after {
   stop-color: var(--logo-green);
 }
 :is(.stoch-logo-figure, .stoch-loader-emblem) :is([id$="-tail"], [id$="-tail-fill"]) stop:nth-child(1) {
-  stop-color: var(--logo-green);
+  stop-color: var(--logo-blue);
 }
 :is(.stoch-logo-figure, .stoch-loader-emblem) :is([id$="-tail"], [id$="-tail-fill"]) stop:nth-child(2) {
-  stop-color: var(--logo-blue);
+  stop-color: var(--logo-green);
 }
 :is(.stoch-logo-figure, .stoch-loader-emblem) :is([id$="-tail"], [id$="-tail-fill"]) stop:nth-child(3) {
   stop-color: var(--logo-gold);
@@ -1154,25 +1133,6 @@ mjx-container[jax="CHTML"][display="true"]::after {
   font-weight: 650;
 }
 
-.stoch-mermaid-figure .mermaid {
-  display: flex;
-  justify-content: center;
-  align-items: center;
-  /* Ten units: the mermaid source can arrive as one short line, and the frame must not collapse
-     before it is drawn. */
-  min-block-size: calc(var(--u) * 10);
-  overflow-x: auto;
-}
-
-.stoch-mermaid-figure .mermaid:not([data-processed="true"]) {
-  font-family: var(--mono-font);
-  font-size: 0.76em;
-  color: var(--muted);
-  white-space: pre-wrap;
-  opacity: 0.65;
-  padding: calc(var(--u) * 3);
-}
-
 .stoch-figure-actions {
   display: flex;
   justify-content: flex-end;
@@ -1236,11 +1196,12 @@ pre:focus-visible,
 mjx-container[jax="CHTML"][display="true"] {
   display: block;
   position: relative;
+  contain: layout style;
   margin-block: calc(var(--u) * 6) !important;
   padding: calc(var(--u) * 4) calc(var(--u) * 5);
   background-color: var(--surface);
   border: var(--rule) solid var(--border);
-  border-inline-start: var(--rule-heavy) solid var(--accent);
+  border-inline-start: var(--rule-heavy) solid var(--silver);
   border-radius: var(--radius);
   box-shadow: none;
   overflow: auto hidden;
@@ -1321,7 +1282,7 @@ table thead th {
   text-transform: uppercase;
   color: color-mix(in oklab, var(--ink) 78%, var(--canvas));
   background-color: color-mix(in oklab, var(--ink) 7%, var(--surface));
-  border-block-end: var(--rule-heavy) solid var(--accent);
+  border-block-end: var(--rule-heavy) solid var(--silver);
   border-inline: none;
   text-wrap: balance;
 }
@@ -1662,13 +1623,6 @@ blockquote.stoch-callout--praxis > p:first-child > strong:first-child {
   }
 }
 
-.menu-title {
-  flex: 1;
-  min-inline-size: 0;
-  padding-inline: 0;
-  cursor: default;
-}
-
 /* ==========================================================================
    Page preloader: the triad calibration screen
    ========================================================================== */
@@ -1772,15 +1726,26 @@ blockquote.stoch-callout--praxis > p:first-child > strong:first-child {
 .stoch-loader-bar {
   position: absolute;
   inset-block: 0;
+  inset-inline-start: 0;
   inline-size: calc(var(--u) * 6);
   border-radius: 0;
   background-color: var(--accent);
+  will-change: transform;
   animation: stoch-loader-sweep 1.5s cubic-bezier(0.4, 0, 0.2, 1) infinite;
 }
 
 @keyframes stoch-loader-sweep {
-  0% { inset-inline-start: calc(var(--u) * -6); }
-  100% { inset-inline-start: 100%; }
+  0% { transform: translateX(calc(var(--u) * -6)); }
+  100% { transform: translateX(calc(var(--u) * 40)); }
+}
+
+@keyframes stoch-loader-sweep-rtl {
+  0% { transform: translateX(calc(var(--u) * 6)); }
+  100% { transform: translateX(calc(var(--u) * -40)); }
+}
+
+[dir="rtl"] .stoch-loader-bar {
+  animation-name: stoch-loader-sweep-rtl;
 }
 
 @media print {
@@ -1888,16 +1853,6 @@ blockquote.stoch-callout--praxis > p:first-child > strong:first-child {
    Both are popovers, so the top layer owns the stacking order and neither menu spends a
    z-index. Below the @supports block that follows, these base rules are the fallback:
    mathjax.js toggles `display` and writes the measured horizontal offset. */
-.theme-popup {
-  position: fixed;
-  inset-block-start: var(--menu-bar-height);
-  inset-inline-start: auto;
-  border: var(--rule) solid var(--border);
-  border-radius: var(--radius-sm);
-  background-color: var(--surface);
-  box-shadow: var(--shadow-lift);
-}
-
 .stoch-font-popup {
   min-inline-size: 9.5em;
 }
@@ -1982,22 +1937,7 @@ blockquote.stoch-callout--praxis > p:first-child > strong:first-child {
   border-color: var(--accent);
 }
 
-/* mdBook hides .theme-popup with `display: none`, which would also hide it while the
-   element is a popover. The :popover-open state restores the box only while the popover is
-   actually showing; the UA `[popover]:not(:popover-open)` rule still hides it otherwise. */
-.theme-popup[popover]:popover-open {
-  display: block;
-}
-
-/* Typeface control: a menu-bar button drawn as a plate, not as two loose letters. It carries
-   a border and a mono label so it reads as a control beside the icon buttons, which are
-   inked glyphs with no frame.
-
-   `box-sizing: border-box` is not decoration: mdBook's stylesheet does not set it globally, so
-   a padded content box grew to 32px + padding + rules and the plate came out wider than the
-   square it is meant to be. The label is sized in `em`, not `rem`, because mdBook sets
-   `html { font-size: 62.5% }` — in this document one root em is ten pixels, and a rem-based
-   label renders at eight. */
+/* Typeface control: a menu-bar button drawn as a plate, not as two loose letters. */
 #mdbook-menu-bar .stoch-font-toggle {
   /* A glyph in a row of glyphs, not a framed plate. Every other control in the bar is bare —
      no border, no radius, no fill — so a frame here read as a control of a different kind
@@ -2020,149 +1960,6 @@ blockquote.stoch-callout--praxis > p:first-child > strong:first-child {
   letter-spacing: 0.02em;
   line-height: 1;
   text-decoration: none !important;
-}
-
-/* Native menu placement. Each toggle is the anchor of its own menu, and the menu opens in
-   the block-end direction, clamped to the inline-end edge so the list hangs under the
-   button: `span-inline-start` gives an area that ends at the toggle's inline-end, and
-   `justify-self: end` puts the menu's own inline-end on that line. `@position-try` moves
-   the menu to the other inline side, or above the toggle, when the preferred area would
-   leave the viewport. `inset: auto` hands both axes to `position-area` and cancels the
-   popover UA `margin: auto`. */
-@supports (anchor-name: --stoch-menu) {
-  #mdbook-theme-toggle {
-    anchor-name: --stoch-palette-toggle;
-  }
-
-  #stoch-lang-toggle {
-    anchor-name: --stoch-lang-toggle;
-  }
-
-  #stoch-font-toggle {
-    anchor-name: --stoch-typeface-toggle;
-  }
-
-  #stoch-pdf-download {
-    anchor-name: --stoch-pdf-toggle;
-  }
-
-  .theme-popup {
-    position-anchor: --stoch-palette-toggle;
-    position-area: block-end span-inline-start;
-    position-try-fallbacks: --stoch-menu-inline-end, --stoch-menu-block-start;
-    justify-self: end;
-    inset: auto;
-    margin: 0;
-  }
-
-  .stoch-lang-popup {
-    position-anchor: --stoch-lang-toggle;
-  }
-
-  .stoch-font-popup {
-    position-anchor: --stoch-typeface-toggle;
-  }
-
-  .stoch-pdf-popup {
-    position-anchor: --stoch-pdf-toggle;
-  }
-
-  @position-try --stoch-menu-inline-end {
-    position-area: block-end span-inline-end;
-    justify-self: start;
-  }
-
-  @position-try --stoch-menu-block-start {
-    position-area: block-start span-inline-start;
-    justify-self: end;
-    margin-block-end: var(--u);
-  }
-}
-
-/* The bar is a rail, so its clusters share one rhythm: mdBook spaces the right cluster with
-   its own margins and leaves the left one tight enough that the search glyph crowds the
-   typeface plate. */
-#mdbook-menu-bar :is(.left-buttons, .right-buttons) {
-  display: flex;
-  align-items: center;
-  gap: calc(var(--u) * 2);
-  /* mdBook gives the two clusters five and fifteen pixels of inline margin, so the rail was
-     inset thirteen pixels on one end and twenty-three on the other. The bar's own padding is
-     the inset both ends should share. */
-  margin-inline: 0;
-}
-
-/* One control, one box. Left to its own rules the bar runs four widths — the sidebar toggle
-   48, theme and search 45.3, the typeface plate 32.5, the right anchors 32 — because mdBook
-   pads each glyph instead of sizing each control, and the padding then rides on a glyph that
-   is not the same width twice. The gaps measured equal and the rail still read as uneven,
-   since what the eye averages is the distance between glyphs, not between borders. Every
-   control is therefore one square of `--bar-control`, padding gone, glyph centred in it, so
-   the gap is the gap wherever the reader looks. The sidebar toggle is a label wrapping the
-   glyph and the anchors are block boxes around a span; the grid is what makes all three
-   types centre the same way. */
-#mdbook-menu-bar {
-  --bar-control: calc(var(--u) * 11);
-  padding-inline: calc(var(--u) * 2);
-}
-
-#mdbook-menu-bar :is(.icon-button, #stoch-lang-toggle, #stoch-font-toggle, .right-buttons > a) {
-  box-sizing: border-box;
-  display: grid;
-  place-items: center;
-  inline-size: var(--bar-control);
-  min-inline-size: var(--bar-control);
-  min-block-size: var(--bar-control);
-  margin-inline: 0;
-  padding-inline: 0;
-}
-
-/* The right anchors already carried a 32px block around a 16px glyph, left-aligned inside it:
-   the box was centred and the ink was not, which showed as three glyphs sitting four pixels
-   off the centre their neighbours share. The span is made to centre what it holds instead of
-   being a plate of its own width. */
-#mdbook-menu-bar .right-buttons .fa-svg {
-  inline-size: auto;
-  display: grid;
-  place-items: center;
-}
-
-/* mdBook inks the bar's icon buttons from its own token, which the palettes here do not
-   own; pinning them to the palette's secondary ink keeps the chrome legible on the dark
-   slots without letting it outshine the page.
-
-   One rule for the whole bar, and the right cluster is in it. mdBook colours the print and
-   download glyphs through `.menu-bar a .fa-svg { color: var(--icons) }` — a span inside an
-   anchor, which neither `.icon-button` nor `.stoch-font-toggle` matches. Left alone, the same
-   bar carries two tones: the left cluster 72% ink over canvas, the right cluster the flat
-   `--muted` token. On a light palette that made the right glyphs darker than their neighbours
-   and on a dark one lighter, and on the warm palettes it swapped the hue as well — Claret's
-   right glyphs came out cool blue-grey beside a warm left cluster. The anchor itself also kept
-   the user agent's link colour, blue unvisited and lavender once visited, which is a third
-   tone in a chrome that names none. Both the anchor and its span are therefore pinned here,
-   and hover and focus are answered by the palette rather than by the browser. */
-#mdbook-menu-bar :is(.icon-button, #stoch-lang-toggle, .stoch-font-toggle, .right-buttons > a, .right-buttons .fa-svg) {
-  color: var(--ink) !important;
-  color: color-mix(in oklab, var(--ink) 72%, var(--canvas)) !important;
-}
-
-#mdbook-menu-bar :is(.icon-button, #stoch-lang-toggle, .stoch-font-toggle, .right-buttons > a, .right-buttons .fa-svg):hover,
-#mdbook-menu-bar .right-buttons > a:hover .fa-svg,
-#mdbook-menu-bar .right-buttons > .icon-button:hover .fa-svg {
-  color: var(--accent) !important;
-}
-
-/* The bar had no focus style of its own, so `:focus-visible` fell back to the user agent's
-   ring — a blue that belongs to no palette and is the loudest mark in a warm chrome. The ring
-   is the one the rest of the document already uses. */
-#mdbook-menu-bar :is(.icon-button, #stoch-lang-toggle, .stoch-font-toggle, .right-buttons > a):focus-visible {
-  outline: var(--focus-ring);
-  outline-offset: 2px;
-}
-
-#mdbook-menu-bar .stoch-font-toggle > li {
-  list-style: none;
-  line-height: 1;
 }
 
 #mdbook-searchbar {
@@ -2290,9 +2087,8 @@ blockquote.stoch-callout--praxis > p:first-child > strong:first-child {
   color: var(--muted);
 }
 
-dialog.stoch-svg-zoom-dialog {
-  inline-size: min(96vw, 1340px);
-  max-inline-size: 96vw;
+dialog:is(.stoch-modal, .stoch-svg-zoom-dialog, .stoch-help-dialog) {
+  max-inline-size: 94vw;
   block-size: fit-content;
   max-block-size: min(92vh, 92dvh);
   margin: auto;
@@ -2303,21 +2099,28 @@ dialog.stoch-svg-zoom-dialog {
   color: var(--ink);
   box-shadow: var(--shadow-lift);
   overflow: hidden;
+  box-sizing: border-box;
 }
 
-dialog.stoch-svg-zoom-dialog:not([open]) {
+dialog:is(.stoch-modal, .stoch-svg-zoom-dialog, .stoch-help-dialog):not([open]) {
   display: none !important;
 }
 
-dialog.stoch-svg-zoom-dialog[open] {
+dialog:is(.stoch-modal, .stoch-svg-zoom-dialog, .stoch-help-dialog)[open] {
   display: flex;
   flex-direction: column;
 }
 
-dialog.stoch-svg-zoom-dialog::backdrop {
+dialog:is(.stoch-modal, .stoch-svg-zoom-dialog, .stoch-help-dialog)::backdrop {
   background-color: rgba(2, 6, 23, 0.72);
   background-color: color-mix(in oklab, var(--shadow-ink) 72%, transparent);
+  -webkit-backdrop-filter: blur(4px);
   backdrop-filter: blur(4px);
+}
+
+dialog.stoch-svg-zoom-dialog {
+  inline-size: min(96vw, 1340px);
+  max-inline-size: 96vw;
 }
 
 .stoch-svg-zoom-header {
@@ -2632,6 +2435,118 @@ dialog.stoch-svg-zoom-dialog::backdrop {
   color: var(--ink);
 }
 
+.stoch-color-key {
+  margin-block-start: calc(var(--u) * 3.5);
+  padding: calc(var(--u) * 2.5) calc(var(--u) * 3.5);
+  background: var(--surface);
+  border: var(--rule) solid var(--border);
+  border-radius: var(--radius-sm);
+  display: flex;
+  flex-direction: column;
+  gap: calc(var(--u) * 1.5);
+}
+
+.stoch-color-key-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: calc(var(--u) * 1.25);
+}
+
+.stoch-color-key-label {
+  font-family: var(--font-label);
+  font-size: 0.7em;
+  font-weight: 700;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: var(--muted);
+  margin-inline-end: calc(var(--u) * 0.5);
+}
+
+.stoch-key-chip,
+.stoch-strata-chip,
+.stoch-tag-site {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.25em;
+  font-family: var(--font-label);
+  font-size: 0.72em;
+  font-weight: 700;
+  line-height: 1.35;
+  padding: 2px calc(var(--u) * 1.5);
+  border-radius: var(--radius-sm);
+  border: var(--rule) solid var(--border);
+  background: var(--canvas);
+  color: var(--ink);
+  white-space: nowrap;
+}
+
+.stoch-tag-site {
+  font-size: 0.84em;
+  padding: 0 0.4em;
+  vertical-align: baseline;
+}
+
+.stoch-strata-chip {
+  font-size: 0.92em;
+  padding: 1px calc(var(--u) * 1.4);
+  margin-inline-end: calc(var(--u) * 0.75);
+  margin-block-end: calc(var(--u) * 0.75);
+}
+
+.stoch-key-chip[data-plane="e"] {
+  --chip-c: var(--plane-e);
+  border-color: color-mix(in oklab, var(--plane-e) 45%, var(--border));
+  background: color-mix(in oklab, var(--plane-e) 11%, var(--canvas));
+  color: var(--plane-e);
+}
+
+.stoch-key-chip[data-plane="v"] {
+  --chip-c: var(--plane-v);
+  border-color: color-mix(in oklab, var(--plane-v) 45%, var(--border));
+  background: color-mix(in oklab, var(--plane-v) 11%, var(--canvas));
+  color: var(--plane-v);
+}
+
+.stoch-key-chip[data-plane="g"] {
+  --chip-c: var(--plane-g);
+  border-color: color-mix(in oklab, var(--plane-g) 45%, var(--border));
+  background: color-mix(in oklab, var(--plane-g) 11%, var(--canvas));
+  color: var(--plane-g);
+}
+
+:is(.stoch-key-chip, .stoch-tag-site, .stoch-strata-chip)[data-site="T1"] { --sc: var(--site-t1); --sb: var(--site-t1-bg); }
+:is(.stoch-key-chip, .stoch-tag-site, .stoch-strata-chip)[data-site="T2"] { --sc: var(--site-t2); --sb: var(--site-t2-bg); }
+:is(.stoch-key-chip, .stoch-tag-site, .stoch-strata-chip)[data-site="T3"] { --sc: var(--site-t3); --sb: var(--site-t3-bg); }
+:is(.stoch-key-chip, .stoch-tag-site, .stoch-strata-chip)[data-site="T4"] { --sc: var(--site-t4); --sb: var(--site-t4-bg); }
+:is(.stoch-key-chip, .stoch-tag-site, .stoch-strata-chip)[data-site="T5"] { --sc: var(--site-t5); --sb: var(--site-t5-bg); }
+:is(.stoch-key-chip, .stoch-tag-site, .stoch-strata-chip)[data-site="T6"] { --sc: var(--site-t6); --sb: var(--site-t6-bg); }
+:is(.stoch-key-chip, .stoch-tag-site, .stoch-strata-chip)[data-site="T7"] { --sc: var(--site-t7); --sb: var(--site-t7-bg); }
+
+:is(.stoch-key-chip, .stoch-tag-site, .stoch-strata-chip)[data-site] {
+  border-color: color-mix(in oklab, var(--sc) 45%, var(--border));
+  background: var(--sb);
+  color: var(--sc);
+}
+
+.content .stoch-home .stoch-color-key-note {
+  margin: 0;
+  font-size: 0.78em;
+  line-height: 1.45;
+  color: var(--muted);
+}
+
+.stoch-key-plane {
+  font-weight: 700;
+  text-decoration: underline;
+  text-decoration-thickness: 2px;
+  text-underline-offset: 3px;
+}
+
+.stoch-key-plane[data-plane="e"] { color: var(--plane-e); }
+.stoch-key-plane[data-plane="v"] { color: var(--plane-v); }
+.stoch-key-plane[data-plane="g"] { color: var(--plane-g); }
+
 .content .stoch-home .stoch-home-section-intro {
   margin-block: calc(var(--u) * 2) calc(var(--u) * 5);
   color: var(--muted);
@@ -2718,8 +2633,8 @@ dialog.stoch-svg-zoom-dialog::backdrop {
 }
 
 .stoch-carousel-btn:hover {
-  border-color: var(--accent);
-  color: var(--accent);
+  border-color: var(--silver);
+  color: var(--silver);
 }
 
 .stoch-carousel-btn:focus-visible {
@@ -2771,8 +2686,17 @@ dialog.stoch-svg-zoom-dialog::backdrop {
   padding: calc(var(--u) * 4.5) calc(var(--u) * 5);
   background-color: var(--surface);
   border: var(--rule) solid var(--border);
-  border-inline-start: var(--rule-heavy) solid var(--accent);
+  border-inline-start: var(--rule-heavy) solid var(--silver);
   border-radius: var(--radius-sm);
+}
+
+html.js .stoch-home-epigraph:not([data-epigraph-ready="1"]) .stoch-epigraph-track {
+  display: block;
+  overflow: visible;
+}
+
+html.js .stoch-home-epigraph:not([data-epigraph-ready="1"]) .stoch-epigraph-slide:not(:first-child) {
+  display: none;
 }
 
 .stoch-home-epigraph[data-epigraph-ready="1"] .stoch-epigraph-slide {
@@ -2917,7 +2841,7 @@ dialog.stoch-svg-zoom-dialog::backdrop {
 }
 
 .stoch-epigraph-marker:hover::before {
-  border-color: var(--accent);
+  border-color: var(--silver);
 }
 
 .stoch-epigraph-marker[aria-current="true"]::before {
@@ -3093,6 +3017,65 @@ dialog.stoch-svg-zoom-dialog::backdrop {
   gap: calc(var(--u) * 1) calc(var(--u) * 5);
   margin: 0;
   padding-block: calc(var(--u) * 3.5);
+  padding-inline-start: calc(var(--u) * 3);
+  border-inline-start: 3px solid transparent;
+}
+
+.content .stoch-home ol.stoch-itinerary-list > li[data-route="triad"] {
+  border-image: linear-gradient(to bottom, var(--plane-e) 0 33.4%, var(--plane-v) 33.4% 66.7%, var(--plane-g) 66.7% 100%) 1;
+}
+
+.content .stoch-home ol.stoch-itinerary-list > li[data-route="part4"] {
+  border-inline-start-color: var(--site-t4);
+}
+
+.content .stoch-home ol.stoch-itinerary-list > li[data-route="shot"] {
+  border-image: linear-gradient(to bottom, var(--site-t6) 0 50%, var(--site-t7) 50% 100%) 1;
+}
+
+.content .stoch-home ol.stoch-itinerary-list > li[data-route="strata"] {
+  border-image: linear-gradient(
+    to bottom,
+    var(--site-t1) 0 14.3%,
+    var(--site-t2) 14.3% 28.6%,
+    var(--site-t3) 28.6% 42.9%,
+    var(--site-t4) 42.9% 57.2%,
+    var(--site-t5) 57.2% 71.5%,
+    var(--site-t6) 71.5% 85.8%,
+    var(--site-t7) 85.8% 100%
+  ) 1;
+}
+
+.content .stoch-home ol.stoch-atlas-list > li[data-part="1"] { --part-color: var(--site-t1); --part-bg: var(--site-t1-bg); }
+.content .stoch-home ol.stoch-atlas-list > li[data-part="2"] { --part-color: var(--site-t2); --part-bg: var(--site-t2-bg); }
+.content .stoch-home ol.stoch-atlas-list > li[data-part="3"] { --part-color: var(--site-t3); --part-bg: var(--site-t3-bg); }
+.content .stoch-home ol.stoch-atlas-list > li[data-part="4"] { --part-color: var(--site-t4); --part-bg: var(--site-t4-bg); }
+.content .stoch-home ol.stoch-atlas-list > li[data-part="5"] { --part-color: var(--site-t5); --part-bg: var(--site-t5-bg); }
+.content .stoch-home ol.stoch-atlas-list > li[data-part="6"] { --part-color: var(--site-t6); --part-bg: var(--site-t6-bg); }
+.content .stoch-home ol.stoch-atlas-list > li[data-part="7"] { --part-color: var(--site-t7); --part-bg: var(--site-t7-bg); }
+
+.content .stoch-home ol.stoch-atlas-list > li[data-part] {
+  border-inline-start-color: var(--part-color);
+}
+
+.content .stoch-home ol.stoch-atlas-list > li[data-part] .stoch-atlas-code {
+  display: inline-flex;
+  align-items: center;
+  justify-self: start;
+  white-space: nowrap;
+  padding: 2px calc(var(--u) * 1.75);
+  border-radius: var(--radius-sm);
+  border: var(--rule) solid color-mix(in oklab, var(--part-color) 42%, var(--border));
+  background: var(--part-bg);
+  color: var(--part-color);
+}
+
+.content .stoch-home ol.stoch-atlas-list > li[data-part] .stoch-atlas-body > a {
+  text-decoration-color: var(--part-color);
+}
+
+.content .stoch-home ol.stoch-atlas-list > li[data-part] .stoch-atlas-body > a:hover {
+  color: var(--part-color);
 }
 
 @container stoch-home (inline-size >= 540px) {
@@ -3175,7 +3158,18 @@ dialog.stoch-svg-zoom-dialog::backdrop {
   .content .stoch-home .stoch-doors-grid {
     grid-template-columns: repeat(2, minmax(0, 1fr));
   }
+  .content .stoch-home .stoch-doors-grid .stoch-door-card:last-child:nth-child(odd) {
+    grid-column: 1 / -1;
+  }
 }
+
+.stoch-door-card[data-stratum="s1"] { --door-color: var(--site-t1); --door-bg: var(--site-t1-bg); }
+.stoch-door-card[data-stratum="s2"] { --door-color: var(--site-t2); --door-bg: var(--site-t2-bg); }
+.stoch-door-card[data-stratum="s3"] { --door-color: var(--site-t3); --door-bg: var(--site-t3-bg); }
+.stoch-door-card[data-stratum="s4"] { --door-color: var(--site-t4); --door-bg: var(--site-t4-bg); }
+.stoch-door-card[data-stratum="s5"] { --door-color: var(--site-t5); --door-bg: var(--site-t5-bg); }
+.stoch-door-card[data-stratum="s6"] { --door-color: var(--site-t6); --door-bg: var(--site-t6-bg); }
+.stoch-door-card[data-stratum="s7"] { --door-color: var(--site-t7); --door-bg: var(--site-t7-bg); }
 
 .stoch-door-card {
   display: flex;
@@ -3184,18 +3178,22 @@ dialog.stoch-svg-zoom-dialog::backdrop {
   padding: calc(var(--u) * 3.5) calc(var(--u) * 4);
   background-color: color-mix(in oklab, var(--surface) 78%, var(--canvas));
   border: var(--rule) solid var(--hairline);
-  border-block-start: 2px solid color-mix(in oklab, var(--accent) 42%, var(--hairline));
+  border-block-start: 3px solid var(--door-color, color-mix(in oklab, var(--accent) 42%, var(--hairline)));
   border-radius: var(--radius-sm);
   min-inline-size: 0;
 }
 
 .stoch-door-kicker {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.45em;
   font-family: var(--font-label);
   font-size: 0.72em;
   font-weight: 700;
   letter-spacing: 0.06em;
   text-transform: uppercase;
-  color: var(--accent);
+  color: var(--door-color, var(--accent));
 }
 
 .content .stoch-home .stoch-door-card h3 {
@@ -3224,7 +3222,7 @@ dialog.stoch-svg-zoom-dialog::backdrop {
 }
 
 .stoch-door-track a {
-  color: var(--accent);
+  color: var(--door-color, var(--accent));
   font-weight: 600;
 }
 
@@ -3320,11 +3318,20 @@ dialog.stoch-svg-zoom-dialog::backdrop {
 
 @media print {
   .stoch-home-masthead,
+  .stoch-color-key,
   .stoch-home-plate,
   .stoch-triad-row,
   .stoch-itinerary-row,
   .stoch-atlas-row {
     break-inside: avoid;
+  }
+
+  .stoch-color-key,
+  .stoch-key-chip,
+  .stoch-tag-site,
+  .stoch-strata-chip,
+  .content .stoch-home ol.stoch-atlas-list > li[data-part] .stoch-atlas-code {
+    background: #ffffff !important;
   }
 }
 
@@ -3339,26 +3346,42 @@ dialog.stoch-svg-zoom-dialog::backdrop {
 @media print {
   :root:root {
     color-scheme: light;
-    --canvas: #ffffff; --surface: #ffffff; --elevated: #f4f6f8;
-    --ink: #0f172a; --muted: #414b57; --border: #b7bfc9; --hairline: #d8dde3;
-    --accent: #17418f; --accent-2: #a2102f; --accent-3: #05603a; --on-accent: #ffffff;
-    --code-bg: #f4f5f7; --code-border: #ccd3da; --code-ink: #0f172a;
-    --sky: #17418f; --sky-bg: #eaf0f9;
-    --emerald: #05603a; --emerald-bg: #e8f4ee;
-    --amber: #7a3d06; --amber-bg: #fdf4e6;
-    --rose: #a2102f; --rose-bg: #fcecef;
-    --scroll-thumb: #b7bfc9; --scroll-track: #ffffff;
-    --shadow: none; --shadow-lift: none; --state-hover: #eef1f5;
+    --canvas: #ffffff; --surface: #ffffff; --elevated: #fafafa;
+    --ink: #0a0a0a; --muted: #424242; --border: #bdbdbd; --hairline: #dcdcdc;
+    --accent: #715900; --accent-2: #006876; --accent-3: #8c2e87; --on-accent: #ffffff;
+    --plane-e: #8c2e87; --plane-v: #006876; --plane-g: #715900; --silver: #475569;
+    --code-bg: #fafafa; --code-border: #c4c4c4; --code-ink: #121212;
+    --sky: #8c2e87; --sky-bg: #ffffff;
+    --emerald: #006876; --emerald-bg: #ffffff;
+    --amber: #715900; --amber-bg: #ffffff;
+    --rose: #715900; --rose-bg: #ffffff;
+    --scroll-thumb: #bdbdbd;
+    --shadow: none; --shadow-lift: none; --state-hover: #fafafa;
     --site-on: #ffffff;
-    --site-t1: #b91c1c; --site-t1-bg: #f8e5e5;
-    --site-t2: #b54008; --site-t2-bg: #f9ebe2;
-    --site-t3: #825b00; --site-t3-bg: #f5efd8;
-    --site-t4: #11723e; --site-t4-bg: #e2f2e8;
-    --site-t5: #03669c; --site-t5-bg: #e0eef7;
-    --site-t6: #3730a3; --site-t6-bg: #e7e6f7;
-    --site-t7: #6d28d9; --site-t7-bg: #eee6fa;
-    --mira-hi: #94a3b8; --mira-mid: #475569; --mira-lo: #1e293b;
-    --mira-core-hi: #f1f5f9; --mira-pupil-rim: #334155;
+    --site-t1: #6d28d9; --site-t1-bg: #ffffff;
+    --site-t2: #3730a3; --site-t2-bg: #ffffff;
+    --site-t3: #03669c; --site-t3-bg: #ffffff;
+    --site-t4: #11723e; --site-t4-bg: #ffffff;
+    --site-t5: #825b00; --site-t5-bg: #ffffff;
+    --site-t6: #b54008; --site-t6-bg: #ffffff;
+    --site-t7: #b91c1c; --site-t7-bg: #ffffff;
+    --mira-hi: #ffffff; --mira-mid: #cbd5e1; --mira-lo: #94a3b8;
+    --mira-core-hi: #ffffff; --mira-pupil-rim: #475569;
+  }
+
+  /* Universal sub-visual blue-noise micro-granulation (34% open area @ 720 DPI) across text & graphics on paper */
+  html::after {
+    content: "";
+    position: fixed;
+    inset: 0;
+    pointer-events: none;
+    z-index: 2147483647;
+    background-image: url("data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAEAAAABAAQMAAACQp+OdAAAABlBMVEUAAAD///+l2Z/dAAAAAXRSTlMAQObYZgAAAktJREFUeNoBQAK//QM47iH5iAPtawEFrRbByES/rQCQhBGoEQIJlAHWXCYp0SDfAwMeNg3MtQpLjwBgIBUgewAgkgAOjukdAVuVJANaze/wicbcagFM1gIs2ihGmgJ3BoIKXrYpYgRVMQonGz1T8AERtD0a+R8y7QJ1SyNG+w+cNQIuRoPgys9yxAABCkcUItIKQQG22sBY3Mj1GwAAswILKSLNAgBZEC2oRRIQUQQ50XNZ0c+xAgAlw0msKBpEyQEQFCHG+n247AHnQwD2iY9IEAIdNqYSiUvxNAOiyPVsBdaozQARCLQwnCUiQADaSQKFIkjKFAQqkQsjH0VIpABhRGQm7JEVAgCMCQnABJhgmAC41iETKAmMyAOlFknSCSaZ3wEt6+6fZK/k+gJzEuKkW0gIKgAWQAmEJVcYkwGDiiMI7etR8QPnSAGET+vpSQDJMgUJGUAOAgAiwmQwQNcQ1ARoRycV7zm5tgEZNLWSD6Hi7AFkJQ00PgSEKAPvG+VrowYs1QClBIakAyoIoAKDDgII3dzW+wEViwNeLToYsQGJhC917yjA/ABkkABKBQirJQAFYqcocJMgFQGYtOTzBx7bHQEiACdRaB8r/wIopwB2c3n0PwI6g8NCCw7WCgOiDcxe+rKxBgAUSNVAKgIKGgL3Ai/mONArhwGg6BnImw1vkgT8zeXOV/ETOgMD/zzdQ7rLWACGSinGMBOUBQApCSAZE9AR0ABCcNWgyAWMJgQGFj/yDlW1KwBJCSGyIcTISgQ8IN/wh04T5J8h0UNKkJRYAAAAAElFTkSuQmCC");
+    background-repeat: repeat;
+    background-size: 2.25mm 2.25mm;
+    image-rendering: pixelated;
+    print-color-adjust: exact;
+    -webkit-print-color-adjust: exact;
   }
 
   /* Page geometry and the running head. CSS Paged Media puts the head in `@page` margin boxes.
@@ -3520,9 +3543,9 @@ dialog.stoch-svg-zoom-dialog::backdrop {
   block-size: 4px;
   background: linear-gradient(
     to right,
-    var(--hero-accent) 0 46%,
-    var(--hero-accent-2) 46% 78%,
-    var(--hero-accent-3) 78% 100%
+    var(--plane-e) 0 33.4%,
+    var(--plane-v) 33.4% 66.7%,
+    var(--plane-g) 66.7% 100%
   );
   pointer-events: none;
   z-index: 3;
@@ -3532,9 +3555,9 @@ dialog.stoch-svg-zoom-dialog::backdrop {
 .stoch-art-plate--prologue::before {
   background: linear-gradient(
     to right,
-    var(--hero-accent) 0 34%,
-    var(--hero-accent-2) 34% 67%,
-    var(--hero-accent-3) 67% 100%
+    var(--plane-e) 0 33.4%,
+    var(--plane-v) 33.4% 66.7%,
+    var(--plane-g) 66.7% 100%
   );
 }
 
@@ -3545,9 +3568,9 @@ dialog.stoch-svg-zoom-dialog::backdrop {
 .stoch-art-plate--closing::before {
   background: linear-gradient(
     to right,
-    var(--hero-accent-3) 0 33%,
-    var(--hero-accent-2) 33% 66%,
-    var(--hero-accent) 66% 100%
+    var(--plane-e) 0 33.4%,
+    var(--plane-v) 33.4% 66.7%,
+    var(--plane-g) 66.7% 100%
   );
 }
 
@@ -3956,16 +3979,9 @@ dialog.stoch-svg-zoom-dialog::backdrop {
   h1, h2, h3, h4, h5, h6,
   .part-title,
   .stoch-home-kicker,
-  .stoch-home-stat-label,
   .stoch-home-epigraph-kicker,
   .stoch-home-epigraph-region,
   .stoch-home-epigraph-attrib,
-  .stoch-plate-kicker,
-  .stoch-plate-label,
-  .stoch-triad-filter-kicker,
-  .stoch-triad-filter-chapters,
-  .stoch-path-kicker,
-  .stoch-reading-paths-lead,
   .chapter-summary-kicker,
   .stoch-studio-label,
   .stoch-outline-header,
@@ -3988,6 +4004,7 @@ dialog.stoch-svg-zoom-dialog::backdrop {
   justify-content: center;
   flex: 1 1 0;
   min-inline-size: 0;
+  min-block-size: var(--bar-control);
   margin: 0;
   padding-inline: calc(var(--u) * 2);
   font-size: inherit;
@@ -4047,6 +4064,7 @@ dialog.stoch-svg-zoom-dialog::backdrop {
   --bar-control: calc(var(--u) * 11);
   position: sticky !important;
   top: 0 !important;
+  contain: layout style;
   display: flex;
   flex-wrap: nowrap;
   align-items: center;
@@ -4084,9 +4102,10 @@ html[data-stoch-scroll="down"]:not(:has(#mdbook-search-wrapper:not(.hidden))) #m
   padding: 0;
   flex: 0 0 auto;
   block-size: 100%;
+  min-block-size: var(--bar-control);
 }
 
-:is(#mdbook-menu-bar, #stoch-bottom-bar) :is(label#mdbook-sidebar-toggle, button.icon-button, a.stoch-repo-link, .right-buttons > a) {
+:is(#mdbook-menu-bar, #stoch-bottom-bar) :is(label#mdbook-sidebar-toggle, button.icon-button, #stoch-lang-toggle, #stoch-font-toggle, a.stoch-repo-link, .right-buttons > a) {
   box-sizing: border-box;
   display: inline-flex;
   align-items: center;
@@ -4141,21 +4160,21 @@ html[data-stoch-scroll="down"]:not(:has(#mdbook-search-wrapper:not(.hidden))) #m
   color: inherit;
 }
 
-:is(#mdbook-menu-bar, #stoch-bottom-bar) :is(label#mdbook-sidebar-toggle, button.icon-button, a.stoch-repo-link, .right-buttons > a):is(:hover, [aria-expanded="true"]) {
+:is(#mdbook-menu-bar, #stoch-bottom-bar) :is(label#mdbook-sidebar-toggle, button.icon-button, #stoch-lang-toggle, #stoch-font-toggle, a.stoch-repo-link, .right-buttons > a):is(:hover, [aria-expanded="true"]) {
   background-color: var(--state-hover);
-  color: var(--accent) !important;
+  color: var(--silver) !important;
 }
 
-:is(#mdbook-menu-bar, #stoch-bottom-bar) :is(label#mdbook-sidebar-toggle, button.icon-button, a.stoch-repo-link, .right-buttons > a):is(:hover, [aria-expanded="true"]) :is(.fa-svg, .stoch-bar-glyph) {
-  color: var(--accent) !important;
+:is(#mdbook-menu-bar, #stoch-bottom-bar) :is(label#mdbook-sidebar-toggle, button.icon-button, #stoch-lang-toggle, #stoch-font-toggle, a.stoch-repo-link, .right-buttons > a):is(:hover, [aria-expanded="true"]) :is(.fa-svg, .stoch-bar-glyph) {
+  color: var(--silver) !important;
 }
 
-:is(#mdbook-menu-bar, #stoch-bottom-bar) :is(label#mdbook-sidebar-toggle, button.icon-button, a.stoch-repo-link, .right-buttons > a):active {
-  background-color: color-mix(in oklab, var(--accent) 12%, var(--state-hover));
-  color: var(--accent) !important;
+:is(#mdbook-menu-bar, #stoch-bottom-bar) :is(label#mdbook-sidebar-toggle, button.icon-button, #stoch-lang-toggle, #stoch-font-toggle, a.stoch-repo-link, .right-buttons > a):active {
+  background-color: color-mix(in oklab, var(--silver) 12%, var(--state-hover));
+  color: var(--silver) !important;
 }
 
-:is(#mdbook-menu-bar, #stoch-bottom-bar) :is(label#mdbook-sidebar-toggle, button.icon-button, a.stoch-repo-link, .right-buttons > a):focus-visible {
+:is(#mdbook-menu-bar, #stoch-bottom-bar) :is(label#mdbook-sidebar-toggle, button.icon-button, #stoch-lang-toggle, #stoch-font-toggle, a.stoch-repo-link, .right-buttons > a):focus-visible {
   outline: var(--focus-ring);
   outline-offset: 2px;
 }
@@ -4181,6 +4200,10 @@ html[data-stoch-scroll="down"]:not(:has(#mdbook-search-wrapper:not(.hidden))) #m
 }
 
 @supports (anchor-name: --stoch-menu) {
+  #mdbook-theme-toggle { anchor-name: --stoch-palette-toggle; }
+  #stoch-lang-toggle { anchor-name: --stoch-lang-toggle; }
+  #stoch-font-toggle { anchor-name: --stoch-typeface-toggle; }
+  #stoch-pdf-download { anchor-name: --stoch-pdf-toggle; }
   #stoch-outline-toggle { anchor-name: --stoch-outline-toggle; }
   #stoch-more-toggle { anchor-name: --stoch-more-toggle; }
   #stoch-tools-toggle { anchor-name: --stoch-tools-toggle; }
@@ -4194,6 +4217,7 @@ html[data-stoch-scroll="down"]:not(:has(#mdbook-search-wrapper:not(.hidden))) #m
     margin-block-start: var(--u);
   }
 
+  .theme-popup { position-anchor: --stoch-palette-toggle; margin-block-start: 0; }
   .stoch-reading-popup { position-anchor: --stoch-typeface-toggle; }
   .stoch-outline-popup {
     position-anchor: --stoch-outline-toggle;
@@ -4207,6 +4231,17 @@ html[data-stoch-scroll="down"]:not(:has(#mdbook-search-wrapper:not(.hidden))) #m
   .stoch-tools-popup { position-anchor: --stoch-tools-toggle; }
   .stoch-lang-popup { position-anchor: --stoch-lang-toggle; }
   .stoch-pdf-popup { position-anchor: --stoch-pdf-toggle; }
+
+  @position-try --stoch-menu-inline-end {
+    position-area: block-end span-inline-end;
+    justify-self: start;
+  }
+
+  @position-try --stoch-menu-block-start {
+    position-area: block-start span-inline-start;
+    justify-self: end;
+    margin-block-end: var(--u);
+  }
 }
 
 @media (min-width: 900px) {
@@ -4239,17 +4274,6 @@ html[data-stoch-scroll="down"]:not(:has(#mdbook-search-wrapper:not(.hidden))) #m
     box-sizing: border-box;
   }
 
-  #mdbook-menu-bar :is(.left-buttons, .right-buttons)::before,
-  #mdbook-menu-bar .stoch-bar-title.is-visible {
-    background-color: color-mix(in oklab, var(--surface) 78%, transparent);
-    -webkit-backdrop-filter: saturate(170%) blur(18px);
-    backdrop-filter: saturate(170%) blur(18px);
-    border: var(--rule) solid color-mix(in oklab, var(--border) 78%, transparent);
-    box-shadow:
-      0 1px 0 0 color-mix(in oklab, var(--canvas) 45%, transparent) inset,
-      0 10px 24px -14px color-mix(in oklab, var(--shadow-ink) 50%, transparent);
-  }
-
   #mdbook-menu-bar :is(.left-buttons, .right-buttons)::before {
     content: "";
     position: absolute;
@@ -4259,23 +4283,7 @@ html[data-stoch-scroll="down"]:not(:has(#mdbook-search-wrapper:not(.hidden))) #m
     pointer-events: none;
   }
 
-  @supports not ((-webkit-backdrop-filter: blur(1px)) or (backdrop-filter: blur(1px))) {
-    #mdbook-menu-bar :is(.left-buttons, .right-buttons)::before,
-    #mdbook-menu-bar .stoch-bar-title.is-visible {
-      background-color: var(--surface);
-    }
-  }
-
-  @media (prefers-reduced-transparency: reduce) {
-    #mdbook-menu-bar :is(.left-buttons, .right-buttons)::before,
-    #mdbook-menu-bar .stoch-bar-title.is-visible {
-      background-color: var(--surface);
-      -webkit-backdrop-filter: none;
-      backdrop-filter: none;
-    }
-  }
-
-  #mdbook-menu-bar :is(label#mdbook-sidebar-toggle, button.icon-button, a.stoch-repo-link, .right-buttons > a) {
+  #mdbook-menu-bar :is(label#mdbook-sidebar-toggle, button.icon-button, #stoch-lang-toggle, #stoch-font-toggle, a.stoch-repo-link, .right-buttons > a) {
     border-radius: 0;
   }
 
@@ -4284,16 +4292,53 @@ html[data-stoch-scroll="down"]:not(:has(#mdbook-search-wrapper:not(.hidden))) #m
     padding: calc(var(--u) * 1.25) calc(var(--u) * 3);
     border-radius: 0;
   }
+}
 
-  @media (forced-colors: active) {
-    #mdbook-menu-bar :is(.left-buttons, .right-buttons)::before,
-    #mdbook-menu-bar .stoch-bar-title.is-visible {
-      background-color: Canvas;
-      border-color: CanvasText;
-      -webkit-backdrop-filter: none;
-      backdrop-filter: none;
-      box-shadow: none;
-    }
+/* Shared floating glass island surface (`#mdbook-menu-bar::before` only gets `content: ""` at >= 900px) */
+#stoch-bottom-bar :is(.left-buttons, .right-buttons)::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  border-radius: inherit;
+  pointer-events: none;
+}
+
+:is(#mdbook-menu-bar, #stoch-bottom-bar) :is(.left-buttons, .right-buttons)::before,
+#mdbook-menu-bar .stoch-bar-title.is-visible {
+  background-color: color-mix(in oklab, var(--surface) 78%, transparent);
+  -webkit-backdrop-filter: saturate(170%) blur(18px);
+  backdrop-filter: saturate(170%) blur(18px);
+  border: var(--rule) solid color-mix(in oklab, var(--border) 78%, transparent);
+  box-shadow:
+    0 1px 0 0 color-mix(in oklab, var(--canvas) 45%, transparent) inset,
+    0 10px 24px -14px color-mix(in oklab, var(--shadow-ink) 50%, transparent);
+}
+
+@supports not ((-webkit-backdrop-filter: blur(1px)) or (backdrop-filter: blur(1px))) {
+  :is(#mdbook-menu-bar, #stoch-bottom-bar) :is(.left-buttons, .right-buttons)::before,
+  #mdbook-menu-bar .stoch-bar-title.is-visible {
+    background-color: var(--surface);
+  }
+}
+
+@media (prefers-reduced-transparency: reduce) {
+  :is(#mdbook-menu-bar, #stoch-bottom-bar) :is(.left-buttons, .right-buttons)::before,
+  #mdbook-menu-bar .stoch-bar-title.is-visible {
+    background-color: var(--surface);
+    -webkit-backdrop-filter: none;
+    backdrop-filter: none;
+  }
+}
+
+@media (forced-colors: active) {
+  :is(#mdbook-menu-bar, #stoch-bottom-bar) :is(.left-buttons, .right-buttons)::before,
+  #mdbook-menu-bar .stoch-bar-title.is-visible {
+    background-color: Canvas;
+    border-color: CanvasText;
+    -webkit-backdrop-filter: none;
+    backdrop-filter: none;
+    box-shadow: none;
   }
 }
 
@@ -4363,54 +4408,14 @@ html:is([data-stoch-scroll="down"], [data-stoch-scroll="both"]) #stoch-bottom-ba
   pointer-events: auto;
 }
 
-#stoch-bottom-bar :is(.left-buttons, .right-buttons)::before {
-  content: "";
-  position: absolute;
-  inset: 0;
-  z-index: -1;
-  border-radius: inherit;
-  pointer-events: none;
-  background-color: color-mix(in oklab, var(--surface) 78%, transparent);
-  -webkit-backdrop-filter: saturate(170%) blur(18px);
-  backdrop-filter: saturate(170%) blur(18px);
-  border: var(--rule) solid color-mix(in oklab, var(--border) 78%, transparent);
-  box-shadow:
-    0 1px 0 0 color-mix(in oklab, var(--canvas) 45%, transparent) inset,
-    0 10px 24px -14px color-mix(in oklab, var(--shadow-ink) 50%, transparent);
-}
-
 #stoch-bottom-bar :is(button.icon-button, a.stoch-repo-link, .right-buttons > a) {
   border-radius: 0;
-}
-
-@supports not ((-webkit-backdrop-filter: blur(1px)) or (backdrop-filter: blur(1px))) {
-  #stoch-bottom-bar :is(.left-buttons, .right-buttons)::before {
-    background-color: var(--surface);
-  }
-}
-
-@media (prefers-reduced-transparency: reduce) {
-  #stoch-bottom-bar :is(.left-buttons, .right-buttons)::before {
-    background-color: var(--surface);
-    -webkit-backdrop-filter: none;
-    backdrop-filter: none;
-  }
 }
 
 @media (prefers-reduced-motion: reduce) {
   #stoch-bottom-bar,
   #stoch-bottom-bar :is(.left-buttons, .right-buttons) {
     transition: none;
-  }
-}
-
-@media (forced-colors: active) {
-  #stoch-bottom-bar :is(.left-buttons, .right-buttons)::before {
-    background-color: Canvas;
-    border-color: CanvasText;
-    -webkit-backdrop-filter: none;
-    backdrop-filter: none;
-    box-shadow: none;
   }
 }
 
@@ -4520,12 +4525,12 @@ html:is([data-stoch-scroll="down"], [data-stoch-scroll="both"]) #stoch-bottom-ba
   block-size: 11px;
   border-radius: var(--radius-sm);
   border: var(--rule) solid var(--border);
-  background-color: var(--accent);
+  background-color: var(--plane-e);
   flex: 0 0 auto;
 }
 
-#stoch-spectrum-swatch-2 { background-color: var(--accent-2); }
-#stoch-spectrum-swatch-3 { background-color: var(--accent-3); }
+#stoch-spectrum-swatch-2 { background-color: var(--plane-v); }
+#stoch-spectrum-swatch-3 { background-color: var(--plane-g); }
 
 .stoch-spectrum-control {
   position: relative;
@@ -4543,18 +4548,18 @@ html:is([data-stoch-scroll="down"], [data-stoch-scroll="both"]) #stoch-bottom-ba
   pointer-events: none;
   background: linear-gradient(
     to right,
-    #b91c1c 0%,
-    #dc2626 10%,
-    #ea580c 22%,
-    #d97706 31%,
-    #eab308 38%,
-    #22c55e 52%,
-    #06b6d4 64%,
-    #2563eb 76%,
-    #4f46e5 85%,
-    #7c3aed 93%,
-    #9333ea 97%,
-    #6d28d9 100%
+    #6d28d9 0%,
+    #9333ea 3%,
+    #7c3aed 7%,
+    #4f46e5 15%,
+    #2563eb 24%,
+    #06b6d4 36%,
+    #22c55e 48%,
+    #eab308 62%,
+    #d97706 69%,
+    #ea580c 78%,
+    #dc2626 90%,
+    #b91c1c 100%
   );
 }
 
@@ -4717,8 +4722,8 @@ html:is([data-stoch-scroll="down"], [data-stoch-scroll="both"]) #stoch-bottom-ba
 .stoch-studio-step-btn:hover:not(:disabled),
 .stoch-studio-step-btn:focus-visible:not(:disabled) {
   background-color: var(--state-hover);
-  border-color: var(--accent);
-  color: var(--accent);
+  border-color: var(--silver);
+  color: var(--silver);
 }
 .stoch-studio-step-btn:disabled { opacity: 0.4; cursor: default; }
 
@@ -5051,26 +5056,7 @@ html.stoch-help-ready #mdbook-help-container { display: none !important; }
 
 dialog#stoch-help-dialog.stoch-help-dialog {
   inline-size: min(94vw, 760px);
-  max-inline-size: 94vw;
-  block-size: fit-content;
   max-block-size: min(88vh, 88dvh);
-  margin: auto;
-  padding: 0;
-  border: var(--rule-heavy) solid var(--accent);
-  border-radius: var(--radius-lg);
-  background-color: var(--surface);
-  color: var(--ink);
-  box-shadow: var(--shadow-lift);
-  overflow: hidden;
-  box-sizing: border-box;
-}
-dialog#stoch-help-dialog.stoch-help-dialog:not([open]) { display: none !important; }
-dialog#stoch-help-dialog.stoch-help-dialog[open] { display: flex; flex-direction: column; }
-dialog#stoch-help-dialog.stoch-help-dialog::backdrop {
-  background-color: rgba(2, 6, 23, 0.72);
-  background-color: color-mix(in oklab, var(--shadow-ink) 72%, transparent);
-  -webkit-backdrop-filter: blur(4px);
-  backdrop-filter: blur(4px);
 }
 
 .stoch-help-header {
@@ -5084,25 +5070,26 @@ dialog#stoch-help-dialog.stoch-help-dialog::backdrop {
 }
 .stoch-help-title, #stoch-help-title { margin: 0; font-size: 1.05em; font-weight: 700; color: var(--ink); }
 
-.stoch-help-close {
+:is(.stoch-quote-dialog-close, .stoch-help-close) {
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  inline-size: 34px;
-  block-size: 34px;
+  inline-size: 32px;
+  block-size: 32px;
   padding: 0;
   border: var(--rule) solid var(--border);
   border-radius: var(--radius-sm);
   background-color: var(--surface);
   color: var(--ink);
   font-family: var(--font-label);
-  font-size: 0.95em;
+  font-size: 0.92em;
   font-weight: 700;
   cursor: pointer;
 }
-.stoch-help-close:hover,
-.stoch-help-close:focus-visible { background-color: var(--state-hover); border-color: var(--accent); color: var(--accent); }
-.stoch-help-close:focus-visible { outline: var(--focus-ring); outline-offset: 2px; }
+.stoch-help-close { inline-size: 34px; block-size: 34px; font-size: 0.95em; }
+:is(.stoch-quote-dialog-close, .stoch-help-close):hover,
+:is(.stoch-quote-dialog-close, .stoch-help-close):focus-visible { background-color: var(--state-hover); border-color: var(--accent); color: var(--accent); }
+:is(.stoch-quote-dialog-close, .stoch-help-close):focus-visible { outline: var(--focus-ring); outline-offset: 2px; }
 
 .stoch-help-tabs,
 #stoch-help-dialog [role="tablist"] {
@@ -5222,21 +5209,11 @@ dialog#stoch-help-dialog.stoch-help-dialog::backdrop {
 }
 
 @media (max-width: 640px) {
-  dialog#stoch-help-dialog.stoch-help-dialog {
-    inline-size: calc(100vw - 16px);
-    max-inline-size: calc(100vw - 16px);
-    max-block-size: calc(100dvh - 24px);
-  }
   .stoch-help-header, .stoch-help-tabs, #stoch-help-dialog [role="tablist"], .stoch-help-body { padding-inline: calc(var(--u) * 3.5); }
   .stoch-help-triad-grid { grid-template-columns: 1fr; }
 }
 
-@media (prefers-reduced-transparency: reduce) {
-  dialog#stoch-help-dialog.stoch-help-dialog::backdrop { -webkit-backdrop-filter: none; backdrop-filter: none; }
-}
-
 @media print {
-  dialog#stoch-help-dialog.stoch-help-dialog,
   .stoch-pwa-toast,
   .stoch-pwa-offline-pill,
   .stoch-studio-pwa-section { display: none !important; }
@@ -5329,14 +5306,6 @@ dialog#stoch-help-dialog.stoch-help-dialog::backdrop {
   background-color: var(--accent);
 }
 
-.stoch-studio-pwa-progress-bar {
-  display: block;
-  block-size: 100%;
-  inline-size: var(--progress, 0%);
-  background-color: var(--accent);
-  transition: inline-size 0.15s ease;
-}
-
 .stoch-studio-pwa-hint {
   margin: 0;
   font-size: 0.78em;
@@ -5383,7 +5352,7 @@ dialog#stoch-help-dialog.stoch-help-dialog::backdrop {
   max-inline-size: min(380px, calc(100vw - 24px));
   padding: calc(var(--u) * 2.5) calc(var(--u) * 3.5);
   border: var(--rule) solid var(--border);
-  border-inline-start: var(--rule-heavy) solid var(--accent);
+  border-inline-start: var(--rule-heavy) solid var(--silver);
   border-radius: var(--radius-sm);
   background-color: var(--surface);
   color: var(--ink);
@@ -5616,18 +5585,6 @@ dialog.stoch-modal,
 dialog#stoch-quote-dialog.stoch-quote-dialog,
 dialog#stoch-bookmarks-dialog.stoch-bookmarks-dialog {
   inline-size: min(94vw, 680px);
-  max-inline-size: 94vw;
-  block-size: fit-content;
-  max-block-size: min(92vh, 92dvh);
-  margin: auto;
-  padding: 0;
-  border: var(--rule-heavy) solid var(--accent);
-  border-radius: var(--radius-lg);
-  background-color: var(--surface);
-  color: var(--ink);
-  box-shadow: var(--shadow-lift);
-  overflow: hidden;
-  box-sizing: border-box;
 }
 
 dialog.stoch-modal.stoch-wide-modal {
@@ -5638,28 +5595,6 @@ dialog.stoch-modal.stoch-wide-modal {
 dialog#stoch-bookmarks-dialog.stoch-bookmarks-dialog {
   inline-size: min(94vw, 640px);
   max-block-size: min(88vh, 88dvh);
-}
-
-dialog.stoch-modal:not([open]),
-dialog#stoch-quote-dialog.stoch-quote-dialog:not([open]),
-dialog#stoch-bookmarks-dialog.stoch-bookmarks-dialog:not([open]) {
-  display: none !important;
-}
-
-dialog.stoch-modal[open],
-dialog#stoch-quote-dialog.stoch-quote-dialog[open],
-dialog#stoch-bookmarks-dialog.stoch-bookmarks-dialog[open] {
-  display: flex;
-  flex-direction: column;
-}
-
-dialog.stoch-modal::backdrop,
-dialog#stoch-quote-dialog.stoch-quote-dialog::backdrop,
-dialog#stoch-bookmarks-dialog.stoch-bookmarks-dialog::backdrop {
-  background-color: rgba(2, 6, 23, 0.72);
-  background-color: color-mix(in oklab, var(--shadow-ink) 72%, transparent);
-  -webkit-backdrop-filter: blur(4px);
-  backdrop-filter: blur(4px);
 }
 
 .stoch-quote-dialog-header {
@@ -5678,35 +5613,6 @@ dialog#stoch-bookmarks-dialog.stoch-bookmarks-dialog::backdrop {
   font-size: 0.96em;
   font-weight: 700;
   color: var(--ink);
-}
-
-.stoch-quote-dialog-close {
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  inline-size: 32px;
-  block-size: 32px;
-  padding: 0;
-  border: var(--rule) solid var(--border);
-  border-radius: var(--radius-sm);
-  background-color: var(--surface);
-  color: var(--ink);
-  font-family: var(--font-label);
-  font-size: 0.92em;
-  font-weight: 700;
-  cursor: pointer;
-}
-
-.stoch-quote-dialog-close:hover,
-.stoch-quote-dialog-close:focus-visible {
-  background-color: var(--state-hover);
-  border-color: var(--accent);
-  color: var(--accent);
-}
-
-.stoch-quote-dialog-close:focus-visible {
-  outline: var(--focus-ring);
-  outline-offset: 2px;
 }
 
 .stoch-quote-dialog-body,
@@ -5901,12 +5807,6 @@ dialog#stoch-bookmarks-dialog.stoch-bookmarks-dialog::backdrop {
 }
 
 /* Bookmarks Dialog Inner Layout */
-
-.stoch-bm-title-wrap {
-  display: flex;
-  align-items: center;
-  gap: calc(var(--u) * 2);
-}
 
 .stoch-bm-count-pill {
   padding: 1px calc(var(--u) * 2);
@@ -6175,10 +6075,125 @@ dialog#stoch-bookmarks-dialog.stoch-bookmarks-dialog::backdrop {
 }
 .stoch-door-follow { margin-block-start: calc(var(--u) * 2); }
 .stoch-door-follow[aria-pressed="true"] { border-color: var(--accent); background: var(--accent); color: var(--on-accent); }
+.stoch-door-actions {
+  display: flex; flex-wrap: wrap; align-items: center; gap: calc(var(--u) * 1.5);
+  margin-block-start: calc(var(--u) * 2);
+}
+.stoch-door-card .stoch-door-actions { margin-block-start: auto; padding-block-start: calc(var(--u) * 1.5); }
+.stoch-door-actions .stoch-door-follow { margin-block-start: 0; }
 .stoch-door-bar {
   display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: var(--u);
   margin-block-end: calc(var(--u) * 3); padding: calc(var(--u) * 2); border: var(--rule) solid var(--border);
   border-radius: var(--radius-sm); background: var(--surface);
+}
+/* Interactive Companion & Collective Anagnorisis */
+:is(.stoch-comp-case, .stoch-comp-row, .stoch-comp-badge, .stoch-comp-shelter, .stoch-comp-evidence, .stoch-comp-dissent)[data-site="T1"],
+:is(.stoch-comp-case, .stoch-comp-row, .stoch-comp-badge, .stoch-comp-shelter, .stoch-comp-evidence, .stoch-comp-dissent)[data-stratum="s2"] { --site-color: var(--site-t1); --site-bg: var(--site-t1-bg); }
+:is(.stoch-comp-case, .stoch-comp-row, .stoch-comp-badge, .stoch-comp-shelter, .stoch-comp-evidence, .stoch-comp-dissent)[data-site="T2"],
+:is(.stoch-comp-case, .stoch-comp-row, .stoch-comp-badge, .stoch-comp-shelter, .stoch-comp-evidence, .stoch-comp-dissent)[data-stratum="s4"] { --site-color: var(--site-t2); --site-bg: var(--site-t2-bg); }
+:is(.stoch-comp-case, .stoch-comp-row, .stoch-comp-badge, .stoch-comp-shelter, .stoch-comp-evidence, .stoch-comp-dissent)[data-site="T3"],
+:is(.stoch-comp-case, .stoch-comp-row, .stoch-comp-badge, .stoch-comp-shelter, .stoch-comp-evidence, .stoch-comp-dissent)[data-stratum="s5"] { --site-color: var(--site-t3); --site-bg: var(--site-t3-bg); }
+:is(.stoch-comp-case, .stoch-comp-row, .stoch-comp-badge, .stoch-comp-shelter, .stoch-comp-evidence, .stoch-comp-dissent)[data-site="T4"],
+:is(.stoch-comp-case, .stoch-comp-row, .stoch-comp-badge, .stoch-comp-shelter, .stoch-comp-evidence, .stoch-comp-dissent)[data-stratum="s3"] { --site-color: var(--site-t4); --site-bg: var(--site-t4-bg); }
+:is(.stoch-comp-case, .stoch-comp-row, .stoch-comp-badge, .stoch-comp-shelter, .stoch-comp-evidence, .stoch-comp-dissent)[data-site="T5"],
+:is(.stoch-comp-case, .stoch-comp-row, .stoch-comp-badge, .stoch-comp-shelter, .stoch-comp-evidence, .stoch-comp-dissent)[data-stratum="s1"] { --site-color: var(--site-t5); --site-bg: var(--site-t5-bg); }
+:is(.stoch-comp-case, .stoch-comp-row, .stoch-comp-badge, .stoch-comp-shelter, .stoch-comp-evidence, .stoch-comp-dissent)[data-site="T6"],
+:is(.stoch-comp-case, .stoch-comp-row, .stoch-comp-badge, .stoch-comp-shelter, .stoch-comp-evidence, .stoch-comp-dissent)[data-stratum="s6"] { --site-color: var(--site-t6); --site-bg: var(--site-t6-bg); }
+:is(.stoch-comp-case, .stoch-comp-row, .stoch-comp-badge, .stoch-comp-shelter, .stoch-comp-evidence, .stoch-comp-dissent)[data-site="T7"],
+:is(.stoch-comp-case, .stoch-comp-row, .stoch-comp-badge, .stoch-comp-shelter, .stoch-comp-evidence, .stoch-comp-dissent)[data-stratum="s7"] { --site-color: var(--site-t7); --site-bg: var(--site-t7-bg); }
+
+.stoch-comp-brake,
+.stoch-comp-shelter {
+  display: flex; flex-direction: column; gap: calc(var(--u) * 0.75);
+  padding: calc(var(--u) * 1.75) calc(var(--u) * 2.5);
+  border: var(--rule) solid var(--border); border-inline-start: 3px solid var(--accent);
+  border-radius: var(--radius-sm); background: var(--surface); color: var(--ink);
+  font-size: 0.84em; line-height: 1.45; text-align: start;
+}
+.stoch-comp-shelter {
+  border-color: var(--hairline); border-inline-start-color: var(--site-color, var(--accent-2));
+  background: color-mix(in oklab, var(--site-color, var(--accent-2)) 8%, var(--surface));
+}
+.stoch-comp-case {
+  display: flex; flex-direction: column; gap: calc(var(--u) * 1.5);
+  padding: calc(var(--u) * 2.5); border: var(--rule) solid var(--border);
+  border-radius: var(--radius-sm); background: var(--canvas); color: var(--ink);
+  min-inline-size: 0; text-align: start;
+}
+.stoch-comp-case:is([data-site], [data-stratum]),
+.stoch-comp-evidence:is([data-site], [data-stratum]) { border-inline-start: 3px solid var(--site-color); }
+.stoch-comp-case :is(h3, h4) { margin: 0; font-size: 0.96em; line-height: 1.35; color: var(--ink); }
+.stoch-comp-case > p { margin: 0; font-size: 0.86em; line-height: 1.45; color: var(--muted); }
+.stoch-comp-evidence {
+  display: flex; flex-direction: column; gap: var(--u);
+  padding: calc(var(--u) * 2); border: var(--rule) solid var(--hairline); border-inline-start: 2px solid var(--accent);
+  border-radius: var(--radius-sm); background: var(--surface); color: var(--ink);
+  font-size: 0.84em; line-height: 1.45; overflow-x: auto; text-align: start;
+}
+.stoch-comp-prompts {
+  display: flex; flex-direction: column; gap: var(--u); margin: 0;
+  padding: calc(var(--u) * 2); border: var(--rule) solid var(--hairline);
+  border-radius: var(--radius-sm); background: var(--surface); color: var(--ink);
+  font-size: 0.85em; line-height: 1.5; text-align: start;
+}
+.stoch-comp-prompts :is(ol, ul) {
+  margin: 0; padding-inline-start: calc(var(--u) * 4);
+  display: flex; flex-direction: column; gap: calc(var(--u) * 0.75);
+}
+.stoch-comp-row {
+  display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between;
+  gap: calc(var(--u) * 1.5); min-inline-size: 0;
+}
+.stoch-comp-row:is([data-site], [data-stratum]) { padding-inline-start: calc(var(--u) * 1.5); border-inline-start: 3px solid var(--site-color); }
+.stoch-comp-badge {
+  display: inline-flex; align-items: center; gap: 4px;
+  padding: 2px calc(var(--u) * 1.75); border: var(--rule) solid var(--border);
+  border-radius: var(--radius-sm); background: var(--surface); color: var(--ink);
+  font-family: var(--font-label); font-size: 0.72em; font-weight: 700; letter-spacing: 0.03em; line-height: 1.3;
+  white-space: nowrap;
+}
+.stoch-comp-badge:is([data-site], [data-stratum]) { border-color: var(--site-color); background: var(--site-bg); color: var(--site-color); }
+.stoch-comp-badge.is-ok { border-color: var(--site-t4); background: var(--site-t4-bg); color: var(--site-t4); }
+.stoch-comp-badge.is-warn { border-color: var(--site-t5); background: var(--site-t5-bg); color: var(--site-t5); }
+.stoch-comp-badge.is-err { border-color: var(--site-t7); background: var(--site-t7-bg); color: var(--site-t7); }
+.stoch-comp-badge.is-blind { border-style: dashed; border-color: var(--border); background: var(--canvas); color: var(--muted); }
+.stoch-comp-badge.is-dissent { border-color: var(--site-t1); background: var(--site-t1-bg); color: var(--site-t1); }
+.stoch-comp-csv {
+  box-sizing: border-box; inline-size: 100%; padding: calc(var(--u) * 2);
+  border: var(--rule) dashed var(--border); border-radius: var(--radius-sm);
+  background: var(--canvas); color: var(--ink); font-family: var(--mono-font); font-size: 0.8em; line-height: 1.45;
+  overflow-x: auto; text-align: start;
+}
+.stoch-comp-csv:is(:focus, :focus-within) { border-style: solid; border-color: var(--accent); outline: none; }
+.stoch-comp-csv textarea {
+  box-sizing: border-box; inline-size: 100%; min-block-size: 96px; border: 0;
+  background: transparent; color: var(--ink); font-family: var(--mono-font); font-size: inherit; resize: vertical;
+}
+.stoch-comp-matrix {
+  inline-size: 100%; overflow-x: auto; border: var(--rule) solid var(--border);
+  border-radius: var(--radius-sm); background: var(--canvas);
+}
+.stoch-comp-matrix table { inline-size: 100%; border-collapse: collapse; font-size: 0.8em; }
+.stoch-comp-matrix :is(th, td) {
+  padding: calc(var(--u) * 1.25) calc(var(--u) * 2);
+  border-block-end: var(--rule) solid var(--hairline); text-align: start; vertical-align: top;
+}
+.stoch-comp-matrix th { font-family: var(--font-label); font-size: 0.9em; color: var(--muted); background: var(--surface); }
+.stoch-comp-dissent {
+  display: flex; flex-direction: column; gap: var(--u);
+  padding: calc(var(--u) * 2); border: var(--rule) solid var(--site-color, var(--site-t7));
+  border-inline-start-width: 3px; border-radius: var(--radius-sm);
+  background: var(--site-bg, var(--site-t7-bg)); color: var(--ink);
+  font-size: 0.86em; line-height: 1.45; text-align: start;
+}
+.stoch-comp-compare {
+  display: grid; grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: calc(var(--u) * 2); min-inline-size: 0;
+}
+.stoch-comp-compare > * {
+  min-inline-size: 0; padding: calc(var(--u) * 2);
+  border: var(--rule) solid var(--hairline); border-radius: var(--radius-sm);
+  background: var(--surface); text-align: start;
 }
 .stoch-eq-has-tools { position: relative; }
 .stoch-eq-tools {
@@ -6202,13 +6217,13 @@ dialog#stoch-bookmarks-dialog.stoch-bookmarks-dialog::backdrop {
 .stoch-voice-active { outline: 2px solid var(--accent); outline-offset: 4px; border-radius: var(--radius-sm); }
 
 @media (max-width: 720px) {
-  .stoch-atlas-layout, .stoch-parallel-grid { grid-template-columns: 1fr; }
+  .stoch-atlas-layout, .stoch-parallel-grid, .stoch-comp-compare { grid-template-columns: 1fr; }
+  .stoch-door-actions { inline-size: 100%; }
+  .stoch-comp-row { align-items: stretch; }
 }
 
 @media (max-width: 640px) {
-  dialog.stoch-modal,
-  dialog#stoch-quote-dialog.stoch-quote-dialog,
-  dialog#stoch-bookmarks-dialog.stoch-bookmarks-dialog {
+  dialog:is(.stoch-modal, .stoch-svg-zoom-dialog, .stoch-help-dialog) {
     inline-size: calc(100vw - 16px);
     max-inline-size: calc(100vw - 16px);
     max-block-size: calc(100dvh - 20px);
@@ -6227,9 +6242,7 @@ dialog#stoch-bookmarks-dialog.stoch-bookmarks-dialog::backdrop {
 }
 
 @media (prefers-reduced-transparency: reduce) {
-  dialog.stoch-modal::backdrop,
-  dialog#stoch-quote-dialog.stoch-quote-dialog::backdrop,
-  dialog#stoch-bookmarks-dialog.stoch-bookmarks-dialog::backdrop {
+  dialog:is(.stoch-modal, .stoch-svg-zoom-dialog, .stoch-help-dialog)::backdrop {
     -webkit-backdrop-filter: none;
     backdrop-filter: none;
   }
@@ -6237,9 +6250,7 @@ dialog#stoch-bookmarks-dialog.stoch-bookmarks-dialog::backdrop {
 
 @media print {
   .stoch-quote-bar,
-  dialog.stoch-modal,
-  dialog#stoch-quote-dialog.stoch-quote-dialog,
-  dialog#stoch-bookmarks-dialog.stoch-bookmarks-dialog,
+  dialog:is(.stoch-modal, .stoch-help-dialog),
   #stoch-bottom-bar,
   #stoch-bookmarks-toggle,
   #stoch-tools-toggle,
@@ -6249,4 +6260,14 @@ dialog#stoch-bookmarks-dialog.stoch-bookmarks-dialog::backdrop {
   .stoch-apx-filter-bar {
     display: none !important;
   }
+
+  main > :is(.table-wrapper, .stoch-table-wrap, table, blockquote, figure, .stoch-callout) {
+    content-visibility: visible !important;
+  }
+}
+
+/* Below-the-fold layout/paint skipping for heavy prose containers (excluded from dialogs/popovers/sticky chrome/epigraph). */
+main > :is(.table-wrapper, .stoch-table-wrap, table, blockquote, figure, .stoch-callout):not(.stoch-home-epigraph) {
+  content-visibility: auto;
+  contain-intrinsic-size: auto 360px;
 }

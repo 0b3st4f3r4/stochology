@@ -2,10 +2,10 @@
   <title id="stochology-logo-title">Stochology — Theory &amp; Ethics of Aim Under Uncertainty</title>
   <desc id="stochology-logo-desc">The Stochology emblem and wordmark in the T3 spectral Dark palette (575 nm, OKLCH 90° triad): a sequential mediation circuit across World and Vital Margin (S_vital, Cyan-Teal #00c9e1), Mutilated Archive and Epistemic Margin (S_epi, Orchid #e98ce1), and Institution and Governance (S_gov, Solar Ochre #d9ad09), enclosing the non-substitutable Leontief Nuclear Triad M_Leontief = min(S_epi, S_vital, S_gov), a heavy-tailed Pareto density (alpha &lt; 2), and the metallic silver Stókhos reticle at the intersection of the severe epistemic threshold p* = C / (eta_eff * L_inst) and the vital survival floor (TTS_survival &gt;= TTR_recovery).</desc>
   <defs>
-    <!-- Wordmark Divider Progression: World & Vital Margin [S_vital] -> Archive & Epistemic Margin [S_epi] -> Institution & Governance [S_gov] -->
+    <!-- Wordmark Divider Progression: Epistemic Margin [S_epi] -> Vital Margin [S_vital] -> Governance [S_gov] -->
     <linearGradient id="logo-ring" x1="2" y1="86" x2="468" y2="86" gradientUnits="userSpaceOnUse">
-      <stop offset="0%" stop-color="#00c9e1"/>
-      <stop offset="50%" stop-color="#e98ce1"/>
+      <stop offset="0%" stop-color="#e98ce1"/>
+      <stop offset="50%" stop-color="#00c9e1"/>
       <stop offset="100%" stop-color="#d9ad09"/>
     </linearGradient>
 
@@ -40,21 +40,21 @@
     <linearGradient id="logo-prism-grad" x1="64" y1="24" x2="64" y2="87" gradientUnits="userSpaceOnUse">
       <stop offset="0%" stop-color="#e98ce1" stop-opacity="0.78"/>
       <stop offset="50%" stop-color="#d9ad09" stop-opacity="0.85"/>
-      <stop offset="100%" stop-color="#3e3726" stop-opacity="0.85"/>
+      <stop offset="100%" stop-color="#323b48" stop-opacity="0.85"/>
     </linearGradient>
 
     <!-- 4. Heavy-Tailed Stochastic Density Gradient (alpha < 2) -->
     <linearGradient id="logo-tail" x1="31" y1="86" x2="96" y2="48" gradientUnits="userSpaceOnUse">
-      <stop offset="0%" stop-color="#00c9e1" stop-opacity="0.42"/>
-      <stop offset="45%" stop-color="#e98ce1" stop-opacity="0.40"/>
+      <stop offset="0%" stop-color="#e98ce1" stop-opacity="0.42"/>
+      <stop offset="45%" stop-color="#00c9e1" stop-opacity="0.40"/>
       <stop offset="100%" stop-color="#d9ad09" stop-opacity="0.46"/>
     </linearGradient>
 
     <!-- Heavy-Tailed Curve Contour Gradient -->
     <linearGradient id="logo-curve-stroke" x1="31" y1="85" x2="96" y2="84" gradientUnits="userSpaceOnUse">
-      <stop offset="0%" stop-color="#ebe7dc"/>
-      <stop offset="45%" stop-color="#d9ad09"/>
-      <stop offset="100%" stop-color="#ebe7dc"/>
+      <stop offset="0%" stop-color="#e6eaf0"/>
+      <stop offset="45%" stop-color="#cbd5e1"/>
+      <stop offset="100%" stop-color="#e6eaf0"/>
     </linearGradient>
 
     <!-- 5. Abyssal Pupil & Unified Metallic Silver Mira (Stókhos at (72, 66.65)) -->
@@ -84,8 +84,8 @@
 
     <!-- 6. 3D Spherical Gradients for the Three Nuclear Triad Nodes (T3 Dark Triad) -->
     <radialGradient id="logo-node-well" cx="38%" cy="35%" r="65%">
-      <stop offset="0%" stop-color="#1d190d"/>
-      <stop offset="100%" stop-color="#110e07"/>
+      <stop offset="0%" stop-color="#181d24"/>
+      <stop offset="100%" stop-color="#0f1216"/>
     </radialGradient>
 
     <!-- Axis 1 (Top): Archive & Epistemic Margin [S_epi] #e98ce1 -->
@@ -152,7 +152,7 @@
     <line x1="72" y1="43.5" x2="72" y2="53.5" stroke="url(#logo-silver-axes)" stroke-width="2.6" stroke-dasharray="3.4 3.2" stroke-linecap="round"/>
     <line x1="72" y1="80.0" x2="72" y2="83.4" stroke="url(#logo-silver-axes)" stroke-width="2.6" stroke-linecap="round"/>
     <g id="silver-reticle">
-      <circle cx="72" cy="66.65" r="7.4" fill="#110e07"/>
+      <circle cx="72" cy="66.65" r="7.4" fill="#0f1216"/>
       <circle cx="72" cy="66.65" r="6.4" fill="url(#logo-pupil-abyss)" stroke="url(#logo-silver-mira)" stroke-width="2.4"/>
       <line x1="62.4" y1="66.65" x2="67.8" y2="66.65" stroke="url(#logo-silver-mira)" stroke-width="2.4" stroke-linecap="round"/>
       <line x1="76.2" y1="66.65" x2="81.6" y2="66.65" stroke="url(#logo-silver-mira)" stroke-width="2.4" stroke-linecap="round"/>
@@ -174,8 +174,8 @@
 
   <!-- Wordmark & Epistemological Subtitle -->
   <g transform="translate(148, 0)">
-    <text x="0" y="62" fill="#ebe7dc" font-family="system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif" font-size="42" font-weight="800" letter-spacing="2.5">STOCHOLOGY</text>
+    <text x="0" y="62" fill="#e6eaf0" font-family="system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif" font-size="42" font-weight="800" letter-spacing="2.5">STOCHOLOGY</text>
     <line x1="2" y1="86" x2="468" y2="86" stroke="url(#logo-ring)" stroke-width="1.5" stroke-opacity="0.82"/>
-    <text x="2" y="103" fill="#aea99a" font-family="ui-monospace, 'Cascadia Code', monospace" font-size="11.5" font-weight="600" letter-spacing="0.8">THEORY &amp; ETHICS OF AIM UNDER UNCERTAINTY</text>
+    <text x="2" y="103" fill="#9aa5b4" font-family="ui-monospace, 'Cascadia Code', monospace" font-size="11.5" font-weight="600" letter-spacing="0.8">THEORY &amp; ETHICS OF AIM UNDER UNCERTAINTY</text>
   </g>
 </svg>

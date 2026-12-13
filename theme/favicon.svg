@@ -114,11 +114,11 @@
     <style>
       :root {
         color-scheme: light dark;
-        --fav-ink: #161209;
-        --fav-eyelid-mid: #715900;
-        --fav-frame: #c0baaa;
+        --fav-ink: #11151c;
+        --fav-eyelid-mid: #475569;
+        --fav-frame: #bcc4cf;
         --fav-node-bg: #ffffff;
-        --fav-well-hi: #f0ede4;
+        --fav-well-hi: #eceff3;
         --fav-blue: #8c2e87;
         --fav-green: #006876;
         --fav-crimson: #715900;
@@ -126,11 +126,11 @@
       }
       @media (prefers-color-scheme: dark) {
         :root {
-          --fav-ink: #ebe7dc;
-          --fav-eyelid-mid: #d9ad09;
-          --fav-frame: #3e3726;
+          --fav-ink: #e6eaf0;
+          --fav-eyelid-mid: #cbd5e1;
+          --fav-frame: #323b48;
           --fav-node-bg: #000000;
-          --fav-well-hi: #1d190d;
+          --fav-well-hi: #181d24;
           --fav-blue: #e98ce1;
           --fav-green: #00c9e1;
           --fav-crimson: #d9ad09;
