@@ -340,12 +340,12 @@ theorem glut_and_gap_block_interior_approval (tx : Tx) :
     acceptTxParaconsistent tx .neither ≠ .classical (.ok .interior) := by
   constructor <;> simp [acceptTxParaconsistent]
 
-/-- Regime operator coupled with `FdeState`: vital preemption (`tts < ttrEff`) precedes conflict quarantine. -/
+/-- Regime operator coupled with `FdeState`: vital preemption (`tts ≤ ttrEff`) precedes conflict quarantine. -/
 def stepParaconsistent (s : State) (epistemicState : FdeState) : Except CoreError Regime :=
   if s.params.clocksMissing || s.params.tts < 0 || s.params.ttrEff < 0 then
     if s.params.govCorrupt then .ok (.algedonicHalt .governanceChannel)
     else .ok (.quarantine .t5)
-  else if s.params.tts < s.params.ttrEff then
+  else if s.params.tts ≤ s.params.ttrEff then
     if s.params.govCorrupt then .ok (.algedonicHalt .survivalAndGovernance)
     else .ok (.algedonicHalt .survivalLatency)
   else if s.params.govCorrupt then
@@ -355,10 +355,10 @@ def stepParaconsistent (s : State) (epistemicState : FdeState) : Except CoreErro
     | .neither => .ok (.quarantine .t2)
     | .true | .false => step s
 
-/-- Vital preemption (`tts < ttrEff`) overrides any epistemic state, including active `both` glut. -/
+/-- Vital preemption (`tts ≤ ttrEff`) overrides any epistemic state, including active `both` glut. -/
 theorem vital_preemption_overrides_glut (s : State) (st : FdeState)
     (hclk : s.params.clocksMissing = false ∧ 0 ≤ s.params.tts ∧ 0 ≤ s.params.ttrEff)
-    (hruin : s.params.tts < s.params.ttrEff) :
+    (hruin : s.params.tts ≤ s.params.ttrEff) :
     stepParaconsistent s st =
       .ok (.algedonicHalt (if s.params.govCorrupt then .survivalAndGovernance else .survivalLatency)) := by
   have hb : (s.params.clocksMissing || s.params.tts < 0 || s.params.ttrEff < 0) = false := by
