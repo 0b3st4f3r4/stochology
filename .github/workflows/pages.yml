@@ -82,12 +82,13 @@ jobs:
 
       - name: custom domain
         run: |
-          python3 -c '
+          python3 - <<'PY' >> "$GITHUB_ENV"
           import tomllib
-          pub = tomllib.load(open(".github/checks/publishing.toml", "rb"))
-          print(f"SITE_DOMAIN={pub[\"site\"][\"domain\"]}")
-          print(f"ALL_LANGS={\" \".join(pub[\"languages\"][\"all\"])}")
-          ' >> "$GITHUB_ENV"
+          with open(".github/checks/publishing.toml", "rb") as f:
+              pub = tomllib.load(f)
+          print(f"SITE_DOMAIN={pub['site']['domain']}")
+          print(f"ALL_LANGS={' '.join(pub['languages']['all'])}")
+          PY
 
       - name: write CNAME
         run: printf '%s\n' "$SITE_DOMAIN" > book/CNAME
