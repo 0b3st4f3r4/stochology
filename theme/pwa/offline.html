@@ -25,7 +25,7 @@
         if (rawPos !== null && rawPos !== "") {
           var pos = Math.max(0, Math.min(340, Math.round(Number(rawPos))));
           if (isFinite(pos)) {
-            var stops = [[0,25],[60,46],[105,74],[135,98],[175,148],[215,198],[255,256],[290,276],[315,294],[340,312]];
+            var stops = [[0,312],[25,294],[50,276],[85,256],[125,198],[165,148],[205,98],[235,74],[280,46],[340,25]];
             var H = 90;
             for (var i = 0; i < stops.length - 1; i++) {
               if (pos <= stops[i + 1][0]) {
@@ -35,47 +35,18 @@
             }
             var L = dark ? 0.765 : 0.475;
             var C = dark ? 0.155 : 0.165;
-            var toLin = function (l, c, hdeg) {
-              var h = (hdeg * Math.PI) / 180;
-              var a = c * Math.cos(h), b = c * Math.sin(h);
-              var l_ = l + 0.3963377774 * a + 0.2158037573 * b;
-              var m_ = l - 0.1055613458 * a - 0.0638541728 * b;
-              var s_ = l - 0.0894841775 * a - 1.2914855480 * b;
-              var lm = l_ * l_ * l_, mm = m_ * m_ * m_, sm = s_ * s_ * s_;
-              return [
-                +4.0767416621 * lm - 3.3077115913 * mm + 0.2309699292 * sm,
-                -1.2684380046 * lm + 2.6097574011 * mm - 0.3413193965 * sm,
-                -0.0041960863 * lm - 0.7034186147 * mm + 1.7076147010 * sm
-              ];
-            };
-            var ok = function (r) { return r[0] >= -1e-6 && r[0] <= 1 + 1e-6 && r[1] >= -1e-6 && r[1] <= 1 + 1e-6 && r[2] >= -1e-6 && r[2] <= 1 + 1e-6; };
-            var hex = function (v) {
-              var x = Math.max(0, Math.min(1, v));
-              var s = x <= 0.0031308 ? 12.92 * x : 1.055 * Math.pow(x, 1 / 2.4) - 0.055;
-              var n = Math.round(Math.max(0, Math.min(1, s)) * 255);
-              return (n < 16 ? "0" : "") + n.toString(16);
-            };
-            var oklchHex = function (l, c, hdeg) {
-              var rgb = toLin(l, c, hdeg);
-              if (!ok(rgb)) {
-                var lo = 0, hi = c;
-                for (var k = 0; k < 14; k++) {
-                  var mid = (lo + hi) * 0.5;
-                  var cand = toLin(l, mid, hdeg);
-                  if (ok(cand)) { lo = mid; rgb = cand; } else hi = mid;
-                }
-              }
-              return "#" + hex(rgb[0]) + hex(rgb[1]) + hex(rgb[2]);
-            };
-            var v1 = oklchHex(L, C, H);
-            var v2 = oklchHex(L, C, (H + 120) % 360);
-            var v3 = oklchHex(L, C, (H + 240) % 360);
             var st = document.documentElement.style;
-            st.setProperty("--accent", v1);
-            st.setProperty("--fav-crimson", v1);
-            st.setProperty("--fav-gold", v1);
-            st.setProperty("--fav-green", v2);
-            st.setProperty("--fav-blue", v3);
+            var useOk = typeof CSS !== "undefined" && CSS.supports && CSS.supports("color", "oklch(0.5 0.1 90)");
+            var fmt = function (h) {
+              var deg = ((h % 360) + 360) % 360;
+              return useOk ? "oklch(" + L + " " + C + " " + deg.toFixed(2) + ")" : "hsl(" + Math.round(deg) + ", 62%, " + (dark ? "60%" : "38%") + ")";
+            };
+            var c1 = fmt(H), c2 = fmt(H + 120), c3 = fmt(H + 240);
+            st.setProperty("--accent", c1);
+            st.setProperty("--fav-crimson", c1);
+            st.setProperty("--fav-gold", c1);
+            st.setProperty("--fav-green", c2);
+            st.setProperty("--fav-blue", c3);
           }
         }
       } catch (e) {}
@@ -84,15 +55,15 @@
   <style>
     :root {
       --bg: #ffffff;
-      --surface: #f9f8f3;
-      --ink: #161209;
-      --muted: #534e40;
-      --border: #c0baaa;
-      --hairline: #ddd9ce;
+      --surface: #f6f7f9;
+      --ink: #11151c;
+      --muted: #4e5866;
+      --border: #bcc4cf;
+      --hairline: #dde2e8;
       --accent: #715900;
       --on-accent: #fdfcf8;
-      --fav-ink: #161209;
-      --fav-node-bg: #f9f8f3;
+      --fav-ink: #11151c;
+      --fav-node-bg: #f6f7f9;
       --fav-blue: #8c2e87;
       --fav-green: #006876;
       --fav-crimson: #715900;
@@ -100,38 +71,41 @@
       --fav-silver: #cbd5e1;
     }
     html[data-theme="dark"] {
+      color-scheme: dark;
       --bg: #000000;
-      --surface: #110e07;
-      --ink: #ebe7dc;
-      --muted: #aea99a;
-      --border: #3e3726;
-      --hairline: #242014;
+      --surface: #0f1216;
+      --ink: #e6eaf0;
+      --muted: #9aa5b4;
+      --border: #323b48;
+      --hairline: #1f252e;
       --accent: #d9ad09;
       --on-accent: #110d02;
-      --fav-ink: #ebe7dc;
-      --fav-node-bg: #110e07;
+      --fav-ink: #e6eaf0;
+      --fav-node-bg: #0f1216;
       --fav-blue: #e98ce1;
       --fav-green: #00c9e1;
       --fav-crimson: #d9ad09;
       --fav-gold: #d9ad09;
     }
-    @media (prefers-color-scheme: dark) {
-      html:not([data-theme="light"]) {
-        --bg: #000000;
-        --surface: #110e07;
-        --ink: #ebe7dc;
-        --muted: #aea99a;
-        --border: #3e3726;
-        --hairline: #242014;
-        --accent: #d9ad09;
-        --on-accent: #110d02;
-        --fav-ink: #ebe7dc;
-        --fav-node-bg: #110e07;
-        --fav-blue: #e98ce1;
-        --fav-green: #00c9e1;
-        --fav-crimson: #d9ad09;
-        --fav-gold: #d9ad09;
+    @supports (color: light-dark(#000, #fff)) {
+      :root {
+        --bg: light-dark(#ffffff, #000000);
+        --surface: light-dark(#f6f7f9, #0f1216);
+        --ink: light-dark(#11151c, #e6eaf0);
+        --muted: light-dark(#4e5866, #9aa5b4);
+        --border: light-dark(#bcc4cf, #323b48);
+        --hairline: light-dark(#dde2e8, #1f252e);
+        --accent: light-dark(#715900, #d9ad09);
+        --on-accent: light-dark(#fdfcf8, #110d02);
+        --fav-ink: light-dark(#11151c, #e6eaf0);
+        --fav-node-bg: light-dark(#f6f7f9, #0f1216);
+        --fav-blue: light-dark(#8c2e87, #e98ce1);
+        --fav-green: light-dark(#006876, #00c9e1);
+        --fav-crimson: light-dark(#715900, #d9ad09);
+        --fav-gold: light-dark(#715900, #d9ad09);
       }
+      html[data-theme="light"] { color-scheme: light; }
+      html[data-theme="dark"] { color-scheme: dark; }
     }
     * { box-sizing: border-box; }
     body {
@@ -315,12 +289,11 @@
         de: ["Offline — Stochologie", "Stochologie · Offline", "Sie sind derzeit offline", "Diese Seite wurde noch nicht für das Offline-Lesen gespeichert.", "Erneut versuchen", "Startseite", "Gespeicherte Kapitel", "Noch keine Kapitel gespeichert.", "Start"],
         ja: ["オフライン — ストコロジー", "ストコロジー · オフライン", "現在オフラインです", "このページはまだオフライン閲覧用に保存されていません。", "再試行", "ホーム", "保存済みの章", "保存された章はまだありません。", "ホーム"]
       };
+      var keys = Object.keys(L10N);
       var mPath = (location.pathname || "").match(/\/(pt-BR|es|zh-CN|hi|ru|ar|af|fr|it|de|ja)(\/|$)/i);
-      var CANON_LANG = { "pt-br": "pt-BR", "zh-cn": "zh-CN" };
-      var rawPathLang = mPath ? mPath[1].toLowerCase() : "";
-      var pathLang = rawPathLang ? (CANON_LANG[rawPathLang] || rawPathLang) : "";
+      var pathLang = mPath ? keys.filter(function (k) { return k.toLowerCase() === mPath[1].toLowerCase(); })[0] || "" : "";
       var nav = String(navigator.language || "").toLowerCase();
-      var lang = pathLang || (nav.indexOf("pt") === 0 ? "pt-BR" : Object.keys(L10N).filter(function (k) { return nav.indexOf(k.toLowerCase().slice(0, 2)) === 0; })[0]);
+      var lang = pathLang || keys.filter(function (k) { return nav.indexOf(k.toLowerCase().slice(0, 2)) === 0; })[0];
       var row = lang && L10N[lang];
       if (row) {
         document.documentElement.lang = lang;
@@ -350,6 +323,8 @@
         var list = document.getElementById("cached-list");
         var empty = document.getElementById("off-empty");
         if (!urls.length) {
+          var homeEl = pathLang && document.getElementById("off-home");
+          if (homeEl && homeEl.getAttribute("href") === "./index.html") homeEl.setAttribute("href", "../index.html");
           empty.hidden = false;
           return;
         }
@@ -384,16 +359,12 @@
               urls.push(u);
             }
           }
-          if (!urls.length && document.getElementById("off-home")) {
-            var homeEl = document.getElementById("off-home");
-            if (homeEl.getAttribute("href") === "./index.html" && pathLang) homeEl.setAttribute("href", "../index.html");
-          }
           renderCached(urls);
         }).catch(function () {
-          document.getElementById("off-empty").hidden = false;
+          renderCached([]);
         });
       } else {
-        document.getElementById("off-empty").hidden = false;
+        renderCached([]);
       }
     })();
   </script>

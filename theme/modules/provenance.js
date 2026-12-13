@@ -3,54 +3,32 @@
   var S = window.__stochShell;
   if (!S) return;
 
-  var cache = null, popEl = null, popAnchor = null, wired = false;
+  var pop = null, wired = false;
   var CITE_INLINE_RE = /\b([A-ZÀ-ÖØ-Þ][A-Za-zÀ-ÖØ-öø-ÿ'\-]+)(?:\s+et al\.?)?(?:\s+(?:&amp;|&|and|e|y|und)\s+[A-ZÀ-ÖØ-Þ][A-Za-zÀ-ÖØ-öø-ÿ'\-]+)?\s+\(?([12]\d{3}[a-z]?)\)?/g;
 
-  function loadProv() {
-    if (cache) return Promise.resolve(cache);
-    return S.fetchJson("provenance.json").then(function (d) { cache = d; return d; });
-  }
-
-  function closePop() {
-    if (popEl) popEl.hidden = true;
-  }
-
   function showCitationPopover(anchorEl, entry) {
-    popAnchor = anchorEl;
-    if (!popEl) {
-      popEl = S.makeEl("div", "stoch-prov-pop", { role: "dialog", "aria-label": "Source & Ledger" });
-      document.body.appendChild(popEl);
-      document.addEventListener("pointerdown", function (e) {
-        if (popEl && !popEl.hidden && !popEl.contains(e.target) && e.target !== popAnchor && !(popAnchor && popAnchor.contains(e.target))) closePop();
-      }, true);
-      document.addEventListener("keydown", function (e) { if (e.key === "Escape" && popEl && !popEl.hidden) closePop(); }, true);
-    }
-    popEl.innerHTML = "";
-    var head = S.makeEl("div", "stoch-prov-pop-head");
-    head.appendChild(S.makeEl("strong", null, null, entry.author + " (" + entry.year + ")"));
-    var cls = S.makeEl("button", "stoch-quote-dialog-close", { type: "button", "aria-label": "Close" }, "✕");
-    cls.addEventListener("click", closePop);
-    head.appendChild(cls);
-    popEl.appendChild(head);
-    popEl.appendChild(S.makeEl("p", "stoch-prov-entry", null, entry.entry));
-    if (entry.doi && /^https?:\/\//i.test(String(entry.doi))) {
-      var a = S.makeEl("a", "stoch-bm-mini-btn", { href: entry.doi, target: "_blank", rel: "noopener noreferrer" }, "DOI ↗");
-      popEl.appendChild(a);
-    }
-    if (entry.ledger && entry.ledger.length) {
-      popEl.appendChild(S.makeEl("div", "stoch-prov-ledger-hdr", null, "Appendix D Claim Ledger (" + entry.ledger.length + ")"));
-      entry.ledger.slice(0, 3).forEach(function (lr) {
-        var card = S.makeEl("div", "stoch-prov-ledger-row");
-        card.appendChild(S.makeEl("strong", null, null, lr.claim));
-        card.appendChild(S.makeEl("p", null, null, lr.report));
-        popEl.appendChild(card);
-      });
-    }
-    popEl.hidden = false;
-    var r = anchorEl.getBoundingClientRect(), vw = window.innerWidth, vh = window.innerHeight;
-    var left = Math.max(8, Math.min(vw - 370, Math.round(r.left)));
-    var top = (r.bottom + 240 < vh) ? Math.round(r.bottom + 8) : Math.max(60, Math.round(r.top - 220));
-    popEl.style.left = left + "px"; popEl.style.top = top + "px";
+    if (!pop) pop = S.createPopover("Source & Ledger");
+    pop.open(anchorEl, function (popEl, closePop) {
+      var head = S.makeEl("div", "stoch-prov-pop-head");
+      head.appendChild(S.makeEl("strong", null, null, entry.author + " (" + entry.year + ")"));
+      var cls = S.makeEl("button", "stoch-quote-dialog-close", { type: "button", "aria-label": "Close" }, "✕");
+      cls.addEventListener("click", closePop);
+      head.appendChild(cls);
+      popEl.appendChild(head);
+      popEl.appendChild(S.makeEl("p", "stoch-prov-entry", null, entry.entry));
+      if (entry.doi && /^https?:\/\//i.test(String(entry.doi))) {
+        popEl.appendChild(S.makeEl("a", "stoch-bm-mini-btn", { href: entry.doi, target: "_blank", rel: "noopener noreferrer" }, "DOI ↗"));
+      }
+      if (entry.ledger && entry.ledger.length) {
+        popEl.appendChild(S.makeEl("div", "stoch-prov-ledger-hdr", null, "Appendix D Claim Ledger (" + entry.ledger.length + ")"));
+        entry.ledger.slice(0, 3).forEach(function (lr) {
+          var card = S.makeEl("div", "stoch-prov-ledger-row");
+          card.appendChild(S.makeEl("strong", null, null, lr.claim));
+          card.appendChild(S.makeEl("p", null, null, lr.report));
+          popEl.appendChild(card);
+        });
+      }
+    }, 370, 240);
   }
 
   function enhanceInlineCitations(data) {
@@ -92,29 +70,17 @@
   }
 
   function openProofs(opener) {
-    var mdl = S.createModal({ id: "stoch-prov-dialog", title: S.mt("provTitle", "Provenance & Lean 4 Proofs"), cls: "stoch-wide-modal", opener: opener });
-    var body = mdl.body;
-    body.innerHTML = "";
-
-    var notice = S.makeEl("p", "stoch-bm-local-note", null, "Contract §II Notice: External machine-checked verification artifacts do not override manuscript chapters; chapters govern where definitions meet sources.");
-    var tabs = S.makeEl("div", "stoch-tabs", { role: "tablist" });
-    var pLean = S.makeEl("div", "stoch-panel");
-    var pSym = S.makeEl("div", "stoch-panel"); pSym.hidden = true;
-    var pGloss = S.makeEl("div", "stoch-panel"); pGloss.hidden = true;
-    [["Lean 4 Proofs", pLean, true], ["Symbol Collisions", pSym, false], ["Glossary & Ledger", pGloss, false]].forEach(function (sp) {
-      var b = S.makeEl("button", "stoch-tab", { type: "button", role: "tab", "aria-selected": sp[2] ? "true" : "false" }, sp[0]);
-      b.addEventListener("click", function () {
-        Array.from(tabs.children).forEach(function (x) { x.setAttribute("aria-selected", x === b ? "true" : "false"); });
-        [pLean, pSym, pGloss].forEach(function (p) { p.hidden = p !== sp[1]; });
-      });
-      tabs.appendChild(b);
+    var tm = S.createTabbedModal({
+      id: "stoch-prov-dialog", title: S.mt("provTitle", "Provenance & Lean 4 Proofs"), cls: "stoch-wide-modal", opener: opener,
+      tabs: [["lean", "Lean 4 Proofs"], ["sym", "Symbol Collisions"], ["gloss", "Glossary & Ledger"]]
     });
-    body.appendChild(notice); body.appendChild(tabs); body.appendChild(pLean); body.appendChild(pSym); body.appendChild(pGloss);
+    var mdl = tm.mdl, pLean = tm.panels.lean, pSym = tm.panels.sym, pGloss = tm.panels.gloss;
+    mdl.body.insertBefore(S.makeEl("p", "stoch-bm-local-note", null, "Contract §II Notice: External machine-checked verification artifacts do not override manuscript chapters; chapters govern where definitions meet sources."), tm.tabs);
 
     mdl.open(opener);
     pLean.textContent = "Loading provenance.json...";
-    loadProv().then(function (data) {
-      var cm = S.getCurrentPageFile().match(/^(\d{2})-/), ch = cm ? parseInt(cm[1], 10) : -1;
+    S.fetchJson("provenance.json").then(function (data) {
+      var ch = S.getChapterNum();
       pLean.innerHTML = "";
       data.lean.forEach(function (ln) {
         var relevant = ch >= 0 && ln.chapters.indexOf(ch) !== -1;
@@ -153,6 +119,6 @@
     }).catch(function () { pLean.textContent = "Failed to load provenance.json"; });
   }
 
-  S.registerFeature("provenance", { openProofs: openProofs, loadProv: loadProv });
-  loadProv().then(enhanceInlineCitations).catch(function () {});
+  S.registerFeature("provenance", { openProofs: openProofs, loadProv: function () { return S.fetchJson("provenance.json"); } });
+  S.fetchJson("provenance.json").then(enhanceInlineCitations).catch(function () {});
 })();

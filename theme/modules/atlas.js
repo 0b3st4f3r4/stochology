@@ -8,15 +8,13 @@
   var state = { graphMode: "g1", siteFilter: "", doorFilter: "", selected: "S1R1", data: null };
 
   function readVisited() {
-    try { return JSON.parse(localStorage.getItem(VISIT_KEY) || "{}") || {}; } catch (e) { return {}; }
+    var v = S.readJson(VISIT_KEY, {});
+    return v && typeof v === "object" && !Array.isArray(v) ? v : {};
   }
 
   function recordCurrentVisit() {
-    try {
-      var pf = S.getCurrentPageFile(), v = readVisited();
-      var m = pf.match(/^(\d{2})-/);
-      if (m) { v[m[1]] = 1; localStorage.setItem(VISIT_KEY, JSON.stringify(v)); }
-    } catch (e) {}
+    var n = S.getChapterNum();
+    if (n >= 0) { var v = readVisited(); v[String(n).padStart(2, "0")] = 1; S.writeJson(VISIT_KEY, v); }
   }
 
   function computeCone(orderId, byOrder) {
@@ -31,47 +29,29 @@
     return seen;
   }
 
-  function chapterHref(file) {
-    var lang = S.getCurrentLang();
-    return S.getSiteRoot() + (lang === "en" ? "" : lang + "/") + file;
-  }
-
   function openAtlas(opener, focusArg) {
-    var mdl = S.createModal({ id: "stoch-atlas-dialog", title: S.mt("atlasTitle", "35-Quotient Dual Atlas"), cls: "stoch-wide-modal", opener: opener });
-    var body = mdl.body;
-    body.innerHTML = "";
-
-    var tabs = S.makeEl("div", "stoch-tabs", { role: "tablist" });
-    var pDual = S.makeEl("div", "stoch-panel");
-    var pHorizon = S.makeEl("div", "stoch-panel"); pHorizon.hidden = true;
-    var t1 = S.makeEl("button", "stoch-tab", { type: "button", role: "tab", "aria-selected": "true" }, "Part V: G1 DAG / J(7,3)");
-    var t2 = S.makeEl("button", "stoch-tab", { type: "button", role: "tab", "aria-selected": "false" }, "Parts VI–VII: Horizon");
-    t1.addEventListener("click", function () { t1.setAttribute("aria-selected", "true"); t2.setAttribute("aria-selected", "false"); pDual.hidden = false; pHorizon.hidden = true; });
-    t2.addEventListener("click", function () { t2.setAttribute("aria-selected", "true"); t1.setAttribute("aria-selected", "false"); pDual.hidden = true; pHorizon.hidden = false; });
-    tabs.appendChild(t1); tabs.appendChild(t2);
-    body.appendChild(tabs); body.appendChild(pDual); body.appendChild(pHorizon);
-
+    var initialTab = "dual";
     if (focusArg && /^S[1-7]R[1-5]$/i.test(focusArg)) state.selected = focusArg.toUpperCase();
     else {
-      var cm = S.getCurrentPageFile().match(/^(\d{2})-/);
-      if (cm) {
-        var n = parseInt(cm[1], 10);
-        if (n >= 51 && n <= 85) {
-          var qidx = n - 51;
-          state.selected = "S" + (Math.floor(qidx / 5) + 1) + "R" + ((qidx % 5) + 1);
-        }
-        else if (n >= 86 && n <= 99) { t2.click(); }
-      }
+      var n = S.getChapterNum();
+      if (n >= 51 && n <= 85) {
+        var qidx = n - 51;
+        state.selected = "S" + (Math.floor(qidx / 5) + 1) + "R" + ((qidx % 5) + 1);
+      } else if (n >= 86 && n <= 99) initialTab = "horizon";
     }
+    var tm = S.createTabbedModal({
+      id: "stoch-atlas-dialog", title: S.mt("atlasTitle", "35-Quotient Dual Atlas"), cls: "stoch-wide-modal", opener: opener,
+      initialTab: initialTab, tabs: [["dual", "Part V: G1 DAG / J(7,3)"], ["horizon", "Parts VI–VII: Horizon"]]
+    });
+    var mdl = tm.mdl, pDual = tm.panels.dual, pHorizon = tm.panels.horizon;
 
     var ctrl = S.makeEl("div", "stoch-atlas-controls");
-    var gRow = S.makeEl("div", "stoch-quote-seg-row"), gBtns = [];
-    [["g1", "G1 DAG (83)"], ["j73", "P7□J(7,3) Projection"], ["both", "Both"]].forEach(function (sp) {
-      var b = S.makeEl("button", "stoch-quote-seg-btn", { type: "button", "aria-pressed": state.graphMode === sp[0] ? "true" : "false" }, sp[1]);
-      b.addEventListener("click", function () { state.graphMode = sp[0]; gBtns.forEach(function (x) { x.setAttribute("aria-pressed", x === b ? "true" : "false"); }); renderAll(); });
-      gBtns.push(b); gRow.appendChild(b);
+    var gSeg = S.makeSegRow({
+      items: [["g1", "G1 DAG (83)"], ["j73", "P7□J(7,3) Projection"], ["both", "Both"]],
+      activeId: state.graphMode,
+      onSelect: function (id) { state.graphMode = id; renderAll(); }
     });
-    ctrl.appendChild(gRow);
+    ctrl.appendChild(gSeg.el);
 
     var siteSel = S.makeEl("select", "stoch-atlas-select", { "aria-label": "Filter guard site" });
     siteSel.appendChild(S.makeEl("option", null, { value: "" }, "All sites (T1–T7)"));
@@ -84,7 +64,7 @@
     doorSel.addEventListener("change", function () { state.doorFilter = doorSel.value; renderAll(); });
     function populateDoors(data) {
       doorSel.innerHTML = "";
-      doorSel.appendChild(S.makeEl("option", null, { value: "" }, "All 5 Entry Doors"));
+      doorSel.appendChild(S.makeEl("option", null, { value: "" }, "All 7 Stratum Rooms"));
       (data && data.doors ? data.doors : []).forEach(function (dr) { doorSel.appendChild(S.makeEl("option", null, { value: dr.id }, dr.title)); });
       doorSel.value = state.doorFilter;
     }
@@ -182,7 +162,7 @@
         detailBox.appendChild(tripleRow);
         detailBox.appendChild(S.makeEl("p", "stoch-bm-local-note", null, "Stratum " + sel.stratum + " · Anchor " + sel.primary + "* · Fiber " + (sel.fiber || "-") + " triples (" + (sel.endo !== undefined ? sel.endo + "/" + sel.exo : "") + ") · " + sel.regime));
         detailBox.appendChild(S.makeEl("p", "stoch-bm-local-note", null, "Cone(" + sel.order + "): " + coneList.length + " quotients (" + coneList.join(", ") + ")"));
-        var go = S.makeEl("a", "stoch-quote-action-btn is-primary", { href: chapterHref(sel.file) }, "Open Ch. " + sel.ch + " →");
+        var go = S.makeEl("a", "stoch-quote-action-btn is-primary", { href: S.chapterHref(sel.file) }, "Open Ch. " + sel.ch + " →");
         go.addEventListener("click", function () { mdl.close(); });
         detailBox.appendChild(go);
       }
@@ -197,8 +177,8 @@
         card.appendChild(head);
         card.appendChild(S.makeEl("p", "stoch-bm-local-note", null, w.note));
         var links = S.makeEl("div", "stoch-quote-seg-row");
-        var a1 = S.makeEl("a", "stoch-bm-mini-btn", { href: chapterHref(w.laminarFile) }, "Part VI · Ch. " + w.laminar + " (Laminar)");
-        var a2 = S.makeEl("a", "stoch-bm-mini-btn", { href: chapterHref(w.superFile) }, "Part VII · Ch. " + w.superposed + " (Superposed)");
+        var a1 = S.makeEl("a", "stoch-bm-mini-btn", { href: S.chapterHref(w.laminarFile) }, "Part VI · Ch. " + w.laminar + " (Laminar)");
+        var a2 = S.makeEl("a", "stoch-bm-mini-btn", { href: S.chapterHref(w.superFile) }, "Part VII · Ch. " + w.superposed + " (Superposed)");
         links.appendChild(a1); links.appendChild(a2);
         card.appendChild(links); hGrid.appendChild(card);
       });
