@@ -140,7 +140,7 @@ Predicting past correlations never guarantees what an action changes. Judea Pear
 2. **Rung 2 (Intervention):** active manipulation written in Pearl's do-calculus as $P(y \mid \mathrm{do}(x))$, which cuts incoming arrows into $X$ to simulate forcing $X = x$ by external action.
 3. **Rung 3 (Counterfactuals):** retrospective necessity and blame, asking *given bad outcome $y$ after action $x$, would alternative $x'$ have prevented it?* No prospective experiment observes counterfactuals directly, because one unit cannot live two histories simultaneously.
 
-Policy choices are always Rung 2 or Rung 3 questions. Answering them from Rung 1 correlations without causal assumptions is the single most common category mistake in automated decision-making.
+Policy choices are always Rung 2 or Rung 3 questions. Answering them from Rung 1 correlations without causal assumptions is the single most common category mistake in automated decision-making. For an algebraic 3-node confounding check ($Z \to X$, $Z \to Y$, $X \to Y$) on $200$ hypothetical arrivals split evenly between Mild ($Z = 0$) and Severe ($Z = 1$): suppose $20$ of $100$ Mild patients receive drug $X = 1$ ($1$ dies, $5\\%$) vs. $80$ untreated ($8$ die, $10\\%$), while $80$ of $100$ Severe patients receive $X = 1$ ($40$ die, $50\\%$) vs. $20$ untreated ($16$ die, $80\\%$). Passively comparing treated ($41/100 = 41\\%$) against untreated ($24/100 = 24\\%$) makes the drug look harmful, whereas cutting the arrow $Z \to X$ under $\mathrm{do}(X)$ averages across the $50\text{--}50$ severity mix: $P(Y = 1 \mid \mathrm{do}(X = 1)) = 0.5(5\\%) + 0.5(50\\%) = 27.5\\%$ versus $P(Y = 1 \mid \mathrm{do}(X = 0)) = 0.5(10\\%) + 0.5(80\\%) = 45.0\\%$, cutting mortality by $17.5$ percentage points.
 
 ## 2. Invariant Causal Prediction and structural identification
 
@@ -160,7 +160,16 @@ Take binary action $X \in \lbrace x, x'\rbrace$ and binary outcome $Y \in \lbrac
 
 $$\mathrm{PNS} = \mathbb{P}(Y\_x = 1, Y\_{x'} = 0).$$
 
-In plain words, $\mathrm{PNS}$ measures the fraction of units that would recover under treatment and fail without it, a joint quantity never directly seen because one unit cannot live both histories. Because we never see both $Y\_x$ and $Y\_{x'}$ on the same person, $\mathrm{PNS}$ is only partially identified. From experimental marginals $P(y \mid \mathrm{do}(x))$ and $P(y \mid \mathrm{do}(x'))$ alone, Fréchet–Hoeffding bounds yield a wide interval:
+In plain words, $\mathrm{PNS}$ measures the fraction of units that would recover under treatment and fail without it, a joint quantity never directly seen because one unit cannot live both histories. Splitting all units into the four unseen counterfactual combinations $(Y\_x, Y\_{x'})$ makes the partial-identification algebra visible:
+
+| Counterfactual Type | Treated $Y\_x$ | Untreated $Y\_{x'}$ | Share | Plain Meaning |
+| :--- | :---: | :---: | :---: | :--- |
+| Always recovers | $1$ | $1$ | $p\_{11}$ | Survives either way |
+| **Helped ($\mathrm{PNS}$)** | **$1$** | **$0$** | **$p\_{10}$** | **Survives only if treated** |
+| Harmed | $0$ | $1$ | $p\_{01}$ | Dies only if treated |
+| Never recovers | $0$ | $0$ | $p\_{00}$ | Dies either way |
+
+From experimental marginals $P(y \mid \mathrm{do}(x)) = p\_{11} + p\_{10}$ and $P(y \mid \mathrm{do}(x')) = p\_{11} + p\_{01}$ alone, Fréchet–Hoeffding bounds trap $p\_{10}$ inside a wide interval:
 
 $$\max\bigl(0,\mkern3mu P(y \mid \mathrm{do}(x)) - P(y \mid \mathrm{do}(x'))\bigr) \le \mathrm{PNS} \le \min\bigl(P(y \mid \mathrm{do}(x)),\mkern3mu P(y' \mid \mathrm{do}(x'))\bigr).$$
 
@@ -201,7 +210,7 @@ Check the edge cases cleanly: outside perfection ($\mathrm{PPV}\_a < 1, \mathrm{
 
 Popular explainability tools, including SHAP (Lundberg & Lee 2017), LIME (Ribeiro, Singh & Guestrin 2016), and partial-dependence plots, decompose a fitted model $f$ on the archive ($P\_2$), whereas interventions alter mechanisms in the world ($P\_1$; Pearl 2009):
 
-1. **Attribution reads the model, not the world.** Take a confounded linear setup where latent $Z$ drives both cause $X = aZ + \varepsilon\_X$ ($a > 0$, independent noise $\sigma\_X^2 > 0$) and outcome $Y = X + \gamma Z + \varepsilon\_Y$ ($\gamma > 0$) alongside a clean proxy $W$ driven solely by $Z$ (either noiseless $W = Z$ with $\gamma > 1$, or lower-noise $W = bZ + \varepsilon\_W$ with $b > 0$, $b/\sigma\_W^2 > a/\sigma\_X^2$, and large $\gamma$): $\mathrm{do}(X)$ shifts $Y$ by one unit while $\mathrm{do}(W)$ changes nothing. Yet for large $\gamma$, regressions weight $W$ above $X$. Evaluating SHAP (Lundberg & Lee 2017) under the causal-versus-model distinction of Janzing, Minorics, and Blöbaum (2020), both conditional and marginal Shapley attributions on $f$'s inputs inherit that reversed ranking; only estimating $\mathbb{P}(Y \mid \mathrm{do}(x))$ on an identified causal graph restores world order.
+1. **Attribution reads the model, not the world.** Take a confounded linear setup where latent $Z$ drives both cause $X = aZ + \varepsilon\_X$ ($a > 0$, independent noise $\sigma\_X^2 > 0$) and outcome $Y = X + \gamma Z + \varepsilon\_Y$ ($\gamma > 0$) alongside a clean proxy $W$ driven solely by $Z$ (either noiseless $W = Z$ with $\gamma > 1$, or lower-noise $W = bZ + \varepsilon\_W$ with $b > 0$, $b/\sigma\_W^2 > a/\sigma\_X^2$, and large $\gamma$): $\mathrm{do}(X)$ shifts $Y$ by one unit while $\mathrm{do}(W)$ changes nothing. Yet for large $\gamma$, regressions weight $W$ above $X$. Shapley attribution splits a prediction jump across features by averaging each feature's marginal contribution over all feature arrival orders: in the toy case $X = Z + \varepsilon\_X$, $W = Z$, and $Y = X + 2Z$, whenever $W$ enters before $X$ it steals the shared $Z$ signal ($+3$ per unit change) while $X$ keeps only residual noise, reversing true world impact ($\mathrm{do}(X)=1$, $\mathrm{do}(W)=0$). Evaluating SHAP (Lundberg & Lee 2017) under the causal-versus-model distinction of Janzing, Minorics, and Blöbaum (2020), both conditional and marginal Shapley attributions on $f$'s inputs inherit that reversed ranking; only estimating $\mathbb{P}(Y \mid \mathrm{do}(x))$ on an identified causal graph restores world order.
 2. **Decomposition assumes model accuracy.** Explaining a model where structural discrepancy $\delta(x)$ (distinct from §4's rank discount $\delta\_{\mathrm{status}}$) is huge merely explains the model's mistake.
 3. **Importance shifts with coding and distance.** Correlated features split credit arbitrarily; exact Shapley attributions preserve rank under strictly monotone (invertible) input reparameterizations of the same prediction map $g(T(x)) = f(x)$, whereas LIME's local neighborhood weights (Ribeiro, Singh & Guestrin 2016) shift under nonlinear rescaling.
 
