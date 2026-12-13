@@ -7,7 +7,7 @@ inductive TokKind
   | act | lex | lparen | survival | minimaxRegret | rparen
   | brake | tts | ge | ttr
   | write | read | scope | halt
-  deriving DecidableEq, Repr
+  deriving DecidableEq
 
 inductive Tok
   | frame | insulate | openK | reopen | type3
@@ -15,15 +15,15 @@ inductive Tok
   | act | lex | lparen | survival | minimaxRegret | rparen
   | brake | tts | ge | ttr
   | write | read | scope (name : String) | halt
-  deriving DecidableEq, Repr
+  deriving DecidableEq
 
-inductive Lookahead | eof | tok (k : TokKind) deriving DecidableEq, Repr
+inductive Lookahead | eof | tok (k : TokKind) deriving DecidableEq
 
 inductive NonTerm
   | sentence | framing | optMode | optType3
   | counting | interval | optDeff | optVintages
   | body | decision | optBrake | brake | ops | write | read | tail | step
-  deriving DecidableEq, Repr
+  deriving DecidableEq
 
 def first : NonTerm → List TokKind
   | .sentence | .step | .framing => [.frame]
@@ -64,43 +64,43 @@ def ll1Condition : Bool :=
 
 theorem ll1_disjoint : ll1Condition = true := by decide
 
-inductive FrameMode | insulate | openMode | reopen deriving DecidableEq, Repr
+inductive FrameMode | insulate | openMode | reopen deriving DecidableEq
 
 structure Interval where
   l : Int
   u : Int
-  deriving DecidableEq, Repr
+  deriving DecidableEq
 
 structure Framing where
   mode : Option FrameMode
   type3 : Bool
-  deriving DecidableEq, Repr
+  deriving DecidableEq
 
 structure Counting where
   interval : Interval
   deff : Bool
   vintages : Bool
-  deriving DecidableEq, Repr
+  deriving DecidableEq
 
-inductive IoOp | write (scope : String) | read (scope : String) deriving DecidableEq, Repr
+inductive IoOp | write (scope : String) | read (scope : String) deriving DecidableEq
 
 inductive StepTail where
   | eof
   | halt
   | next (framing : Framing) (counting : Counting) (brake : Bool) (ops : List IoOp) (tail : StepTail)
-  deriving DecidableEq, Repr
+  deriving DecidableEq
 
 structure Body where
   brake : Bool
   ops : List IoOp
   tail : StepTail
-  deriving DecidableEq, Repr
+  deriving DecidableEq
 
 structure Step where
   framing : Framing
   counting : Counting
   body : Body
-  deriving DecidableEq, Repr
+  deriving DecidableEq
 
 abbrev Sentence := Step
 

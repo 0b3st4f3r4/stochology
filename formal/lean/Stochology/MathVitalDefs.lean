@@ -9,7 +9,7 @@ structure ReserveDynamics where
   inflow : Int
   outflow : Int
   tailScale : Int
-  deriving DecidableEq, Repr
+  deriving DecidableEq
 
 def ReserveDynamics.Valid (d : ReserveDynamics) : Prop :=
   0 ≤ d.inflow ∧ 0 ≤ d.outflow ∧ 0 ≤ d.tailScale ∧
@@ -97,7 +97,7 @@ inductive SurvivalOutcome
   | recoversInTime
   | crossesAfterRuin
   | noCrossingWithinHorizon
-  deriving DecidableEq, Repr
+  deriving DecidableEq
 
 def SurvivalOutcome.tag : SurvivalOutcome → Nat
   | .recoversInTime => 0

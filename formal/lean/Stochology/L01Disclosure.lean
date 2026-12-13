@@ -10,7 +10,7 @@ structure Level1Cue where
   axis : Fin 4
   algedonic : Bool
   codd : Fin 4
-  deriving DecidableEq, Repr
+  deriving DecidableEq
 
 def Level1Cue.pack (c : Level1Cue) : Fin 256 :=
   ⟨c.regime.val * 32 + c.axis.val * 8 + (if c.algedonic then 4 else 0) + c.codd.val, by
@@ -61,7 +61,7 @@ structure L01ClockHandoff where
   ttrSwitch : Int
   timeoutMs : Nat
   budgetMs : Nat
-  deriving DecidableEq, Repr
+  deriving DecidableEq
 
 def L01ClockHandoff.ttrEff (h : L01ClockHandoff) : Int :=
   h.ttrDetect + h.ttrDelib + h.ttrSwitch
@@ -94,7 +94,7 @@ theorem l01_dtn_timeout_breaches_t5 {s : State}
 /-- Series reliability model (`R_(1) = min_i R_i`) preventing arithmetic-mean compensation. -/
 structure StructuralSeries where
   strengths : List Int
-  deriving DecidableEq, Repr
+  deriving DecidableEq
 
 def StructuralSeries.minStrength (s : StructuralSeries) : Option Int :=
   foldList s.strengths
@@ -124,7 +124,7 @@ structure PaukerKassirerSplitLedger where
   lfn : Rat
   alphaLoc : Rat
   alphaInst : Rat
-  deriving DecidableEq, Repr
+  deriving DecidableEq
 
 abbrev pkThreshold := AlgebraFilter1.pStarPK
 
@@ -169,7 +169,7 @@ structure ProofStandards where
   cost : Rat
   eta : Rat
   loss : Rat
-  deriving DecidableEq, Repr
+  deriving DecidableEq
 
 def ProofStandards.pkRatio (p : ProofStandards) : Rat :=
   AlgebraFilter1.pStarPK p.cFP p.lFN

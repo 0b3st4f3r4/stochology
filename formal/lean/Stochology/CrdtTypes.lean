@@ -7,7 +7,7 @@ inductive CrdtError
   | invalidDomain
   | capacityFull
   | quorumViolation
-  deriving DecidableEq, Repr
+  deriving DecidableEq
 
 /-- Grow-only set of consumed linear authorization identifiers (`stoch_crdt::SpentCapabilities`). -/
 structure SpentCapabilities where
@@ -223,7 +223,7 @@ inductive ExilePhase
   | canary
   | pharmacovigilance
   | active
-  deriving DecidableEq, Repr
+  deriving DecidableEq
 
 namespace ExilePhase
 
@@ -266,7 +266,7 @@ structure RehabPolicy where
   qFraud : Nat
   qRehab : Nat
   tBase : Nat
-  deriving DecidableEq, Repr
+  deriving DecidableEq
 
 namespace RehabPolicy
 

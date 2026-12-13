@@ -10,7 +10,7 @@ structure AnnotatedEvidence where
   mu_le_scale : mu ≤ scale
   lambda_nonneg : 0 ≤ lambda
   lambda_le_scale : lambda ≤ scale
-  deriving DecidableEq, Repr
+  deriving DecidableEq
 
 namespace AnnotatedEvidence
 

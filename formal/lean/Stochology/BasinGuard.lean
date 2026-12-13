@@ -16,7 +16,7 @@ namespace Stochology
 inductive BasinAttestation
   | attested
   | unverified
-  deriving DecidableEq, Repr
+  deriving DecidableEq
 
 /-- Position of the sealed loss interval against the cost threshold. -/
 inductive CostOrder
@@ -24,7 +24,7 @@ inductive CostOrder
   | lowerEqUpperAbove
   | upperAtOrBelow
   | strictStraddle
-  deriving DecidableEq, Repr
+  deriving DecidableEq
 
 /-- Terminal route of the Step 3 decision table. -/
 inductive Route
@@ -35,7 +35,7 @@ inductive Route
   | regimeIB
   | regimeII
   | refusal
-  deriving DecidableEq, Repr
+  deriving DecidableEq
 
 /-- Everything a live step may read before an outcome exists. -/
 structure PreOutcomeState where
@@ -44,13 +44,13 @@ structure PreOutcomeState where
   tampered : Bool
   order : CostOrder
   reversible : Bool
-  deriving DecidableEq, Repr
+  deriving DecidableEq
 
 /-- Realized spillover, available only after the trajectory closes. -/
 structure PostTrajectoryAudit where
   leontief : Int
   basinSpillover : Int
-  deriving DecidableEq, Repr
+  deriving DecidableEq
 
 /-- Step 3 evaluated top to bottom, with Step 2 precedence on tampering. -/
 def route (s : PreOutcomeState) : Route :=

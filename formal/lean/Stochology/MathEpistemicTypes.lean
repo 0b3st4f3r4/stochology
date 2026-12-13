@@ -32,7 +32,7 @@ theorem except_bind_eq_ok {ε α β : Type} {x : Except ε α} {f : α → Excep
 inductive MathError
   | invalidDomain (msg : String)
   | overflow
-  deriving DecidableEq, Repr
+  deriving DecidableEq
 
 inductive OperatorError
   | overflow
@@ -40,7 +40,7 @@ inductive OperatorError
   | outOfRange (msg : String)
   | empty (msg : String)
   | nonPositive (msg : String)
-  deriving DecidableEq, Repr
+  deriving DecidableEq
 
 def OperatorError.code : OperatorError → Int
   | .overflow => -1

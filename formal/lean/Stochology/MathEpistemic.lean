@@ -7,7 +7,7 @@ structure Nonresponse where
   rho : Int
   sigma : Int
   responseFraction : Int
-  deriving DecidableEq, Repr
+  deriving DecidableEq
 
 def Nonresponse.Valid (p : Nonresponse) : Prop :=
   -UNIT ≤ p.rho ∧ p.rho ≤ UNIT ∧ 0 ≤ p.sigma ∧ p.sigma ≤ SIGMA_CAP ∧
@@ -187,7 +187,7 @@ theorem signedBias_sign {p : Nonresponse} {sb : Int} (h : signedBias p = .ok sb)
 structure Interval where
   lo : Int
   hi : Int
-  deriving DecidableEq, Repr
+  deriving DecidableEq
 
 def Interval.new (lo hi : Int) : Except MathError Interval :=
   if lo > hi then .error (.invalidDomain "inverted interval")

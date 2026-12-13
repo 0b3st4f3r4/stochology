@@ -1,16 +1,16 @@
 namespace Stochology
 
-inductive Axis | epi | vital | gov deriving DecidableEq, Repr
-inductive Site | t1 | t2 | t3 | t4 | t5 | t6 | t7 deriving DecidableEq, Repr
-inductive PropId | p1 | p2 | p3 deriving DecidableEq, Repr
-inductive Reason | skeleton | axial | marginMissing | budget | reopen deriving DecidableEq, Repr
+inductive Axis | epi | vital | gov deriving DecidableEq
+inductive Site | t1 | t2 | t3 | t4 | t5 | t6 | t7 deriving DecidableEq
+inductive PropId | p1 | p2 | p3 deriving DecidableEq
+inductive Reason | skeleton | axial | marginMissing | budget | reopen deriving DecidableEq
 inductive Verdict
   | interior
   | boundary (s : Site) (m : Int)
   | collapse (p : PropId) (s : Site) (step : Nat)
   | unparsable (r : Reason)
-  deriving DecidableEq, Repr
-inductive Out | err (code : Int) | ok (v : Verdict) deriving DecidableEq, Repr
+  deriving DecidableEq
+inductive Out | err (code : Int) | ok (v : Verdict) deriving DecidableEq
 
 def Site.axis : Site → Axis
   | .t1 | .t2 | .t3 => .epi

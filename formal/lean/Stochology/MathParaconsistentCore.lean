@@ -8,7 +8,7 @@ inductive FdeState
   | true
   | false
   | both
-  deriving DecidableEq, Repr
+  deriving DecidableEq
 
 namespace FdeState
 
@@ -197,7 +197,7 @@ inductive CoddValue
   | applicableUnknown
   | inapplicable
   | notAskable
-  deriving DecidableEq, Repr
+  deriving DecidableEq
 
 namespace CoddValue
 
@@ -237,7 +237,7 @@ inductive ScaleKind
   | ordinal
   | intervalScale
   | ratio
-  deriving DecidableEq, Repr
+  deriving DecidableEq
 
 namespace ScaleKind
 
@@ -270,14 +270,14 @@ end ScaleKind
 inductive LocalConsistency
   | consistent
   | contested
-  deriving DecidableEq, Repr
+  deriving DecidableEq
 
 /-- Pre-decisional Filter I record pairing Codd missingness with Belnap--Dunn conflict tracking. -/
 structure Filter1Claim where
   value : CoddValue
   fde : FdeState
   consistency : LocalConsistency
-  deriving DecidableEq, Repr
+  deriving DecidableEq
 
 namespace Filter1Claim
 

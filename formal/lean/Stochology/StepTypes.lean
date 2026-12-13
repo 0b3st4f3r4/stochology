@@ -24,7 +24,7 @@ inductive CoreError
   | aggregateForbidden | boundsInverted | capacityNonPositive | reserveNegative
   | scaleOverflow | extentMissing | tapeUnsealed | axisUnguarded
   | probeUnderflow | boundaryUnlicensed | sitePropositionMismatch | abiMismatch
-  deriving DecidableEq, Repr
+  deriving DecidableEq
 
 def CoreError.code : CoreError → Int
   | .aggregateForbidden => -1 | .boundsInverted => -2 | .capacityNonPositive => -3
@@ -35,24 +35,24 @@ def CoreError.code : CoreError → Int
 def Site.code : Site → Nat
   | .t1 => 1 | .t2 => 2 | .t3 => 3 | .t4 => 4 | .t5 => 5 | .t6 => 6 | .t7 => 7
 
-inductive Constraint | vitalFloor | governanceFloor deriving DecidableEq, Repr
+inductive Constraint | vitalFloor | governanceFloor deriving DecidableEq
 def Constraint.code : Constraint → Nat | .vitalFloor => 0 | .governanceFloor => 1
 
 inductive HaltCause
   | survivalLatency | governanceChannel | irreversibleProbeRefused
   | survivalAndGovernance | lethalOmissionImpasse
-  deriving DecidableEq, Repr
+  deriving DecidableEq
 
 def HaltCause.code : HaltCause → Nat
   | .survivalLatency => 0 | .governanceChannel => 1
   | .irreversibleProbeRefused => 2 | .survivalAndGovernance => 3
   | .lethalOmissionImpasse => 4
 
-inductive ControlTape | attested | unattested deriving DecidableEq, Repr
+inductive ControlTape | attested | unattested deriving DecidableEq
 
 structure SevenReadings where
   (m1 m2 m3 m4 m5 m6 m7 : Int)
-  deriving DecidableEq, Repr
+  deriving DecidableEq
 
 def SevenReadings.all (v : Int) : SevenReadings := ⟨v, v, v, v, v, v, v⟩
 def SevenReadings.toList (r : SevenReadings) : List Int :=
@@ -61,16 +61,16 @@ def SevenReadings.toList (r : SevenReadings) : List Int :=
 inductive Instrument
   | sealed (readings : SevenReadings)
   | incomplete (slot : Site)
-  deriving DecidableEq, Repr
+  deriving DecidableEq
 
 def Instrument.isSealed : Instrument → Bool
   | .sealed _ => true
   | .incomplete _ => false
 
-structure Guards where instrument : Instrument deriving DecidableEq, Repr
-structure Bounds where (l u nEff defect : Int) deriving DecidableEq, Repr
-structure Capacity where (c b r : Int) deriving DecidableEq, Repr
-structure Thresholds where (acceptThreshold bandWidth : Int) deriving DecidableEq, Repr
+structure Guards where instrument : Instrument deriving DecidableEq
+structure Bounds where (l u nEff defect : Int) deriving DecidableEq
+structure Capacity where (c b r : Int) deriving DecidableEq
+structure Thresholds where (acceptThreshold bandWidth : Int) deriving DecidableEq
 
 structure Params where
   (tts ttrEff : Int)
@@ -79,16 +79,16 @@ structure Params where
   clocksMissing : Bool := false
   reopenSealed : Bool := false
   thresholds : Thresholds
-  deriving DecidableEq, Repr
+  deriving DecidableEq
 
 structure State where
   bounds : Bounds
   capacity : Capacity
   guards : Guards
   params : Params
-  deriving DecidableEq, Repr
+  deriving DecidableEq
 
-inductive ActionSet | external | inwardOnly | none deriving DecidableEq, Repr
+inductive ActionSet | external | inwardOnly | none deriving DecidableEq
 
 inductive Regime
   | bufferedAction
@@ -97,7 +97,7 @@ inductive Regime
   | quarantine (missing : Site)
   | algedonicHalt (cause : HaltCause)
   | noAction
-  deriving DecidableEq, Repr
+  deriving DecidableEq
 
 def Regime.tag : Regime → Nat
   | .bufferedAction => 0 | .reversibleFractionalProbe _ => 1

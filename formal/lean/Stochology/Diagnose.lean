@@ -9,7 +9,7 @@ structure StepReading where
   thetaBasin : Option Int
   absorbed : Bool
   reserve : Int
-  deriving DecidableEq, Repr
+  deriving DecidableEq
 
 structure Diagnosis where
   bindingAxis : Option Axis
@@ -20,7 +20,7 @@ structure Diagnosis where
   sVital : Option Int
   sGov : Option Int
   thetaBasin : Option Int
-  deriving DecidableEq, Repr
+  deriving DecidableEq
 
 /-- Fold readings over selected steps; any `none` poisons the fold (`diagnose.rs:159-179`). -/
 def foldScores : List (Option Int) → Option Int

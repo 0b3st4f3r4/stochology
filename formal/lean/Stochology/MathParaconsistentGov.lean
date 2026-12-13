@@ -6,14 +6,14 @@ namespace Stochology
 inductive GovError
   | outOfRange
   | overflow
-  deriving DecidableEq, Repr
+  deriving DecidableEq
 
 /-- Sign of the differential determined solely by governance relative to a caller-declared pivot (`governance.rs:118-145`). -/
 inductive DifferentialSign
   | positive
   | negative
   | neutral
-  deriving DecidableEq, Repr
+  deriving DecidableEq
 
 namespace DifferentialSign
 

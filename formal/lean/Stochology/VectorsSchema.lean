@@ -42,7 +42,7 @@ structure VectorRow where
   expect_binding_axis : Int := -1
   expect_reason : Int := -1
   expect_error : Int := -1
-  deriving DecidableEq, Repr
+  deriving Inhabited
 
 def tapeOf (v : Int) : ControlTape :=
   if v == 1 then .attested else .unattested

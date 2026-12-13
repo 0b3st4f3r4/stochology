@@ -6,7 +6,7 @@ namespace Stochology
 structure Claim where
   conductance : Int
   digest : Nat
-  deriving DecidableEq, Repr
+  deriving DecidableEq
 
 namespace Claim
 
@@ -65,7 +65,7 @@ structure SignedWitness where
   epoch : Nat
   conductanceMillionths : Int
   digest : Nat
-  deriving DecidableEq, Repr
+  deriving DecidableEq
 
 namespace SignedWitness
 
@@ -87,7 +87,7 @@ structure EquivocationCertificate where
   epoch : Nat
   claimA : Claim
   claimB : Claim
-  deriving DecidableEq, Repr
+  deriving DecidableEq
 
 namespace EquivocationCertificate
 
@@ -160,7 +160,7 @@ end EquivocationCertificate
 inductive WitnessOutcome
   | consistent (medianMillionths : Int)
   | conflicted (conservativeMinMillionths : Int) (certificates : List EquivocationCertificate)
-  deriving DecidableEq, Repr
+  deriving DecidableEq
 
 def StrictlySortedClaim : List Claim → Prop
   | [] => True

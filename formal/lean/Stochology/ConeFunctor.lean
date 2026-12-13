@@ -100,7 +100,7 @@ structure OrderMeasure where
   gov : Option Int
   thetaBasin : Option Int
   absorbed : Bool
-  deriving DecidableEq, Repr
+  deriving DecidableEq
 
 /-- Per-quotient triadic collapse minimum respecting absorption (`vital` excluded when absorbed). -/
 def OrderMeasure.triadFold (o : OrderMeasure) : Option Int :=

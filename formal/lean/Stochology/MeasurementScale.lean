@@ -7,7 +7,7 @@ import Stochology.MathEpistemicMoulton
 namespace Stochology
 
 /-- Operations gated by Stevens measurement scale. -/
-inductive ScaleOp | mean | did | medianOdd | rankCorr deriving DecidableEq, Repr
+inductive ScaleOp | mean | did | medianOdd | rankCorr deriving DecidableEq
 
 def ScaleKind.allowsOp : ScaleKind → ScaleOp → Bool
   | .nominal, _ => false
@@ -118,12 +118,12 @@ theorem combineDeffAdditiveSigned_moulton_psd_ok {n S mMax rho excess deffKish :
 /-- Typed live per-step control output (nominal wrapper isolating `Step` from `Diagnose`). -/
 structure StepOutput where
   regime : Regime
-  deriving DecidableEq, Repr
+  deriving DecidableEq
 
 /-- Typed retrospective diagnostic verdict (`D_diag`, strictly ex-post under Brake 4). -/
 structure DiagnoseReport where
   diagnosis : Diagnosis
-  deriving DecidableEq, Repr
+  deriving DecidableEq
 
 /-- Canonical live step wrapper returning `StepOutput` without consulting any trajectory fold. -/
 def runStepOnly (s : State) : Except CoreError StepOutput :=
@@ -137,7 +137,6 @@ def foldDiagnoseOnly (steps : List StepReading) : DiagnoseReport :=
 structure Brake4Closure where
   stepOut : Except CoreError StepOutput
   diagReport : DiagnoseReport
-  deriving Repr
 
 def Brake4Closure.evaluate (s : State) (steps : List StepReading) : Brake4Closure :=
   ⟨runStepOnly s, foldDiagnoseOnly steps⟩

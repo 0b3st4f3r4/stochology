@@ -4,7 +4,7 @@ namespace Stochology
 
 inductive Stratum where
   | s1 | s2 | s3 | s4 | s5 | s6 | s7
-  deriving DecidableEq, Repr
+  deriving DecidableEq
 
 inductive ExposureRegime where
   | transTriadicKeystone
@@ -12,7 +12,7 @@ inductive ExposureRegime where
   | vitalAxialExposure
   | epistemicAxialExposure
   | pureEpistemicConcentration
-  deriving DecidableEq, Repr
+  deriving DecidableEq
 
 /-- Canonical quotient cell identifier `S1R1..S7R5` (`Fin 35`, ordered row-major `0..34`). -/
 abbrev QuotientId := Fin 35
@@ -95,7 +95,7 @@ structure TableRow where
   fiberSize : Nat
   endoCount : Nat
   exoCount : Nat
-  deriving DecidableEq, Repr
+  deriving DecidableEq
 
 /-- Stratum anchor designations (recorded rather than derived; Table B.1 / §B.2). -/
 def stratumAnchors : List (Stratum × Site) :=

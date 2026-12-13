@@ -89,7 +89,8 @@ theorem lundberg_ruin_bound {Ω : Type*} {m0 : MeasurableSpace Ω} {μ : Measure
     (hsup : Supermartingale (fun t ω => Real.exp (-R * U t ω)) 𝒢 μ) :
     μ.real {ω | ∃ t : ℕ, U t ω ≤ 0} ≤ Real.exp (-R * u) := by
   have hsub : {ω | ∃ t : ℕ, U t ω ≤ 0} ⊆ {ω | ∃ t : ℕ, 1 ≤ Real.exp (-R * U t ω)} := by
-    rintro ω ⟨t, ht⟩; exact ⟨t, Real.one_le_exp (by nlinarith)⟩
+    rintro ω ⟨t, ht⟩
+    exact ⟨t, Real.one_le_exp (mul_nonneg_of_nonpos_of_nonpos (neg_nonpos.mpr hR.le) ht)⟩
   have hville := StochologyMathlib.Stochastic.ville_maximal_ineq_exists hsup
     (fun t ω => Real.exp_nonneg _) one_pos
   rw [show ∫ ω, Real.exp (-R * U 0 ω) ∂μ = Real.exp (-R * u) by simp [hU0], div_one] at hville
@@ -244,7 +245,9 @@ theorem foldEquilibria_roots_and_jacobian {a gammaConv L_eff : ℝ}
   have h2 : 2 * a * gammaConv ≠ 0 := by positivity
   have hd : deltaFold a gammaConv L_eff = (1 - a) ^ 2 - 4 * a * gammaConv * L_eff := rfl
   unfold foldRootMinus foldRootPlus foldJacobian
-  exact ⟨by field_simp [h2]; nlinarith, by field_simp [h2]; nlinarith, by field_simp [h2]; ring, by field_simp [h2]; ring⟩
+  exact ⟨by field_simp [h2]; linear_combination hsq + hd,
+    by field_simp [h2]; linear_combination hsq + hd,
+    by field_simp [h2]; ring, by field_simp [h2]; ring⟩
 
 /-- Before `μ_crit` (`L_eff < μ_crit`), `d̄_-` is locally contractive: `0 < J(d̄_-) < 1`. -/
 theorem fold_local_stability_before_muCrit {a gammaConv L_eff : ℝ}
@@ -269,7 +272,7 @@ theorem fold_no_real_equilibrium_past_muCrit {a gammaConv L_eff : ℝ}
     unfold deltaFold muCrit at *; rw [div_lt_iff₀' h4] at hcrit; linarith
   have hid : 4 * a * gammaConv * (a * gammaConv * d ^ 2 - (1 - a) * d + L_eff) =
       (2 * a * gammaConv * d - (1 - a)) ^ 2 - deltaFold a gammaConv L_eff := by unfold deltaFold; ring
-  exact pos_of_mul_pos_right (by rw [hid]; nlinarith [sq_nonneg (2 * a * gammaConv * d - (1 - a))]) h4.le
+  exact pos_of_mul_pos_right (by rw [hid]; linarith [sq_nonneg (2 * a * gammaConv * d - (1 - a))]) h4.le
 
 end BifurcationFold
 

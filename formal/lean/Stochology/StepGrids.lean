@@ -5,7 +5,7 @@ namespace Stochology
 structure Geometry where
   (l u c : Int)
   reversible : Bool
-  deriving DecidableEq, Repr
+  deriving DecidableEq
 
 def gridGeometries : List Geometry :=
   [ ⟨400, 800, 200, true⟩,
@@ -58,7 +58,7 @@ structure GridBPoint where
   geom : Geometry
   (latency vf gf gc : Bool)
   state : State
-  deriving DecidableEq, Repr
+  deriving DecidableEq
 
 def gridBPoints : List GridBPoint :=
   gridGeometries.flatMap fun g =>

@@ -12,7 +12,7 @@ structure ReopenContract where
   escrow : Rat
   (quorumVotes quorumThreshold : Nat)
   (deltaStatusZero frameExpanded : Bool)
-  deriving DecidableEq, Repr
+  deriving DecidableEq
 
 def ReopenContract.isAttested (c : ReopenContract) : Bool :=
   decide (0 < c.escrow) && decide (0 < c.quorumThreshold) &&
@@ -66,13 +66,13 @@ theorem attested_reseal_restores_future_seal (c : ReopenContract) (newDigest : N
 
 /-! ### 2. Brake3Sunset (Cap. 97 Invariant 3) -/
 
-inductive Brake3Mode | normal | fastPath | haltIII_B deriving DecidableEq, Repr
+inductive Brake3Mode | normal | fastPath | haltIII_B deriving DecidableEq
 
 /-- Reflexive Brake 3 with hysteresis deadband and non-self-extending sunset (Ch. 97). -/
 structure Brake3Sunset where
   (tauFast tauBureauc deltaHyst elapsed sunsetLimit : Rat)
   (ratifiedByForum active : Bool)
-  deriving DecidableEq, Repr
+  deriving DecidableEq
 
 def Brake3Sunset.eval (b : Brake3Sunset) (tts : Rat) : Brake3Mode :=
   if tts < b.tauFast then .haltIII_B

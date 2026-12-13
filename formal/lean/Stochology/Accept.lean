@@ -27,7 +27,7 @@ structure Tx where
   reopen : Bool := false
   tau : Int := 100000
   band : Int := 50000
-  deriving DecidableEq, Repr
+  deriving DecidableEq
 
 def weakestOn (tx : Tx) (s : Site) : Option Int :=
   match s.axis with | .epi => tx.mEpi | .vital => tx.mVital | .gov => tx.mGov

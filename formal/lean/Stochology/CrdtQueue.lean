@@ -7,14 +7,14 @@ structure StoreCarryBundle (α : Type) where
   payload : α
   expiryEpoch : Nat
   urgent : Bool
-  deriving DecidableEq, Repr
+  deriving DecidableEq
 
 /-- Bounded delay-tolerant store-carry queue (`stoch_crdt::StoreCarryQueue`). -/
 structure StoreCarryQueue (α : Type) where
   capacity : Nat
   shedThreshold : Nat
   items : List (StoreCarryBundle α)
-  deriving DecidableEq, Repr
+  deriving DecidableEq
 
 namespace StoreCarryQueue
 

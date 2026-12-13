@@ -103,7 +103,7 @@ theorem isotonicProjection_unique {n : ℕ} {y x₁ x₂ : EuclideanSpace ℝ (F
       rw [hneg, inner_neg_right, ← sub_eq_add_neg, ← inner_sub_left, h1,
         real_inner_self_eq_norm_sq, norm_neg]
     linarith
-  have hnorm : ‖x₁ - x₂‖ = 0 := by nlinarith [norm_nonneg (x₁ - x₂)]
+  have hnorm : ‖x₁ - x₂‖ = 0 := sq_eq_zero_iff.mp (le_antisymm hsq (sq_nonneg _))
   exact sub_eq_zero.mp (norm_eq_zero.mp hnorm)
 
 /-- Moreau cone-polar characterization of the isotonic projection:
@@ -231,7 +231,7 @@ theorem isotonicProjection_jump_tail_sum_zero {n : ℕ} {y xhat : EuclideanSpace
     have h0 := hproj (xhat - eps • stepVec n k) hsub_mem
     have heq : (xhat - eps • stepVec n k) - xhat = -(eps • stepVec n k) := by abel
     rw [heq, inner_neg_right, inner_smul_right] at h0
-    nlinarith
+    exact nonneg_of_mul_nonneg_right (neg_nonpos.mp h0) heps
   have hinner : inner ℝ (y - xhat) (stepVec n k) = 0 := le_antisymm hle hge
   rw [PiLp.inner_apply] at hinner
   simpa [stepVec, RCLike.inner_apply, conj_trivial, mul_ite, mul_one, mul_zero] using hinner
