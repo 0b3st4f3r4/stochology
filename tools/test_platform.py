@@ -1176,5 +1176,99 @@ class TestH13EgmAndLakehouseRegression(unittest.TestCase):
         self.assertNotIn("avg_words_per_chapter", queries_path.read_text(encoding="utf-8"))
 
 
+class TestH3ArchivalMetadataAndReleasePackager(unittest.TestCase):
+    @classmethod
+    def setUpClass(cls) -> None:
+        cls.pkg = _load_module("test_package_release_mod", TOOLS_DIR / "package_release.py")
+
+    def test_citation_cff_and_zenodo_parity(self) -> None:
+        import json
+
+        cff_text = (ROOT / "CITATION.cff").read_text(encoding="utf-8")
+        cff = self.pkg.parse_citation_cff(cff_text)
+        zenodo = json.loads((ROOT / ".zenodo.json").read_text(encoding="utf-8"))
+
+        self.assertEqual(cff["version"], "1.0.0-rc.1")
+        self.assertEqual(cff["date-released"], "2026-12-13")
+        self.assertIn(
+            "35 canonical stratum-regime quotient chapters (7 strata x 5 Vandermonde exposure regimes) indexing 7 x 35 = 245 configurations across 12 published editions",
+            cff["abstract"],
+        )
+        self.assertNotIn("35-layer", cff["abstract"])
+        self.assertEqual(zenodo["upload_type"], "book")
+        self.assertEqual(zenodo["license"], "cc-by-4.0")
+        self.pkg.verify_citation_zenodo_parity(cff, zenodo)
+
+        bad_zenodo = dict(zenodo, version="9.9.9")
+        with self.assertRaises(ValueError):
+            self.pkg.verify_citation_zenodo_parity(cff, bad_zenodo)
+
+    def test_custody_release_gate_blocks_when_developer_empty(self) -> None:
+        import tempfile
+
+        gate, info = self.pkg.evaluate_release_gate(SCRIPTS_DIR / "custody.toml")
+        self.assertEqual(gate, "BLOCKED_PENDING_INDEPENDENT_REVIEW")
+        self.assertFalse(info["independent_reviewers_present"])
+
+        with tempfile.TemporaryDirectory() as tmpdir:
+            custody_file = Path(tmpdir) / "custody.toml"
+            custody_file.write_text('[roles]\nowner = ["Silvano Neto"]\ndeveloper = ["Alice Dev"]\nviewer = []\n', encoding="utf-8")
+            ready_gate, ready_info = self.pkg.evaluate_release_gate(custody_file)
+            self.assertEqual(ready_gate, "ELIGIBLE_FOR_INDEPENDENT_REVIEW")
+            self.assertTrue(ready_info["independent_reviewers_present"])
+
+    def test_refuses_book_src_and_packages_reproducibly(self) -> None:
+        import shutil
+        import tempfile
+
+        with self.assertRaises(ValueError):
+            self.pkg.resolve_bundle_out_dir("book-src", repo_root=ROOT)
+        with self.assertRaises(ValueError):
+            self.pkg.resolve_bundle_out_dir("book-src/sub", repo_root=ROOT)
+        self.assertEqual(self.pkg.main(["--out-dir", "book-src/sub"]), 2)
+
+        with tempfile.TemporaryDirectory() as tmpdir:
+            fake_root = Path(tmpdir) / "repo"
+            fake_root.mkdir()
+            (fake_root / "book-src").mkdir()
+            (fake_root / ".github" / "checks").mkdir(parents=True)
+            (fake_root / ".agents" / "scripts").mkdir(parents=True)
+            (fake_root / "target" / "wasm32-unknown-unknown" / "release").mkdir(parents=True)
+            (fake_root / "translations" / "editions").mkdir(parents=True)
+
+            shutil.copyfile(ROOT / "CITATION.cff", fake_root / "CITATION.cff")
+            shutil.copyfile(ROOT / ".zenodo.json", fake_root / ".zenodo.json")
+            shutil.copyfile(CHECKS_DIR / "publishing.toml", fake_root / ".github" / "checks" / "publishing.toml")
+            shutil.copyfile(SCRIPTS_DIR / "custody.toml", fake_root / ".agents" / "scripts" / "custody.toml")
+
+            wasm_path = fake_root / "target" / "wasm32-unknown-unknown" / "release" / "stoch_abi.wasm"
+            wasm_path.write_bytes(b"\x00asm\x01\x00\x00\x00")
+            for lang in ("af", "ar", "de", "es", "fr", "hi", "it", "ja", "pt-BR", "ru", "zh-CN"):
+                (fake_root / "translations" / "editions" / f"{lang}.tar.xz").write_bytes(b"xz-stub-" + lang.encode())
+
+            out_bundle = Path(tmpdir) / "bundle"
+            m1 = self.pkg.package_release(out_dir=out_bundle, repo_root=fake_root)
+            self.assertEqual(m1["RELEASE_GATE"], "BLOCKED_PENDING_INDEPENDENT_REVIEW")
+            self.assertEqual(m1["editions_count"], 11)
+            self.assertEqual(m1["pdfs_included"], 0)
+            self.assertFalse(m1["pdfs_complete"])
+
+            sums_first = (out_bundle / "SHA256SUMS.txt").read_text(encoding="utf-8")
+            manifest_first = (out_bundle / "release_manifest.json").read_text(encoding="utf-8")
+
+            m2 = self.pkg.package_release(out_dir=out_bundle, repo_root=fake_root)
+            self.assertEqual(m1, m2)
+            self.assertEqual((out_bundle / "SHA256SUMS.txt").read_text(encoding="utf-8"), sums_first)
+            self.assertEqual((out_bundle / "release_manifest.json").read_text(encoding="utf-8"), manifest_first)
+
+            for line in sums_first.strip().splitlines():
+                digest, rel = line.split("  ", 1)
+                self.assertEqual(self.pkg.sha256_file(out_bundle / rel), digest)
+
+            wasm_path.write_bytes(b"x" * (self.pkg.WASM_BUDGET + 1))
+            with self.assertRaises(ValueError):
+                self.pkg.package_release(out_dir=out_bundle, repo_root=fake_root)
+
+
 if __name__ == "__main__":
     unittest.main()

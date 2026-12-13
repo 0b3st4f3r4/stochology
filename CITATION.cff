@@ -10,6 +10,8 @@ authors:
 repository: https://github.com/0b3st4f3r4/stochology
 url: https://stochology.org
 license: CC-BY-4.0
+version: "1.0.0-rc.1"
+date-released: "2026-12-13"
 abstract: >-
   Stochology is an integrative framework and transversal research program for the theory and
   ethics of aim (stókhos) for judgment and decision-making under structural uncertainty when
@@ -21,7 +23,8 @@ abstract: >-
   Operators, the Three Collapse Propositions, and the Seven Guard Sites (T1–T7: 3 direct
   transits, 3 reflexive locks, and 1 integral three-plane closure, 7 circuit transits in all).
   The treatise runs in seven parts, 100 chapters (00–99) and seven appendices; its architecture is
-  the 35-layer Multilayer Knowledge Graph, 7 strata x 5 orders = C(7,3) = 35.
+  the 35 canonical stratum-regime quotient chapters (7 strata x 5 Vandermonde exposure regimes)
+  indexing 7 x 35 = 245 configurations across 12 published editions.
 preferred-citation:
   type: book
   title: "Stochology: The Theory and Ethics of Aim under Uncertainty"
