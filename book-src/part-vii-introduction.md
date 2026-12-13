@@ -18,9 +18,9 @@
 
 ## From laminar sequence to turbulent superposition
 
-Sequential guard analysis kept two artificial guardrails intact: sequential guards never fought over shared budgets, while pre-seal framing, Brake 3 sunsets, and a single-archer boundary held. Even where targets already react at $T\_6$, a deterministic $\mathrm{LL}(1)$ control grammar isolated one guard at a time.
+Sequential guard analysis kept two artificial guardrails intact: sequential guards never fought over shared budgets, while pre-seal framing, Brake 3 sunsets, and a single-archer boundary held. Even where targets already react at $T\_6$, a deterministic $\mathrm{LL}(1)$ control grammar (an unambiguous left-to-right, one-token-lookahead rule syntax) isolated one guard at a time.
 
-Dropping both guardrails at once places all seven guard sites ($T\_1$–$T\_7$) into **simultaneous co-temporal superposition**, $\bigoplus\_{j=1}^7 T\_j$. Framing, counterfactual testing, archival counting, tail curvature, survival clocks, reactive gaming, and seal checks now collide simultaneously inside one serial human bottleneck.
+Dropping both guardrails at once places all seven guard sites ($T\_1$–$T\_7$) into **simultaneous co-temporal superposition**, $\bigoplus\_{j=1}^7 T\_j$ (all seven guards active at once). Framing, counterfactual testing, archival counting, tail curvature, survival clocks, reactive gaming, and seal checks now collide simultaneously inside one serial human bottleneck.
 
 Because live review has a finite capacity, and deliberate human throughput sits near $10\text{ bits/s}$ (Zheng & Meister 2025), sharpening one audit can starve another of time. Upper-stratum finance and law bend basal physical buffers downward, while adversaries exploit pre-seal blind spots, hidden truncation, paperwork floods, hijacked overrides, and spillovers onto external reception perimeters (audited ex post via $\Theta\_{\mathrm{basin}}$), defeating locally airtight guards through cross-channel bleed.
 
@@ -28,7 +28,7 @@ Because live review has a finite capacity, and deliberate human throughput sits 
 
 Treating a pre-sealed frame as untouchable once reality breaks its categories turns rigor into dogma. Charles Sanders Peirce (1899/1931, CP 1.135) warned against blocking inquiry, and Paul Feyerabend (1970) defended a Principle of Proliferation. Hypothesis expansion is admissible solely under external custody without slipping into *ad hoc* excuses (Lakatos 1970; Mayo 2018).
 
-Specifically, `CounterInductiveReopen` lets an institution widen its frame filtration strictly ($\mathcal{F}\_t \subsetneq \mathcal{F}\_{t+1}^\ast$) on an append-only digest chain without erasing prior oaths. Attested reopening quarantines under `Unparsable` and yields immediately to **Regime III-B (Algedonic Halt)** when survival clocks expire. By contrast, un-preregistered narrowings are rejected outright as Stage-1 `Unparsable` (`Skeleton` or `BudgetExceeded`).
+Specifically, `CounterInductiveReopen` lets an institution widen its frame filtration (the tracked set of hypotheses and observables up to time $t$) strictly ($\mathcal{F}\_t \subsetneq \mathcal{F}\_{t+1}^\ast$) on an append-only digest chain without erasing prior oaths. Attested reopening quarantines under `Unparsable` and yields immediately to **Regime III-B (Algedonic Halt)** when survival clocks expire. By contrast, un-preregistered narrowings are rejected outright as Stage-1 `Unparsable` (`Skeleton` or `BudgetExceeded`).
 
 ## The trajectory mirror across laminar and superposed regimes
 
