@@ -87,12 +87,12 @@ impl SingleUseNonceStore {
         let pair = (ceremony.assembly_id, ceremony.ucan_cid);
         if let Some(prev) = self.active.get(&pair) {
             if ceremony.attempt <= prev.attempt {
-                return Err(HostError::NonceReplayRejected(ceremony));
+                return Err(HostError::NonceReplayRejected(Box::new(ceremony)));
             }
         }
         let cid = ceremony.nonce_consumption_id(*key_package.identifier());
         if ledger.is_ucan_spent(&cid)? {
-            return Err(HostError::NonceReplayRejected(ceremony));
+            return Err(HostError::NonceReplayRejected(Box::new(ceremony)));
         }
         let (nonces, commitments) = round1::commit(key_package.signing_share(), rng);
         self.active.insert(
@@ -119,14 +119,14 @@ impl SingleUseNonceStore {
         let entry = self
             .active
             .get_mut(&pair)
-            .ok_or(HostError::NonceReplayRejected(ceremony))?;
+            .ok_or_else(|| HostError::NonceReplayRejected(Box::new(ceremony)))?;
         if entry.attempt != ceremony.attempt {
-            return Err(HostError::NonceReplayRejected(ceremony));
+            return Err(HostError::NonceReplayRejected(Box::new(ceremony)));
         }
         let nonces = entry
             .nonces
             .take()
-            .ok_or(HostError::NonceReplayRejected(ceremony))?;
+            .ok_or_else(|| HostError::NonceReplayRejected(Box::new(ceremony)))?;
         let cid = ceremony.nonce_consumption_id(*key_package.identifier());
         // Durable commit MUST succeed before emitting any round-two signature share.
         ledger.consume_ucan(&cid)?;
@@ -163,7 +163,7 @@ pub enum SigningOutcome {
     /// Threshold quorum succeeded and produced a verified group signature.
     Aggregated(Signature),
     /// Independent verification caught an invalid share (`SignedFraudProof`), excluding silent drops.
-    CheaterDetected(SignedFraudProof),
+    CheaterDetected(Box<SignedFraudProof>),
     /// Signing lacked threshold due solely to silent unresponsive peers (never treated as fraud).
     PeerTimeout {
         /// Peers that failed to deliver round-two shares within the ceremony deadline.
@@ -300,13 +300,13 @@ pub fn aggregate_with_independent_verification(
         Ok(sig) => Ok(SigningOutcome::Aggregated(sig)),
         Err(err) => {
             if let Some(culprit) = err.culprit() {
-                Ok(SigningOutcome::CheaterDetected(
+                Ok(SigningOutcome::CheaterDetected(Box::new(
                     SignedFraudProof::FrostRound2Cheater {
                         culprit,
                         ceremony,
                         reason: err.to_string(),
                     },
-                ))
+                )))
             } else {
                 Err(HostError::FrostProtocol(err.to_string()))
             }

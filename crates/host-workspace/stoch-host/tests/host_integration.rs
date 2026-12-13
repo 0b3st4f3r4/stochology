@@ -188,8 +188,11 @@ fn frost_3_of_4_dkg_sign_cheater_timeout_rollback_and_512_bitflips() {
     .expect("cheater outcome");
     assert!(matches!(
         cheater_res,
-        SigningOutcome::CheaterDetected(SignedFraudProof::FrostRound2Cheater { culprit, .. })
-            if culprit == id_from(3)
+        SigningOutcome::CheaterDetected(ref proof)
+            if matches!(
+                proof.as_ref(),
+                SignedFraudProof::FrostRound2Cheater { culprit, .. } if *culprit == id_from(3)
+            )
     ));
 
     // Attempt 3: replace culprit 3 with honest signer 4 -> valid aggregated Ed25519 signature.

@@ -42,9 +42,9 @@ use crate::frost::CeremonyKey;
 #[derive(Clone, PartialEq, Eq, Debug)]
 pub enum HostError {
     /// Durable custody error propagated from `stoch-custody`.
-    Custody(CustodyError),
+    Custody(Box<CustodyError>),
     /// FROST ceremony nonce already consumed or superseded across attempts/rollbacks.
-    NonceReplayRejected(CeremonyKey),
+    NonceReplayRejected(Box<CeremonyKey>),
     /// FROST DKG or signing protocol error.
     FrostProtocol(String),
     /// Encoded signature failed length (64 B), canonical scalar, or `verify_strict` checks.
@@ -67,7 +67,7 @@ pub enum HostError {
 
 impl From<CustodyError> for HostError {
     fn from(err: CustodyError) -> Self {
-        Self::Custody(err)
+        Self::Custody(Box::new(err))
     }
 }
 
@@ -96,7 +96,7 @@ impl core::fmt::Display for HostError {
 impl std::error::Error for HostError {
     fn source(&self) -> Option<&(dyn std::error::Error + 'static)> {
         match self {
-            Self::Custody(err) => Some(err),
+            Self::Custody(err) => Some(err.as_ref()),
             _ => None,
         }
     }

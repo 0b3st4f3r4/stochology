@@ -30,387 +30,264 @@ pub struct Case {
     pub row: Row,
 }
 
-/// The generated corpus, in the order it is declared.
-pub fn cases() -> Vec<Case> {
+#[derive(Clone, Copy)]
+enum RowKind {
+    Step(i64, i64, i64),
+    Seal(i64, i64, i64),
+    Accept {
+        epi: i64,
+        vital: i64,
+        gov: i64,
+        margin: i64,
+        site: i64,
+        proposition: i64,
+        step_index: i64,
+    },
+    Diagnose {
+        epi: i64,
+        vital: i64,
+        gov: i64,
+        absorbed: bool,
+        r: i64,
+    },
+}
+
+struct CaseSpec {
+    id: &'static str,
+    covers: &'static str,
+    kind: RowKind,
+    overrides: &'static [(usize, i64)],
+}
+
+const CASE_SPECS: &[CaseSpec] = &[
     // ---- step: the six regimes ----
-    let mut cases = vec![
-        Case {
-            id: "g01",
-            covers: "BufferedAction",
-            row: step_row("g01", 200, 400, 120)
-                .set(C_EXPECT_VARIANT, 0)
-                .clone(),
-        },
-        // Truncating probe: the fraction of the interval above capacity is 2/3,
-        // and 2 * SCALE / 3 does not divide: 666_666, floored.
-        Case {
-            id: "g02",
-            covers: "ReversibleFractionalProbe, truncation",
-            row: probe_row("g02", 0, 3, 1, 666_666),
-        },
-        // The same fraction at a quarter of the interval: 250_000 exactly.
-        Case {
-            id: "g03",
-            covers: "ReversibleFractionalProbe, exact division",
-            row: probe_row("g03", 100, 500, 400, 250_000),
-        },
-        // The lower bound above capacity leaves the whole interval usable: buffered.
-        Case {
-            id: "g04",
-            covers: "BufferedAction below the interval",
-            row: step_row("g04", 700, 900, 600)
-                .set(C_EXPECT_VARIANT, 0)
-                .clone(),
-        },
-        Case {
-            id: "g05",
-            covers: "InwardAction/VitalFloor",
-            row: step_row("g05", 200, 400, 120)
-                .set(C_VITAL_FLOOR, 1)
-                .set(C_EXPECT_VARIANT, 2)
-                .set(C_EXPECT_CONSTRAINT, 0)
-                .clone(),
-        },
-        Case {
-            id: "g06",
-            covers: "InwardAction/GovernanceFloor",
-            row: step_row("g06", 200, 400, 120)
-                .set(C_GOV_FLOOR, 1)
-                .set(C_EXPECT_VARIANT, 2)
-                .set(C_EXPECT_CONSTRAINT, 1)
-                .clone(),
-        },
-    ];
-
+    CaseSpec {
+        id: "g01",
+        covers: "BufferedAction",
+        kind: RowKind::Step(200, 400, 120),
+        overrides: &[(C_EXPECT_VARIANT, 0)],
+    },
+    // Truncating probe: 2 * SCALE / 3 floors to 666_666.
+    CaseSpec {
+        id: "g02",
+        covers: "ReversibleFractionalProbe, truncation",
+        kind: RowKind::Step(0, 3, 1),
+        overrides: &[(C_EXPECT_VARIANT, 1), (C_EXPECT_FRACTION, 666_666)],
+    },
+    // Exact division at a quarter of the interval: 250_000.
+    CaseSpec {
+        id: "g03",
+        covers: "ReversibleFractionalProbe, exact division",
+        kind: RowKind::Step(100, 500, 400),
+        overrides: &[(C_EXPECT_VARIANT, 1), (C_EXPECT_FRACTION, 250_000)],
+    },
+    CaseSpec {
+        id: "g04",
+        covers: "BufferedAction below the interval",
+        kind: RowKind::Step(700, 900, 600),
+        overrides: &[(C_EXPECT_VARIANT, 0)],
+    },
+    CaseSpec {
+        id: "g05",
+        covers: "InwardAction/VitalFloor",
+        kind: RowKind::Step(200, 400, 120),
+        overrides: &[(C_VITAL_FLOOR, 1), (C_EXPECT_VARIANT, 2), (C_EXPECT_CONSTRAINT, 0)],
+    },
+    CaseSpec {
+        id: "g06",
+        covers: "InwardAction/GovernanceFloor",
+        kind: RowKind::Step(200, 400, 120),
+        overrides: &[(C_GOV_FLOOR, 1), (C_EXPECT_VARIANT, 2), (C_EXPECT_CONSTRAINT, 1)],
+    },
     // ---- step: quarantine, one case per slot ----
-    for slot in 1..=7u8 {
-        let id = match slot {
-            1 => "g07",
-            2 => "g08",
-            3 => "g09",
-            4 => "g10",
-            5 => "g11",
-            6 => "g12",
-            _ => "g13",
-        };
-        cases.push(Case {
-            id,
-            covers: "Quarantine, one per guard site",
-            row: step_row(id, 200, 400, 120)
-                .set(C_INSTRUMENT, 1)
-                .set(C_MISSING_SLOT, slot as i64)
-                .set(C_EXPECT_VARIANT, 3)
-                .clone(),
-        });
-    }
-
+    CaseSpec { id: "g07", covers: "Quarantine, one per guard site", kind: RowKind::Step(200, 400, 120), overrides: &[(C_INSTRUMENT, 1), (C_MISSING_SLOT, 1), (C_EXPECT_VARIANT, 3)] },
+    CaseSpec { id: "g08", covers: "Quarantine, one per guard site", kind: RowKind::Step(200, 400, 120), overrides: &[(C_INSTRUMENT, 1), (C_MISSING_SLOT, 2), (C_EXPECT_VARIANT, 3)] },
+    CaseSpec { id: "g09", covers: "Quarantine, one per guard site", kind: RowKind::Step(200, 400, 120), overrides: &[(C_INSTRUMENT, 1), (C_MISSING_SLOT, 3), (C_EXPECT_VARIANT, 3)] },
+    CaseSpec { id: "g10", covers: "Quarantine, one per guard site", kind: RowKind::Step(200, 400, 120), overrides: &[(C_INSTRUMENT, 1), (C_MISSING_SLOT, 4), (C_EXPECT_VARIANT, 3)] },
+    CaseSpec { id: "g11", covers: "Quarantine, one per guard site", kind: RowKind::Step(200, 400, 120), overrides: &[(C_INSTRUMENT, 1), (C_MISSING_SLOT, 5), (C_EXPECT_VARIANT, 3)] },
+    CaseSpec { id: "g12", covers: "Quarantine, one per guard site", kind: RowKind::Step(200, 400, 120), overrides: &[(C_INSTRUMENT, 1), (C_MISSING_SLOT, 6), (C_EXPECT_VARIANT, 3)] },
+    CaseSpec { id: "g13", covers: "Quarantine, one per guard site", kind: RowKind::Step(200, 400, 120), overrides: &[(C_INSTRUMENT, 1), (C_MISSING_SLOT, 7), (C_EXPECT_VARIANT, 3)] },
     // ---- step: the halts (survival, channel, refused probe, joint survival+channel, lethal omission) and no-action ----
-    cases.push(Case {
+    CaseSpec {
         id: "g14",
         covers: "AlgedonicHalt/SurvivalLatency",
-        row: step_row("g14", 300, 500, 120)
-            .set(C_TTS, 5)
-            .set(C_TTR, 10)
-            .set(C_EXPECT_VARIANT, 4)
-            .set(C_EXPECT_CAUSE, 0)
-            .clone(),
-    });
-    cases.push(Case {
+        kind: RowKind::Step(300, 500, 120),
+        overrides: &[(C_TTS, 5), (C_TTR, 10), (C_EXPECT_VARIANT, 4), (C_EXPECT_CAUSE, 0)],
+    },
+    CaseSpec {
         id: "g15",
         covers: "AlgedonicHalt/GovernanceChannel",
-        row: step_row("g15", 200, 400, 120)
-            .set(C_GOV_CORRUPT, 1)
-            .set(C_EXPECT_VARIANT, 4)
-            .set(C_EXPECT_CAUSE, 1)
-            .clone(),
-    });
-    cases.push(Case {
+        kind: RowKind::Step(200, 400, 120),
+        overrides: &[(C_GOV_CORRUPT, 1), (C_EXPECT_VARIANT, 4), (C_EXPECT_CAUSE, 1)],
+    },
+    CaseSpec {
         id: "g16",
         covers: "AlgedonicHalt/IrreversibleProbeRefused",
-        row: step_row("g16", 200, 400, 300)
-            .set(C_REVERSIBLE, 0)
-            .set(C_EXPECT_VARIANT, 4)
-            .set(C_EXPECT_CAUSE, 2)
-            .clone(),
-    });
-    cases.push(Case {
+        kind: RowKind::Step(200, 400, 300),
+        overrides: &[(C_REVERSIBLE, 0), (C_EXPECT_VARIANT, 4), (C_EXPECT_CAUSE, 2)],
+    },
+    CaseSpec {
         id: "g49",
         covers: "AlgedonicHalt/SurvivalAndGovernance",
-        row: step_row("g49", 200, 400, 120)
-            .set(C_TTS, 5)
-            .set(C_TTR, 10)
-            .set(C_GOV_CORRUPT, 1)
-            .set(C_EXPECT_VARIANT, 4)
-            .set(C_EXPECT_CAUSE, 3)
-            .clone(),
-    });
-    cases.push(Case {
+        kind: RowKind::Step(200, 400, 120),
+        overrides: &[(C_TTS, 5), (C_TTR, 10), (C_GOV_CORRUPT, 1), (C_EXPECT_VARIANT, 4), (C_EXPECT_CAUSE, 3)],
+    },
+    CaseSpec {
         id: "g50",
         covers: "AlgedonicHalt/LethalOmissionImpasse",
-        row: step_row("g50", 200, 400, 300)
-            .set(C_REVERSIBLE, 0)
-            .set(C_LETHAL_OMISSION, 1)
-            .set(C_EXPECT_VARIANT, 4)
-            .set(C_EXPECT_CAUSE, 4)
-            .clone(),
-    });
-    cases.push(Case {
+        kind: RowKind::Step(200, 400, 300),
+        overrides: &[(C_REVERSIBLE, 0), (C_LETHAL_OMISSION, 1), (C_EXPECT_VARIANT, 4), (C_EXPECT_CAUSE, 4)],
+    },
+    CaseSpec {
         id: "g17",
         covers: "NoAction (U < C)",
-        row: step_row("g17", 50, 100, 200)
-            .set(C_EXPECT_VARIANT, 5)
-            .clone(),
-    });
-
+        kind: RowKind::Step(50, 100, 200),
+        overrides: &[(C_EXPECT_VARIANT, 5)],
+    },
     // ---- step: the ordering questions and the licensed equality boundaries ----
-    // Survival clock before missing-slot quarantine: anti-compliance-DoS.
-    cases.push(Case {
+    CaseSpec {
         id: "g18",
         covers: "question order: survival latency before quarantine",
-        row: step_row("g18", 300, 500, 120)
-            .set(C_INSTRUMENT, 1)
-            .set(C_MISSING_SLOT, 2)
-            .set(C_TTS, 5)
-            .set(C_TTR, 10)
-            .set(C_EXPECT_VARIANT, 4)
-            .set(C_EXPECT_CAUSE, 0)
-            .clone(),
-    });
-    // Q2 before Q3: the governance channel corrupts before the vital floor is read.
-    cases.push(Case {
+        kind: RowKind::Step(300, 500, 120),
+        overrides: &[(C_INSTRUMENT, 1), (C_MISSING_SLOT, 2), (C_TTS, 5), (C_TTR, 10), (C_EXPECT_VARIANT, 4), (C_EXPECT_CAUSE, 0)],
+    },
+    CaseSpec {
         id: "g19",
         covers: "question order: corruption before floors",
-        row: step_row("g19", 200, 400, 120)
-            .set(C_GOV_CORRUPT, 1)
-            .set(C_VITAL_FLOOR, 1)
-            .set(C_EXPECT_VARIANT, 4)
-            .set(C_EXPECT_CAUSE, 1)
-            .clone(),
-    });
-    // TTS == TTR is not a latency fault: the question is `tts < ttr`.
-    cases.push(Case {
+        kind: RowKind::Step(200, 400, 120),
+        overrides: &[(C_GOV_CORRUPT, 1), (C_VITAL_FLOOR, 1), (C_EXPECT_VARIANT, 4), (C_EXPECT_CAUSE, 1)],
+    },
+    CaseSpec {
         id: "g20",
         covers: "TTS == TTR is not a halt",
-        row: step_row("g20", 200, 400, 120)
-            .set(C_TTS, 10)
-            .set(C_TTR, 10)
-            .set(C_EXPECT_VARIANT, 0)
-            .clone(),
-    });
-    cases.push(Case {
+        kind: RowKind::Step(200, 400, 120),
+        overrides: &[(C_TTS, 10), (C_TTR, 10), (C_EXPECT_VARIANT, 0)],
+    },
+    CaseSpec {
         id: "g21",
         covers: "L == C < U licenses BufferedAction",
-        row: step_row("g21", 200, 400, 200)
-            .set(C_EXPECT_VARIANT, 0)
-            .clone(),
-    });
-    cases.push(Case {
+        kind: RowKind::Step(200, 400, 200),
+        overrides: &[(C_EXPECT_VARIANT, 0)],
+    },
+    CaseSpec {
         id: "g22",
         covers: "L < C == U licenses NoAction",
-        row: step_row("g22", 200, 400, 400)
-            .set(C_EXPECT_VARIANT, 5)
-            .clone(),
-    });
-    // q floors to zero: the probe would report a fraction it cannot represent.
-    cases.push(Case {
+        kind: RowKind::Step(200, 400, 400),
+        overrides: &[(C_EXPECT_VARIANT, 5)],
+    },
+    CaseSpec {
         id: "g23",
         covers: "probe underflow",
-        row: probe_row_err("g23", 0, 1_000_000_000, 999_999_999, -9),
-    });
-
+        kind: RowKind::Step(0, 1_000_000_000, 999_999_999),
+        overrides: &[(C_EXPECT_ERROR, -9)],
+    },
     // ---- seal: the skeleton refusals reachable from the fixture's domain ----
-    cases.push(Case {
-        id: "g24",
-        covers: "seal accepts",
-        row: seal_row("g24", 200, 400, 120),
-    });
-    cases.push(Case {
-        id: "g25",
-        covers: "seal/Uattested tape",
-        row: seal_row("g25", 200, 400, 120)
-            .set(C_TAPE, 0)
-            .set(C_EXPECT_ERROR, -7)
-            .clone(),
-    });
-    cases.push(Case {
-        id: "g26",
-        covers: "seal/missing extent",
-        row: seal_row("g26", 200, 400, 120)
-            .set(C_L, -1)
-            .set(C_EXPECT_ERROR, -6)
-            .clone(),
-    });
-    cases.push(Case {
-        id: "g27",
-        covers: "seal/negative reserve",
-        // `-2` and not `-1`: in the fixture's spelling a key that is not written is
-        // absent, and a reserve of `-1` would be indistinguishable from a record that
-        // declared no reserve at all. Any negative value is the same test.
-        row: seal_row("g27", 200, 400, 120)
-            .set(C_R, -2)
-            .set(C_EXPECT_ERROR, -4)
-            .clone(),
-    });
-    cases.push(Case {
-        id: "g28",
-        covers: "seal/inverted bounds",
-        row: seal_row("g28", 400, 200, 120)
-            .set(C_EXPECT_ERROR, -2)
-            .clone(),
-    });
-    cases.push(Case {
-        id: "g29",
-        covers: "seal/non-positive capacity",
-        row: seal_row("g29", 200, 400, 0)
-            .set(C_EXPECT_ERROR, -3)
-            .clone(),
-    });
-
+    CaseSpec { id: "g24", covers: "seal accepts", kind: RowKind::Seal(200, 400, 120), overrides: &[] },
+    CaseSpec { id: "g25", covers: "seal/Uattested tape", kind: RowKind::Seal(200, 400, 120), overrides: &[(C_TAPE, 0), (C_EXPECT_ERROR, -7)] },
+    CaseSpec { id: "g26", covers: "seal/missing extent", kind: RowKind::Seal(200, 400, 120), overrides: &[(C_L, -1), (C_EXPECT_ERROR, -6)] },
+    CaseSpec { id: "g27", covers: "seal/negative reserve", kind: RowKind::Seal(200, 400, 120), overrides: &[(C_R, -2), (C_EXPECT_ERROR, -4)] },
+    CaseSpec { id: "g28", covers: "seal/inverted bounds", kind: RowKind::Seal(400, 200, 120), overrides: &[(C_EXPECT_ERROR, -2)] },
+    CaseSpec { id: "g29", covers: "seal/non-positive capacity", kind: RowKind::Seal(200, 400, 0), overrides: &[(C_EXPECT_ERROR, -3)] },
     // ---- accept: the four verdicts ----
-    cases.push(Case {
+    CaseSpec {
         id: "g30",
         covers: "Verdict/Interior",
-        row: accept_row("g30", 1, 1, 1, 500_000, 0, -1, -1)
-            .set(C_EXPECT_VERDICT, 0)
-            .clone(),
-    });
-    cases.push(Case {
+        kind: RowKind::Accept { epi: 1, vital: 1, gov: 1, margin: 500_000, site: 0, proposition: -1, step_index: -1 },
+        overrides: &[(C_EXPECT_VERDICT, 0)],
+    },
+    CaseSpec {
         id: "g31",
         covers: "Verdict/Boundary",
-        row: accept_row("g31", 1, 1, 1, 101_000, 4, -1, -1)
-            .set(C_EXPECT_VERDICT, 1)
-            .clone(),
-    });
-    for site in 1..=7i64 {
-        let id = match site {
-            1 => "g32",
-            2 => "g33",
-            3 => "g34",
-            4 => "g35",
-            5 => "g36",
-            6 => "g37",
-            _ => "g38",
-        };
-        // A collapse must name a proposition on the site's own axis, or the
-        // declaration contradicts itself before the fold is read.
-        let axis = match site {
-            1..=3 => 1,
-            4..=5 => 2,
-            _ => 3,
-        };
-        let mut row = accept_row(id, 1, 1, 1, 50_000, site, axis, 3);
-        row.set(C_EXPECT_VERDICT, 2);
-        cases.push(Case {
-            id,
-            covers: "Verdict/Collapse, one per guard site",
-            row,
-        });
-    }
-    // A fold that misses a reading is unparsable before it is a collapse: the
-    // missing score never becomes a zero.
-    cases.push(Case {
+        kind: RowKind::Accept { epi: 1, vital: 1, gov: 1, margin: 101_000, site: 4, proposition: -1, step_index: -1 },
+        overrides: &[(C_EXPECT_VERDICT, 1)],
+    },
+    CaseSpec { id: "g32", covers: "Verdict/Collapse, one per guard site", kind: RowKind::Accept { epi: 1, vital: 1, gov: 1, margin: 50_000, site: 1, proposition: 1, step_index: 3 }, overrides: &[(C_EXPECT_VERDICT, 2)] },
+    CaseSpec { id: "g33", covers: "Verdict/Collapse, one per guard site", kind: RowKind::Accept { epi: 1, vital: 1, gov: 1, margin: 50_000, site: 2, proposition: 1, step_index: 3 }, overrides: &[(C_EXPECT_VERDICT, 2)] },
+    CaseSpec { id: "g34", covers: "Verdict/Collapse, one per guard site", kind: RowKind::Accept { epi: 1, vital: 1, gov: 1, margin: 50_000, site: 3, proposition: 1, step_index: 3 }, overrides: &[(C_EXPECT_VERDICT, 2)] },
+    CaseSpec { id: "g35", covers: "Verdict/Collapse, one per guard site", kind: RowKind::Accept { epi: 1, vital: 1, gov: 1, margin: 50_000, site: 4, proposition: 2, step_index: 3 }, overrides: &[(C_EXPECT_VERDICT, 2)] },
+    CaseSpec { id: "g36", covers: "Verdict/Collapse, one per guard site", kind: RowKind::Accept { epi: 1, vital: 1, gov: 1, margin: 50_000, site: 5, proposition: 2, step_index: 3 }, overrides: &[(C_EXPECT_VERDICT, 2)] },
+    CaseSpec { id: "g37", covers: "Verdict/Collapse, one per guard site", kind: RowKind::Accept { epi: 1, vital: 1, gov: 1, margin: 50_000, site: 6, proposition: 3, step_index: 3 }, overrides: &[(C_EXPECT_VERDICT, 2)] },
+    CaseSpec { id: "g38", covers: "Verdict/Collapse, one per guard site", kind: RowKind::Accept { epi: 1, vital: 1, gov: 1, margin: 50_000, site: 7, proposition: 3, step_index: 3 }, overrides: &[(C_EXPECT_VERDICT, 2)] },
+    CaseSpec {
         id: "g39",
         covers: "Verdict/Unparsable, missing margin",
-        row: accept_row("g39", 1, 1, 1, -1, 1, 1, 3)
-            .set(C_EXPECT_VERDICT, 3)
-            .set(C_EXPECT_REASON, 3)
-            .clone(),
-    });
-    // No readings on an axis: the coverage stage of B.1 refuses the transcript.
-    cases.push(Case {
+        kind: RowKind::Accept { epi: 1, vital: 1, gov: 1, margin: -1, site: 1, proposition: 1, step_index: 3 },
+        overrides: &[(C_EXPECT_VERDICT, 3), (C_EXPECT_REASON, 3)],
+    },
+    CaseSpec {
         id: "g40",
         covers: "Verdict/Unparsable, axial coverage",
-        row: accept_row("g40", 0, 1, 1, 500_000, 0, -1, -1)
-            .set(C_EXPECT_VERDICT, 3)
-            .set(C_EXPECT_REASON, 2)
-            .clone(),
-    });
-    // An unattested control tape is a skeleton fault.
-    cases.push(Case {
+        kind: RowKind::Accept { epi: 0, vital: 1, gov: 1, margin: 500_000, site: 0, proposition: -1, step_index: -1 },
+        overrides: &[(C_EXPECT_VERDICT, 3), (C_EXPECT_REASON, 2)],
+    },
+    CaseSpec {
         id: "g41",
         covers: "Verdict/Unparsable, skeleton",
-        row: accept_row("g41", 1, 1, 1, 500_000, 0, -1, -1)
-            .set(C_TAPE, 0)
-            .set(C_EXPECT_VERDICT, 3)
-            .set(C_EXPECT_REASON, 1)
-            .clone(),
-    });
-    // A collapse that does not name its proposition cannot be reported as one.
-    cases.push(Case {
+        kind: RowKind::Accept { epi: 1, vital: 1, gov: 1, margin: 500_000, site: 0, proposition: -1, step_index: -1 },
+        overrides: &[(C_TAPE, 0), (C_EXPECT_VERDICT, 3), (C_EXPECT_REASON, 1)],
+    },
+    CaseSpec {
         id: "g42",
         covers: "Verdict/Unparsable, unnamed collapse",
-        row: accept_row("g42", 1, 1, 1, 50_000, 3, -1, 5)
-            .set(C_EXPECT_VERDICT, 3)
-            .set(C_EXPECT_REASON, 1)
-            .clone(),
-    });
-    // Counter-inductive frame reopening: attested transcript quarantined separately from Skeleton.
-    cases.push(Case {
+        kind: RowKind::Accept { epi: 1, vital: 1, gov: 1, margin: 50_000, site: 3, proposition: -1, step_index: 5 },
+        overrides: &[(C_EXPECT_VERDICT, 3), (C_EXPECT_REASON, 1)],
+    },
+    CaseSpec {
         id: "g51",
         covers: "Verdict/Unparsable, counter-inductive reopen",
-        row: accept_row("g51", 1, 1, 1, 500_000, 0, -1, -1)
-            .set(C_REOPEN_SEALED, 1)
-            .set(C_EXPECT_VERDICT, 3)
-            .set(C_EXPECT_REASON, 5)
-            .clone(),
-    });
-    // A site outside its proposition's axis: the declaration contradicts itself.
-    cases.push(Case {
+        kind: RowKind::Accept { epi: 1, vital: 1, gov: 1, margin: 500_000, site: 0, proposition: -1, step_index: -1 },
+        overrides: &[(C_REOPEN_SEALED, 1), (C_EXPECT_VERDICT, 3), (C_EXPECT_REASON, 5)],
+    },
+    CaseSpec {
         id: "g43",
         covers: "site/proposition mismatch",
-        row: accept_row("g43", 1, 1, 1, 50_000, 4, 1, 3)
-            .set(C_EXPECT_ERROR, -11)
-            .clone(),
-    });
-
+        kind: RowKind::Accept { epi: 1, vital: 1, gov: 1, margin: 50_000, site: 4, proposition: 1, step_index: 3 },
+        overrides: &[(C_EXPECT_ERROR, -11)],
+    },
     // ---- diagnose: the four binding outcomes + co-diagnostic basin ----
-    cases.push(Case {
-        id: "g44",
-        covers: "binding/Epistemic",
-        row: diagnose_row("g44", 500_000, 600_000, 700_000, false, 0)
-            .set(C_EXPECT_BINDING, 1)
-            .clone(),
-    });
-    cases.push(Case {
-        id: "g45",
-        covers: "binding/Vital",
-        row: diagnose_row("g45", 700_000, 400_000, 600_000, false, 0)
-            .set(C_EXPECT_BINDING, 2)
-            .clone(),
-    });
-    cases.push(Case {
-        id: "g46",
-        covers: "binding/Governance",
-        row: diagnose_row("g46", 600_000, 700_000, 300_000, false, 0)
-            .set(C_EXPECT_BINDING, 3)
-            .clone(),
-    });
-    cases.push(Case {
-        id: "g47",
-        covers: "binding/none, missing score",
-        row: diagnose_row("g47", 500_000, -1, 600_000, false, 0)
-            .set(C_EXPECT_BINDING, 0)
-            .clone(),
-    });
-    // Absorption: the vital coordinate is not read, so it cannot bind.
-    cases.push(Case {
-        id: "g48",
-        covers: "absorption",
-        row: diagnose_row("g48", 400_000, -1, 600_000, true, 0)
-            .set(C_EXPECT_BINDING, 1)
-            .clone(),
-    });
-    // Co-diagnostic basin: present below all three axes yet never changing binding_axis.
-    cases.push(Case {
-        id: "g52",
-        covers: "co-diagnostic basin",
-        row: diagnose_row("g52", 800_000, 900_000, 950_000, false, 100)
-            .set(C_BASIN, 50_000)
-            .set(C_EXPECT_BINDING, 1)
-            .clone(),
-    });
+    CaseSpec { id: "g44", covers: "binding/Epistemic", kind: RowKind::Diagnose { epi: 500_000, vital: 600_000, gov: 700_000, absorbed: false, r: 0 }, overrides: &[(C_EXPECT_BINDING, 1)] },
+    CaseSpec { id: "g45", covers: "binding/Vital", kind: RowKind::Diagnose { epi: 700_000, vital: 400_000, gov: 600_000, absorbed: false, r: 0 }, overrides: &[(C_EXPECT_BINDING, 2)] },
+    CaseSpec { id: "g46", covers: "binding/Governance", kind: RowKind::Diagnose { epi: 600_000, vital: 700_000, gov: 300_000, absorbed: false, r: 0 }, overrides: &[(C_EXPECT_BINDING, 3)] },
+    CaseSpec { id: "g47", covers: "binding/none, missing score", kind: RowKind::Diagnose { epi: 500_000, vital: -1, gov: 600_000, absorbed: false, r: 0 }, overrides: &[(C_EXPECT_BINDING, 0)] },
+    CaseSpec { id: "g48", covers: "absorption", kind: RowKind::Diagnose { epi: 400_000, vital: -1, gov: 600_000, absorbed: true, r: 0 }, overrides: &[(C_EXPECT_BINDING, 1)] },
+    CaseSpec { id: "g52", covers: "co-diagnostic basin", kind: RowKind::Diagnose { epi: 800_000, vital: 900_000, gov: 950_000, absorbed: false, r: 100 }, overrides: &[(C_BASIN, 50_000), (C_EXPECT_BINDING, 1)] },
+];
 
-    cases
+/// The generated corpus, in the order it is declared.
+pub fn cases() -> Vec<Case> {
+    CASE_SPECS
+        .iter()
+        .map(|spec| {
+            let mut row = match spec.kind {
+                RowKind::Step(l, u, c) => step_row(spec.id, l, u, c),
+                RowKind::Seal(l, u, c) => seal_row(spec.id, l, u, c),
+                RowKind::Accept {
+                    epi,
+                    vital,
+                    gov,
+                    margin,
+                    site,
+                    proposition,
+                    step_index,
+                } => accept_row(spec.id, epi, vital, gov, margin, site, proposition, step_index),
+                RowKind::Diagnose {
+                    epi,
+                    vital,
+                    gov,
+                    absorbed,
+                    r,
+                } => diagnose_row(spec.id, epi, vital, gov, absorbed, r),
+            };
+            for &(col, val) in spec.overrides {
+                row.set(col, val);
+            }
+            Case {
+                id: spec.id,
+                covers: spec.covers,
+                row,
+            }
+        })
+        .collect()
 }
 
 fn step_row(id: &str, l: i64, u: i64, c: i64) -> Row {
@@ -441,18 +318,6 @@ fn step_row(id: &str, l: i64, u: i64, c: i64) -> Row {
 fn seal_row(id: &str, l: i64, u: i64, c: i64) -> Row {
     let mut row = step_row(id, l, u, c);
     row.set(C_FN, FN_SEAL);
-    row
-}
-
-fn probe_row(id: &str, l: i64, u: i64, c: i64, fraction: i64) -> Row {
-    let mut row = step_row(id, l, u, c);
-    row.set(C_EXPECT_VARIANT, 1).set(C_EXPECT_FRACTION, fraction);
-    row
-}
-
-fn probe_row_err(id: &str, l: i64, u: i64, c: i64, error: i64) -> Row {
-    let mut row = step_row(id, l, u, c);
-    row.set(C_EXPECT_ERROR, error);
     row
 }
 
