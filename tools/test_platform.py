@@ -1000,6 +1000,10 @@ class TestTier0To3UiUxAndHygiene(unittest.TestCase):
         )
         mj = (ROOT / "mathjax.js").read_text(encoding="utf-8")
         self.assertIn("y >= maxScroll - 24", mj)
+        self.assertNotIn('setAttribute("data-more-action", "outline")', mj)
+        self.assertNotIn('setAttribute("data-more-action", "bookmarks")', mj)
+        for kept in ('setAttribute("data-more-action", "tools")', 'setAttribute("data-more-action", "lang")', 'setAttribute("data-more-action", "pdf")'):
+            self.assertIn(kept, mj)
 
     def test_mobile_touch_gestures_replace_keyboard_shortcuts(self) -> None:
         mj = (ROOT / "mathjax.js").read_text(encoding="utf-8")

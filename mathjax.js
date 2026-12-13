@@ -1810,13 +1810,6 @@
 
     function populateMoreMenu() {
       list.innerHTML = "";
-      var outlineToggle = document.getElementById("stoch-outline-toggle");
-      if (outlineItems.length >= 2 && outlineToggle && !outlineToggle.hidden) {
-        createMoreItem("button", "≡", mt("moreOutline", "On This Page"), null).setAttribute("data-more-action", "outline");
-      }
-      var bmFeature = stochFeatures["quote-bookmarks"];
-      var bmCount = bmFeature && bmFeature.getTotalCount ? bmFeature.getTotalCount() : 0;
-      createMoreItem("button", "🔖", mt("bookmarks", mt("moreBookmarks", "Bookmarks")), bmCount ? String(bmCount) : null).setAttribute("data-more-action", "bookmarks");
       createMoreItem("button", "⌘", mt("toolsTitle", "Instruments & Studio"), null).setAttribute("data-more-action", "tools");
       createMoreItem("button", "⊕", mt("moreLanguage", "Language"), getCurrentLang()).setAttribute("data-more-action", "lang");
       createMoreItem("button", "↓", mt("morePdf", "PDF Editions"), null).setAttribute("data-more-action", "pdf");
@@ -1840,10 +1833,6 @@
           openFeature("pwa-studio", "triggerInstall");
           return true;
         }
-        if (action === "bookmarks") {
-          openFeature("quote-bookmarks", "toggleBookmarks", toggle);
-          return true;
-        }
         if (action === "tools") {
           var toolsBtn = document.getElementById("stoch-tools-toggle");
           var toolsList = document.getElementById("stoch-tools-list");
@@ -1856,7 +1845,6 @@
         }
 
         var map = {
-          outline: ["stoch-outline-toggle", "stoch-outline-list"],
           lang: ["stoch-lang-toggle", "stoch-lang-list"],
           pdf: ["stoch-pdf-download", "stoch-pdf-list"]
         };
