@@ -106,7 +106,7 @@
   <!-- Filter II -->
   <rect x="170" y="292" width="740" height="66" rx="12" fill="var(--elevated)" stroke="var(--emerald)" stroke-width="2.2"/>
   <text x="540" y="318" text-anchor="middle" fill="var(--emerald)" class="mono" font-size="12" font-weight="800">FILTER II (Ch 46–47) · VITAL MARGIN (T4, T5)</text>
-  <text x="540" y="342" text-anchor="middle" fill="var(--ink)" font-size="12.5" font-weight="700">Convexity &amp; heavy tails → Variance drain, queues &amp; TTS ≥ TTR</text>
+  <text x="540" y="342" text-anchor="middle" fill="var(--ink)" font-size="12.5" font-weight="700">Convexity &amp; heavy tails → Variance drain, queues &amp; TTS &gt; TTR</text>
   <line x1="540" y1="358" x2="540" y2="384" stroke="var(--rose)" stroke-width="2.2" marker-end="url(#f4-rose)"/>
 
   <!-- Filter III -->
