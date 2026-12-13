@@ -130,7 +130,7 @@
 
 Suppose you steward *The Community and the Reserve* across unfolding shifts ($P\_1$): demand surges in unrecorded peripheral neighborhoods while emergency outlays drain the shared reserve toward zero. How does a textbook step-by-step optimizer fail here before it even updates a policy, and why does hitting zero once end every future shift? Having established the three-plane mediation circuit and the Nuclear Triad from static principles, we now trace that trajectory step by step.
 
-In textbook Reinforcement Learning (Sutton & Barto 2018), an agent acts across steps $t = 0, 1, \dots, T-1$. It observes a state, picks an action, and collects scalar rewards across episodes that reset cleanly whenever they end.
+In textbook Reinforcement Learning (Sutton & Barto 2018), an agent acts across steps $t = 0, 1, \dots, T-1$. It observes a state, picks an action, and collects scalar rewards across episodes that reset cleanly whenever they end. Two textbook premises do the heavy lifting: the **Markov property** assumes tomorrow's transition probabilities depend only on today's state rather than deeper history, and the geometric **discount factor** $\gamma \in [0, 1]$ multiplies rewards $k$ steps ahead by $\gamma^k$ (so $\gamma = 0$ weights only the current step while $\gamma$ near $1$ values distant shifts almost equally).
 
 Move from a board game to a hospital emergency network, water reserve, credit guarantee fund, or evacuation system, and that clean loop breaks. **Four structural realities** disrupt the three-plane mediation circuit:
 
@@ -142,6 +142,8 @@ Move from a board game to a hospital emergency network, water reserve, credit gu
 ![The Sequential Agent–World–Institution Loop](figures/fig-01-sequential-loop.svg)
 
 Across this loop, per-step actions $A\_t$ come strictly from the canonical operators of the three filters under ex-ante constitutional rules. What the diagram marks as *ex post* folds strictly retrospectively to report what failed, never to steer live control: the weakest-axis score $M\_{\mathrm{Leontief}}$, the four reflexive Goodhart brakes, the co-diagnostic pair $\mathcal{D}\_{\mathrm{diag}} = \bigl(M\_{\mathrm{Leontief}}, \Theta\_{\mathrm{basin}}\bigr)$ (where $\Theta\_{\mathrm{basin}}$ scores harm spilled across outside reception perimeters), and $(S\_{\mathrm{epi}}, S\_{\mathrm{vital}}, S\_{\mathrm{gov}})$.
+
+*Chapter symbol key:* $R\_t$ is vital reserve stock ($R\_0$ initial endowment, $R\_0^{\mathrm{care}}$ caregiver endurance ceiling), while $R \in \lbrace 0, 1\rbrace$ is Meng's recording indicator in $\rho\_{R,Y}$. $S\_a$ denotes Triad axes ($S\_{\mathrm{epi}}, S\_{\mathrm{vital}}, S\_{\mathrm{gov}}$), $S\_t$ aggregate demand, and $S3^\ast$ Beer's sporadic audit. $\rho\_{R,Y}$ is recording-need correlation, while $\rho\_t = \mathbb{E}[S\_t]/C\_t$ is queue utilization. $W\_{\mathrm{allostatic}, t}$ is caregiver wear, $W(\rho)$ is Kingman's multiplier, $M\_{\mathrm{Leontief}}$ is the triad minimum, and $\mathcal{M}$ is the archive filter.
 
 ---
 
