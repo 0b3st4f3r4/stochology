@@ -2,7 +2,7 @@
 
 ## Overview
 
-Bootstrap utility (`bootstrap.py`) for rendering and installing OpenClaw workspace templates (`stochology-contract.md`, `workspace/policy.jsonc`, and seven role-specific `AGENTS.md` files) and merging deterministic harness/agent/plugin settings into `~/.openclaw/openclaw.json` without overwriting existing secrets.
+Bootstrap utility (`bootstrap.py`) for rendering and installing OpenClaw workspace templates (`stochology-contract.md`, `workspace/policy.jsonc`, and seven role-specific `AGENTS.md` files), merging deterministic harness/agent/plugin settings into `~/.openclaw/openclaw.json` without overwriting existing secrets, and launching an on-demand loopback Serena Rust LSP MCP server (`serena_mcp.sh`).
 
 ## Interface
 
@@ -23,6 +23,8 @@ Bootstrap utility (`bootstrap.py`) for rendering and installing OpenClaw workspa
   - `--no-detect-node` (boolean flag disabling `detect_paired_host_node`) (`[bootstrap.py:--no-detect-node]`).
   - `--skip-config` (boolean flag skipping `openclaw.json` merge) (`[bootstrap.py:--skip-config]`).
   - `--dry-run` (boolean flag suppressing filesystem writes) (`[bootstrap.py:--dry-run]`).
+- Serena MCP launcher (`serena_mcp.sh`):
+  - Env overrides: `SERENA_MCP_HOST` (default `127.0.0.1`), `SERENA_MCP_PORT` (default `9121`), `SERENA_MCP_TRANSPORT` (default `streamable-http`), `SERENA_LOG_LEVEL` (default `WARNING`), `GIT_GUARD` (default `off`) (`[serena_mcp.sh:HOST]`, `[serena_mcp.sh:PORT]`, `[serena_mcp.sh:TRANSPORT]`).
 
 ## Invariants
 
@@ -30,6 +32,7 @@ Bootstrap utility (`bootstrap.py`) for rendering and installing OpenClaw workspa
 - `_atomic_write_text` writes UTF-8 with LF newlines to a temporary file in the target parent directory, applies explicit permissions (`0o644` for rendered markdown/policy files, `0o600` for `openclaw.json`), swaps atomically via `os.replace`, and cleans up temporary files on exit (`[bootstrap.py:_atomic_write_text]`).
 - `run_bootstrap` records any remaining `{{[A-Z0-9_]+}}` tokens in `unresolved_placeholders`; `main` returns exit code `1` when `unresolved_placeholders` is non-empty (`[bootstrap.py:run_bootstrap]`, `[bootstrap.py:main]`).
 - When `dry_run=True`, no files are written or backed up; when `skip_config=True`, `openclaw.json` is neither read nor modified (`[bootstrap.py:run_bootstrap]`).
+- `serena_mcp.sh` runs under `set -euo pipefail`, requires `uvx` and `rust-analyzer` in `PATH`, and binds to `127.0.0.1:9121` unless overridden via `SERENA_MCP_HOST`/`SERENA_MCP_PORT` (omitting `--host`/`--port` when `SERENA_MCP_TRANSPORT=stdio`) (`[serena_mcp.sh:ARGS]`).
 
 ## Side Effects
 
@@ -38,6 +41,7 @@ Bootstrap utility (`bootstrap.py`) for rendering and installing OpenClaw workspa
 - `_atomic_write_text` creates parent directories and atomically writes `stochology-contract.md`, `workspace/policy.jsonc`, 7 workspace `AGENTS.md` files (`0o644`), and `openclaw.json` (`0o600`) when `dry_run=False` (`[bootstrap.py:_atomic_write_text]`).
 - `run_bootstrap` backs up existing `openclaw.json` to `openclaw.json.bak-bootstrap` via `shutil.copy2` before overwriting when `dry_run=False` and `skip_config=False` (`[bootstrap.py:run_bootstrap]`).
 - `main` prints a JSON summary to stdout (`[bootstrap.py:main]`).
+- `serena_mcp.sh` sets `GIT_GUARD` and replaces the shell process (`exec uvx`) with `serena start-mcp-server` on the repository root (`[serena_mcp.sh:REPO_ROOT]`).
 
 ## Verification
 

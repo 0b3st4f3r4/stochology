@@ -2,14 +2,14 @@
 
 ## Overview
 
-Read-only federated SQL gateway (`query_gateway.py`) and browser-based Hub / Data Catalog explorer (`ui.js`, `hub.html`, `catalog.html`, `ui.css`, `favicon.svg`) mounted into the `stochology-stack` Helm deployment. The gateway exposes an HTTP server over DuckDB (attaching the local Parquet/DuckDB lakehouse, read-only PostgreSQL, and optional SQLite review blackboard), probes stack services (`grafana`, `openclaw`, `query-gateway`, `prometheus`/`victoriametrics`, `loki`, `postgres`), serves OpenAPI metadata and catalog search endpoints, and delivers the static Hub UI.
+Read-only federated SQL gateway (`query_gateway.py`) and browser-based Hub / Data Catalog explorer (`ui.js`, `hub.html`, `catalog.html`, `tokens.css`, `ui.css`, `favicon.svg`) mounted into the `stochology-stack` Helm deployment. The gateway exposes an HTTP server over DuckDB (attaching the local Parquet/DuckDB lakehouse, read-only PostgreSQL, and optional SQLite review blackboard), probes stack services (`grafana`, `openclaw`, `query-gateway`, `prometheus`/`victoriametrics`, `loki`, `postgres`), serves OpenAPI metadata, Leontief cluster digests, and catalog search endpoints, and delivers the static Hub UI.
 
 ## Interface
 
 - Configuration constants (`query_gateway.py`):
   - `GATEWAY_HOST`, `GATEWAY_PORT` (`8088`), `LAKEHOUSE_DIR` (`/lakehouse`), `REVIEW_BLACKBOARD_DIR` (`/review-blackboard`), `DUCKDB_EXTENSION_DIR` (`[query_gateway.py:GATEWAY_HOST]`, `[query_gateway.py:GATEWAY_PORT]`, `[query_gateway.py:LAKEHOUSE_DIR]`, `[query_gateway.py:REVIEW_BLACKBOARD_DIR]`).
   - Backend toggles and URLs: `POSTGRES_ENABLED`, `POSTGRES_HOST`, `POSTGRES_PORT`, `POSTGRES_DB`, `POSTGRES_USER`, `POSTGRES_PASSWORD`, `LOKI_ENABLED`, `LOKI_URL`, `PROMETHEUS_ENABLED`, `METRICS_BACKEND`, `PROMETHEUS_URL`, `GRAFANA_ENABLED`, `GRAFANA_URL`, `OPENCLAW_ENABLED`, `OPENCLAW_URL` (`[query_gateway.py:POSTGRES_ENABLED]`, `[query_gateway.py:LOKI_URL]`, `[query_gateway.py:PROMETHEUS_URL]`, `[query_gateway.py:GRAFANA_URL]`, `[query_gateway.py:OPENCLAW_URL]`).
-  - Limits & CORS: `MAX_BODY_BYTES` (`262144`), `DEFAULT_ROW_LIMIT` (`500`), `MAX_ROW_LIMIT` (`5000`), `DUCKDB_MEMORY_LIMIT` (`512MB`), `DUCKDB_THREADS` (clamped `>= 1`), `QUERY_TIMEOUT_SECONDS` (`10.0`), `GATEWAY_MAX_CONCURRENT` (`16`, clamped `>= 1`), `PROBE_CACHE_TTL_SECONDS` (`5.0`), `DEFAULT_CORS_ORIGINS` (`[query_gateway.py:MAX_BODY_BYTES]`, `[query_gateway.py:DEFAULT_ROW_LIMIT]`, `[query_gateway.py:MAX_ROW_LIMIT]`, `[query_gateway.py:QUERY_TIMEOUT_SECONDS]`, `[query_gateway.py:DEFAULT_CORS_ORIGINS]`).
+  - Limits & CORS: `MAX_BODY_BYTES` (`262144`), `DEFAULT_ROW_LIMIT` (`500`), `MAX_ROW_LIMIT` (`5000`), `DUCKDB_MEMORY_LIMIT` (`512MB`), `DUCKDB_THREADS` (clamped `>= 1`), `QUERY_TIMEOUT_SECONDS` (`10.0`), `GATEWAY_MAX_CONCURRENT` (`16`, clamped `>= 1`), `PROBE_CACHE_TTL_SECONDS` (`5.0`), `CATALOGS_CACHE_TTL_SECONDS` (`15.0`), `DIGEST_CACHE_TTL_SECONDS` (`15.0`), `DEFAULT_CORS_ORIGINS` (`[query_gateway.py:MAX_BODY_BYTES]`, `[query_gateway.py:DEFAULT_ROW_LIMIT]`, `[query_gateway.py:MAX_ROW_LIMIT]`, `[query_gateway.py:QUERY_TIMEOUT_SECONDS]`, `[query_gateway.py:CATALOGS_CACHE_TTL_SECONDS]`, `[query_gateway.py:DIGEST_CACHE_TTL_SECONDS]`, `[query_gateway.py:DEFAULT_CORS_ORIGINS]`).
 - Core gateway functions & classes (`query_gateway.py`):
   - `is_allowed_cors_origin(origin: str) -> bool` (`[query_gateway.py:is_allowed_cors_origin]`).
   - `validate_readonly_sql(sql: str, con: duckdb.DuckDBPyConnection | None = None) -> str` (`[query_gateway.py:validate_readonly_sql]`).
@@ -17,12 +17,13 @@ Read-only federated SQL gateway (`query_gateway.py`) and browser-based Hub / Dat
   - `execute_federated_sql(sql: str, limit: Any = DEFAULT_ROW_LIMIT) -> dict[str, Any]` (`[query_gateway.py:execute_federated_sql]`).
   - `inspect_live_catalogs() -> dict[str, Any]` (`[query_gateway.py:inspect_live_catalogs]`).
   - `get_health_status(*, use_cache: bool = True) -> dict[str, Any]` (`[query_gateway.py:get_health_status]`).
+  - `get_leontief_digest(*, use_cache: bool = True) -> dict[str, Any]` (`[query_gateway.py:get_leontief_digest]`).
   - `probe_stack_services(*, use_cache: bool = True) -> dict[str, Any]` (`[query_gateway.py:probe_stack_services]`).
   - `search_catalog(catalog, q='', source='', layer='', tag='') -> dict[str, Any]` (`[query_gateway.py:search_catalog]`).
   - `build_openapi_spec() -> dict[str, Any]` (`[query_gateway.py:build_openapi_spec]`).
   - `QueryGatewayHandler(BaseHTTPRequestHandler)` (`do_OPTIONS`, `do_GET`, `do_POST`, `log_message`) and `main() -> int` (`[query_gateway.py:QueryGatewayHandler]`, `[query_gateway.py:main]`).
 - HTTP endpoints (`[query_gateway.py:_STATIC_ASSETS]`, `[query_gateway.py:_GET_JSON_ROUTES]`, `[query_gateway.py:build_openapi_spec]`, `[query_gateway.py:QueryGatewayHandler]`):
-  - `GET /`, `/hub` (`302` redirect to `/`), `/services`, `/health`, `/catalogs`, `/catalog`, `/catalog.json`, `/catalog/search`, `/catalog/{dataset_id}`, `/openapi.json`, `/assets/ui.css`, `/assets/ui.js`, `/assets/favicon.svg`.
+  - `GET /`, `/hub` (`302` redirect to `/`), `/services`, `/health`, `/digest`, `/catalogs`, `/catalog`, `/catalog.json`, `/catalog/search`, `/catalog/{dataset_id}`, `/openapi.json`, `/assets/tokens.css`, `/assets/ui.css`, `/assets/ui.js`, `/assets/favicon.svg`.
   - `POST /query`.
 - Browser UI (`ui.js`, `catalog.html`, `hub.html`):
   - `window.StochUI` exporting `{ $, esc, fetchJson, renderTable, initShell }` (`[ui.js:window.StochUI]`).

@@ -2,7 +2,7 @@
 
 ## Overview
 
-Root zero-Mathlib Lake package (`stochology_invariants`) pinning Lean `v4.36.0`, exporting the 38-module `Stochology` core library (`Stochology.lean`), re-exporting key invariant theorems under `StochologyInvariants` (`StochologyInvariants.lean`), and running a meta-level axiom audit (`CheckAxioms.lean`) to verify zero `sorryAx` and zero custom axioms.
+Root zero-Mathlib Lake package (`stochology_invariants`) pinning Lean `v4.36.0`, exporting the 39-module `Stochology` core library (`Stochology.lean`), re-exporting key invariant theorems under `StochologyInvariants` (`StochologyInvariants.lean`), and running a meta-level axiom audit (`CheckAxioms.lean`) to verify zero `sorryAx` and zero custom axioms.
 
 ## Interface
 
@@ -10,14 +10,14 @@ Root zero-Mathlib Lake package (`stochology_invariants`) pinning Lean `v4.36.0`,
   - `[lean-toolchain:leanprover/lean4:v4.36.0]` pins Lean `leanprover/lean4:v4.36.0`.
   - `[lakefile.toml:name]` package `"stochology_invariants"` (`[lakefile.toml:version]` `"0.1.0"`), `[lakefile.toml:defaultTargets]` `["Stochology", "StochologyInvariants"]`, `[lakefile.toml:warningAsError]` `warningAsError = true`, and `[lakefile.toml:lean_lib]` targets `Stochology` and `StochologyInvariants`.
 - **Root Umbrella Library (`Stochology.lean`)**:
-  - `[Stochology.lean:import]` imports all 38 `Stochology.*` submodules (`Basic`, `Grammar`, `Accept`, `Step*`, `Diagnose`, `Vectors*`, `Topology*`, `Cone*`, `Crdt*`, `MathParaconsistent*`, `MathEpistemic*`, `MathVital*`, `RatAlgebra`, `AlgebraFilter1`/`2`/`3`, `MeasurementScale`, `L01Disclosure`, `PartsVI_VII`).
+  - `[Stochology.lean:import]` imports all 39 `Stochology.*` submodules (`Basic`, `Grammar`, `Accept`, `Step*`, `BasinGuard`, `Diagnose`, `Vectors*`, `Topology*`, `Cone*`, `Crdt*`, `MathParaconsistent*` including `MathParaconsistentBridge`, `MathEpistemic*`, `MathVital*`, `RatAlgebra`, `AlgebraFilter1`/`2`/`3`, `MeasurementScale`, `L01Disclosure`, `PartsVI_VII`).
 - **Curated Invariants Facade (`StochologyInvariants.lean`)**:
   - `[StochologyInvariants.lean:export]` imports `Stochology`, opens `Stochology` inside `namespace StochologyInvariants`, and re-exports 105 core symbols across types, acceptance, diagnostics, topology/cones, conformance vectors, and paraconsistent differential signs.
   - `[StochologyInvariants.lean:contingency_invariance]`, `[StochologyInvariants.lean:non_compensatory_leontief]`, `[StochologyInvariants.lean:seven_guard_sites]`, `[StochologyInvariants.lean:vandermonde_35_and_partition]`, `[StochologyInvariants.lean:product_245_and_bipartition]`, `[StochologyInvariants.lean:stage_non_commutation_119]`, `[StochologyInvariants.lean:johnson_j73_invariants]`, `[StochologyInvariants.lean:core_vectors_conformance]`, `[StochologyInvariants.lean:pre_absorption_vital_ignores_absorbed]`, `[StochologyInvariants.lean:missing_nonabsorbed_vital_poisons_fold]`, `[StochologyInvariants.lean:absorbed_never_binds_vital]`, `[StochologyInvariants.lean:differential_sign_trichotomy]`.
 - **Axiom Audit Entrypoint (`CheckAxioms.lean`)**:
-  - `[CheckAxioms.lean:import]` imports `Lean.Util.CollectAxioms`, `Lean.CoreM`, `Stochology`, and `StochologyInvariants`; defines `[CheckAxioms.lean:allowedAxioms]` and executes `[CheckAxioms.lean:#eval]` (`CoreM Unit` axiom audit).
+  - `[CheckAxioms.lean:import]` imports `Lean.Util.CollectAxioms`, `Lean.CoreM`, `Stochology`, and `StochologyInvariants`; defines `[CheckAxioms.lean:allowedAxioms]`, executes `[CheckAxioms.lean:#eval]` (`CoreM Unit` axiom audit), and prints `#print axioms` checks for 19 `MathParaconsistentBridge` theorems.
 - **Submodules**:
-  - [Stochology](./Stochology/EGM.md) — 38 executable and proof-bearing zero-Mathlib Lean 4 modules.
+  - [Stochology](./Stochology/EGM.md) — 39 executable and proof-bearing zero-Mathlib Lean 4 modules.
 
 ## Invariants
 

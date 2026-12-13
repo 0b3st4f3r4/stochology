@@ -6,4 +6,4 @@ Crate root for `stoch-vectors` (`rlib` + `stoch-vectors` binary), the normative 
 
 ## Subdirectories & Boundaries
 
-- `src`: [./src/EGM.md](./src/EGM.md) - Normative `.kv` parser/renderer, `stoch-core` fixture runner, 52-case coverage generator/census, 7-site/35-triple Vandermonde Table B.1 reconciliation engine, `AGENTS.md` concordance sweeper, `stoch-math` operator wrappers, and CLI entrypoint.
+- `src`: [./src/EGM.md](./src/EGM.md) - Normative `.kv` parser/renderer, `stoch-core` fixture runner, 54-case coverage generator/census, 7-site/35-triple Vandermonde Table B.1 reconciliation engine, `AGENTS.md` concordance sweeper, `stoch-math` operator wrappers, and CLI entrypoint.

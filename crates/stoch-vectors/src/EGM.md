@@ -2,7 +2,7 @@
 
 ## Overview
 
-Normative verification harness (`rlib` and `stoch-vectors` CLI binary) depending solely on `stoch-core` and `stoch-math` (`[../Cargo.toml:package]`). Parses and renders `.kv` vector fixtures against `[../fixture.toml:schema]`, executes rows against `stoch-core`, generates the 52-case coverage corpus and census, reconciles Appendix B Table B.1 / Part V topology parity, sweeps `AGENTS.md` concordance across `book-src/` and `crates/`, and exposes `stoch-math` operator wrappers.
+Normative verification harness (`rlib` and `stoch-vectors` CLI binary) depending solely on `stoch-core` and `stoch-math` (`[../Cargo.toml:package]`). Parses and renders `.kv` vector fixtures against `[../fixture.toml:schema]`, executes rows against `stoch-core`, generates the 54-case coverage corpus and census, reconciles Appendix B Table B.1 / Part V topology parity, sweeps `AGENTS.md` concordance across `book-src/` and `crates/`, and exposes `stoch-math` operator wrappers.
 
 ## Interface
 
@@ -12,7 +12,7 @@ Normative verification harness (`rlib` and `stoch-vectors` CLI binary) depending
 - `[schema.rs:COLUMNS]`, `[schema.rs:C_ID]`..`[schema.rs:C_EXPECT_ERROR]`, `[schema.rs:FN_STEP]`, `[schema.rs:FN_ACCEPT]`, `[schema.rs:FN_DIAGNOSE]`, `[schema.rs:FN_SEAL]`, `[schema.rs:HEADER]`: Compile-time constants extracted from `[schema.rs:FIXTURE_TOML]` (`../fixture.toml`).
 - `[schema.rs:Row]`, `[schema.rs:ParseError]`, `[schema.rs:required_keys]`, `[schema.rs:axis_margin_key]`, `[schema.rs:column_of]`, `[schema.rs:parse]`, `[schema.rs:render]`, `[schema.rs:expectation_column]`: `.kv` fixture record model (`Row::{ABSENT, new, set, at, flag, function, is_present}`), parser, canonical renderer, and lookup helpers.
 - `[fixture.rs:ACCEPT_THRESHOLD]`, `[fixture.rs:BAND_WIDTH]`, `[fixture.rs:Outcome]`, `[fixture.rs:Report]`, `[fixture.rs:run]`, `[fixture.rs:run_rows]`, `[fixture.rs:expected_line]`, `[fixture.rs:observed_line]`: Fixture runner executing `step`, `accept`, `diagnose`, and `seal` rows against `stoch_core` (`Outcome::agrees`, `Report::{mismatches, agrees, rows}`).
-- `[generator.rs:Case]`, `[generator.rs:cases]`, `[generator.rs:corpus]`, `[generator.rs:Census]`, `[generator.rs:census]`: Generates 52 coverage cases (`g01`–`g52`) and tallies regime/verdict/site/slot/axis/error coverage (`Census::missing`).
+- `[generator.rs:Case]`, `[generator.rs:cases]`, `[generator.rs:corpus]`, `[generator.rs:Census]`, `[generator.rs:census]`: Generates 54 coverage cases (`g01`–`g54`) and tallies regime/verdict/site/slot/axis/error coverage (`Census::missing`).
 - `[topology.rs:axis_of]`, `[topology.rs:binom]`, `[topology.rs:all_triples]`, `[topology.rs:signature]`, `[topology.rs:vandermonde]`, `[topology.rs:exposure_of]`, `[topology.rs:signatures_of_regime]`, `[topology.rs:j73_edge_count]`, `[topology.rs:TableRow]`, `[topology.rs:Anchor]`, `[topology.rs:StratumReport]`, `[topology.rs:Parity]`, `[topology.rs:parse_table]`, `[topology.rs:parse_anchors]`, `[topology.rs:reconcile]`, `[topology.rs:render]`: Quotient 1 combinatorial 7-site / 35-triple / 245-configuration Vandermonde parity engine against Appendix B Table B.1 and Part V intro anchors.
 - `[contract.rs:ConcordanceRow]`, `[contract.rs:Sweep]`, `[contract.rs:workspace_root]`, `[contract.rs:collapse]`, `[contract.rs:read_contract]`, `[contract.rs:parse_contract]`, `[contract.rs:book_files]`, `[contract.rs:sweep]`: Concordance table parser and corpus/crate sweep (`Sweep::passed`).
 

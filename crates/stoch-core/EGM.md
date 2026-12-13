@@ -2,7 +2,7 @@
 
 ## Overview
 
-Crate root for `stoch-core` (`rlib`), the zero-dependency `#![no_std]` deterministic formal core of Stochology, bundling the embedded 57-row `vectors.kv` fixture. Contains production source under `src/` and conformance/property tests under `tests/` (excluded from source symbol extraction).
+Crate root for `stoch-core` (`rlib`), the zero-dependency `#![no_std]` deterministic formal core of Stochology, bundling the embedded 60-row `vectors.kv` fixture. Contains production source under `src/` and conformance/property tests under `tests/` (excluded from source symbol extraction).
 
 ## Subdirectories & Boundaries
 

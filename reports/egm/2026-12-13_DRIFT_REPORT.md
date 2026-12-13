@@ -1,6 +1,6 @@
 # EGM Drift Report — 2026-12-13
 
-Summary: Audited all 40 active `EGM.md` contracts (`tools/neo4j/EGM.md` retired in `f9c524d3`) against first-party non-test source files, `Cargo.toml` / `host.toml` / `abi.toml` / `fixture.toml` / `Chart.yaml` / `publishing.toml` manifests, `pyproject.toml`, and `.pre-commit-config.yaml`. The prior relative-path citation drifts, `F1`/`F2` (`138` -> `143` edition file count and `check_part_v_and_spine` Quotient-blockquote wording), and `formal/lean/EGM.md` / `formal/lean-mathlib/EGM.md` `CheckAxioms*.lean` (`4f3c1bca`) synchronization were fixed and re-verified on 2026-12-13, and all 40 active contracts report `No drift detected.`.
+Summary: Audited all 41 active `EGM.md` contracts (`tools/neo4j/EGM.md` retired in `f9c524d3`; `tools/science-protocol/EGM.md` added) against first-party non-test source files, `Cargo.toml` / `host.toml` / `abi.toml` / `fixture.toml` / `PROTOCOL.toml` / `Chart.yaml` / `publishing.toml` manifests, `pyproject.toml`, and `.pre-commit-config.yaml`. Synchronized `EGM.md`, `formal/EGM.md`, `formal/lean/EGM.md`, and `formal/lean/Stochology/EGM.md` (`38` -> `39` zero-Mathlib `Stochology.*` modules, `MathParaconsistentBridge` interface/invariants, `CheckAxioms.lean` `#print axioms` checks, `Diagnose` `AxisMask`/`bindingSetWithin` parity, and `verify_formal_invariants.py` `36` Int fields / `60` vectors parity), `tools/EGM.md` and `EGM.md` (`tools/science-protocol` external Tier-E protocol), `crates/stoch-core/EGM.md` (`57` -> `60` `vectors.kv` rows), `crates/EGM.md` / `crates/stoch-vectors/{,src/}EGM.md` (`52` -> `54` `g01`–`g54` coverage cases), `adapters/ts/EGM.md` (`27` `StateRecord` scalars with `basinUnverified?: 0 | 1` and `216..STATE_REC_BYTES` zero-padding), `consumers/node/EGM.md` (`37` `C` schema columns), `tools/helm/stochology-stack/files/EGM.md` (`/digest`, `get_leontief_digest`, `CATALOGS_CACHE_TTL_SECONDS`, `DIGEST_CACHE_TTL_SECONDS`, `tokens.css`), `tools/openclaw/EGM.md` (`serena_mcp.sh`), and `theme/{,pwa/}EGM.md` (`tokens.css` and `SHELL_MUTABLE_RE`), and verified all 41 active contracts report `No drift detected.`.
 
 ## EGM.md
 
@@ -147,6 +147,10 @@ No drift detected.
 No drift detected.
 
 ## tools/openclaw/EGM.md
+
+No drift detected.
+
+## tools/science-protocol/EGM.md
 
 No drift detected.
 
