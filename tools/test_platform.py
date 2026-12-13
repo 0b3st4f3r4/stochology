@@ -678,6 +678,67 @@ class TestPortabilityGuardrails(unittest.TestCase):
         rep = doc_mod.collect_report()
         self.assertIn(rep["os"], ("Linux", "Darwin", "Windows"))
         self.assertGreater(len(rep["checks"]), 8)
+        check_names = {c["name"] for c in rep["checks"]}
+        self.assertIn("chromium", check_names)
+        self.assertIn("pre-commit", check_names)
+
+    def test_doctor_chromium_and_pre_commit_checks(self) -> None:
+        import os
+        import subprocess
+        import tempfile
+        from unittest import mock
+
+        doc_mod = _load_module("test_doctor_mod", TOOLS_DIR / "doctor.py")
+        with tempfile.TemporaryDirectory() as tmpdir:
+            base = Path(tmpdir)
+            visible_ws = base / "stochology"
+            hidden_ws = base / ".worktree" / "stochology"
+            visible_ws.mkdir(parents=True)
+            hidden_ws.mkdir(parents=True)
+
+            snap_proc = subprocess.CompletedProcess(["/snap/bin/chromium", "--version"], 0, "Chromium 159.0 snap\n", "")
+            with (
+                mock.patch.object(doc_mod, "_find_chromium_binary", return_value="/snap/bin/chromium"),
+                mock.patch.object(doc_mod.subprocess, "run", return_value=snap_proc),
+            ):
+                ok_snap = doc_mod._check_chromium("Linux", repo_root=visible_ws)
+                self.assertTrue(ok_snap["ok"])
+                self.assertIn("non-hidden", ok_snap["note"])
+
+                bad_snap = doc_mod._check_chromium("Linux", repo_root=hidden_ws)
+                self.assertFalse(bad_snap["ok"])
+                self.assertIn("hidden workspace", bad_snap["note"])
+
+            missing_lib_proc = subprocess.CompletedProcess(
+                ["chromium", "--version"],
+                127,
+                "",
+                "chromium: error while loading shared libraries: libglib-2.0.so.0: cannot open shared object file",
+            )
+            with (
+                mock.patch.object(doc_mod, "_find_chromium_binary", return_value="/usr/bin/chromium"),
+                mock.patch.object(doc_mod.subprocess, "run", return_value=missing_lib_proc),
+            ):
+                bad_libs = doc_mod._check_chromium("Linux", repo_root=visible_ws)
+                self.assertFalse(bad_libs["ok"])
+                self.assertEqual(bad_libs["version"], "unusable")
+
+            pc_dir = base / "pchome"
+            pc_dir.mkdir()
+            with mock.patch.dict(os.environ, {"PRE_COMMIT_HOME": str(pc_dir)}, clear=False):
+                self.assertEqual(doc_mod._resolve_pre_commit_home(), pc_dir)
+                pc_ok = doc_mod._check_pre_commit_home()
+                self.assertTrue(pc_ok["ok"])
+                self.assertIn("PRE_COMMIT_HOME writable", pc_ok["note"])
+
+            with (
+                mock.patch.dict(os.environ, {"PRE_COMMIT_HOME": str(pc_dir)}, clear=False),
+                mock.patch.object(doc_mod.os, "access", return_value=False),
+            ):
+                pc_bad = doc_mod._check_pre_commit_home()
+                self.assertFalse(pc_bad["ok"])
+                self.assertEqual(pc_bad["version"], "not writable")
+                self.assertIn("PRE_COMMIT_HOME", pc_bad["hint"])
 
 
 class TestSecurityAudit(unittest.TestCase):

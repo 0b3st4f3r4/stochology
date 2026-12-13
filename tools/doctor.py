@@ -6,6 +6,7 @@ from __future__ import annotations
 import argparse
 import importlib.util
 import json
+import os
 import platform
 import shutil
 import subprocess
@@ -14,6 +15,18 @@ from pathlib import Path
 from typing import Any
 
 REPO_ROOT = Path(__file__).resolve().parents[1]
+
+_CHROMIUM_CANDIDATES = (
+    "google-chrome",
+    "google-chrome-stable",
+    "chromium",
+    "chromium-browser",
+    "/snap/bin/chromium",
+    "/usr/bin/google-chrome",
+    "/usr/bin/chromium",
+    "/usr/bin/chromium-browser",
+    "/Applications/Google Chrome.app/Contents/MacOS/Google Chrome",
+)
 
 
 def _cmd_version(args: list[str]) -> str | None:
@@ -47,6 +60,7 @@ def _install_hint(name: str, os_name: str) -> str:
         "lean": "curl https://raw.githubusercontent.com/leanprover/elan/master/elan-init.sh -sSf | sh",
         "lake": "curl https://raw.githubusercontent.com/leanprover/elan/master/elan-init.sh -sSf | sh",
         "mdbook": "brew install mdbook" if is_mac else "cargo install mdbook --locked --version 0.5.3",
+        "chromium": "brew install --cask chromium" if is_mac else "sudo apt-get install -y chromium-browser (or sudo snap install chromium)",
         "duckdb": "python3 -m pip install -r .github/requirements-ci.txt",
         "psycopg2": "python3 -m pip install psycopg2-binary",
         "yaml": "python3 -m pip install -r .github/requirements-ci.txt",
@@ -56,6 +70,132 @@ def _install_hint(name: str, os_name: str) -> str:
         "openclaw": "npm install -g openclaw@2026.12.8",
     }
     return hints.get(name, f"Install {name}")
+
+
+def _find_chromium_binary() -> str | None:
+    candidates: list[str] = []
+    env_bin = os.environ.get("CHROME_BIN", "").strip()
+    if env_bin:
+        candidates.append(env_bin)
+    candidates.extend(_CHROMIUM_CANDIDATES)
+    for cand in candidates:
+        resolved = shutil.which(cand) or (cand if os.path.isfile(cand) and os.access(cand, os.X_OK) else None)
+        if resolved:
+            return resolved
+    return None
+
+
+def _check_chromium(os_name: str, repo_root: Path = REPO_ROOT) -> dict[str, Any]:
+    resolved = _find_chromium_binary()
+    if resolved is None:
+        return {
+            "name": "chromium",
+            "tier": "recommended",
+            "ok": False,
+            "version": "missing",
+            "note": "",
+            "hint": _install_hint("chromium", os_name),
+        }
+
+    try:
+        proc = subprocess.run([resolved, "--version"], capture_output=True, text=True, timeout=5, check=False)
+        raw_out = (proc.stdout or proc.stderr or "").strip()
+        first_line = raw_out.splitlines()[0].strip() if raw_out else "installed"
+        rc = proc.returncode
+    except (OSError, subprocess.SubprocessError) as exc:
+        return {
+            "name": "chromium",
+            "tier": "recommended",
+            "ok": False,
+            "version": "unusable",
+            "note": str(exc),
+            "hint": _install_hint("chromium", os_name),
+        }
+
+    if rc != 0 or "cannot open shared object file" in raw_out or "error while loading shared libraries" in raw_out:
+        return {
+            "name": "chromium",
+            "tier": "recommended",
+            "ok": False,
+            "version": "unusable",
+            "note": first_line,
+            "hint": _install_hint("chromium", os_name),
+        }
+
+    try:
+        resolved_real = str(Path(resolved).resolve())
+    except OSError:
+        resolved_real = resolved
+    is_snap = "/snap/" in resolved or "/snap/" in resolved_real or "snap" in first_line.lower()
+    if is_snap:
+        hidden_parts = [p for p in repo_root.resolve().parts if p.startswith(".") and p not in (".", "..")]
+        if hidden_parts:
+            return {
+                "name": "chromium",
+                "tier": "recommended",
+                "ok": False,
+                "version": first_line,
+                "note": f"Snap Chromium blocked by hidden workspace path ({', '.join(hidden_parts)})",
+                "hint": "Move workspace out of hidden directories (.*) or set CHROME_BIN to a non-snap Chromium",
+            }
+        return {
+            "name": "chromium",
+            "tier": "recommended",
+            "ok": True,
+            "version": first_line,
+            "note": "snap confinement: non-hidden workspace OK",
+            "hint": "",
+        }
+
+    return {
+        "name": "chromium",
+        "tier": "recommended",
+        "ok": True,
+        "version": first_line,
+        "note": "",
+        "hint": "",
+    }
+
+
+def _resolve_pre_commit_home() -> Path:
+    env_home = os.environ.get("PRE_COMMIT_HOME", "").strip()
+    if env_home:
+        return Path(env_home).expanduser()
+    xdg_cache = os.environ.get("XDG_CACHE_HOME", "").strip()
+    base = Path(xdg_cache).expanduser() if xdg_cache else Path.home() / ".cache"
+    return base / "pre-commit"
+
+
+def _check_pre_commit_home(cache_dir: Path | None = None) -> dict[str, Any]:
+    target = cache_dir if cache_dir is not None else _resolve_pre_commit_home()
+    source_label = "PRE_COMMIT_HOME" if os.environ.get("PRE_COMMIT_HOME", "").strip() else "default cache"
+    if target.exists():
+        writable = target.is_dir() and os.access(target, os.W_OK | os.X_OK)
+        if writable and (target / ".lock").exists():
+            writable = os.access(target / ".lock", os.W_OK)
+    else:
+        probe = target.parent
+        while not probe.exists() and probe != probe.parent:
+            probe = probe.parent
+        writable = probe.is_dir() and os.access(probe, os.W_OK | os.X_OK)
+
+    if writable:
+        return {
+            "name": "pre-commit",
+            "tier": "recommended",
+            "ok": True,
+            "version": str(target),
+            "note": f"{source_label} writable",
+            "hint": "",
+        }
+    return {
+        "name": "pre-commit",
+        "tier": "recommended",
+        "ok": False,
+        "version": "not writable",
+        "note": str(target),
+        "hint": "export PRE_COMMIT_HOME=/tmp/pchome (or a persistent user-writable directory)",
+    }
 
 
 def collect_report() -> dict[str, Any]:
@@ -118,6 +258,9 @@ def collect_report() -> dict[str, Any]:
             "note": "",
             "hint": "" if ok else _install_hint(mod, os_name),
         })
+
+    checks.append(_check_chromium(os_name))
+    checks.append(_check_pre_commit_home())
 
     req_fail = sum(1 for c in checks if c["tier"] == "required" and not c["ok"])
     all_fail = sum(1 for c in checks if not c["ok"])
