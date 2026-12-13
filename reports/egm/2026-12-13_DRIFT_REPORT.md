@@ -1,6 +1,6 @@
 # EGM Drift Report — 2026-12-13
 
-Summary: Audited all 41 `EGM.md` contracts (33 created or updated during `/egm-bootstrap`, plus 8 unchanged Hay contracts) against first-party non-test source files, `Cargo.toml` / `host.toml` / `abi.toml` / `fixture.toml` / `Chart.yaml` manifests, `pyproject.toml`, and `.pre-commit-config.yaml`. The 2 prior relative-path citation findings were fixed and re-verified on 2026-12-13 (`2,566` strict relative `[file:symbol]` citations checked, `0` issues), and all 41 contracts report `No drift detected.`.
+Summary: Audited all 40 active `EGM.md` contracts (`tools/neo4j/EGM.md` retired in `f9c524d3`) against first-party non-test source files, `Cargo.toml` / `host.toml` / `abi.toml` / `fixture.toml` / `Chart.yaml` / `publishing.toml` manifests, `pyproject.toml`, and `.pre-commit-config.yaml`. The prior relative-path citation drifts, `F1`/`F2` (`138` -> `143` edition file count and `check_part_v_and_spine` Quotient-blockquote wording), and `formal/lean/EGM.md` / `formal/lean-mathlib/EGM.md` `CheckAxioms*.lean` (`4f3c1bca`) synchronization were fixed and re-verified on 2026-12-13, and all 40 active contracts report `No drift detected.`.
 
 ## EGM.md
 
@@ -143,10 +143,6 @@ No drift detected.
 No drift detected.
 
 ## tools/lib/EGM.md
-
-No drift detected.
-
-## tools/neo4j/EGM.md
 
 No drift detected.
 
