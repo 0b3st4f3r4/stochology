@@ -142,6 +142,12 @@ def load_and_validate_protocol(protocol_path: Path) -> tuple[dict[str, Any], dic
     missing_cells = [c for c in EXPECTED_CELLS if c not in cells]
     if missing_cells:
         raise ValueError(f"Missing Tier-E cells in PROTOCOL.toml: {missing_cells}")
+    for cell in EXPECTED_CELLS:
+        cal_note = cells[cell].get("mcid_delta_min_calibration_note")
+        if not isinstance(cal_note, str) or not cal_note.strip():
+            raise ValueError(
+                f"tier_e_cells.{cell}.mcid_delta_min_calibration_note must be a non-empty string"
+            )
 
     falsifiers = spec.get("falsifiers", {})
     missing_falsifiers = [f for f in EXPECTED_FALSIFIERS if f not in falsifiers]
@@ -150,6 +156,20 @@ def load_and_validate_protocol(protocol_path: Path) -> tuple[dict[str, Any], dic
 
     for fid in EXPECTED_FALSIFIERS:
         fspec = falsifiers[fid]
+        alpha_raw = fspec.get("alpha_test")
+        e_trip_raw = fspec.get("E_trip")
+        if alpha_raw is None or isinstance(alpha_raw, bool):
+            raise ValueError(f"{fid}.alpha_test must be declared")
+        if e_trip_raw is None or isinstance(e_trip_raw, bool):
+            raise ValueError(f"{fid}.E_trip must be declared")
+        alpha_frac = Fraction(str(alpha_raw))
+        e_trip_frac = Fraction(str(e_trip_raw))
+        if not (Fraction(0) < alpha_frac <= Fraction(1)):
+            raise ValueError(f"{fid}.alpha_test must be in (0, 1], got {alpha_raw!r}")
+        if e_trip_frac * alpha_frac != Fraction(1):
+            raise ValueError(
+                f"{fid}.E_trip ({e_trip_raw!r}) must satisfy E_trip * alpha_test == 1 (alpha_test={alpha_raw!r})"
+            )
         sunset = fspec.get("inconclusive_sunset_days")
         if not isinstance(sunset, int) or sunset <= 0:
             raise ValueError(f"{fid}.inconclusive_sunset_days must be a positive integer")
@@ -187,6 +207,8 @@ def load_and_validate_protocol(protocol_path: Path) -> tuple[dict[str, Any], dic
         "falsifiers": {
             fid: {
                 "axis": falsifiers[fid]["axis"],
+                "alpha_test": str(falsifiers[fid]["alpha_test"]),
+                "E_trip": falsifiers[fid]["E_trip"],
                 "inconclusive_sunset_days": falsifiers[fid]["inconclusive_sunset_days"],
                 "max_sunset_extensions": falsifiers[fid]["max_sunset_extensions"],
                 **(

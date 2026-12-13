@@ -1052,5 +1052,29 @@ class TestTier0To3UiUxAndHygiene(unittest.TestCase):
         self.assertEqual(checked, 106)
 
 
+class TestH13EgmAndLakehouseRegression(unittest.TestCase):
+    def test_egm_drift_check_passes(self) -> None:
+        import subprocess
+
+        res = subprocess.run(
+            [sys.executable, str(SCRIPTS_DIR / "check_egm_drift.py")],
+            cwd=ROOT,
+            capture_output=True,
+            text=True,
+            check=False,
+        )
+        self.assertEqual(res.returncode, 0, res.stdout + res.stderr)
+        self.assertIn("`PASS`", res.stdout)
+
+    def test_lakehouse_j73_constants_and_drops_avg_words(self) -> None:
+        lakehouse_path = TOOLS_DIR / "lakehouse" / "build_lakehouse.py"
+        queries_path = TOOLS_DIR / "lakehouse" / "queries.sql"
+        lakehouse_mod = _load_module("test_build_lakehouse_h13_mod", lakehouse_path)
+        self.assertEqual(lakehouse_mod.EXPECTED_J73_PROJECTED, 86)
+        self.assertEqual(lakehouse_mod.EXPECTED_J73_LATERAL, 42)
+        self.assertNotIn("avg_words_per_chapter", lakehouse_path.read_text(encoding="utf-8"))
+        self.assertNotIn("avg_words_per_chapter", queries_path.read_text(encoding="utf-8"))
+
+
 if __name__ == "__main__":
     unittest.main()

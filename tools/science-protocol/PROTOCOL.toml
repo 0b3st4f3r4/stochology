@@ -12,6 +12,7 @@ max_abs = 1_000_000_000
 fwer_tie_rule = "report_tied_set_B_delta_fwer"
 forbid_regime_ii_on_layer0_failure = true
 forbid_argmin_without_olc = true
+e_trip_coupling_rule = "E_trip = 1 / alpha_test"
 
 [bitemporal_snapshot]
 require_t_ev_le_t_disp = true
@@ -39,7 +40,7 @@ scale_k = "2.0"
 
 [controls.negative_permutation]
 seed = 20261213
-n_permutations = 200
+n_permutations = 2000
 permutation_targets = ["axis_assignment", "paired_arm_labels"]
 max_null_abs_mean_contrast_scaled = 50_000
 max_spurious_corroboration_rate = "0.05"
@@ -103,6 +104,7 @@ skills = [
 ]
 native_baselines = ["prr_ror_eprocess", "prisma_grade_audit", "random_epigraphic_baseline"]
 mcid_anchor = "clinical_postmarketing_signal_min_ror_or_cer_delta"
+mcid_delta_min_calibration_note = "50_000 millionths (0.050 chart units) = >= 5 percentage-point out-of-sample CER/survival-shortfall reduction (F2) and >= 0.05 log-ROR/CER stability contrast above GRADE/RoB2/Leiden-masking file-drawer noise floor (F3)."
 metrological_floors = ["prisma_explicit_denominator", "grade_rob2_stratification", "meddra_pt_normalization", "leiden_bracket_masking"]
 
 [tier_e_cells.genomics]
@@ -119,6 +121,7 @@ skills = [
 ]
 native_baselines = ["gnomad_grpmax_faf", "opentargets_l2g_oos", "acmg_amp_discrete_tiers"]
 mcid_anchor = "clinvar_pathogenic_precision_and_grpmax_faf_floor"
+mcid_delta_min_calibration_note = "50_000 millionths (0.050 chart units) = >= 0.05 ClinVar pathogenic precision / out-of-sample L2G shortfall reduction above gnomAD Grpmax FAF95 and AlphaGenome |delta_raw| >= 0.10 at q > 0.99 noise floor (F1)."
 metrological_floors = ["grpmax_faf_leontief", "vus_pi_1_veto", "alphagenome_delta_raw_min_0.1_at_q_0.99", "eco_0000269_filter"]
 
 [tier_e_cells.structural-biology]
@@ -137,6 +140,7 @@ skills = [
 ]
 native_baselines = ["pdb_resolution_rfree", "alphafold_plddt_pae", "reactome_stoichiometric_completeness"]
 mcid_anchor = "experimental_pdb_rfree_and_plddt_50_idp_floor"
+mcid_delta_min_calibration_note = "75_000 millionths (0.075 chart units) = >= 0.075 paired Leontief-minimum harm-reduction delta across experimental PDB R-free / AlphaFold pLDDT (>= 50 IDP gate) / Reactome stoichiometric completeness above STRING escore > 0 baseline (F4)."
 metrological_floors = ["pdb_gt_af_gt_reactome_gt_string", "idp_plddt_lt_50_refusal", "string_escore_gt_0_gate"]
 
 [tier_e_cells.chemistry]
@@ -151,6 +155,7 @@ skills = [
 ]
 native_baselines = ["morgan_rf_bemis_murcko_split", "mmpa_sali_activity_cliff_detector", "atom_balance_conservation"]
 mcid_anchor = "potency_assay_precision_and_sali_activity_cliff_floor"
+mcid_delta_min_calibration_note = "50_000 millionths (0.050 chart units, F1/F5) = >= 0.05 pIC50/pKi-normalized out-of-sample shortfall or closed cofactor mass-balance delta above Dual-AD (S_max >= tau_AD) floor; 75_000 millionths (0.075 chart units, F4) = >= 0.075 paired Tukey-HSD delta above SALI activity-cliff floor."
 metrological_floors = ["dual_ad_s_max_tau_ad", "strict_temporal_split", "col_map_ic50_vs_ki_veto", "closed_cofactor_stoichiometry"]
 
 [tier_e_cells.mass-spectrometry]
@@ -166,6 +171,7 @@ skills = [
 ]
 native_baselines = ["raw_cosine_score", "raw_fragmenter_score", "schymanski_discrete_levels"]
 mcid_anchor = "ppm_x_2e-4_da_below_mz_200_and_10^-d_truncation_floor"
+mcid_delta_min_calibration_note = "50_000 millionths (0.050 chart units, F1/F3) = >= 0.05 bivariate spectral coverage (count x intensity) / annotation-precision delta above ppm x 2e-4 Da (m/z < 200) and 10^-d truncation floor; 75_000 millionths (0.075 chart units, F4) = >= 0.075 paired Schymanski-level / PreSeal delta."
 metrological_floors = ["ppm_times_2e-4_da", "truncation_1e-d", "schymanski_1_to_5", "bivariate_count_x_intensity", "no_intra_run_max_score_1.0"]
 
 [falsifiers.F1]
@@ -175,6 +181,8 @@ coupled_cells = ["genomics", "chemistry", "mass-spectrometry"]
 mcid_delta_min_anchor = "out_of_sample_shortfall_reduction_above_grpmax_faf_and_ad_noise_floor"
 mcid_delta_min_scaled = 50_000
 alpha_test = "0.05"
+E_trip = 20
+anytime_valid_coupling = "E_trip = 1 / alpha_test"
 power_target = "0.80"
 n_eff_req = 120
 holdout_protocol = "chromosome_gene_ancestry_or_bemis_murcko_scaffold_strict_temporal"
@@ -190,6 +198,8 @@ mcid_delta_min_anchor = "faers_meddra_eprocess_and_clinicaltrials_survival_short
 mcid_delta_min_scaled = 50_000
 alpha_test = "0.05"
 alpha_win = "0.05"
+E_trip = 20
+anytime_valid_coupling = "E_trip = 1 / alpha_test"
 power_target = "0.80"
 n_eff_req = 90
 unilateral_shock_gate = "(1 - 1/T)^n_eff_shock <= alpha_win"
@@ -205,6 +215,8 @@ coupled_cells = ["scientific-literature", "mass-spectrometry"]
 mcid_delta_min_anchor = "epigraphic_cer_masking_and_regulatory_file_drawer_floor"
 mcid_delta_min_scaled = 50_000
 alpha_test = "0.05"
+E_trip = 20
+anytime_valid_coupling = "E_trip = 1 / alpha_test"
 power_target = "0.80"
 n_eff_req = 80
 holdout_protocol = "leiden_masked_epigraphic_and_post_2007_regulatory_holdout"
@@ -219,6 +231,8 @@ coupled_cells = ["structural-biology", "chemistry", "mass-spectrometry"]
 mcid_delta_min_anchor = "tukey_hsd_paired_harm_reduction_above_sali_and_10^-d_floor"
 mcid_delta_min_scaled = 75_000
 alpha_test = "0.05"
+E_trip = 20
+anytime_valid_coupling = "E_trip = 1 / alpha_test"
 power_target = "0.80"
 n_eff_req = 100
 holdout_protocol = "nested_cv_bemis_murcko_scaffold_and_foldseek_homology_disjoint"
@@ -236,6 +250,8 @@ coupled_cells = ["chemistry"]
 mcid_delta_min_anchor = "closed_cofactor_stoichiometry_and_external_basin_spillover_floor"
 mcid_delta_min_scaled = 50_000
 alpha_test = "0.05"
+E_trip = 20
+anytime_valid_coupling = "E_trip = 1 / alpha_test"
 power_target = "0.80"
 n_eff_req = 90
 holdout_protocol = "strict_temporal_and_closed_mass_balance_panel"

@@ -8,9 +8,9 @@ Checks:
      Stratum > VII, Reflexive Brake > 4, Falsifier > F5, or invalid Appendix subsections).
   2. Sequential ## Bridge handoffs (Ch. NN -> Ch. NN+1 or Part conclusion on boundary).
   3. Unlinked prose cross-reference density (advisory for coherence-editor).
-  4. --full-report mode: runs all 7 Layer-0 checks (structure.py plus check_graphs.py,
+  4. --full-report mode: runs all 8 Layer-0 checks (structure.py plus check_graphs.py,
      check_notation.py, check_symbolic_math.py, check_style_and_citations.py,
-     check_custody_provenance.py, and check_crossrefs.py) into reports/reviews/00-deterministic-report*.md.
+     check_custody_provenance.py, check_egm_drift.py, and check_crossrefs.py) into reports/reviews/00-deterministic-report*.md.
 """
 
 from __future__ import annotations
@@ -228,10 +228,11 @@ def format_markdown(report: dict) -> str:
 _SUITE_GATES: tuple[tuple[str, tuple[str, ...], str], ...] = (
     (".github/checks/structure.py", (), "CI gates (§V-1..§V-10, math, links, B.1, ledger, concordance)"),
     (".agents/scripts/check_graphs.py", ("--markdown",), "`G1` DAG acyclicity, `Cone(L_i)`, zero-axis inheritance, `J(7,3)`"),
-    (".agents/scripts/check_notation.py", ("--markdown",), "10 symbol-collision families & LaTeX macro hygiene"),
+    (".agents/scripts/check_notation.py", ("--markdown",), "13 symbol-collision families & LaTeX macro hygiene"),
     (".agents/scripts/check_symbolic_math.py", ("--markdown",), "SymPy/NumPy symbolic proofs for 13 core mathematical claims"),
     (".agents/scripts/check_style_and_citations.py", ("--markdown",), "Running-prose em-dashes, invisible watermarks, DOI/arXiv syntax"),
     (".agents/scripts/check_custody_provenance.py", ("--strict-bloat", "--markdown"), "Custody-tier classification, prose-bloat delta & Git trailers"),
+    (".agents/scripts/check_egm_drift.py", ("--markdown",), "EGM contract coverage, `[file:symbol]` resolution & Lean module count"),
 )
 
 
@@ -259,7 +260,11 @@ def run_full_deterministic_suite() -> int:
     crossref_report = analyze(None)
     crossref_md = format_markdown(crossref_report)
 
-    any_fail = any(p.returncode != 0 for p in procs) or crossref_report["summary"]["blocking_count"] != 0
+    crossref_ok = crossref_report["summary"]["blocking_count"] == 0
+    failed_gates = sum(1 for p in procs if p.returncode != 0) + (0 if crossref_ok else 1)
+    total_gates = len(_SUITE_GATES) + 1
+    passed_gates = total_gates - failed_gates
+    any_fail = failed_gates > 0
     verdict = "BLOCKED" if any_fail else "PASS (WITH ADVISORY HOTSPOTS)"
 
     sections = [
@@ -267,6 +272,14 @@ def run_full_deterministic_suite() -> int:
         "",
         f"- **Leontief Layer-0 Verdict:** `{verdict}`",
         f"- **Generated:** `{now_utc.isoformat(timespec='seconds')}`",
+        "",
+        "## Leontief Summary",
+        "",
+        "| Leontief Field | Status |",
+        "| :--- | :--- |",
+        f"| **Verdict ($M_\\mathrm{{Leontief}}$)** | `{verdict}` |",
+        f"| **Gates Passing** | `{passed_gates}/{total_gates}` (`{failed_gates}` failing) |",
+        f"| **Advisory Hotspots** | `{crossref_report['summary']['bridge_handoff_warnings']}` Bridge · `{crossref_report['summary']['files_with_unlinked_prose_refs']}` unlinked-ref files |",
         "",
         "## Gate Summary",
         "",
@@ -304,7 +317,7 @@ def main() -> int:
     parser = argparse.ArgumentParser(description="Validate prose cross-references, Bridge handoffs, or run full Layer-0 suite.")
     parser.add_argument("--file", help="Target chapter number or filename")
     add_report_args(parser)
-    parser.add_argument("--full-report", action="store_true", help="Run all 7 Layer-0 checks and write reports/reviews/00-deterministic-report*.md")
+    parser.add_argument("--full-report", action="store_true", help="Run all 8 Layer-0 checks and write reports/reviews/00-deterministic-report*.md")
     args = parser.parse_args()
 
     if args.full_report:

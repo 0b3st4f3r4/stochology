@@ -22,7 +22,7 @@ FROM gold.leontief_orders
 ORDER BY sig_min ASC, id ASC;
 
 -- A4. Manuscript size & structure by Part
-SELECT part, chapter_count, total_words, total_lines, avg_words_per_chapter
+SELECT part, chapter_count, total_words, total_lines
 FROM gold.manuscript_parts_mart
 ORDER BY part_order;
 

@@ -12,7 +12,7 @@
       }
     ]
   },
-  "description": "OpenClaw observability: Tier 1 snapshot freshness & log-level streams above the fold; Tier 2 active specialists, crons & quotas; Tier 3 forensic audit & 24h Loki firehose.",
+  "description": "OpenClaw observability: Tier 1 snapshot freshness & log-level streams above the fold; Tier 2 operational telemetry, active specialists, crons & quota headroom; Tier 3 forensic audit & 24h Loki firehose.",
   "editable": true,
   "fiscalYearStartMonth": 0,
   "graphTooltip": 0,
@@ -50,7 +50,7 @@
         },
         "overrides": []
       },
-      "gridPos": { "h": 4, "w": 4, "x": 0, "y": 0 },
+      "gridPos": { "h": 8, "w": 4, "x": 0, "y": 0 },
       "id": 18,
       "options": {
         "colorMode": "value",
@@ -74,199 +74,6 @@
       "type": "stat"
     },
     {
-      "datasource": { "type": "postgres", "uid": "stochology-pg" },
-      "fieldConfig": {
-        "defaults": {
-          "color": { "mode": "thresholds" },
-          "thresholds": { "mode": "absolute", "steps": [{ "color": "#715900", "value": null }] }
-        },
-        "overrides": []
-      },
-      "gridPos": { "h": 4, "w": 3, "x": 4, "y": 0 },
-      "id": 1,
-      "options": {
-        "colorMode": "value",
-        "graphMode": "none",
-        "justifyMode": "center",
-        "orientation": "auto",
-        "reduceOptions": { "calcs": ["lastNotNull"], "fields": "", "values": false },
-        "textMode": "auto"
-      },
-      "targets": [
-        {
-          "datasource": { "type": "postgres", "uid": "stochology-pg" },
-          "editorMode": "code",
-          "format": "table",
-          "rawQuery": true,
-          "rawSql": "SELECT COUNT(*)::INTEGER AS agents FROM ops.agents;",
-          "refId": "A"
-        }
-      ],
-      "title": "Active Specialists",
-      "type": "stat"
-    },
-    {
-      "datasource": { "type": "postgres", "uid": "stochology-pg" },
-      "fieldConfig": {
-        "defaults": {
-          "color": { "mode": "thresholds" },
-          "thresholds": { "mode": "absolute", "steps": [{ "color": "#006876", "value": null }] }
-        },
-        "overrides": []
-      },
-      "gridPos": { "h": 4, "w": 3, "x": 7, "y": 0 },
-      "id": 2,
-      "options": {
-        "colorMode": "value",
-        "graphMode": "none",
-        "justifyMode": "center",
-        "orientation": "auto",
-        "reduceOptions": { "calcs": ["lastNotNull"], "fields": "", "values": false },
-        "textMode": "auto"
-      },
-      "targets": [
-        {
-          "datasource": { "type": "postgres", "uid": "stochology-pg" },
-          "editorMode": "code",
-          "format": "table",
-          "rawQuery": true,
-          "rawSql": "SELECT COUNT(*)::INTEGER AS sessions FROM ops.sessions;",
-          "refId": "A"
-        }
-      ],
-      "title": "Tracked Sessions",
-      "type": "stat"
-    },
-    {
-      "datasource": { "type": "postgres", "uid": "stochology-pg" },
-      "fieldConfig": {
-        "defaults": {
-          "color": { "mode": "thresholds" },
-          "thresholds": { "mode": "absolute", "steps": [{ "color": "#8c2e87", "value": null }] }
-        },
-        "overrides": []
-      },
-      "gridPos": { "h": 4, "w": 3, "x": 10, "y": 0 },
-      "id": 3,
-      "options": {
-        "colorMode": "value",
-        "graphMode": "none",
-        "justifyMode": "center",
-        "orientation": "auto",
-        "reduceOptions": { "calcs": ["lastNotNull"], "fields": "", "values": false },
-        "textMode": "auto"
-      },
-      "targets": [
-        {
-          "datasource": { "type": "postgres", "uid": "stochology-pg" },
-          "editorMode": "code",
-          "format": "table",
-          "rawQuery": true,
-          "rawSql": "SELECT COUNT(*)::INTEGER AS cron_jobs FROM ops.cron_jobs WHERE enabled;",
-          "refId": "A"
-        }
-      ],
-      "title": "Enabled Cron Jobs",
-      "type": "stat"
-    },
-    {
-      "datasource": { "type": "postgres", "uid": "stochology-pg" },
-      "description": "Informational count of sanitized audit events in ops.audit_events.",
-      "fieldConfig": {
-        "defaults": {
-          "color": { "mode": "thresholds" },
-          "thresholds": { "mode": "absolute", "steps": [{ "color": "#94a3b8", "value": null }] }
-        },
-        "overrides": []
-      },
-      "gridPos": { "h": 4, "w": 4, "x": 13, "y": 0 },
-      "id": 4,
-      "options": {
-        "colorMode": "value",
-        "graphMode": "none",
-        "justifyMode": "center",
-        "orientation": "auto",
-        "reduceOptions": { "calcs": ["lastNotNull"], "fields": "", "values": false },
-        "textMode": "auto"
-      },
-      "targets": [
-        {
-          "datasource": { "type": "postgres", "uid": "stochology-pg" },
-          "editorMode": "code",
-          "format": "table",
-          "rawQuery": true,
-          "rawSql": "SELECT COUNT(*)::INTEGER AS audit_events FROM ops.audit_events;",
-          "refId": "A"
-        }
-      ],
-      "title": "Audit Events",
-      "type": "stat"
-    },
-    {
-      "datasource": { "type": "postgres", "uid": "stochology-pg" },
-      "fieldConfig": {
-        "defaults": {
-          "color": { "mode": "thresholds" },
-          "thresholds": { "mode": "absolute", "steps": [{ "color": "#cbd5e1", "value": null }] }
-        },
-        "overrides": []
-      },
-      "gridPos": { "h": 4, "w": 3, "x": 17, "y": 0 },
-      "id": 5,
-      "options": {
-        "colorMode": "value",
-        "graphMode": "none",
-        "justifyMode": "center",
-        "orientation": "auto",
-        "reduceOptions": { "calcs": ["lastNotNull"], "fields": "", "values": false },
-        "textMode": "auto"
-      },
-      "targets": [
-        {
-          "datasource": { "type": "postgres", "uid": "stochology-pg" },
-          "editorMode": "code",
-          "format": "table",
-          "rawQuery": true,
-          "rawSql": "SELECT COUNT(*)::INTEGER AS boots FROM ops.gateway_boots;",
-          "refId": "A"
-        }
-      ],
-      "title": "Gateway Boots",
-      "type": "stat"
-    },
-    {
-      "datasource": { "type": "postgres", "uid": "stochology-pg" },
-      "fieldConfig": {
-        "defaults": {
-          "color": { "mode": "thresholds" },
-          "thresholds": { "mode": "absolute", "steps": [{ "color": "#94a3b8", "value": null }] }
-        },
-        "overrides": []
-      },
-      "gridPos": { "h": 4, "w": 4, "x": 20, "y": 0 },
-      "id": 6,
-      "options": {
-        "colorMode": "value",
-        "graphMode": "none",
-        "justifyMode": "center",
-        "orientation": "auto",
-        "reduceOptions": { "calcs": ["lastNotNull"], "fields": "", "values": false },
-        "textMode": "auto"
-      },
-      "targets": [
-        {
-          "datasource": { "type": "postgres", "uid": "stochology-pg" },
-          "editorMode": "code",
-          "format": "table",
-          "rawQuery": true,
-          "rawSql": "SELECT COALESCE(SUM(line_count), 0)::INTEGER AS log_lines FROM ops.log_summary;",
-          "refId": "A"
-        }
-      ],
-      "title": "Indexed Log Lines",
-      "type": "stat"
-    },
-    {
       "datasource": { "type": "loki", "uid": "stochology-loki" },
       "fieldConfig": {
         "defaults": {},
@@ -277,7 +84,7 @@
           { "matcher": { "id": "byRegexp", "options": "/(?i)debug/" }, "properties": [{ "id": "color", "value": { "fixedColor": "#94a3b8", "mode": "fixed" } }] }
         ]
       },
-      "gridPos": { "h": 8, "w": 12, "x": 0, "y": 4 },
+      "gridPos": { "h": 8, "w": 10, "x": 4, "y": 0 },
       "id": 7,
       "options": {
         "legend": { "displayMode": "list", "placement": "bottom", "showLegend": true },
@@ -307,7 +114,7 @@
           { "matcher": { "id": "byRegexp", "options": "/(?i)debug/" }, "properties": [{ "id": "color", "value": { "fixedColor": "#94a3b8", "mode": "fixed" } }] }
         ]
       },
-      "gridPos": { "h": 8, "w": 12, "x": 12, "y": 4 },
+      "gridPos": { "h": 8, "w": 10, "x": 14, "y": 0 },
       "id": 8,
       "options": {
         "legend": { "displayMode": "list", "placement": "bottom", "showLegend": true },
@@ -331,9 +138,202 @@
     },
     {
       "collapsed": true,
-      "gridPos": { "h": 1, "w": 24, "x": 0, "y": 12 },
+      "gridPos": { "h": 1, "w": 24, "x": 0, "y": 8 },
       "id": 200,
       "panels": [
+        {
+          "datasource": { "type": "postgres", "uid": "stochology-pg" },
+          "fieldConfig": {
+            "defaults": {
+              "color": { "mode": "thresholds" },
+              "thresholds": { "mode": "absolute", "steps": [{ "color": "#715900", "value": null }] }
+            },
+            "overrides": []
+          },
+          "gridPos": { "h": 4, "w": 4, "x": 0, "y": 9 },
+          "id": 1,
+          "options": {
+            "colorMode": "value",
+            "graphMode": "none",
+            "justifyMode": "center",
+            "orientation": "auto",
+            "reduceOptions": { "calcs": ["lastNotNull"], "fields": "", "values": false },
+            "textMode": "auto"
+          },
+          "targets": [
+            {
+              "datasource": { "type": "postgres", "uid": "stochology-pg" },
+              "editorMode": "code",
+              "format": "table",
+              "rawQuery": true,
+              "rawSql": "SELECT COUNT(*)::INTEGER AS agents FROM ops.agents;",
+              "refId": "A"
+            }
+          ],
+          "title": "Active Specialists",
+          "type": "stat"
+        },
+        {
+          "datasource": { "type": "postgres", "uid": "stochology-pg" },
+          "fieldConfig": {
+            "defaults": {
+              "color": { "mode": "thresholds" },
+              "thresholds": { "mode": "absolute", "steps": [{ "color": "#006876", "value": null }] }
+            },
+            "overrides": []
+          },
+          "gridPos": { "h": 4, "w": 4, "x": 4, "y": 9 },
+          "id": 2,
+          "options": {
+            "colorMode": "value",
+            "graphMode": "none",
+            "justifyMode": "center",
+            "orientation": "auto",
+            "reduceOptions": { "calcs": ["lastNotNull"], "fields": "", "values": false },
+            "textMode": "auto"
+          },
+          "targets": [
+            {
+              "datasource": { "type": "postgres", "uid": "stochology-pg" },
+              "editorMode": "code",
+              "format": "table",
+              "rawQuery": true,
+              "rawSql": "SELECT COUNT(*)::INTEGER AS sessions FROM ops.sessions;",
+              "refId": "A"
+            }
+          ],
+          "title": "Tracked Sessions",
+          "type": "stat"
+        },
+        {
+          "datasource": { "type": "postgres", "uid": "stochology-pg" },
+          "fieldConfig": {
+            "defaults": {
+              "color": { "mode": "thresholds" },
+              "thresholds": { "mode": "absolute", "steps": [{ "color": "#8c2e87", "value": null }] }
+            },
+            "overrides": []
+          },
+          "gridPos": { "h": 4, "w": 4, "x": 8, "y": 9 },
+          "id": 3,
+          "options": {
+            "colorMode": "value",
+            "graphMode": "none",
+            "justifyMode": "center",
+            "orientation": "auto",
+            "reduceOptions": { "calcs": ["lastNotNull"], "fields": "", "values": false },
+            "textMode": "auto"
+          },
+          "targets": [
+            {
+              "datasource": { "type": "postgres", "uid": "stochology-pg" },
+              "editorMode": "code",
+              "format": "table",
+              "rawQuery": true,
+              "rawSql": "SELECT COUNT(*)::INTEGER AS cron_jobs FROM ops.cron_jobs WHERE enabled;",
+              "refId": "A"
+            }
+          ],
+          "title": "Enabled Cron Jobs",
+          "type": "stat"
+        },
+        {
+          "datasource": { "type": "postgres", "uid": "stochology-pg" },
+          "description": "Informational count of sanitized audit events in ops.audit_events.",
+          "fieldConfig": {
+            "defaults": {
+              "color": { "mode": "thresholds" },
+              "thresholds": { "mode": "absolute", "steps": [{ "color": "#94a3b8", "value": null }] }
+            },
+            "overrides": []
+          },
+          "gridPos": { "h": 4, "w": 4, "x": 12, "y": 9 },
+          "id": 4,
+          "options": {
+            "colorMode": "value",
+            "graphMode": "none",
+            "justifyMode": "center",
+            "orientation": "auto",
+            "reduceOptions": { "calcs": ["lastNotNull"], "fields": "", "values": false },
+            "textMode": "auto"
+          },
+          "targets": [
+            {
+              "datasource": { "type": "postgres", "uid": "stochology-pg" },
+              "editorMode": "code",
+              "format": "table",
+              "rawQuery": true,
+              "rawSql": "SELECT COUNT(*)::INTEGER AS audit_events FROM ops.audit_events;",
+              "refId": "A"
+            }
+          ],
+          "title": "Audit Events",
+          "type": "stat"
+        },
+        {
+          "datasource": { "type": "postgres", "uid": "stochology-pg" },
+          "fieldConfig": {
+            "defaults": {
+              "color": { "mode": "thresholds" },
+              "thresholds": { "mode": "absolute", "steps": [{ "color": "#cbd5e1", "value": null }] }
+            },
+            "overrides": []
+          },
+          "gridPos": { "h": 4, "w": 4, "x": 16, "y": 9 },
+          "id": 5,
+          "options": {
+            "colorMode": "value",
+            "graphMode": "none",
+            "justifyMode": "center",
+            "orientation": "auto",
+            "reduceOptions": { "calcs": ["lastNotNull"], "fields": "", "values": false },
+            "textMode": "auto"
+          },
+          "targets": [
+            {
+              "datasource": { "type": "postgres", "uid": "stochology-pg" },
+              "editorMode": "code",
+              "format": "table",
+              "rawQuery": true,
+              "rawSql": "SELECT COUNT(*)::INTEGER AS boots FROM ops.gateway_boots;",
+              "refId": "A"
+            }
+          ],
+          "title": "Gateway Boots",
+          "type": "stat"
+        },
+        {
+          "datasource": { "type": "postgres", "uid": "stochology-pg" },
+          "fieldConfig": {
+            "defaults": {
+              "color": { "mode": "thresholds" },
+              "thresholds": { "mode": "absolute", "steps": [{ "color": "#94a3b8", "value": null }] }
+            },
+            "overrides": []
+          },
+          "gridPos": { "h": 4, "w": 4, "x": 20, "y": 9 },
+          "id": 6,
+          "options": {
+            "colorMode": "value",
+            "graphMode": "none",
+            "justifyMode": "center",
+            "orientation": "auto",
+            "reduceOptions": { "calcs": ["lastNotNull"], "fields": "", "values": false },
+            "textMode": "auto"
+          },
+          "targets": [
+            {
+              "datasource": { "type": "postgres", "uid": "stochology-pg" },
+              "editorMode": "code",
+              "format": "table",
+              "rawQuery": true,
+              "rawSql": "SELECT COALESCE(SUM(line_count), 0)::INTEGER AS log_lines FROM ops.log_summary;",
+              "refId": "A"
+            }
+          ],
+          "title": "Indexed Log Lines",
+          "type": "stat"
+        },
         {
           "datasource": { "type": "postgres", "uid": "stochology-pg" },
           "fieldConfig": { "defaults": {}, "overrides": [] },
@@ -412,7 +412,38 @@
         },
         {
           "datasource": { "type": "postgres", "uid": "stochology-pg" },
-          "fieldConfig": { "defaults": {}, "overrides": [] },
+          "description": "Remaining quota headroom (100 - used_percent) and seconds until reset (reset TTS).",
+          "fieldConfig": {
+            "defaults": {},
+            "overrides": [
+              {
+                "matcher": { "id": "byName", "options": "remaining_headroom_pct" },
+                "properties": [
+                  { "id": "unit", "value": "percent" },
+                  { "id": "decimals", "value": 1 },
+                  {
+                    "id": "thresholds",
+                    "value": {
+                      "mode": "absolute",
+                      "steps": [
+                        { "color": "#b91c1c", "value": null },
+                        { "color": "#b54008", "value": 10 },
+                        { "color": "#94a3b8", "value": 25 }
+                      ]
+                    }
+                  },
+                  { "id": "custom.cellOptions", "value": { "type": "color-text" } }
+                ]
+              },
+              {
+                "matcher": { "id": "byName", "options": "reset_tts_s" },
+                "properties": [
+                  { "id": "unit", "value": "s" },
+                  { "id": "decimals", "value": 0 }
+                ]
+              }
+            ]
+          },
           "gridPos": { "h": 8, "w": 12, "x": 12, "y": 29 },
           "id": 17,
           "options": { "cellHeight": "sm", "showHeader": true },
@@ -422,20 +453,20 @@
               "editorMode": "code",
               "format": "table",
               "rawQuery": true,
-              "rawSql": "SELECT provider, display_name, window_label, used_percent, reset_at, billing_summary, source FROM ops.provider_quotas ORDER BY provider, window_label;",
+              "rawSql": "SELECT provider, display_name, window_label, CASE WHEN used_percent IS NULL THEN NULL ELSE ROUND(GREATEST(0.0, 100.0 - used_percent)::numeric, 1) END AS remaining_headroom_pct, CASE WHEN reset_at IS NULL THEN NULL ELSE GREATEST(0, EXTRACT(EPOCH FROM (reset_at - NOW())))::BIGINT END AS reset_tts_s, reset_at, billing_summary, source FROM ops.provider_quotas ORDER BY provider, window_label;",
               "refId": "A"
             }
           ],
-          "title": "Provider Quotas & Subscription Windows (T5)",
+          "title": "Provider Quotas: Remaining Headroom & Reset TTS (T5)",
           "type": "table"
         }
       ],
-      "title": "Tier 2 — Active Specialists, Crons, Sessions & Provider Quotas",
+      "title": "Tier 2 — Operational Counts, Active Specialists, Crons, Sessions & Quota Headroom",
       "type": "row"
     },
     {
       "collapsed": true,
-      "gridPos": { "h": 1, "w": 24, "x": 0, "y": 13 },
+      "gridPos": { "h": 1, "w": 24, "x": 0, "y": 9 },
       "id": 300,
       "panels": [
         {

@@ -275,13 +275,19 @@ def clone_tree(root: Path, destination: Path) -> Path:
 class Report:
     def __init__(self) -> None:
         self.rows: list[tuple[str, str, str]] = []
+        self.horizons: dict[str, str] = {}
 
     def local(self, gate: str, ok: bool, detail: str) -> bool:
         self.rows.append((gate, "pass" if ok else "FAIL", detail))
         return ok
 
-    def open(self, gate: str, kind: str, reason: str) -> None:
-        self.rows.append((gate, kind, reason))
+    def open(self, gate: str, kind: str, reason: str, *, horizon: str | None = None) -> None:
+        if horizon:
+            self.horizons[gate] = horizon
+            detail = f"[{horizon}] {reason}"
+        else:
+            detail = reason
+        self.rows.append((gate, kind, detail))
 
 
 def read(path: Path) -> str:
@@ -630,20 +636,24 @@ def run(root: Path, tmpdir: Path, keep: bool) -> int:
             "no npm package is built by this repository yet: there is no `package.json`, no "
             "`dist/` and no tarball to list. The allowlist check runs on the tarball the moment "
             "`npm pack` produces one",
+            horizon="Horizon 2",
         )
         report.open(
             "C8", OPEN_ARTIFACT,
             "same missing artifact: no published `package.json` to require the absence of "
             "`scripts`, `dependencies`, `optionalDependencies`, `bin` and `binary`",
+            horizon="Horizon 2",
         )
         report.open(
             "C9", OPEN_ARTIFACT,
             "no `dist/index.js` glue exists, so the no-I/O sweep has no subject",
+            horizon="Horizon 2",
         )
         report.open(
             "C10", OPEN_ARTIFACT,
             "no TypeScript sources and no `tsconfig`: `tsc --strict --noEmit` has nothing to "
             "type-check and `tsc` is not installed here",
+            horizon="Horizon 2",
         )
         gate_c11(report, root, shipped)
         gate_c12(report, root)
@@ -654,17 +664,20 @@ def run(root: Path, tmpdir: Path, keep: bool) -> int:
             "C15", OPEN_REMOTE,
             "post-publication: downloads from crates.io and npm and compares against the build job's "
             "artifact. Needs the registries and a publish, neither of which a local run has",
+            horizon="Horizon 3",
         )
         report.open(
             "C16", OPEN_REMOTE,
             "cross-source: diffs `src/` of the extracted published `.crate` against the checkout. "
             "Needs a published crate; the local half (what `cargo package` would put in it) is C14",
+            horizon="Horizon 3",
         )
         report.open(
             "C17", OPEN_REMOTE,
             "signed tag plus the SLSA attestation's `gitCommit`: `git verify-tag` needs the "
             "maintainer's key and the attestation is produced by the publishing platform. A tag "
             "made and verified on this machine would attest to nothing",
+            horizon="Horizon 3",
         )
 
         width = max(len(gate) for gate, _, _ in report.rows)

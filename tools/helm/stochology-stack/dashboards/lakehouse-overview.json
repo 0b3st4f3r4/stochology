@@ -47,7 +47,7 @@
   "panels": [
     {
       "datasource": { "type": "postgres", "uid": "stochology-pg" },
-      "description": "Non-compensatory M_Leontief floor: Part V orders with min(sig_e, sig_v, sig_g) = 0.",
+      "description": "Non-compensatory M_Leontief floor invariant: absolute delta from expected 28/35 Part V orders with min(sig_e, sig_v, sig_g) = 0.",
       "fieldConfig": {
         "defaults": {
           "color": { "mode": "thresholds" },
@@ -56,8 +56,7 @@
             "mode": "absolute",
             "steps": [
               { "color": "#94a3b8", "value": null },
-              { "color": "#b54008", "value": 1 },
-              { "color": "#b91c1c", "value": 15 }
+              { "color": "#b91c1c", "value": 1 }
             ]
           },
           "unit": "short"
@@ -80,11 +79,11 @@
           "editorMode": "code",
           "format": "table",
           "rawQuery": true,
-          "rawSql": "SELECT COUNT(*) FILTER (WHERE sig_min = 0)::INTEGER AS binding_orders FROM gold.leontief_orders;",
+          "rawSql": "SELECT ABS(COUNT(*) FILTER (WHERE sig_min = 0) - 28)::INTEGER AS unexpected_binding_delta FROM gold.leontief_orders;",
           "refId": "A"
         }
       ],
-      "title": "M_Leontief Binding Orders (sig_min = 0)",
+      "title": "M_Leontief Exposure Invariant Delta (Expected 28/35)",
       "type": "stat"
     },
     {
@@ -488,7 +487,7 @@
               "displayMode": "table",
               "placement": "bottom",
               "showLegend": true,
-              "values": ["value", "percent"]
+              "values": ["value"]
             },
             "pieType": "donut",
             "reduceOptions": {

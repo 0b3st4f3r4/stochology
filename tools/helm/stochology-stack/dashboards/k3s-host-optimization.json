@@ -49,7 +49,7 @@
         },
         "overrides": []
       },
-      "gridPos": { "h": 4, "w": 4, "x": 0, "y": 0 },
+      "gridPos": { "h": 4, "w": 3, "x": 0, "y": 0 },
       "id": 1,
       "options": {
         "colorMode": "value",
@@ -88,7 +88,7 @@
         },
         "overrides": []
       },
-      "gridPos": { "h": 4, "w": 4, "x": 4, "y": 0 },
+      "gridPos": { "h": 4, "w": 3, "x": 3, "y": 0 },
       "id": 2,
       "options": {
         "colorMode": "value",
@@ -127,7 +127,7 @@
         },
         "overrides": []
       },
-      "gridPos": { "h": 4, "w": 4, "x": 8, "y": 0 },
+      "gridPos": { "h": 4, "w": 3, "x": 6, "y": 0 },
       "id": 3,
       "options": {
         "colorMode": "value",
@@ -150,6 +150,7 @@
     },
     {
       "datasource": { "type": "prometheus", "uid": "stochology-prom" },
+      "description": "1-minute load average normalized by logical CPU core count (warning >= 0.8, critical >= 1.0).",
       "fieldConfig": {
         "defaults": {
           "color": { "mode": "thresholds" },
@@ -158,15 +159,15 @@
             "mode": "absolute",
             "steps": [
               { "color": "#94a3b8", "value": null },
-              { "color": "#b54008", "value": 6 },
-              { "color": "#b91c1c", "value": 12 }
+              { "color": "#b54008", "value": 0.8 },
+              { "color": "#b91c1c", "value": 1.0 }
             ]
           },
           "unit": "short"
         },
         "overrides": []
       },
-      "gridPos": { "h": 4, "w": 4, "x": 12, "y": 0 },
+      "gridPos": { "h": 4, "w": 3, "x": 9, "y": 0 },
       "id": 4,
       "options": {
         "colorMode": "value",
@@ -179,12 +180,12 @@
       "targets": [
         {
           "datasource": { "type": "prometheus", "uid": "stochology-prom" },
-          "expr": "node_load1",
-          "legendFormat": "Load 1m",
+          "expr": "node_load1 / count(node_cpu_seconds_total{mode=\"idle\"})",
+          "legendFormat": "Load 1m / Core",
           "refId": "A"
         }
       ],
-      "title": "Host Load 1m",
+      "title": "Host Load 1m (Per Core)",
       "type": "stat"
     },
     {
@@ -201,7 +202,7 @@
         },
         "overrides": []
       },
-      "gridPos": { "h": 4, "w": 4, "x": 16, "y": 0 },
+      "gridPos": { "h": 4, "w": 4, "x": 12, "y": 0 },
       "id": 5,
       "options": {
         "colorMode": "value",
@@ -220,6 +221,45 @@
         }
       ],
       "title": "Running Pods (stochology + kube-system)",
+      "type": "stat"
+    },
+    {
+      "datasource": { "type": "prometheus", "uid": "stochology-prom" },
+      "description": "Count of Pending, Failed, Unknown, or CrashLoopBackOff pods/containers in stochology and kube-system (alerts red when > 0).",
+      "fieldConfig": {
+        "defaults": {
+          "color": { "mode": "thresholds" },
+          "decimals": 0,
+          "thresholds": {
+            "mode": "absolute",
+            "steps": [
+              { "color": "#94a3b8", "value": null },
+              { "color": "#b91c1c", "value": 1 }
+            ]
+          },
+          "unit": "short"
+        },
+        "overrides": []
+      },
+      "gridPos": { "h": 4, "w": 4, "x": 16, "y": 0 },
+      "id": 15,
+      "options": {
+        "colorMode": "value",
+        "graphMode": "none",
+        "justifyMode": "center",
+        "orientation": "auto",
+        "reduceOptions": { "calcs": ["lastNotNull"], "fields": "", "values": false },
+        "textMode": "auto"
+      },
+      "targets": [
+        {
+          "datasource": { "type": "prometheus", "uid": "stochology-prom" },
+          "expr": "(sum(kube_pod_status_phase{phase=~\"Pending|Failed|Unknown\",namespace=~\"stochology|kube-system\"}) or vector(0)) + (sum(kube_pod_container_status_waiting_reason{reason=\"CrashLoopBackOff\",namespace=~\"stochology|kube-system\"}) or vector(0))",
+          "legendFormat": "Non-Running / CrashLoop",
+          "refId": "A"
+        }
+      ],
+      "title": "Non-Running / CrashLoop Pods",
       "type": "stat"
     },
     {

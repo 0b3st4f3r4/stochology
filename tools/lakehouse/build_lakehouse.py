@@ -55,6 +55,10 @@ _PART_MAP = {
     "VII": 7,
 }
 
+# Independent Quotient-1 topology constants for gold.audit_gates_mart.
+EXPECTED_J73_PROJECTED = 86
+EXPECTED_J73_LATERAL = 42
+
 
 def _sha256_text(text: str) -> str:
     return hashlib.sha256(text.encode("utf-8")).hexdigest()
@@ -394,8 +398,7 @@ CREATE TABLE IF NOT EXISTS gold.manuscript_parts_mart (
     part TEXT PRIMARY KEY,
     chapter_count INTEGER NOT NULL,
     total_words INTEGER NOT NULL,
-    total_lines INTEGER NOT NULL,
-    avg_words_per_chapter DOUBLE PRECISION NOT NULL
+    total_lines INTEGER NOT NULL
 );
 
 CREATE TABLE IF NOT EXISTS gold.bibliographic_decades_mart (
@@ -984,8 +987,7 @@ def build_lakehouse(
                    part,
                    COUNT(*)::INTEGER AS chapter_count,
                    SUM(word_count)::INTEGER AS total_words,
-                   SUM(line_count)::INTEGER AS total_lines,
-                   ROUND(AVG(word_count), 1)::DOUBLE AS avg_words_per_chapter
+                   SUM(line_count)::INTEGER AS total_lines
             FROM silver.chapters
             GROUP BY part
             ORDER BY part_order ASC
@@ -1035,9 +1037,6 @@ def build_lakehouse(
                     q.append(nxt)
         g1_acyclic_ok = visited_cnt == len(atlas["orders"])
 
-        j73_total = len(atlas["j73Edges"])
-        j73_lat_total = sum(1 for e in atlas["j73Edges"] if e.get("lateral"))
-
         _materialize_sql(
             con, out_dir, "gold", "audit_gates_mart",
             f"""
@@ -1053,12 +1052,12 @@ def build_lakehouse(
                    CASE WHEN COUNT(*) = 83 AND {str(g1_acyclic_ok).upper()} THEN 'PASS' ELSE 'FAIL' END AS verdict
             FROM silver.edges_g1
             UNION ALL
-            SELECT 'P7□J(7,3) Projected Couplings' AS gate, COUNT(*)::INTEGER AS observed, {j73_total} AS expected,
-                   CASE WHEN COUNT(*) = {j73_total} THEN 'PASS' ELSE 'FAIL' END AS verdict
+            SELECT 'P7□J(7,3) Projected Couplings' AS gate, COUNT(*)::INTEGER AS observed, {EXPECTED_J73_PROJECTED} AS expected,
+                   CASE WHEN COUNT(*) = {EXPECTED_J73_PROJECTED} THEN 'PASS' ELSE 'FAIL' END AS verdict
             FROM silver.edges_j73
             UNION ALL
-            SELECT 'Lateral Cross-Cone Bridges' AS gate, COUNT(*)::INTEGER AS observed, {j73_lat_total} AS expected,
-                   CASE WHEN COUNT(*) = {j73_lat_total} THEN 'PASS' ELSE 'FAIL' END AS verdict
+            SELECT 'Lateral Cross-Cone Bridges' AS gate, COUNT(*)::INTEGER AS observed, {EXPECTED_J73_LATERAL} AS expected,
+                   CASE WHEN COUNT(*) = {EXPECTED_J73_LATERAL} THEN 'PASS' ELSE 'FAIL' END AS verdict
             FROM silver.edges_j73 WHERE is_lateral
             UNION ALL
             SELECT 'Anchor-Coverage Violations (Expected 0)' AS gate, {anchor_bad}::INTEGER AS observed, 0 AS expected,

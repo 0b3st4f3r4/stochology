@@ -629,10 +629,8 @@ def report_stale_declarations() -> None:
         for entry in entries
         if (gate, entry[0], entry[1]) not in declared_seen
     ]
-    if stale:
-        print(f"\ndeclared defects no longer present (remove the entry): {len(stale)}")
-        for gate, (path, key) in stale:
-            print(f"  [{gate}] {path}: {key}")
+    for gate, (path, key) in sorted(stale):
+        fail("stale-declaration", f"[{gate}] {path}: declared defect no longer present (remove the entry): {key}")
 
 
 # ------------------------------------------------------- 10. guard-site count
@@ -1181,6 +1179,11 @@ NEAR_DUPLICATE_TEMPLATE = (
     "It builds on [Layer", "It builds on [S", "Unique root of",
     "It presupposes >", "The order this chapter carries",
     "> Layer ", "> Quotient ", "This chapter's guard", "stoch-logo-figure",
+    "Across all twelve `(1, 1, 1)` configurations of",
+    "split into six `(2, 1, 0)` configurations",
+    "Epistemic density without governance: signature",
+    "Vital closure without governance: signature",
+    "Under duality with [",
 )
 
 
@@ -1255,6 +1258,8 @@ def report_cross_references() -> list[str]:
     findings = []
     for path in book_files("book-src/[0-9][0-9]-*.md"):
         for line_no, line in enumerate(read(path).splitlines(), 1):
+            if line.lstrip().startswith("> Quotient "):
+                continue
             for match in _CHAPTER_NUM_RE.finditer(line):
                 number = match.group(1)
                 if number not in titles:

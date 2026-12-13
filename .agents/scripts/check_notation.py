@@ -273,6 +273,34 @@ def analyze(file_arg: str | None = None) -> dict:
     }
 
 
+def _compact_hotspot_cell(r: dict, prefix_len: int, max_row_len: int = 300) -> str:
+    """Build a bounded-width collision summary satisfying the 10 bits/s ceiling."""
+    parts: list[str] = []
+    for c in r["collisions"]:
+        short_senses = [s.split(" (", 1)[0].strip() for s in c["senses"]]
+        shown = " vs ".join(short_senses[:2])
+        if len(short_senses) > 2:
+            shown += f" +{len(short_senses) - 2}"
+        parts.append(f"**`{c['family']}`** ({shown})")
+    if r["e_casing_advisory_lines"]:
+        parts.append(f"**`E-value`** (L{','.join(str(x) for x in r['e_casing_advisory_lines'][:3])})")
+
+    budget = max_row_len - prefix_len
+    selected: list[str] = []
+    for idx, part in enumerate(parts):
+        rem = len(parts) - idx - 1
+        suffix = f"; +{rem} more" if rem > 0 else ""
+        candidate = "; ".join([*selected, part])
+        if selected and len(candidate) + len(suffix) > budget:
+            selected.append(f"+{len(parts) - idx} more")
+            break
+        if not selected and len(candidate) > budget:
+            selected.append(part[: max(12, budget - 1)] + "…")
+            break
+        selected.append(part)
+    return "; ".join(selected)
+
+
 def format_markdown(report: dict, max_rows: int = 35) -> str:
     s = report["summary"]
     status = "PASS" if s["blocking_count"] == 0 else "FAIL"
@@ -308,10 +336,9 @@ def format_markdown(report: dict, max_rows: int = 35) -> str:
         ])
         ranked = sorted(report["hotspots"], key=lambda r: (-len(r["collisions"]), r["file"]))
         for r in ranked[:max_rows]:
-            parts = [f"**`{c['family']}`** ({' vs '.join(c['senses'])})" for c in r["collisions"]]
-            if r["e_casing_advisory_lines"]:
-                parts.append(f"**`E-value casing`** (lines {r['e_casing_advisory_lines'][:5]})")
-            lines.append(f"| `{r['file']}` | {'; '.join(parts)} |")
+            prefix = f"| `{r['file']}` | "
+            summary = _compact_hotspot_cell(r, len(prefix) + 2)
+            lines.append(f"{prefix}{summary} |")
         if len(ranked) > max_rows:
             lines.append(f"\n*Truncated {len(ranked) - max_rows} lower-density hotspot files to preserve cognitive budget.*")
 

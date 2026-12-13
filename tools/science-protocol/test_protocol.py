@@ -354,10 +354,34 @@ class DryRunAndLiveCliTests(unittest.TestCase):
         )
         self.assertEqual(data1["cross_validation"]["layer0_regime_ii_leaks"], 0)
         self.assertTrue(data1["negative_permutation_control"]["passed"])
+        self.assertEqual(data1["negative_permutation_control"]["n_permutations"], 2000)
         self.assertEqual(
             data1["negative_permutation_control"]["grand_mean_contrast_scaled"],
             data2["negative_permutation_control"]["grand_mean_contrast_scaled"],
         )
+
+    def test_protocol_permutation_calibration_and_etrip_coupling(self) -> None:
+        import tempfile
+
+        spec, manifest = run_pilot.load_and_validate_protocol(_HERE / "PROTOCOL.toml")
+        self.assertEqual(spec["controls"]["negative_permutation"]["n_permutations"], 2000)
+        for cell in run_pilot.EXPECTED_CELLS:
+            note = spec["tier_e_cells"][cell].get("mcid_delta_min_calibration_note", "")
+            self.assertTrue(isinstance(note, str) and len(note.strip()) > 0, cell)
+        for fid in run_pilot.EXPECTED_FALSIFIERS:
+            fmanifest = manifest["falsifiers"][fid]
+            self.assertEqual(
+                Fraction(str(fmanifest["E_trip"])) * Fraction(str(fmanifest["alpha_test"])),
+                Fraction(1),
+            )
+
+        raw_toml = (_HERE / "PROTOCOL.toml").read_text(encoding="utf-8")
+        broken_toml = raw_toml.replace("E_trip = 20", "E_trip = 10", 1)
+        with tempfile.TemporaryDirectory() as tmpdir:
+            bad_path = Path(tmpdir) / "PROTOCOL.toml"
+            bad_path.write_text(broken_toml, encoding="utf-8")
+            with self.assertRaises(ValueError):
+                run_pilot.load_and_validate_protocol(bad_path)
 
     def test_live_mode_plan_and_book_src_write_guard(self) -> None:
         cmd = [
