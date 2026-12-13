@@ -78,6 +78,16 @@ class SpecShrinkingPathGateTest(unittest.TestCase):
         added = ["fail-on-severity", "def main() -> int:"]
         self.assertFalse(self.mod._has_path_spec_shrinking("tools/anything.py", added, added))
 
+    def test_pdf_asset_exemption_and_bounded_thresholds(self) -> None:
+        self.assertTrue(self.mod._is_pdf_asset_file("stochology.pdf"))
+        self.assertTrue(self.mod._is_pdf_asset_file("translations/pt-BR/stochology.pdf"))
+        self.assertFalse(self.mod._is_pdf_asset_file("docs/random.pdf"))
+        self.assertGreaterEqual(self.mod.PER_FILE_PDF_BYTES_THRESHOLD, 35_000_000)
+        self.assertGreaterEqual(
+            self.mod.PDF_TOTAL_BYTES_THRESHOLD,
+            self.mod.PER_FILE_PDF_BYTES_THRESHOLD,
+        )
+
 
 class TestCustodySpecShrinkingSymbols(unittest.TestCase):
     def test_spec_shrinking_symbols_resolve_in_ast(self) -> None:

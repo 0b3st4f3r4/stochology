@@ -142,3 +142,5 @@ per_file_media_bytes = 512000
 media_total_bytes = 4194304
 per_file_translation_archive_bytes = 1572864
 translation_archive_total_bytes = 16777216
+per_file_pdf_bytes = 52428800
+pdf_total_bytes = 104857600

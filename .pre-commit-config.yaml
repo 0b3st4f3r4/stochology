@@ -26,6 +26,7 @@ repos:
         args: [--maxkb=1024]
         exclude: ^(theme/mathjax/tex-chtml\.js|stochology\.pdf|translations/.*\.pdf)$
       - id: detect-private-key
+        exclude: ^(stochology\.pdf|translations/.*\.pdf)$
 
   - repo: https://github.com/rvben/rumdl-pre-commit
     rev: v0.3.4
