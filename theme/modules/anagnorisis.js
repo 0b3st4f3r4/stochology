@@ -4,171 +4,805 @@
   if (!S) return;
 
   var VAULT_KEY = "stoch-autopsies-v1";
+  var DOOR_KEY = "stoch-active-door-v1";
+  var SHARE_PREFIX = "STOCH1:";
+  var SHARE_MAX_LEN = 32 * 1024;
+  var CSV_MAX_BYTES = 128 * 1024;
+  var CSV_MAX_ROWS = 256;
+
+  var SITES = ["T1", "T2", "T3", "T4", "T5", "T6", "T7"];
+  var FALSIFIERS = ["F1", "F2", "F3", "F4", "F5"];
+  var REFUSALS = ["R1", "R2", "R3", "CARE", "FPIC"];
+  var ROOMS = ["S1", "S2", "S3", "S4", "S5", "S6", "S7"];
+
+  var REFUSAL_SET = { R1: 1, R2: 1, R3: 1, CARE: 1, FPIC: 1, "CARE/FPIC": 1 };
+  var SHA256_RE = /^[0-9a-f]{64}$/i;
+  function isRoom(r) { return r === "" || r === "general" || ROOMS.indexOf(r) !== -1; }
+
+  var CSV_STARTERS = [
+    {
+      id: "offload",
+      label: "Pattern: Cross-Perimeter Offloading",
+      csv: "step,label,s_epi,s_vital,s_gov,theta_basin,absorbed,reserve\n0,baseline,0.78,0.72,0.80,0.74,0,120\n1,perimeter_shift,0.76,0.71,0.79,0.42,0,115\n2,externalized,0.75,0.70,0.78,0.14,0,110\n"
+    },
+    {
+      id: "missing",
+      label: "Pattern: Missing-Axis Poisoning",
+      csv: "step,label,s_epi,s_vital,s_gov,theta_basin,absorbed,reserve\n0,nominal,0.68,0.62,0.74,0.60,0,90\n1,audit_blind,0.65,0.60,NA,0.58,0,85\n2,unverified,0.64,0.59,-1,0.55,0,80\n"
+    },
+    {
+      id: "ruin",
+      label: "Pattern: Pre-Absorption Ruin Horizon",
+      csv: "step,label,s_epi,s_vital,s_gov,theta_basin,absorbed,reserve\n0,buffer_ok,0.70,0.45,0.72,0.50,0,80\n1,drawdown,0.68,0.18,0.70,0.32,0,22\n2,ruin_hit,0.66,NA,0.69,0.10,1,0\n"
+    }
+  ];
+
+  function hasUnsafeProtoKey(obj) {
+    if (!obj || typeof obj !== "object") return false;
+    return Object.prototype.hasOwnProperty.call(obj, "__proto__") ||
+      Object.prototype.hasOwnProperty.call(obj, "constructor") ||
+      Object.prototype.hasOwnProperty.call(obj, "prototype");
+  }
 
   function readVault() {
-    try { return JSON.parse(localStorage.getItem(VAULT_KEY) || "[]") || []; } catch (e) { return []; }
+    var v = S.readJson(VAULT_KEY, []);
+    return Array.isArray(v) ? v : [];
   }
+
   function writeVault(v) {
-    try { localStorage.setItem(VAULT_KEY, JSON.stringify((v || []).slice(0, 200))); } catch (e) {}
+    S.writeJson(VAULT_KEY, (Array.isArray(v) ? v : []).slice(0, 200));
   }
 
   function sha256Hex(str) {
-    if (window.crypto && window.crypto.subtle && window.TextEncoder) {
-      return window.crypto.subtle.digest("SHA-256", new window.TextEncoder().encode(str)).then(function (buf) {
-        return Array.from(new Uint8Array(buf)).map(function (b) { return b.toString(16).padStart(2, "0"); }).join("");
-      });
+    if (window.crypto && window.crypto.subtle) {
+      return window.crypto.subtle.digest("SHA-256", new TextEncoder().encode(String(str))).then(S.bytesToHex);
     }
     return Promise.resolve(null);
   }
 
-  function makeSlider(lbl, min, max, step, val, onCh) {
-    var w = S.makeEl("label", "stoch-probe-slider");
-    var head = S.makeEl("div", "stoch-probe-slider-head");
-    var out = S.makeEl("code", null, null, String(val));
-    head.appendChild(S.makeEl("span", null, null, lbl)); head.appendChild(out);
-    var inp = S.makeEl("input", null, { type: "range", min: min, max: max, step: step, value: val });
-    inp.addEventListener("input", function () { out.textContent = inp.value; onCh(parseFloat(inp.value)); });
-    w.appendChild(head); w.appendChild(inp);
-    return w;
+  function canonicalPayload(rec) {
+    if (!rec || rec.schema !== "stoch-capsule-v1") {
+      return JSON.stringify({
+        title: rec && rec.title || "",
+        p1: rec && rec.p1 || "",
+        p2: rec && rec.p2 || "",
+        p3: rec && rec.p3 || "",
+        sites: rec && Array.isArray(rec.sites) ? rec.sites : [],
+        sealedAt: rec && rec.sealedAt || ""
+      });
+    }
+    return JSON.stringify({
+      schema: "stoch-capsule-v1",
+      id: rec.id || "",
+      room: rec.room || "general",
+      caseId: rec.caseId || "",
+      alias: rec.alias || "",
+      title: rec.title || "",
+      p1: rec.p1 || "",
+      p2: rec.p2 || "",
+      p3: rec.p3 || "",
+      sites: Array.isArray(rec.sites) ? rec.sites.slice() : [],
+      falsifiers: Array.isArray(rec.falsifiers) ? rec.falsifiers.slice() : [],
+      refusals: Array.isArray(rec.refusals) ? rec.refusals.slice() : [],
+      indicatorFold: rec.indicatorFold || null,
+      sealedAt: rec.sealedAt || ""
+    });
   }
 
-  function buildProbes(container) {
-    var sel = S.makeEl("div", "stoch-quote-seg-row"), stage = S.makeEl("div", "stoch-probe-stage");
-    container.appendChild(sel); container.appendChild(stage);
-
-    function drawLeontief() {
-      stage.innerHTML = "";
-      var E = 0.72, V = 0.14, G = 0.85, tau = 0.25;
-      var cvs = S.makeEl("canvas", "stoch-probe-canvas", { width: "640", height: "200" });
-      var info = S.makeEl("div", "stoch-wasm-out");
-      function upd() {
-        var leo = Math.min(E, V, G), mean = (E + V + G) / 3, geom = Math.pow(E * V * G, 1 / 3), vol = Math.pow(1 - tau, 3);
-        var ctx = cvs.getContext("2d"); ctx.clearRect(0, 0, 640, 200);
-        [["S_epi", E, "#2563eb", 22], ["S_vital", V, "#10b981", 62], ["S_gov", G, "#e11d48", 102], ["M_Leontief", leo, "#f59e0b", 150]].forEach(function (b) {
-          ctx.fillStyle = "#64748b44"; ctx.fillRect(110, b[3], 420, 24);
-          ctx.fillStyle = b[2]; ctx.fillRect(110, b[3], Math.round(b[1] * 420), 24);
-          ctx.fillStyle = getComputedStyle(document.documentElement).getPropertyValue("--ink") || "#16120d";
-          ctx.font = "13px monospace"; ctx.fillText(b[0], 10, b[3] + 17); ctx.fillText(b[1].toFixed(2), 542, b[3] + 17);
-        });
-        ctx.strokeStyle = "#e11d48"; ctx.lineWidth = 2; var tx = 110 + Math.round(tau * 420);
-        ctx.beginPath(); ctx.moveTo(tx, 10); ctx.lineTo(tx, 186); ctx.stroke();
-        info.textContent = "M_Leontief=" + leo.toFixed(3) + " (" + (leo < tau ? "BELOW τ" : "OK") + ") vs Arithmetic Mean=" + mean.toFixed(3) + " (hides collapse!) · Geom=" + geom.toFixed(3) + " · Orthant Vol (1-τ)³=" + vol.toFixed(3);
+  function sanitizeFoldSnapshot(raw) {
+    if (raw === null) return null;
+    if (!raw || typeof raw !== "object" || Array.isArray(raw) || hasUnsafeProtoKey(raw)) return undefined;
+    var csvSha = raw.csvSha256 === undefined ? "" : raw.csvSha256;
+    if (typeof csvSha !== "string" || (csvSha !== "" && !SHA256_RE.test(csvSha))) return undefined;
+    if (!Number.isSafeInteger(raw.steps) || raw.steps < 0 || raw.steps > CSV_MAX_ROWS) return undefined;
+    if (typeof raw.bindingAxis !== "string" || raw.bindingAxis.length > 64) return undefined;
+    if (typeof raw.absorbed !== "boolean") return undefined;
+    var out = { csvSha256: csvSha.toLowerCase(), steps: raw.steps, bindingAxis: raw.bindingAxis, absorbed: raw.absorbed };
+    var keys = ["sEpi", "sVital", "sGov", "thetaBasin", "ruinStep", "terminalReserve"];
+    for (var i = 0; i < keys.length; i++) {
+      var k = keys[i], v = raw[k];
+      if (typeof v === "number") {
+        if (!Number.isSafeInteger(v)) return undefined;
+        out[k] = String(v);
+      } else if (typeof v === "string" && /^-?\d{1,20}$/.test(v)) {
+        out[k] = v;
+      } else {
+        return undefined;
       }
-      stage.appendChild(makeSlider("S_epi", 0, 1, 0.01, E, function (v) { E = v; upd(); }));
-      stage.appendChild(makeSlider("S_vital", 0, 1, 0.01, V, function (v) { V = v; upd(); }));
-      stage.appendChild(makeSlider("S_gov", 0, 1, 0.01, G, function (v) { G = v; upd(); }));
-      stage.appendChild(makeSlider("Threshold τ", 0.05, 0.6, 0.01, tau, function (v) { tau = v; upd(); }));
-      stage.appendChild(cvs); stage.appendChild(info); upd();
+    }
+    return out;
+  }
+
+  function sanitizeCapsule(raw) {
+    if (!raw || typeof raw !== "object" || Array.isArray(raw) || hasUnsafeProtoKey(raw)) return null;
+    if (typeof raw.id !== "string" || !raw.id || raw.id.length > 128) return null;
+    if (raw.schema === "stoch-commit-v1") {
+      if (typeof raw.sha256 !== "string" || !SHA256_RE.test(raw.sha256)) return null;
+      if (raw.room !== undefined && (typeof raw.room !== "string" || !isRoom(raw.room))) return null;
+      if (raw.caseId !== undefined && (typeof raw.caseId !== "string" || raw.caseId.length > 128)) return null;
+      if (raw.alias !== undefined && (typeof raw.alias !== "string" || raw.alias.length > 128)) return null;
+      if (raw.sealedAt !== undefined && (typeof raw.sealedAt !== "string" || raw.sealedAt.length > 64)) return null;
+      return {
+        schema: "stoch-commit-v1",
+        id: raw.id,
+        room: raw.room || "general",
+        caseId: raw.caseId || "",
+        alias: raw.alias || "",
+        sealedAt: raw.sealedAt || "",
+        sha256: raw.sha256.toLowerCase()
+      };
+    }
+    if (raw.schema !== undefined && raw.schema !== "stoch-capsule-v1") return null;
+    if (typeof raw.title !== "string" || !raw.title || raw.title.length > 300) return null;
+    if (!Array.isArray(raw.sites) || raw.sites.length > 16 || !raw.sites.every(function (s) { return typeof s === "string" && SITES.indexOf(s) !== -1; })) return null;
+    if (typeof raw.sha256 !== "string" || (raw.sha256 !== "" && !SHA256_RE.test(raw.sha256))) return null;
+    for (var pi = 0; pi < 3; pi++) {
+      var pk = "p" + (pi + 1);
+      if (raw[pk] !== undefined && (typeof raw[pk] !== "string" || raw[pk].length > 4000)) return null;
+    }
+    if (raw.sealedAt !== undefined && (typeof raw.sealedAt !== "string" || raw.sealedAt.length > 64)) return null;
+    var reopenings = [];
+    if (raw.reopenings !== undefined) {
+      if (!Array.isArray(raw.reopenings) || raw.reopenings.length > 64) return null;
+      for (var ri = 0; ri < raw.reopenings.length; ri++) {
+        var rp = raw.reopenings[ri];
+        if (!rp || typeof rp !== "object" || Array.isArray(rp) || hasUnsafeProtoKey(rp) || typeof rp.at !== "string" || rp.at.length > 64 || typeof rp.note !== "string" || rp.note.length > 2000) return null;
+        if (rp.sha256 !== undefined && (typeof rp.sha256 !== "string" || (rp.sha256 !== "" && !SHA256_RE.test(rp.sha256)))) return null;
+        var rOut = { at: rp.at, note: rp.note };
+        if (rp.sha256 !== undefined) rOut.sha256 = rp.sha256.toLowerCase();
+        reopenings.push(rOut);
+      }
+    }
+    if (raw.schema === "stoch-capsule-v1") {
+      if (raw.room !== undefined && (typeof raw.room !== "string" || !isRoom(raw.room))) return null;
+      if (raw.caseId !== undefined && (typeof raw.caseId !== "string" || raw.caseId.length > 128)) return null;
+      if (raw.alias !== undefined && (typeof raw.alias !== "string" || raw.alias.length > 128)) return null;
+      if (raw.falsifiers !== undefined && (!Array.isArray(raw.falsifiers) || raw.falsifiers.length > 10 || !raw.falsifiers.every(function (f) { return typeof f === "string" && FALSIFIERS.indexOf(f) !== -1; }))) return null;
+      if (raw.refusals !== undefined && (!Array.isArray(raw.refusals) || raw.refusals.length > 10 || !raw.refusals.every(function (r) { return typeof r === "string" && !!REFUSAL_SET[r]; }))) return null;
+      var fold = null;
+      if (raw.indicatorFold !== undefined) {
+        fold = sanitizeFoldSnapshot(raw.indicatorFold);
+        if (fold === undefined) return null;
+      }
+      return {
+        schema: "stoch-capsule-v1",
+        id: raw.id,
+        room: raw.room || "general",
+        caseId: raw.caseId || "",
+        alias: raw.alias || "",
+        title: raw.title,
+        p1: raw.p1 || "",
+        p2: raw.p2 || "",
+        p3: raw.p3 || "",
+        sites: raw.sites.slice(),
+        falsifiers: raw.falsifiers ? raw.falsifiers.slice() : [],
+        refusals: raw.refusals ? raw.refusals.slice() : [],
+        indicatorFold: fold,
+        sealedAt: raw.sealedAt || "",
+        sha256: raw.sha256.toLowerCase(),
+        reopenings: reopenings
+      };
+    }
+    if (raw.anchors !== undefined && (!Array.isArray(raw.anchors) || !raw.anchors.every(function (a) { return typeof a === "string" && a.length <= 64; }))) return null;
+    var leg = {
+      id: raw.id,
+      title: raw.title,
+      p1: raw.p1 || "",
+      p2: raw.p2 || "",
+      p3: raw.p3 || "",
+      sites: raw.sites.slice(),
+      sealedAt: raw.sealedAt || "",
+      sha256: raw.sha256.toLowerCase(),
+      reopenings: reopenings
+    };
+    if (raw.anchors !== undefined) leg.anchors = raw.anchors.slice();
+    return leg;
+  }
+
+  function encodeShareCode(obj) {
+    var clean = sanitizeCapsule(obj);
+    if (!clean) return null;
+    var bytes = new TextEncoder().encode(JSON.stringify(clean)), bin = "";
+    for (var i = 0; i < bytes.length; i++) bin += String.fromCharCode(bytes[i]);
+    var code = SHARE_PREFIX + btoa(bin).replace(/\+/g, "-").replace(/\//g, "_").replace(/=+$/, "");
+    return code.length <= SHARE_MAX_LEN ? code : null;
+  }
+
+  function decodeShareCode(str) {
+    if (typeof str !== "string") return null;
+    var s = str.trim();
+    if (!s || s.length > SHARE_MAX_LEN || s.indexOf(SHARE_PREFIX) !== 0) return null;
+    var p = s.slice(SHARE_PREFIX.length);
+    if (!/^[A-Za-z0-9\-_]+$/.test(p) || p.length % 4 === 1) return null;
+    try {
+      var bin = atob(p.replace(/-/g, "+").replace(/_/g, "/") + "===".slice((p.length + 3) % 4));
+      var bytes = new Uint8Array(bin.length);
+      for (var i = 0; i < bin.length; i++) bytes[i] = bin.charCodeAt(i);
+      return sanitizeCapsule(JSON.parse(new TextDecoder("utf-8", { fatal: true }).decode(bytes)));
+    } catch (e) {
+      return null;
+    }
+  }
+
+  function splitDelimitedLine(line, sep) {
+    if (sep === "\t") return line.split("\t");
+    var cells = [], cur = "", inQ = false;
+    for (var i = 0; i < line.length; i++) {
+      var ch = line[i];
+      if (inQ) {
+        if (ch === '"' && line[i + 1] === '"') { cur += '"'; i++; }
+        else if (ch === '"') inQ = false;
+        else cur += ch;
+      } else {
+        if (ch === '"') inQ = true;
+        else if (ch === ",") { cells.push(cur); cur = ""; }
+        else cur += ch;
+      }
+    }
+    if (inQ) return null;
+    cells.push(cur);
+    return cells;
+  }
+
+  function csvEscape(val) {
+    var s = String(val === undefined || val === null ? "" : val);
+    return /[",\n\r]/.test(s) ? '"' + s.replace(/"/g, '""') + '"' : s;
+  }
+
+  function parseIndicatorCsv(text) {
+    if (typeof text !== "string") return { ok: false, error: "CSV input must be text." };
+    var byteLen = new TextEncoder().encode(text.slice(0, CSV_MAX_BYTES + 1)).length;
+    if (text.length > CSV_MAX_BYTES || byteLen > CSV_MAX_BYTES) {
+      return { ok: false, error: "Input exceeds 128 KiB limit." };
+    }
+    var src = text.charCodeAt(0) === 0xfeff ? text.slice(1) : text;
+    var rawLines = src.split(/\r?\n/);
+    var nonEmpty = [];
+    for (var li = 0; li < rawLines.length; li++) {
+      if (rawLines[li].trim()) nonEmpty.push({ lineNo: li + 1, raw: rawLines[li] });
+    }
+    if (nonEmpty.length < 2) return { ok: false, error: "Need header and at least 1 data row." };
+    if (nonEmpty.length - 1 > CSV_MAX_ROWS) return { ok: false, error: "Exceeds max 256 data rows." };
+
+    var sep = nonEmpty[0].raw.indexOf("\t") !== -1 ? "\t" : ",";
+    var hdrCells = splitDelimitedLine(nonEmpty[0].raw, sep);
+    if (!hdrCells) return { ok: false, error: "Line " + nonEmpty[0].lineNo + ": malformed header quotes." };
+    var colIdx = {};
+    for (var hi = 0; hi < hdrCells.length; hi++) {
+      var cname = hdrCells[hi].trim().toLowerCase();
+      if (cname && colIdx[cname] === undefined) colIdx[cname] = hi;
+    }
+    var reqCols = ["s_epi", "s_vital", "s_gov", "theta_basin"];
+    for (var rc = 0; rc < reqCols.length; rc++) {
+      if (colIdx[reqCols[rc]] === undefined) return { ok: false, error: "Line " + nonEmpty[0].lineNo + ": missing required column " + reqCols[rc] + "." };
     }
 
-    function drawMeng() {
-      stage.innerHTML = "";
-      var logN = 7, rho = 0.05, f = 0.02, deff = 3.0;
-      var out = S.makeEl("div", "stoch-wasm-out");
-      function upd() {
-        var N = Math.pow(10, logN), nEff = ((1 - f) / Math.max(1e-6, f)) / Math.max(1e-9, rho * rho) / deff;
-        var naiveN = N * f / deff, sqrtRatio = Math.sqrt(Math.max(1, naiveN) / Math.max(1, nEff));
-        out.textContent = "N=" + N.toExponential(0) + " · Reported sample (f*N/DEFF)=" + Math.round(naiveN).toLocaleString() + " → True Meng–Kish n_eff ≈ " + Math.round(nEff).toLocaleString() + " (effective precision illusion ×" + sqrtRatio.toFixed(1) + "; under ρ_R,Y≠0 big N magnifies bias rather than shrinking MSE).";
+    function parseMargin(tok, lineNo, colName) {
+      var t = String(tok === undefined ? "" : tok).trim();
+      var tl = t.toLowerCase();
+      if (tl === "" || tl === "na" || tl === "n/a" || tl === "null" || tl === "-1") return { ok: true, val: -1 };
+      if (!/^[+-]?(?:\d+\.?\d*|\.\d+)(?:e[+-]?\d+)?$/i.test(t)) {
+        return { ok: false, error: "Line " + lineNo + ": non-numeric " + colName + " (" + t + ")." };
       }
-      stage.appendChild(makeSlider("log10(Population N)", 3, 9, 0.5, logN, function (v) { logN = v; upd(); }));
-      stage.appendChild(makeSlider("Data-defect ρ_R,Y", 0.005, 0.25, 0.005, rho, function (v) { rho = v; upd(); }));
-      stage.appendChild(makeSlider("Sampling fraction f", 0.001, 0.2, 0.005, f, function (v) { f = v; upd(); }));
-      stage.appendChild(makeSlider("Cluster DEFF", 1, 12, 0.5, deff, function (v) { deff = v; upd(); }));
-      stage.appendChild(out); upd();
+      var num = Number(t);
+      if (!Number.isFinite(num)) return { ok: false, error: "Line " + lineNo + ": non-finite " + colName + "." };
+      if (t.indexOf(".") === -1 && !/e/i.test(t) && Number.isInteger(num) && num >= 0 && num <= 1000000) {
+        return { ok: true, val: num };
+      }
+      if (num >= 0 && num <= 1) return { ok: true, val: Math.round(num * 1000000) };
+      return { ok: false, error: "Line " + lineNo + ": out-of-range " + colName + " (" + t + ")." };
     }
 
-    function drawKingman() {
-      stage.innerHTML = "";
-      var rho = 0.88, c2 = 2.0, Ts = 1.0, loadBits = 12, tts = 18;
-      var out = S.makeEl("div", "stoch-wasm-out");
-      function upd() {
-        var wq = (rho / Math.max(0.01, 1 - rho)) * (c2 / 2) * Ts;
-        var rhoCog = loadBits / 10.0;
-        out.textContent = "E[W_q] ≈ " + wq.toFixed(2) + " units (TTR_eff=" + (wq + Ts).toFixed(2) + " vs TTS_survival=" + tts + ") · Human throughput ρ_cog = " + loadBits + "/10 bits/s = " + rhoCog.toFixed(2) + (rhoCog >= 1 ? " [COMPLIANCE-DoS SATURATION >= 10 bits/s]" : " [within ceiling]");
-      }
-      stage.appendChild(makeSlider("Utilization ρ", 0.2, 0.98, 0.01, rho, function (v) { rho = v; upd(); }));
-      stage.appendChild(makeSlider("Variability (ca²+cs²)", 0.5, 6, 0.25, c2, function (v) { c2 = v; upd(); }));
-      stage.appendChild(makeSlider("Deliberate bit load (bits/s)", 2, 24, 1, loadBits, function (v) { loadBits = v; upd(); }));
-      stage.appendChild(makeSlider("TTS_survival", 4, 40, 1, tts, function (v) { tts = v; upd(); }));
-      stage.appendChild(out); upd();
-    }
+    var rows = [], triples = [], normLines = ["step,label,s_epi,s_vital,s_gov,theta_basin,absorbed,reserve"];
+    for (var ri = 1; ri < nonEmpty.length; ri++) {
+      var ln = nonEmpty[ri].lineNo;
+      var parts = splitDelimitedLine(nonEmpty[ri].raw, sep);
+      if (!parts) return { ok: false, error: "Line " + ln + ": unclosed quotes." };
+      function cell(name) { var idx = colIdx[name]; return idx !== undefined && idx < parts.length ? parts[idx] : ""; }
+      var pe = parseMargin(cell("s_epi"), ln, "s_epi"); if (!pe.ok) return pe;
+      var pv = parseMargin(cell("s_vital"), ln, "s_vital"); if (!pv.ok) return pv;
+      var pg = parseMargin(cell("s_gov"), ln, "s_gov"); if (!pg.ok) return pg;
+      var pt = parseMargin(cell("theta_basin"), ln, "theta_basin"); if (!pt.ok) return pt;
 
-    function drawGigerenzer() {
-      stage.innerHTML = "";
-      var prev = 0.07, sens = 0.33, fpRate = 0.169;
-      var cvs = S.makeEl("canvas", "stoch-probe-canvas", { width: "500", height: "210" }), out = S.makeEl("div", "stoch-wasm-out");
-      function upd() {
-        var sick = Math.round(1000 * prev), tp = Math.round(sick * sens), fn = sick - tp;
-        var healthy = 1000 - sick, fp = Math.round(healthy * fpRate), alerts = tp + fp;
-        var ppv = alerts ? (100 * tp / alerts) : 0;
-        var ctx = cvs.getContext("2d"); ctx.clearRect(0, 0, 500, 210);
-        for (var i = 0; i < 1000; i++) {
-          var col = i % 50, row = Math.floor(i / 50);
-          ctx.fillStyle = i < tp ? "#10b981" : (i < sick ? "#f59e0b" : (i < sick + fp ? "#e11d48" : "#94a3b844"));
-          ctx.fillRect(4 + col * 9.8, 4 + row * 9.8, 7, 7);
+      var absTok = String(cell("absorbed")).trim().toLowerCase();
+      var absorbed = (absTok === "" || absTok === "0" || absTok === "false" || absTok === "no") ? 0
+        : (absTok === "1" || absTok === "true" || absTok === "yes") ? 1 : -1;
+      if (absorbed === -1) return { ok: false, error: "Line " + ln + ": invalid absorbed flag (" + absTok + ")." };
+
+      var resTok = String(cell("reserve")).trim(), resLow = resTok.toLowerCase(), reserve = 0;
+      if (resTok !== "" && resLow !== "na" && resLow !== "n/a" && resLow !== "null") {
+        if (!/^[+-]?\d+$/.test(resTok)) return { ok: false, error: "Line " + ln + ": invalid integer reserve (" + resTok + ")." };
+        reserve = Number(resTok);
+        if (!Number.isSafeInteger(reserve) || reserve < -2147483648 || reserve > 2147483647) {
+          return { ok: false, error: "Line " + ln + ": out-of-range reserve (" + resTok + ")." };
         }
-        out.textContent = "Per 1,000 patients (Wong et al. 2021 Sepsis defaults): Sick=" + sick + " (TP=" + tp + " green, FN=" + fn + " amber) · False Alerts (FP)=" + fp + " crimson · PPV = " + tp + "/" + alerts + " = " + ppv.toFixed(1) + "%.";
       }
-      stage.appendChild(makeSlider("Prevalence", 0.01, 0.30, 0.01, prev, function (v) { prev = v; upd(); }));
-      stage.appendChild(makeSlider("Sensitivity", 0.10, 0.99, 0.01, sens, function (v) { sens = v; upd(); }));
-      stage.appendChild(makeSlider("False Positive Rate", 0.01, 0.40, 0.01, fpRate, function (v) { fpRate = v; upd(); }));
-      stage.appendChild(cvs); stage.appendChild(out); upd();
+      var stepTok = String(cell("step")).trim();
+      var stepVal = stepTok === "" ? (ri - 1) : stepTok.slice(0, 32);
+      var labelVal = String(cell("label")).trim().slice(0, 120);
+      rows.push({ step: stepVal, label: labelVal, e: pe.val, v: pv.val, g: pg.val, theta: pt.val, absorbed: absorbed, reserve: reserve });
+      triples.push({ e: pe.val, v: pv.val, g: pg.val, theta: pt.val, absorbed: absorbed, reserve: reserve });
+      normLines.push([csvEscape(stepVal), csvEscape(labelVal), pe.val, pv.val, pg.val, pt.val, absorbed, reserve].join(","));
+    }
+    return { ok: true, rows: rows, triples: triples, normalizedCsv: normLines.join("\n") };
+  }
+
+  function analyzeCollectiveRoom(capsules) {
+    var list = (Array.isArray(capsules) ? capsules : []).filter(function (c) {
+      return c && typeof c === "object" && c.schema !== "stoch-commit-v1" && Array.isArray(c.sites);
+    });
+    var shared = [], contested = [], blindSpots = [];
+    var falsifierCounts = { F1: 0, F2: 0, F3: 0, F4: 0, F5: 0 };
+    var shelterMap = {};
+    var labels = list.map(function (c, idx) {
+      return (typeof c.alias === "string" && c.alias.trim()) ? c.alias.trim() : ("Anonymous-" + (idx + 1) + " (" + String(c.id || "").slice(0, 8) + ")");
+    });
+
+    for (var si = 0; si < SITES.length; si++) {
+      var ts = SITES[si], present = [], absent = [];
+      for (var ci = 0; ci < list.length; ci++) {
+        if (list[ci].sites.indexOf(ts) !== -1) present.push(labels[ci]);
+        else absent.push(labels[ci]);
+      }
+      if (present.length === 0) blindSpots.push(ts);
+      else if (present.length === list.length) shared.push(ts);
+      else contested.push({
+        site: ts,
+        present: present,
+        absent: absent,
+        minority: present.length <= absent.length ? present : absent
+      });
     }
 
-    function drawFde() {
-      stage.innerHTML = "";
-      var aVal = "B", bVal = "N";
-      var rowA = S.makeEl("div", "stoch-quote-seg-row"), rowB = S.makeEl("div", "stoch-quote-seg-row"), out = S.makeEl("div", "stoch-wasm-out");
-      var ORDER = { F: [0, 1], N: [0, 0], B: [1, 1], T: [1, 0] };
-      var BY_PAIR = { "0,1": "F", "0,0": "N (Unobserved / Codd A-mark)", "1,1": "B (Contradictory — Quarantined!)", "1,0": "T" };
-      function upd() {
-        var pa = ORDER[aVal], pb = ORDER[bVal];
-        var andP = [(pa[0] & pb[0]), (pa[1] | pb[1])], orP = [(pa[0] | pb[0]), (pa[1] & pb[1])];
-        out.textContent = "A=" + aVal + ", B=" + bVal + "  ⇒  A ∧_FDE B = " + BY_PAIR[andP.join(",")] + "  |  A ∨_FDE B = " + BY_PAIR[orP.join(",")] + " · Ex falso quodlibet blocked: B stays quarantined instead of exploding into global acceptance.";
+    for (var k = 0; k < list.length; k++) {
+      var cap = list[k];
+      if (Array.isArray(cap.falsifiers)) {
+        for (var fi = 0; fi < cap.falsifiers.length; fi++) {
+          var fc = cap.falsifiers[fi];
+          if (FALSIFIERS.indexOf(fc) !== -1) falsifierCounts[fc]++;
+        }
       }
-      [["A", function (v) { aVal = v; upd(); }, rowA], ["B", function (v) { bVal = v; upd(); }, rowB]].forEach(function (cfg) {
-        cfg[2].appendChild(S.makeEl("span", "stoch-quote-ctrl-label", null, cfg[0] + ":"));
-        ["T", "F", "N", "B"].forEach(function (val) {
-          var bt = S.makeEl("button", "stoch-quote-seg-btn", { type: "button" }, val);
-          bt.addEventListener("click", function () { cfg[1](val); });
-          cfg[2].appendChild(bt);
+      if (Array.isArray(cap.refusals)) {
+        for (var rfi = 0; rfi < cap.refusals.length; rfi++) {
+          var rc = cap.refusals[rfi];
+          if (rc === "R1" || rc === "CARE" || rc === "FPIC" || rc === "CARE/FPIC") {
+            if (!shelterMap[rc]) shelterMap[rc] = [];
+            if (shelterMap[rc].indexOf(labels[k]) === -1) shelterMap[rc].push(labels[k]);
+          }
+        }
+      }
+    }
+    var refusalAlerts = Object.keys(shelterMap).sort().map(function (code) {
+      return { code: code, participants: shelterMap[code] };
+    });
+    return {
+      count: list.length,
+      shared: shared,
+      contested: contested,
+      blindSpots: blindSpots,
+      falsifierCounts: falsifierCounts,
+      refusalAlerts: refusalAlerts
+    };
+  }
+
+  function resolveInitialRoom(explicitRoom) {
+    if (typeof explicitRoom === "string" && /^S[1-7]$/i.test(explicitRoom)) return explicitRoom.toUpperCase();
+    var n = S.getChapterNum();
+    if (n >= 51 && n <= 85) return "S" + (Math.floor((n - 51) / 5) + 1);
+    try {
+      var door = window.localStorage ? window.localStorage.getItem(DOOR_KEY) : null;
+      var dm = door && door.match(/^d([1-7])$/i);
+      if (dm) return "S" + dm[1];
+    } catch (e) {}
+    return "S1";
+  }
+
+  function buildRoomsTab(container, opts, actions) {
+    container.innerHTML = "";
+    var brakeBox = S.makeEl("div", "stoch-comp-brake");
+    brakeBox.appendChild(S.makeEl("strong", null, null, "Reflexive Brake 4 & Dialogical Praxis"));
+    var brakeP = S.makeEl("p", null, null, "Situated working rooms: zero numerical scores, zero answer keys, zero compliance rubrics. D_diag = (M_Leontief, Θ_basin) acts strictly ex post.");
+    brakeBox.appendChild(brakeP);
+    container.appendChild(brakeBox);
+
+    var curRoom = resolveInitialRoom(opts.room);
+    var roomSeg = S.makeSegRow({
+      items: ROOMS.map(function (r) { return [r, r]; }),
+      activeId: curRoom,
+      onSelect: function (rId) { curRoom = rId; renderRoom(); }
+    });
+    container.appendChild(roomSeg.el);
+
+    var stage = S.makeEl("div", "stoch-bm-list");
+    stage.textContent = "Loading companion.json...";
+    container.appendChild(stage);
+
+    var compData = null;
+    function renderRoom() {
+      stage.innerHTML = "";
+      if (!compData || !Array.isArray(compData.rooms)) return;
+      var rm = compData.rooms.filter(function (x) { return x.room === curRoom; })[0] || compData.rooms[0];
+      if (!rm) return;
+      var stratumAttr = rm.room ? rm.room.toLowerCase() : "s1";
+
+      var caseCard = S.makeEl("section", "stoch-comp-case", { "data-stratum": stratumAttr });
+      caseCard.appendChild(S.makeEl("h3", null, null, rm.room + " · " + rm.anchor + " · " + rm.title));
+      caseCard.appendChild(S.makeEl("p", null, null, "Case [" + rm.caseId + "]: " + rm.caseTitle));
+      caseCard.appendChild(S.makeEl("p", null, null, "Indicator Trap: " + rm.indicatorTrap));
+
+      var tagRow = S.makeEl("div", "stoch-comp-row");
+      var leftTags = S.makeEl("div", "stoch-quote-seg-row");
+      (rm.defaultSites || []).forEach(function (s) {
+        leftTags.appendChild(S.makeEl("span", "stoch-comp-badge", { "data-site": s }, s));
+      });
+      (rm.defaultFalsifiers || []).forEach(function (f) {
+        var fMeta = (compData.falsifiers || []).filter(function (x) { return x.id === f; })[0];
+        leftTags.appendChild(S.makeEl("span", "stoch-comp-badge is-warn", fMeta ? { title: fMeta.name + ": " + fMeta.summary } : null, f));
+      });
+      tagRow.appendChild(leftTags);
+
+      var shelters = S.makeEl("div", "stoch-quote-seg-row");
+      (rm.scopeShelters || []).forEach(function (sh) {
+        shelters.appendChild(S.makeEl("span", "stoch-comp-shelter", { "data-stratum": stratumAttr }, "Shelter: " + sh));
+      });
+      tagRow.appendChild(shelters);
+      caseCard.appendChild(tagRow);
+
+      var actRow = S.makeEl("div", "stoch-comp-row");
+      var draftBtn = S.makeEl("button", "stoch-quote-action-btn is-primary", { type: "button" }, "Draft Ex-Ante Frame for This Case →");
+      draftBtn.addEventListener("click", function () {
+        var refs = [];
+        (rm.scopeShelters || []).forEach(function (sh) {
+          if (sh === "CARE/FPIC") { refs.push("CARE", "FPIC"); }
+          else if (REFUSAL_SET[sh]) { refs.push(sh); }
+        });
+        actions.draftForCase({
+          room: rm.room,
+          caseId: rm.caseId,
+          sites: (rm.defaultSites || []).slice(),
+          falsifiers: (rm.defaultFalsifiers || []).slice(),
+          refusals: refs,
+          clearProse: true
         });
       });
-      stage.appendChild(rowA); stage.appendChild(rowB); stage.appendChild(out); upd();
+      var probeBtn = S.makeEl("button", "stoch-quote-seg-btn", { type: "button" }, "Open Related Probe (" + (rm.probeId || "leontief") + ")");
+      probeBtn.addEventListener("click", function () { actions.openProbe(rm.probeId || "leontief"); });
+      actRow.appendChild(draftBtn); actRow.appendChild(probeBtn);
+      caseCard.appendChild(actRow);
+      stage.appendChild(caseCard);
+
+      if (Array.isArray(rm.evidence) && rm.evidence.length) {
+        var evBox = S.makeEl("section", "stoch-comp-evidence", { "data-stratum": stratumAttr });
+        evBox.appendChild(S.makeEl("strong", null, null, "Appendix C / D Verbatim Evidence"));
+        rm.evidence.forEach(function (ev) {
+          var row = S.makeEl("div", "stoch-bm-item");
+          row.appendChild(S.makeEl("strong", null, null, (ev.source || "") + " — " + (ev.claim || "")));
+          row.appendChild(S.makeEl("p", "stoch-bm-local-note", null, ev.report || ""));
+          row.appendChild(S.makeEl("p", "stoch-bm-local-note", null, ev.entry || ""));
+          if (ev.doi && /^https?:\/\//i.test(String(ev.doi))) {
+            row.appendChild(S.makeEl("a", "stoch-bm-mini-btn", { href: ev.doi, target: "_blank", rel: "noopener noreferrer" }, "DOI ↗"));
+          }
+          evBox.appendChild(row);
+        });
+        stage.appendChild(evBox);
+      }
+
+      if (rm.prompts) {
+        var prBox = S.makeEl("section", "stoch-comp-prompts");
+        prBox.appendChild(S.makeEl("strong", null, null, "Open Dialogical Prompts (No Answer Key)"));
+        var ul = S.makeEl("ul");
+        [["P1 World", rm.prompts.p1], ["P2 Archive", rm.prompts.p2], ["P3 Institution", rm.prompts.p3], ["Collective", rm.prompts.collective]].forEach(function (p) {
+          if (p[1]) {
+            var li = S.makeEl("li");
+            li.appendChild(S.makeEl("strong", null, null, p[0] + ": "));
+            li.appendChild(document.createTextNode(p[1]));
+            ul.appendChild(li);
+          }
+        });
+        prBox.appendChild(ul);
+        stage.appendChild(prBox);
+      }
+
+      if (Array.isArray(rm.chapters) && rm.chapters.length) {
+        var chBox = S.makeEl("div", "stoch-comp-row");
+        rm.chapters.forEach(function (ch) {
+          if (typeof ch.file === "string" && /^[a-z0-9][a-z0-9._-]*\.html(?:#[a-zA-Z0-9._:-]+)?$/i.test(ch.file)) {
+            chBox.appendChild(S.makeEl("a", "stoch-bm-mini-btn", { href: S.chapterHref(ch.file) }, ch.label || ch.file));
+          }
+        });
+        stage.appendChild(chBox);
+      }
     }
 
-    var PROBES = [["Leontief (Ch.41)", drawLeontief], ["Meng/Manski (Ch.45)", drawMeng], ["Kingman/10bps (Ch.95)", drawKingman], ["Sepsis Grid (Ch.36)", drawGigerenzer], ["FDE/Codd Null (L06)", drawFde]];
-    var pBtns = [];
-    PROBES.forEach(function (pr, idx) {
-      var b = S.makeEl("button", "stoch-quote-seg-btn", { type: "button", "aria-pressed": idx === 0 ? "true" : "false" }, pr[0]);
-      b.addEventListener("click", function () { pBtns.forEach(function (x) { x.setAttribute("aria-pressed", x === b ? "true" : "false"); }); pr[1](); });
-      pBtns.push(b); sel.appendChild(b);
+    S.fetchJson("companion.json").then(function (data) {
+      compData = data;
+      if (data && data.brakeNote) brakeP.textContent = data.brakeNote;
+      if (opts.caseId && !opts.room && Array.isArray(data.rooms)) {
+        var hit = data.rooms.filter(function (x) { return x.caseId === opts.caseId; })[0];
+        if (hit && hit.room) {
+          curRoom = hit.room;
+          roomSeg.setActive(curRoom);
+        }
+      }
+      renderRoom();
+    }).catch(function () {
+      stage.textContent = "Companion room data (companion.json) unavailable in this build.";
     });
-    drawLeontief();
   }
 
-  function buildAutopsyStudio(container) {
+  function buildWorkbenchTab(container, initialSubMode, initialProbe, onAttachFold) {
+    container.innerHTML = "";
+    var pCsv = S.makeEl("div", "stoch-panel"), pProbes = S.makeEl("div", "stoch-panel");
+    var subMode = initialSubMode === "probes" ? "probes" : "csv";
+    var probesLoaded = false;
+    function loadProbes(probeId) {
+      if (probesLoaded && !probeId) return;
+      pProbes.textContent = "Loading 5 Equation Probes...";
+      S.loadModule("anagnorisis-tabs").then(function (tabs) {
+        if (!tabs || typeof tabs.renderProbes !== "function") throw new Error("unavailable");
+        probesLoaded = true;
+        tabs.renderProbes(pProbes, probeId || initialProbe || "leontief");
+      }).catch(function () { pProbes.textContent = "Equation probes unavailable offline."; });
+    }
+    function setSub(mode, probeId) {
+      pCsv.hidden = mode !== "csv"; pProbes.hidden = mode !== "probes";
+      if (mode === "probes") loadProbes(probeId);
+    }
+    setSub(subMode, initialProbe);
+    var subSeg = S.makeSegRow({
+      items: [["csv", "BYO Real-Indicator Autopsy (CSV/TSV → WASM)"], ["probes", "5 Equation Probes"]],
+      activeId: subMode,
+      onSelect: function (m) { setSub(m); }
+    });
+    container.appendChild(subSeg.el); container.appendChild(pCsv); container.appendChild(pProbes);
+
+    var brake = S.makeEl("div", "stoch-comp-brake");
+    brake.appendChild(S.makeEl("strong", null, null, "Brake 4 Notice (DiagnosisOut ≠ StateRec)"));
+    brake.appendChild(S.makeEl("p", null, null, "D_diag = (M_Leontief, Θ_basin) is strictly an ex-post retrospective fold from finished trajectories; it cannot feed back into step() or drive action. Illustrative starters below are algebraic patterns, not empirical findings."));
+    pCsv.appendChild(brake);
+
+    var starterRow = S.makeEl("div", "stoch-quote-seg-row");
+    var csvWrap = S.makeEl("div", "stoch-comp-csv");
+    var csvArea = S.makeEl("textarea", null, { "aria-label": "CSV or TSV trajectory indicators", spellcheck: "false" });
+    csvArea.value = CSV_STARTERS[0].csv;
+    csvWrap.appendChild(csvArea);
+
+    CSV_STARTERS.forEach(function (st) {
+      var sb = S.makeEl("button", "stoch-quote-seg-btn", { type: "button" }, st.label);
+      sb.addEventListener("click", function () { csvArea.value = st.csv; runWasmFold(); });
+      starterRow.appendChild(sb);
+    });
+    var tmplBtn = S.makeEl("button", "stoch-bm-mini-btn", { type: "button" }, "Download Blank CSV Template");
+    tmplBtn.addEventListener("click", function () {
+      var tpl = "step,label,s_epi,s_vital,s_gov,theta_basin,absorbed,reserve\n0,baseline,0.75,0.65,0.80,0.70,0,100\n";
+      S.dlBlob(new Blob([tpl], { type: "text/csv" }), "stochology-indicator-template.csv");
+    });
+    var csvPicker = S.makeFileButton({
+      label: "Upload CSV / TSV",
+      accept: ".csv,.tsv,text/csv,text/tab-separated-values",
+      onFiles: function (files) {
+        var f = files[0];
+        if (f.size > CSV_MAX_BYTES) { outBox.textContent = "Error: File exceeds 128 KiB limit."; return; }
+        var rd = new FileReader();
+        rd.onload = function () { csvArea.value = String(rd.result || ""); runWasmFold(); };
+        rd.readAsText(f);
+      }
+    });
+
+    var ctrlRow = S.makeEl("div", "stoch-comp-row");
+    var runBtn = S.makeEl("button", "stoch-quote-action-btn is-primary", { type: "button" }, "Run Ex-Post Diagnose (WASM)");
+    var attachBtn = S.makeEl("button", "stoch-quote-seg-btn", { type: "button" }, "Attach Fold Snapshot to Autopsy →");
+    attachBtn.disabled = true;
+    ctrlRow.appendChild(runBtn); ctrlRow.appendChild(csvPicker.button); ctrlRow.appendChild(csvPicker.input); ctrlRow.appendChild(tmplBtn); ctrlRow.appendChild(attachBtn);
+
+    var outBox = S.makeEl("div", "stoch-wasm-out", null, "Ready. Click Run Ex-Post Diagnose (WASM) or select an algebraic starter.");
+    var cvs = S.makeEl("canvas", "stoch-probe-canvas", { width: "640", height: "220" });
+    pCsv.appendChild(starterRow); pCsv.appendChild(csvWrap); pCsv.appendChild(ctrlRow); pCsv.appendChild(outBox); pCsv.appendChild(cvs);
+
+    var lastSnapshot = null;
+    var lastRows = null;
+    function drawPlot(rows) {
+      lastRows = rows;
+      var ctx = cvs.getContext("2d");
+      if (!ctx) return;
+      var W = 640, H = 220, padL = 44, padR = 16, padT = 22, padB = 28;
+      var pw = W - padL - padR, ph = H - padT - padB;
+      var c = S.readCssTokens({ grid: ["--hairline", "#dde2e8"], mean: ["--silver", "#64748b"], theta: ["--plane-v", "#006876"], leo: ["--accent", "#715900"], miss: ["--plane-e", "#8c2e87"], ink: ["--ink", "#11151c"] });
+      ctx.clearRect(0, 0, W, H);
+      ctx.strokeStyle = c.grid; ctx.lineWidth = 1;
+      for (var gy = 0; gy <= 4; gy++) {
+        var yy = padT + (ph * gy) / 4;
+        ctx.beginPath(); ctx.moveTo(padL, yy); ctx.lineTo(W - padR, yy); ctx.stroke();
+      }
+      var n = rows.length, xAt = function (i) { return n <= 1 ? padL + pw / 2 : padL + (pw * i) / (n - 1); };
+      var yAt = function (m) { return padT + ph * (1 - Math.max(0, Math.min(1000000, m)) / 1000000); };
+
+      // Dashed arithmetic mean trap
+      ctx.save(); ctx.setLineDash([5, 4]); ctx.strokeStyle = c.mean; ctx.lineWidth = 1.6;
+      ctx.beginPath();
+      var startedMean = false;
+      for (var i = 0; i < n; i++) {
+        var r = rows[i], vals = [r.e, r.v, r.g].filter(function (x) { return x >= 0; });
+        if (!vals.length) continue;
+        var mean = vals.reduce(function (a, b) { return a + b; }, 0) / vals.length;
+        if (!startedMean) { ctx.moveTo(xAt(i), yAt(mean)); startedMean = true; } else ctx.lineTo(xAt(i), yAt(mean));
+      }
+      ctx.stroke(); ctx.restore();
+
+      // Theta_basin trajectory
+      ctx.strokeStyle = c.theta; ctx.lineWidth = 2.2; ctx.beginPath();
+      var startedTh = false;
+      for (var ti = 0; ti < n; ti++) {
+        if (rows[ti].theta < 0) continue;
+        if (!startedTh) { ctx.moveTo(xAt(ti), yAt(rows[ti].theta)); startedTh = true; } else ctx.lineTo(xAt(ti), yAt(rows[ti].theta));
+      }
+      ctx.stroke();
+
+      // M_Leontief per-step
+      ctx.strokeStyle = c.leo; ctx.lineWidth = 2.5; ctx.beginPath();
+      var startedL = false;
+      for (var li = 0; li < n; li++) {
+        var rr = rows[li];
+        if (rr.e < 0 || rr.v < 0 || rr.g < 0) {
+          ctx.fillStyle = c.miss;
+          ctx.fillRect(xAt(li) - 4, padT + ph - 8, 8, 8);
+          startedL = false;
+          continue;
+        }
+        var ml = Math.min(rr.e, rr.v, rr.g);
+        if (!startedL) { ctx.moveTo(xAt(li), yAt(ml)); startedL = true; } else ctx.lineTo(xAt(li), yAt(ml));
+      }
+      ctx.stroke();
+
+      ctx.fillStyle = c.ink;
+      ctx.font = "11px monospace";
+      ctx.fillText("1.0", 8, padT + 4); ctx.fillText("0.5", 8, padT + ph / 2 + 4); ctx.fillText("0.0", 8, padT + ph + 4);
+      ctx.fillStyle = c.leo; ctx.fillText("— M_Leontief", padL, 14);
+      ctx.fillStyle = c.theta; ctx.fillText("— Θ_basin", padL + 110, 14);
+      ctx.fillStyle = c.mean; ctx.fillText("-- Mean trap", padL + 200, 14);
+    }
+    S.onThemeChange(pCsv, function () { if (lastRows) drawPlot(lastRows); });
+
+    function fmtAxis(v) { return v === "-1" ? "Missing (-1)" : v; }
+
+    function runWasmFold() {
+      var parsed = parseIndicatorCsv(csvArea.value);
+      if (!parsed.ok) {
+        outBox.textContent = "CSV/TSV Error: " + parsed.error;
+        lastSnapshot = null; attachBtn.disabled = true;
+        return;
+      }
+      drawPlot(parsed.rows);
+      outBox.textContent = "Loading Pure-TCB WASM diagnose()...";
+      S.loadModule("wasm-lab").then(function (wl) {
+        if (!wl || typeof wl.loadWasmCore !== "function") throw new Error("wasm-lab core unavailable");
+        return wl.loadWasmCore();
+      }).then(function (core) {
+        var d = core.diagnose(parsed.triples);
+        if (d.err) { outBox.textContent = "WASM diagnose error: " + d.err; lastSnapshot = null; attachBtn.disabled = true; return; }
+        var axes = [d.sEpi, d.sVital, d.sGov].map(function (x) { return parseInt(x, 10); });
+        var mLeo = axes.some(function (x) { return x < 0; }) ? "Missing (-1)" : String(Math.min.apply(null, axes));
+        outBox.textContent = "D_diag = (M_Leontief=" + mLeo + ", Θ_basin=" + fmtAxis(d.thetaBasin) + ") · binding=" + d.bindingAxis + " · S_epi=" + fmtAxis(d.sEpi) + " · S_vital=" + fmtAxis(d.sVital) + " · S_gov=" + fmtAxis(d.sGov) + " · absorbed=" + d.absorbed + " · ruin_step=" + d.ruinStep + " · reserve=" + d.terminalReserve;
+        return sha256Hex(parsed.normalizedCsv).then(function (csvHash) {
+          lastSnapshot = {
+            csvSha256: csvHash || "",
+            steps: parsed.triples.length,
+            bindingAxis: d.bindingAxis,
+            absorbed: !!d.absorbed,
+            sEpi: d.sEpi,
+            sVital: d.sVital,
+            sGov: d.sGov,
+            thetaBasin: d.thetaBasin,
+            ruinStep: d.ruinStep,
+            terminalReserve: d.terminalReserve
+          };
+          attachBtn.disabled = false;
+        });
+      }).catch(function (err) {
+        outBox.textContent = "WASM error: " + String(err && err.message || err);
+        lastSnapshot = null; attachBtn.disabled = true;
+      });
+    }
+
+    runBtn.addEventListener("click", runWasmFold);
+    attachBtn.addEventListener("click", function () {
+      if (lastSnapshot) onAttachFold(lastSnapshot);
+    });
+
+    drawPlot(parseIndicatorCsv(csvArea.value).rows || []);
+
+    return {
+      selectProbe: function (probeId) {
+        subSeg.setActive("probes");
+        setSub("probes", probeId);
+      }
+    };
+  }
+
+  function formatMarkdownCapsule(it, heading) {
+    var lines = [
+      heading || ("### " + (it.title || "Untitled")),
+      "- **Room / Case:** " + (it.room || "general") + (it.caseId ? " · " + it.caseId : "") + (it.alias ? " · Alias: " + it.alias : ""),
+      "- **Sealed:** " + (it.sealedAt || "—") + " · **SHA-256:** `" + (it.sha256 || "unavailable") + "`",
+      "- **Sites:** " + ((it.sites || []).join(", ") || "—") + (it.falsifiers && it.falsifiers.length ? " · **Falsifiers:** " + it.falsifiers.join(", ") : "") + (it.refusals && it.refusals.length ? " · **Refusals:** " + it.refusals.join(", ") : ""),
+      "- **P1 World:** " + (it.p1 || ""),
+      "- **P2 Archive:** " + (it.p2 || ""),
+      "- **P3 Institution:** " + (it.p3 || "")
+    ];
+    if (it.indicatorFold) lines.push("- **Ex-Post Fold:** binding=" + it.indicatorFold.bindingAxis + ", S_epi=" + it.indicatorFold.sEpi + ", S_vital=" + it.indicatorFold.sVital + ", S_gov=" + it.indicatorFold.sGov + ", Θ_basin=" + it.indicatorFold.thetaBasin);
+    (it.reopenings || []).forEach(function (rp) { lines.push("> [Reopened " + rp.at + (rp.sha256 ? " · " + rp.sha256.slice(0, 12) : "") + "] " + rp.note); });
+    return lines.join("\n");
+  }
+
+  function buildAutopsyTab(container, draftState) {
     container.innerHTML = "";
     container.appendChild(S.makeEl("p", "stoch-bm-local-note", null, "Qualitative Pre-Registration & Autopsy (Reflexive Brake 4: zero numerical scores). Sealed offline with WebCrypto SHA-256."));
+
+    var metaRow = S.makeEl("div", "stoch-comp-row");
+    var roomSel = S.makeEl("select", "stoch-atlas-select", { "aria-label": "Room" });
+    roomSel.appendChild(S.makeEl("option", null, { value: "general" }, "General Frame"));
+    ROOMS.forEach(function (r) { roomSel.appendChild(S.makeEl("option", null, { value: r }, "Room " + r)); });
+    var caseI = S.makeEl("input", "stoch-filter-input", { type: "text", placeholder: "Optional Case ID (e.g. DWH-2010)" });
+    var aliasI = S.makeEl("input", "stoch-filter-input", { type: "text", placeholder: "Optional Alias / Role (never required per R1)" });
+    metaRow.appendChild(roomSel); metaRow.appendChild(caseI); metaRow.appendChild(aliasI);
 
     var titleI = S.makeEl("input", "stoch-filter-input", { type: "text", placeholder: "Case / Decision Frame Title (ex-ante t < t_disp)" });
     var p1I = S.makeEl("input", "stoch-filter-input", { type: "text", placeholder: "P1 World: Vital floor / physical buffer / TTS vs TTR" });
     var p2I = S.makeEl("input", "stoch-filter-input", { type: "text", placeholder: "P2 Archive: Missingness / selection / falsifiers F1–F5" });
     var p3I = S.makeEl("input", "stoch-filter-input", { type: "text", placeholder: "P3 Institution: Arrow Test / Refusals R1–R3 / liability closure" });
 
-    var sitesRow = S.makeEl("div", "stoch-quote-seg-row"), activeSites = {};
-    ["T1", "T2", "T3", "T4", "T5", "T6", "T7"].forEach(function (ts) {
-      var b = S.makeEl("button", "stoch-quote-seg-btn stoch-site-toggle", { type: "button", "data-site": ts, "aria-pressed": "false" }, ts);
-      b.addEventListener("click", function () { activeSites[ts] = !activeSites[ts]; b.setAttribute("aria-pressed", activeSites[ts] ? "true" : "false"); });
-      sitesRow.appendChild(b);
-    });
+    function makeToggleGroup(items, extraCls) {
+      var row = S.makeEl("div", "stoch-quote-seg-row"), stateMap = {}, btns = {};
+      items.forEach(function (code) {
+        var attrs = { type: "button", "aria-pressed": "false" };
+        if (extraCls) attrs["data-site"] = code;
+        var b = S.makeEl("button", "stoch-quote-seg-btn" + (extraCls ? " " + extraCls : ""), attrs, code);
+        b.addEventListener("click", function () {
+          stateMap[code] = !stateMap[code];
+          b.setAttribute("aria-pressed", stateMap[code] ? "true" : "false");
+        });
+        btns[code] = b; row.appendChild(b);
+      });
+      return {
+        row: row,
+        get: function () { return items.filter(function (x) { return !!stateMap[x]; }); },
+        set: function (arr) {
+          var set = {}; (arr || []).forEach(function (x) { set[x] = true; });
+          items.forEach(function (x) { stateMap[x] = !!set[x]; btns[x].setAttribute("aria-pressed", stateMap[x] ? "true" : "false"); });
+        }
+      };
+    }
+
+    var tgSites = makeToggleGroup(SITES, "stoch-site-toggle");
+    var tgFals = makeToggleGroup(FALSIFIERS, "");
+    var tgRefs = makeToggleGroup(REFUSALS, "");
+
+    var foldBar = S.makeEl("div", "stoch-comp-row");
+    var foldBadge = S.makeEl("span", "stoch-comp-badge is-ok");
+    var foldClear = S.makeEl("button", "stoch-bm-mini-btn", { type: "button" }, "Clear Fold");
+    foldClear.addEventListener("click", function () { draftState.indicatorFold = null; syncFoldUi(); });
+    foldBar.appendChild(foldBadge); foldBar.appendChild(foldClear);
+
+    function syncFoldUi() {
+      var f = draftState.indicatorFold;
+      foldBar.hidden = !f;
+      if (f) foldBadge.textContent = "Fold Attached · steps=" + f.steps + " · binding=" + f.bindingAxis + " · Θ_basin=" + f.thetaBasin;
+    }
+
+    function applyDraft(d) {
+      if (!d) return;
+      if (d.clearProse) titleI.value = p1I.value = p2I.value = p3I.value = "";
+      if (d.room && isRoom(d.room)) roomSel.value = d.room;
+      if (typeof d.caseId === "string") caseI.value = d.caseId;
+      if (d.sites) tgSites.set(d.sites);
+      if (d.falsifiers) tgFals.set(d.falsifiers);
+      if (d.refusals) tgRefs.set(d.refusals);
+      if (d.indicatorFold !== undefined) draftState.indicatorFold = d.indicatorFold;
+      syncFoldUi();
+    }
 
     var sealBtn = S.makeEl("button", "stoch-quote-action-btn is-primary", { type: "button" }, "Seal Ex-Ante Frame (SHA-256)");
     var listEl = S.makeEl("div", "stoch-bm-list");
-
-    function canonicalPayload(rec) {
-      return JSON.stringify({ title: rec.title, p1: rec.p1, p2: rec.p2, p3: rec.p3, sites: rec.sites, sealedAt: rec.sealedAt });
-    }
 
     function renderVault() {
       listEl.innerHTML = "";
@@ -178,43 +812,71 @@
         var card = S.makeEl("article", "stoch-bm-item");
         var sites = Array.isArray(it.sites) ? it.sites : [];
         var shaLabel = typeof it.sha256 === "string" && it.sha256 ? it.sha256.slice(0, 24) + "…" : "unavailable";
-        card.appendChild(S.makeEl("strong", null, null, (it.title || "Untitled") + (sites.length ? " · {" + sites.join(",") + "}" : "")));
-        card.appendChild(S.makeEl("p", "stoch-bm-local-note", null, "Sealed " + (it.sealedAt || "—") + " · SHA-256: " + shaLabel));
+        var hdr = (it.room && it.room !== "general" ? "[" + it.room + "] " : "") + (it.title || "Untitled") + (sites.length ? " · {" + sites.join(",") + "}" : "");
+        card.appendChild(S.makeEl("strong", null, null, hdr));
+        card.appendChild(S.makeEl("p", "stoch-bm-local-note", null, "Sealed " + (it.sealedAt || "—") + (it.alias ? " · Alias: " + it.alias : "") + " · SHA-256: " + shaLabel));
+        if (it.falsifiers && it.falsifiers.length || it.refusals && it.refusals.length) {
+          card.appendChild(S.makeEl("p", "stoch-bm-local-note", null,
+            (it.falsifiers && it.falsifiers.length ? "Falsifiers: " + it.falsifiers.join(", ") + "  " : "") +
+            (it.refusals && it.refusals.length ? "Refusals: " + it.refusals.join(", ") : "")));
+        }
+        if (it.indicatorFold) {
+          card.appendChild(S.makeEl("span", "stoch-comp-badge is-ok", null, "Fold: " + it.indicatorFold.bindingAxis + " · Θ=" + it.indicatorFold.thetaBasin));
+        }
         card.appendChild(S.makeEl("p", "stoch-bm-local-note", null, "P1: " + (it.p1 || "") + " | P2: " + (it.p2 || "") + " | P3: " + (it.p3 || "")));
         if (Array.isArray(it.reopenings) && it.reopenings.length) {
           it.reopenings.forEach(function (rp) {
-            card.appendChild(S.makeEl("blockquote", "stoch-bm-quote", null, "[Reopened " + rp.at + "] " + rp.note));
+            card.appendChild(S.makeEl("blockquote", "stoch-bm-quote", null, "[Reopened " + rp.at + (rp.sha256 ? " · " + rp.sha256.slice(0, 12) : "") + "] " + rp.note));
           });
         }
         var row = S.makeEl("div", "stoch-bm-item-actions");
-        var vBtn = S.makeEl("button", "stoch-bm-mini-btn", { type: "button" }, "Verify SHA");
-        vBtn.addEventListener("click", function () {
-          sha256Hex(canonicalPayload(it)).then(function (h) {
-            if (h === null) vBtn.textContent = "⚠ Unverifiable (WebCrypto unavailable)";
-            else vBtn.textContent = (typeof it.sha256 === "string" && it.sha256 && h === it.sha256) ? "✓ Valid" : "✕ Tampered";
-          });
+        [
+          ["Verify SHA", function (btn) {
+            sha256Hex(canonicalPayload(it)).then(function (h) {
+              if (h === null) btn.textContent = "⚠ Unverifiable (WebCrypto unavailable)";
+              else btn.textContent = (typeof it.sha256 === "string" && it.sha256 && h === it.sha256) ? "✓ Valid" : "✕ Tampered";
+            });
+          }],
+          ["Copy Blind Commit", function () {
+            var cmt = { schema: "stoch-commit-v1", id: it.id, room: it.room || "general", caseId: it.caseId || "", alias: it.alias || "", sealedAt: it.sealedAt || "", sha256: it.sha256 || "" };
+            S.copyText(JSON.stringify(cmt)).then(function () { S.announceStatus("Blind commit copied"); }).catch(function () {});
+          }],
+          ["Export Capsule JSON", function () {
+            S.dlBlob(new Blob([JSON.stringify(it, null, 2)], { type: "application/json" }), "capsule-" + it.id + ".json");
+          }],
+          ["Copy Share Code", function () {
+            var code = encodeShareCode(it);
+            if (!code) { S.announceStatus("Capsule exceeds share code limit or invalid"); return; }
+            S.copyText(code).then(function () { S.announceStatus("Share code copied"); }).catch(function () {});
+          }],
+          ["Copy Markdown", function () {
+            S.copyText(formatMarkdownCapsule(it)).then(function () { S.announceStatus("Markdown copied"); }).catch(function () {});
+          }],
+          ["+ Append Reopening", function () {
+            S.createInlineNoteEditor(card, {
+              placeholder: "Counter-inductive reopening record (append-only)...",
+              saveLabel: "Seal Reopening",
+              onSave: function (note) {
+                if (!note) return;
+                var all = readVault(), target = all.filter(function (x) { return x.id === it.id; })[0];
+                if (!target) return;
+                target.reopenings = target.reopenings || [];
+                var prevSha = target.reopenings.length ? (target.reopenings[target.reopenings.length - 1].sha256 || "") : "";
+                var at = new Date().toISOString();
+                sha256Hex(JSON.stringify({ parentSha256: target.sha256 || "", prevReopenSha256: prevSha, at: at, note: note })).then(function (rh) {
+                  target.reopenings.push({ at: at, note: note, sha256: rh || "" });
+                  writeVault(all); renderVault();
+                });
+              }
+            });
+          }],
+          ["✕", function () { writeVault(readVault().filter(function (x) { return x.id !== it.id; })); renderVault(); }, "stoch-bm-del-btn"]
+        ].forEach(function (sp) {
+          var b = S.makeEl("button", "stoch-bm-mini-btn" + (sp[2] ? " " + sp[2] : ""), { type: "button" }, sp[0]);
+          b.addEventListener("click", function () { sp[1](b); });
+          row.appendChild(b);
         });
-        var rpBtn = S.makeEl("button", "stoch-bm-mini-btn", { type: "button" }, "+ Append Reopening");
-        rpBtn.addEventListener("click", function () {
-          var box = card.querySelector(".stoch-bm-note-edit");
-          if (box) { box.hidden = !box.hidden; return; }
-          box = S.makeEl("div", "stoch-bm-note-edit");
-          var inp = S.makeEl("input", "stoch-bm-note-input", { type: "text", placeholder: "Counter-inductive reopening record (append-only)..." });
-          var sv = S.makeEl("button", "stoch-bm-mini-btn", { type: "button" }, "Seal Reopening");
-          sv.addEventListener("click", function () {
-            if (!inp.value.trim()) return;
-            var all = readVault();
-            for (var k = 0; k < all.length; k++) if (all[k].id === it.id) {
-              all[k].reopenings = all[k].reopenings || [];
-              all[k].reopenings.push({ at: new Date().toISOString(), note: inp.value.trim() });
-            }
-            writeVault(all); renderVault();
-          });
-          box.appendChild(inp); box.appendChild(sv); card.appendChild(box); inp.focus();
-        });
-        var del = S.makeEl("button", "stoch-bm-mini-btn stoch-bm-del-btn", { type: "button" }, "✕");
-        del.addEventListener("click", function () { writeVault(readVault().filter(function (x) { return x.id !== it.id; })); renderVault(); });
-        row.appendChild(vBtn); row.appendChild(rpBtn); row.appendChild(del); card.appendChild(row);
+        card.appendChild(row);
         listEl.appendChild(card);
       });
     }
@@ -223,37 +885,100 @@
       var ttl = (titleI.value || "").trim();
       if (!ttl) { titleI.focus(); return; }
       var rec = {
-        id: "aut-" + Date.now(), title: ttl, p1: p1I.value.trim(), p2: p2I.value.trim(), p3: p3I.value.trim(),
-        sites: Object.keys(activeSites).filter(function (k) { return activeSites[k]; }).sort(),
-        sealedAt: new Date().toISOString(), sha256: "", reopenings: []
+        schema: "stoch-capsule-v1",
+        id: "aut-" + Date.now(),
+        room: roomSel.value || "general",
+        caseId: caseI.value.trim(),
+        alias: aliasI.value.trim(),
+        title: ttl,
+        p1: p1I.value.trim(),
+        p2: p2I.value.trim(),
+        p3: p3I.value.trim(),
+        sites: tgSites.get(),
+        falsifiers: tgFals.get(),
+        refusals: tgRefs.get(),
+        indicatorFold: draftState.indicatorFold || null,
+        sealedAt: new Date().toISOString(),
+        sha256: "",
+        reopenings: []
       };
       sha256Hex(canonicalPayload(rec)).then(function (h) {
         rec.sha256 = h || "";
         var all = readVault(); all.unshift(rec); writeVault(all);
         titleI.value = p1I.value = p2I.value = p3I.value = "";
+        draftState.indicatorFold = null; syncFoldUi();
         renderVault();
       });
     });
 
-    [titleI, p1I, p2I, p3I, sitesRow, sealBtn, listEl].forEach(function (el) { container.appendChild(el); });
+    [metaRow, titleI, p1I, p2I, p3I, tgSites.row, tgFals.row, tgRefs.row, foldBar, sealBtn, listEl].forEach(function (el) { container.appendChild(el); });
+    syncFoldUi();
     renderVault();
+    return { applyDraft: applyDraft, syncFoldUi: syncFoldUi };
   }
 
-  function openAnagnorisis(opener, tab) {
-    var mdl = S.createModal({ id: "stoch-anag-dialog", title: S.mt("autopsyTitle", "Anagnórisis & Autopsy Vault"), cls: "stoch-wide-modal", opener: opener });
-    var body = mdl.body; body.innerHTML = "";
-    var tabs = S.makeEl("div", "stoch-tabs", { role: "tablist" });
-    var pProbes = S.makeEl("div", "stoch-panel"), pAut = S.makeEl("div", "stoch-panel");
-    pAut.hidden = tab !== "autopsy"; pProbes.hidden = tab === "autopsy";
-    var b1 = S.makeEl("button", "stoch-tab", { type: "button", role: "tab", "aria-selected": !pProbes.hidden ? "true" : "false" }, "5 Equation Probes");
-    var b2 = S.makeEl("button", "stoch-tab", { type: "button", role: "tab", "aria-selected": !pAut.hidden ? "true" : "false" }, "Autopsy & SHA-256 Vault");
-    b1.addEventListener("click", function () { b1.setAttribute("aria-selected", "true"); b2.setAttribute("aria-selected", "false"); pProbes.hidden = false; pAut.hidden = true; });
-    b2.addEventListener("click", function () { b2.setAttribute("aria-selected", "true"); b1.setAttribute("aria-selected", "false"); pAut.hidden = false; pProbes.hidden = true; });
-    tabs.appendChild(b1); tabs.appendChild(b2);
-    body.appendChild(tabs); body.appendChild(pProbes); body.appendChild(pAut);
-    buildProbes(pProbes); buildAutopsyStudio(pAut);
+  function openAnagnorisis(opener, tabOrOpts) {
+    var opts = typeof tabOrOpts === "string" ? { tab: tabOrOpts } : (tabOrOpts && typeof tabOrOpts === "object" ? tabOrOpts : {});
+    var initialTab = opts.tab === "probes" ? "workbench" : (opts.tab || "rooms");
+    if (["rooms", "workbench", "autopsy", "collective"].indexOf(initialTab) === -1) initialTab = "rooms";
+    var initialSub = (opts.tab === "probes" || opts.probe) ? "probes" : "csv";
+
+    var draftState = { indicatorFold: null };
+    var tm = S.createTabbedModal({
+      id: "stoch-anag-dialog",
+      title: S.mt("autopsyTitle", "Anagnórisis & Autopsy Vault"),
+      cls: "stoch-wide-modal",
+      opener: opener,
+      initialTab: initialTab,
+      tabs: [
+        ["rooms", S.mt("tabRooms", "Working Rooms")],
+        ["workbench", S.mt("tabWorkbench", "Real-Indicator Workbench")],
+        ["autopsy", S.mt("tabVault", "Ex-Ante Seal & Vault")],
+        ["collective", S.mt("tabCollective", "Collective Anagnórisis")]
+      ]
+    });
+    var mdl = tm.mdl, panels = tm.panels, activateTab = tm.activate;
+
+    var autApi = buildAutopsyTab(panels.autopsy, draftState);
+    var wbApi = buildWorkbenchTab(panels.workbench, initialSub, opts.probe, function (fold) {
+      autApi.applyDraft({ indicatorFold: fold });
+      activateTab("autopsy");
+    });
+    buildRoomsTab(panels.rooms, opts, {
+      draftForCase: function (d) { autApi.applyDraft(d); activateTab("autopsy"); },
+      openProbe: function (probeId) { wbApi.selectProbe(probeId); activateTab("workbench"); }
+    });
+    var collectiveLoaded = false;
+    function ensureCollective() {
+      if (collectiveLoaded) return;
+      panels.collective.textContent = "Loading Collective Anagnórisis...";
+      S.loadModule("anagnorisis-tabs").then(function (tabs) {
+        if (!tabs || typeof tabs.buildCollectiveTab !== "function") throw new Error("unavailable");
+        collectiveLoaded = true;
+        tabs.buildCollectiveTab(panels.collective, {
+          sanitizeCapsule: sanitizeCapsule,
+          decodeShareCode: decodeShareCode,
+          sha256Hex: sha256Hex,
+          canonicalPayload: canonicalPayload,
+          analyzeCollectiveRoom: analyzeCollectiveRoom,
+          readVault: readVault,
+          formatMarkdownCapsule: formatMarkdownCapsule
+        });
+      }).catch(function () { panels.collective.textContent = "Collective Anagnórisis unavailable offline."; });
+    }
+    if (initialTab === "collective") ensureCollective();
+    if (tm.tabBtns && tm.tabBtns.collective) tm.tabBtns.collective.addEventListener("click", ensureCollective);
     mdl.open(opener);
   }
 
-  S.registerFeature("anagnorisis", { openAnagnorisis: openAnagnorisis, sha256Hex: sha256Hex });
+  S.registerFeature("anagnorisis", {
+    openAnagnorisis: openAnagnorisis,
+    sha256Hex: sha256Hex,
+    canonicalPayload: canonicalPayload,
+    parseIndicatorCsv: parseIndicatorCsv,
+    sanitizeCapsule: sanitizeCapsule,
+    encodeShareCode: encodeShareCode,
+    decodeShareCode: decodeShareCode,
+    analyzeCollectiveRoom: analyzeCollectiveRoom
+  });
 })();

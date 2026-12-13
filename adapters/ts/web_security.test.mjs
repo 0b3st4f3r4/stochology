@@ -1,54 +1,14 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { readFile } from "node:fs/promises";
-import { dirname, join } from "node:path";
-import { fileURLToPath } from "node:url";
+import { join } from "node:path";
 import vm from "node:vm";
+import { webcrypto } from "node:crypto";
 
-import {
-  ABI_VERSION,
-  AbiError,
-  open,
-  readDataEnd,
-} from "./adapter.ts";
+import { ABI_VERSION, open, readDataEnd } from "./adapter.ts";
+import { assertAbiError, loadWasmBytes, root, state } from "./test_support.ts";
 
-const here = dirname(fileURLToPath(import.meta.url));
-const root = join(here, "..", "..");
-const wasmPath =
-  process.env.STOCH_WASM_PATH ||
-  join(root, "target/wasm32-unknown-unknown/release/stoch_abi.wasm");
-const wasmBytes = new Uint8Array(await readFile(wasmPath));
-
-const BASE_STATE = {
-  instrument: 0,
-  missingSlot: 0,
-  l: 0n,
-  u: 1400n,
-  c: 400n,
-  b: 0n,
-  r: 0n,
-  tts: 10n,
-  ttrEff: 10n,
-  nEff: 1000n,
-  defect: 0n,
-  reversible: 1,
-  govCorrupt: 0,
-  vitalFloor: 0,
-  govFloor: 0,
-  tape: 1,
-  site: 0,
-  acceptThreshold: 100_000n,
-  bandWidth: 50_000n,
-  guard: [500_000n, 500_000n, 500_000n, 500_000n, 500_000n, 500_000n, 500_000n],
-  budget: 1000n,
-  elapsed: 10n,
-  proposition: 0,
-  stepIndex: -1,
-  lethalOmission: 0,
-  reopenSealed: 0,
-};
-
-const state = (patch = {}) => ({ ...BASE_STATE, ...patch });
+const wasmBytes = await loadWasmBytes();
 
 function uleb(n) {
   const out = [];
@@ -94,17 +54,11 @@ test("adapter enforces signed i64 bounds [-2^63, 2^63 - 1]", () => {
   try {
     const minI64 = -(1n << 63n);
     const maxI64 = (1n << 63n) - 1n;
-    assert.throws(
-      () => core.step(state({ l: minI64 - 1n })),
-      (e) => e instanceof AbiError && e.abiCode === "E_BIGINT_PRECISION",
-    );
-    assert.throws(
-      () => core.step(state({ u: maxI64 + 1n })),
-      (e) => e instanceof AbiError && e.abiCode === "E_BIGINT_PRECISION",
-    );
-    assert.throws(
+    assertAbiError(() => core.step(state({ l: minI64 - 1n })), "E_BIGINT_PRECISION");
+    assertAbiError(() => core.step(state({ u: maxI64 + 1n })), "E_BIGINT_PRECISION");
+    assertAbiError(
       () => core.diagnose([{ sEpi: maxI64 + 1n, sVital: 0n, sGov: 0n, thetaBasin: 0n, absorbed: 0, reserve: 0 }]),
-      (e) => e instanceof AbiError && e.abiCode === "E_BIGINT_PRECISION",
+      "E_BIGINT_PRECISION",
     );
   } finally {
     core.close();
@@ -115,14 +69,11 @@ test("adapter enforces signed i32 integer bounds before setInt32", () => {
   const core = open(wasmBytes, ABI_VERSION);
   try {
     for (const bad of [1.5, Number.NaN, Number.POSITIVE_INFINITY, 2147483648, -2147483649]) {
-      assert.throws(
-        () => core.step(state({ site: bad })),
-        (e) => e instanceof AbiError && e.abiCode === "E_INT32_RANGE",
-      );
+      assertAbiError(() => core.step(state({ site: bad })), "E_INT32_RANGE");
     }
-    assert.throws(
+    assertAbiError(
       () => core.diagnose([{ sEpi: 0n, sVital: 0n, sGov: 0n, thetaBasin: 0n, absorbed: 0, reserve: 2147483648 }]),
-      (e) => e instanceof AbiError && e.abiCode === "E_INT32_RANGE",
+      "E_INT32_RANGE",
     );
   } finally {
     core.close();
@@ -142,7 +93,7 @@ test("close() marks instance closed and guards all operations against use-after-
     () => core.memoryBytes(),
     () => core.exportNames(),
   ]) {
-    assert.throws(fn, (e) => e instanceof AbiError && e.abiCode === "E_CLOSED");
+    assertAbiError(fn, "E_CLOSED");
   }
 });
 
@@ -156,27 +107,15 @@ test("readDataEnd handles signed LEB128, passive segments, end opcode, and trunc
 
   // Negative active offset via signed LEB128 (-1 = 0x7f) must be refused
   const negSeg = [0, 0x41, ...sleb32(-1), 0x0b, ...uleb(4), 1, 2, 3, 4];
-  assert.throws(
-    () => readDataEnd(buildWasmWithDataSegments([negSeg])),
-    (e) => e instanceof AbiError && e.abiCode === "E_ARENA_BASE",
-  );
+  assertAbiError(() => readDataEnd(buildWasmWithDataSegments([negSeg])), "E_ARENA_BASE");
 
   // Missing trailing 0x0b end opcode must be refused
   const missingEnd = [0, 0x41, ...sleb32(16), 0x00, ...uleb(4), 1, 2, 3, 4];
-  assert.throws(
-    () => readDataEnd(buildWasmWithDataSegments([missingEnd])),
-    (e) => e instanceof AbiError && e.abiCode === "E_ARENA_BASE",
-  );
+  assertAbiError(() => readDataEnd(buildWasmWithDataSegments([missingEnd])), "E_ARENA_BASE");
 
   // Truncated binary must throw E_ARENA_BASE
-  assert.throws(
-    () => readDataEnd(wasm.slice(0, 12)),
-    (e) => e instanceof AbiError && e.abiCode === "E_ARENA_BASE",
-  );
-  assert.throws(
-    () => readDataEnd(new Uint8Array([0, 1, 2])),
-    (e) => e instanceof AbiError && e.abiCode === "E_ARENA_BASE",
-  );
+  assertAbiError(() => readDataEnd(wasm.slice(0, 12)), "E_ARENA_BASE");
+  assertAbiError(() => readDataEnd(new Uint8Array([0, 1, 2])), "E_ARENA_BASE");
 });
 
 // ---------------------------------------------------------------------------
@@ -186,27 +125,22 @@ test("readDataEnd handles signed LEB128, passive segments, end opcode, and trunc
 function makeShellSandbox(extraWindow = {}) {
   const features = {};
   const noop = () => {};
-  const makeNode = (tag = "div") => {
-    const attrs = new Map();
-    const el = {
+  const makeNode = (tag = "div", initAttrs = {}, onRemove = noop) => {
+    const attrs = new Map(Object.entries(initAttrs));
+    return {
       tagName: tag.toUpperCase(),
       nodeType: 1,
       children: [],
       childNodes: [],
-      attributes: [],
       style: {},
       classList: { add: noop, remove: noop, toggle: noop, contains: () => false },
-      setAttribute(k, v) {
-        attrs.set(k, String(v));
-        this.attributes = [...attrs.entries()].map(([name, value]) => ({ name, value }));
+      get attributes() {
+        return [...attrs.entries()].map(([name, value]) => ({ name, value }));
       },
-      getAttribute(k) {
-        return attrs.get(k) ?? null;
-      },
-      removeAttribute(k) {
-        attrs.delete(k);
-        this.attributes = [...attrs.entries()].map(([name, value]) => ({ name, value }));
-      },
+      setAttribute(k, v) { attrs.set(k, String(v)); },
+      getAttribute: (k) => attrs.get(k) ?? null,
+      removeAttribute: (k) => attrs.delete(k),
+      remove: () => onRemove(tag),
       appendChild(c) {
         this.children.push(c);
         this.childNodes.push(c);
@@ -218,7 +152,6 @@ function makeShellSandbox(extraWindow = {}) {
       closest: () => null,
       cloneNode() { return makeNode(tag); },
     };
-    return el;
   };
   const doc = {
     documentElement: { getAttribute: () => "ltr" },
@@ -246,6 +179,7 @@ function makeShellSandbox(extraWindow = {}) {
     mt: (_k, fb) => fb,
     makeEl: (t) => makeNode(t),
     svgEl: (t) => makeNode(t),
+    bytesToHex: (buf) => Buffer.from(buf).toString("hex"),
     isEditableTarget: () => false,
     isAnyDialogOpen: () => false,
     closeAllMenus: noop,
@@ -272,22 +206,27 @@ function makeShellSandbox(extraWindow = {}) {
     URL,
     Promise,
     JSON,
-    Array,
-    Object,
-    String,
-    RegExp,
-    Math,
-    Date,
-    setTimeout,
-    clearTimeout,
+    TextEncoder,
+    TextDecoder,
+    btoa,
+    atob,
+    setTimeout: () => 0,
+    clearTimeout: () => {},
   });
-  return { ctx, doc, features };
+  return { ctx, doc, features, makeNode };
+}
+
+async function loadModule(relPath, featureName, extraWindow = {}, setupDoc = null) {
+  const code = await readFile(join(root, relPath), "utf8");
+  const { ctx, doc, features, makeNode } = makeShellSandbox(extraWindow);
+  if (setupDoc) setupDoc(doc, makeNode);
+  vm.runInContext(code, ctx);
+  const api = features[featureName];
+  assert.ok(api, `missing registered feature ${featureName}`);
+  return { api, code, doc, makeNode };
 }
 
 test("quote-bookmarks.js rejects unsafe import records and URLs and maps full UTF-16 ranges", async () => {
-  const code = await readFile(join(root, "theme/modules/quote-bookmarks.js"), "utf8");
-  const { ctx, doc, features } = makeShellSandbox();
-
   // Provide a multi-node <main> with messy whitespace and > 120-char quote for locateQuoteRangeInMain
   const t1 = { nodeType: 3, nodeValue: "  Alpha   beta\n\tgamma ", parentElement: { closest: () => null, tagName: "P" } };
   const longTail = "delta epsilon zeta eta theta iota kappa lambda mu nu xi omicron pi rho sigma tau upsilon phi chi psi omega end.";
@@ -297,12 +236,10 @@ test("quote-bookmarks.js rejects unsafe import records and URLs and maps full UT
   t2.parentElement.parentElement = mainMock;
   const nodes = [t1, t2];
   let cursor = 0;
-  doc.querySelector = (sel) => (sel === "main" ? mainMock : null);
-  doc.createTreeWalker = () => ({ nextNode: () => nodes[cursor++] ?? null });
-
-  vm.runInContext(code, ctx);
-  const qb = features["quote-bookmarks"];
-  assert.ok(qb);
+  const { api: qb } = await loadModule("theme/modules/quote-bookmarks.js", "quote-bookmarks", {}, (doc) => {
+    doc.querySelector = (sel) => (sel === "main" ? mainMock : null);
+    doc.createTreeWalker = () => ({ nextNode: () => nodes[cursor++] ?? null });
+  });
 
   const { sanitizeImportedRecord, bmHref, locateQuoteRangeInMain } = qb;
 
@@ -332,50 +269,27 @@ test("quote-bookmarks.js rejects unsafe import records and URLs and maps full UT
 });
 
 test("anagnorisis.js returns null from sha256Hex when WebCrypto is unavailable", async () => {
-  const code = await readFile(join(root, "theme/modules/anagnorisis.js"), "utf8");
-  const { ctx, features } = makeShellSandbox({ crypto: undefined });
-  vm.runInContext(code, ctx);
-  const anag = features["anagnorisis"];
-  assert.ok(anag);
+  const { api: anag, code } = await loadModule("theme/modules/anagnorisis.js", "anagnorisis", { crypto: undefined });
   const hash = await anag.sha256Hex("test-payload");
   assert.equal(hash, null);
   assert.match(code, /Unverifiable \(WebCrypto unavailable\)/);
 });
 
 test("scholar-tools.js sanitizeHtmlFragment strips scripts, iframes, on* attrs, javascript: URLs, and id", async () => {
-  const code = await readFile(join(root, "theme/modules/scholar-tools.js"), "utf8");
-  const { ctx, features } = makeShellSandbox();
-  vm.runInContext(code, ctx);
-  const st = features["scholar-tools"];
-  assert.ok(st);
+  const { api: st, makeNode } = await loadModule("theme/modules/scholar-tools.js", "scholar-tools");
 
   const removed = [];
-  const makeRichEl = (tag, initAttrs = {}) => {
-    const attrMap = new Map(Object.entries(initAttrs));
-    return {
-      tagName: tag.toUpperCase(),
-      get attributes() {
-        return [...attrMap.entries()].map(([name, value]) => ({ name, value }));
-      },
-      getAttribute: (k) => attrMap.get(k) ?? null,
-      removeAttribute: (k) => attrMap.delete(k),
-      remove: () => removed.push(tag),
-    };
-  };
-  const badScript = makeRichEl("script");
-  const badIframe = makeRichEl("iframe");
-  const badStyle = makeRichEl("style");
-  const badLink = makeRichEl("a", { id: "dup", href: "java\tscript:alert(1)", onclick: "evil()" });
-  const goodLink = makeRichEl("a", { id: "sec", href: "https://stochology.org", onerror: "x()" });
+  const onRemove = (tag) => removed.push(tag);
+  const badScript = makeNode("script", {}, onRemove);
+  const badIframe = makeNode("iframe", {}, onRemove);
+  const badStyle = makeNode("style", {}, onRemove);
+  const badLink = makeNode("a", { id: "dup", href: "java\tscript:alert(1)", onclick: "evil()" });
+  const goodLink = makeNode("a", { id: "sec", href: "https://stochology.org", onerror: "x()" });
   const rootNode = {
-    cloneNode() {
-      return {
-        querySelectorAll(sel) {
-          if (sel.indexOf("script") !== -1) return [badScript, badIframe, badStyle];
-          return [badLink, goodLink];
-        },
-      };
-    },
+    cloneNode: () => ({
+      querySelectorAll: (sel) =>
+        sel.indexOf("script") !== -1 ? [badScript, badIframe, badStyle] : [badLink, goodLink],
+    }),
   };
 
   st.sanitizeHtmlFragment(rootNode);
@@ -441,4 +355,443 @@ test("sw.js routes /assets/stoch_abi.wasm via MUTABLE_ASSET_RE and returns 503 w
   });
   const res = await responded;
   assert.equal(res.status, 503);
+});
+
+// ---------------------------------------------------------------------------
+// 3. Interactive Companion (anagnorisis.js & quote-bookmarks.js capsule) tests
+// ---------------------------------------------------------------------------
+
+const plain = (v) => JSON.parse(JSON.stringify(v));
+const sampleCapsule = (patch = {}) => ({
+  schema: "stoch-capsule-v1",
+  id: "aut-42",
+  room: "S4",
+  caseId: "SEPSIS-2021",
+  alias: "Clinician A — Δ",
+  title: "Early alert frame",
+  p1: "Bedside margin",
+  p2: "Alert fatigue & prevalence",
+  p3: "Escalation governance",
+  sites: ["T2", "T3", "T6"],
+  falsifiers: ["F1", "F3"],
+  refusals: ["R1", "CARE"],
+  indicatorFold: {
+    csvSha256: "A".repeat(64),
+    steps: 3,
+    bindingAxis: "S_vital",
+    absorbed: false,
+    sEpi: 650000,
+    sVital: "180000",
+    sGov: "700000",
+    thetaBasin: "320000",
+    ruinStep: "-1",
+    terminalReserve: "22",
+  },
+  sealedAt: "2026-12-13T00:00:00.000Z",
+  sha256: "B".repeat(64),
+  reopenings: [{ at: "2026-12-13T01:00:00.000Z", note: "New trace", sha256: "C".repeat(64) }],
+  ...patch,
+});
+
+test("anagnorisis.js parseIndicatorCsv scales decimals, preserves millionths, maps missing to -1, and enforces bounds/caps", async () => {
+  const { api: anag } = await loadModule("theme/modules/anagnorisis.js", "anagnorisis");
+  const { parseIndicatorCsv } = anag;
+
+  // CSV with decimals, integer millionths, missing variants, absorbed/reserve, BOM
+  const csv =
+    "\uFEFFStep,Label,S_EPI,s_vital,S_GOV,theta_basin,absorbed,reserve\n" +
+    "0,nominal,0.75,500000,1.0,0.625,0,120\n" +
+    "1,\"offload, step\",,NA,-1,null,true,-5\n" +
+    "2,zero_ok,0,0.0,1e-3,n/a,no,NA\n";
+  const res = parseIndicatorCsv(csv);
+  assert.equal(res.ok, true);
+  assert.equal(res.triples.length, 3);
+  assert.deepEqual(plain(res.triples[0]), { e: 750000, v: 500000, g: 1000000, theta: 625000, absorbed: 0, reserve: 120 });
+  assert.deepEqual(plain(res.triples[1]), { e: -1, v: -1, g: -1, theta: -1, absorbed: 1, reserve: -5 });
+  assert.deepEqual(plain(res.triples[2]), { e: 0, v: 0, g: 1000, theta: -1, absorbed: 0, reserve: 0 });
+  assert.match(res.normalizedCsv, /"offload, step"/);
+
+  // TSV support
+  const tsv = "step\tlabel\ts_epi\ts_vital\ts_gov\ttheta_basin\tabsorbed\treserve\n0\ttsv_row\t0.5\t0.6\t0.7\t0.8\t0\t10\n";
+  const tsvRes = parseIndicatorCsv(tsv);
+  assert.equal(tsvRes.ok, true);
+  assert.deepEqual(plain(tsvRes.triples[0]), { e: 500000, v: 600000, g: 700000, theta: 800000, absorbed: 0, reserve: 10 });
+
+  // NaN / non-numeric / out-of-range / invalid absorbed / reserve rejections
+  for (const badCsv of [
+    "s_epi,s_vital,s_gov,theta_basin\nNaN,0.5,0.5,0.5",
+    "s_epi,s_vital,s_gov,theta_basin\nInfinity,0.5,0.5,0.5",
+    "s_epi,s_vital,s_gov,theta_basin\n1.01,0.5,0.5,0.5",
+    "s_epi,s_vital,s_gov,theta_basin\n-0.01,0.5,0.5,0.5",
+    "s_epi,s_vital,s_gov,theta_basin\n-2,0.5,0.5,0.5",
+    "s_epi,s_vital,s_gov,theta_basin\n1000001,0.5,0.5,0.5",
+    "s_epi,s_vital,s_gov,theta_basin,absorbed\n0.5,0.5,0.5,0.5,maybe",
+    "s_epi,s_vital,s_gov,theta_basin,reserve\n0.5,0.5,0.5,0.5,1.5",
+    "s_epi,s_vital,s_gov\n0.5,0.5,0.5",
+  ]) {
+    assert.equal(parseIndicatorCsv(badCsv).ok, false);
+  }
+
+  // Row cap: 256 accepted, 257 rejected
+  const hdr = "s_epi,s_vital,s_gov,theta_basin\n";
+  const row = "0.5,0.5,0.5,0.5\n";
+  assert.equal(parseIndicatorCsv(hdr + row.repeat(256)).ok, true);
+  const tooManyRows = parseIndicatorCsv(hdr + row.repeat(257));
+  assert.equal(tooManyRows.ok, false);
+  assert.match(tooManyRows.error, /256/);
+
+  // Size cap: > 128 KiB rejected
+  const big = parseIndicatorCsv(hdr + "0.5,0.5,0.5,0.5\n".padEnd(128 * 1024 + 50, " "));
+  assert.equal(big.ok, false);
+  assert.match(big.error, /128 KiB/);
+});
+
+test("anagnorisis.js sanitizeCapsule & decodeShareCode validate schemas, enums, sha256, size caps, and prototype keys", async () => {
+  const { api: anag } = await loadModule("theme/modules/anagnorisis.js", "anagnorisis");
+  const { sanitizeCapsule, encodeShareCode, decodeShareCode } = anag;
+
+  const validCap = sampleCapsule();
+  const clean = sanitizeCapsule(validCap);
+  assert.ok(clean);
+  assert.equal(clean.sha256, "b".repeat(64));
+  assert.equal(clean.indicatorFold.csvSha256, "a".repeat(64));
+  assert.equal(clean.indicatorFold.sEpi, "650000");
+
+  // Share code round-trip with UTF-8
+  const code = encodeShareCode(validCap);
+  assert.ok(code && code.startsWith("STOCH1:"));
+  const decoded = decodeShareCode(code);
+  assert.deepEqual(decoded, clean);
+
+  // Enum & format rejections
+  for (const patch of [
+    { room: "S9" },
+    { sites: ["T9"] },
+    { falsifiers: ["F9"] },
+    { refusals: ["R9"] },
+    { sha256: "z".repeat(64) },
+    { schema: "evil-v99" },
+    { indicatorFold: { ...validCap.indicatorFold, steps: 257 } },
+  ]) {
+    assert.equal(sanitizeCapsule({ ...validCap, ...patch }), null);
+  }
+
+  // Prototype pollution key rejection (top-level, fold, reopenings, and inside share code)
+  const protoTop = JSON.parse('{"schema":"stoch-capsule-v1","id":"x","title":"t","sites":["T1"],"sha256":"","__proto__":{"polluted":true}}');
+  assert.equal(sanitizeCapsule(protoTop), null);
+  assert.equal(sanitizeCapsule({ ...validCap, constructor: {} }), null);
+  assert.equal(sanitizeCapsule({ ...validCap, prototype: {} }), null);
+  const protoFold = JSON.parse('{"csvSha256":"","steps":1,"bindingAxis":"S_epi","absorbed":false,"sEpi":1,"sVital":1,"sGov":1,"thetaBasin":1,"ruinStep":-1,"terminalReserve":0,"__proto__":{}}');
+  assert.equal(sanitizeCapsule({ ...validCap, indicatorFold: protoFold }), null);
+  const protoReopen = JSON.parse('{"at":"2026-01-01","note":"n","constructor":{}}');
+  assert.equal(sanitizeCapsule({ ...validCap, reopenings: [protoReopen] }), null);
+
+  const b64Proto = Buffer.from(JSON.stringify(protoTop), "utf8").toString("base64url");
+  assert.equal(decodeShareCode("STOCH1:" + b64Proto), null);
+
+  // Share code size cap (> 32 KiB) & malformed inputs
+  for (const bad of ["STOCH1:" + "A".repeat(32 * 1024), "BADPREFIX:e30", "STOCH1:!!!invalid!!!", 12345]) {
+    assert.equal(decodeShareCode(bad), null);
+  }
+});
+
+test("anagnorisis.js analyzeCollectiveRoom partitions sites, preserves minority dissent & shelters, with zero scalar scores", async () => {
+  const { api: anag } = await loadModule("theme/modules/anagnorisis.js", "anagnorisis");
+  const { analyzeCollectiveRoom } = anag;
+
+  const capsules = [
+    { schema: "stoch-capsule-v1", id: "c1", alias: "Nurse A", sites: ["T1", "T2", "T3"], falsifiers: ["F1", "F3"], refusals: ["R1"] },
+    { schema: "stoch-capsule-v1", id: "c2", alias: "Engineer B", sites: ["T1", "T3"], falsifiers: ["F1"], refusals: ["R2"] },
+    { schema: "stoch-capsule-v1", id: "c3", alias: "Elder C", sites: ["T1", "T4"], falsifiers: ["F2", "F3"], refusals: ["CARE", "FPIC"] },
+    // Unrevealed commit must be excluded from capsule analysis
+    { schema: "stoch-commit-v1", id: "c4", alias: "Pending D", sha256: "d".repeat(64) },
+  ];
+
+  const out = plain(analyzeCollectiveRoom(capsules));
+  assert.equal(out.count, 3);
+  assert.deepEqual(out.shared, ["T1"]);
+  assert.deepEqual(out.blindSpots, ["T5", "T6", "T7"]);
+
+  const bySite = Object.fromEntries(out.contested.map((c) => [c.site, c]));
+  assert.deepEqual(bySite.T2.minority, ["Nurse A"]);
+  assert.deepEqual(bySite.T3.minority, ["Elder C"]);
+  assert.deepEqual(bySite.T4.minority, ["Elder C"]);
+
+  assert.deepEqual(out.falsifierCounts, { F1: 2, F2: 1, F3: 2, F4: 0, F5: 0 });
+  assert.deepEqual(out.refusalAlerts, [
+    { code: "CARE", participants: ["Elder C"] },
+    { code: "FPIC", participants: ["Elder C"] },
+    { code: "R1", participants: ["Nurse A"] },
+  ]);
+
+  // Zero scalar scores / aggregate ratings
+  for (const forbidden of ["score", "average", "mean", "rating", "rank", "grade", "totalScore"]) {
+    assert.equal(forbidden in out, false);
+  }
+});
+
+test("anagnorisis.js canonicalPayload + WebCrypto SHA-256 commit-reveal verification & legacy v1 compatibility", async () => {
+  const { api: anag } = await loadModule("theme/modules/anagnorisis.js", "anagnorisis", { crypto: webcrypto, TextEncoder });
+  const { canonicalPayload, sha256Hex, sanitizeCapsule, encodeShareCode, decodeShareCode } = anag;
+
+  // Legacy v1 compatibility: ignores unrelated fields and keeps exact 6-key canonical JSON
+  const legacy = {
+    id: "leg-1",
+    title: "Legacy Frame",
+    p1: "World",
+    p2: "Archive",
+    p3: "Institution",
+    sites: ["T1", "T5"],
+    sealedAt: "2026-01-01T00:00:00Z",
+    extraIgnored: "x",
+  };
+  assert.equal(
+    canonicalPayload(legacy),
+    JSON.stringify({ title: "Legacy Frame", p1: "World", p2: "Archive", p3: "Institution", sites: ["T1", "T5"], sealedAt: "2026-01-01T00:00:00Z" }),
+  );
+  const legacyHash = await sha256Hex(canonicalPayload(legacy));
+  assert.match(legacyHash, /^[0-9a-f]{64}$/);
+
+  // stoch-capsule-v1 blind commit -> reveal -> tamper detection
+  const capsule = sampleCapsule({
+    id: "aut-99",
+    room: "S1",
+    caseId: "DWH-2010",
+    alias: "Rig Medic",
+    title: "Kick warning ignored",
+    p1: "Negative pressure test failed",
+    p2: "Omitted failed readings",
+    p3: "Schedule pressure override",
+    sites: ["T1", "T3", "T5"],
+    falsifiers: ["F2", "F4"],
+    refusals: ["R1"],
+    indicatorFold: null,
+    sealedAt: "2026-12-13T05:00:00Z",
+    sha256: "",
+    reopenings: [],
+  });
+  const commitHash = await sha256Hex(canonicalPayload(capsule));
+  assert.match(commitHash, /^[0-9a-f]{64}$/);
+  capsule.sha256 = commitHash;
+
+  const blindCommit = sanitizeCapsule({
+    schema: "stoch-commit-v1",
+    id: capsule.id,
+    room: capsule.room,
+    caseId: capsule.caseId,
+    alias: capsule.alias,
+    sealedAt: capsule.sealedAt,
+    sha256: commitHash,
+  });
+  assert.ok(blindCommit);
+  assert.equal("p1" in blindCommit, false);
+
+  const revealed = decodeShareCode(encodeShareCode(capsule));
+  assert.ok(revealed);
+  const recomputed = await sha256Hex(canonicalPayload(revealed));
+  assert.equal(recomputed, blindCommit.sha256);
+
+  const tampered = { ...revealed, p1: "Altered post-hoc narrative" };
+  const tamperedHash = await sha256Hex(canonicalPayload(tampered));
+  assert.notEqual(tamperedHash, blindCommit.sha256);
+});
+
+test("quote-bookmarks.js sanitizeImportedRecord('autopsy') validates extended stoch-capsule-v1 fields and rejects unsafe objects", async () => {
+  const { api: qb } = await loadModule("theme/modules/quote-bookmarks.js", "quote-bookmarks");
+  const { sanitizeImportedRecord } = qb;
+
+  const cap = sampleCapsule({
+    id: "aut-7",
+    room: "S5",
+    caseId: "OFQUAL-2020",
+    alias: "Archivist",
+    title: "Centre-assessed downgrade",
+    p1: "Cohort tail truncated",
+    p2: "Small-cohort fallback bias",
+    p3: "Non-appealable model override",
+    sites: ["T3", "T4", "T6"],
+    refusals: ["CARE", "FPIC"],
+    indicatorFold: {
+      csvSha256: "F".repeat(64),
+      steps: 2,
+      bindingAxis: "S_epi",
+      absorbed: false,
+      sEpi: 400000,
+      sVital: 700000,
+      sGov: 650000,
+      thetaBasin: 500000,
+      ruinStep: -1,
+      terminalReserve: 80,
+    },
+    sealedAt: "2026-12-13T05:10:00Z",
+    sha256: "e".repeat(64),
+    reopenings: [{ at: "2026-12-13T06:00:00Z", note: "Reopened", sha256: "d".repeat(64) }],
+  });
+
+  const clean = sanitizeImportedRecord(cap, "autopsy");
+  assert.ok(clean);
+  assert.equal(clean.schema, "stoch-capsule-v1");
+  assert.equal(clean.room, "S5");
+  assert.equal(clean.caseId, "OFQUAL-2020");
+  assert.deepEqual(plain(clean.falsifiers), ["F1", "F3"]);
+  assert.deepEqual(plain(clean.refusals), ["CARE", "FPIC"]);
+  assert.equal(clean.indicatorFold.csvSha256, "f".repeat(64));
+  assert.equal(clean.indicatorFold.sEpi, "400000");
+  assert.equal(clean.reopenings[0].sha256, "d".repeat(64));
+
+  for (const patch of [
+    { room: "S8" },
+    { falsifiers: ["F9"] },
+    { refusals: ["BAD"] },
+    { indicatorFold: { ...cap.indicatorFold, steps: 999 } },
+    { reopenings: [{ at: "t", note: "n", sha256: "bad" }] },
+  ]) {
+    assert.equal(sanitizeImportedRecord({ ...cap, ...patch }, "autopsy"), null);
+  }
+  assert.equal(sanitizeImportedRecord(JSON.parse('{"schema":"stoch-capsule-v1","id":"a","title":"t","sites":["T1"],"sha256":"","__proto__":{}}'), "autopsy"), null);
+});
+
+test("mathjax.js __stochShell IndexedDB write-through stores large payloads beyond localStorage quota", async () => {
+  const code = await readFile(join(root, "mathjax.js"), "utf8");
+  const idbBacking = new Map();
+  const lsBacking = new Map();
+
+  function makeReq(executor) {
+    const req = { result: undefined, onsuccess: null, onerror: null, onupgradeneeded: null };
+    queueMicrotask(() => executor(req));
+    return req;
+  }
+
+  const fakeDb = {
+    objectStoreNames: { contains: () => true },
+    createObjectStore: () => {},
+    transaction() {
+      const tx = { oncomplete: null, onerror: null };
+      const store = {
+        get(k) {
+          return makeReq((req) => {
+            req.result = idbBacking.get(k);
+            if (req.onsuccess) req.onsuccess({ target: req });
+          });
+        },
+        put(v, k) {
+          idbBacking.set(k, v);
+          queueMicrotask(() => { if (tx.oncomplete) tx.oncomplete(); });
+        },
+        openCursor() {
+          const entries = [...idbBacking.entries()];
+          let idx = 0;
+          return makeReq((req) => {
+            const step = () => {
+              if (idx >= entries.length) {
+                req.result = null;
+                if (req.onsuccess) req.onsuccess({ target: req });
+                return;
+              }
+              const [key, value] = entries[idx++];
+              req.result = { key, value, continue: () => queueMicrotask(step) };
+              if (req.onsuccess) req.onsuccess({ target: req });
+            };
+            step();
+          });
+        },
+      };
+      tx.objectStore = () => store;
+      return tx;
+    },
+  };
+
+  const fakeWindow = {
+    location: { protocol: "https:", origin: "https://stochology.org", pathname: "/01-decisions.html" },
+    indexedDB: {
+      open() {
+        return makeReq((req) => {
+          req.result = fakeDb;
+          if (req.onupgradeneeded) req.onupgradeneeded({ target: req });
+          if (req.onsuccess) req.onsuccess({ target: req });
+        });
+      },
+    },
+    localStorage: {
+      get length() { return lsBacking.size; },
+      key: (i) => [...lsBacking.keys()][i] ?? null,
+      getItem: (k) => (lsBacking.has(k) ? lsBacking.get(k) : null),
+      setItem: (k, v) => {
+        if (String(v).length > 65536) throw new Error("QuotaExceededError");
+        lsBacking.set(k, String(v));
+      },
+      removeItem: (k) => lsBacking.delete(k),
+    },
+    addEventListener: () => {},
+    dispatchEvent: () => {},
+    matchMedia: () => ({ matches: false, addEventListener: () => {} }),
+  };
+
+  const makeEl = () => ({
+    tagName: "DIV",
+    style: {},
+    classList: { add: () => {}, remove: () => {}, toggle: () => {} },
+    setAttribute: () => {},
+    getAttribute: () => null,
+    appendChild: () => {},
+    insertBefore: () => {},
+    addEventListener: () => {},
+    querySelector: () => null,
+    querySelectorAll: () => [],
+  });
+
+  const ctx = vm.createContext({
+    window: fakeWindow,
+    document: {
+      readyState: "loading",
+      documentElement: {
+        classList: { add: () => {}, remove: () => {} },
+        setAttribute: () => {},
+        getAttribute: () => "ltr",
+        style: { setProperty: () => {} },
+      },
+      head: makeEl(),
+      body: makeEl(),
+      createElement: makeEl,
+      createTextNode: () => ({}),
+      createTreeWalker: () => ({ nextNode: () => null }),
+      getElementById: () => null,
+      querySelector: () => null,
+      querySelectorAll: () => [],
+      addEventListener: () => {},
+    },
+    navigator: {},
+    NodeFilter: { SHOW_TEXT: 4, FILTER_ACCEPT: 1, FILTER_REJECT: 2 },
+    CustomEvent: function CustomEvent(t) { this.type = t; },
+    Promise,
+    JSON,
+    Object,
+    Array,
+    String,
+    RegExp,
+    Math,
+    Date,
+    URL,
+    setTimeout: () => 0,
+    clearTimeout: () => {},
+  });
+  ctx.window.document = ctx.document;
+  vm.runInContext(code, ctx);
+
+  const shell = fakeWindow.__stochShell;
+  assert.ok(shell);
+  assert.equal(shell.storageBackend(), "indexeddb");
+
+  await shell.writeJsonAsync("stoch-small", { ok: true });
+  assert.deepEqual(plain(shell.readJson("stoch-small", null)), { ok: true });
+  assert.ok(lsBacking.has("stoch-small"));
+  assert.ok(idbBacking.has("stoch-small"));
+
+  const bigVal = { payload: "x".repeat(80000) };
+  const ok = await shell.writeJsonAsync("stoch-big", bigVal);
+  assert.equal(ok, true);
+  assert.equal(lsBacking.has("stoch-big"), false);
+  assert.ok(idbBacking.has("stoch-big"));
+  assert.equal((await shell.readJsonAsync("stoch-big", null)).payload.length, 80000);
+  assert.equal(shell.readJson("stoch-big", null).payload.length, 80000);
 });

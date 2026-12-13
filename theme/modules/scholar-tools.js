@@ -3,14 +3,19 @@
   var S = window.__stochShell;
   if (!S) return;
 
-  var LANGS = [
-    ["en", "English"], ["pt-BR", "Português (BR)"], ["es", "Español"], ["zh-CN", "中文"],
-    ["hi", "हिन्दी"], ["ru", "Русский"], ["ar", "العربية"], ["af", "Afrikaans"],
-    ["fr", "Français"], ["it", "Italiano"], ["de", "Deutsch"], ["ja", "日本語"]
-  ];
+  var LANGS = S.langs || window.__stochLangs || [];
   var DOOR_KEY = "stoch-active-door-v1";
   var LAST_KEY = "stoch-last-read-v1";
-  var eqWired = false, eqPop = null, eqAnchor = null;
+  var eqWired = false, eqPop = null;
+
+  function makeEqCopyBtn(label, titleKey, titleFb, getText) {
+    var btn = S.makeEl("button", "stoch-eq-btn", { type: "button", title: S.mt(titleKey, titleFb) }, label);
+    btn.addEventListener("click", function (e) {
+      e.stopPropagation();
+      S.copyText(getText()).then(function () { btn.textContent = "✓"; setTimeout(function () { btn.textContent = label; }, 1200); });
+    });
+    return btn;
+  }
 
   // --- 1. Equation Inspector (`MathJax.startup.document.math`) ---
   function wireEquationInspector() {
@@ -23,16 +28,10 @@
       if (!root || !item.display || root.querySelector(".stoch-eq-tools")) return;
       root.classList.add("stoch-eq-has-tools");
       var bar = S.makeEl("span", "stoch-eq-tools");
-      var texBtn = S.makeEl("button", "stoch-eq-btn", { type: "button", title: S.mt("eqCopyTex", "Copy LaTeX") }, "TeX");
-      texBtn.addEventListener("click", function (e) {
-        e.stopPropagation();
-        S.copyText(item.math || "").then(function () { texBtn.textContent = "✓"; setTimeout(function () { texBtn.textContent = "TeX"; }, 1200); });
-      });
-      var mmlBtn = S.makeEl("button", "stoch-eq-btn", { type: "button", title: S.mt("eqCopyMml", "Copy MathML") }, "MML");
-      mmlBtn.addEventListener("click", function (e) {
-        e.stopPropagation();
+      var texBtn = makeEqCopyBtn("TeX", "eqCopyTex", "Copy LaTeX", function () { return item.math || ""; });
+      var mmlBtn = makeEqCopyBtn("MML", "eqCopyMml", "Copy MathML", function () {
         var mml = root.querySelector("mjx-assistive-mml");
-        S.copyText(mml ? mml.innerHTML : "").then(function () { mmlBtn.textContent = "✓"; setTimeout(function () { mmlBtn.textContent = "MML"; }, 1200); });
+        return mml ? mml.innerHTML : "";
       });
       var symBtn = S.makeEl("button", "stoch-eq-btn", { type: "button", title: S.mt("eqDecode", "Symbols") }, "Σ");
       symBtn.addEventListener("click", function (e) {
@@ -45,35 +44,22 @@
   }
 
   function decodeEquationSymbols(anchor, tex) {
-    eqAnchor = anchor;
     S.fetchJson("provenance.json").then(function (data) {
-      if (!eqPop) {
-        eqPop = S.makeEl("div", "stoch-prov-pop", { role: "dialog", "aria-label": "Formula symbols" });
-        document.body.appendChild(eqPop);
-        document.addEventListener("pointerdown", function (e) {
-          if (eqPop && !eqPop.hidden && !eqPop.contains(e.target) && e.target !== eqAnchor && !(eqAnchor && eqAnchor.contains(e.target))) eqPop.hidden = true;
-        }, true);
-        document.addEventListener("keydown", function (e) {
-          if (e.key === "Escape" && eqPop && !eqPop.hidden) eqPop.hidden = true;
-        }, true);
-      }
-      eqPop.innerHTML = "";
-      var hits = (data.symbols || []).filter(function (sy) {
-        var tk = sy.plain.split(/[,;\s]+/)[0];
-        return tk && tk.length >= 1 && tex.indexOf(tk.replace(/\\./g, "")) !== -1;
-      }).slice(0, 6);
-      eqPop.appendChild(S.makeEl("div", "stoch-prov-pop-head", null, S.mt("eqDecode", "Symbols in formula")));
-      if (!hits.length) eqPop.appendChild(S.makeEl("p", "stoch-bm-local-note", null, tex));
-      hits.forEach(function (h) {
-        var r = S.makeEl("div", "stoch-prov-ledger-row");
-        r.appendChild(S.makeEl("strong", null, null, h.plain + " — " + h.name));
-        r.appendChild(S.makeEl("p", null, null, h.role));
-        eqPop.appendChild(r);
-      });
-      var rect = anchor.getBoundingClientRect();
-      eqPop.hidden = false;
-      eqPop.style.left = Math.max(8, Math.min(window.innerWidth - 360, Math.round(rect.left))) + "px";
-      eqPop.style.top = Math.min(window.innerHeight - 200, Math.round(rect.bottom + 8)) + "px";
+      if (!eqPop) eqPop = S.createPopover("Formula symbols");
+      eqPop.open(anchor, function (popEl) {
+        var hits = (data.symbols || []).filter(function (sy) {
+          var tk = sy.plain.split(/[,;\s]+/)[0];
+          return tk && tk.length >= 1 && tex.indexOf(tk.replace(/\\./g, "")) !== -1;
+        }).slice(0, 6);
+        popEl.appendChild(S.makeEl("div", "stoch-prov-pop-head", null, S.mt("eqDecode", "Symbols in formula")));
+        if (!hits.length) popEl.appendChild(S.makeEl("p", "stoch-bm-local-note", null, tex));
+        hits.forEach(function (h) {
+          var r = S.makeEl("div", "stoch-prov-ledger-row");
+          r.appendChild(S.makeEl("strong", null, null, h.plain + " — " + h.name));
+          r.appendChild(S.makeEl("p", null, null, h.role));
+          popEl.appendChild(r);
+        });
+      }, 360, 200);
     }).catch(function () {});
   }
 
@@ -129,8 +115,7 @@
       var seq = ++parSeq;
       if (parCtrl) { try { parCtrl.abort(); } catch (e) {} }
       parCtrl = typeof AbortController === "function" ? new AbortController() : null;
-      var target = sel.value, page = S.getCurrentPageFile();
-      var url = S.getSiteRoot() + (target === "en" ? "" : target + "/") + page;
+      var target = sel.value, url = S.chapterHref(S.getCurrentPageFile(), target);
       right.dir = target === "ar" ? "rtl" : "ltr";
       right.textContent = "Loading " + target + "...";
       var opts = parCtrl ? { credentials: "same-origin", signal: parCtrl.signal } : { credentials: "same-origin" };
@@ -174,14 +159,17 @@
     S.fetchJson("provenance.json").then(function (d) { provData = d; render(); }).catch(function () {});
 
     var actions = [
-      ["Open 35-Quotient Atlas (G)", function () { mdl.close(); S.openFeature("atlas", "openAtlas", opener); }],
-      ["Open WASM Triad Lab", function () { mdl.close(); S.openFeature("wasm-lab", "openWasmLab", opener); }],
-      ["Open Anagnórisis & Autopsy Vault", function () { mdl.close(); S.openFeature("anagnorisis", "openAnagnorisis", opener); }],
-      ["Open Provenance & Lean 4 Proofs", function () { mdl.close(); S.openFeature("provenance", "openProofs", opener); }],
-      ["Compare Edition (12 langs)", function () { mdl.close(); openParallel(opener); }],
-      ["Listen to Chapter (Voice)", function () { mdl.close(); openVoice(); }],
-      ["Open Local Bookmarks (B)", function () { mdl.close(); S.openFeature("quote-bookmarks", "toggleBookmarks", opener); }],
-      ["Toggle Focus Mode (F)", function () { mdl.close(); S.setFocusModeActive(document.documentElement.getAttribute("data-stoch-focus") !== "on"); }]
+      ["Open 35-Quotient Atlas (G)", "atlas", "openAtlas"],
+      ["Open WASM Triad Lab", "wasm-lab", "openWasmLab"],
+      ["Open Anagnórisis & Autopsy Vault", "anagnorisis", "openAnagnorisis"],
+      ["Working Rooms: Real-Indicator Autopsies", "anagnorisis", "openAnagnorisis", { tab: "rooms" }],
+      ["Real-Indicator Workbench (CSV/WASM)", "anagnorisis", "openAnagnorisis", { tab: "workbench" }],
+      ["Collective Anagnórisis Room", "anagnorisis", "openAnagnorisis", { tab: "collective" }],
+      ["Open Provenance & Lean 4 Proofs", "provenance", "openProofs"],
+      ["Compare Edition (12 langs)", function () { openParallel(opener); }],
+      ["Listen to Chapter (Voice)", openVoice],
+      ["Open Local Bookmarks (B)", "quote-bookmarks", "toggleBookmarks"],
+      ["Toggle Focus Mode (F)", function () { S.setFocusModeActive(document.documentElement.getAttribute("data-stoch-focus") !== "on"); }]
     ];
 
     function addHit(badge, title, sub, onPick, href) {
@@ -222,8 +210,7 @@
           if (!q) return false;
           return o.order.toLowerCase().indexOf(ql) !== -1 || o.triple.join(",").toLowerCase().indexOf(ql) !== -1 || ("(" + o.sig.join(",") + ")").indexOf(ql.replace(/\s+/g, "")) !== -1 || o.name.toLowerCase().indexOf(ql) !== -1;
         }).slice(0, 8).forEach(function (o) {
-          var href = S.getSiteRoot() + (S.getCurrentLang() === "en" ? "" : S.getCurrentLang() + "/") + o.file;
-          addHit(o.order, "Ch. " + o.ch + " · " + o.name, "{" + o.triple.join(", ") + "} · (" + o.sig.join(", ") + ")", null, href);
+          addHit(o.order, "Ch. " + o.ch + " · " + o.name, "{" + o.triple.join(", ") + "} · (" + o.sig.join(", ") + ")", null, S.chapterHref(o.file));
         });
       }
 
@@ -236,7 +223,11 @@
       }
 
       actions.filter(function (ac) { return !ql || ac[0].toLowerCase().indexOf(ql) !== -1; }).forEach(function (ac) {
-        addHit("Tool", ac[0], "", ac[1]);
+        addHit("Tool", ac[0], "", function () {
+          mdl.close();
+          if (typeof ac[1] === "function") ac[1]();
+          else S.openFeature(ac[1], ac[2], opener, ac[3]);
+        });
       });
     }
 
@@ -278,25 +269,23 @@
     var pf = S.getCurrentPageFile(), isHome = pf === "index.html";
     if (!isHome && /^\d{2}-/.test(pf)) {
       var h1 = document.querySelector("main h1");
-      try {
-        localStorage.setItem(LAST_KEY, JSON.stringify({ file: pf, lang: S.getCurrentLang(), title: h1 ? S.normalizeMathText(S.extractRenderedText(h1)).trim() : pf }));
-      } catch (e) {}
+      if (S.writeJson) S.writeJson(LAST_KEY, { file: pf, lang: S.getCurrentLang(), title: h1 ? S.normalizeMathText(S.extractRenderedText(h1)).trim() : pf });
     } else if (isHome) {
-      try {
-        var saved = JSON.parse(localStorage.getItem(LAST_KEY) || "null");
-        var mainEl = document.querySelector("main");
-        if (saved && typeof saved.file === "string" && /^[a-z0-9][a-z0-9._-]*\.html(?:#[a-zA-Z0-9._:-]+)?$/i.test(saved.file) && saved.lang === S.getCurrentLang() && mainEl && !mainEl.querySelector(".stoch-resume-pill")) {
-          var pill = S.makeEl("a", "stoch-resume-pill", { href: saved.file }, S.mt("resumeReading", "Resume") + ": " + saved.title + " →");
-          var h1El = mainEl.querySelector("h1");
-          if (h1El && h1El.nextSibling) h1El.parentNode.insertBefore(pill, h1El.nextSibling);
-        }
-      } catch (e) {}
+      var saved = S.readJson ? S.readJson(LAST_KEY, null) : null;
+      var mainEl = document.querySelector("main");
+      if (saved && typeof saved.file === "string" && /^[a-z0-9][a-z0-9._-]*\.html(?:#[a-zA-Z0-9._:-]+)?$/i.test(saved.file) && saved.lang === S.getCurrentLang() && mainEl && !mainEl.querySelector(".stoch-resume-pill")) {
+        var pill = S.makeEl("a", "stoch-resume-pill", { href: saved.file }, S.mt("resumeReading", "Resume") + ": " + saved.title + " →");
+        var h1El = mainEl.querySelector("h1");
+        if (h1El && h1El.nextSibling) h1El.parentNode.insertBefore(pill, h1El.nextSibling);
+      }
       var cards = document.querySelectorAll(".stoch-door-card");
       var activeDoor = null;
       try { activeDoor = localStorage.getItem(DOOR_KEY); } catch (e) {}
       cards.forEach(function (c, idx) {
+        if (c.querySelector(".stoch-door-actions")) return;
         var id = "d" + (idx + 1);
-        var btn = S.makeEl("button", "stoch-bm-mini-btn stoch-door-follow", { type: "button", "aria-pressed": activeDoor === id ? "true" : "false" }, S.mt(activeDoor === id ? "followingDoor" : "followDoor", activeDoor === id ? "Following door" : "Follow this door"));
+        var actions = S.makeEl("div", "stoch-door-actions");
+        var btn = S.makeEl("button", "stoch-bm-mini-btn stoch-door-follow", { type: "button", "aria-pressed": activeDoor === id ? "true" : "false" }, S.mt(activeDoor === id ? "followingDoor" : "followDoor", activeDoor === id ? "Following room" : "Follow this room"));
         btn.addEventListener("click", function () {
           var cur = "";
           try {
@@ -305,11 +294,32 @@
           } catch (e) {}
           cards.forEach(function (oc, oi) {
             var ob = oc.querySelector(".stoch-door-follow"), on = cur === ("d" + (oi + 1));
-            if (ob) { ob.setAttribute("aria-pressed", on ? "true" : "false"); ob.textContent = S.mt(on ? "followingDoor" : "followDoor", on ? "Following door" : "Follow this door"); }
+            if (ob) { ob.setAttribute("aria-pressed", on ? "true" : "false"); ob.textContent = S.mt(on ? "followingDoor" : "followDoor", on ? "Following room" : "Follow this room"); }
           });
         });
-        c.appendChild(btn);
+        var autopsyBtn = S.makeEl("button", "stoch-bm-mini-btn", { type: "button" }, S.mt("openRoomAutopsy", "Open Room Autopsy"));
+        autopsyBtn.addEventListener("click", function () {
+          S.openFeature("anagnorisis", "openAnagnorisis", autopsyBtn, { tab: "rooms", room: "S" + (idx + 1) });
+        });
+        actions.appendChild(btn);
+        actions.appendChild(autopsyBtn);
+        c.appendChild(actions);
       });
+      var spiralNote = document.querySelector(".stoch-spiral-note");
+      if (spiralNote && !spiralNote.querySelector(".stoch-door-actions")) {
+        var spiralActions = S.makeEl("div", "stoch-door-actions");
+        var compBtn = S.makeEl("button", "stoch-bm-mini-btn", { type: "button" }, S.mt("openCompanion", "Open Interactive Companion →"));
+        compBtn.addEventListener("click", function () {
+          S.openFeature("anagnorisis", "openAnagnorisis", compBtn, { tab: "rooms" });
+        });
+        var collBtn = S.makeEl("button", "stoch-bm-mini-btn", { type: "button" }, S.mt("openCollective", "Collective Anagnórisis Room"));
+        collBtn.addEventListener("click", function () {
+          S.openFeature("anagnorisis", "openAnagnorisis", collBtn, { tab: "collective" });
+        });
+        spiralActions.appendChild(compBtn);
+        spiralActions.appendChild(collBtn);
+        spiralNote.appendChild(spiralActions);
+      }
     }
 
     // Show "Next in Door Spiral" when an entry door is active on non-home chapter pages
@@ -324,7 +334,12 @@
           if (nav && nextFile && !nav.querySelector(".stoch-door-bar")) {
             var bar = S.makeEl("div", "stoch-door-bar");
             bar.appendChild(S.makeEl("span", "stoch-bm-local-note", null, door.title));
-            bar.appendChild(S.makeEl("a", "stoch-bm-mini-btn", { href: S.getSiteRoot() + (S.getCurrentLang() === "en" ? "" : S.getCurrentLang() + "/") + nextFile }, S.mt("nextInDoor", "Next in door") + " →"));
+            bar.appendChild(S.makeEl("a", "stoch-bm-mini-btn", { href: S.chapterHref(nextFile) }, S.mt("nextInDoor", "Next in room") + " →"));
+            var roomAutopsyBtn = S.makeEl("button", "stoch-bm-mini-btn", { type: "button" }, S.mt("openRoomAutopsy", "Room Autopsy"));
+            roomAutopsyBtn.addEventListener("click", function () {
+              S.openFeature("anagnorisis", "openAnagnorisis", roomAutopsyBtn, { tab: "rooms", room: "S" + dId.slice(1) });
+            });
+            bar.appendChild(roomAutopsyBtn);
             var stp = S.makeEl("button", "stoch-bm-mini-btn", { type: "button" }, S.mt("stopDoor", "Exit"));
             stp.addEventListener("click", function () { try { localStorage.removeItem(DOOR_KEY); } catch (e) {} bar.remove(); });
             bar.appendChild(stp); nav.insertBefore(bar, nav.firstChild);

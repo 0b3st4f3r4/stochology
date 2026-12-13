@@ -13,7 +13,22 @@
     return "";
   }
 
-  var TRANSLATED_LANGS = ["pt-BR", "es", "zh-CN", "hi", "ru", "ar", "af", "fr", "it", "de", "ja"];
+  var PDF_EDITIONS = [
+    { code: "en", label: "English", file: "stochology.pdf" },
+    { code: "pt-BR", label: "Português (Brasil)" },
+    { code: "es", label: "Español" },
+    { code: "zh-CN", label: "中文（简体）" },
+    { code: "hi", label: "हिन्दी" },
+    { code: "ru", label: "Русский" },
+    { code: "ar", label: "العربية", rtl: true },
+    { code: "af", label: "Afrikaans" },
+    { code: "fr", label: "Français" },
+    { code: "it", label: "Italiano" },
+    { code: "de", label: "Deutsch" },
+    { code: "ja", label: "日本語" }
+  ];
+
+  var TRANSLATED_LANGS = PDF_EDITIONS.slice(1).map(function (e) { return e.code; });
 
   function matchTranslatedLang(candidate) {
     if (!candidate) return null;
@@ -56,126 +71,11 @@
     return seg;
   }
 
-  var UI_TEXT = {
-    scrollToTop: ["Scroll to top", "Voltar ao topo"],
-    readingStudioTitle: ["Reading & accessibility studio", "Estúdio de leitura e acessibilidade"],
-    studioAria: ["Reading and accessibility studio", "Estúdio de leitura e acessibilidade"],
-    textSize: ["Text size", "Tamanho do texto"],
-    decreaseText: ["Decrease text size", "Diminuir tamanho do texto"],
-    increaseText: ["Increase text size", "Aumentar tamanho do texto"],
-    typeface: ["Typeface", "Tipografia"],
-    lineSpacing: ["Line spacing", "Entrelinha"],
-    spacingCompact: ["Compact", "Compacta"],
-    spacingStandard: ["Standard", "Padrão"],
-    spacingRelaxed: ["Relaxed", "Ampla"],
-    alignment: ["Alignment", "Alinhamento"],
-    alignAuto: ["Auto", "Auto"],
-    alignLeft: ["Left", "Esquerda"],
-    alignJustify: ["Justify", "Justificado"],
-    focusMode: ["Focus mode", "Modo foco"],
-    highContrast: ["High contrast", "Alto contraste"],
-    resetDefaults: ["Reset defaults", "Restaurar padrão"],
-    outlineTitle: ["On this page", "Nesta página"],
-    outlineHeader: ["On This Page", "Nesta página"],
-    languageTitle: ["Switch language", "Alternar idioma"],
-    pdfTitle: ["Download PDF editions", "Baixar edições em PDF"],
-    helpTitle: ["Guide, controls & shortcuts (?)", "Guia, controles e atalhos (?)"],
-    moreTitle: ["More tools", "Mais opções"],
-    moreOutline: ["On This Page", "Nesta página"],
-    moreBookmarks: ["Bookmarks", "Marcadores"],
-    moreLanguage: ["Language", "Idioma"],
-    morePdf: ["PDF Editions", "Edições em PDF"],
-    moreRepo: ["GitHub Repository", "Repositório GitHub"],
-    plateZoomBtn: ["⤢ Zoom Plate", "⤢ Ampliar prancha"],
-    plateZoomAria: ["Open plate in full-screen zoom modal", "Abrir prancha em modo ampliado"],
-    plateFallbackTitle: ["Editorial Plate", "Prancha editorial"],
-    svgZoomBtn: ["⤢ Zoom SVG", "⤢ Ampliar SVG"],
-    svgZoomAria: ["Open SVG diagram in full-screen zoom modal", "Abrir diagrama SVG em modo ampliado"],
-    svgFallbackTitle: ["SVG Architectural Diagram", "Diagrama arquitetural SVG"],
-    zoomOut: ["Zoom out", "Reduzir zoom"],
-    zoomReset: ["Reset zoom to 100%", "Restaurar zoom para 100%"],
-    zoomIn: ["Zoom in", "Aumentar zoom"],
-    zoomClose: ["✕ Close", "✕ Fechar"],
-    zoomCloseAria: ["Close zoom modal", "Fechar janela de ampliação"],
-    announcePalette: ["Appearance: {v}", "Aparência: {v}"],
-    announceScale: ["Text size {v}%", "Tamanho do texto {v}%"],
-    announceFont: ["Typeface: {v}", "Tipografia: {v}"],
-    announceLeading: ["Line spacing: {v}", "Entrelinha: {v}"],
-    announceAlign: ["Alignment: {v}", "Alinhamento: {v}"],
-    announceFocusOn: ["Focus mode enabled", "Modo foco ativado"],
-    announceFocusOff: ["Focus mode disabled", "Modo foco desativado"],
-    announceContrastOn: ["High contrast enabled", "Alto contraste ativado"],
-    announceContrastOff: ["High contrast disabled", "Alto contraste desativado"],
-    announceReset: ["Reading settings reset to defaults", "Configurações de leitura restauradas"],
-    helpDialogTitle: ["Stochology Reader Guide", "Guia de Leitura — Stochology"],
-    helpCloseAria: ["Close reader guide", "Fechar guia de leitura"],
-    helpTabGuide: ["Guide", "Guia"],
-    helpTabControls: ["Controls", "Controles"],
-    helpTabShortcuts: ["Shortcuts", "Atalhos"],
-    helpTriadHeading: ["Nuclear Triad Planes", "Planos da Tríade Nuclear"],
-    helpPlaneETitle: ["Epistemic Margin (E)", "Margem Epistêmica (E)"],
-    helpPlaneEDesc: ["Archive, missingness, design effects, and identification bounds.", "Arquivo, dados faltantes, efeitos de desenho e limites de identificação."],
-    helpPlaneVTitle: ["Vital Margin (V)", "Margem Vital (V)"],
-    helpPlaneVDesc: ["World survival time, physical buffers, and recovery capacity before ruin.", "Tempo de sobrevivência no mundo, reservas físicas e capacidade de recuperação antes da ruína."],
-    helpPlaneGTitle: ["Institutional Governance (G)", "Governança Institucional (G)"],
-    helpPlaneGDesc: ["Institution, capture resistance, reflexive brakes, and non-discounted testimony.", "Instituição, resistência à captura, freios reflexivos e testemunho não descontado."],
-    helpArchHeading: ["Book Architecture", "Arquitetura do Livro"],
-    helpArchPrologue: ["Prologue 00 — Aim Among Mirrors: historical ground and the weakest link.", "Prólogo 00 — Aim Among Mirrors: fundamento histórico e o elo mais fraco."],
-    helpArchParts: ["Parts I–VII (Chapters 01–99) — Intuitive entry, mathematical/philosophical/natural bases, foundations, running framework, 35-order multilayer architecture, laminar trajectory, and superposed aim.", "Partes I–VII (Capítulos 01–99) — Entrada intuitiva, bases matemáticas/filosóficas/naturais, fundamentos, arcabouço, arquitetura em 35 ordens, trajetória laminar e mira superposta."],
-    helpArchApp: ["Appendices A–G — Quantitative derivations, grammar & Table B.1, primary sources, claim ledger, lexicon, audit map, and glossary.", "Apêndices A–G — Derivações quantitativas, gramática e Tabela B.1, fontes primárias, registro de alegações, léxico, mapa de auditoria e glossário."],
-    helpLayerHeading: ["Part V Layer Tag Decoder", "Decodificador da Parte V"],
-    helpLayerDesc: ["Each Part V header (L01–L35) pairs a unique guard triple from sites T1–T7 with an (E, V, G) functional signature across strata S1–S7.", "Cada cabeçalho da Parte V (L01–L35) combina uma trinca única de sítios de guarda T1–T7 com uma assinatura funcional (E, V, G) nos estratos S1–S7."],
-    helpCtrlPalette: ["Appearance & Light Spectrum: Switch between Auto, Light, and Dark polarity, tune the continuous spectral gradient from Red (700 nm) to Ultraviolet (360 nm), or jump to the T1–T7 rainbow guard presets.", "Aparência e Espectro da Luz: Alterne entre Auto, Claro e Escuro, ajuste o gradiente espectral contínuo do Vermelho (700 nm) ao Ultravioleta (360 nm) ou selecione os preajustes arco-íris T1–T7."],
-    helpCtrlStudio: ["Aa Reading & Accessibility Studio: Adjust text scale (85%–130%), 7 reading typefaces, line spacing, alignment, focus mode, and high contrast.", "Aa Estúdio de Leitura e Acessibilidade: Ajuste escala (85%–130%), 7 tipografias, entrelinha, alinhamento, modo foco e alto contraste."],
-    helpCtrlOutline: ["On This Page: Jump between section headings (h2, h3) and track current reading position.", "Nesta página: Navegue entre seções (h2, h3) e acompanhe a posição atual de leitura."],
-    helpCtrlSearch: ["Search (/): Full-text book search across chapters and headings.", "Busca (/): Pesquisa textual em todos os capítulos e cabeçalhos."],
-    helpCtrlEditions: ["Language & PDF Editions: Switch web translation or download standalone PDF editions.", "Idioma e Edições em PDF: Alterne a tradução web ou baixe as edições independentes em PDF."],
-    helpCtrlZoom: ["Plate & Diagram Zoom: Inspect editorial plates and SVG/Mermaid diagrams at 50%–250% scale.", "Ampliação de Pranchas e Diagramas: Inspecione pranchas editoriais e diagramas SVG/Mermaid de 50% a 250%."],
-    helpCtrlQuoteShare: ["Quote Sharing, Image Cards & Bookmarks: Select any sentence or paragraph to save a local bookmark, copy a deep link, share to social networks, or export a palette-matched PNG quote card.", "Compartilhamento, Cartões e Marcadores: Selecione qualquer frase ou parágrafo para salvar marcador local, copiar o link direto, compartilhar nas redes sociais ou exportar cartão PNG na paleta atual."],
-    helpShortcutNav: ["Previous / Next chapter", "Capítulo anterior / seguinte"],
-    helpShortcutSearch: ["Toggle search bar", "Abrir ou fechar busca"],
-    helpShortcutHelp: ["Toggle this reader guide", "Abrir ou fechar este guia"],
-    helpShortcutFocus: ["Toggle Focus Mode", "Alternar Modo Foco"],
-    helpShortcutBookmarks: ["Open local bookmarks", "Abrir marcadores salvos"],
-    helpShortcutEsc: ["Close active dialog, menu, or search", "Fechar diálogo, menu ou busca"],
-    pwaOfflineSection: ["Offline & App", "Offline e App"],
-    pwaOnline: ["Online", "Online"],
-    pwaOffline: ["Offline", "Offline"],
-    pwaCachedPages: ["{v} cached pages", "{v} páginas em cache"],
-    pwaSaveOffline: ["Save book offline", "Salvar livro offline"],
-    pwaCachingProgress: ["Saving {v}…", "Salvando {v}…"],
-    pwaSavedDone: ["Saved {v} pages for offline reading", "{v} páginas salvas para leitura offline"],
-    pwaInstallApp: ["Install app", "Instalar app"],
-    pwaInstallDone: ["Stochology installed as app", "Stochology instalado como app"],
-    pwaIosHint: ["iOS Safari: Share → Add to Home Screen", "iOS Safari: Compartilhar → Tela de Início"],
-    pwaUpdateMsg: ["A new edition of Stochology is ready.", "Uma nova edição de Stochology está pronta."],
-    pwaReload: ["Reload", "Recarregar"],
-    pwaDismiss: ["Dismiss update notice", "Dispensar aviso"],
-    pwaOfflinePill: ["Offline — cached copy", "Offline — cópia em cache"],
-    minimapAria: ["Mediation circuit mini-map", "Minimapa do circuito de mediação"],
-    minimapKickerV: ["Part V Circuit Map · Order {v}", "Mapa do Circuito · Ordem {v}"],
-    minimapKickerVI: ["Part VI Laminar Station · {v}", "Estação Laminar · {v}"],
-    minimapActiveGuards: ["Active guards", "Guardas ativos"],
-    minimapSignature: ["Signature (E, V, G)", "Assinatura (E, V, G)"],
-    minimapKeystone: ["(1, 1, 1) Trans-triadic keystone · all 3 axes guarded locally", "Pedra-chave (1, 1, 1) · os 3 eixos guardados localmente"],
-    minimapExpE: ["k₁ = 0 · Epistemic exposed locally (covered via Cone)", "k₁ = 0 · Epistêmico exposto localmente (coberto via Cone)"],
-    minimapExpV: ["k₂ = 0 · Vital exposed locally (covered via Cone)", "k₂ = 0 · Vital exposto localmente (coberto via Cone)"],
-    minimapExpG: ["k₃ = 0 · Governance exposed locally (covered via Cone)", "k₃ = 0 · Governança exposta localmente (coberto via Cone)"],
-    minimapLaminar: ["Isolated single-site transit along laminar shot", "Trânsito isolado de sítio único no disparo laminar"]
-  };
-
-  function t(key, value) {
+  function mt(key, fallback, value) {
     var i18n = typeof window !== "undefined" ? window.__stochI18n : null;
     var lang = getCurrentLang();
-    var entry = UI_TEXT[key];
-    var msg = (i18n && i18n[lang] && i18n[lang][key]) || (entry ? (lang === "pt-BR" ? entry[1] : entry[0]) : key);
+    var msg = (i18n && i18n[lang] && i18n[lang][key]) || (i18n && i18n.en && i18n.en[key]) || fallback || key;
     return value !== undefined ? msg.replace("{v}", String(value)) : msg;
-  }
-
-  function mt(key, fallback) {
-    var i18n = typeof window !== "undefined" ? window.__stochI18n : null;
-    var lang = getCurrentLang();
-    return (i18n && i18n[lang] && i18n[lang][key]) || (i18n && i18n.en && i18n.en[key]) || fallback || t(key);
   }
 
   function makeEl(tag, cls, attrs, text) {
@@ -208,12 +108,9 @@
     if (typeof document === "undefined" || !document.body) return null;
     var el = document.getElementById("stoch-a11y-announcer");
     if (el) return el;
-    el = document.createElement("div");
-    el.id = "stoch-a11y-announcer";
-    el.className = "sr-only stoch-sr-only";
-    el.setAttribute("role", "status");
-    el.setAttribute("aria-live", "polite");
-    el.setAttribute("aria-atomic", "true");
+    el = makeEl("div", "sr-only stoch-sr-only", {
+      id: "stoch-a11y-announcer", role: "status", "aria-live": "polite", "aria-atomic": "true"
+    });
     document.body.appendChild(el);
     return el;
   }
@@ -249,43 +146,15 @@
     if (document.querySelector(".stoch-skip-link, .lab-skip-link")) return;
     var mainEl = document.getElementById("mdbook-content") || document.querySelector("main");
     if (!mainEl) return;
-    if (!mainEl.id) {
-      mainEl.id = "mdbook-content";
-    }
-    if (!mainEl.hasAttribute("tabindex")) {
-      mainEl.setAttribute("tabindex", "-1");
-    }
-    var skip = document.createElement("a");
-    skip.className = "stoch-skip-link";
-    skip.href = "#" + mainEl.id;
-    skip.textContent = "Skip to main content";
-    document.body.insertBefore(skip, document.body.firstChild);
+    if (!mainEl.id) mainEl.id = "mdbook-content";
+    if (!mainEl.hasAttribute("tabindex")) mainEl.setAttribute("tabindex", "-1");
+    document.body.insertBefore(makeEl("a", "stoch-skip-link", { href: "#" + mainEl.id }, "Skip to main content"), document.body.firstChild);
   }
-
-  var PDF_EDITIONS = [
-    { code: "en", label: "English", file: "stochology.pdf" },
-    { code: "pt-BR", label: "Português (Brasil)" },
-    { code: "es", label: "Español" },
-    { code: "zh-CN", label: "中文（简体）" },
-    { code: "hi", label: "हिन्दी" },
-    { code: "ru", label: "Русский" },
-    { code: "ar", label: "العربية", rtl: true },
-    { code: "af", label: "Afrikaans" },
-    { code: "fr", label: "Français" },
-    { code: "it", label: "Italiano" },
-    { code: "de", label: "Deutsch" },
-    { code: "ja", label: "日本語" }
-  ];
-
-  var SITE_LANGUAGES = PDF_EDITIONS;
 
   function buildEditionLabel(edition) {
     var labelSpan = document.createElement("span");
     if (edition.rtl) {
-      var bdi = document.createElement("bdi");
-      bdi.setAttribute("dir", "rtl");
-      bdi.textContent = edition.label;
-      labelSpan.appendChild(bdi);
+      labelSpan.appendChild(makeEl("bdi", null, { dir: "rtl" }, edition.label));
     } else {
       labelSpan.textContent = edition.label;
     }
@@ -318,74 +187,19 @@
       focusOption(idx >= 0 ? idx : 0);
     }
 
-    var useNative = setupNativeMenu(toggle, list, onOpen);
-    var closeFallback = null;
-    var openFallback = null;
-
-    if (!useNative) {
-      list.style.display = "none";
-
-      closeFallback = function () {
-        hideMenu(list);
-        toggle.setAttribute("aria-expanded", "false");
-      };
-
-      openFallback = function () {
-        closeOtherMenus(list);
-        showMenu(list);
-        pinMenuUnderButton(toggle, list);
-        toggle.setAttribute("aria-expanded", "true");
-        onOpen();
-      };
-
-      registerMenuEntry(toggle, list, closeFallback);
-
-      toggle.addEventListener("click", function (event) {
-        event.preventDefault();
-        if (isMenuOpen(list)) {
-          closeFallback();
-          focusVisibleToggle(toggle);
-        } else {
-          openFallback();
-        }
-      });
-
-      document.addEventListener("click", function (event) {
-        if (!isMenuOpen(list)) return;
-        if (toggle.contains(event.target) || list.contains(event.target)) return;
-        closeFallback();
-      });
-
-      document.addEventListener(
-        "keydown",
-        function (event) {
-          if (event.key !== "Escape" || isAnyDialogOpen() || !isMenuOpen(list)) return;
-          event.preventDefault();
-          event.stopPropagation();
-          closeFallback();
-          focusVisibleToggle(toggle);
-        },
-        true
-      );
-
-      window.addEventListener("resize", function () {
-        if (isMenuOpen(list)) pinMenuUnderButton(toggle, list);
-      });
-    }
+    var pm = wirePopoverMenu(toggle, list, onOpen);
 
     toggle.addEventListener("keydown", function (event) {
       if (event.key === "ArrowDown" || event.key === "Home") {
         event.preventDefault();
         pendingFocusIndex = 0;
         if (isMenuOpen(list)) focusOption(0);
-        else if (useNative) showMenu(list);
-        else if (openFallback) openFallback();
+        else pm.open();
       } else if (event.key === "ArrowUp" || event.key === "End") {
         event.preventDefault();
         pendingFocusIndex = -1;
         if (isMenuOpen(list)) focusOption(-1);
-        else if (useNative) showMenu(list);
-        else if (openFallback) openFallback();
+        else pm.open();
       }
     });
 
@@ -424,161 +238,127 @@
         return;
       }
       if (optionsCfg.keepOpenOnClick) return;
-      if (useNative) hideMenu(list);
-      else if (closeFallback) closeFallback();
+      pm.close();
       focusVisibleToggle(toggle);
     });
   }
 
-  function injectPdfDownloadButton() {
-    if (typeof document === "undefined" || document.getElementById("stoch-pdf-download")) return;
+  function buildEditionMenu(cfg) {
+    if (typeof document === "undefined" || document.getElementById(cfg.toggleId)) return;
     var rightButtons = document.querySelector("#mdbook-menu-bar .right-buttons");
     if (!rightButtons) return;
 
-    var toggle = document.createElement("button");
-    toggle.type = "button";
-    toggle.id = "stoch-pdf-download";
-    toggle.className = "icon-button stoch-pdf-download stoch-bar-overflow-item";
-    toggle.title = t("pdfTitle");
-    toggle.setAttribute("aria-label", t("pdfTitle"));
-    toggle.setAttribute("aria-haspopup", "true");
-    toggle.setAttribute("aria-expanded", "false");
-    toggle.setAttribute("aria-controls", "stoch-pdf-list");
-    toggle.innerHTML =
-      '<span class="fa-svg">' +
-      '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" aria-hidden="true" focusable="false">' +
-      '<path d="M232 48C232 34.7 242.7 24 256 24C269.3 24 280 34.7 280 48L280 262.1L359 183C368.4 173.6 383.6 173.6 393 183C402.4 192.4 402.4 207.6 393 217L273 337C263.6 346.4 248.4 346.4 239 337L119 217C109.6 207.6 109.6 192.4 119 183C128.4 173.6 143.6 173.6 153 183L232 262.1L232 48Z"/>' +
-      '<path d="M72 344C85.3 344 96 354.7 96 368L96 408C96 416.8 103.2 424 112 424L400 424C408.8 424 416 416.8 416 408L416 368C416 354.7 426.7 344 440 344C453.3 344 464 354.7 464 368L464 408C464 443.3 435.3 472 400 472L112 472C76.7 472 48 443.3 48 408L48 368C48 354.7 58.7 344 72 344Z"/>' +
-      "</svg>" +
-      "</span>";
+    var label = mt(cfg.titleKey, cfg.titleFallback);
+    var toggle = makeEl("button", "icon-button stoch-bar-overflow-item " + cfg.toggleCls, {
+      type: "button",
+      id: cfg.toggleId,
+      title: label,
+      "aria-label": label,
+      "aria-haspopup": "true",
+      "aria-expanded": "false",
+      "aria-controls": cfg.listId
+    });
+    toggle.innerHTML = '<span class="fa-svg">' + cfg.svg + "</span>";
 
-    var siteRoot = getSiteRoot();
-    var list = document.createElement("ul");
-    list.id = "stoch-pdf-list";
-    list.className = "theme-popup stoch-pdf-popup";
-    list.setAttribute("role", "menu");
-    list.setAttribute("aria-label", t("pdfTitle"));
+    var list = makeEl("ul", "theme-popup " + cfg.listCls, {
+      id: cfg.listId,
+      role: "menu",
+      "aria-label": label
+    });
 
     for (var i = 0; i < PDF_EDITIONS.length; i++) {
-      var edition = PDF_EDITIONS[i];
-      var item = document.createElement("li");
-      item.setAttribute("role", "none");
-
-      var option = document.createElement("a");
-      option.className = "theme stoch-pdf-option";
-      option.setAttribute("role", "menuitem");
-      var pdfFile = edition.file || ("stochology-" + edition.code + ".pdf");
-      option.href = siteRoot + pdfFile;
-      option.setAttribute("download", pdfFile);
-      option.setAttribute("lang", edition.code);
-
-      var labelSpan = buildEditionLabel(edition);
-      labelSpan.className = "stoch-pdf-label";
-
-      var codeSpan = document.createElement("span");
-      codeSpan.className = "stoch-pdf-code";
-      codeSpan.textContent = edition.code;
-
+      var ed = PDF_EDITIONS[i];
+      var item = makeEl("li", null, { role: "none" });
+      var option = makeEl("a", "theme " + cfg.optionCls, {
+        role: cfg.optionRole,
+        lang: ed.code
+      });
+      if (cfg.configureOption) cfg.configureOption(option, ed);
+      var labelSpan = buildEditionLabel(ed);
+      labelSpan.className = cfg.labelCls;
       option.appendChild(labelSpan);
-      option.appendChild(codeSpan);
+      option.appendChild(makeEl("span", cfg.codeCls, null, ed.code));
       item.appendChild(option);
       list.appendChild(item);
     }
 
-    var anchor =
-      rightButtons.querySelector(".stoch-repo-link, a[href*='github.com']") ||
-      document.getElementById("stoch-more-toggle") ||
-      rightButtons.firstChild;
+    var syncFn = cfg.onInit ? cfg.onInit(list) : null;
+    var anchor = cfg.getAnchor(rightButtons);
     rightButtons.insertBefore(toggle, anchor);
     rightButtons.insertBefore(list, anchor);
+    wireActionMenu(toggle, list, "." + cfg.optionCls, syncFn, cfg.getDefaultFocus);
+  }
 
-    wireActionMenu(toggle, list, ".stoch-pdf-option");
+  function injectPdfDownloadButton() {
+    var siteRoot = getSiteRoot();
+    buildEditionMenu({
+      toggleId: "stoch-pdf-download",
+      toggleCls: "stoch-pdf-download",
+      listId: "stoch-pdf-list",
+      listCls: "stoch-pdf-popup",
+      optionCls: "stoch-pdf-option",
+      optionRole: "menuitem",
+      labelCls: "stoch-pdf-label",
+      codeCls: "stoch-pdf-code",
+      titleKey: "pdfTitle",
+      titleFallback: "Download PDF editions",
+      svg: '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" aria-hidden="true" focusable="false"><path d="M232 48C232 34.7 242.7 24 256 24C269.3 24 280 34.7 280 48L280 262.1L359 183C368.4 173.6 383.6 173.6 393 183C402.4 192.4 402.4 207.6 393 217L273 337C263.6 346.4 248.4 346.4 239 337L119 217C109.6 207.6 109.6 192.4 119 183C128.4 173.6 143.6 173.6 153 183L232 262.1L232 48Z"/><path d="M72 344C85.3 344 96 354.7 96 368L96 408C96 416.8 103.2 424 112 424L400 424C408.8 424 416 416.8 416 408L416 368C416 354.7 426.7 344 440 344C453.3 344 464 354.7 464 368L464 408C464 443.3 435.3 472 400 472L112 472C76.7 472 48 443.3 48 408L48 368C48 354.7 58.7 344 72 344Z"/></svg>',
+      configureOption: function (option, ed) {
+        var pdfFile = ed.file || ("stochology-" + ed.code + ".pdf");
+        option.href = siteRoot + pdfFile;
+        option.setAttribute("download", pdfFile);
+      },
+      getAnchor: function (rb) {
+        return rb.querySelector(".stoch-repo-link, a[href*='github.com']") || document.getElementById("stoch-more-toggle") || rb.firstChild;
+      }
+    });
   }
 
   function injectLanguageSwitcher() {
-    if (typeof document === "undefined" || document.getElementById("stoch-lang-toggle")) return;
-    var rightButtons = document.querySelector("#mdbook-menu-bar .right-buttons");
-    if (!rightButtons) return;
-
-    var toggle = document.createElement("button");
-    toggle.type = "button";
-    toggle.id = "stoch-lang-toggle";
-    toggle.className = "icon-button stoch-lang-toggle stoch-bar-overflow-item";
-    toggle.title = t("languageTitle");
-    toggle.setAttribute("aria-label", t("languageTitle"));
-    toggle.setAttribute("aria-haspopup", "true");
-    toggle.setAttribute("aria-expanded", "false");
-    toggle.setAttribute("aria-controls", "stoch-lang-list");
-    toggle.innerHTML =
-      '<span class="fa-svg">' +
-      '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" aria-hidden="true" focusable="false">' +
-      '<circle cx="12" cy="12" r="9.25" fill="none" stroke="currentColor" stroke-width="1.8"/>' +
-      '<ellipse cx="12" cy="12" rx="4.2" ry="9.25" fill="none" stroke="currentColor" stroke-width="1.6"/>' +
-      '<path d="M3.2 9.2h17.6M3.2 14.8h17.6" fill="none" stroke="currentColor" stroke-width="1.6"/>' +
-      "</svg>" +
-      "</span>";
-
-    var list = document.createElement("ul");
-    list.id = "stoch-lang-list";
-    list.className = "theme-popup stoch-lang-popup";
-    list.setAttribute("role", "menu");
-    list.setAttribute("aria-label", t("languageTitle"));
-
-    for (var i = 0; i < SITE_LANGUAGES.length; i++) {
-      var lang = SITE_LANGUAGES[i];
-      var item = document.createElement("li");
-      item.setAttribute("role", "none");
-
-      var option = document.createElement("a");
-      option.className = "theme stoch-lang-option";
-      option.setAttribute("role", "menuitemradio");
-      option.setAttribute("aria-checked", "false");
-      option.setAttribute("data-lang", lang.code);
-      option.setAttribute("lang", lang.code);
-
-      var labelSpan = buildEditionLabel(lang);
-      labelSpan.className = "stoch-lang-label";
-
-      var codeSpan = document.createElement("span");
-      codeSpan.className = "stoch-lang-code";
-      codeSpan.textContent = lang.code;
-
-      option.appendChild(labelSpan);
-      option.appendChild(codeSpan);
-      item.appendChild(option);
-      list.appendChild(item);
-    }
-
-    function syncLanguageOptions() {
-      var activeLang = getCurrentLang();
-      var siteRoot = getSiteRoot();
-      var pageFile = getCurrentPageFile();
-      var hash = typeof window !== "undefined" && window.location && window.location.hash ? window.location.hash : "";
-      var options = list.querySelectorAll(".stoch-lang-option");
-      for (var j = 0; j < options.length; j++) {
-        var opt = options[j];
-        var code = opt.getAttribute("data-lang");
-        var isSelected = code === activeLang;
-        opt.href = (code === "en" ? siteRoot : siteRoot + code + "/") + pageFile + hash;
-        opt.classList.toggle("theme-selected", isSelected);
-        opt.setAttribute("aria-checked", isSelected ? "true" : "false");
+    buildEditionMenu({
+      toggleId: "stoch-lang-toggle",
+      toggleCls: "stoch-lang-toggle",
+      listId: "stoch-lang-list",
+      listCls: "stoch-lang-popup",
+      optionCls: "stoch-lang-option",
+      optionRole: "menuitemradio",
+      labelCls: "stoch-lang-label",
+      codeCls: "stoch-lang-code",
+      titleKey: "languageTitle",
+      titleFallback: "Switch language",
+      svg: '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><circle cx="12" cy="12" r="9.25" fill="none" stroke="currentColor" stroke-width="1.8"/><ellipse cx="12" cy="12" rx="4.2" ry="9.25" fill="none" stroke="currentColor" stroke-width="1.6"/><path d="M3.2 9.2h17.6M3.2 14.8h17.6" fill="none" stroke="currentColor" stroke-width="1.6"/></svg>',
+      configureOption: function (option, ed) {
+        option.setAttribute("aria-checked", "false");
+        option.setAttribute("data-lang", ed.code);
+      },
+      onInit: function (list) {
+        function syncLanguageOptions() {
+          var activeLang = getCurrentLang();
+          var siteRoot = getSiteRoot();
+          var pageFile = getCurrentPageFile();
+          var hash = typeof window !== "undefined" && window.location && window.location.hash ? window.location.hash : "";
+          var options = list.querySelectorAll(".stoch-lang-option");
+          for (var j = 0; j < options.length; j++) {
+            var opt = options[j];
+            var code = opt.getAttribute("data-lang");
+            var isSelected = code === activeLang;
+            opt.href = (code === "en" ? siteRoot : siteRoot + code + "/") + pageFile + hash;
+            opt.classList.toggle("theme-selected", isSelected);
+            opt.setAttribute("aria-checked", isSelected ? "true" : "false");
+          }
+        }
+        syncLanguageOptions();
+        return syncLanguageOptions;
+      },
+      getAnchor: function (rb) {
+        return document.getElementById("stoch-font-toggle") || document.getElementById("stoch-pdf-download") || rb.firstChild;
+      },
+      getDefaultFocus: function (options) {
+        for (var idx = 0; idx < options.length; idx++) {
+          if (options[idx].classList.contains("theme-selected")) return idx;
+        }
+        return 0;
       }
-    }
-
-    syncLanguageOptions();
-
-    var anchor =
-      document.getElementById("stoch-font-toggle") ||
-      document.getElementById("stoch-pdf-download") ||
-      rightButtons.firstChild;
-    rightButtons.insertBefore(toggle, anchor);
-    rightButtons.insertBefore(list, anchor);
-
-    wireActionMenu(toggle, list, ".stoch-lang-option", syncLanguageOptions, function (options) {
-      for (var idx = 0; idx < options.length; idx++) {
-        if (options[idx].classList.contains("theme-selected")) return idx;
-      }
-      return 0;
     });
   }
 
@@ -678,219 +458,6 @@
     }
   }
 
-  var svgZoomDialogState = null;
-  var lastZoomTrigger = null;
-
-  function ensureSvgZoomDialog() {
-    if (svgZoomDialogState) return svgZoomDialogState;
-
-    var dialog = document.createElement("dialog");
-    dialog.id = "stoch-svg-zoom-dialog";
-    dialog.className = "stoch-svg-zoom-dialog";
-    dialog.setAttribute("closedby", "any");
-    dialog.setAttribute("aria-labelledby", "stoch-svg-zoom-title");
-
-    var header = document.createElement("div");
-    header.className = "stoch-svg-zoom-header";
-
-    var titleEl = document.createElement("h3");
-    titleEl.id = "stoch-svg-zoom-title";
-    titleEl.className = "stoch-svg-zoom-title";
-    titleEl.textContent = t("svgFallbackTitle");
-    header.appendChild(titleEl);
-
-    var controls = document.createElement("div");
-    controls.className = "stoch-svg-zoom-controls";
-
-    var btnOut = document.createElement("button");
-    btnOut.type = "button";
-    btnOut.className = "stoch-svg-zoom-btn";
-    btnOut.textContent = "−";
-    btnOut.setAttribute("aria-label", t("zoomOut"));
-
-    var btnReset = document.createElement("button");
-    btnReset.type = "button";
-    btnReset.className = "stoch-svg-zoom-btn";
-    btnReset.textContent = "100%";
-    btnReset.setAttribute("aria-label", t("zoomReset"));
-
-    var btnIn = document.createElement("button");
-    btnIn.type = "button";
-    btnIn.className = "stoch-svg-zoom-btn";
-    btnIn.textContent = "+";
-    btnIn.setAttribute("aria-label", t("zoomIn"));
-
-    var btnClose = document.createElement("button");
-    btnClose.type = "button";
-    btnClose.className = "stoch-svg-zoom-btn stoch-svg-zoom-close-btn";
-    btnClose.textContent = t("zoomClose");
-    btnClose.setAttribute("aria-label", t("zoomCloseAria"));
-
-    controls.appendChild(btnOut);
-    controls.appendChild(btnReset);
-    controls.appendChild(btnIn);
-    controls.appendChild(btnClose);
-    header.appendChild(controls);
-
-    var viewport = document.createElement("div");
-    viewport.className = "stoch-svg-zoom-viewport";
-    var stage = document.createElement("div");
-    stage.className = "stoch-svg-zoom-stage";
-    viewport.appendChild(stage);
-
-    var captionEl = document.createElement("div");
-    captionEl.className = "stoch-svg-zoom-caption";
-
-    dialog.appendChild(header);
-    dialog.appendChild(viewport);
-    dialog.appendChild(captionEl);
-    document.body.appendChild(dialog);
-
-    var zoomPct = 100;
-    var baseWidthPx = 0;
-
-    function computeBaseWidth() {
-      var vw = viewport.clientWidth;
-      if (vw && vw > 60) {
-        return vw - 44;
-      }
-      return Math.max(320, Math.min(window.innerWidth || 960, 1340) - 80);
-    }
-
-    function setZoomPct(nextPct) {
-      zoomPct = Math.max(50, Math.min(250, nextPct));
-      if (!baseWidthPx || baseWidthPx < 100) {
-        baseWidthPx = computeBaseWidth();
-      }
-      var targetPx = Math.round((baseWidthPx * zoomPct) / 100);
-      stage.style.width = targetPx + "px";
-      stage.style.inlineSize = targetPx + "px";
-      var child = stage.firstElementChild;
-      if (child && child.style) {
-        child.style.width = targetPx + "px";
-        child.style.inlineSize = targetPx + "px";
-        child.style.maxWidth = "none";
-        child.style.maxInlineSize = "none";
-        child.style.height = "auto";
-        child.style.blockSize = "auto";
-      }
-      btnReset.textContent = zoomPct + "%";
-      btnOut.disabled = zoomPct <= 50;
-      btnIn.disabled = zoomPct >= 250;
-    }
-
-    function restoreZoomFocus() {
-      if (lastZoomTrigger && typeof lastZoomTrigger.focus === "function" && document.contains(lastZoomTrigger)) {
-        lastZoomTrigger.focus();
-      }
-      lastZoomTrigger = null;
-    }
-
-    function closeDialog() {
-      if (typeof dialog.close === "function") {
-        try {
-          if (dialog.open) {
-            dialog.close();
-          }
-        } catch (_) {}
-      }
-      dialog.removeAttribute("open");
-      restoreZoomFocus();
-    }
-
-    dialog.addEventListener("close", function () {
-      restoreZoomFocus();
-    });
-
-    btnOut.addEventListener("click", function (event) {
-      event.preventDefault();
-      event.stopPropagation();
-      setZoomPct(zoomPct - 25);
-    });
-    btnIn.addEventListener("click", function (event) {
-      event.preventDefault();
-      event.stopPropagation();
-      setZoomPct(zoomPct + 25);
-    });
-    btnReset.addEventListener("click", function (event) {
-      event.preventDefault();
-      event.stopPropagation();
-      baseWidthPx = computeBaseWidth();
-      setZoomPct(100);
-    });
-    btnClose.addEventListener("click", function (event) {
-      event.preventDefault();
-      event.stopPropagation();
-      closeDialog();
-    });
-
-    dialog.addEventListener("click", function (event) {
-      if (event.target === dialog) closeDialog();
-    });
-    dialog.addEventListener("keydown", function (event) {
-      if (event.key === "ArrowLeft" || event.key === "ArrowRight") event.stopPropagation();
-    });
-
-    document.addEventListener(
-      "keydown",
-      function (event) {
-        if (event.key === "Escape" && (dialog.open || dialog.hasAttribute("open"))) {
-          event.preventDefault();
-          event.stopPropagation();
-          closeDialog();
-        }
-      },
-      true
-    );
-
-    svgZoomDialogState = {
-      dialog: dialog,
-      titleEl: titleEl,
-      viewport: viewport,
-      stage: stage,
-      captionEl: captionEl,
-      resetBaseWidth: function () {
-        baseWidthPx = computeBaseWidth();
-      },
-      setZoomPct: setZoomPct,
-      closeDialog: closeDialog
-    };
-    return svgZoomDialogState;
-  }
-
-  function openSvgZoomModal(targetEl, titleText, captionText, triggerEl) {
-    if (!targetEl) return;
-    closeAllMenus();
-    lastZoomTrigger = triggerEl || document.activeElement || null;
-    var modal = ensureSvgZoomDialog();
-    var isImg = targetEl.tagName && targetEl.tagName.toLowerCase() === "img";
-    modal.titleEl.textContent = titleText || (isImg ? t("plateFallbackTitle") : t("svgFallbackTitle"));
-    modal.captionEl.textContent = captionText || "";
-    modal.stage.innerHTML = "";
-
-    var clone = targetEl.cloneNode(true);
-    clone.removeAttribute("width");
-    clone.removeAttribute("height");
-    clone.style.objectFit = "";
-    clone.style.filter = "";
-    modal.stage.appendChild(clone);
-
-    if (typeof modal.dialog.showModal === "function") {
-      if (!modal.dialog.open) {
-        try {
-          modal.dialog.showModal();
-        } catch (_) {
-          modal.dialog.setAttribute("open", "open");
-        }
-      }
-    } else {
-      modal.dialog.setAttribute("open", "open");
-    }
-
-    modal.resetBaseWidth();
-    modal.setZoomPct(100);
-  }
-
   function setupPlateZoomModals(root) {
     var plates = root.querySelectorAll("figure.stoch-art-plate");
     for (var i = 0; i < plates.length; i++) {
@@ -909,7 +476,7 @@
             ? titleNode.textContent.trim()
             : kickerNode
               ? kickerNode.textContent.trim()
-              : t("plateFallbackTitle");
+              : mt("plateFallbackTitle", "Editorial Plate");
           var deckText = deckNode ? deckNode.textContent.trim() : "";
           var altText = (img.getAttribute("alt") || "").trim();
           var captionText = deckText && altText && deckText !== altText
@@ -918,16 +485,15 @@
           return { titleText: titleText, captionText: captionText };
         }
 
-        var btn = document.createElement("button");
-        btn.type = "button";
-        btn.className = "stoch-plate-zoom-btn";
-        btn.textContent = t("plateZoomBtn");
-        btn.setAttribute("aria-label", t("plateZoomAria") + ": " + resolvePlateMeta().titleText);
+        var btn = makeEl("button", "stoch-plate-zoom-btn", {
+          type: "button",
+          "aria-label": mt("plateZoomAria", "Open plate in full-screen zoom modal") + ": " + resolvePlateMeta().titleText
+        }, mt("plateZoomBtn", "⤢ Zoom Plate"));
         btn.addEventListener("click", function (event) {
           event.preventDefault();
           event.stopPropagation();
           var meta = resolvePlateMeta();
-          openSvgZoomModal(img, meta.titleText, meta.captionText, btn);
+          openFeature("svg-zoom", "open", btn, { target: img, title: meta.titleText, caption: meta.captionText });
         });
         media.appendChild(btn);
 
@@ -935,7 +501,7 @@
         img.addEventListener("click", function (event) {
           event.preventDefault();
           var meta = resolvePlateMeta();
-          openSvgZoomModal(img, meta.titleText, meta.captionText, btn);
+          openFeature("svg-zoom", "open", btn, { target: img, title: meta.titleText, caption: meta.captionText });
         });
       })(plates[i]);
     }
@@ -960,23 +526,20 @@
             ? strong.textContent.trim()
             : fig.getAttribute("aria-label") ||
               (target && target.getAttribute("aria-label")) ||
-              t("svgFallbackTitle");
+              mt("svgFallbackTitle", "SVG Architectural Diagram");
           var captionText = cap ? cap.textContent.trim() : "";
           return { target: target, titleText: titleText, captionText: captionText };
         }
 
-        var actionsBar = document.createElement("div");
-        actionsBar.className = "stoch-figure-actions";
-
-        var zoomBtn = document.createElement("button");
-        zoomBtn.type = "button";
-        zoomBtn.className = "stoch-svg-zoom-trigger";
-        zoomBtn.textContent = t("svgZoomBtn");
-        zoomBtn.setAttribute("aria-label", t("svgZoomAria"));
+        var actionsBar = makeEl("div", "stoch-figure-actions");
+        var zoomBtn = makeEl("button", "stoch-svg-zoom-trigger", {
+          type: "button",
+          "aria-label": mt("svgZoomAria", "Open SVG diagram in full-screen zoom modal")
+        }, mt("svgZoomBtn", "⤢ Zoom SVG"));
         zoomBtn.addEventListener("click", function () {
           var info = resolveFigureTargetAndMeta();
           if (info.target) {
-            openSvgZoomModal(info.target, info.titleText, info.captionText, zoomBtn);
+            openFeature("svg-zoom", "open", zoomBtn, { target: info.target, title: info.titleText, caption: info.captionText });
           }
         });
         actionsBar.appendChild(zoomBtn);
@@ -989,7 +552,7 @@
           if (ev.target.closest("svg") || ev.target.closest('img[src$=".svg"]')) {
             var info = resolveFigureTargetAndMeta();
             if (info.target) {
-              openSvgZoomModal(info.target, info.titleText, info.captionText, zoomBtn);
+              openFeature("svg-zoom", "open", zoomBtn, { target: info.target, title: info.titleText, caption: info.captionText });
             }
           }
         });
@@ -1016,277 +579,28 @@
   // book.js manages polarity persistence and class swapping, while this file drives the
   // spectral OKLCH tokens via window.__stochSpectrum, highlight.js stylesheets, native
   // popover placement, aria-checked, and meta[name="theme-color"].
-  var SPECTRUM_L10N = {
-    en: {
-      toggleTitle: "Appearance & light spectrum",
-      modeLabel: "Appearance",
-      auto: "Auto",
-      light: "Light",
-      dark: "Dark",
-      spectrumLabel: "Light spectrum",
-      bandsAria: "Spectral bands",
-      minLbl: "700 nm · Red",
-      maxLbl: "360 nm · UV",
-      reset: "Reset defaults",
-      red: "Red",
-      orange: "Orange",
-      amber: "Amber",
-      yellow: "Yellow",
-      green: "Green",
-      cyan: "Cyan",
-      blue: "Blue",
-      indigo: "Indigo",
-      violet: "Violet",
-      uv: "Ultraviolet"
-    },
-    "pt-BR": {
-      toggleTitle: "Aparência e espectro da luz",
-      modeLabel: "Aparência",
-      auto: "Auto",
-      light: "Claro",
-      dark: "Escuro",
-      spectrumLabel: "Espectro da luz",
-      bandsAria: "Faixas espectrais",
-      minLbl: "700 nm · Vermelho",
-      maxLbl: "360 nm · UV",
-      reset: "Restaurar padrão",
-      red: "Vermelho",
-      orange: "Laranja",
-      amber: "Âmbar",
-      yellow: "Amarelo",
-      green: "Verde",
-      cyan: "Ciano",
-      blue: "Azul",
-      indigo: "Anil",
-      violet: "Violeta",
-      uv: "Ultravioleta"
-    },
-    es: {
-      toggleTitle: "Apariencia y espectro de la luz",
-      modeLabel: "Apariencia",
-      auto: "Auto",
-      light: "Claro",
-      dark: "Oscuro",
-      spectrumLabel: "Espectro de la luz",
-      bandsAria: "Bandas espectrales",
-      minLbl: "700 nm · Rojo",
-      maxLbl: "360 nm · UV",
-      reset: "Restaurar",
-      red: "Rojo",
-      orange: "Naranja",
-      amber: "Ámbar",
-      yellow: "Amarillo",
-      green: "Verde",
-      cyan: "Cian",
-      blue: "Azul",
-      indigo: "Índigo",
-      violet: "Violeta",
-      uv: "Ultravioleta"
-    },
-    "zh-CN": {
-      toggleTitle: "外观与光谱色",
-      modeLabel: "外观模式",
-      auto: "自动",
-      light: "浅色",
-      dark: "深色",
-      spectrumLabel: "光谱色",
-      bandsAria: "光谱波段",
-      minLbl: "700 nm · 红",
-      maxLbl: "360 nm · 紫外",
-      reset: "恢复默认",
-      red: "红",
-      orange: "橙",
-      amber: "琥珀",
-      yellow: "黄",
-      green: "绿",
-      cyan: "青",
-      blue: "蓝",
-      indigo: "靛",
-      violet: "紫",
-      uv: "紫外"
-    },
-    hi: {
-      toggleTitle: "रूप और प्रकाश स्पेक्ट्रम",
-      modeLabel: "रूप",
-      auto: "स्वतः",
-      light: "हल्का",
-      dark: "गहरा",
-      spectrumLabel: "प्रकाश स्पेक्ट्रम",
-      bandsAria: "स्पेक्ट्रल बैंड",
-      minLbl: "700 nm · लाल",
-      maxLbl: "360 nm · UV",
-      reset: "डिफ़ॉल्ट रीसेट",
-      red: "लाल",
-      orange: "नारंगी",
-      amber: "अंबर",
-      yellow: "पीला",
-      green: "हरा",
-      cyan: "सियान",
-      blue: "नीला",
-      indigo: "जामुनी",
-      violet: "बैंगनी",
-      uv: "पराबैंगनी"
-    },
-    ru: {
-      toggleTitle: "Оформление и спектр света",
-      modeLabel: "Оформление",
-      auto: "Авто",
-      light: "Светлая",
-      dark: "Тёмная",
-      spectrumLabel: "Спектр света",
-      bandsAria: "Спектральные полосы",
-      minLbl: "700 нм · Красный",
-      maxLbl: "360 нм · УФ",
-      reset: "Сбросить",
-      red: "Красный",
-      orange: "Оранжевый",
-      amber: "Янтарный",
-      yellow: "Жёлтый",
-      green: "Зелёный",
-      cyan: "Голубой",
-      blue: "Синий",
-      indigo: "Индиго",
-      violet: "Фиолетовый",
-      uv: "Ультрафиолет"
-    },
-    ar: {
-      toggleTitle: "المظهر وطيف الضوء",
-      modeLabel: "المظهر",
-      auto: "تلقائي",
-      light: "فاتح",
-      dark: "داكن",
-      spectrumLabel: "طيف الضوء",
-      bandsAria: "نطاقات الطيف",
-      minLbl: "700 nm · أحمر",
-      maxLbl: "360 nm · UV",
-      reset: "استعادة الافتراضي",
-      red: "أحمر",
-      orange: "برتقالي",
-      amber: "كهرماني",
-      yellow: "أصفر",
-      green: "أخضر",
-      cyan: "سماوي",
-      blue: "أزرق",
-      indigo: "نيلي",
-      violet: "بنفسجي",
-      uv: "فوق بنفسجي"
-    },
-    af: {
-      toggleTitle: "Voorkoms en ligspektrum",
-      modeLabel: "Voorkoms",
-      auto: "Outo",
-      light: "Lig",
-      dark: "Donker",
-      spectrumLabel: "Ligspektrum",
-      bandsAria: "Spektrumbande",
-      minLbl: "700 nm · Rooi",
-      maxLbl: "360 nm · UV",
-      reset: "Herstel verstek",
-      red: "Rooi",
-      orange: "Oranje",
-      amber: "Amber",
-      yellow: "Geel",
-      green: "Groen",
-      cyan: "Siaan",
-      blue: "Blou",
-      indigo: "Indigo",
-      violet: "Violet",
-      uv: "Ultraviolet"
-    },
-    fr: {
-      toggleTitle: "Apparence et spectre lumineux",
-      modeLabel: "Apparence",
-      auto: "Auto",
-      light: "Clair",
-      dark: "Sombre",
-      spectrumLabel: "Spectre lumineux",
-      bandsAria: "Bandes spectrales",
-      minLbl: "700 nm · Rouge",
-      maxLbl: "360 nm · UV",
-      reset: "Réinitialiser",
-      red: "Rouge",
-      orange: "Orange",
-      amber: "Ambre",
-      yellow: "Jaune",
-      green: "Vert",
-      cyan: "Cyan",
-      blue: "Bleu",
-      indigo: "Indigo",
-      violet: "Violet",
-      uv: "Ultraviolet"
-    },
-    it: {
-      toggleTitle: "Aspetto e spettro della luce",
-      modeLabel: "Aspetto",
-      auto: "Auto",
-      light: "Chiaro",
-      dark: "Scuro",
-      spectrumLabel: "Spettro della luce",
-      bandsAria: "Bande spettrali",
-      minLbl: "700 nm · Rosso",
-      maxLbl: "360 nm · UV",
-      reset: "Ripristina",
-      red: "Rosso",
-      orange: "Arancione",
-      amber: "Ambra",
-      yellow: "Giallo",
-      green: "Verde",
-      cyan: "Ciano",
-      blue: "Blu",
-      indigo: "Indaco",
-      violet: "Viola",
-      uv: "Ultravioletto"
-    },
-    de: {
-      toggleTitle: "Darstellung & Lichtspektrum",
-      modeLabel: "Darstellung",
-      auto: "Auto",
-      light: "Hell",
-      dark: "Dunkel",
-      spectrumLabel: "Lichtspektrum",
-      bandsAria: "Spektralbereiche",
-      minLbl: "700 nm · Rot",
-      maxLbl: "360 nm · UV",
-      reset: "Zurücksetzen",
-      red: "Rot",
-      orange: "Orange",
-      amber: "Bernstein",
-      yellow: "Gelb",
-      green: "Grün",
-      cyan: "Cyan",
-      blue: "Blau",
-      indigo: "Indigo",
-      violet: "Violett",
-      uv: "Ultraviolett"
-    },
-    ja: {
-      toggleTitle: "外観と光スペクトル",
-      modeLabel: "外観",
-      auto: "自動",
-      light: "ライト",
-      dark: "ダーク",
-      spectrumLabel: "光スペクトル",
-      bandsAria: "スペクトル帯",
-      minLbl: "700 nm · 赤",
-      maxLbl: "360 nm · 紫外",
-      reset: "初期値に戻す",
-      red: "赤",
-      orange: "橙",
-      amber: "琥珀",
-      yellow: "黄",
-      green: "緑",
-      cyan: "シアン",
-      blue: "青",
-      indigo: "藍",
-      violet: "紫",
-      uv: "紫外線"
-    }
+  var SPECTRUM_EN = {
+    toggleTitle: "Appearance & light spectrum",
+    modeLabel: "Appearance",
+    auto: "Auto",
+    light: "Light",
+    dark: "Dark",
+    spectrumLabel: "Light spectrum",
+    bandsAria: "Spectral bands",
+    minLbl: "360 nm · UV",
+    maxLbl: "700 nm · Red",
+    reset: "Reset defaults",
+    red: "Red",
+    orange: "Orange",
+    yellow: "Yellow",
+    green: "Green",
+    blue: "Blue",
+    indigo: "Indigo",
+    violet: "Violet"
   };
 
   function stext(key) {
-    var lang = getCurrentLang();
-    var dict = SPECTRUM_L10N[lang] || SPECTRUM_L10N.en;
-    return dict[key] || SPECTRUM_L10N.en[key] || key;
+    return mt("sp_" + key, SPECTRUM_EN[key] || key);
   }
 
   function bandKeyForNm(nm) {
@@ -1300,13 +614,13 @@
   }
 
   function siteKeyForNm(nm) {
-    if (nm >= 645) return "T1";
-    if (nm >= 605) return "T2";
-    if (nm >= 555) return "T3";
+    if (nm >= 645) return "T7";
+    if (nm >= 605) return "T6";
+    if (nm >= 555) return "T5";
     if (nm >= 490) return "T4";
-    if (nm >= 435) return "T5";
-    if (nm >= 402) return "T6";
-    return "T7";
+    if (nm >= 435) return "T3";
+    if (nm >= 402) return "T2";
+    return "T1";
   }
 
   function formatSpectrumLabel(nm) {
@@ -1426,63 +740,117 @@
     }
   }
 
-  // Wire one toggle/menu pair to the native path. Returns false when the popover API is
-  // missing, so the caller can install the imperative fallback unchanged.
-  function setupNativeMenu(toggle, menu, onOpen) {
-    if (!toggle || !menu || !MENU_HAS_POPOVER) return false;
-    menu.setAttribute("popover", "auto");
-    registerMenuEntry(toggle, menu, function () {
-      hideMenu(menu);
-      toggle.setAttribute("aria-expanded", "false");
-    });
-    if (toggle.tagName === "BUTTON") {
-      // Declarative trigger on button controls.
-      toggle.setAttribute("popovertarget", menu.id);
-      toggle.setAttribute("popovertargetaction", "toggle");
-    } else {
-      var dismissedAtPointerDown = false;
-      toggle.addEventListener("pointerdown", function () {
-        dismissedAtPointerDown = isMenuOpen(menu);
-      });
-      toggle.addEventListener("click", function (event) {
-        event.preventDefault();
-        if (dismissedAtPointerDown) {
-          dismissedAtPointerDown = false;
+  var menuEscInstalled = false;
+  function ensureMenuEscListener() {
+    if (menuEscInstalled || typeof document === "undefined") return;
+    menuEscInstalled = true;
+    document.addEventListener("keydown", function (event) {
+      if (event.key !== "Escape" || isAnyDialogOpen()) return;
+      for (var i = 0; i < registeredMenus.length; i++) {
+        var entry = registeredMenus[i];
+        if (entry && entry.menu && isMenuOpen(entry.menu)) {
+          event.preventDefault();
+          event.stopPropagation();
+          entry.close();
+          focusVisibleToggle(entry.toggle);
           return;
         }
-        if (isMenuOpen(menu)) hideMenu(menu);
-        else showMenu(menu);
+      }
+    }, true);
+  }
+
+  // Unified popover + imperative fallback menu plumbing.
+  function wirePopoverMenu(toggle, menu, onOpen, opts) {
+    if (!toggle || !menu) return null;
+    opts = opts || {};
+    ensureMenuEscListener();
+
+    function closeMenu() {
+      hideMenu(menu);
+      toggle.setAttribute("aria-expanded", "false");
+    }
+
+    registerMenuEntry(toggle, menu, closeMenu);
+
+    if (MENU_HAS_POPOVER) {
+      menu.setAttribute("popover", "auto");
+      if (toggle.tagName === "BUTTON") {
+        toggle.setAttribute("popovertarget", menu.id);
+        toggle.setAttribute("popovertargetaction", "toggle");
+      } else {
+        var dismissedAtPointerDown = false;
+        toggle.addEventListener("pointerdown", function () {
+          dismissedAtPointerDown = isMenuOpen(menu);
+        });
+        toggle.addEventListener("click", function (event) {
+          event.preventDefault();
+          if (dismissedAtPointerDown) {
+            dismissedAtPointerDown = false;
+            return;
+          }
+          if (isMenuOpen(menu)) hideMenu(menu);
+          else showMenu(menu);
+        });
+      }
+      menu.addEventListener("beforetoggle", function (event) {
+        if (event.newState === "open") {
+          closeOtherMenus(menu);
+          menu.style.display = "";
+        }
+      });
+      menu.addEventListener("toggle", function (event) {
+        var open = event.newState === "open";
+        toggle.setAttribute("aria-expanded", open ? "true" : "false");
+        if (!open) return;
+        if (onOpen) onOpen();
+        positionMenu(toggle, menu);
+      });
+      window.addEventListener("resize", function () {
+        if (isMenuOpen(menu)) positionMenu(toggle, menu);
+      });
+      if (opts.stopNativeToggleClick) {
+        document.addEventListener("click", function (event) {
+          if (event.target && event.target.closest && event.target.closest("#" + toggle.id)) event.stopPropagation();
+        }, true);
+      }
+      return {
+        native: true,
+        open: function () { showMenu(menu); },
+        close: closeMenu
+      };
+    }
+
+    menu.style.display = "none";
+    function openFallback() {
+      closeOtherMenus(menu);
+      showMenu(menu);
+      pinMenuUnderButton(toggle, menu);
+      toggle.setAttribute("aria-expanded", "true");
+      if (onOpen) onOpen();
+    }
+    if (opts.skipFallbackClick) {
+      toggle.addEventListener("click", function () {
+        closeOtherMenus(menu);
+        pinMenuUnderButton(toggle, menu);
+      });
+    } else {
+      toggle.addEventListener("click", function (event) {
+        event.preventDefault();
+        if (isMenuOpen(menu)) {
+          closeMenu();
+          focusVisibleToggle(toggle);
+        } else {
+          openFallback();
+        }
+      });
+      document.addEventListener("click", function (event) {
+        if (isMenuOpen(menu) && !toggle.contains(event.target) && !menu.contains(event.target)) closeMenu();
       });
     }
-    menu.addEventListener("beforetoggle", function (event) {
-      if (event.newState === "open") {
-        closeOtherMenus(menu);
-        menu.style.display = "";
-      }
-    });
-    menu.addEventListener("toggle", function (event) {
-      var open = event.newState === "open";
-      toggle.setAttribute("aria-expanded", open ? "true" : "false");
-      if (!open) return;
-      if (onOpen) onOpen();
-      positionMenu(toggle, menu);
-    });
     window.addEventListener("resize", function () {
-      if (isMenuOpen(menu)) positionMenu(toggle, menu);
+      if (isMenuOpen(menu)) pinMenuUnderButton(toggle, menu);
     });
-    // Close topmost popover on Escape before mdBook's searcher can intercept it.
-    document.addEventListener(
-      "keydown",
-      function (event) {
-        if (event.key !== "Escape" || isAnyDialogOpen() || !isMenuOpen(menu)) return;
-        event.preventDefault();
-        event.stopPropagation();
-        hideMenu(menu);
-        focusVisibleToggle(toggle);
-      },
-      true
-    );
-    return true;
+    return { native: false, open: openFallback, close: closeMenu };
   }
 
   // mdBook persists the polarity under `mdbook-theme`; no key means Auto (`default_theme`).
@@ -1533,8 +901,8 @@
   function syncSpectrumUI(list) {
     var dark = isDarkThemeActive();
     var spec = typeof window !== "undefined" ? window.__stochSpectrum : null;
-    var pos = spec ? spec.readPos() : 105;
-    var tok = spec ? spec.apply(pos, dark) : { pos: pos, nm: 700 - pos, accent: "" };
+    var pos = spec ? spec.readPos() : 215;
+    var tok = spec ? spec.apply(pos, dark) : { pos: pos, nm: 360 + pos, accent: "" };
     var siteKey = siteKeyForNm(tok.nm);
     var labelText = formatSpectrumLabel(tok.nm);
 
@@ -1548,11 +916,11 @@
       var valEl = list.querySelector("#stoch-spectrum-value");
       if (valEl) valEl.textContent = labelText;
       var swatchEl = list.querySelector("#stoch-spectrum-swatch");
-      if (swatchEl && tok.accent) swatchEl.style.backgroundColor = tok.accent;
+      if (swatchEl && tok.accent3) swatchEl.style.backgroundColor = tok.accent3;
       var swatchEl2 = list.querySelector("#stoch-spectrum-swatch-2");
       if (swatchEl2 && tok.accent2) swatchEl2.style.backgroundColor = tok.accent2;
       var swatchEl3 = list.querySelector("#stoch-spectrum-swatch-3");
-      if (swatchEl3 && tok.accent3) swatchEl3.style.backgroundColor = tok.accent3;
+      if (swatchEl3 && tok.accent) swatchEl3.style.backgroundColor = tok.accent;
 
       var stops = list.querySelectorAll(".stoch-spectrum-stop");
       for (var i = 0; i < stops.length; i++) {
@@ -1595,7 +963,7 @@
     var stops = list.querySelectorAll(".stoch-spectrum-stop");
     for (var i = 0; i < stops.length; i++) {
       var stopPos = Number(stops[i].getAttribute("data-pos"));
-      var stopNm = 700 - stopPos;
+      var stopNm = 360 + stopPos;
       var stopSite = stops[i].getAttribute("data-site") || siteKeyForNm(stopNm);
       var bandKey = stops[i].getAttribute("data-band") || bandKeyForNm(stopNm);
       var tip = stopSite + " · " + stopNm + " nm · " + stext(bandKey);
@@ -1612,11 +980,11 @@
 
     localizeSpectrumPopover(toggle, list);
 
-    var nativeMenu = setupNativeMenu(toggle, list, function () {
+    wirePopoverMenu(toggle, list, function () {
       syncSpectrumUI(list);
       var selected = list.querySelector(".theme-selected");
       if (selected) selected.focus();
-    });
+    }, { skipFallbackClick: true, stopNativeToggleClick: true });
 
     syncSpectrumUI(list);
 
@@ -1636,7 +1004,7 @@
       if (modeBtn) {
         setTimeout(function () {
           syncSpectrumUI(list);
-          announceStatus(t("announcePalette", modeBtn.textContent.trim()));
+          announceStatus(mt("announcePalette", "Appearance: {v}", modeBtn.textContent.trim()));
         }, 0);
         return;
       }
@@ -1646,7 +1014,7 @@
         var pos = Number(stopBtn.getAttribute("data-pos"));
         if (window.__stochSpectrum) window.__stochSpectrum.writePos(pos);
         syncSpectrumUI(list);
-        var nm = 700 - pos;
+        var nm = 360 + pos;
         var stopSite = stopBtn.getAttribute("data-site") || siteKeyForNm(nm);
         var bandKey = stopBtn.getAttribute("data-band") || bandKeyForNm(nm);
         announceStatus(stext("spectrumLabel") + ": " + stopSite + " · " + nm + " nm · " + stext(bandKey));
@@ -1662,7 +1030,7 @@
         }
         setTimeout(function () {
           syncSpectrumUI(list);
-          announceStatus(t("announceReset"));
+          announceStatus(mt("announceReset", "Reading settings reset to defaults"));
         }, 0);
       }
     });
@@ -1675,7 +1043,7 @@
         syncSpectrumUI(list);
       });
       slider.addEventListener("change", function () {
-        var nm = 700 - Number(slider.value);
+        var nm = 360 + Number(slider.value);
         announceStatus(stext("spectrumLabel") + ": " + formatSpectrumLabel(nm));
       });
       slider.addEventListener("keydown", function (event) {
@@ -1691,27 +1059,6 @@
         }
       });
     }
-
-    if (!nativeMenu) {
-      registerMenuEntry(toggle, list, function () {
-        list.style.display = "none";
-        toggle.setAttribute("aria-expanded", "false");
-      });
-      toggle.addEventListener("click", function () {
-        closeOtherMenus(list);
-        pinMenuUnderButton(toggle, list);
-      });
-      return;
-    }
-    document.addEventListener(
-      "click",
-      function (event) {
-        var target = event.target;
-        if (!target || !target.closest) return;
-        if (target.closest("#mdbook-theme-toggle")) event.stopPropagation();
-      },
-      true
-    );
   }
 
   // Reading & Accessibility Studio: persisted reading settings on <html>.
@@ -1777,11 +1124,6 @@
       focus: readStudioOption(FOCUS_KEY, STUDIO_FOCUS_STATES, STUDIO_DEFAULTS.focus),
       contrast: readStudioOption(CONTRAST_KEY, STUDIO_CONTRASTS, STUDIO_DEFAULTS.contrast)
     };
-  }
-
-  function applyTypeface(id) {
-    if (!document.documentElement) return;
-    document.documentElement.setAttribute("data-stoch-font", id);
   }
 
   function applyReadingStudioState(state) {
@@ -1866,15 +1208,14 @@
     }
   }
 
-  var syncReadingStudioUI = null;
-
   function setFocusModeActive(nextOn) {
     var val = nextOn ? "on" : "off";
     writeStudioOption(FOCUS_KEY, val);
     document.documentElement.setAttribute("data-stoch-focus", val);
     syncFocusSidebar(nextOn);
-    if (syncReadingStudioUI) syncReadingStudioUI();
-    announceStatus(t(nextOn ? "announceFocusOn" : "announceFocusOff"));
+    var rs = stochFeatures["reading-studio"];
+    if (rs && rs.syncUI) rs.syncUI();
+    announceStatus(mt(nextOn ? "announceFocusOn" : "announceFocusOff", nextOn ? "Focus mode enabled" : "Focus mode disabled"));
   }
 
   function injectReadingStudio() {
@@ -1887,131 +1228,18 @@
       document.getElementById("stoch-more-toggle") ||
       host.firstChild;
 
+    var studioLabel = mt("readingStudioTitle", "Reading & accessibility studio");
     var toggle = makeEl("button", "icon-button stoch-font-toggle", {
       type: "button",
       id: "stoch-font-toggle",
-      title: t("readingStudioTitle"),
-      "aria-label": t("readingStudioTitle"),
+      title: studioLabel,
+      "aria-label": studioLabel,
       "aria-haspopup": "true",
       "aria-expanded": "false",
       "aria-controls": "stoch-font-list"
     });
     toggle.appendChild(makeEl("span", "stoch-bar-glyph", { "aria-hidden": "true" }, "Aa"));
-
-    var panel = makeEl("div", "theme-popup stoch-font-popup stoch-reading-popup", {
-      id: "stoch-font-list",
-      role: "dialog",
-      "aria-label": t("studioAria")
-    });
-
-    function addSection(labelKey, labelId) {
-      var sec = makeEl("div", "stoch-studio-section");
-      if (labelKey) sec.appendChild(makeEl("span", "stoch-studio-label", labelId ? { id: labelId } : null, t(labelKey)));
-      panel.appendChild(sec);
-      return sec;
-    }
-
-    var secScale = addSection("textSize");
-    var scaleRow = makeEl("div", "stoch-studio-scale-row");
-    var btnScaleDec = makeEl("button", "stoch-studio-step-btn", { type: "button", "data-scale-dir": "-1", "aria-label": t("decreaseText") }, "−");
-    var scaleBadge = makeEl("span", "stoch-studio-scale-badge");
-    var btnScaleInc = makeEl("button", "stoch-studio-step-btn", { type: "button", "data-scale-dir": "1", "aria-label": t("increaseText") }, "+");
-    scaleRow.appendChild(btnScaleDec);
-    scaleRow.appendChild(scaleBadge);
-    scaleRow.appendChild(btnScaleInc);
-    secScale.appendChild(scaleRow);
-
-    var secFont = addSection("typeface", "stoch-studio-font-lbl");
-    var fontGrid = makeEl("div", "stoch-studio-font-grid", { role: "radiogroup", "aria-labelledby": "stoch-studio-font-lbl" });
-    for (var i = 0; i < TYPEFACES.length; i++) {
-      fontGrid.appendChild(makeEl("button", "theme stoch-font-option", { type: "button", role: "radio", "aria-checked": "false", "data-font": TYPEFACES[i].id }, TYPEFACES[i].label));
-    }
-    secFont.appendChild(fontGrid);
-
-    function buildSegGroup(labelKey, labelId, attr, specs) {
-      var sec = addSection(labelKey, labelId);
-      var group = makeEl("div", "stoch-studio-segmented", { role: "radiogroup", "aria-labelledby": labelId });
-      for (var k = 0; k < specs.length; k++) {
-        var attrs = { type: "button", role: "radio", "aria-checked": "false" };
-        attrs[attr] = specs[k][1];
-        group.appendChild(makeEl("button", "stoch-studio-seg-btn", attrs, t(specs[k][0])));
-      }
-      sec.appendChild(group);
-      return group;
-    }
-
-    var segLeading = buildSegGroup("lineSpacing", "stoch-studio-leading-lbl", "data-leading", [
-      ["spacingCompact", "compact"], ["spacingStandard", "standard"], ["spacingRelaxed", "relaxed"]
-    ]);
-    var segAlign = buildSegGroup("alignment", "stoch-studio-align-lbl", "data-align", [
-      ["alignAuto", "auto"], ["alignLeft", "left"], ["alignJustify", "justify"]
-    ]);
-
-    var secSwitches = makeEl("div", "stoch-studio-section stoch-studio-switches");
-    function buildSwitch(id, labelKey, attrName) {
-      var sw = makeEl("button", "stoch-studio-switch", { type: "button", id: id, role: "switch", "aria-checked": "false", "data-switch": attrName });
-      sw.appendChild(makeEl("span", "stoch-studio-switch-label", null, t(labelKey)));
-      var track = makeEl("span", "stoch-studio-switch-track", { "aria-hidden": "true" });
-      track.appendChild(makeEl("span", "stoch-studio-switch-thumb"));
-      sw.appendChild(track);
-      return sw;
-    }
-    var focusSwitch = buildSwitch("stoch-focus-switch", "focusMode", "focus");
-    var contrastSwitch = buildSwitch("stoch-contrast-switch", "highContrast", "contrast");
-    secSwitches.appendChild(focusSwitch);
-    secSwitches.appendChild(contrastSwitch);
-    panel.appendChild(secSwitches);
-
-    var secPwa = addSection("pwaOfflineSection");
-    secPwa.className = "stoch-studio-section stoch-studio-pwa-section";
-    var pwaStatus = makeEl("div", "stoch-studio-pwa-status", { id: "stoch-pwa-status" });
-    var pwaProgress = makeEl("progress", "stoch-studio-pwa-progress", { id: "stoch-pwa-progress", max: "100", value: "0", hidden: "hidden" });
-    pwaProgress.style.display = "none";
-    var pwaActions = makeEl("div", "stoch-studio-pwa-actions");
-    var pwaCacheBtn = makeEl("button", "stoch-studio-pwa-btn", { type: "button", id: "stoch-pwa-cache-btn" }, t("pwaSaveOffline"));
-    var pwaInstallBtn = makeEl("button", "stoch-studio-pwa-btn", { type: "button", id: "stoch-pwa-install-btn", hidden: "hidden" }, t("pwaInstallApp"));
-    pwaInstallBtn.style.display = "none";
-    pwaActions.appendChild(pwaCacheBtn);
-    pwaActions.appendChild(pwaInstallBtn);
-    secPwa.appendChild(pwaStatus);
-    secPwa.appendChild(pwaProgress);
-    secPwa.appendChild(pwaActions);
-    if (isIosSafariNonStandalone()) {
-      secPwa.appendChild(makeEl("p", "stoch-studio-pwa-hint", null, t("pwaIosHint")));
-    }
-
-    var secReset = addSection();
-    var resetBtn = makeEl("button", "stoch-studio-reset", { type: "button" }, t("resetDefaults"));
-    secReset.appendChild(resetBtn);
-
     host.insertBefore(toggle, anchor);
-    host.insertBefore(panel, anchor);
-
-    function syncRadioGroup(selector, attr, val) {
-      var btns = panel.querySelectorAll(selector);
-      for (var k = 0; k < btns.length; k++) {
-        var on = btns[k].getAttribute(attr) === val;
-        btns[k].classList.toggle("theme-selected", on);
-        btns[k].setAttribute("aria-checked", on ? "true" : "false");
-      }
-    }
-
-    function syncUI() {
-      var st = readReadingStudioState();
-      applyReadingStudioState(st);
-      scaleBadge.textContent = st.scale + "%";
-      var scaleIdx = STUDIO_SCALES.indexOf(st.scale);
-      btnScaleDec.disabled = scaleIdx <= 0;
-      btnScaleInc.disabled = scaleIdx >= STUDIO_SCALES.length - 1;
-      syncRadioGroup(".stoch-font-option", "data-font", st.font);
-      syncRadioGroup("[data-leading]", "data-leading", st.leading);
-      syncRadioGroup("[data-align]", "data-align", st.align);
-      focusSwitch.setAttribute("aria-checked", st.focus === "on" ? "true" : "false");
-      contrastSwitch.setAttribute("aria-checked", st.contrast === "high" ? "true" : "false");
-    }
-
-    syncReadingStudioUI = syncUI;
-    syncUI();
 
     var sidebarCb = document.getElementById("mdbook-sidebar-toggle-anchor");
     if (sidebarCb) {
@@ -2025,120 +1253,16 @@
       syncFocusSidebar(true);
     }
 
-    function stepScale(dir) {
-      var idx = STUDIO_SCALES.indexOf(readStudioOption(SCALE_KEY, STUDIO_SCALES, STUDIO_DEFAULTS.scale)) + dir;
-      if (idx < 0 || idx >= STUDIO_SCALES.length) return;
-      var next = STUDIO_SCALES[idx];
-      writeStudioOption(SCALE_KEY, next);
-      syncUI();
-      announceStatus(t("announceScale", next));
+    function warmStudio() {
+      openFeature("reading-studio", "warm", toggle);
     }
-    btnScaleDec.addEventListener("click", function () { stepScale(-1); });
-    btnScaleInc.addEventListener("click", function () { stepScale(1); });
-
-    function wireRadioGroup(group, selector, attr, storageKey, announceKey) {
-      group.addEventListener("click", function (event) {
-        var btn = event.target.closest(selector);
-        if (!btn) return;
-        writeStudioOption(storageKey, btn.getAttribute(attr));
-        syncUI();
-        announceStatus(t(announceKey, btn.textContent.trim()));
-      });
-      group.addEventListener("keydown", function (event) {
-        if (event.key !== "ArrowLeft" && event.key !== "ArrowRight" && event.key !== "ArrowUp" && event.key !== "ArrowDown") return;
-        var btns = [].slice.call(group.querySelectorAll(selector));
-        var idx = btns.indexOf(document.activeElement);
-        if (idx < 0) return;
-        event.preventDefault();
-        event.stopPropagation();
-        var delta = (event.key === "ArrowRight" || event.key === "ArrowDown") ? 1 : -1;
-        var nextBtn = btns[(idx + delta + btns.length) % btns.length];
-        nextBtn.focus();
-        nextBtn.click();
-      });
-    }
-    wireRadioGroup(fontGrid, ".stoch-font-option", "data-font", TYPEFACE_KEY, "announceFont");
-    wireRadioGroup(segLeading, "[data-leading]", "data-leading", LEADING_KEY, "announceLeading");
-    wireRadioGroup(segAlign, "[data-align]", "data-align", ALIGN_KEY, "announceAlign");
-
-    focusSwitch.addEventListener("click", function () {
-      setFocusModeActive(document.documentElement.getAttribute("data-stoch-focus") !== "on");
-    });
-
-    contrastSwitch.addEventListener("click", function () {
-      var next = document.documentElement.getAttribute("data-stoch-contrast") === "high" ? "standard" : "high";
-      writeStudioOption(CONTRAST_KEY, next);
-      syncUI();
-      announceStatus(t(next === "high" ? "announceContrastOn" : "announceContrastOff"));
-    });
-
-    resetBtn.addEventListener("click", function () {
-      var wasFocusOn = document.documentElement.getAttribute("data-stoch-focus") === "on";
-      writeStudioOption(TYPEFACE_KEY, STUDIO_DEFAULTS.font);
-      writeStudioOption(SCALE_KEY, STUDIO_DEFAULTS.scale);
-      writeStudioOption(LEADING_KEY, STUDIO_DEFAULTS.leading);
-      writeStudioOption(ALIGN_KEY, STUDIO_DEFAULTS.align);
-      writeStudioOption(FOCUS_KEY, STUDIO_DEFAULTS.focus);
-      writeStudioOption(CONTRAST_KEY, STUDIO_DEFAULTS.contrast);
-      syncUI();
-      if (wasFocusOn) syncFocusSidebar(false);
-      announceStatus(t("announceReset"));
-    });
-
-    function onStudioOpen() {
-      syncUI();
-      refreshPwaStudioUI();
-      requestOfflineStatus();
-      var firstBtn = panel.querySelector("button:not(:disabled)");
-      if (firstBtn) firstBtn.focus();
-    }
-
-    pwaCacheBtn.addEventListener("click", function () {
-      startOfflineBookCache();
-    });
-    pwaInstallBtn.addEventListener("click", function () {
-      triggerPwaInstall();
-    });
-    refreshPwaStudioUI();
-
-    if (setupNativeMenu(toggle, panel, onStudioOpen)) return;
-
-    panel.style.display = "none";
-    function closeStudio() {
-      hideMenu(panel);
-      toggle.setAttribute("aria-expanded", "false");
-    }
-    function openStudio() {
-      closeOtherMenus(panel);
-      showMenu(panel);
-      pinMenuUnderButton(toggle, panel);
-      toggle.setAttribute("aria-expanded", "true");
-      onStudioOpen();
-    }
-    registerMenuEntry(toggle, panel, closeStudio);
-
+    toggle.addEventListener("pointerenter", warmStudio, { once: true });
+    toggle.addEventListener("focus", warmStudio, { once: true });
     toggle.addEventListener("click", function (event) {
+      if (document.getElementById("stoch-font-list")) return;
       event.preventDefault();
-      if (isMenuOpen(panel)) { closeStudio(); toggle.focus(); }
-      else openStudio();
+      openFeature("reading-studio", "open", toggle);
     });
-    document.addEventListener("click", function (event) {
-      if (isMenuOpen(panel) && !toggle.contains(event.target) && !panel.contains(event.target)) closeStudio();
-    });
-    document.addEventListener("keydown", function (event) {
-      if (event.key !== "Escape" || isAnyDialogOpen() || !isMenuOpen(panel)) return;
-      event.preventDefault();
-      event.stopPropagation();
-      closeStudio();
-      toggle.focus();
-    }, true);
-    window.addEventListener("resize", function () {
-      if (isMenuOpen(panel)) pinMenuUnderButton(toggle, panel);
-    });
-  }
-
-  function injectTypefacePicker() {
-    injectReadingStudio();
   }
 
   var outlineItems = [];
@@ -2187,23 +1311,11 @@
     if (!host) return null;
     var bar = document.getElementById("stoch-bottom-bar");
     if (!bar) {
-      bar = document.createElement("div");
-      bar.id = "stoch-bottom-bar";
-      bar.className = "stoch-bottom-bar";
+      bar = makeEl("div", "stoch-bottom-bar", { id: "stoch-bottom-bar" });
       host.appendChild(bar);
     }
-    var left = bar.querySelector(".left-buttons");
-    if (!left) {
-      left = document.createElement("div");
-      left.className = "left-buttons";
-      bar.appendChild(left);
-    }
-    var right = bar.querySelector(".right-buttons");
-    if (!right) {
-      right = document.createElement("div");
-      right.className = "right-buttons";
-      bar.appendChild(right);
-    }
+    var left = bar.querySelector(".left-buttons") || bar.appendChild(makeEl("div", "left-buttons"));
+    var right = bar.querySelector(".right-buttons") || bar.appendChild(makeEl("div", "right-buttons"));
     return { bar: bar, left: left, right: right };
   }
 
@@ -2225,15 +1337,12 @@
 
     outlineItems = collectOutlineHeadings(root || document.querySelector("main"));
 
-    var toggle = document.createElement("button");
-    toggle.type = "button";
-    toggle.id = "stoch-outline-toggle";
-    toggle.className = "icon-button stoch-outline-toggle";
-    toggle.title = t("outlineTitle");
-    toggle.setAttribute("aria-label", t("outlineTitle"));
-    toggle.setAttribute("aria-haspopup", "true");
-    toggle.setAttribute("aria-expanded", "false");
-    toggle.setAttribute("aria-controls", "stoch-outline-list");
+    var outTitle = mt("outlineTitle", "On this page");
+    var outHdr = mt("outlineHeader", "On This Page");
+    var toggle = makeEl("button", "icon-button stoch-outline-toggle", {
+      type: "button", id: "stoch-outline-toggle", title: outTitle,
+      "aria-label": outTitle, "aria-haspopup": "true", "aria-expanded": "false", "aria-controls": "stoch-outline-list"
+    });
     toggle.innerHTML =
       '<span class="fa-svg">' +
       '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" aria-hidden="true" focusable="false">' +
@@ -2243,11 +1352,9 @@
       "</svg>" +
       "</span>";
 
-    var list = document.createElement("div");
-    list.id = "stoch-outline-list";
-    list.className = "theme-popup stoch-outline-popup";
-    list.setAttribute("role", "menu");
-    list.setAttribute("aria-label", t("outlineHeader"));
+    var list = makeEl("div", "theme-popup stoch-outline-popup", {
+      id: "stoch-outline-list", role: "menu", "aria-label": outHdr
+    });
 
     var anchor =
       document.getElementById("stoch-bookmarks-toggle") ||
@@ -2263,26 +1370,15 @@
       return;
     }
 
-    var header = document.createElement("div");
-    header.className = "stoch-outline-header";
-    header.textContent = t("outlineHeader");
-    list.appendChild(header);
+    list.appendChild(makeEl("div", "stoch-outline-header", null, outHdr));
 
-    var ul = document.createElement("ul");
-    ul.className = "stoch-outline-items";
-    ul.setAttribute("role", "none");
+    var ul = makeEl("ul", "stoch-outline-items", { role: "none" });
     for (var i = 0; i < outlineItems.length; i++) {
       var item = outlineItems[i];
-      var li = document.createElement("li");
-      li.setAttribute("role", "none");
-      var link = document.createElement("a");
-      link.className = "theme stoch-outline-link";
-      link.setAttribute("role", "menuitem");
-      link.setAttribute("data-level", item.level);
-      link.setAttribute("data-target-id", item.id);
-      link.href = "#" + item.id;
-      link.textContent = item.text;
-      li.appendChild(link);
+      var li = makeEl("li", null, { role: "none" });
+      li.appendChild(makeEl("a", "theme stoch-outline-link", {
+        role: "menuitem", "data-level": item.level, "data-target-id": item.id, href: "#" + item.id
+      }, item.text));
       ul.appendChild(li);
     }
     list.appendChild(ul);
@@ -2357,225 +1453,6 @@
     );
   }
 
-  var helpDialogEl = null;
-  var lastHelpOpener = null;
-
-  function ensureHelpDialog() {
-    if (helpDialogEl) return helpDialogEl;
-    var existing = document.getElementById("stoch-help-dialog");
-    if (existing) {
-      helpDialogEl = existing;
-      return existing;
-    }
-
-    var dialog = makeEl("dialog", "stoch-help-dialog", { id: "stoch-help-dialog", closedby: "any", "aria-labelledby": "stoch-help-title" });
-    var header = makeEl("div", "stoch-help-header");
-    header.appendChild(makeEl("h2", "stoch-help-title", { id: "stoch-help-title" }, t("helpDialogTitle")));
-    var closeBtn = makeEl("button", "stoch-help-close", { type: "button", "aria-label": t("helpCloseAria") }, "✕");
-    header.appendChild(closeBtn);
-    dialog.appendChild(header);
-
-    var tablist = makeEl("div", "stoch-help-tabs", { role: "tablist" });
-    var tabDefs = [["guide", "helpTabGuide"], ["controls", "helpTabControls"], ["shortcuts", "helpTabShortcuts"]];
-    var tabBtns = [];
-    for (var i = 0; i < tabDefs.length; i++) {
-      var tb = makeEl("button", "stoch-help-tab", {
-        type: "button",
-        id: "stoch-help-tab-" + tabDefs[i][0],
-        role: "tab",
-        "data-help-tab": tabDefs[i][0],
-        "aria-controls": "stoch-help-panel-" + tabDefs[i][0],
-        "aria-selected": i === 0 ? "true" : "false",
-        tabindex: i === 0 ? "0" : "-1"
-      }, t(tabDefs[i][1]));
-      tablist.appendChild(tb);
-      tabBtns.push(tb);
-    }
-    dialog.appendChild(tablist);
-
-    var body = makeEl("div", "stoch-help-body");
-    function makePanel(id, hidden) {
-      var sec = makeEl("section", "stoch-help-panel", { id: "stoch-help-panel-" + id, role: "tabpanel", "aria-labelledby": "stoch-help-tab-" + id, tabindex: "0" });
-      if (hidden) sec.hidden = true;
-      body.appendChild(sec);
-      return sec;
-    }
-
-    var pGuide = makePanel("guide", false);
-    pGuide.appendChild(makeEl("h4", null, null, t("helpTriadHeading")));
-    var triadGrid = makeEl("div", "stoch-help-triad-grid");
-    var planes = [["e", "helpPlaneETitle", "helpPlaneEDesc"], ["v", "helpPlaneVTitle", "helpPlaneVDesc"], ["g", "helpPlaneGTitle", "helpPlaneGDesc"]];
-    for (var p = 0; p < planes.length; p++) {
-      var card = makeEl("div", "stoch-help-triad-card", { "data-plane": planes[p][0] });
-      card.appendChild(makeEl("strong", null, null, t(planes[p][1])));
-      card.appendChild(makeEl("p", null, null, t(planes[p][2])));
-      triadGrid.appendChild(card);
-    }
-    pGuide.appendChild(triadGrid);
-    pGuide.appendChild(makeEl("h4", null, null, t("helpArchHeading")));
-    var archList = makeEl("ul");
-    var archKeys = ["helpArchPrologue", "helpArchParts", "helpArchApp"];
-    for (var ai = 0; ai < archKeys.length; ai++) archList.appendChild(makeEl("li", null, null, t(archKeys[ai])));
-    pGuide.appendChild(archList);
-    pGuide.appendChild(makeEl("h4", null, null, t("helpLayerHeading")));
-    pGuide.appendChild(makeEl("p", null, null, t("helpLayerDesc")));
-
-    var pControls = makePanel("controls", true);
-    var ctrlList = makeEl("div", "stoch-help-controls-list");
-    var ctrlKeys = ["helpCtrlPalette", "helpCtrlStudio", "helpCtrlOutline", "helpCtrlSearch", "helpCtrlEditions", "helpCtrlZoom", "helpCtrlQuoteShare"];
-    for (var ci = 0; ci < ctrlKeys.length; ci++) {
-      var full = t(ctrlKeys[ci]);
-      var colonIdx = full.indexOf(":");
-      var cItem = makeEl("div", "stoch-help-control-item");
-      if (colonIdx > 0) {
-        cItem.appendChild(makeEl("strong", null, null, full.slice(0, colonIdx).trim()));
-        cItem.appendChild(makeEl("span", null, null, full.slice(colonIdx + 1).trim()));
-      } else {
-        cItem.textContent = full;
-      }
-      ctrlList.appendChild(cItem);
-    }
-    pControls.appendChild(ctrlList);
-
-    var pShortcuts = makePanel("shortcuts", true);
-    var scGrid = makeEl("div", "stoch-help-shortcuts-grid");
-    var scDefs = [
-      [["←", "→"], "helpShortcutNav"], [["/", "S"], "helpShortcutSearch"],
-      [["?"], "helpShortcutHelp"], [["F"], "helpShortcutFocus"],
-      [["B"], "helpShortcutBookmarks"], [["G"], "atlasTitle"], [["⌘/Ctrl+K"], "cmdPalette"], [["Esc"], "helpShortcutEsc"]
-    ];
-    for (var si = 0; si < scDefs.length; si++) {
-      var row = makeEl("div", "stoch-help-shortcut-row");
-      var keyWrap = makeEl("span", "stoch-help-shortcut-keys");
-      for (var ki = 0; ki < scDefs[si][0].length; ki++) {
-        if (ki > 0) keyWrap.appendChild(document.createTextNode(" / "));
-        keyWrap.appendChild(makeEl("kbd", null, null, scDefs[si][0][ki]));
-      }
-      row.appendChild(keyWrap);
-      row.appendChild(makeEl("span", "stoch-help-shortcut-desc", null, t(scDefs[si][1])));
-      scGrid.appendChild(row);
-    }
-    pShortcuts.appendChild(scGrid);
-
-    dialog.appendChild(body);
-    document.body.appendChild(dialog);
-
-    var panels = [pGuide, pControls, pShortcuts];
-
-    function activateTab(index, moveFocus) {
-      var wrapped = ((index % tabBtns.length) + tabBtns.length) % tabBtns.length;
-      for (var j = 0; j < tabBtns.length; j++) {
-        var active = j === wrapped;
-        tabBtns[j].setAttribute("aria-selected", active ? "true" : "false");
-        tabBtns[j].tabIndex = active ? 0 : -1;
-        panels[j].hidden = !active;
-      }
-      if (moveFocus) tabBtns[wrapped].focus();
-    }
-
-    tablist.addEventListener("click", function (event) {
-      var btn = event.target.closest(".stoch-help-tab");
-      if (!btn) return;
-      var idx = tabBtns.indexOf(btn);
-      if (idx >= 0) activateTab(idx, true);
-    });
-
-    tablist.addEventListener("keydown", function (event) {
-      var activeBtn = document.activeElement && document.activeElement.closest
-        ? document.activeElement.closest(".stoch-help-tab")
-        : null;
-      var idx = tabBtns.indexOf(activeBtn);
-      if (idx < 0) idx = 0;
-      var rtl = document.documentElement.dir === "rtl";
-      if (event.key === "ArrowRight") {
-        event.preventDefault();
-        event.stopPropagation();
-        activateTab(idx + (rtl ? -1 : 1), true);
-      } else if (event.key === "ArrowLeft") {
-        event.preventDefault();
-        event.stopPropagation();
-        activateTab(idx + (rtl ? 1 : -1), true);
-      } else if (event.key === "Home") {
-        event.preventDefault();
-        event.stopPropagation();
-        activateTab(0, true);
-      } else if (event.key === "End") {
-        event.preventDefault();
-        event.stopPropagation();
-        activateTab(tabBtns.length - 1, true);
-      }
-    });
-
-    function restoreHelpFocus() {
-      var target = lastHelpOpener;
-      if (!target || !document.contains(target) || typeof target.focus !== "function") {
-        target = document.getElementById("stoch-help-toggle");
-      }
-      if (target && typeof target.focus === "function") target.focus();
-      lastHelpOpener = null;
-    }
-
-    function closeHelp() {
-      if (typeof dialog.close === "function") {
-        try { if (dialog.open) dialog.close(); } catch (_) {}
-      }
-      dialog.removeAttribute("open");
-      restoreHelpFocus();
-    }
-
-    dialog.addEventListener("close", restoreHelpFocus);
-    closeBtn.addEventListener("click", function (event) { event.preventDefault(); closeHelp(); });
-    dialog.addEventListener("click", function (event) { if (event.target === dialog) closeHelp(); });
-    dialog.addEventListener("keydown", function (event) {
-      if (event.key === "ArrowLeft" || event.key === "ArrowRight") event.stopPropagation();
-    });
-    document.addEventListener("keydown", function (event) {
-      if (event.key === "Escape" && (dialog.open || dialog.hasAttribute("open"))) {
-        event.preventDefault();
-        event.stopPropagation();
-        closeHelp();
-      }
-    }, true);
-
-    helpDialogEl = dialog;
-    return dialog;
-  }
-
-  function toggleHelpDialog(opener) {
-    var dialog = ensureHelpDialog();
-    var isOpen = !!(dialog.open || dialog.hasAttribute("open"));
-    if (isOpen) {
-      if (typeof dialog.close === "function") {
-        try {
-          dialog.close();
-        } catch (_) {}
-      }
-      dialog.removeAttribute("open");
-      var target = lastHelpOpener;
-      if (!target || !document.contains(target) || typeof target.focus !== "function") {
-        target = document.getElementById("stoch-help-toggle");
-      }
-      if (target && typeof target.focus === "function") {
-        target.focus();
-      }
-      lastHelpOpener = null;
-      return;
-    }
-    closeAllMenus();
-    lastHelpOpener = opener || document.activeElement || document.getElementById("stoch-help-toggle");
-    if (typeof dialog.showModal === "function") {
-      try {
-        dialog.showModal();
-      } catch (_) {
-        dialog.setAttribute("open", "open");
-      }
-    } else {
-      dialog.setAttribute("open", "open");
-    }
-    var activeTab = dialog.querySelector('.stoch-help-tab[aria-selected="true"]');
-    if (activeTab) activeTab.focus();
-  }
-
   var globalShortcutsInstalled = false;
   function installGlobalShortcuts() {
     if (globalShortcutsInstalled || typeof document === "undefined") return;
@@ -2593,7 +1470,7 @@
         if (event.key === "?") {
           event.preventDefault();
           event.stopImmediatePropagation();
-          toggleHelpDialog(document.activeElement);
+          openFeature("help-dialog", "toggle", document.activeElement);
           return;
         }
         if (!event.shiftKey && (event.key === "f" || event.key === "F") && !isAnyDialogOpen()) {
@@ -2622,22 +1499,17 @@
 
   function injectHelpButton() {
     if (typeof document === "undefined") return;
-    document.documentElement.classList.add("stoch-help-ready");
     installGlobalShortcuts();
-    ensureHelpDialog();
     if (document.getElementById("stoch-help-toggle")) return;
     var bottom = ensureBottomBar();
     if (!bottom) return;
     var leftButtons = bottom.left;
 
-    var toggle = document.createElement("button");
-    toggle.type = "button";
-    toggle.id = "stoch-help-toggle";
-    toggle.className = "icon-button stoch-help-toggle";
-    toggle.title = t("helpTitle");
-    toggle.setAttribute("aria-label", t("helpTitle"));
-    toggle.setAttribute("aria-haspopup", "dialog");
-    toggle.setAttribute("aria-controls", "stoch-help-dialog");
+    var helpLbl = mt("helpTitle", "Guide, controls & shortcuts (?)");
+    var toggle = makeEl("button", "icon-button stoch-help-toggle", {
+      type: "button", id: "stoch-help-toggle", title: helpLbl,
+      "aria-label": helpLbl, "aria-haspopup": "dialog", "aria-controls": "stoch-help-dialog"
+    });
     toggle.innerHTML =
       '<span class="fa-svg">' +
       '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" aria-hidden="true" focusable="false">' +
@@ -2649,7 +1521,7 @@
 
     toggle.addEventListener("click", function (event) {
       event.preventDefault();
-      toggleHelpDialog(toggle);
+      openFeature("help-dialog", "toggle", toggle);
     });
 
     leftButtons.appendChild(toggle);
@@ -2660,15 +1532,11 @@
     var rightButtons = document.querySelector("#mdbook-menu-bar .right-buttons");
     if (!rightButtons) return;
 
-    var toggle = document.createElement("button");
-    toggle.type = "button";
-    toggle.id = "stoch-more-toggle";
-    toggle.className = "icon-button stoch-more-toggle";
-    toggle.title = t("moreTitle");
-    toggle.setAttribute("aria-label", t("moreTitle"));
-    toggle.setAttribute("aria-haspopup", "true");
-    toggle.setAttribute("aria-expanded", "false");
-    toggle.setAttribute("aria-controls", "stoch-more-list");
+    var moreLbl = mt("moreTitle", "More tools");
+    var toggle = makeEl("button", "icon-button stoch-more-toggle", {
+      type: "button", id: "stoch-more-toggle", title: moreLbl,
+      "aria-label": moreLbl, "aria-haspopup": "true", "aria-expanded": "false", "aria-controls": "stoch-more-list"
+    });
     toggle.innerHTML =
       '<span class="fa-svg">' +
       '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" aria-hidden="true" focusable="false">' +
@@ -2678,39 +1546,19 @@
       "</svg>" +
       "</span>";
 
-    var list = document.createElement("ul");
-    list.id = "stoch-more-list";
-    list.className = "theme-popup stoch-more-popup";
-    list.setAttribute("role", "menu");
-    list.setAttribute("aria-label", t("moreTitle"));
+    var list = makeEl("ul", "theme-popup stoch-more-popup", {
+      id: "stoch-more-list", role: "menu", "aria-label": moreLbl
+    });
 
     rightButtons.appendChild(toggle);
     rightButtons.appendChild(list);
 
     function createMoreItem(tag, iconText, labelText, badgeText) {
-      var li = document.createElement("li");
-      li.setAttribute("role", "none");
-      var el = document.createElement(tag);
-      if (tag === "button") el.type = "button";
-      el.className = "theme stoch-more-item";
-      el.setAttribute("role", "menuitem");
-
-      var icon = document.createElement("span");
-      icon.className = "stoch-more-icon";
-      icon.setAttribute("aria-hidden", "true");
-      icon.textContent = iconText;
-      var label = document.createElement("span");
-      label.className = "stoch-more-label";
-      label.textContent = labelText;
-
-      el.appendChild(icon);
-      el.appendChild(label);
-      if (badgeText) {
-        var badge = document.createElement("span");
-        badge.className = "stoch-more-badge";
-        badge.textContent = badgeText;
-        el.appendChild(badge);
-      }
+      var li = makeEl("li", null, { role: "none" });
+      var el = makeEl(tag, "theme stoch-more-item", { role: "menuitem", type: tag === "button" ? "button" : null });
+      el.appendChild(makeEl("span", "stoch-more-icon", { "aria-hidden": "true" }, iconText));
+      el.appendChild(makeEl("span", "stoch-more-label", null, labelText));
+      if (badgeText) el.appendChild(makeEl("span", "stoch-more-badge", null, badgeText));
       li.appendChild(el);
       list.appendChild(li);
       return el;
@@ -2720,28 +1568,21 @@
       list.innerHTML = "";
       var outlineToggle = document.getElementById("stoch-outline-toggle");
       if (outlineItems.length >= 2 && outlineToggle && !outlineToggle.hidden) {
-        var outlineItem = createMoreItem("button", "≡", t("moreOutline"), null);
-        outlineItem.setAttribute("data-more-action", "outline");
+        createMoreItem("button", "≡", mt("moreOutline", "On This Page"), null).setAttribute("data-more-action", "outline");
       }
       var bmFeature = stochFeatures["quote-bookmarks"];
       var bmCount = bmFeature && bmFeature.getTotalCount ? bmFeature.getTotalCount() : 0;
-      var bmItem = createMoreItem("button", "🔖", mt("bookmarks", t("moreBookmarks")), bmCount ? String(bmCount) : null);
-      bmItem.setAttribute("data-more-action", "bookmarks");
-      var toolsItem = createMoreItem("button", "⌘", mt("toolsTitle", "Instruments & Studio"), null);
-      toolsItem.setAttribute("data-more-action", "tools");
-      var langItem = createMoreItem("button", "⊕", t("moreLanguage"), getCurrentLang());
-      langItem.setAttribute("data-more-action", "lang");
-      var pdfItem = createMoreItem("button", "↓", t("morePdf"), null);
-      pdfItem.setAttribute("data-more-action", "pdf");
+      createMoreItem("button", "🔖", mt("bookmarks", mt("moreBookmarks", "Bookmarks")), bmCount ? String(bmCount) : null).setAttribute("data-more-action", "bookmarks");
+      createMoreItem("button", "⌘", mt("toolsTitle", "Instruments & Studio"), null).setAttribute("data-more-action", "tools");
+      createMoreItem("button", "⊕", mt("moreLanguage", "Language"), getCurrentLang()).setAttribute("data-more-action", "lang");
+      createMoreItem("button", "↓", mt("morePdf", "PDF Editions"), null).setAttribute("data-more-action", "pdf");
 
       var repoLink = document.querySelector(".stoch-repo-link, #mdbook-menu-bar a[href*='github.com']");
       if (repoLink && repoLink.getAttribute("href")) {
-        var repoItem = createMoreItem("a", "↗", t("moreRepo"), null);
-        repoItem.href = repoLink.getAttribute("href");
+        createMoreItem("a", "↗", mt("moreRepo", "GitHub Repository"), null).href = repoLink.getAttribute("href");
       }
-      if (deferredInstallPrompt) {
-        var installItem = createMoreItem("button", "⬇", t("pwaInstallApp"), null);
-        installItem.setAttribute("data-more-action", "install");
+      if (pwaState.deferredInstall) {
+        createMoreItem("button", "⬇", mt("pwaInstallApp", "Install app"), null).setAttribute("data-more-action", "install");
       }
     }
 
@@ -2756,7 +1597,7 @@
         hideMenu(list);
         toggle.setAttribute("aria-expanded", "false");
         if (action === "install") {
-          triggerPwaInstall();
+          openFeature("pwa-studio", "triggerInstall");
           return true;
         }
         if (action === "bookmarks") {
@@ -2809,21 +1650,26 @@
     var h1 = document.querySelector("main h1");
     if (!btn || !h1) return;
 
-    btn.setAttribute("aria-label", t("scrollToTop"));
+    btn.setAttribute("aria-label", mt("scrollToTop", "Scroll to top"));
     refreshBarTitleText();
 
-    function updateVisibility() {
-      var bar = document.getElementById("mdbook-menu-bar");
-      var barBottom = bar ? bar.getBoundingClientRect().bottom : 52;
+    function updateVisibility(barBottomOverride) {
+      var barBottom = typeof barBottomOverride === "number"
+        ? barBottomOverride
+        : (function () {
+            var b = document.getElementById("mdbook-menu-bar");
+            return b ? b.getBoundingClientRect().bottom : 52;
+          })();
       var rect = h1.getBoundingClientRect();
       btn.classList.toggle("is-visible", rect.bottom <= barBottom + 2);
     }
 
-    updateVisibility();
+    var bar = document.getElementById("mdbook-menu-bar");
+    var barRect = bar ? bar.getBoundingClientRect() : null;
+    updateVisibility(barRect ? barRect.bottom : 52);
 
     if (typeof window.IntersectionObserver === "function") {
-      var bar = document.getElementById("mdbook-menu-bar");
-      var barHeight = bar ? Math.round(bar.getBoundingClientRect().height || 52) : 52;
+      var barHeight = barRect ? Math.round(barRect.height || 52) : 52;
       var obs = new window.IntersectionObserver(
         function () {
           updateVisibility();
@@ -2832,7 +1678,7 @@
       );
       obs.observe(h1);
     } else {
-      window.addEventListener("scroll", updateVisibility, { passive: true });
+      window.addEventListener("scroll", function () { updateVisibility(); }, { passive: true });
     }
 
     if (btn.getAttribute("data-bar-title-wired") !== "true") {
@@ -2952,12 +1798,9 @@
 
   var domPrepared = false;
   var resolveDomPrepared = null;
-  var domPreparedPromise =
-    typeof Promise === "function"
-      ? new Promise(function (resolve) {
-          resolveDomPrepared = resolve;
-        })
-      : null;
+  var domPreparedPromise = new Promise(function (resolve) {
+    resolveDomPrepared = resolve;
+  });
 
   function findHtmlTagEnd(html, start) {
     var quote = "";
@@ -3218,7 +2061,6 @@
     if (domPrepared) return;
     domPrepared = true;
     try {
-      document.documentElement.classList.add("stoch-help-ready");
       injectSkipLink();
       ensureA11yAnnouncer();
       injectPdfDownloadButton();
@@ -3244,8 +2086,6 @@
       relocateBottomRepoLink();
       injectHelpButton();
       injectMoreMenu();
-      setupBarTitle();
-      setupScrollBars();
       setupBookRuler();
       initPwaController();
 
@@ -3281,7 +2121,7 @@
             cap.appendChild(strong);
             fig.appendChild(cap);
           }
-          if (typeof window.fetch === "function" && typeof window.DOMParser === "function" && srcAttr) {
+          if (typeof window.DOMParser === "function" && srcAttr) {
             window
               .fetch(srcAttr)
               .then(function (resp) {
@@ -3306,8 +2146,11 @@
       setupSvgZoomModals(root);
       setupEmblemSettle(root);
       initEpigraphCarousels(root);
+      // Batch geometry reads (getBoundingClientRect / scrollHeight) after all DOM writes.
+      setupBarTitle();
+      setupScrollBars();
       dismissPageLoader();
-      autoloadModules();
+      scheduleIdle(autoloadModules, 600, 150);
     } finally {
       if (resolveDomPrepared) resolveDomPrepared();
     }
@@ -3343,7 +2186,7 @@
       height: "164",
       fill: "none",
       role: "img",
-      "aria-label": t("minimapAria")
+      "aria-label": mt("minimapAria", "Mediation circuit mini-map")
     });
     var defs = svgEl("defs");
     var marker = svgEl("marker", {
@@ -3550,23 +2393,13 @@
     }
 
     if (!activeList.length) {
-      var partVM = aria.match(/Order\s+(L\d{2})\s+\(CH(\d{2})\s+·\s+(T[1-7])\*\s+·\s+\{([^}]+)\}\)/i) ||
-        visibleText.match(/ORDER\s+(L\d{2}).*?CH(\d{2})\s+·\s+(T[1-7])\*\s+·\s+\{([^}]+)\}/i);
-      if (partVM) {
-        mode = "part-v";
-        orderCode = partVM[1].toUpperCase();
-        chapterCode = "CH" + partVM[2];
-        primarySite = partVM[3].toUpperCase();
-        activeList = partVM[4].match(/T[1-7]/g) || [];
-      } else {
-        var partVIM = aria.match(/CH(8[6-9]|9[0-2])\s+·\s+(T[1-7])\b/i) ||
-          visibleText.match(/CH(8[6-9]|9[0-2])\s+·\s+(T[1-7])\b/i);
-        if (partVIM) {
-          mode = "part-vi";
-          chapterCode = "CH" + partVIM[1];
-          primarySite = partVIM[2].toUpperCase();
-          activeList = [primarySite];
-        }
+      var partVIM = aria.match(/CH(8[6-9]|9[0-2])\s+·\s+(T[1-7])\b/i) ||
+        visibleText.match(/CH(8[6-9]|9[0-2])\s+·\s+(T[1-7])\b/i);
+      if (partVIM) {
+        mode = "part-vi";
+        chapterCode = "CH" + partVIM[1];
+        primarySite = partVIM[2].toUpperCase();
+        activeList = [primarySite];
       }
     }
 
@@ -3588,7 +2421,7 @@
 
     var aside = makeEl("aside", "stoch-circuit-minimap", {
       role: "region",
-      "aria-label": t("minimapAria"),
+      "aria-label": mt("minimapAria", "Mediation circuit mini-map"),
       "data-minimap-mode": mode
     });
 
@@ -3598,8 +2431,8 @@
 
     var infoBox = makeEl("div", "stoch-circuit-minimap-meta");
     var kickerText = mode === "part-v"
-      ? t("minimapKickerV", orderCode + " · " + chapterCode)
-      : t("minimapKickerVI", chapterCode + " · " + primarySite);
+      ? mt("minimapKickerV", "Part V Circuit Map · Order {v}", orderCode + " · " + chapterCode)
+      : mt("minimapKickerVI", "Part VI Laminar Station · {v}", chapterCode + " · " + primarySite);
     var kickerRow = makeEl("div", "stoch-circuit-minimap-kicker-row");
     kickerRow.appendChild(makeEl("p", "stoch-circuit-minimap-kicker", null, kickerText));
     var atlasBtn = makeEl("button", "stoch-mm-atlas-btn", { type: "button" }, mt("atlasTitle", "Atlas") + " ⤢");
@@ -3610,7 +2443,7 @@
     infoBox.appendChild(kickerRow);
 
     var guardRow = makeEl("div", "stoch-circuit-minimap-guards");
-    guardRow.appendChild(makeEl("span", "stoch-circuit-minimap-label", null, t("minimapActiveGuards")));
+    guardRow.appendChild(makeEl("span", "stoch-circuit-minimap-label", null, mt("minimapActiveGuards", "Active guards")));
     for (var g = 0; g < activeList.length; g++) {
       var siteId = activeList[g];
       var sMeta = CIRCUIT_SITES[siteId];
@@ -3627,13 +2460,13 @@
 
     if (mode === "part-v" && sig) {
       var sigRow = makeEl("div", "stoch-circuit-minimap-sig");
-      sigRow.appendChild(makeEl("span", "stoch-circuit-minimap-label", null, t("minimapSignature")));
+      sigRow.appendChild(makeEl("span", "stoch-circuit-minimap-label", null, mt("minimapSignature", "Signature (E, V, G)")));
       sigRow.appendChild(makeEl("code", "stoch-mm-sig-code", null, "(" + sig[0] + ", " + sig[1] + ", " + sig[2] + ")"));
       var expMsgs = [];
-      if (sig[0] === 0) expMsgs.push(t("minimapExpE"));
-      if (sig[1] === 0) expMsgs.push(t("minimapExpV"));
-      if (sig[2] === 0) expMsgs.push(t("minimapExpG"));
-      if (!expMsgs.length) expMsgs.push(t("minimapKeystone"));
+      if (sig[0] === 0) expMsgs.push(mt("minimapExpE", "k₁ = 0 · Epistemic exposed locally (covered via Cone)"));
+      if (sig[1] === 0) expMsgs.push(mt("minimapExpV", "k₂ = 0 · Vital exposed locally (covered via Cone)"));
+      if (sig[2] === 0) expMsgs.push(mt("minimapExpG", "k₃ = 0 · Governance exposed locally (covered via Cone)"));
+      if (!expMsgs.length) expMsgs.push(mt("minimapKeystone", "(1, 1, 1) Trans-triadic keystone · all 3 axes guarded locally"));
       for (var m = 0; m < expMsgs.length; m++) {
         var expCls = sig[0] === 0 || sig[1] === 0 || sig[2] === 0
           ? "stoch-mm-exposure is-exposed"
@@ -3642,7 +2475,7 @@
       }
       infoBox.appendChild(sigRow);
     } else if (mode === "part-vi") {
-      infoBox.appendChild(makeEl("p", "stoch-mm-exposure is-laminar", null, t("minimapLaminar")));
+      infoBox.appendChild(makeEl("p", "stoch-mm-exposure is-laminar", null, mt("minimapLaminar", "Isolated single-site transit along laminar shot")));
     }
 
     aside.appendChild(infoBox);
@@ -3658,7 +2491,7 @@
       var bq = quotes[i];
       if (bq.classList.contains("stoch-callout")) continue;
       var raw = (bq.textContent || "").trim();
-      if (/^Layer\s+\d+\s+of\s+Part\s+V\b/i.test(raw) || /\{T[1-7][A-Za-z]*\s*,/.test(raw)) continue;
+      if (/^Quotient\s+S[1-7]R[1-5]\b/i.test(raw) || /\{T[1-7][A-Za-z]*\s*,/.test(raw)) continue;
       var firstStrong = bq.querySelector("p:first-child > strong:first-child");
       if (!firstStrong) continue;
       var lead = (firstStrong.textContent || "").trim();
@@ -3885,31 +2718,7 @@
     return isDarkOS();
   }
 
-  function getActivePaletteKey() {
-    var dark = isDarkThemeActive();
-    var nm = document.documentElement.getAttribute("data-stoch-spectrum") || "575";
-    var contrast = document.documentElement.getAttribute("data-stoch-contrast") || "standard";
-    return (dark ? "dark" : "light") + ":" + nm + ":" + contrast;
-  }
-
-  function readCssToken(style, name, fallback) {
-    if (!style) return fallback;
-    var val = style.getPropertyValue(name);
-    return val && val.trim() ? val.trim() : fallback;
-  }
-
-  var deferredInstallPrompt = null;
-  var pwaState = { cachedPages: 0, caching: false, done: 0, total: 0, swReady: false };
-
-  function isIosSafariNonStandalone() {
-    if (typeof navigator === "undefined" || typeof window === "undefined") return false;
-    var ua = navigator.userAgent || "";
-    var isIos = /iPad|iPhone|iPod/.test(ua) || (navigator.platform === "MacIntel" && navigator.maxTouchPoints > 1);
-    var isStandalone =
-      (window.matchMedia && window.matchMedia("(display-mode: standalone)").matches) ||
-      navigator.standalone === true;
-    return isIos && !isStandalone && /Safari/.test(ua) && !/CriOS|FxiOS|EdgiOS/.test(ua);
-  }
+  var pwaState = { cachedPages: 0, caching: false, done: 0, total: 0, swReady: false, deferredInstall: null };
 
   function rewritePwaLinks() {
     if (typeof document === "undefined" || getCurrentLang() === "en") return;
@@ -3920,158 +2729,13 @@
     if (appleLink) appleLink.setAttribute("href", siteRoot + "icons/apple-touch-icon.png");
   }
 
-  function getActiveSwTarget() {
-    if (typeof navigator === "undefined" || !("serviceWorker" in navigator)) return Promise.resolve(null);
-    if (navigator.serviceWorker.controller) return Promise.resolve(navigator.serviceWorker.controller);
-    return navigator.serviceWorker.ready
-      .then(function (reg) {
-        return navigator.serviceWorker.controller || (reg && reg.active) || null;
-      })
-      .catch(function () { return null; });
-  }
-
-  function requestOfflineStatus() {
-    getActiveSwTarget().then(function (sw) {
-      if (sw) sw.postMessage({ type: "GET_OFFLINE_STATUS" });
-    });
-  }
-
-  function refreshPwaStudioUI() {
-    var statusEl = document.getElementById("stoch-pwa-status");
-    var progressEl = document.getElementById("stoch-pwa-progress");
-    var cacheBtn = document.getElementById("stoch-pwa-cache-btn");
-    var installBtn = document.getElementById("stoch-pwa-install-btn");
-    var online = typeof navigator === "undefined" || navigator.onLine !== false;
-
-    if (statusEl) {
-      if (pwaState.caching && pwaState.total > 0) {
-        statusEl.textContent = t("pwaCachingProgress", pwaState.done + "/" + pwaState.total);
-      } else {
-        var netLabel = t(online ? "pwaOnline" : "pwaOffline");
-        statusEl.textContent = netLabel + " · " + t("pwaCachedPages", pwaState.cachedPages);
-      }
-    }
-    if (progressEl) {
-      if (pwaState.caching && pwaState.total > 0) {
-        var pct = Math.min(100, Math.round((pwaState.done / pwaState.total) * 100));
-        progressEl.hidden = false;
-        progressEl.style.display = "";
-        progressEl.value = pct;
-        progressEl.style.setProperty("--pwa-progress", pct + "%");
-      } else {
-        progressEl.hidden = true;
-        progressEl.style.display = "none";
-      }
-    }
-    if (cacheBtn) {
-      cacheBtn.disabled = !online || pwaState.caching;
-    }
-    if (installBtn) {
-      var showInstall = !!deferredInstallPrompt;
-      installBtn.hidden = !showInstall;
-      installBtn.style.display = showInstall ? "" : "none";
-    }
-  }
-
-  function triggerPwaInstall() {
-    if (!deferredInstallPrompt) return;
-    var promptEvent = deferredInstallPrompt;
-    deferredInstallPrompt = null;
-    refreshPwaStudioUI();
-    try {
-      promptEvent.prompt();
-      if (promptEvent.userChoice && typeof promptEvent.userChoice.then === "function") {
-        promptEvent.userChoice.then(function () {
-          refreshPwaStudioUI();
-        }).catch(function () {});
-      }
-    } catch (e) {}
-  }
-
-  function collectBookUrlsForOffline() {
-    var seen = {};
-    var urls = [];
-    function addUrl(raw, baseHref) {
-      if (!raw) return;
-      try {
-        var u = new URL(raw, baseHref || window.location.href);
-        if (u.origin !== window.location.origin) return;
-        if (u.pathname.toLowerCase().endsWith(".pdf")) return;
-        u.hash = "";
-        if (!seen[u.href]) {
-          seen[u.href] = true;
-          urls.push(u.href);
-        }
-      } catch (e) {}
-    }
-    addUrl(window.location.href);
-    var links = document.querySelectorAll("#mdbook-sidebar a[href]");
-    for (var i = 0; i < links.length; i++) {
-      addUrl(links[i].getAttribute("href"));
-    }
-    var siteAbs = new URL(getSiteRoot() || "./", window.location.href).href;
-    if (typeof window.fetch !== "function") return Promise.resolve(urls);
-    return window
-      .fetch(siteAbs + "assets/offline-manifest.json", { credentials: "same-origin" })
-      .then(function (r) { return r.ok ? r.json() : null; })
-      .then(function (data) {
-        if (data && Array.isArray(data.assets)) {
-          for (var j = 0; j < data.assets.length; j++) addUrl(data.assets[j], siteAbs);
-        }
-        return urls;
-      })
-      .catch(function () { return urls; });
-  }
-
-  function startOfflineBookCache() {
-    if (pwaState.caching) return;
-    collectBookUrlsForOffline().then(function (urls) {
-      if (!urls.length) return;
-      getActiveSwTarget().then(function (sw) {
-        if (!sw) return;
-        pwaState.caching = true;
-        pwaState.done = 0;
-        pwaState.total = urls.length;
-        refreshPwaStudioUI();
-        sw.postMessage({ type: "CACHE_URLS", urls: urls });
-      });
-    });
-  }
-
-  function showPwaUpdateToast(waitingWorker) {
-    if (!waitingWorker || typeof document === "undefined" || !document.body) return;
-    var existing = document.querySelector(".stoch-pwa-toast");
-    if (existing && existing.parentNode) existing.parentNode.removeChild(existing);
-
-    var toast = makeEl("div", "stoch-pwa-toast", { role: "status", "aria-live": "polite" });
-    toast.appendChild(makeEl("span", "stoch-pwa-toast-msg", null, t("pwaUpdateMsg")));
-    var reloadBtn = makeEl("button", "stoch-pwa-toast-btn", { type: "button" }, t("pwaReload"));
-    var dismissBtn = makeEl("button", "stoch-pwa-toast-dismiss", { type: "button", "aria-label": t("pwaDismiss") }, "✕");
-    toast.appendChild(reloadBtn);
-    toast.appendChild(dismissBtn);
-    document.body.appendChild(toast);
-
-    var reloading = false;
-    reloadBtn.addEventListener("click", function () {
-      if (reloading) return;
-      reloading = true;
-      navigator.serviceWorker.addEventListener("controllerchange", function () {
-        window.location.reload();
-      });
-      waitingWorker.postMessage({ type: "SKIP_WAITING" });
-    });
-    dismissBtn.addEventListener("click", function () {
-      if (toast.parentNode) toast.parentNode.removeChild(toast);
-    });
-  }
-
   function syncOfflinePill(announceChange) {
     if (typeof document === "undefined") return;
     var online = typeof navigator === "undefined" || navigator.onLine !== false;
     var pill = document.getElementById("stoch-pwa-offline-pill");
     if (!pill) {
       var bar = document.getElementById("mdbook-menu-bar");
-      pill = makeEl("div", "stoch-pwa-offline-pill", { id: "stoch-pwa-offline-pill", role: "status" }, t("pwaOfflinePill"));
+      pill = makeEl("div", "stoch-pwa-offline-pill", { id: "stoch-pwa-offline-pill", role: "status" }, mt("pwaOfflinePill", "Offline — cached copy"));
       if (bar && bar.parentNode) {
         bar.parentNode.insertBefore(pill, bar.nextSibling);
       } else if (document.body) {
@@ -4082,9 +2746,10 @@
     }
     pill.hidden = online;
     pill.style.display = online ? "none" : "";
-    refreshPwaStudioUI();
+    var ps = stochFeatures["pwa-studio"];
+    if (ps && ps.refreshUI) ps.refreshUI();
     if (announceChange) {
-      announceStatus(t(online ? "pwaOnline" : "pwaOfflinePill"));
+      announceStatus(online ? mt("pwaOnline", "Online") : mt("pwaOfflinePill", "Offline — cached copy"));
     }
   }
 
@@ -4100,13 +2765,15 @@
 
     window.addEventListener("beforeinstallprompt", function (event) {
       event.preventDefault();
-      deferredInstallPrompt = event;
-      refreshPwaStudioUI();
+      pwaState.deferredInstall = event;
+      var ps = stochFeatures["pwa-studio"];
+      if (ps && ps.refreshUI) ps.refreshUI();
     });
     window.addEventListener("appinstalled", function () {
-      deferredInstallPrompt = null;
-      refreshPwaStudioUI();
-      announceStatus(t("pwaInstallDone"));
+      pwaState.deferredInstall = null;
+      var ps = stochFeatures["pwa-studio"];
+      if (ps && ps.refreshUI) ps.refreshUI();
+      announceStatus(mt("pwaInstallDone", "Stochology installed as app"));
     });
 
     if (
@@ -4117,25 +2784,6 @@
       return;
     }
 
-    navigator.serviceWorker.addEventListener("message", function (event) {
-      var data = event.data;
-      if (!data || typeof data.type !== "string") return;
-      if (data.type === "OFFLINE_STATUS") {
-        pwaState.cachedPages = data.cachedPages || 0;
-        refreshPwaStudioUI();
-      } else if (data.type === "CACHE_PROGRESS") {
-        pwaState.caching = true;
-        pwaState.done = data.done || 0;
-        pwaState.total = data.total || pwaState.total;
-        refreshPwaStudioUI();
-      } else if (data.type === "CACHE_COMPLETE") {
-        pwaState.caching = false;
-        pwaState.cachedPages = data.cachedPages || pwaState.cachedPages;
-        refreshPwaStudioUI();
-        announceStatus(t("pwaSavedDone", pwaState.cachedPages));
-      }
-    });
-
     function registerSw() {
       var swScope = getSiteRoot() || "./";
       navigator.serviceWorker
@@ -4143,18 +2791,17 @@
         .then(function (reg) {
           pwaState.swReady = true;
           if (reg.waiting && navigator.serviceWorker.controller) {
-            showPwaUpdateToast(reg.waiting);
+            openFeature("pwa-studio", "showUpdateToast", reg.waiting);
           }
           reg.addEventListener("updatefound", function () {
             var nw = reg.installing;
             if (!nw) return;
             nw.addEventListener("statechange", function () {
               if (nw.state === "installed" && navigator.serviceWorker.controller) {
-                showPwaUpdateToast(nw);
+                openFeature("pwa-studio", "showUpdateToast", nw);
               }
             });
           });
-          requestOfflineStatus();
         })
         .catch(function () {});
     }
@@ -4235,28 +2882,43 @@
       existing._stochModal.titleEl.textContent = opts.title || "";
       return existing._stochModal;
     }
-    var dlg = makeEl("dialog", "stoch-modal " + (opts.cls || ""), {
-      id: opts.id,
-      "aria-modal": "true",
-      "aria-labelledby": opts.id + "-title"
-    });
-    var hdr = makeEl("div", "stoch-quote-dialog-header");
-    var titleEl = makeEl("h3", "stoch-quote-dialog-title", { id: opts.id + "-title" }, opts.title || "");
-    var closeBtn = makeEl("button", "stoch-quote-dialog-close", { type: "button", "aria-label": mt("close", "Close") }, "✕");
-    hdr.appendChild(titleEl); hdr.appendChild(closeBtn);
-    var body = makeEl("div", "stoch-quote-dialog-body");
-    dlg.appendChild(hdr); dlg.appendChild(body);
+    var titleId = opts.titleId || (opts.id + "-title");
+    var dlgAttrs = { id: opts.id, "aria-modal": "true", "aria-labelledby": titleId };
+    if (opts.closedby) dlgAttrs.closedby = opts.closedby;
+    var dlg = makeEl("dialog", "stoch-modal " + (opts.cls || ""), dlgAttrs);
+    var hdr = makeEl("div", opts.headerCls || "stoch-quote-dialog-header");
+    var titleEl = makeEl(opts.titleTag || "h3", opts.titleCls || "stoch-quote-dialog-title", { id: titleId }, opts.title || "");
+    var closeBtn = makeEl("button", opts.closeCls || "stoch-quote-dialog-close", {
+      type: "button", "aria-label": opts.closeAria || mt("close", "Close")
+    }, opts.closeText || "✕");
+    hdr.appendChild(titleEl);
+    if (!opts.noBody) hdr.appendChild(closeBtn);
+    var body = opts.noBody ? null : makeEl("div", opts.bodyCls || "stoch-quote-dialog-body");
+    dlg.appendChild(hdr);
+    if (body) dlg.appendChild(body);
     document.body.appendChild(dlg);
 
     var openerRef = opts.opener || null;
-    function closeFn() {
-      if (typeof dlg.close === "function") { try { if (dlg.open) dlg.close(); } catch (_) {} }
-      dlg.removeAttribute("open");
+    function finishClose() {
       if (opts.onClose) opts.onClose();
-      if (openerRef && document.contains(openerRef) && typeof openerRef.focus === "function") openerRef.focus();
+      var target = openerRef;
+      if ((!target || !document.contains(target) || typeof target.focus !== "function") && opts.restoreFocusFallback) {
+        target = opts.restoreFocusFallback();
+      }
+      if (target && document.contains(target) && typeof target.focus === "function") target.focus();
+      openerRef = null;
     }
-    closeBtn.addEventListener("click", function (e) { e.preventDefault(); closeFn(); });
-    dlg.addEventListener("close", function () { if (opts.onClose) opts.onClose(); });
+    function closeFn() {
+      var wasOpen = !!(dlg.open || dlg.hasAttribute("open"));
+      var usedNativeClose = false;
+      if (typeof dlg.close === "function") {
+        try { if (dlg.open) { dlg.close(); usedNativeClose = true; } } catch (_) {}
+      }
+      dlg.removeAttribute("open");
+      if (!usedNativeClose && wasOpen) finishClose();
+    }
+    closeBtn.addEventListener("click", function (e) { e.preventDefault(); e.stopPropagation(); closeFn(); });
+    dlg.addEventListener("close", finishClose);
     dlg.addEventListener("click", function (e) { if (e.target === dlg) closeFn(); });
     dlg.addEventListener("keydown", function (e) { if (e.key === "ArrowLeft" || e.key === "ArrowRight") e.stopPropagation(); });
     document.addEventListener("keydown", function (e) {
@@ -4264,19 +2926,391 @@
     }, true);
 
     var handle = {
-      el: dlg, headerEl: hdr, titleEl: titleEl, body: body,
+      el: dlg, headerEl: hdr, titleEl: titleEl, closeBtn: closeBtn, body: body,
       isOpen: function () { return !!(dlg.open || dlg.hasAttribute("open")); },
       open: function (op) {
         if (op) openerRef = op;
         closeAllMenus();
         if (typeof dlg.showModal === "function") { try { dlg.showModal(); } catch (_) { dlg.setAttribute("open", "open"); } }
         else dlg.setAttribute("open", "open");
-        closeBtn.focus();
+        if (!opts.noAutoFocusClose) closeBtn.focus();
       },
       close: closeFn
     };
     dlg._stochModal = handle;
     return handle;
+  }
+
+  function dlBlob(blob, filename) {
+    var u = URL.createObjectURL(blob), a = document.createElement("a");
+    a.href = u; a.download = filename; document.body.appendChild(a); a.click(); document.body.removeChild(a);
+    setTimeout(function () { URL.revokeObjectURL(u); }, 1500);
+  }
+
+  function readCssTokens(defaults) {
+    var st = typeof window !== "undefined" && typeof window.getComputedStyle === "function"
+      ? window.getComputedStyle(document.documentElement)
+      : null;
+    var out = {};
+    for (var k in defaults) {
+      if (!Object.prototype.hasOwnProperty.call(defaults, k)) continue;
+      var spec = defaults[k];
+      var isArr = Array.isArray(spec);
+      var cssVar = isArr ? spec[0] : k;
+      var fb = isArr ? spec[1] : spec;
+      var v = st ? st.getPropertyValue(cssVar) : "";
+      out[k] = v && v.trim() ? v.trim() : fb;
+    }
+    return out;
+  }
+
+  function onThemeChange(el, cb) {
+    if (typeof MutationObserver !== "function" || typeof cb !== "function") return null;
+    var obs = new MutationObserver(function () {
+      if (el && !el.isConnected) { obs.disconnect(); return; }
+      cb();
+    });
+    obs.observe(document.documentElement, { attributes: true, attributeFilter: ["class", "style", "data-stoch-spectrum"] });
+    return obs;
+  }
+
+  function getChapterNum() {
+    var m = (getCurrentPageFile() || "").match(/^(\d{2})-/);
+    return m ? parseInt(m[1], 10) : -1;
+  }
+
+  function makeSegRow(opts) {
+    opts = opts || {};
+    var row = makeEl("div", opts.cls || "stoch-quote-seg-row");
+    var btns = {};
+    var activeId = opts.activeId;
+    function setActive(id) {
+      activeId = id;
+      for (var k in btns) {
+        if (Object.prototype.hasOwnProperty.call(btns, k)) {
+          btns[k].setAttribute("aria-pressed", k === id ? "true" : "false");
+        }
+      }
+    }
+    var items = opts.items || [];
+    for (var i = 0; i < items.length; i++) {
+      (function (item) {
+        var id = item[0], label = item[1], extra = item[2];
+        var attrs = { type: "button", "aria-pressed": id === activeId ? "true" : "false" };
+        if (extra) {
+          for (var ak in extra) {
+            if (Object.prototype.hasOwnProperty.call(extra, ak)) attrs[ak] = extra[ak];
+          }
+        }
+        var btn = makeEl("button", opts.btnCls || "stoch-quote-seg-btn", attrs, label);
+        btn.addEventListener("click", function () {
+          setActive(id);
+          if (opts.onSelect) opts.onSelect(id, btn);
+        });
+        btns[id] = btn;
+        row.appendChild(btn);
+      })(items[i]);
+    }
+    return { el: row, btns: btns, setActive: setActive };
+  }
+
+  function makeFileButton(opts) {
+    opts = opts || {};
+    var inpAttrs = { type: "file" };
+    if (opts.accept) inpAttrs.accept = opts.accept;
+    if (opts.multiple) inpAttrs.multiple = "multiple";
+    var input = makeEl("input", "sr-only", inpAttrs);
+    var button = makeEl("button", opts.cls || "stoch-bm-mini-btn", { type: "button" }, opts.label || "Import");
+    button.addEventListener("click", function () { input.click(); });
+    input.addEventListener("change", function () {
+      var files = input.files;
+      if (!files || !files.length) return;
+      if (opts.onFiles) {
+        opts.onFiles(files);
+      } else if (opts.onText) {
+        for (var i = 0; i < files.length; i++) {
+          (function (file) {
+            var reader = new FileReader();
+            reader.onload = function () { opts.onText(String(reader.result || ""), file); };
+            reader.readAsText(file);
+          })(files[i]);
+        }
+      }
+      input.value = "";
+    });
+    if (opts.parent) {
+      opts.parent.appendChild(input);
+      opts.parent.appendChild(button);
+    }
+    return { input: input, button: button };
+  }
+
+  function chapterHref(file, lang) {
+    var l = lang || getCurrentLang();
+    return getSiteRoot() + (l === "en" ? "" : l + "/") + file;
+  }
+
+  var IDB_NAME = "stochology-studio-v1";
+  var IDB_STORE = "kv";
+  var LS_MIRROR_LIMIT = 65536;
+  var memStore = Object.create(null);
+  var idbPromise = null;
+
+  function hasIdb() {
+    return typeof window !== "undefined" && !!window.indexedDB;
+  }
+
+  function openIdb() {
+    if (!hasIdb()) return Promise.resolve(null);
+    if (idbPromise) return idbPromise;
+    idbPromise = new Promise(function (resolve) {
+      try {
+        var req = window.indexedDB.open(IDB_NAME, 1);
+        req.onupgradeneeded = function () {
+          var db = req.result;
+          if (!db.objectStoreNames.contains(IDB_STORE)) {
+            db.createObjectStore(IDB_STORE);
+          }
+        };
+        req.onsuccess = function () { resolve(req.result); };
+        req.onerror = function () { resolve(null); };
+      } catch (e) { resolve(null); }
+    });
+    return idbPromise;
+  }
+
+  function idbGetRaw(key) {
+    return openIdb().then(function (db) {
+      if (!db) return null;
+      return new Promise(function (resolve) {
+        try {
+          var tx = db.transaction(IDB_STORE, "readonly");
+          var req = tx.objectStore(IDB_STORE).get(key);
+          req.onsuccess = function () { resolve(typeof req.result === "string" ? req.result : null); };
+          req.onerror = function () { resolve(null); };
+        } catch (e) { resolve(null); }
+      });
+    });
+  }
+
+  function idbPutRaw(key, raw) {
+    return openIdb().then(function (db) {
+      if (!db) return false;
+      return new Promise(function (resolve) {
+        try {
+          var tx = db.transaction(IDB_STORE, "readwrite");
+          tx.objectStore(IDB_STORE).put(raw, key);
+          tx.oncomplete = function () { resolve(true); };
+          tx.onerror = function () { resolve(false); };
+        } catch (e) { resolve(false); }
+      });
+    });
+  }
+
+  function idbHydrate() {
+    if (!hasIdb()) return;
+    openIdb().then(function (db) {
+      if (!db) return;
+      try {
+        var tx = db.transaction(IDB_STORE, "readonly");
+        var store = tx.objectStore(IDB_STORE);
+        if (typeof store.openCursor !== "function") return;
+        var changed = false;
+        var seen = Object.create(null);
+        var curReq = store.openCursor();
+        curReq.onsuccess = function (ev) {
+          var cur = ev && ev.target ? ev.target.result : curReq.result;
+          if (cur) {
+            if (typeof cur.key === "string" && typeof cur.value === "string") {
+              seen[cur.key] = true;
+              if (memStore[cur.key] !== cur.value) {
+                memStore[cur.key] = cur.value;
+                changed = true;
+              }
+            }
+            cur.continue();
+            return;
+          }
+          // One-time migration of existing localStorage stoch-* keys not yet in IndexedDB.
+          try {
+            if (window.localStorage && typeof window.localStorage.length === "number") {
+              for (var i = 0; i < window.localStorage.length; i++) {
+                var k = window.localStorage.key(i);
+                if (k && k.indexOf("stoch") === 0 && !seen[k]) {
+                  var lsVal = window.localStorage.getItem(k);
+                  if (typeof lsVal === "string") {
+                    memStore[k] = lsVal;
+                    idbPutRaw(k, lsVal);
+                  }
+                }
+              }
+            }
+          } catch (e) {}
+          if (changed && typeof window.dispatchEvent === "function" && typeof window.CustomEvent === "function") {
+            window.dispatchEvent(new window.CustomEvent("stoch-storage-ready"));
+          }
+        };
+      } catch (e) {}
+    });
+  }
+
+  function readJson(key, fb) {
+    try {
+      var r = typeof memStore[key] === "string" ? memStore[key] : null;
+      if (r === null && window.localStorage) {
+        r = window.localStorage.getItem(key);
+        if (typeof r === "string") memStore[key] = r;
+      }
+      var p = r ? JSON.parse(r) : fb;
+      return (p !== null && p !== undefined) ? p : fb;
+    } catch (e) { return fb; }
+  }
+
+  function writeJson(key, val) {
+    try {
+      var raw = JSON.stringify(val);
+      memStore[key] = raw;
+      var useIdb = hasIdb();
+      if (useIdb) idbPutRaw(key, raw);
+      if (window.localStorage) {
+        if (!useIdb || raw.length <= LS_MIRROR_LIMIT) {
+          try { window.localStorage.setItem(key, raw); } catch (e) {}
+        } else {
+          try { window.localStorage.removeItem(key); } catch (e) {}
+        }
+      }
+    } catch (e) {}
+  }
+
+  function readJsonAsync(key, fb) {
+    return idbGetRaw(key).then(function (raw) {
+      if (typeof raw === "string") {
+        memStore[key] = raw;
+        try {
+          var p = JSON.parse(raw);
+          return (p !== null && p !== undefined) ? p : fb;
+        } catch (e) { return fb; }
+      }
+      return readJson(key, fb);
+    });
+  }
+
+  function writeJsonAsync(key, val) {
+    try {
+      var raw = JSON.stringify(val);
+      memStore[key] = raw;
+      var useIdb = hasIdb();
+      if (window.localStorage) {
+        if (!useIdb || raw.length <= LS_MIRROR_LIMIT) {
+          try { window.localStorage.setItem(key, raw); } catch (e) {}
+        } else {
+          try { window.localStorage.removeItem(key); } catch (e) {}
+        }
+      }
+      return useIdb ? idbPutRaw(key, raw) : Promise.resolve(true);
+    } catch (e) {
+      return Promise.resolve(false);
+    }
+  }
+
+  function storageBackend() {
+    return hasIdb() ? "indexeddb" : "localstorage";
+  }
+
+  function bytesToHex(buf) {
+    return Array.from(new Uint8Array(buf)).map(function (b) { return b.toString(16).padStart(2, "0"); }).join("");
+  }
+
+  function createTabbedModal(opts) {
+    var mdl = createModal(opts), body = mdl.body;
+    body.innerHTML = "";
+    var tabsEl = makeEl("div", opts.tabsCls || "stoch-tabs", { role: "tablist" });
+    var panels = {}, tabBtns = {}, defs = opts.tabs || [];
+    var activeId = opts.initialTab || (defs[0] && defs[0][0]);
+    var pfx = opts.tabIdPrefix;
+    function activate(id, moveFocus) {
+      defs.forEach(function (d) {
+        var on = d[0] === id;
+        tabBtns[d[0]].setAttribute("aria-selected", on ? "true" : "false");
+        if (opts.arrowNav) tabBtns[d[0]].tabIndex = on ? 0 : -1;
+        panels[d[0]].hidden = !on;
+      });
+      if (moveFocus && tabBtns[id]) tabBtns[id].focus();
+    }
+    defs.forEach(function (d) {
+      var id = d[0], on = id === activeId;
+      var btnAttrs = { type: "button", role: "tab", "aria-selected": on ? "true" : "false" };
+      var panelAttrs = null;
+      if (pfx) {
+        btnAttrs.id = pfx + "-tab-" + id;
+        btnAttrs["aria-controls"] = pfx + "-panel-" + id;
+        if (opts.arrowNav) btnAttrs.tabindex = on ? "0" : "-1";
+        panelAttrs = { id: pfx + "-panel-" + id, role: "tabpanel", "aria-labelledby": btnAttrs.id, tabindex: "0" };
+      }
+      var b = makeEl("button", opts.tabCls || "stoch-tab", btnAttrs, d[1]);
+      var p = makeEl(opts.panelTag || "div", opts.panelCls || "stoch-panel", panelAttrs);
+      p.hidden = !on;
+      b.addEventListener("click", function () { activate(id, !!opts.arrowNav); });
+      tabBtns[id] = b; panels[id] = p; tabsEl.appendChild(b);
+    });
+    if (opts.arrowNav) {
+      tabsEl.addEventListener("keydown", function (event) {
+        var idx = -1;
+        for (var i = 0; i < defs.length; i++) {
+          if (tabBtns[defs[i][0]] === document.activeElement) { idx = i; break; }
+        }
+        if (idx < 0) idx = 0;
+        var rtl = document.documentElement.dir === "rtl";
+        var nextIdx = null;
+        if (event.key === "ArrowRight") nextIdx = idx + (rtl ? -1 : 1);
+        else if (event.key === "ArrowLeft") nextIdx = idx + (rtl ? 1 : -1);
+        else if (event.key === "Home") nextIdx = 0;
+        else if (event.key === "End") nextIdx = defs.length - 1;
+        if (nextIdx === null) return;
+        event.preventDefault();
+        event.stopPropagation();
+        var wrapped = ((nextIdx % defs.length) + defs.length) % defs.length;
+        activate(defs[wrapped][0], true);
+      });
+    }
+    if (opts.tabsOutsideBody) mdl.el.insertBefore(tabsEl, body);
+    else body.appendChild(tabsEl);
+    defs.forEach(function (d) { body.appendChild(panels[d[0]]); });
+    return { mdl: mdl, tabs: tabsEl, panels: panels, tabBtns: tabBtns, activate: activate };
+  }
+
+  function createPopover(ariaLabel) {
+    var pop = null, anchor = null;
+    function close() { if (pop) pop.hidden = true; }
+    function open(anchorEl, fillFn, maxW, estH) {
+      anchor = anchorEl;
+      if (!pop) {
+        pop = makeEl("div", "stoch-prov-pop", { role: "dialog", "aria-label": ariaLabel || "Details" });
+        document.body.appendChild(pop);
+        document.addEventListener("pointerdown", function (e) {
+          if (pop && !pop.hidden && !pop.contains(e.target) && e.target !== anchor && !(anchor && anchor.contains(e.target))) close();
+        }, true);
+        document.addEventListener("keydown", function (e) { if (e.key === "Escape" && pop && !pop.hidden) close(); }, true);
+      }
+      pop.innerHTML = "";
+      fillFn(pop, close);
+      pop.hidden = false;
+      var r = anchorEl.getBoundingClientRect(), vw = window.innerWidth, vh = window.innerHeight;
+      pop.style.left = Math.max(8, Math.min(vw - (maxW || 370), Math.round(r.left))) + "px";
+      pop.style.top = (r.bottom + (estH || 240) < vh ? Math.round(r.bottom + 8) : Math.max(60, Math.round(r.top - (estH || 220)))) + "px";
+      return pop;
+    }
+    return { open: open, close: close };
+  }
+
+  function createInlineNoteEditor(card, opts) {
+    var box = card.querySelector(".stoch-bm-note-edit");
+    if (box) { box.hidden = !box.hidden; return; }
+    box = makeEl("div", "stoch-bm-note-edit");
+    var inp = makeEl("input", "stoch-bm-note-input", { type: "text", value: opts.value || "", placeholder: opts.placeholder || "" });
+    var sv = makeEl("button", "stoch-bm-mini-btn", { type: "button" }, opts.saveLabel || "✓");
+    sv.addEventListener("click", function () { opts.onSave(inp.value.trim(), box); });
+    box.appendChild(inp); box.appendChild(sv); card.appendChild(box); inp.focus();
   }
 
   function injectBookmarksButton() {
@@ -4356,6 +3390,25 @@
 
   function autoloadModules() {
     loadModule("i18n").then(function () {
+      var tToggle = document.getElementById("mdbook-theme-toggle");
+      var tList = document.getElementById("mdbook-theme-list");
+      if (tToggle && tList) {
+        localizeSpectrumPopover(tToggle, tList);
+        syncSpectrumUI(tList);
+      }
+      [
+        ["stoch-pdf-download", "pdfTitle", "Download PDF editions"],
+        ["stoch-lang-toggle", "languageTitle", "Switch language"],
+        ["stoch-font-toggle", "readingStudioTitle", "Reading & accessibility studio"],
+        ["stoch-outline-toggle", "outlineTitle", "On this page"],
+        ["stoch-help-toggle", "helpTitle", "Guide, controls & shortcuts (?)"],
+        ["stoch-more-toggle", "moreTitle", "More tools"]
+      ].forEach(function (sp) {
+        var el = document.getElementById(sp[0]);
+        if (el) { var lbl = mt(sp[1], sp[2]); el.title = lbl; el.setAttribute("aria-label", lbl); }
+      });
+      var barTitle = document.getElementById("stoch-bar-title");
+      if (barTitle) barTitle.setAttribute("aria-label", mt("scrollToTop", "Scroll to top"));
       var bt = document.getElementById("stoch-bookmarks-toggle");
       if (bt) { bt.title = mt("bookmarks", "Bookmarks") + " (B)"; bt.setAttribute("aria-label", mt("bookmarks", "Bookmarks")); }
       var tt = document.getElementById("stoch-tools-toggle");
@@ -4368,26 +3421,54 @@
 
   if (typeof window !== "undefined") {
     window.__stochShell = {
+      langs: PDF_EDITIONS.map(function (e) { return [e.code, e.label]; }),
       getSiteRoot: getSiteRoot,
       getCurrentLang: getCurrentLang,
       getCurrentPageFile: getCurrentPageFile,
-      t: t,
+      getChapterNum: getChapterNum,
       mt: mt,
       makeEl: makeEl,
       svgEl: svgEl,
+      makeSegRow: makeSegRow,
+      makeFileButton: makeFileButton,
+      dlBlob: dlBlob,
+      readCssTokens: readCssTokens,
+      onThemeChange: onThemeChange,
       announceStatus: announceStatus,
       closeAllMenus: closeAllMenus,
       extractRenderedText: extractRenderedText,
       normalizeMathText: normalizeMathText,
       isAnyDialogOpen: isAnyDialogOpen,
       isEditableTarget: isEditableTarget,
-      openSvgZoomModal: openSvgZoomModal,
       createModal: createModal,
+      createTabbedModal: createTabbedModal,
+      createPopover: createPopover,
+      createInlineNoteEditor: createInlineNoteEditor,
+      chapterHref: chapterHref,
+      readJson: readJson,
+      writeJson: writeJson,
+      readJsonAsync: readJsonAsync,
+      writeJsonAsync: writeJsonAsync,
+      storageBackend: storageBackend,
+      bytesToHex: bytesToHex,
       copyText: copyText,
       loadModule: loadModule,
       fetchJson: fetchJson,
       setFocusModeActive: setFocusModeActive,
       openFeature: openFeature,
+      _studio: {
+        TYPEFACES: TYPEFACES,
+        SCALES: STUDIO_SCALES,
+        DEFAULTS: STUDIO_DEFAULTS,
+        KEYS: { font: TYPEFACE_KEY, scale: SCALE_KEY, leading: LEADING_KEY, align: ALIGN_KEY, focus: FOCUS_KEY, contrast: CONTRAST_KEY },
+        readOption: readStudioOption,
+        writeOption: writeStudioOption,
+        readState: readReadingStudioState,
+        applyState: applyReadingStudioState,
+        syncFocusSidebar: syncFocusSidebar,
+        wirePopoverMenu: wirePopoverMenu
+      },
+      _pwa: { state: pwaState },
       registerFeature: function (name, api) { stochFeatures[name] = api; },
       onMathReady: function (cb) {
         if (mathTypesetDone) { try { cb(); } catch (e) {} }
@@ -4401,6 +3482,7 @@
   }
 
   // Paint with saved reading studio settings before controls are wired up.
+  idbHydrate();
   document.documentElement.classList.add("stoch-help-ready");
   applyReadingStudioState(readReadingStudioState());
   rewritePwaLinks();
@@ -4418,51 +3500,249 @@
     window.addEventListener("load", dismissPageLoader);
   }
 
-  window.MathJax = {
-    tex: {
-      inlineMath: [["$", "$"], ["\\(", "\\)"]],
-      displayMath: [["$$", "$$"], ["\\[", "\\]"]],
-      processEscapes: true
-    },
-    options: {
-      skipHtmlTags: ["script", "noscript", "style", "textarea", "pre", "code", "svg"]
-    },
-    startup: {
-      pageReady: function () {
-        var readyPromise;
-        if (domPreparedPromise) {
-          readyPromise = domPreparedPromise.then(function () {
-            return window.MathJax.startup.defaultPageReady();
-          });
+  function scheduleIdle(fn, timeoutMs, fallbackMs) {
+    if (typeof window !== "undefined" && typeof window.requestIdleCallback === "function") {
+      window.requestIdleCallback(fn, timeoutMs ? { timeout: timeoutMs } : undefined);
+    } else {
+      setTimeout(fn, fallbackMs || 0);
+    }
+  }
+
+  function textHasMathDelimiters(text) {
+    if (!text) return false;
+    if (text.indexOf("$") === -1 && text.indexOf("\\") === -1) return false;
+    var inInline = false;
+    var inDisplay = false;
+    var inParen = false;
+    var inBracket = false;
+    for (var i = 0, n = text.length; i < n; i++) {
+      var ch = text.charAt(i);
+      if (ch === "\\" && i + 1 < n) {
+        var nx = text.charAt(i + 1);
+        if (nx === "(") { inParen = true; i += 1; continue; }
+        if (nx === ")" && inParen) return true;
+        if (nx === "[") { inBracket = true; i += 1; continue; }
+        if (nx === "]" && inBracket) return true;
+        i += 1;
+        continue;
+      }
+      if (ch === "$") {
+        if (i + 1 < n && text.charAt(i + 1) === "$") {
+          if (inDisplay) return true;
+          inDisplay = true;
+          i += 1;
         } else {
-          prepareDocumentForMathAndTables();
-          readyPromise = window.MathJax.startup.defaultPageReady();
+          if (inInline) return true;
+          inInline = true;
         }
-        return readyPromise.then(function () {
-          var root = document.querySelector("main") || document.body;
-          if (root) enhanceResponsiveTables(root, true);
-          refreshBarTitleText();
-          mathTypesetDone = true;
-          for (var c = 0; c < mathReadyCallbacks.length; c++) {
-            try { mathReadyCallbacks[c](); } catch (e) {}
-          }
-          mathReadyCallbacks = [];
-        });
       }
     }
-  };
+    return false;
+  }
 
-  // MathJax is vendored beside the theme, fonts included, so the algebra on the page does not
-  // depend on a third party answering at read time. The CDN stays only as a fallback for a
-  // partial deploy, where the theme directory was published without its payload.
-  var s = document.createElement("script");
-  s.src = getSiteRoot() + "mathjax/tex-chtml.js";
-  s.async = true;
-  s.onerror = function () {
-    var fallback = document.createElement("script");
-    fallback.src = "https://cdn.jsdelivr.net/npm/mathjax@3.2.2/es5/tex-chtml.js";
-    fallback.async = true;
-    document.head.appendChild(fallback);
-  };
-  document.head.appendChild(s);
+  function hasMathDelimiters(container) {
+    if (!container) return false;
+    var rawText = container.textContent || "";
+    if (rawText.indexOf("$") === -1 && rawText.indexOf("\\") === -1) return false;
+    if (typeof document.createTreeWalker !== "function" || typeof NodeFilter === "undefined") {
+      return textHasMathDelimiters(rawText);
+    }
+    var walker = document.createTreeWalker(container, NodeFilter.SHOW_TEXT, {
+      acceptNode: function (node) {
+        var p = node.parentElement;
+        if (!p) return NodeFilter.FILTER_REJECT;
+        if (p.closest && p.closest("script, noscript, style, textarea, pre, code, svg")) {
+          return NodeFilter.FILTER_REJECT;
+        }
+        return NodeFilter.FILTER_ACCEPT;
+      }
+    });
+    var curBlock = null;
+    var curChunks = [];
+    while (walker.nextNode()) {
+      var node = walker.currentNode;
+      var v = node.nodeValue;
+      if (!v) continue;
+      if (textHasMathDelimiters(v)) return true;
+      var p = node.parentElement;
+      var blk = p && p.closest
+        ? p.closest("p, li, td, th, blockquote, figcaption, h1, h2, h3, h4, h5, h6, dd, dt, summary, caption")
+        : container;
+      if (!blk) blk = container;
+      if (blk !== curBlock) {
+        if (curChunks.length > 1 && textHasMathDelimiters(curChunks.join(""))) return true;
+        curBlock = blk;
+        curChunks = [v];
+      } else {
+        curChunks.push(v);
+      }
+    }
+    return curChunks.length > 1 && textHasMathDelimiters(curChunks.join(""));
+  }
+
+  function finishMathPass(root) {
+    if (root) enhanceResponsiveTables(root, true);
+    refreshBarTitleText();
+    mathTypesetDone = true;
+    for (var c = 0; c < mathReadyCallbacks.length; c++) {
+      try { mathReadyCallbacks[c](); } catch (e) {}
+    }
+    mathReadyCallbacks = [];
+  }
+
+  function collectMathCandidates(root) {
+    var raw = root.querySelectorAll(
+      "p, li, td, th, blockquote, figcaption, h1, h2, h3, h4, dd, dt, summary, caption"
+    );
+    var candidateSet = typeof Set === "function" ? new Set() : null;
+    var candidates = [];
+    for (var i = 0; i < raw.length; i++) {
+      var el = raw[i];
+      var dominated = false;
+      var p = el.parentElement;
+      while (p && p !== root) {
+        if (candidateSet ? candidateSet.has(p) : candidates.indexOf(p) !== -1) {
+          dominated = true;
+          break;
+        }
+        p = p.parentElement;
+      }
+      if (dominated) continue;
+      if (hasMathDelimiters(el)) {
+        candidates.push(el);
+        if (candidateSet) candidateSet.add(el);
+      }
+    }
+    return candidates;
+  }
+
+  function bootMathJaxIfNeeded() {
+    var mathRoot = document.querySelector("main") || document.body;
+    if (!hasMathDelimiters(mathRoot)) {
+      finishMathPass(mathRoot);
+      return;
+    }
+
+    window.MathJax = {
+      tex: {
+        inlineMath: [["$", "$"], ["\\(", "\\)"]],
+        displayMath: [["$$", "$$"], ["\\[", "\\]"]],
+        processEscapes: true
+      },
+      options: {
+        skipHtmlTags: ["script", "noscript", "style", "textarea", "pre", "code", "svg"]
+      },
+      startup: {
+        typeset: false,
+        pageReady: function () {
+          return domPreparedPromise
+            .then(function () {
+              return window.MathJax.startup.defaultPageReady();
+            })
+            .then(function () {
+              var root = document.querySelector("main") || document.body;
+              if (!root || typeof window.MathJax.typesetPromise !== "function") {
+                finishMathPass(root);
+                return;
+              }
+              var candidates = collectMathCandidates(root);
+              var sidebar = document.getElementById("mdbook-sidebar");
+              var sidebarTargets = [];
+              if (sidebar && sidebar !== root && !root.contains(sidebar)) {
+                var sbNodes = sidebar.querySelectorAll(
+                  "li.part-title, a.header-in-summary, li.chapter-item > .chapter-link-wrapper > a"
+                );
+                for (var si = 0; si < sbNodes.length; si++) {
+                  if (hasMathDelimiters(sbNodes[si])) sidebarTargets.push(sbNodes[si]);
+                }
+              }
+
+              if (candidates.length === 0) {
+                var fallbackTargets = sidebarTargets.length ? [root].concat(sidebarTargets) : [root];
+                return window.MathJax.typesetPromise(fallbackTargets).then(function () {
+                  finishMathPass(root);
+                });
+              }
+
+              // Read viewport positions in a single pass before typesetting writes.
+              var cutoff = (window.innerHeight || document.documentElement.clientHeight || 900) * 1.6;
+              var visible = [];
+              var offscreen = [];
+              for (var k = 0; k < candidates.length; k++) {
+                if (candidates[k].getBoundingClientRect().top < cutoff) {
+                  visible.push(candidates[k]);
+                } else {
+                  offscreen.push(candidates[k]);
+                }
+              }
+              for (var st = 0; st < sidebarTargets.length; st++) {
+                offscreen.push(sidebarTargets[st]);
+              }
+
+              var firstPass = visible.length
+                ? window.MathJax.typesetPromise(visible)
+                : Promise.resolve();
+
+              return firstPass.then(function () {
+                if (offscreen.length === 0) {
+                  finishMathPass(root);
+                  return;
+                }
+                return new Promise(function (resolve) {
+                  var idx = 0;
+                  var CHUNK = 16;
+                  function runNextChunk() {
+                    if (idx >= offscreen.length) {
+                      finishMathPass(root);
+                      resolve();
+                      return;
+                    }
+                    var slice = offscreen.slice(idx, idx + CHUNK);
+                    idx += CHUNK;
+                    window.MathJax.typesetPromise(slice)
+                      .then(function () {
+                        if (idx >= offscreen.length) {
+                          finishMathPass(root);
+                          resolve();
+                        } else {
+                          scheduleIdle(runNextChunk, 200, 0);
+                        }
+                      })
+                      .catch(function () {
+                        if (idx >= offscreen.length) {
+                          finishMathPass(root);
+                          resolve();
+                        } else {
+                          scheduleIdle(runNextChunk, 200, 0);
+                        }
+                      });
+                  }
+                  scheduleIdle(runNextChunk, 200, 0);
+                });
+              });
+            });
+        }
+      }
+    };
+
+    // MathJax is vendored beside the theme, fonts included, so the algebra on the page does not
+    // depend on a third party answering at read time. The CDN stays only as a fallback for a
+    // partial deploy, where the theme directory was published without its payload.
+    var s = document.createElement("script");
+    s.src = getSiteRoot() + "mathjax/tex-chtml.js";
+    s.async = true;
+    s.onerror = function () {
+      var fallback = document.createElement("script");
+      fallback.src = "https://cdn.jsdelivr.net/npm/mathjax@3.2.2/es5/tex-chtml.js";
+      fallback.async = true;
+      document.head.appendChild(fallback);
+    };
+    document.head.appendChild(s);
+  }
+
+  if (domPrepared) {
+    bootMathJaxIfNeeded();
+  } else {
+    domPreparedPromise.then(bootMathJaxIfNeeded);
+  }
 })();
