@@ -13,20 +13,16 @@ orthographic check_notation() gate. Focuses on:
 from __future__ import annotations
 
 import argparse
-import json
-import os
 import re
 import sys
 from collections import defaultdict
 from pathlib import Path
 
-ROOT = Path(os.environ.get("STOCHOLOGY_REPO_ROOT") or Path(__file__).resolve().parents[2]).resolve()
-BOOK_SRC = ROOT / "book-src"
+_SCRIPTS_DIR = str(Path(__file__).resolve().parent)
+if _SCRIPTS_DIR not in sys.path:
+    sys.path.insert(0, _SCRIPTS_DIR)
 
-FENCE_RE = re.compile(r"^```.*?^```", re.DOTALL | re.MULTILINE)
-FIGURE_RE = re.compile(r"<figure\b.*?</figure>", re.DOTALL)
-DISPLAY_RE = re.compile(r"\$\$.*?\$\$", re.DOTALL)
-INLINE_RE = re.compile(r"(?<!\$)\$(?!\$)([^$\n]+?)(?<!\$)\$(?!\$)")
+from _common import add_report_args, emit_cli_report, resolve_files, strip_non_prose
 
 # Macro drifts beyond structure.py's 5-symbol check (focused on subscripts/operators)
 BLOCKING_LATEX_DRIFT = [
@@ -35,6 +31,8 @@ BLOCKING_LATEX_DRIFT = [
     (r"\\operatorname\{(?:DEFF|TTS|TTR|CRPS|CORP|PRI|CVaR|EVPI|SEV)\}",
      "Use \\mathrm{...} instead of \\operatorname{...} for canonical operators"),
 ]
+_COMPILED_LATEX_DRIFT = [(re.compile(pat), msg) for pat, msg in BLOCKING_LATEX_DRIFT]
+_E_VALUE_RE = re.compile(r"(?<![A-Za-z`])E-value(?![s\w])")
 
 # Semantic collision families: sense_label -> regex inside stripped text/math
 COLLISION_FAMILIES: dict[str, dict[str, str]] = {
@@ -103,33 +101,10 @@ COLLISION_FAMILIES: dict[str, dict[str, str]] = {
     },
 }
 
-
-def strip_non_prose(text: str) -> str:
-    def _keep_newlines(m: re.Match) -> str:
-        return "\n" * m.group(0).count("\n")
-
-    cleaned = FIGURE_RE.sub(_keep_newlines, text)
-    cleaned = FENCE_RE.sub(_keep_newlines, cleaned)
-    return cleaned
-
-
-def resolve_files(file_arg: str | None) -> list[Path]:
-    if not file_arg:
-        return sorted(BOOK_SRC.glob("*.md"))
-    tok = file_arg.strip()
-    if tok.startswith("book-src/"):
-        tok = tok[len("book-src/") :]
-    p = BOOK_SRC / tok
-    if p.exists():
-        return [p]
-    if re.fullmatch(r"\d{1,2}", tok):
-        matches = sorted(BOOK_SRC.glob(f"{int(tok):02d}-*.md"))
-        if matches:
-            return matches
-    matches = sorted(BOOK_SRC.glob(f"*{tok}*.md"))
-    if matches:
-        return matches
-    raise FileNotFoundError(f"Could not resolve target file token: {file_arg}")
+_COMPILED_COLLISIONS: dict[str, list[tuple[str, re.Pattern[str]]]] = {
+    family: [(sense_name, re.compile(pat)) for sense_name, pat in senses.items()]
+    for family, senses in COLLISION_FAMILIES.items()
+}
 
 
 def scan_file(path: Path) -> dict:
@@ -137,35 +112,34 @@ def scan_file(path: Path) -> dict:
     cleaned = strip_non_prose(raw)
     blocking: list[dict] = []
     collisions: list[dict] = []
+    e_drift_lines: list[int] = []
+    has_e_process = "e-process" in cleaned or "*e*-value" in cleaned
 
     for line_no, line in enumerate(cleaned.splitlines(), 1):
-        for pat, msg in BLOCKING_LATEX_DRIFT:
-            for m in re.finditer(pat, line):
+        for pat, msg in _COMPILED_LATEX_DRIFT:
+            for m in pat.finditer(line):
                 blocking.append({
                     "file": path.name,
                     "line": line_no,
                     "token": m.group(0),
                     "reason": msg,
                 })
+        if (
+            has_e_process
+            and _E_VALUE_RE.search(line)
+            and "VanderWeele" not in line
+            and "confound" not in line.lower()
+        ):
+            e_drift_lines.append(line_no)
 
     # Check multi-sense collision families in the same file
-    for family, senses in COLLISION_FAMILIES.items():
-        present: list[str] = []
-        for sense_name, pat in senses.items():
-            if re.search(pat, cleaned):
-                present.append(sense_name)
+    for family, senses in _COMPILED_COLLISIONS.items():
+        present = [sense_name for sense_name, pat in senses if pat.search(cleaned)]
         if len(present) >= 2:
             collisions.append({
                 "family": family,
                 "senses": present,
             })
-
-    # Check bare ambiguous e-value capitalization drift
-    e_drift_lines: list[int] = []
-    for line_no, line in enumerate(cleaned.splitlines(), 1):
-        if re.search(r"(?<![A-Za-z`])E-value(?![s\w])", line) and "VanderWeele" not in line and "confound" not in line.lower():
-            if "e-process" in cleaned or "*e*-value" in cleaned:
-                e_drift_lines.append(line_no)
 
     return {
         "file": path.name,
@@ -245,20 +219,10 @@ def format_markdown(report: dict, max_rows: int = 35) -> str:
 def main() -> int:
     parser = argparse.ArgumentParser(description="Check Stochology semantic symbol collisions and LaTeX macro hygiene.")
     parser.add_argument("--file", help="Target chapter number or filename (e.g. 50 or 50-methodological-families-reflexivity.md)")
-    parser.add_argument("--json", action="store_true", help="Emit JSON output")
-    parser.add_argument("--markdown", action="store_true", help="Emit Markdown summary")
-    parser.add_argument("--out", help="Optional file path to write output")
+    add_report_args(parser)
     args = parser.parse_args()
 
-    report = analyze(args.file)
-    output = json.dumps(report, indent=2) + "\n" if args.json else format_markdown(report)
-    if args.out:
-        out_path = Path(args.out)
-        out_path.parent.mkdir(parents=True, exist_ok=True)
-        out_path.write_text(output, encoding="utf-8")
-    else:
-        sys.stdout.write(output)
-    return 0 if report["summary"]["blocking_count"] == 0 else 1
+    return emit_cli_report(analyze(args.file), format_markdown, args.out, as_json=args.json)
 
 
 if __name__ == "__main__":

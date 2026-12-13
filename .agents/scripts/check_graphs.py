@@ -18,15 +18,17 @@ from __future__ import annotations
 
 import argparse
 import itertools
-import json
-import os
 import re
 import sys
 from collections import deque
 from pathlib import Path
 
-ROOT = Path(os.environ.get("STOCHOLOGY_REPO_ROOT") or Path(__file__).resolve().parents[2]).resolve()
-BOOK_SRC = ROOT / "book-src"
+_SCRIPTS_DIR = str(Path(__file__).resolve().parent)
+if _SCRIPTS_DIR not in sys.path:
+    sys.path.insert(0, _SCRIPTS_DIR)
+
+from _common import BOOK_SRC, add_report_args, emit_cli_report
+
 APP_B = BOOK_SRC / "appendix-b-architecture-verification.md"
 
 EPI_SITES = {"T1", "T2", "T3"}
@@ -369,24 +371,15 @@ def main() -> int:
     parser = argparse.ArgumentParser(description="Verify Part V Quotient 1 G1 DAG and product graphs.")
     parser.add_argument("--layer", help="Target quotient (e.g. S1R1 or chapter 51)")
     parser.add_argument("--stratum", help="Target stratum (e.g. S3)")
-    parser.add_argument("--json", action="store_true", help="Emit JSON output")
-    parser.add_argument("--markdown", action="store_true", help="Emit Markdown summary")
-    parser.add_argument("--out", help="Optional output path")
+    add_report_args(parser)
     args = parser.parse_args()
 
-    report = validate_graphs()
-    if args.json:
-        output = json.dumps(report, indent=2) + "\n"
-    else:
-        output = format_markdown(report, args.layer, args.stratum)
-
-    if args.out:
-        out_path = Path(args.out)
-        out_path.parent.mkdir(parents=True, exist_ok=True)
-        out_path.write_text(output, encoding="utf-8")
-    else:
-        sys.stdout.write(output)
-    return 0 if report["summary"]["blocking_count"] == 0 else 1
+    return emit_cli_report(
+        validate_graphs(),
+        lambda r: format_markdown(r, args.layer, args.stratum),
+        args.out,
+        as_json=args.json,
+    )
 
 
 if __name__ == "__main__":

@@ -52,8 +52,9 @@ import re
 import shutil
 import subprocess
 import sys
-import tomllib
 from pathlib import Path
+
+import tomllib
 
 _CHECKS_DIR = Path(__file__).resolve().parent
 ROOT = _CHECKS_DIR.parents[1]
@@ -61,7 +62,6 @@ ROOT = _CHECKS_DIR.parents[1]
 with open(_CHECKS_DIR / "gates.toml", "rb") as _gates_f:
     _WASM_GATES = tomllib.load(_gates_f)["wasm_gates"]
 
-LOCAL = "local"
 OPEN_REMOTE = "open-remote"
 OPEN_ARTIFACT = "open-artifact"
 
@@ -140,7 +140,7 @@ def exports_of(section: dict) -> dict[str, int]:
     for _ in range(count):
         name, offset = _name(section["payload"], offset)
         kind = section["payload"][offset]
-        index, offset = _uleb(section["payload"], offset + 1)
+        _, offset = _uleb(section["payload"], offset + 1)
         result[name] = kind
     return result
 
@@ -160,6 +160,36 @@ def describe(module: list[dict]) -> dict:
         "globals": count_of(by_id[6]) if 6 in by_id else 0,
         "memories": count_of(by_id[5]) if 5 in by_id else 0,
     }
+
+
+PERTURB_ENVS: tuple[dict[str, str], dict[str, str]] = (
+    {"TZ": "UTC", "LC_ALL": "C"},
+    {"TZ": "America/Sao_Paulo", "LC_ALL": "POSIX"},
+)
+
+
+def sha256_file(path: Path) -> str:
+    with path.open("rb") as handle:
+        return hashlib.file_digest(handle, "sha256").hexdigest()
+
+
+def run_cargo(
+    args: list[str],
+    cwd: Path,
+    tmpdir: Path,
+    *,
+    env: dict[str, str] | None = None,
+) -> subprocess.CompletedProcess[str]:
+    proc_env = os.environ.copy() if env is None else dict(env)
+    proc_env["TMPDIR"] = str(tmpdir)
+    return subprocess.run(
+        ["cargo", *args],
+        cwd=cwd,
+        env=proc_env,
+        capture_output=True,
+        text=True,
+        check=False,
+    )
 
 
 # ------------------------------------------------------------------- the build
@@ -201,12 +231,11 @@ def build(
     committed. If the lock stops satisfying the workspace, this fails loudly here
     instead of quietly rewriting the lock and the artifact along with it.
     """
-    result = subprocess.run(
-        ["cargo", "build", "--release", "--target", TARGET, "-p", CRATE, "--offline", "--locked"],
+    result = run_cargo(
+        ["build", "--release", "--target", TARGET, "-p", CRATE, "--offline", "--locked"],
         cwd=tree,
+        tmpdir=tmpdir,
         env=build_env(tmpdir, shipped, tree=tree, extra_env=extra_env),
-        capture_output=True,
-        text=True,
     )
     if result.returncode != 0:
         raise RuntimeError(
@@ -246,17 +275,9 @@ def clone_tree(root: Path, destination: Path) -> Path:
 class Report:
     def __init__(self) -> None:
         self.rows: list[tuple[str, str, str]] = []
-        self.failed = 0
-
-    def record(self, gate: str, status: str, detail: str) -> None:
-        self.rows.append((gate, status, detail))
-        if status != LOCAL and not status.startswith("pass") and not status.startswith("open"):
-            self.failed += 1
 
     def local(self, gate: str, ok: bool, detail: str) -> bool:
         self.rows.append((gate, "pass" if ok else "FAIL", detail))
-        if not ok:
-            self.failed += 1
         return ok
 
     def open(self, gate: str, kind: str, reason: str) -> None:
@@ -274,14 +295,9 @@ def rel(root: Path, path: Path) -> str:
         return str(path)
 
 
-def gate_c1(report: Report, root: Path, a: Path, b: Path) -> Path:
-    left = build(a, a.parent / "tmp", shipped=True, extra_env={"TZ": "UTC", "LC_ALL": "C"})
-    right = build(
-        b,
-        b.parent / "tmp",
-        shipped=True,
-        extra_env={"TZ": "America/Sao_Paulo", "LC_ALL": "POSIX"},
-    )
+def gate_c1(report: Report, a: Path, b: Path) -> Path:
+    left = build(a, a.parent / "tmp", shipped=True, extra_env=PERTURB_ENVS[0])
+    right = build(b, b.parent / "tmp", shipped=True, extra_env=PERTURB_ENVS[1])
     one = left.read_bytes()
     two = right.read_bytes()
     digest = hashlib.sha256(one).hexdigest()
@@ -342,8 +358,6 @@ def gate_c4(report: Report, size: int, plain_size: int) -> None:
 
 
 def gate_c5(report: Report, root: Path, tmpdir: Path) -> None:
-    env = os.environ.copy()
-    env["TMPDIR"] = str(tmpdir)
     details = []
     ok = True
     for crate in ("stoch-core", "stoch-math", "stoch-crdt"):
@@ -354,9 +368,10 @@ def gate_c5(report: Report, root: Path, tmpdir: Path) -> None:
             continue
         text = read(manifest)
         declares = re.search(r"^\[dependencies\]", text, re.MULTILINE) is not None
-        result = subprocess.run(
-            ["cargo", "tree", "-e", "normal", "--offline", "--locked", "-p", crate, "--prefix", "none"],
-            cwd=root, env=env, capture_output=True, text=True,
+        result = run_cargo(
+            ["tree", "-e", "normal", "--offline", "--locked", "-p", crate, "--prefix", "none"],
+            cwd=root,
+            tmpdir=tmpdir,
         )
         lines = [line for line in result.stdout.splitlines() if line.strip()]
         crate_ok = not declares and result.returncode == 0 and len(lines) == 1
@@ -483,7 +498,7 @@ def gate_c11(report: Report, root: Path, shipped_wasm: Path) -> None:
         )
         return
 
-    ver = subprocess.run([node_bin, "-v"], capture_output=True, text=True)
+    ver = subprocess.run([node_bin, "-v"], capture_output=True, text=True, check=False)
     major = 0
     if ver.returncode == 0:
         raw = ver.stdout.strip().lstrip("v").split(".")[0]
@@ -509,6 +524,7 @@ def gate_c11(report: Report, root: Path, shipped_wasm: Path) -> None:
         cwd=root,
         capture_output=True,
         text=True,
+        check=False,
     )
     ok = (
         res.returncode == 0
@@ -530,7 +546,7 @@ def gate_c12(report: Report, root: Path) -> None:
     if not fixture.is_file() or match is None:
         report.local("C12", False, f"fixture {fixture.is_file()} / golden constant {match is not None}")
         return
-    measured = hashlib.sha256(fixture.read_bytes()).hexdigest()
+    measured = sha256_file(fixture)
     golden = match.group(1)
     report.local(
         "C12",
@@ -540,11 +556,10 @@ def gate_c12(report: Report, root: Path) -> None:
 
 
 def gate_c13(report: Report, root: Path, tmpdir: Path) -> None:
-    env = os.environ.copy()
-    env["TMPDIR"] = str(tmpdir)
-    result = subprocess.run(
-        ["cargo", "test", "--offline", "--locked", "-p", "stoch-vectors", "--test", "concordance"],
-        cwd=root, env=env, capture_output=True, text=True,
+    result = run_cargo(
+        ["test", "--offline", "--locked", "-p", "stoch-vectors", "--test", "concordance"],
+        cwd=root,
+        tmpdir=tmpdir,
     )
     passed = re.search(r"test result: ok\. (\d+) passed", result.stdout)
     report.local(
@@ -557,11 +572,10 @@ def gate_c13(report: Report, root: Path, tmpdir: Path) -> None:
 
 
 def gate_c14(report: Report, root: Path, tmpdir: Path) -> None:
-    env = os.environ.copy()
-    env["TMPDIR"] = str(tmpdir)
-    result = subprocess.run(
-        ["cargo", "package", "-p", "stoch-core", "--list", "--offline", "--locked", "--allow-dirty"],
-        cwd=root, env=env, capture_output=True, text=True,
+    result = run_cargo(
+        ["package", "-p", "stoch-core", "--list", "--offline", "--locked", "--allow-dirty"],
+        cwd=root,
+        tmpdir=tmpdir,
     )
     listing = [line.strip() for line in result.stdout.splitlines() if line.strip()]
     native = [name for name in listing if name.endswith((".wasm", ".node", ".so", ".dylib", ".a", ".exe"))]
@@ -600,8 +614,8 @@ def run(root: Path, tmpdir: Path, keep: bool) -> int:
         _, plain_module = sections(plain.read_bytes())
         plain_customs = [s["custom"] for s in plain_module if s["id"] == 0]
 
-        shipped = gate_c1(report, root, tree_a, tree_b)
-        version, module = sections(shipped.read_bytes())
+        shipped = gate_c1(report, tree_a, tree_b)
+        _, module = sections(shipped.read_bytes())
         size = shipped.stat().st_size
 
         gate_c2(report, module, size, plain_size, plain_customs)
@@ -695,7 +709,7 @@ def main(argv: list[str]) -> int:
 
     try:
         return run(root, tmpdir, arguments.keep)
-    except Exception as error:  # noqa: BLE001 - the failure has to be readable in CI
+    except (RuntimeError, OSError, ValueError, KeyError, tomllib.TOMLDecodeError, subprocess.SubprocessError) as error:
         print(f"wasm gates could not run: {error}", file=sys.stderr)
         return 2
 

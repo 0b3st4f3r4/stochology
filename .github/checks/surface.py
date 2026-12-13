@@ -15,8 +15,6 @@ import os
 import re
 import sys
 
-ROOT = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
-
 BLOCKQUOTE_TAG = re.compile(r"<blockquote\b[^>]*>(.*?)</blockquote>", re.DOTALL)
 SVG_TAG = re.compile(r"<svg\b[^>]*>.*?</svg>", re.DOTALL)
 HTML_TAG = re.compile(r"<[^>]+>")
@@ -48,7 +46,8 @@ def text_of(raw_html: str) -> str:
 
 
 def check_page(path: str, page_chapter: int | None) -> list[str]:
-    text = open(path, encoding="utf-8").read()
+    with open(path, encoding="utf-8") as handle:
+        text = handle.read()
     quotient_quotes: list[re.Match] = []
     for raw in BLOCKQUOTE_TAG.findall(text):
         match = QUOTIENT_LINE.search(" ".join(text_of(raw).split()))
@@ -72,9 +71,10 @@ def check_page(path: str, page_chapter: int | None) -> list[str]:
     masthead = svgs[0]
 
     errors: list[str] = []
+    vis_text = text_of(masthead)
     aria = ARIA_LABEL.search(html.unescape(masthead))
-    vis_q = VISIBLE_QUOTIENT.search(text_of(masthead))
-    vis_ch = VISIBLE_CHAPTER.search(text_of(masthead))
+    vis_q = VISIBLE_QUOTIENT.search(vis_text)
+    vis_ch = VISIBLE_CHAPTER.search(vis_text)
 
     if aria is None:
         errors.append("masthead SVG has no Quotient aria-label")
@@ -85,7 +85,6 @@ def check_page(path: str, page_chapter: int | None) -> list[str]:
     if errors:
         return errors
 
-    assert aria and vis_q and vis_ch
     a_qid, a_ch, a_anchor, a_reg, a_fiber = aria.groups()
     vq_stratum, vq_qid = vis_q.groups()
     vc_ch, vc_anchor, vc_reg, vc_fiber = vis_ch.groups()

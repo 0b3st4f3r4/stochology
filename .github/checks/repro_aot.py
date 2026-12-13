@@ -3,30 +3,25 @@
 
 from __future__ import annotations
 
-import hashlib
 import os
-import re
 import shutil
 import subprocess
 import sys
 import tempfile
-import tomllib
 from pathlib import Path
 
+import tomllib
+
 _CHECKS_DIR = Path(__file__).resolve().parent
-ROOT = _CHECKS_DIR.parents[1]
 sys.path.insert(0, str(_CHECKS_DIR))
-import wasm_gates  # noqa: E402
+import wasm_gates
+from wasm_gates import ROOT, sha256_file
 
 with open(_CHECKS_DIR / "gates.toml", "rb") as _gates_f:
     _REPRO_AOT = tomllib.load(_gates_f)["repro_aot"]
 
 TARGETS = tuple(_REPRO_AOT["targets"])
 FORBIDDEN_EMERGENCY_TOKENS = tuple(_REPRO_AOT["forbidden_emergency_tokens"])
-
-
-def sha256_file(path: Path) -> str:
-    return hashlib.sha256(path.read_bytes()).hexdigest()
 
 
 def parse_kv(stdout: str) -> dict[str, str]:
@@ -45,14 +40,13 @@ def check_static_regime_iiib_independence() -> None:
         if not path.is_file():
             raise RuntimeError(f"missing required source for static check: {path}")
 
-    text = emergency_rs.read_text(encoding="utf-8")
-    if "step(" not in text:
+    texts = {src: src.read_text(encoding="utf-8") for src in (emergency_rs, metrics_rs)}
+    if "step(" not in texts[emergency_rs]:
         raise RuntimeError("emergency.rs must call stoch_core::step directly")
 
-    for src in (emergency_rs, metrics_rs):
-        body = src.read_text(encoding="utf-8")
+    for src, body in texts.items():
         for token in FORBIDDEN_EMERGENCY_TOKENS:
-            if re.search(re.escape(token), body):
+            if token in body:
                 raise RuntimeError(
                     f"static Regime III-B rule violated: {src.relative_to(ROOT)} contains {token!r}"
                 )
@@ -60,25 +54,10 @@ def check_static_regime_iiib_independence() -> None:
 
 
 def build_aot_repro_binary(tmpdir: Path) -> Path:
-    env = os.environ.copy()
-    env["TMPDIR"] = str(tmpdir)
-    host_ws = ROOT / "crates" / "host-workspace"
-    res = subprocess.run(
-        [
-            "cargo",
-            "build",
-            "--release",
-            "--offline",
-            "--locked",
-            "-p",
-            "stoch-aot",
-            "--bin",
-            "stoch_aot_repro",
-        ],
-        cwd=host_ws,
-        env=env,
-        capture_output=True,
-        text=True,
+    res = wasm_gates.run_cargo(
+        ["build", "--release", "--offline", "--locked", "-p", "stoch-aot", "--bin", "stoch_aot_repro"],
+        cwd=ROOT / "crates" / "host-workspace",
+        tmpdir=tmpdir,
     )
     if res.returncode != 0:
         raise RuntimeError(
@@ -112,6 +91,7 @@ def run_aot_precompile(
         env=env,
         capture_output=True,
         text=True,
+        check=False,
     )
     if res.returncode != 0:
         raise RuntimeError(
@@ -132,16 +112,16 @@ def main() -> int:
         tree_a = wasm_gates.clone_tree(ROOT, work / "tree-a")
         tree_b = wasm_gates.clone_tree(ROOT, work / "tree-b")
 
-        env_a = {"TZ": "UTC", "LC_ALL": "C", "SOURCE_DATE_EPOCH": "0"}
-        env_b = {"TZ": "America/Sao_Paulo", "LC_ALL": "POSIX", "SOURCE_DATE_EPOCH": "0"}
+        env_a = {**wasm_gates.PERTURB_ENVS[0], "SOURCE_DATE_EPOCH": "0"}
+        env_b = {**wasm_gates.PERTURB_ENVS[1], "SOURCE_DATE_EPOCH": "0"}
 
         wasm_a = wasm_gates.build(tree_a, work / "tmp-a", shipped=True, extra_env=env_a)
         wasm_b = wasm_gates.build(tree_b, work / "tmp-b", shipped=True, extra_env=env_b)
-        cmp_wasm = subprocess.run(["cmp", "-s", str(wasm_a), str(wasm_b)])
-        if cmp_wasm.returncode != 0 or wasm_a.read_bytes() != wasm_b.read_bytes():
+        wasm_a_bytes = wasm_a.read_bytes()
+        if wasm_a_bytes != wasm_b.read_bytes():
             raise RuntimeError("stoch_abi.wasm differs between clean perturbed builds")
         print(
-            f"wasm-repro   pass  bytes={wasm_a.stat().st_size} sha256={sha256_file(wasm_a)[:16]}…"
+            f"wasm-repro   pass  bytes={len(wasm_a_bytes)} sha256={sha256_file(wasm_a)[:16]}…"
         )
 
         b3sum_bin = shutil.which("b3sum")
@@ -151,12 +131,10 @@ def main() -> int:
             info_a = run_aot_precompile(aot_bin, wasm_a, cwasm_a, target, env_a)
             info_b = run_aot_precompile(aot_bin, wasm_b, cwasm_b, target, env_b)
 
-            cmp_cwasm = subprocess.run(["cmp", "-s", str(cwasm_a), str(cwasm_b)])
             sha_a = sha256_file(cwasm_a)
             sha_b = sha256_file(cwasm_b)
             if (
-                cmp_cwasm.returncode != 0
-                or sha_a != sha_b
+                sha_a != sha_b
                 or info_a.get("cwasm_blake3") != info_b.get("cwasm_blake3")
             ):
                 raise RuntimeError(

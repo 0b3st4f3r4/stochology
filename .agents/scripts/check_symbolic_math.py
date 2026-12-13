@@ -13,24 +13,21 @@ Usage:
 from __future__ import annotations
 
 import argparse
-from dataclasses import asdict, dataclass
-import json
 import math
-import os
-from pathlib import Path
 import sys
-from typing import Callable
+from collections.abc import Callable
+from dataclasses import asdict, dataclass
+from pathlib import Path
 
 import numpy as np
 import sympy as sp
 
-ROOT = Path(os.environ.get("STOCHOLOGY_REPO_ROOT") or Path(__file__).resolve().parents[2]).resolve()
+_SCRIPTS_DIR = str(Path(__file__).resolve().parent)
+if _SCRIPTS_DIR not in sys.path:
+    sys.path.insert(0, _SCRIPTS_DIR)
 
-
-def _require(cond: bool, msg: str) -> None:
-    """Runtime invariant check immune to python -O / PYTHONOPTIMIZE."""
-    if not cond:
-        raise AssertionError(msg)
+from _common import add_report_args, emit_cli_report
+from _common import require as _require
 
 
 @dataclass
@@ -131,9 +128,11 @@ def _check_03_adroitness_latency_floor() -> CheckResult:
 
     # Discrete-ceiling non-exact doubling counterexample & joint vs marginal cutoff counterexample
     _require(math.ceil(0.4) == 1 and math.ceil(0.8) == 1, "ceil(0.4)/ceil(0.8) check failed")
-    _require(math.ceil(2.4) == 3 and math.ceil(4.8) == 5 != 6, "discrete-ceiling non-doubling check failed")
+    c48 = math.ceil(4.8)
+    _require(math.ceil(2.4) == 3 and c48 == 5 and c48 != 6, "discrete-ceiling non-doubling check failed")
     delta_star, a_star_num = 0.6, 0.4  # q0=4, floor(T_rem / dt_shift)=10
-    _require(0.5 < delta_star and 0.5 > a_star_num and math.ceil(4.0 / ((1 - 0.5) * 0.5)) == 16 > 10, "joint cutoff counterexample failed")
+    joint_steps = math.ceil(4.0 / ((1 - 0.5) * 0.5))
+    _require(0.5 < delta_star and 0.5 > a_star_num and joint_steps == 16 and joint_steps > 10, "joint cutoff counterexample failed")
 
     # Ch. 49/93/95/97 & App. A #19 / App. G: finite-window H_mix vs late onset vs e-CUSUM
     H_mix, alpha_test, e_sig, m_steps = 5, 0.05, 2.0, 7
@@ -408,8 +407,8 @@ def _check_10_chouldechova_identity() -> CheckResult:
 
 def _check_11_brake2_kkt_ceiling() -> CheckResult:
     """Ch. 50 §9.3.2, Ch. 90, Ch. 91: Reflexive Brake 2 covariant KKT hoarding ceiling."""
-    R, R_ref, R_floor, k_prec, c_urg = sp.symbols(
-        "R R_ref R_floor k_prec c_urg", positive=True
+    R, R_ref, k_prec, c_urg = sp.symbols(
+        "R R_ref k_prec c_urg", positive=True
     )
     W_wel = k_prec * sp.log(1 + R / R_ref) - c_urg * (R / R_ref)
     d1 = sp.diff(W_wel, R)
@@ -544,7 +543,7 @@ def run_all() -> dict:
     for fn in CHECKS:
         try:
             res = fn()
-        except Exception as exc:  # pragma: no cover
+        except (AssertionError, ArithmeticError, ValueError, TypeError, RuntimeError) as exc:  # pragma: no cover
             res = CheckResult(
                 id=fn.__name__,
                 chapter_ref="?",
@@ -589,22 +588,10 @@ def format_markdown(report: dict) -> str:
 
 def main(argv: list[str] | None = None) -> int:
     parser = argparse.ArgumentParser(description="Verify Stochology mathematical claims via SymPy & NumPy.")
-    parser.add_argument("--markdown", action="store_true", help="Emit Markdown summary table.")
-    parser.add_argument("--json", action="store_true", help="Emit JSON report.")
-    parser.add_argument("--out", type=Path, help="Optional output file path.")
+    add_report_args(parser)
     args = parser.parse_args(argv)
 
-    report = run_all()
-    if args.json:
-        text = json.dumps(report, indent=2) + "\n"
-    else:
-        text = format_markdown(report)
-
-    if args.out:
-        args.out.parent.mkdir(parents=True, exist_ok=True)
-        args.out.write_text(text, encoding="utf-8")
-    sys.stdout.write(text)
-    return 0 if report["summary"]["blocking_count"] == 0 else 1
+    return emit_cli_report(run_all(), format_markdown, args.out, as_json=args.json, also_stdout=True)
 
 
 if __name__ == "__main__":

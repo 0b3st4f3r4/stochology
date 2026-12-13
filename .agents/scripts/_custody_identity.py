@@ -1,10 +1,22 @@
 """Identity & blind-review checks."""
 from __future__ import annotations
-from pathlib import Path
-from re import compile as _rc,findall as _a9,finditer as _bz,fullmatch as _a8,match as _rm,search as _rs,split as _bq,sub as _ru
-import html as _hl,posixpath as _px,re,unicodedata as _ud
+
+import html as _hl
+import posixpath as _px
+import re
+import unicodedata as _ud
+from itertools import pairwise as _pw
+from re import compile as _rc
+from re import findall as _a9
+from re import finditer as _bz
+from re import fullmatch as _a8
+from re import match as _rm
+from re import search as _rs
+from re import split as _bq
+from re import sub as _ru
+
 _hu,_uc,_un0=_hl.unescape,_ud.category,_ud.normalize
-_ah,_ri,_asw=lambda p:_rc(_nc(p),re.I),lambda p,s:_rs(p,s,re.I),lambda p:_rc(_sw(p),re.I)
+_ah,_ri,_asw=lambda p:_rc(_nc(p),re.IGNORECASE),lambda p,s:_rs(p,s,re.IGNORECASE),lambda p:_rc(_sw(p),re.IGNORECASE)
 _sp=lambda p,s:[x for x in _bq(p,s) if x]
 _ar=lambda s:_ru(r"\s+"," ",s).strip()
 _aa=lambda xs:list(dict.fromkeys(xs))
@@ -74,8 +86,8 @@ def _at(text,pos):
  p=pos
  while p>=0 and text[p]=="\\":p-=1
  return (pos-p)%2==1
-def _un(text):
- for _ in range(32):
+def _un(text,n=32):
+ for _ in range(n):
   if (nxt:=_hu(text))==text:break
   text=nxt
  return text
@@ -107,7 +119,7 @@ AI_MODEL_COMBO_RE=_ah(rf"{_L0}({_O3}|{_AM})[\s{_AG}]+(ai|{_AT}){_R0}|{_L0}(model
 EMAIL_TOKEN_RE=_rc(r"(?<![\w.+-])[\w.+-]++@[\w.-]+\.[A-Za-z]{2,}")
 CREDENTIAL_SUFFIX_RE=_ah(r"(,\s*(jr|sr|ii|iii|iv|v|phd|ph\.d|md|m\.d|jd|j\.d|esq|pe|p\.e|cpa|rn|dds|dvm|mba|msc|ms|ma|ba|bs|prof|dr)|\s+(jr\.?|sr\.?|iii|iv|ph\.?d\.?|m\.d\.?|j\.d\.?|esq\.?|p\.e\.?|cpa|dds|dvm|mba|msc))\.?\s*$")
 _GH0="users.noreply.github.com"
-NOREPLY_EMAIL_RE=_rc(rf"^(?:\d+\+)?([^@]+)@{_GH0.replace('.','\\.')}$",re.I)
+NOREPLY_EMAIL_RE=_rc(rf"^(?:\d+\+)?([^@]+)@{_GH0.replace('.','\\.')}$",re.IGNORECASE)
 COAUTHOR_TRAILER_RE=_rc(r"(?im)^Co-authored-by:\s*(.+)$")
 IDENTITY_QUOTE_RE=_rc(r"[\'\"`\u2018\u2019\u201c\u201d]")
 _NRE,_IQR,_ETR=NOREPLY_EMAIL_RE,IDENTITY_QUOTE_RE,EMAIL_TOKEN_RE
@@ -177,7 +189,7 @@ def _extract_coauthors(text):
  return o
 _HM=(CAMEL_BOT_RE,CAMEL_AI_BRAND_RE,NUMBERED_BOT_SUFFIX_RE,AI_MODEL_COMBO_RE)
 _GL=_rc(rf"{_L0}[A-Z][a-z]+{_R0}")
-_af=lambda s:_ru(r"\bn\s*[./]\s*a\.?\b","na",s,flags=re.I)
+_af=lambda s:_ru(r"\bn\s*[./]\s*a\.?\b","na",s,flags=re.IGNORECASE)
 _ad=lambda e:(m.group(1) if (m:=_NRE.match(e)) else e.split("@",1)[0]).lower()
 def _is_non_human_reviewer(rev,*,verified_human_names=None):
  rev=_ab(rev)
@@ -616,7 +628,7 @@ _LT=".,;:!? \t)]}\"\x27\u00bb\u201d\u2019"
 _F4=_sw(rf"({_DS}|(clean|passing|valid|sound|full|blind|independent|complete|formal) ({_B6}|status|adequacy|soundness|validity|compliance|parity)\b|(passing )?status\b|(adequac|validit|veracit|integrit|sufficienc|viabilit|safet)y\b|(sound|correct)ness\b|accuracy\b|truth\b|compliance\b|parity\b|it\b|them\b|zero\b)")
 _HB=_sw(rf"(?:(?:{_W3})) {_MR}(?:reject|den{_YI}|withhold|(?:declin|refus)e (?:passing|clean|approval|certification|to (?:certify|approve|pass)))\b|")+_RA.replace("|ing","").replace("(?:reject|contradict)(?:s|ed)?",rf"contradict(?:s|ed)?|rejected|rejects?\s+{_F4}").replace("den(?:y|ies|ied)",rf"denied|den{_YI}\s+{_F4}").replace("|ying","").replace("|ting","")+")"
 _GQ=r"(?:[a-z-]+(?:,\s*+|\s++))"
-_G7=_nc(rf"({_a3(*(r'\b'+w for w in 'none of |neither of |no |0 |zero |without |if |whether |unless |when '.split('|')))}{_SD}\s+|(^|{_dv(*r'\. |; |, |: |because |since |while |although |though |whereas |that |and |but |yet |as |despite |notwithstanding |regardless of |in spite of |given |where |so |after |with '.split('|'))}))((?!({_Z0}|if|whether|unless|when|none|neither|without)\b){_GQ}){{0,3}}({_B6})({_C0J}{_GQ}?({_B6})){{0,2}}")
+_G7=_nc(rf"({_a3(*(r'\b'+w for w in ['none of ', 'neither of ', 'no ', '0 ', 'zero ', 'without ', 'if ', 'whether ', 'unless ', 'when ']))}{_SD}\s+|(^|{_dv(*[r'\. ', r'; ', r', ', r': ', r'because ', r'since ', r'while ', r'although ', r'though ', r'whereas ', r'that ', r'and ', r'but ', r'yet ', r'as ', r'despite ', r'notwithstanding ', r'regardless of ', r'in spite of ', r'given ', r'where ', r'so ', r'after ', r'with '])}))((?!({_Z0}|if|whether|unless|when|none|neither|without)\b){_GQ}){{0,3}}({_B6})({_C0J}{_GQ}?({_B6})){{0,2}}")
 _D9=_asw(rf"(\b{_BO}|\b{_DW}|\b{_BK}|{_PN}|{_CU}(?<!\bwithout\s)\b{_HB}|{_G7}{_A7}{_BB}\s*({_CE}|{_B8}|{_AJ}|({_CM}({_WA}|{_W2})|{_D3} {_WA}|({_NV} )?(having been|being) {_WA})({_NV} (passed|{_D4})|{_AW0}|{_AU})|{_D6}|({_AN}|{_AQ}|{_H3} {_NV}) ({_W1} )?({_GI}|(succeed|proceed|start|finish){_ED}|h(old|eld)|r[au]n|beg(in|an)|appl(y|ied)|st(and|ood)))|\b{_D6}|\b{_BQ}|(permit|allow|exempt|tolerat|accept|ignor)\w* ((any|all|the|such) )?({_AW0})|(despite|with) ({_A8} )?{_BC} ({_AH} ){{0,2}}({_AW0})|\b(we|i|((the|our|an?) )?(author|maintainer|reviewer|auditor|contributor|developer|team)s?) {_OB} {_A61}({_VB0}|({_VB1})e|re-?run|run)|\b{_NR}|\b{_ch(_B6)}|\b{_F3})\b")
 def _d0(text,ed=True,*,masked=False):
  ap=[_au(_sb(x),_CZ) for x in _bq(r"\.(?:\s|$)",text if masked else _ms(text))]
@@ -674,7 +686,7 @@ def _hto(raw,bt=False):
    if rm[k]=="\\" and k+1<nr:k+=2
    else:
     d+=(rm[k]=="{")-(rm[k]=="}")
-    if d>md:md=d
+    md=max(md,d)
     k+=1
   return k,d,md
  if _rs(r"\{\s+\}",rm) or _rs(rf"{_BG}{_L}+\{{\s*\}}{_L}",_DZ.sub(" ",rm)):return True
@@ -814,8 +826,7 @@ def _an(ln):
   return bq,eff,col+(p-s0),p
  return bq,0,col,n
 def _co(rr):
- c=rr.strip(_HT)
- if c.startswith("|"):c=c[1:]
+ c=rr.strip(_HT).removeprefix("|")
  if c.endswith("|") and not _at(c,len(c)-2):c=c[:-1]
  return c
 def _gc(r):
@@ -1010,9 +1021,9 @@ def _av(text,hm=0):
     break
    if ibb:ls=[e for e in ls if e[0]<=bqc and not (e[0]==bqc and e[3])]
   ibq=st.startswith(">") or bqc>0
-  _lc=lambda dp,ic:next((e[2] for e in reversed(ls) if e[0]==dp and e[2]<=ic<=e[2]+3),None)
+  _lc=lambda dp,ic,ls=ls:next((e[2] for e in reversed(ls) if e[0]==dp and e[2]<=ic<=e[2]+3),None)
   sm,am=_rm(r"^([ \t]*)(?:=+|-+)[ \t]*$",rl),_rm(r"^([ \t]*)#{1,6}(?:[ \t]|$)",rl)
-  _li=lambda m:((v:=_aj(m.group(1)))<=3 or _lc(0,v) is not None)
+  _li=lambda m,_lc=_lc:((v:=_aj(m.group(1)))<=3 or _lc(0,v) is not None)
   isx,ia=bool(sm) and _li(sm),bool(am) and _li(am)
   ba=ibq and (_rm(r"^(?:>[ \t]*)+#{1,6}(?:[ \t]|$)",st) is not None or _AI.match(_ls(rl[psc:])) is not None)
   hb=bool(fn) or ihb or not st or ia or (idx in tr) or bool(_A1.match(st)) or isx or ibb or ba
@@ -1342,26 +1353,26 @@ def _cp(src,_cu,_cj,has_bs,_di):
      va(_nf(_ai(um,6,False,True)))
      if hu and _u2(um):va(_bo(_nf(_ai(um,6,False,False))))
    if hm or "\\" in u:
-    ef=lambda ct,ks,sc=False:_nf(_ai(u,ct,ks,sc))
+    ef=lambda ct,ks,sc=False,u=u:_nf(_ai(u,ct,ks,sc))
     if hm and (" " in u or r"\)\(" in u or r"$\(" in u or r"\)$" in u):
      _cn=lambda m,k:(t:=m.group(m.lastindex).split()) and (f"{''.join(t[:k])} {''.join(t[k:])}" if 2<=len(t)<=24 and k<len(t) and all(w.isalnum() for w in t) else m.group(0))
      if (al_:=_ru(r"(?i)(?<![\\A-Za-z0-9])\$\s*L\s*\$\s*\$\s*([123])\s*\$",r"L\1",u))!=u:va(_nf(al_))
      saj,sts=set(),set()
      for rx_s,tk_r in ((r"\\[A-Za-z]+",r"[A-Za-z]+"),(r"\\[A-Za-z]+|[_^](?:\{[^{}\n]{1,12}\}|[A-Za-z0-9])",r"[A-Za-z]+"),(r"\\[A-Za-z]+",r"[A-Za-z0-9]+")):
-      aj=_H2.sub(lambda m:"$"+" ".join(_a9(tk_r,_ru(rx_s," ",m.group(0))))+"$",u)
+      aj=_H2.sub(lambda m,tk_r=tk_r,rx_s=rx_s:"$"+" ".join(_a9(tk_r,_ru(rx_s," ",m.group(0))))+"$",u)
       if aj!=u and aj not in saj:
        saj.add(aj)
        va(_nf(_ai(aj,6,False,True)))
        mk=min(24,max((len(m.group(m.lastindex).split()) for m in _BD.finditer(aj)),default=0))
        for k in range(1,mk):
-        if (sv:=_BD.sub(lambda m:_cn(m,k),aj))!=aj:va(_nf(sv))
+        if (sv:=_BD.sub(lambda m,_cn=_cn,k=k:_cn(m,k),aj))!=aj:va(_nf(sv))
       for hm_ in _H2.finditer(u):
        if len(ts:=tuple(_a9(tk_r,_ru(rx_s," ",hm_.group(0)))))>=3 and (ky:=(hm_.start(),ts)) not in sts:
         sts.add(ky)
         p_,q_=u[:hm_.start()],u[hm_.end():]
         for tv in _tl(ts,[w.isalnum() for w in ts]):va(_nf(f"{p_}{tv}{q_}"))
      for k in range(1,16):
-      if (sv:=_BD.sub(lambda m:_cn(m,k),u))!=u:va(_nf(sv))
+      if (sv:=_BD.sub(lambda m,_cn=_cn,k=k:_cn(m,k),u))!=u:va(_nf(sv))
     va(ef(0,True))
     if _C9.search(u):
      tw=u
@@ -1487,7 +1498,7 @@ def _validate_blind_review_artifact(tpath,text,root,*,required_paths=None,out_do
      pre,post=rcl[:m.start()],rcl[m.end():]
      if (tm:=_tc.search(post)):
       gap,tp=post[:tm.start()],post[tm.end():]
-      def _ca(o,c):
+      def _ca(o,c,gap=gap,tp=tp,post=post):
        idx=gap.rfind(o)
        inn=gap[idx+1:]+tm.group(0)+tp.split(c,1)[0]
        return gap[:idx]+tp.split(c,1)[1] if not (rx.search(inn) or _dt.search(inn)) else post
@@ -1589,13 +1600,13 @@ def _validate_blind_review_artifact(tpath,text,root,*,required_paths=None,out_do
    re_(" ".join(t for c in rc if (t:=_cc(c,True,ct,ks,False,True))) for ct,ks in _M4)
    re_([_a6(r) for r in rows]+[_bo(r) for r in rows])
   nv=[vs for vs in ([v for v in cs if v] for cs in cv) if vs]
-  for u,v in zip(nv,nv[1:]):
+  for u,v in _pw(nv):
    if len(u)>1 or len(v)>1:re_([*(f"{x} {y}" for x in u for y in (v[0],v[-1])),*(f"{x} {y}" for x in (u[0],u[-1]) for y in v)])
   rows=_aa(rows)
   _a7=ed and len(cv)>=3 and any(l3.search(r) for r in rows)
   ab=_aa(c for ci,vs in enumerate(cv) for c in vs if not (_a7 and ci==0 and _a8(r"[1-9]\d{0,2}[.)]?",c.strip())))
   col0=[vs[0] for vs in cv]
-  ith=len(col0)>=2 and col0[0].lower() in ("id","finding","#") and any(k in " ".join(col0[1:4]).lower() for k in ("severity","level","tag")) and not any(any(r.search(s) for r in (pl12,pl3,l12,l3,_CB,_D9)) or _bt(s) or _a4(s,ed) or _CT.search(". "+s) or _C4.search(". "+s[:200]) for s in (*rows,*ab)) and all(len(c)<=45 and len(c.split())<=6 and "[" not in c and "$" not in c and "\\" not in c and not _rs(rf"(?:\.{vext}|{bman})(?::|\b)",c,re.I) for c in ab if c)
+  ith=len(col0)>=2 and col0[0].lower() in ("id","finding","#") and any(k in " ".join(col0[1:4]).lower() for k in ("severity","level","tag")) and not any(any(r.search(s) for r in (pl12,pl3,l12,l3,_CB,_D9)) or _bt(s) or _a4(s,ed) or _CT.search(". "+s) or _C4.search(". "+s[:200]) for s in (*rows,*ab)) and all(len(c)<=45 and len(c.split())<=6 and "[" not in c and "$" not in c and "\\" not in c and not _rs(rf"(?:\.{vext}|{bman})(?::|\b)",c,re.IGNORECASE) for c in ab if c)
   return (True,[]) if ith else (False,_aa((*rows,*ab)))
  def _bi(seg,kind,*,inf=False):
   for sv in _am(seg):
@@ -1640,22 +1651,19 @@ def _validate_blind_review_artifact(tpath,text,root,*,required_paths=None,out_do
  _Z1="0 Level 1 or Level 2 defects"
  _hz=lambda s:bool(szr.search(s) or _BE.search(s))
  _ae=lambda pz,s,k,h:_bi(f"{(pz if (_hz(pz) and (l12.search(pz) or _bt(pz))) else _Z1).rstrip('.?!;:\u2026 ')}. {s}",k,inf=h)
- _fn_p=lambda ps:next((e for nk,ns,nh,it in ps if it and (e:=_ae(_Z1,ns,nk,nh))),None)
+ _fn_p=lambda ps:next((e for nk,ns,nh in ps if (e:=_ae(_Z1,ns,nk,nh))),None)
  for prep in dict.fromkeys(_av(bt,m) for m in _c3(bt)):
-  pidx,cz1,cz3,sz1,sz3,np_,sec,cln,cfn= -1,[],[],[],[],[],"",-9,False
+  pidx,cz1,cz3,sz1,sz3,np_,sec,cln= -1,[],[],[],[],[],"",-9
   for kind,seg,lidx,ah in _bg(prep):
    is_h=kind=="heading"
    chk=_ru(r"^#{1,6}\s+","",seg) if is_h else seg
-   if not ah:cfn=False
    if is_h and (hm:=_rm(r"^##\s+(.+)",seg)):
     if (err:=_fn_p(np_)):return err
-    sz1,sz3,cz1,cz3,np_,cln,cfn,ht=[],[],[],[],[],-9,False,hm.group(1).strip().lower()
+    sz1,sz3,cz1,cz3,np_,cln,ht=[],[],[],[],[],-9,hm.group(1).strip().lower()
     sec="f" if ht.startswith("findings") else "v" if ht.startswith("verification") else "t" if ht.startswith("audited central thesis") else "o"
    is_v,in_f=sec=="v",sec=="f"
-   if is_v and _EB.search(chk):
-    cln=lidx
-    if ah:cfn=True
-   if _vf(chk) or (is_v and (_de(chk) or _ci(chk) or ((ah or cfn or cln>=0 or has_vc) and _df(chk)))):return f"bad verification {kind} despite {vd}"
+   if is_v and _EB.search(chk): cln=lidx
+   if _vf(chk) or (is_v and (_de(chk) or _ci(chk) or ((ah or cln>=0 or has_vc) and _df(chk)))):return f"bad verification {kind} despite {vd}"
    sk=(kind,in_f,chk)
    if sk not in ok_s:
     if (err:=_bi(chk,kind,inf=in_f)):return err
@@ -1666,20 +1674,20 @@ def _validate_blind_review_artifact(tpath,text,root,*,required_paths=None,out_do
     cz1,cz3,pidx=[],[],lidx
    if _hz(chk) or (in_f and cdr.search(chk)):
     (cz1 if (l12.search(chk) or _bt(chk) or (in_f and cdr.search(chk))) else cz3).append(chk)
-    for nk,ns,nh,_ in np_:
+    for nk,ns,nh in np_:
      if (err:=_ae(chk,ns,nk,nh)):return err
     np_.clear()
    rk=(is_v,kind,chk)
    if (sz1 or sz3 or (sec in "ftv" and len(np_)<16)) and rk not in no_r:
     ac=chk if kind=="table row" else _a2(_ba(chk,True)[1])
     pvs=_am(_sb(ac))
-    _apv=lambda fn:any(fn(v) for v in pvs)
+    _apv=lambda fn,pvs=pvs:any(fn(v) for v in pvs)
     hdp,hit_t,hit_m,hit_b=_apv(lambda v:_a4(v,ed)),_apv(lambda v:_CT.search(". "+v) or _CB.search(v)),_apv(lambda v:_DI.search(v) or _D9.search(_bn(v))),_apv(lambda v:_C4.search(". "+v[:200]))
     if hit_t or hit_m or (not is_v and (hdp or hit_b)):
      if sz1 or sz3:
       for pz in (*sz1,*sz3):
        if (err:=_ae(pz,ac,kind,hdp)):return err
-     elif not (_hz(chk) or cdr.search(chk)):np_.append((kind,ac,hdp,True))
+     elif not (_hz(chk) or cdr.search(chk)):np_.append((kind,ac,hdp))
     else:no_r.add(rk)
   if (err:=_fn_p(np_)):return err
  _c4=lambda ft:any(kind!="heading" and (pl3.search(s) or l3.search(_sg(szr,s,szr,ed))) for kind,s,_,_ in _bg(ft))

@@ -1,13 +1,30 @@
 #!/usr/bin/env python3
 """Style & citation oracle."""
 from __future__ import annotations
-import argparse,json,os,re,subprocess,sys,time,unicodedata as _ud,urllib.error as _ue,urllib.parse as _up,urllib.request as _ur,xml.etree.ElementTree as ET
-from dataclasses import asdict,dataclass
+
+import argparse
+import http.client as _hc
+import json
+import re
+import subprocess
+import sys
+import time
+import unicodedata as _ud
+import urllib.error as _ue
+import urllib.parse as _up
+import urllib.request as _ur
+import xml.etree.ElementTree as ET
+from dataclasses import asdict, dataclass
 from pathlib import Path
-ROOT=Path(os.environ.get("STOCHOLOGY_REPO_ROOT") or Path(__file__).resolve().parents[2]).resolve()
-_BS,_FG=ROOT/"book-src",ROOT/"book-src/figures"
+
+_SCRIPTS_DIR=str(Path(__file__).resolve().parent)
+if _SCRIPTS_DIR not in sys.path:sys.path.insert(0,_SCRIPTS_DIR)
+from _common import BOOK_SRC as _BS
+from _common import ROOT, add_report_args, emit_cli_report
+
+_FG=_BS/"figures"
 _AC,_AG,_CT,_RM=_BS/"appendix-c-sources.md",ROOT/"AGENTS.md",ROOT/"CONTRIBUTING.md",ROOT/"README.md"
-_EM,_rc,_rm,_rs,_ru,_rf,_I,_B,_A,_U8="\u2014",re.compile,re.match,re.search,re.sub,re.findall,re.I,"BLOCKING","ADVISORY","utf-8"
+_EM,_rc,_rm,_rs,_ru,_rf,_I,_B,_A,_U8="\u2014",re.compile,re.match,re.search,re.sub,re.findall,re.IGNORECASE,"BLOCKING","ADVISORY","utf-8"
 _fs=frozenset
 _CX={"SUMMARY.md","appendix-c-sources.md"}
 EM_DASH_EXEMPT_FILES=_CX|{"AGENTS.md"}
@@ -24,9 +41,10 @@ _AX=_rc(r"\[(?:Prologue|Part\s+[IVX]+|Stratum\s+[IVX]+|Chapter\s+\d{2}|Appendix\
 _AD,_A9=_rc(r"<(/?)([A-Za-z][A-Za-z0-9-]*)(?=[\s/>]|$)"),_rc(r"[A-Za-z_:][A-Za-z0-9_.:-]*")
 _AE,_AS=_fs(("foreignobject","desc","title")),_fs(("text","tspan"))
 _AF=_fs(("svg",))|_AE|_AS
-_AK=_fs("b big blockquote body br center code dd div dl dt em embed font h1 h2 h3 h4 h5 h6 head hr i img li listing menu meta nobr ol p pre ruby s small span strong strike sub sup table tt u ul var".split())
-_AV=_AF|_AK|_fs("a article aside audio button canvas details figure figcaption form g header footer iframe input label line link object path picture polygon rect section source summary video".split())
+_AK=_fs(["b","big","blockquote","body","br","center","code","dd","div","dl","dt","em","embed","font","h1","h2","h3","h4","h5","h6","head","hr","i","img","li","listing","menu","meta","nobr","ol","p","pre","ruby","s","small","span","strong","strike","sub","sup","table","tt","u","ul","var"])
+_AV=_AF|_AK|_fs(["a","article","aside","audio","button","canvas","details","figure","figcaption","form","g","header","footer","iframe","input","label","line","link","object","path","picture","polygon","rect","section","source","summary","video"])
 _H6="address|article|aside|base(?:font)?|blockquote|body|caption|center|col(?:group)?|dd|details|dialog|dir|div|dl|dt|fieldset|fig(?:caption|ure)|footer|form|frameset|frame|h[1-6]|head(?:er)?|hr|html|iframe|legend|li(?:nk)?|main|menu(?:item)?|nav|noframes|ol|opt(?:group|ion)|p(?:aram)?|search|section|summary|table|tbody|td|tfoot|th(?:ead)?|title|tr(?:ack)?|ul"
+_H0_TAGS=_fs(("pre","script","style","textarea"))
 _H0="pre|script|style|textarea"
 _H1=rf"<(?:{_H0})(?:[\s>]|$)"
 _AY=((_rc(rf"^ {{0,3}}{_H1}",_I),_rc(rf"</(?:{_H0})>",_I)),(_rc(r"^ {0,3}<\?"),_rc(r"\?>")),(_rc(r"^ {0,3}<![A-Za-z]"),_rc(r">")),(_rc(r"^ {0,3}<!\[CDATA\["),_rc(r"\]\]>")),(_rc(rf"^ {{0,3}}</?(?:{_H6})(?:[\s/>]|$)",_I),""))
@@ -335,13 +353,13 @@ def scan_text_file(path:Path)->list[Finding]:
    bsf=max((e[1] for e in lst if e[0]==bqd and e[1]<=i0),default=0)
    if (qm:=_A4.match(bi0[bsf:])):
     if bsf<bsa:lst=_pl(bsf)
-    lst=_ce(lambda e:e[0]==bqd)
+    lst=_ce(lambda e,bqd=bqd:e[0]==bqd)
     bi.append(bsf)
     bqd,bi0=bqd+1,bi0[bsf+qm.end():]
    else:break
   if bqd>pbq:ab=False
   ind,nb=_in(bi0),bool(bi0.strip())
-  _ok=lambda d,rq:bqd>=d and all(bi[k]>=rq[k] for k in range(d))
+  _ok=lambda d,rq,bqd=bqd,bi=bi:bqd>=d and all(bi[k]>=rq[k] for k in range(d))
   if aa and ai:
    if _ok(hbq,hr) and (not nb or not hlc or ind>=hlc):
     _ab(lno,ln,True)
@@ -365,7 +383,7 @@ def scan_text_file(path:Path)->list[Finding]:
    lst=[e for e in _pl() if not (e[0]==bqd and e[3])]
    continue
   if not ab:lst=_pl(ind)
-  lst=_ce(lambda e:e[0]==bqd and e[1]<=ind)
+  lst=_ce(lambda e,bqd=bqd,ind=ind:e[0]==bqd and e[1]<=ind)
   lm_ok,af,ic5=False,"",False
   while True:
    bs=_bs()
@@ -405,7 +423,7 @@ def scan_text_file(path:Path)->list[Finding]:
   ohb=ae
   if ae is None and not aa and not ad and r4:
    if (he:=next((h for hs,h in _AY if hs.match(crst)),None)) is not None:ae,hbq,hlc,hr=he,bqd,bs,_rq(bqd)
-   elif (not ab or lm_ok) and (t7:=_ak(crst,0)) is not None and t7[0] not in _H0.split("|") and not crst[t7[3]:].strip(" \t"):ae,hbq,hlc,hr="",bqd,bs,_rq(bqd)
+   elif (not ab or lm_ok) and (t7:=_ak(crst,0)) is not None and t7[0] not in _H0_TAGS and not crst[t7[3]:].strip(" \t"):ae,hbq,hlc,hr="",bqd,bs,_rq(bqd)
   ibk=r4 and bool(_A5.match(crst))
   bi=bool(ibk or lm_ok or bqd!=pbq)
   if pend and not bi:
@@ -442,6 +460,7 @@ def _hr(u,*,method="GET",headers=None,limit=None,opener=None,timeout=10,retries=
    time.sleep(min(10.0,max(0.0,float(ra))) if ra.isdigit() else 2.0*(at+1))
 _dq,_dc=lambda s,sf="":_up.quote(s,safe=sf),lambda b,e="replace":b.decode(_U8,e)
 def _em(x,pfx=""):return f"{pfx}HTTP {x.code}" if isinstance(x,_ue.HTTPError) else f"{pfx}{type(x).__name__}: {x}"
+_ONLINE_EXC=(_ue.URLError,_hc.HTTPException,OSError,ValueError,ET.ParseError)
 def _check_online_url(u,*,opener=None):
  try:
   st,b=_hr(u,limit=16384,opener=opener)
@@ -452,9 +471,9 @@ def _check_online_url(u,*,opener=None):
    try:
     st,_=_hr(u,method="HEAD",opener=opener)
     return 200<=st<400,f"HTTP {st} (HEAD fallback)"
-   except Exception as h:return False,f"HTTP {e.code} -> HEAD {_em(h)}"
+   except _ONLINE_EXC as h:return False,f"HTTP {e.code} -> HEAD {_em(h)}"
   return False,f"HTTP {e.code}"
- except Exception as x:return False,_em(x)
+ except _ONLINE_EXC as x:return False,_em(x)
 def _vd(doi,*,opener=None):
  doi=_up.unquote(doi)
  dl=doi.lower()
@@ -465,7 +484,7 @@ def _vd(doi,*,opener=None):
   return (True,"Crossref 200") if cd==dl and bool(m.get("title") or m.get("container-title")) else (False,f"Crossref metadata mismatch ({cd or 'missing DOI/title'})")
  except _ue.HTTPError as e:
   if e.code!=404:return False,f"Crossref HTTP {e.code}"
- except Exception as x:return False,_em(x,"Crossref ")
+ except _ONLINE_EXC as x:return False,_em(x,"Crossref ")
  try:
   st,b=_hr(f"https://doi.org/{_dq(doi,"/")}",headers={"Accept":"application/vnd.citationstyles.csl+json, application/json;q=0.9, text/html;q=0.5"},limit=32768,opener=opener)
   r=_dc(b,"ignore")
@@ -473,16 +492,7 @@ def _vd(doi,*,opener=None):
    m=json.loads(r)
    return (True,"DOI CSL-JSON 200") if (m.get("DOI") or "").strip().lower()==dl and bool(m.get("title")) else (False,"DOI CSL-JSON metadata mismatch")
   return (False,"DOI landing soft-404") if _AB.search(r) else (200<=st<400,f"HTTP {st}")
- except Exception as x:return False,_em(x,"DOI ")
-def _va(ax,*,opener=None):
- bid,ns=_ru(r"v\d+$","",ax,flags=_I).lower(),{"a":"http://www.w3.org/2005/Atom"}
- try:
-  _,b=_hr(f"https://export.arxiv.org/api/query?id_list={_dq(ax)}",limit=65536,opener=opener)
-  for e in ET.fromstring(_dc(b)).findall("a:entry",ns):
-   eid,ttl=(e.findtext("a:id","",ns) or "").strip().lower(),(e.findtext("a:title","",ns) or "").strip()
-   if bid in eid and ttl and ttl.lower()!="error":return True,"arXiv API 200"
-  return False,"arXiv API missing matching entry/title"
- except Exception as x:return False,_em(x,"arXiv API ")
+ except _ONLINE_EXC as x:return False,_em(x,"DOI ")
 def _vab(ids,*,opener=None,chunk_size=25):
  ns={"a":"http://www.w3.org/2005/Atom"}
  bids,res=[],{}
@@ -504,7 +514,7 @@ def _vab(ids,*,opener=None,chunk_size=25):
      for bid in ch:
       if eb==bid or ("/abs/" not in eid and bid in eid):found.add(bid)
    for bid in ch:res[bid]=(True,"arXiv API 200") if bid in found else (False,"arXiv API missing matching entry/title")
-  except Exception as x:
+  except _ONLINE_EXC as x:
    st=_em(x,"arXiv API ")
    for bid in ch:res[bid]=(False,st)
  return res
@@ -549,7 +559,7 @@ def scan_appendix_c_citations(verify_online:bool=False,strict_online:bool=False,
  doi_cache:dict[str,tuple[bool,str]]={}
  ax_pending:list[tuple[int,str]]=[]
  for lno,ln in enumerate(_AC.read_text(_U8).splitlines(),1):
-  _f2=lambda k,d:fs.append(Finding(_B,k,rel,lno,d))
+  _f2=lambda k,d,lno=lno:fs.append(Finding(_B,k,rel,lno,d))
   for rd in _AJ.findall(ln):
    doi,dc=_ac(rd),dc+1
    if not _A0.match(doi):_f2("invalid-doi-syntax",f"Malformed DOI: {doi!r}")
@@ -584,8 +594,13 @@ def analyze(files:list[Path]|None=None,verify_online:bool=False,strict_online:bo
   fs.extend(cf)
  if vo and cfd:
   sev=_B if so else _A
-  for k,its,fn,lb in (("doi-online-check",sorted((dd or set())-cs.get("checked_dois",set())),_vd,"Diff DOI"),("arxiv-online-check",sorted((da or set())-cs.get("checked_arxivs",set())),_va,"Diff arXiv")):
-   for it in its:_ae(fs,sev,k,"book-src/",1,lb,fn,it)
+  for it in sorted((dd or set())-cs.get("checked_dois",set())):_ae(fs,sev,"doi-online-check","book-src/",1,"Diff DOI",_vd,it)
+  diff_ax=sorted((da or set())-cs.get("checked_arxivs",set()))
+  if diff_ax:
+   ax_res=_vab(diff_ax)
+   for it in diff_ax:
+    ok,st=ax_res[_ru(r"v\d+$","",it,flags=_I).lower()]
+    if not ok:fs.append(Finding(sev,"arxiv-online-check","book-src/",1,f"Diff arXiv {it} online check returned {st}"))
   for rf,lno,u in du:_ae(fs,sev,"external-url-online-check",rf,lno,"External URL",_check_online_url,u)
  blk,adv=[f for f in fs if f.severity==_B],[f for f in fs if f.severity==_A]
  return {"summary":{"files_scanned":len(tgts),"blocking_count":len(blk),"advisory_count":len(adv),"doi_count":cs["doi_count"],"arxiv_count":cs["arxiv_count"],"verdict":"PASS" if not blk else "FAIL"},"findings":[asdict(f) for f in fs]}
@@ -601,20 +616,15 @@ def main(argv:list[str]|None=None)->int:
  p=argparse.ArgumentParser()
  pa=p.add_argument
  pa("--file",action="append",type=Path)
- pa("--out",type=Path)
  pa("--citations-from-diff",default=None)
- for fl in ("--markdown","--json","--verify-online","--strict-online"):pa(fl,action="store_true")
+ add_report_args(p)
+ for fl in ("--verify-online","--strict-online"):pa(fl,action="store_true")
  a=p.parse_args(argv)
  try:rep=analyze(a.file,a.verify_online,a.strict_online,a.citations_from_diff)
  except RuntimeError as exc:
   sys.stderr.write(f"style check ERROR: {exc}\n")
   return 1
- text=(json.dumps(rep,indent=2)+"\n") if a.json else format_markdown(rep)
- if a.out:
-  a.out.parent.mkdir(parents=True,exist_ok=True)
-  a.out.write_text(text,_U8)
- sys.stdout.write(text)
- return 0 if rep["summary"]["blocking_count"]==0 else 1
+ return emit_cli_report(rep,format_markdown,a.out,as_json=a.json,also_stdout=True)
 
 if __name__=="__main__":
  raise SystemExit(main())

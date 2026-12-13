@@ -10,24 +10,23 @@ Python standard library), cross-checks all fn=1 records (`a01`..`a21`) in
 
 from __future__ import annotations
 
-from dataclasses import dataclass
-import importlib.util
-from itertools import combinations, permutations
-from pathlib import Path
 import re
 import sys
+from dataclasses import dataclass
+from itertools import permutations
+from pathlib import Path
+
 import tomllib
 
-def _require(cond: bool, msg: str) -> None:
-    """Runtime invariant check immune to python -O / PYTHONOPTIMIZE."""
-    if not cond:
-        raise AssertionError(msg)
+_SCRIPTS_DIR = str(Path(__file__).resolve().parent)
+if _SCRIPTS_DIR not in sys.path:
+    sys.path.insert(0, _SCRIPTS_DIR)
 
+import check_graphs as cg
+from _common import ROOT
+from _common import require as _require
 
-ROOT = Path(__file__).resolve().parents[2]
 VECTORS_PATH = ROOT / "crates" / "stoch-core" / "vectors.kv"
-APPENDIX_B_PATH = ROOT / "book-src" / "appendix-b-architecture-verification.md"
-CHECK_GRAPHS_PATH = ROOT / ".agents" / "scripts" / "check_graphs.py"
 LEAN_DIR = ROOT / "formal" / "lean" / "Stochology"
 VECTORS_SCHEMA_PATH = LEAN_DIR / "VectorsSchema.lean"
 VECTORS_STEP_PATH = LEAN_DIR / "VectorsStep.lean"
@@ -147,9 +146,8 @@ def seal_check(tx: TranscriptInput) -> Outcome | None:
 
 def prestage_axis_check(tx: TranscriptInput) -> Outcome | None:
     """Enforce site-proposition plane coherence prior to stages 1..5."""
-    if tx.proposition is not None and tx.site is not None:
-        if PROP_AXIS[tx.proposition] != SITE_AXIS[tx.site]:
-            return Outcome(error=ERR_SITE_PROP_MISMATCH)
+    if tx.proposition is not None and tx.site is not None and PROP_AXIS[tx.proposition] != SITE_AXIS[tx.site]:
+        return Outcome(error=ERR_SITE_PROP_MISMATCH)
     return None
 
 
@@ -251,18 +249,7 @@ def accept_oracle(
 
 def parse_vectors() -> list[dict[str, int | str]]:
     """Parse `crates/stoch-core/vectors.kv` fn=1 rows into typed dictionaries."""
-    rows: list[dict[str, int | str]] = []
-    for raw in VECTORS_PATH.read_text(encoding="utf-8").splitlines():
-        line = raw.strip()
-        if not line or line.startswith("#"):
-            continue
-        rec: dict[str, int | str] = {}
-        for token in line.split():
-            k, v = token.split("=", 1)
-            rec[k] = v if k == "id" else int(v)
-        if rec.get("fn") == 1:
-            rows.append(rec)
-    return rows
+    return [rec for rec in parse_all_vectors_kv() if rec.get("fn") == 1]
 
 
 def row_to_transcript(rec: dict[str, int | str], contingency: int = FIXTURE_CONTINGENCY) -> TranscriptInput:
@@ -325,31 +312,31 @@ def verify_vectors_and_contingency() -> int:
 
 def build_base_tx(**overrides: object) -> TranscriptInput:
     """Construct an admissible Interior baseline transcript with targeted overrides."""
-    defaults: dict[str, object] = dict(
-        attested=True,
-        contingency=7,
-        l=200,
-        u=400,
-        n_eff=1000,
-        defect=0,
-        c=120,
-        b=0,
-        r=0,
-        budget_limit=1000,
-        budget_elapsed=10,
-        epi_readings=1,
-        vital_readings=1,
-        gov_readings=1,
-        m_epi=500_000,
-        m_vital=500_000,
-        m_gov=500_000,
-        proposition=1,
-        site=1,
-        step_index=7,
-        reopen_sealed=False,
-        accept_threshold=100_000,
-        band_width=50_000,
-    )
+    defaults: dict[str, object] = {
+        "attested": True,
+        "contingency": 7,
+        "l": 200,
+        "u": 400,
+        "n_eff": 1000,
+        "defect": 0,
+        "c": 120,
+        "b": 0,
+        "r": 0,
+        "budget_limit": 1000,
+        "budget_elapsed": 10,
+        "epi_readings": 1,
+        "vital_readings": 1,
+        "gov_readings": 1,
+        "m_epi": 500_000,
+        "m_vital": 500_000,
+        "m_gov": 500_000,
+        "proposition": 1,
+        "site": 1,
+        "step_index": 7,
+        "reopen_sealed": False,
+        "accept_threshold": 100_000,
+        "band_width": 50_000,
+    }
     defaults.update(overrides)
     return TranscriptInput(**defaults)  # type: ignore[arg-type]
 
@@ -379,83 +366,6 @@ def verify_non_commutation() -> int:
             separating += 1
     _require(separating == 119, f"expected 119 separating permutations, got {separating}")
     return separating
-
-
-def verify_table_b1_and_j73() -> tuple[int, int, dict[str, int]]:
-    """Verify Quotient 1 Table B.1 combinatorics, 245 product, Vandermonde counts, and J(7,3)."""
-    text = APPENDIX_B_PATH.read_text(encoding="utf-8")
-    row_re = re.compile(
-        r"^\|\s*`(S[1-7]R[1-5])`\s*\|\s*(\d+)\s*\|\s*`(S[1-7])`\s*\|\s*`(T[1-7])`\s*\|\s*([^|]+?)\s*\|\s*`([^`]+)`\s*\|\s*`(\d+)\s*\((\d+)/(\d+)\)`\s*\|"
-    )
-    rows = []
-    for line in text.splitlines():
-        m = row_re.match(line)
-        if m:
-            sigs = tuple(sorted((int(e), int(v), int(g)) for e, v, g in re.findall(r"\((\d),\s*(\d),\s*(\d)\)", m.group(6))))
-            rows.append(
-                {
-                    "quotient": m.group(1),
-                    "ch": int(m.group(2)),
-                    "stratum": m.group(3),
-                    "anchor": m.group(4),
-                    "regime": m.group(5).strip(),
-                    "signatures": sigs,
-                    "fiber": int(m.group(7)),
-                    "endo": int(m.group(8)),
-                    "exo": int(m.group(9)),
-                }
-            )
-    _require(len(rows) == 35, f"expected 35 Table B.1 rows, got {len(rows)}")
-    _require([r["ch"] for r in rows] == list(range(51, 86)), "Table B.1 chapters must span 51..85")
-
-    expected_triples = [frozenset(c) for c in combinations([f"T{i}" for i in range(1, 8)], 3)]
-    _require(len(expected_triples) == 35, "C(7,3) != 35")
-
-    def _sig(tr: frozenset[str]) -> tuple[int, int, int]:
-        return (
-            sum(1 for t in tr if t in {"T1", "T2", "T3"}),
-            sum(1 for t in tr if t in {"T4", "T5"}),
-            sum(1 for t in tr if t in {"T6", "T7"}),
-        )
-
-    def _reg(sig: tuple[int, int, int]) -> str:
-        if sig == (1, 1, 1):
-            return "Trans-Triadic Keystone"
-        if sig == (3, 0, 0):
-            return "Pure Epistemic Concentration"
-        if sig[2] == 0:
-            return "Governance Axial Exposure"
-        if sig[1] == 0:
-            return "Vital Axial Exposure"
-        return "Epistemic Axial Exposure"
-
-    stratum_anchors: dict[str, set[str]] = {}
-    regime_counts: dict[str, int] = {}
-    for r in rows:
-        stratum_anchors.setdefault(r["stratum"], set()).add(r["anchor"])
-        regime_counts[r["regime"]] = regime_counts.get(r["regime"], 0) + 1
-        fiber = [tr for tr in expected_triples if _reg(_sig(tr)) == r["regime"]]
-        _require(r["fiber"] == len(fiber), f"{r['quotient']}: fiber mismatch")
-        exp_sigs = tuple(sorted({_sig(tr) for tr in fiber}))
-        _require(r["signatures"] == exp_sigs, f"{r['quotient']}: signature set mismatch")
-        exp_endo = sum(1 for tr in fiber if r["anchor"] in tr)
-        exp_exo = len(fiber) - exp_endo
-        _require((r["endo"], r["exo"]) == (exp_endo, exp_exo), f"{r['quotient']}: endo/exo mismatch")
-
-    _require(len(stratum_anchors) == 7 and all(len(v) == 1 for v in stratum_anchors.values()), "stratum anchors mismatch")
-    _require(len({next(iter(v)) for v in stratum_anchors.values()}) == 7, "distinct T1-T7 anchors failed")
-    _require(sorted(set(r["fiber"] for r in rows), reverse=True) == [12, 9, 4, 1], "Vandermonde fiber sizes mismatch")
-    _require(sum(r["fiber"] for r in rows) == 245, "global product != 245")
-    _require(sum(r["endo"] for r in rows) == 105 and sum(r["exo"] for r in rows) == 140, "global endo/exo != 105/140")
-
-    degrees = [sum(1 for b in expected_triples if len(a & b) == 2) for a in expected_triples]
-    _require(degrees == [12] * 35, "J(7,3) 12-regularity failed")
-    edge_count = sum(degrees) // 2
-    _require(edge_count == 210, f"expected 210 J(7,3) edges, got {edge_count}")
-    _require(7 * 210 + 6 * 35 == 1680, "P_7 □ J(7,3) edge count != 1680")
-    _require((245 * 18) // 2 == 2205, "K_7 □ J(7,3) edge count != 2205")
-    _require(3 * (3 - 1) + 1 == 7, "3*(3-1)+1 == 7 failed")
-    return len(rows), edge_count, regime_counts
 
 
 LEAN_REGIME_MAP = {
@@ -629,15 +539,6 @@ def verify_vectors_kv_lean_parity() -> int:
     return len(lean_rows)
 
 
-def _load_check_graphs():
-    """Load `.agents/scripts/check_graphs.py` as a module."""
-    spec = importlib.util.spec_from_file_location("stoch_check_graphs", CHECK_GRAPHS_PATH)
-    _require(bool(spec and spec.loader), f"unable to load {CHECK_GRAPHS_PATH}")
-    mod = importlib.util.module_from_spec(spec)
-    spec.loader.exec_module(mod)
-    return mod
-
-
 def _idx_to_qid(idx: int) -> str:
     return f"S{idx // 5 + 1}R{idx % 5 + 1}"
 
@@ -691,26 +592,25 @@ def _parse_lean_g1_edges() -> list[tuple[str, str]]:
     return edges
 
 
-def verify_topology_and_g1_lean_parity() -> tuple[int, int]:
+def verify_topology_and_g1_lean_parity() -> tuple[int, int, dict]:
     """Verify parity between Appendix B / `check_graphs.py` and Lean `TopologyTable` / `ConeGraphData`."""
-    cg = _load_check_graphs()
+    _require(3 * (3 - 1) + 1 == 7, "3*(3-1)+1 == 7 failed")
     graph_report = cg.validate_graphs()
     _require(
         graph_report["summary"]["blocking_count"] == 0,
         f"check_graphs.py reported blocking defects: {graph_report['blocking']}",
     )
 
-    b1_md = cg.parse_table_b1()
-    chs_md = cg.parse_part_v_chapters()
+    qs_md = graph_report["quotients"]
     lean_anchors, lean_b1 = _parse_lean_topology_table()
     _require(
         lean_anchors == cg.STRATUM_ANCHORS,
         f"stratumAnchors mismatch: Lean={lean_anchors} != check_graphs={cg.STRATUM_ANCHORS}",
     )
 
-    _require(set(b1_md) == set(lean_b1) == {f"S{s}R{r}" for s in range(1, 8) for r in range(1, 6)}, "Table B.1 vs Lean quotient IDs mismatch")
+    _require(set(qs_md) == set(lean_b1) == {f"S{s}R{r}" for s in range(1, 8) for r in range(1, 6)}, "Table B.1 vs Lean quotient IDs mismatch")
     for qid in sorted(lean_b1):
-        md_row = b1_md[qid]
+        md_row = qs_md[qid]
         lean_row = lean_b1[qid]
         for field in ("quotient", "chapter", "stratum", "anchor", "regime", "fiber", "endo", "exo"):
             _require(
@@ -720,7 +620,7 @@ def verify_topology_and_g1_lean_parity() -> tuple[int, int]:
 
     md_edges = sorted(
         (parent, qid)
-        for qid, ch in chs_md.items()
+        for qid, ch in qs_md.items()
         for parent in ch["parents"]
     )
     lean_edges = sorted(_parse_lean_g1_edges())
@@ -730,7 +630,10 @@ def verify_topology_and_g1_lean_parity() -> tuple[int, int]:
         f"G1 edge mismatch: only_in_lean={set(lean_edges) - set(md_edges)}, "
         f"only_in_chapters={set(md_edges) - set(lean_edges)}",
     )
-    return len(lean_b1), len(lean_edges)
+    regime_counts: dict[str, int] = {}
+    for row in qs_md.values():
+        regime_counts[row["regime"]] = regime_counts.get(row["regime"], 0) + 1
+    return len(lean_b1), len(lean_edges), {**graph_report["summary"], "regimes": regime_counts}
 
 
 def main() -> int:
@@ -738,14 +641,15 @@ def main() -> int:
     n_vec = verify_vectors_and_contingency()
     n_all_vec = verify_vectors_kv_lean_parity()
     n_sep = verify_non_commutation()
-    n_rows, n_edges, regimes = verify_table_b1_and_j73()
-    n_lean_b1, n_g1_edges = verify_topology_and_g1_lean_parity()
+    n_lean_b1, n_g1_edges, gsum = verify_topology_and_g1_lean_parity()
     print(f"vectors_conformance: PASS ({n_vec}/21 fn=1 rows + 5x contingency invariance)")
     print(f"vectors_kv_lean_parity: PASS ({n_all_vec}/57 rows verbatim parity)")
     print(f"stage_non_commutation: PASS ({n_sep}/119 non-identity stage permutations separated)")
     print(
-        f"table_b1_j73_parity: PASS ({n_rows} quotients, 245 configs [105/140], {n_edges} J(7,3) edges, "
-        f"1680 P7□J(7,3), 2205 K7□J(7,3), regimes={sorted(regimes.values(), reverse=True)})"
+        f"table_b1_j73_parity: PASS ({gsum['quotients']} quotients, {gsum['configurations']} configs "
+        f"[{gsum['endogenous']}/{gsum['exogenous']}], {gsum['j73_edges']} J(7,3) edges, "
+        f"{gsum['p7_j73_edges']} P7□J(7,3), {gsum['k7_j73_edges']} K7□J(7,3), "
+        f"regimes={sorted(gsum['regimes'].values(), reverse=True)})"
     )
     print(f"topology_g1_lean_parity: PASS ({n_lean_b1}/35 Table B.1 rows, {n_g1_edges}/83 G1 edges)")
     return 0

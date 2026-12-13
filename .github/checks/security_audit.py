@@ -9,8 +9,9 @@ import re
 import shutil
 import subprocess
 import sys
-import tomllib
 from pathlib import Path
+
+import tomllib
 
 _CHECKS_DIR = Path(__file__).resolve().parent
 ROOT = _CHECKS_DIR.parents[1]
@@ -31,6 +32,7 @@ def discover_lockfiles(root: Path) -> list[Path]:
         cwd=root,
         capture_output=True,
         text=True,
+        check=False,
     )
     lockfiles: list[Path] = []
     if res.returncode == 0:
@@ -143,7 +145,7 @@ def satisfies_req(locked: tuple[int, int, int], req: str) -> bool:
     return all(satisfies_clause(locked, c) for c in clauses)
 
 
-def collect_manifest_paths(lockfile: Path) -> list[Path]:
+def collect_manifest_paths(lockfile: Path) -> tuple[list[Path], dict]:
     root_manifest = lockfile.parent / "Cargo.toml"
     if not root_manifest.is_file():
         raise RuntimeError(f"missing sibling Cargo.toml for {lockfile.relative_to(ROOT)}")
@@ -157,7 +159,7 @@ def collect_manifest_paths(lockfile: Path) -> list[Path]:
             member_toml = candidate / "Cargo.toml"
             if member_toml.is_file() and member_toml not in manifests:
                 manifests.append(member_toml)
-    return manifests
+    return manifests, data
 
 
 def iter_dep_tables(manifest_data: dict) -> list[dict]:
@@ -177,12 +179,13 @@ def iter_dep_tables(manifest_data: dict) -> list[dict]:
     return tables
 
 
-def check_manifest_lock_sync(lockfile: Path) -> int:
+def check_manifest_lock_sync(lockfile: Path) -> tuple[int, int]:
     """Verify workspace member dependency edges and versioned direct deps match Cargo.lock."""
     lock_data = tomllib.loads(lockfile.read_text(encoding="utf-8"))
+    packages = lock_data.get("package", [])
     locked_versions: dict[str, list[str]] = {}
     locked_member_deps: dict[str, set[str]] = {}
-    for pkg in lock_data.get("package", []):
+    for pkg in packages:
         name = pkg.get("name")
         version = pkg.get("version")
         if isinstance(name, str) and isinstance(version, str):
@@ -195,13 +198,13 @@ def check_manifest_lock_sync(lockfile: Path) -> int:
             }
             locked_member_deps[name] = deps
 
-    manifests = collect_manifest_paths(lockfile)
-    root_ws_deps = tomllib.loads(manifests[0].read_text(encoding="utf-8")).get("workspace", {}).get("dependencies", {})
+    manifests, root_data = collect_manifest_paths(lockfile)
+    root_ws_deps = root_data.get("workspace", {}).get("dependencies", {})
 
     checked = 0
     errors: list[str] = []
     for manifest in manifests:
-        data = tomllib.loads(manifest.read_text(encoding="utf-8"))
+        data = root_data if manifest == manifests[0] else tomllib.loads(manifest.read_text(encoding="utf-8"))
         declared_dep_names: set[str] = set()
         for table in iter_dep_tables(data):
             for dep_key, spec in table.items():
@@ -269,7 +272,7 @@ def check_manifest_lock_sync(lockfile: Path) -> int:
 
     if errors:
         raise RuntimeError("\n".join(errors))
-    return checked
+    return checked, len(packages)
 
 
 def resolve_cargo_audit_cmd() -> list[str]:
@@ -278,7 +281,7 @@ def resolve_cargo_audit_cmd() -> list[str]:
         return [direct, "audit"]
     cargo = shutil.which("cargo")
     if cargo:
-        probe = subprocess.run([cargo, "audit", "--version"], capture_output=True, text=True)
+        probe = subprocess.run([cargo, "audit", "--version"], capture_output=True, text=True, check=False)
         if probe.returncode == 0:
             return [cargo, "audit"]
     raise RuntimeError(
@@ -316,18 +319,13 @@ def run_cargo_audit(base_cmd: list[str], lockfile: Path, *, fetch: bool, stale: 
         cmd.append("--no-fetch")
     if stale:
         cmd.append("--stale")
-    return subprocess.run(cmd, cwd=ROOT, capture_output=True, text=True)
+    return subprocess.run(cmd, cwd=ROOT, capture_output=True, text=True, check=False)
 
 
 def emit_process_output(res: subprocess.CompletedProcess[str]) -> None:
-    if res.stdout:
-        sys.stdout.write(res.stdout)
-        if not res.stdout.endswith("\n"):
-            sys.stdout.write("\n")
-    if res.stderr:
-        sys.stderr.write(res.stderr)
-        if not res.stderr.endswith("\n"):
-            sys.stderr.write("\n")
+    for text, stream in ((res.stdout, sys.stdout), (res.stderr, sys.stderr)):
+        if text:
+            stream.write(text if text.endswith("\n") else f"{text}\n")
 
 
 def main() -> int:
@@ -348,9 +346,10 @@ def main() -> int:
         return 1
 
     print(f"security-audit: discovered {len(lockfiles)} lockfile(s) (strict={strict})")
+    pkg_counts: dict[Path, int] = {}
     for lf in lockfiles:
         try:
-            checked = check_manifest_lock_sync(lf)
+            checked, pkg_counts[lf] = check_manifest_lock_sync(lf)
         except (RuntimeError, ValueError, tomllib.TOMLDecodeError) as exc:
             print(f"security-audit FAIL [manifest-sync] {lf.relative_to(ROOT)}:\n{exc}", file=sys.stderr)
             return 1
@@ -379,7 +378,7 @@ def main() -> int:
             print(f"security-audit FAIL [cargo-audit] {rel}", file=sys.stderr)
             return res.returncode or 1
 
-        pkg_count = len(tomllib.loads(lf.read_text(encoding="utf-8")).get("package", []))
+        pkg_count = pkg_counts[lf]
         mode = "offline-stale" if use_stale_fallback else ("fetched" if should_fetch else "cached-db")
         print(f"  cargo-audit   ok  {rel} ({pkg_count} locked package(s), {mode})")
 

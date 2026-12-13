@@ -3,8 +3,6 @@
 # .github/workflows/ci.yml preserves immutable base-branch oracles.
 
 [structure]
-chapters_glob = "book-src/[0-9][0-9]-*.md"
-appendices_glob = "book-src/appendix-*.md"
 root_docs = ["README.md", "AGENTS.md", "CONTRIBUTING.md"]
 citation_exempt = ["appendix-c-sources.md", "appendix-d-claim-ledger.md", "SUMMARY.md"]
 sites = ["T1", "T2", "T3", "T4", "T5", "T6", "T7"]
@@ -136,10 +134,6 @@ patterns = [
 'S\_{\mathrm{gov}}' = "the governance coordinate"
 'M\_{\mathrm{Leontief}}' = "the Leontief minimum"
 '\Theta\_{\mathrm{basin}}' = "the reception-side basin"
-
-[surface]
-first_part_v_chapter = 51
-last_part_v_chapter = 85
 
 [wasm_gates]
 crate = "stoch-abi"

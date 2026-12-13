@@ -32,16 +32,18 @@ numeral census only reports.
 
 from __future__ import annotations
 
+import functools
 import glob
 import html
 import itertools
 import os
 import re
 import sys
-import tomllib
 import unicodedata
 import urllib.parse
 from collections import Counter
+
+import tomllib
 
 _CHECKS_DIR = os.path.dirname(os.path.abspath(__file__))
 ROOT = os.path.dirname(os.path.dirname(_CHECKS_DIR))
@@ -60,9 +62,15 @@ def rel(path: str) -> str:
     return os.path.relpath(path, ROOT)
 
 
+@functools.cache
 def read(path: str) -> str:
     with open(path, encoding="utf-8") as handle:
         return handle.read()
+
+
+@functools.cache
+def book_files(pattern: str = "book-src/*.md") -> tuple[str, ...]:
+    return tuple(sorted(glob.glob(os.path.join(ROOT, pattern))))
 
 
 def fail(gate: str, detail: str) -> None:
@@ -71,13 +79,32 @@ def fail(gate: str, detail: str) -> None:
 
 # ---------------------------------------------------------------- 1. apparatus
 
-APPARATUS = [(entry["pattern"], entry["label"]) for entry in _GATES["apparatus"]]
+APPARATUS = [(re.compile(entry["pattern"]), entry["label"]) for entry in _GATES["apparatus"]]
 
 FENCE = re.compile(r"^```.*?^```", re.DOTALL | re.MULTILINE)
+SVG_BLOCK = re.compile(r"<svg\b.*?</svg>", re.DOTALL)
+HTML_BLOCK = re.compile(r"<figure\b.*?</figure>", re.DOTALL)
+DISPLAY_BLOCK = re.compile(r"\$\$.*?\$\$", re.DOTALL)
+INLINE_SPAN = re.compile(r"\$[^$]+\$", re.DOTALL)
+
+
+def blank_lines(match: re.Match) -> str:
+    """Remove a match but keep its newlines, so line numbers survive."""
+    return "\n" * match.group(0).count("\n")
+
+
+def _blank_chars(match: re.Match) -> str:
+    return " " * len(match.group(0))
+
+
+def _sub_patterns(text: str, patterns: tuple[re.Pattern[str], ...], repl=blank_lines) -> str:
+    for pattern in patterns:
+        text = pattern.sub(repl, text)
+    return text
 
 
 def check_apparatus() -> None:
-    targets = sorted(glob.glob(os.path.join(ROOT, "book-src/*.md")))
+    targets = list(book_files())
     targets += [os.path.join(ROOT, name) for name in ROOT_DOCS]
     for path in targets:
         text = read(path)
@@ -88,7 +115,7 @@ def check_apparatus() -> None:
         ]
         for line_no, line in enumerate(text.splitlines(), 1):
             for pattern, label in patterns:
-                if re.search(pattern, line):
+                if pattern.search(line):
                     fail("apparatus", f"{rel(path)}:{line_no}: {label} -> {line.strip()[:90]}")
         for block in FENCE.findall(text):
             if re.search(r"^\s*\$\s|exit code:?\s*\d|^\s*=== ", block, re.MULTILINE):
@@ -113,7 +140,7 @@ def numbered_block(text: str, heading: str) -> int:
 
 
 def check_spine() -> None:
-    for path in sorted(glob.glob(os.path.join(ROOT, "book-src/[0-9][0-9]-*.md"))):
+    for path in book_files("book-src/[0-9][0-9]-*.md"):
         number = os.path.basename(path)[:2]
         if number == "00":
             continue
@@ -170,7 +197,7 @@ def anchors(path: str) -> set[str]:
 
 
 def check_links() -> None:
-    targets = sorted(glob.glob(os.path.join(ROOT, "book-src/*.md")))
+    targets = list(book_files())
     targets += [os.path.join(ROOT, name) for name in ROOT_DOCS]
     for path in targets:
         for match in LINK.finditer(read(path)):
@@ -195,11 +222,11 @@ def check_links() -> None:
 # ----------------------------------------------------------------- 4. figures
 
 def check_figures() -> None:
-    on_disk = set(
+    on_disk = {
         os.path.basename(p) for p in glob.glob(os.path.join(ROOT, "book-src/figures/*"))
-    )
+    }
     referenced: set[str] = set()
-    for path in sorted(glob.glob(os.path.join(ROOT, "book-src/*.md"))):
+    for path in book_files():
         referenced |= set(re.findall(r"figures/([^)\s\"']+)", read(path)))
     for name in sorted(on_disk - referenced):
         fail("figures", f"figures/{name} is referenced by no chapter")
@@ -235,51 +262,72 @@ def _norm_sigs(text: str) -> tuple[str, ...]:
     return tuple(sorted(f"({m.group(1)},{m.group(2)},{m.group(3)})" for m in re.finditer(r"\((\d),\s*(\d),\s*(\d)\)", text)))
 
 
-def check_b1() -> None:
-    table: dict[str, tuple[str, str, str, str, tuple[str, ...], str, str, str]] = {}
-    for line in read(os.path.join(ROOT, "book-src/appendix-b-architecture-verification.md")).splitlines():
-        match = B1_ROW.match(line)
-        if match:
-            cells = [cell.strip() for cell in line.strip("|").split("|")]
-            fb = re.search(r"(\d+)\s*\((\d+)/(\d+)\)", cells[6])
-            if not fb:
-                fail("b1", f"{match.group(1)}: malformed fiber column {cells[6]!r}")
-                continue
-            table[match.group(1)] = (
-                match.group(2),
-                match.group(3),
-                match.group(4),
-                cells[4].strip(),
-                _norm_sigs(cells[5]),
-                fb.group(1),
-                fb.group(2),
-                fb.group(3),
-            )
-    if len(table) != 35:
-        fail("b1", f"table has {len(table)} rows, expected 35")
-
-    quoted: dict[str, tuple[str, str, str, str, tuple[str, ...], str, str, str]] = {}
-    for path in sorted(glob.glob(os.path.join(ROOT, "book-src/[5-9][0-9]-*.md"))):
-        ch_num = int(os.path.basename(path)[:2])
+@functools.cache
+def _parse_part_v_quotes() -> tuple[
+    list[str],
+    dict[str, tuple[str, tuple[str, str, str, str, tuple[str, ...], str, str, str], int, re.Match | None]],
+    dict[str, tuple[str, int, re.Match | None]],
+]:
+    forbidden_86_99: list[str] = []
+    chapters: dict[str, tuple[str, tuple[str, str, str, str, tuple[str, ...], str, str, str], int, re.Match | None]] = {}
+    by_ch_num: dict[str, tuple[str, int, re.Match | None]] = {}
+    for path in book_files("book-src/[5-9][0-9]-*.md"):
+        ch_str = os.path.basename(path)[:2]
+        ch_num = int(ch_str)
         content = read(path)
         if 86 <= ch_num <= 99:
             if re.search(r"^>\s*(?:Quotient|Layer\s+\d+\s+of\s+Part\s+V)\b", content, re.MULTILINE):
-                fail("b1", f"{rel(path)}: Chapters 86-99 must not carry a Part V Quotient or Layer blockquote")
+                forbidden_86_99.append(rel(path))
             continue
         if not (51 <= ch_num <= 85):
             continue
+        q_lines = [line for line in content.splitlines() if line.startswith("> Quotient ")]
+        first_match = BLOCKQUOTE.search(q_lines[0]) if len(q_lines) == 1 else None
+        by_ch_num[ch_str] = (path, len(q_lines), first_match)
         for match in BLOCKQUOTE.finditer(content):
-            quoted[match.group(1)] = (
-                match.group(4),
-                ROMAN[match.group(2)],
-                match.group(3),
-                match.group(5).strip(),
-                _norm_sigs(match.group(6)),
-                match.group(7),
-                match.group(8),
-                match.group(9),
+            chapters[match.group(1)] = (
+                path,
+                (
+                    match.group(4),
+                    ROMAN[match.group(2)],
+                    match.group(3),
+                    match.group(5).strip(),
+                    _norm_sigs(match.group(6)),
+                    match.group(7),
+                    match.group(8),
+                    match.group(9),
+                ),
+                len(q_lines),
+                first_match,
             )
+    return forbidden_86_99, chapters, by_ch_num
 
+
+def check_b1() -> None:
+    rows = parse_b1_rows()
+    table: dict[str, tuple[str, str, str, str, tuple[str, ...], str, str, str]] = {}
+    for code, row in rows.items():
+        if row["_malformed_fb"] is not None:
+            fail("b1", f"{code}: malformed fiber column {row['_malformed_fb']!r}")
+            continue
+        table[code] = (
+            row["chapter"],
+            row["stratum"],
+            row["anchor"],
+            row["regime"],
+            row["signatures"],
+            str(row["fiber"]),
+            str(row["endo"]),
+            str(row["exo"]),
+        )
+    if len(table) != 35:
+        fail("b1", f"table has {len(table)} rows, expected 35")
+
+    forbidden_86_99, quoted_info, _ = _parse_part_v_quotes()
+    for bad_rel in forbidden_86_99:
+        fail("b1", f"{bad_rel}: Chapters 86-99 must not carry a Part V Quotient or Layer blockquote")
+
+    quoted = {code: info[1] for code, info in quoted_info.items()}
     for code, row_val in sorted(table.items()):
         if code not in quoted:
             fail("b1", f"{code}: missing Quotient blockquote in chapter {row_val[0]}")
@@ -305,17 +353,13 @@ def fold(text: str) -> str:
     return unicodedata.normalize("NFKD", text).encode("ascii", "ignore").decode()
 
 
-_bibliography: list[tuple[str, set[str]]] = []
-
-
+@functools.lru_cache(maxsize=1)
 def bibliography() -> list[tuple[str, set[str]]]:
-    if not _bibliography:
-        text = read(os.path.join(ROOT, "book-src/appendix-c-sources.md"))
-        for key, years in BIB_ENTRY.findall(text):
-            _bibliography.append((fold(key), set(re.findall(r"\d{4}", years))))
-    return _bibliography
+    text = read(os.path.join(ROOT, "book-src/appendix-c-sources.md"))
+    return [(fold(key), set(re.findall(r"\d{4}", years))) for key, years in BIB_ENTRY.findall(text)]
 
 
+@functools.cache
 def has_entry(surname: str, year: str) -> bool:
     """True when one entry carries both the surname, as a whole word of its
     author key, and the year. A surname elsewhere in the file and a year on a
@@ -329,7 +373,7 @@ def check_ledger() -> None:
     ledger = read(os.path.join(ROOT, "book-src/appendix-d-claim-ledger.md"))
     rows = 0
     for line in ledger.splitlines():
-        if not line.startswith("| ") or line.startswith("| :") or line.startswith("| Claim"):
+        if not line.startswith("| ") or line.startswith(("| :", "| Claim")):
             continue
         cells = [cell.strip() for cell in line.strip("|").split("|")]
         if len(cells) < 2:
@@ -361,54 +405,72 @@ CITE_NARRATIVE = re.compile(
 )
 CITE_GROUP = re.compile(r"\(([^()]*\d{4}[^()]*)\)")
 CITE_ITEM = re.compile(r"^\s*(?:see |e\.g\.,? |cf\. )?(" + CITE_NAME + r")[^;]*?\s(\d{4})[a-z]?\s*$")
-NOT_AUTHORS = set(
-    "Chapter Chapters Layer Layers Appendix Part Table Figure Section Stratum The A In On Of For See By At "
-    "And Or If As January February March April May June July August September October November December".split()
-)
+NOT_AUTHORS = {
+    "Chapter", "Chapters", "Layer", "Layers", "Appendix", "Part", "Table", "Figure", "Section", "Stratum",
+    "The", "A", "In", "On", "Of", "For", "See", "By", "At", "And", "Or", "If", "As",
+    "January", "February", "March", "April", "May", "June", "July", "August", "September", "October", "November", "December",
+}
 CITATION_EXEMPT = tuple(_GATES["citation_exempt"])
 
 
-def blank_block(match: re.Match) -> str:
-    return "\n" * match.group(0).count("\n")
+_CITATION_INLINE_MATH = re.compile(r"\$[^$\n]+\$")
+_INLINE_WRAP_MATH = re.compile(r"\$[^$]*?\$", re.DOTALL)
+_BACKTICK_SPAN = re.compile(r"`[^`]*`")
+_MD_LINK_TARGET = re.compile(r"\]\([^)]*\)")
 
 
 def citation_text(text: str) -> str:
     """Prose only, with line numbers preserved: figures, fences and math removed,
     link targets dropped so a file name never reads as an author."""
-    for pattern, flags in (
-        (r"<svg\b.*?</svg>", re.DOTALL),
-        (r"<figure\b.*?</figure>", re.DOTALL),
-        (r"^```.*?^```", re.DOTALL | re.MULTILINE),
-        (r"\$\$.*?\$\$", re.DOTALL),
-    ):
-        text = re.sub(pattern, blank_block, text, flags=flags)
-    text = re.sub(r"\$[^$\n]+\$", "", text)
-    return re.sub(r"\]\([^)]*\)", "]", text)
+    text = _sub_patterns(text, (SVG_BLOCK, HTML_BLOCK, FENCE, DISPLAY_BLOCK))
+    text = _CITATION_INLINE_MATH.sub("", text)
+    return _MD_LINK_TARGET.sub("]", text)
+
+
+def _extract_citations(
+    text: str,
+) -> tuple[list[tuple[int, list[str], str, str]], list[tuple[int, list[str], str, str]]]:
+    checks: list[tuple[int, list[str], str, str]] = []
+    calls: list[tuple[int, list[str], str, str]] = []
+    for line_no, line in enumerate(citation_text(text).splitlines(), 1):
+        for match in CITE_NARRATIVE.finditer(line):
+            before, run, year = match.group(1), match.group(2), match.group(3)
+            raw_names = [name for name in re.findall(CITE_NAME, run) if name not in NOT_AUTHORS]
+            names = list(raw_names)
+            if before and before not in NOT_AUTHORS:
+                names.append(before)
+            if raw_names:
+                checks.append((line_no, names, year, f"{run} ({year})"))
+            calls.append((line_no, names, year, ""))
+        for group in CITE_GROUP.finditer(line):
+            for part in group.group(1).split(";"):
+                item = CITE_ITEM.match(part)
+                if not item or item.group(1) in NOT_AUTHORS:
+                    continue
+                year = item.group(2)
+                checks.append((line_no, [item.group(1)], year, f"({part.strip()})"))
+                names = [name for name in re.findall(CITE_NAME, part) if name not in NOT_AUTHORS]
+                suffix = re.search(r"\b" + year + r"([a-z])\b", part)
+                calls.append((line_no, names, year, suffix.group(1) if suffix else ""))
+    return checks, calls
+
+
+@functools.cache
+def _parsed_citations(
+    path: str,
+) -> tuple[list[tuple[int, list[str], str, str]], list[tuple[int, list[str], str, str]]]:
+    return _extract_citations(read(path))
 
 
 def check_citations() -> None:
-    targets = sorted(glob.glob(os.path.join(ROOT, "book-src/*.md")))
+    targets = list(book_files())
     targets += [os.path.join(ROOT, name) for name in ("README.md", "CONTRIBUTING.md")]
     for path in targets:
         if path.endswith(CITATION_EXEMPT):
             continue
-        for line_no, line in enumerate(citation_text(read(path)).splitlines(), 1):
-            for match in CITE_NARRATIVE.finditer(line):
-                before, run, year = match.group(1), match.group(2), match.group(3)
-                names = [name for name in re.findall(CITE_NAME, run) if name not in NOT_AUTHORS]
-                if not names:
-                    continue
-                if before and before not in NOT_AUTHORS:
-                    names.append(before)
-                if not any(has_entry(name, year) for name in names):
-                    fail("citations", f"{rel(path)}:{line_no}: {run} ({year}) matches no Appendix C entry by surname and year")
-            for group in CITE_GROUP.finditer(line):
-                for part in group.group(1).split(";"):
-                    item = CITE_ITEM.match(part)
-                    if not item or item.group(1) in NOT_AUTHORS:
-                        continue
-                    if not has_entry(item.group(1), item.group(2)):
-                        fail("citations", f"{rel(path)}:{line_no}: ({part.strip()}) matches no Appendix C entry by surname and year")
+        for line_no, names, year, label in _parsed_citations(path)[0]:
+            if not any(has_entry(name, year) for name in names):
+                fail("citations", f"{rel(path)}:{line_no}: {label} matches no Appendix C entry by surname and year")
 
 
 # ------------------------------------------------------------ 7. numeral census
@@ -419,13 +481,9 @@ MATH = re.compile(r"\$[^$]+\$|\$\$.*?\$\$", re.DOTALL)
 EDITORIAL = re.compile(r"^\s*(?:\d+\.|[-*])\s|^#{1,6}\s|^\|")
 
 
-SVG_BLOCK = re.compile(r"<svg\b.*?</svg>", re.DOTALL)
-HTML_BLOCK = re.compile(r"<figure\b.*?</figure>", re.DOTALL)
-
-
 def census() -> int:
     flagged = 0
-    for path in sorted(glob.glob(os.path.join(ROOT, "book-src/*.md"))):
+    for path in book_files():
         text = read(path)
         body = text.split("\n", 1)[1] if "\n" in text else ""
         body = FENCE.sub("", SVG_BLOCK.sub("", HTML_BLOCK.sub("", body)))
@@ -487,10 +545,15 @@ def collapse(text: str) -> str:
     return re.sub(r"\s+", " ", text)
 
 
+@functools.cache
+def collapsed(path: str) -> str:
+    return collapse(read(path))
+
+
 def check_concordance() -> None:
     texts = {
-        path: collapse(read(path))
-        for path in sorted(glob.glob(os.path.join(ROOT, "book-src/*.md")))
+        path: collapsed(path)
+        for path in book_files()
     }
     for proposition, canonical, variants in CONCORDANCE:
         if not any(canonical in body for body in texts.values()):
@@ -547,6 +610,7 @@ TABLE_E1_HEADER = _GATES["table_e1_header"]
 FORBIDDEN_FOOTING = tuple(_GATES["forbidden_footing"])
 
 
+@functools.lru_cache(maxsize=1)
 def parse_b1_rows() -> dict[str, dict]:
     rows: dict[str, dict] = {}
     path = os.path.join(ROOT, "book-src/appendix-b-architecture-verification.md")
@@ -565,6 +629,7 @@ def parse_b1_rows() -> dict[str, dict]:
             "fiber": int(fb.group(1)) if fb else -1,
             "endo": int(fb.group(2)) if fb else -1,
             "exo": int(fb.group(3)) if fb else -1,
+            "_malformed_fb": None if fb else cells[6],
         }
     return rows
 
@@ -664,29 +729,31 @@ def check_guard_sites() -> None:
         fail("guard-sites", f"stratum anchors {sorted(anchor_sites)} != {sorted(SITES)}")
 
     # (d) each Part V chapter's blockquote declares the same quotient/stratum/anchor/fiber as its Table B.1 row.
+    _, quoted_info, by_ch_num = _parse_part_v_quotes()
+    by_chapter = {info[1][0]: (code, info) for code, info in quoted_info.items()}
     for code, row in sorted(rows.items()):
-        files = sorted(glob.glob(os.path.join(ROOT, f"book-src/{row['chapter']}-*.md")))
-        if not files:
+        ch_entry = by_ch_num.get(row["chapter"])
+        if not ch_entry:
             fail("guard-sites", f"{code}: no chapter file for chapter {row['chapter']}")
             continue
-        text = read(files[0])
-        lines = [line for line in text.splitlines() if line.startswith("> Quotient ")]
-        if len(lines) != 1:
-            fail("guard-sites", f"{rel(files[0])}: {len(lines)} '> Quotient' blockquotes, expected 1")
+        ch_path, q_count, first_match = ch_entry
+        if q_count != 1:
+            fail("guard-sites", f"{rel(ch_path)}: {q_count} '> Quotient' blockquotes, expected 1")
             continue
-        match = BLOCKQUOTE.search(lines[0])
+        quoted_entry = by_chapter.get(row["chapter"])
+        match = quoted_entry[1][3] if quoted_entry else first_match
         if not match:
-            fail("guard-sites", f"{rel(files[0])}: blockquote does not parse as a Quotient line")
+            fail("guard-sites", f"{rel(ch_path)}: blockquote does not parse as a Quotient line")
             continue
         if match.group(1) != code:
-            fail("guard-sites", f"{rel(files[0])}: blockquote declares {match.group(1)}, row {code} points here")
+            fail("guard-sites", f"{rel(ch_path)}: blockquote declares {match.group(1)}, row {code} points here")
         if match.group(3) != row["anchor"] or int(match.group(7)) != row["fiber"]:
             fail("guard-sites", f"{code}: chapter {row['chapter']} anchor/fiber mismatch")
 
     # (e) no file derives the count from a second source: the footing is that the
     #     binomial ratio is injective, not that two counts meet.
-    for path in sorted(glob.glob(os.path.join(ROOT, "book-src/*.md"))):
-        body = collapse(read(path))
+    for path in book_files():
+        body = collapsed(path)
         for phrase in FORBIDDEN_FOOTING:
             if phrase in body:
                 fail("guard-sites", f"{rel(path)}: forbidden footing phrase -> '{phrase}'")
@@ -699,28 +766,20 @@ def check_guard_sites() -> None:
 # Three readings, each mechanical: '$$' inside a file is even, '$' inside a
 # paragraph is even (inline math may wrap a line, so the paragraph is the unit),
 # and no '_' or '^' survives outside math, where markdown reads '_' as emphasis.
-DISPLAY_BLOCK = re.compile(r"\$\$.*?\$\$", re.DOTALL)
-INLINE_SPAN = re.compile(r"\$[^$]+\$", re.DOTALL)
 ESCAPED_DOLLAR = "\u00a4"
-
-
-def blank_lines(match: re.Match) -> str:
-    """Remove a match but keep its newlines, so line numbers survive."""
-    return "\n" * match.group(0).count("\n")
 
 
 def without_math(text: str) -> str:
     """A line-preserving copy of what markdown reads as prose: escaped dollars
     are neutralised first, so a literal '$5' never opens a span."""
-    text = text.replace("\\$", ESCAPED_DOLLAR)
-    text = DISPLAY_BLOCK.sub(blank_lines, text)
-    text = INLINE_SPAN.sub(blank_lines, text)
-    text = re.sub(r"`[^`]*`", blank_lines, text)
-    return SVG_BLOCK.sub(blank_lines, text)
+    return _sub_patterns(
+        text.replace("\\$", ESCAPED_DOLLAR),
+        (DISPLAY_BLOCK, INLINE_SPAN, _BACKTICK_SPAN, SVG_BLOCK),
+    )
 
 
 def check_math() -> None:
-    for path in sorted(glob.glob(os.path.join(ROOT, "book-src/*.md"))):
+    for path in book_files():
         text = read(path)
         delimiters = text.count("$$")
         if delimiters % 2:
@@ -742,11 +801,8 @@ def check_math() -> None:
             stray = re.search(r"(?<!\\)[_^]", line)
             if stray:
                 fail("math", f"{rel(path)}:{line_no}: unescaped '{stray.group(0)}' outside math -> {line.strip()[:80]}")
-
-    # A display block is math, not a fence: an odd '$' inside one is a second
-    # block opened and never closed.
-    for path in sorted(glob.glob(os.path.join(ROOT, "book-src/*.md"))):
-        text = read(path)
+        # A display block is math, not a fence: an odd '$' inside one is a second
+        # block opened and never closed.
         for match in DISPLAY_BLOCK.finditer(text):
             inner = match.group(0)[2:-2]
             if inner.count("$") % 2:
@@ -762,8 +818,11 @@ def check_math() -> None:
 # in a different face, a swapped argument order names a different correlation).
 # Whitespace inside a brace group is not listed: it renders identically, so it
 # is reported and not failed.
-NOTATION = [(entry["label"], list(entry["patterns"])) for entry in _GATES["notation"]]
-NOTATION_IN_MATH = tuple(_GATES["notation_in_math"])
+NOTATION = [(entry["label"], [re.compile(p) for p in entry["patterns"]]) for entry in _GATES["notation"]]
+NOTATION_IN_MATH = tuple(
+    (token, re.compile(r"(?<![A-Za-z])" + token + r"(?![a-z])"))
+    for token in _GATES["notation_in_math"]
+)
 
 
 def math_blocks(text: str) -> list[tuple[int, str]]:
@@ -775,17 +834,17 @@ def math_blocks(text: str) -> list[tuple[int, str]]:
 
 
 def check_notation() -> None:
-    for path in sorted(glob.glob(os.path.join(ROOT, "book-src/*.md"))):
+    for path in book_files():
         text = read(path)
         for symbol, variants in NOTATION:
             for variant in variants:
-                for match in re.finditer(variant, text):
+                for match in variant.finditer(text):
                     line_no = text.count("\n", 0, match.start()) + 1
                     fail("notation", f"{rel(path)}:{line_no}: {symbol} written as '{match.group(0)}'")
         for line_no, span in math_blocks(text):
             bare = re.sub(r"\\mathrm\{[^{}]*\}", "", span)
-            for token in NOTATION_IN_MATH:
-                if re.search(r"(?<![A-Za-z])" + token + r"(?![a-z])", bare):
+            for token, token_re in NOTATION_IN_MATH:
+                if token_re.search(bare):
                     fail("notation", f"{rel(path)}:{line_no}: {token} set without \\mathrm inside math")
 
 
@@ -795,15 +854,14 @@ def check_notation() -> None:
 # who is given only 'Surname (year)'. The citation resolves them by naming a
 # co-author that belongs to exactly one of the two, and that is mechanical.
 
+@functools.lru_cache(maxsize=1)
 def bibliography_keys() -> list[tuple[str, str, set[str]]]:
     """(first-author surname, year, co-author surnames) per Appendix C entry."""
-    text = read(os.path.join(ROOT, "book-src/appendix-c-sources.md"))
     entries: list[tuple[str, str, set[str]]] = []
-    for key, years in BIB_ENTRY.findall(text):
-        folded = fold(key)
+    for folded, years in bibliography():
         first = re.split(r",| and | & ", folded)[0].strip()
         authors = [name for name in re.findall(CITE_NAME, folded) if name != first]
-        for year in re.findall(r"\d{4}", years):
+        for year in years:
             entries.append((first, year, set(authors)))
     return entries
 
@@ -818,32 +876,17 @@ def ambiguous_entries() -> dict[tuple[str, str], list[set[str]]]:
 def citation_calls(text: str) -> list[tuple[int, list[str], str, str]]:
     """(line number, author surnames, year, suffix) for every author-year call,
     narrative and parenthetical, on prose with math and figures removed."""
-    calls: list[tuple[int, list[str], str, str]] = []
-    for line_no, line in enumerate(citation_text(text).splitlines(), 1):
-        for match in CITE_NARRATIVE.finditer(line):
-            names = [name for name in re.findall(CITE_NAME, match.group(2)) if name not in NOT_AUTHORS]
-            if match.group(1) and match.group(1) not in NOT_AUTHORS:
-                names.append(match.group(1))
-            calls.append((line_no, names, match.group(3), ""))
-        for group in CITE_GROUP.finditer(line):
-            for part in group.group(1).split(";"):
-                item = CITE_ITEM.match(part)
-                if not item or item.group(1) in NOT_AUTHORS:
-                    continue
-                names = [name for name in re.findall(CITE_NAME, part) if name not in NOT_AUTHORS]
-                suffix = re.search(r"\b" + item.group(2) + r"([a-z])\b", part)
-                calls.append((line_no, names, item.group(2), suffix.group(1) if suffix else ""))
-    return calls
+    return _extract_citations(text)[1]
 
 
 def check_attribution() -> None:
     ambiguous = ambiguous_entries()
     if not ambiguous:
         return
-    for path in sorted(glob.glob(os.path.join(ROOT, "book-src/*.md"))):
+    for path in book_files():
         if path.endswith(CITATION_EXEMPT):
             continue
-        for line_no, names, year, suffix in citation_calls(read(path)):
+        for line_no, names, year, suffix in _parsed_citations(path)[1]:
             for name in names:
                 entries = ambiguous.get((fold(name), year))
                 if not entries or suffix:
@@ -867,7 +910,7 @@ FALSIFIER_COMPONENTS = dict(_GATES["falsifier_components"])
 
 def check_falsifiers() -> None:
     located = False
-    for path in sorted(glob.glob(os.path.join(ROOT, "book-src/*.md"))):
+    for path in book_files():
         lines = read(path).splitlines()
         start = next(
             (index for index, line in enumerate(lines)
@@ -905,9 +948,9 @@ def check_falsifiers() -> None:
                 fail("falsifiers", f"{rel(path)}:{line_no}: {FALSIFIER_COMPONENTS[named[0]]} "
                                    f"is tested by more than one falsifier")
             carried.add(named[0])
-        for component in FALSIFIER_COMPONENTS:
+        for component, label in FALSIFIER_COMPONENTS.items():
             if component not in carried:
-                fail("falsifiers", f"{rel(path)}: no falsifier tests {FALSIFIER_COMPONENTS[component]}")
+                fail("falsifiers", f"{rel(path)}: no falsifier tests {label}")
     if not located:
         fail("falsifiers", f"no chapter carries the '{FALSIFIER_SECTION}' section")
 
@@ -941,8 +984,8 @@ CLAUSE_BOUNDARY = re.compile(r"[.;:—–]|,\s")
 
 def check_concordance_polarity() -> None:
     texts = {
-        path: collapse(read(path))
-        for path in sorted(glob.glob(os.path.join(ROOT, "book-src/*.md")))
+        path: collapsed(path)
+        for path in book_files()
     }
     for proposition, canonical, _variants in CONCORDANCE:
         opposite = opposite_of(canonical)
@@ -991,7 +1034,7 @@ def check_collapse_refutation() -> None:
         fail("collapse-refutation", "the contract names no chapter for the collapse propositions")
         return
     opener = re.compile(r"(?:^|\n\n)(\*\*Collapse Proposition (\d))")
-    for path in sorted(glob.glob(os.path.join(ROOT, "book-src/*.md"))):
+    for path in book_files():
         if os.path.basename(path)[:2] not in chapters:
             continue
         text = read(path)
@@ -1020,8 +1063,8 @@ FORBIDDEN_TRANSITS = re.compile(r"three transits of the [^.]{0,60}?circuit", re.
 
 
 def check_guard_footing() -> None:
-    for path in sorted(glob.glob(os.path.join(ROOT, "book-src/*.md"))):
-        for match in FORBIDDEN_TRANSITS.finditer(collapse(read(path))):
+    for path in book_files():
+        for match in FORBIDDEN_TRANSITS.finditer(collapsed(path)):
             if declare("guard-footing", path, collapse(match.group(0))):
                 continue
             fail("guard-footing", f"{rel(path)}: the circuit is credited with 'three transits' -> "
@@ -1035,8 +1078,8 @@ def check_guard_footing() -> None:
 # the reader decides. §V-7 sets the precedent (the numeral census).
 
 NOTATION_DRIFT = [
-    (r"\\rho\\_\{R, Y\}", "the archive correlation with a space after the comma"),
-    (r"(?<!\\)[A-Za-z]_\{", "a symbol subscript with an unescaped underscore"),
+    (re.compile(r"\\rho\\_\{R, Y\}"), "the archive correlation with a space after the comma"),
+    (re.compile(r"(?<!\\)[A-Za-z]_\{") , "a symbol subscript with an unescaped underscore"),
 ]
 
 
@@ -1044,18 +1087,12 @@ def report_orphan_entries() -> list[str]:
     """An Appendix C entry no passage cites. A bibliography may legitimately be
     wider than its text, so this reports and does not fail."""
     def prose(path: str) -> str:
-        text = read(path)
-        for pattern in (DISPLAY_BLOCK, SVG_BLOCK, HTML_BLOCK, FENCE):
-            text = pattern.sub(blank_lines, text)
-        # inline math may wrap a line, so the span removal must cross newlines;
-        # a span that is never closed is left alone rather than eating the prose
-        # between it and the next dollar.
-        text = re.sub(r"\$[^$]*?\$", blank_lines, text, flags=re.DOTALL)
-        return re.sub(r"\]\([^)]*\)", "]", text)
+        text = _sub_patterns(read(path), (DISPLAY_BLOCK, SVG_BLOCK, HTML_BLOCK, FENCE, _INLINE_WRAP_MATH))
+        return _MD_LINK_TARGET.sub("]", text)
 
     corpus = fold(" ".join(
         prose(path)
-        for path in sorted(glob.glob(os.path.join(ROOT, "book-src/*.md")))
+        for path in book_files()
         if not path.endswith(CITATION_EXEMPT)
     ))
     words = Counter(re.findall(r"[a-z0-9]+", corpus))
@@ -1079,10 +1116,12 @@ def report_undefined_symbols() -> list[str]:
     """A display block whose subscript or Greek symbol never appears in the
     chapter's prose: the symbol may be defined in an earlier block, so
     proximity alone does not decide it."""
-    greek = set("alpha beta gamma delta epsilon varepsilon theta lambda mu rho sigma tau phi "
-                "psi chi eta kappa pi omega nu xi zeta".split())
+    greek = {
+        "alpha", "beta", "gamma", "delta", "epsilon", "varepsilon", "theta", "lambda", "mu", "rho", "sigma", "tau",
+        "phi", "psi", "chi", "eta", "kappa", "pi", "omega", "nu", "xi", "zeta",
+    }
     findings = []
-    for path in sorted(glob.glob(os.path.join(ROOT, "book-src/[0-9][0-9]-*.md"))):
+    for path in book_files("book-src/[0-9][0-9]-*.md"):
         text = read(path)
         prose = DISPLAY_BLOCK.sub("", text)
         for match in DISPLAY_BLOCK.finditer(text):
@@ -1119,11 +1158,8 @@ def report_near_duplicates(threshold: float = 0.9) -> list[str]:
     import difflib
 
     sentences: list[tuple[str, str]] = []
-    for path in sorted(glob.glob(os.path.join(ROOT, "book-src/[0-9][0-9]-*.md"))):
-        text = read(path)
-        for pattern in (DISPLAY_BLOCK, SVG_BLOCK, HTML_BLOCK, FENCE):
-            text = pattern.sub(blank_lines, text)
-        text = INLINE_SPAN.sub(blank_lines, text)
+    for path in book_files("book-src/[0-9][0-9]-*.md"):
+        text = _sub_patterns(read(path), (DISPLAY_BLOCK, SVG_BLOCK, HTML_BLOCK, FENCE, INLINE_SPAN))
         for sentence in re.split(r"(?<=[.!?])\s+", text):
             sentence = re.sub(r"\s+", " ", sentence).strip()
             if len(sentence) < 140 or any(marker in sentence for marker in NEAR_DUPLICATE_TEMPLATE):
@@ -1174,16 +1210,18 @@ def report_cross_references() -> list[str]:
     name a span and not a title, so they are read as such."""
     titles: dict[str, set[str]] = {}
     named: dict[str, str] = {}
-    stop = set("the a an of and or in on to for with from by as is are be at into its their "
-               "this that what how why not no than then under over between after before more "
-               "most less least".split())
-    for path in sorted(glob.glob(os.path.join(ROOT, "book-src/[0-9][0-9]-*.md"))):
+    stop = {
+        "the", "a", "an", "of", "and", "or", "in", "on", "to", "for", "with", "from", "by", "as", "is", "are", "be",
+        "at", "into", "its", "their", "this", "that", "what", "how", "why", "not", "no", "than", "then", "under",
+        "over", "between", "after", "before", "more", "most", "less", "least",
+    }
+    for path in book_files("book-src/[0-9][0-9]-*.md"):
         number = os.path.basename(path)[:2]
         heading = re.search(r"^# (.+)$", read(path), re.MULTILINE)
         titles[number] = {word for word in re.findall(r"[a-z]{4,}", heading.group(1).lower()) if word not in stop} if heading else set()
         named[number] = heading.group(1).strip() if heading else "(untitled)"
     findings = []
-    for path in sorted(glob.glob(os.path.join(ROOT, "book-src/[0-9][0-9]-*.md"))):
+    for path in book_files("book-src/[0-9][0-9]-*.md"):
         for line_no, line in enumerate(read(path).splitlines(), 1):
             for match in re.finditer(r"\bChapter (\d{2})\b", line):
                 number = match.group(1)
@@ -1198,10 +1236,10 @@ def report_cross_references() -> list[str]:
 
 def report_notation_drift() -> list[str]:
     findings = []
-    for path in sorted(glob.glob(os.path.join(ROOT, "book-src/*.md"))):
+    for path in book_files():
         text = read(path)
         for variant, label in NOTATION_DRIFT:
-            for match in re.finditer(variant, text):
+            for match in variant.finditer(text):
                 line_no = text.count("\n", 0, match.start()) + 1
                 findings.append(f"{rel(path)}:{line_no}: {label} -> '{match.group(0)}'")
     return findings
@@ -1298,19 +1336,21 @@ YEAR_PARAGRAPH = re.compile(r"(?:[^\n]+\n?)+(?=\n\s*\n|\Z)")
 YEAR_TABLE_ROW = re.compile(r"^\s*\|")
 
 
+_FULL_MD_LINK = re.compile(r"\[[^\]]*\]\([^)]*\)")
+
+
 def year_prose(text: str) -> str:
     """Blank what is not prose, keeping every offset where it was."""
-    for pattern in (DISPLAY_BLOCK, SVG_BLOCK, HTML_BLOCK, FENCE):
-        text = pattern.sub(lambda m: " " * len(m.group(0)), text)
-    text = re.sub(r"\$[^$]*?\$", lambda m: " " * len(m.group(0)), text, flags=re.DOTALL)
-    text = re.sub(r"\[[^\]]*\]\([^)]*\)", lambda m: " " * len(m.group(0)), text)
-    text = re.sub(r"`[^`]*`", lambda m: " " * len(m.group(0)), text)
-    return text
+    return _sub_patterns(
+        text,
+        (DISPLAY_BLOCK, SVG_BLOCK, HTML_BLOCK, FENCE, _INLINE_WRAP_MATH, _FULL_MD_LINK, _BACKTICK_SPAN),
+        repl=_blank_chars,
+    )
 
 
 def year_sites() -> list[tuple[str, int, str]]:
     sites: list[tuple[str, int, str]] = []
-    for path in sorted(glob.glob(os.path.join(ROOT, "book-src/*.md"))):
+    for path in book_files():
         text = read(path)
         for match in YEAR_PARAGRAPH.finditer(text):
             para = match.group(0)
@@ -1451,9 +1491,9 @@ def check_ledger_coherence() -> None:
 # for a positivity gloss on both. The numerator is the expression before `\to`
 # only when the ratio is what the arrow points at; a ratio that merely occurs
 # beside an arrow is not a limit and is not read.
-SECTION_HEADING = re.compile(r"^#{1,4}\s", re.M)
+SECTION_HEADING = re.compile(r"^#{1,4}\s", re.MULTILINE)
 LIMIT_ARROW = re.compile(r"\\to\b|\\(?:long)?rightarrow\b|\u2192")
-LIMIT_PROSE = re.compile(r"tend(?:s|ing)?\s+(?:to|toward)\s*$", re.I)
+LIMIT_PROSE = re.compile(r"tend(?:s|ing)?\s+(?:to|toward)\s*$", re.IGNORECASE)
 LIMIT_RATIOS = (
     re.compile(r"\\frac\s*\{([^{}]+)\}\s*\{([^{}]+)\}"),
     re.compile(r"([A-Za-z\\][A-Za-z0-9_^{}\\ ]*?)\s*/\s*\(([^()]+)\)"),
@@ -1523,7 +1563,7 @@ def constrained(section: str, numerator: str, denominator: str) -> bool:
 
 
 def check_ratio_limit() -> None:
-    for path in sorted(glob.glob(os.path.join(ROOT, "book-src/*.md"))):
+    for path in book_files():
         text = read(path)
         for offset, section in sections_of(text):
             for match in re.finditer(r"\$([^$\n]+)\$", section):
@@ -1540,9 +1580,9 @@ def check_ratio_limit() -> None:
                         continue
                     # An inequality is local to the section; a positivity gloss is a
                     # convention of the chapter, so it is read over the whole file.
-                    missing = [b for b in sorted(bottoms)
-                               if not constrained(section, top, b)
-                               and not denominator_positive(text, bottoms)]
+                    if denominator_positive(text, bottoms):
+                        continue
+                    missing = [b for b in sorted(bottoms) if not constrained(section, top, b)]
                     if not missing:
                         continue
                     line_no = text.count("\n", 0, offset + match.start()) + 1

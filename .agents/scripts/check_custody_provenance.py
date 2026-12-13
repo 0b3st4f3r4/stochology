@@ -1,48 +1,61 @@
 #!/usr/bin/env python3
 """Custody-tier, anti-DoS bloat, and Git provenance oracle for Stochology."""
 from __future__ import annotations
+
 import argparse
-from dataclasses import asdict, dataclass
 import difflib
 import html
 import json
 import os
-from pathlib import Path
 import posixpath
 import re
 import subprocess
 import sys
-import tomllib
 import unicodedata
 import urllib.error
 import urllib.parse
 import urllib.request
 import xml.etree.ElementTree as ET
+from dataclasses import asdict, dataclass
+from pathlib import Path
+
+import tomllib
+
 _SCRIPT_DIR = str(Path(__file__).resolve().parent)
 if _SCRIPT_DIR not in sys.path:
   sys.path.insert(0, _SCRIPT_DIR)
-from _custody_identity import (  # noqa: E402
-  AI_MODEL_COMBO_RE, AMBIGUOUS_SINGLE_AI_RE, CAMEL_AI_BRAND_RE, CAMEL_BOT_RE,
-  CANONICAL_SPECIALIST_NAMES, COAUTHOR_TRAILER_RE, CREDENTIAL_SUFFIX_RE,
-  EMAIL_TOKEN_RE, IDENTITY_QUOTE_RE, LEONTIEF_VERDICT_RE, NON_HUMAN_SIGNOFF_RE,
-  NOREPLY_EMAIL_RE, NUMBERED_BOT_SUFFIX_RE, PLACEHOLDER_RE,
-  SPECIALIST_HEADER_RE, TARGET_FILES_HEADER_RE, UPPER_AI_RE,
-  _AI_SEG_DIGIT_RE, _AI_WORD_DIGIT_RE, _canonical_display_name,
-  _expand_simple_braces, _extract_coauthors, _extract_email_identities,
-  _is_non_human_reviewer, _norm_identity, _parse_reviewers,
-  _reviewer_equiv_key, _reviewer_identity_keys, _split_address_list,
-  _split_target_tokens, _strip_delimited_groups, _strip_invisible_and_fold,
-  _target_header_covers_path as _id_target_header_covers_path,
-  _unwrap_md_links,
-  _validate_blind_review_artifact as _id_validate_blind_review_artifact,
+from _custody_identity import (
   _CM_UNESC_RE,
+  EMAIL_TOKEN_RE,
+  PLACEHOLDER_RE,
+  _at,
+  _canonical_display_name,
+  _extract_coauthors,
+  _extract_email_identities,
+  _is_non_human_reviewer,
+  _norm_identity,
+  _parse_reviewers,
+  _reviewer_equiv_key,
+  _reviewer_identity_keys,
+  _split_address_list,
+  _strip_delimited_groups,
+  _strip_invisible_and_fold,
+  _un,
+  _unwrap_md_links,
 )
+from _custody_identity import (
+  _target_header_covers_path as _id_target_header_covers_path,
+)
+from _custody_identity import (
+  _validate_blind_review_artifact as _id_validate_blind_review_artifact,
+)
+
 _rc, _rm, _rs, _ru, _rfa, _rsp = re.compile, re.match, re.search, re.sub, re.findall, re.split
 _rik, _eei, _ni, _nhr, _rek = _reviewer_identity_keys, _extract_email_identities, _norm_identity, _is_non_human_reviewer, _reviewer_equiv_key
 _ne = lambda s: [ln.strip() for ln in _lf_lines(s) if ln.strip()]
 _is_rev_md = lambda x: x.startswith("reports/reviews/") and x.endswith(".md")
 _ID_TOK_RE = _rc(r"[\s@\-_./:|+]+")
-_GEN_LOC, _SLD = frozenset("noreply no-reply admin info dev root support contact team mail security bot ci".split()), frozenset("co ac gov edu org com net".split())
+_GEN_LOC, _SLD = frozenset(["noreply", "no-reply", "admin", "info", "dev", "root", "support", "contact", "team", "mail", "security", "bot", "ci"]), frozenset(["co", "ac", "gov", "edu", "org", "com", "net"])
 def _ep(em):
   if "@" not in em or em.endswith("@users.noreply.github.com"): return set(), set(), set()
   loc, dom = em.lower().split("@", 1)
@@ -136,10 +149,8 @@ VALID_ORACLE_TOKENS = set(_CUSTODY["tiers"]["valid_oracle_tokens"])
 REQUIRED_TRAILERS = tuple(_CUSTODY["tiers"]["required_trailers"])
 SUPPRESSION_COMMENT_RE = _rc(
   r"@ts-(?:ignore|expect-error|nocheck)|eslint-disable|(?:istanbul|c8|v8)\s+ignore|\bnoqa\b|type:\s*ignore|pragma:\s*no\s*cover",
-  re.I,
+  re.IGNORECASE,
 )
-SYNTHETIC_PR_MERGE_RE = _rc(r"^Merge\s+[0-9a-f]{7,40}\s+into\s+[0-9a-f]{7,40}$", re.I)
-MERGED_PR_SUBJECT_RE = _rc(r"^Merge\s+pull\s+request\s+#\d+\b", re.I)
 _TH = _CUSTODY["thresholds"]
 PROSE_BLOAT_LINE_THRESHOLD=int(_TH["prose"]["bloat_line"])
 PROSE_BLOAT_WORD_THRESHOLD=int(_TH["prose"]["bloat_word"])
@@ -185,7 +196,7 @@ _CSS_LIT_ESC_RE=_rc(r"\\([^\r\n\f0-9a-fA-F])")
 _XML_NS=r"(?:[A-Za-z_][\w.-]*+:)?"
 _SVG_OPEN_RE=_rc(rf"(?i)<{_XML_NS}svg(?=$|[ \t\r\n\f/>])")
 _HTML_CMT_END_RE=_rc(r"--!?>")
-_SVG_BAN_TAGS=frozenset("script iframe foreignobject object embed textarea xmp noframes noembed noscript plaintext b big blockquote body br center code dd div dl dt em font h1 h2 h3 h4 h5 h6 head hr i img li listing math menu meta nobr ol p pre ruby s small span strong strike sub sup table tt u ul var".split())
+_SVG_BAN_TAGS=frozenset(["script", "iframe", "foreignobject", "object", "embed", "textarea", "xmp", "noframes", "noembed", "noscript", "plaintext", "b", "big", "blockquote", "body", "br", "center", "code", "dd", "div", "dl", "dt", "em", "font", "h1", "h2", "h3", "h4", "h5", "h6", "head", "hr", "i", "img", "li", "listing", "math", "menu", "meta", "nobr", "ol", "p", "pre", "ruby", "s", "small", "span", "strong", "strike", "sub", "sup", "table", "tt", "u", "ul", "var"])
 _SVG_DATA_URI=r"data\s*:\s*(?:text/html|image/svg\+xml|(?:text|application)/(?:xhtml\+)?xml|(?:text|application)/(?:x-)?javascript)"
 _TAG_OPEN_RE=_rc(r"<(/)?([A-Za-z_][^ \t\r\n\f/><]*+)(?=$|[ \t\r\n\f/>])")
 _SVG_ACTIVE_PATTERNS=tuple(_rc(p) for p in (
@@ -196,12 +207,6 @@ _SVG_ACTIVE_PATTERNS=tuple(_rc(p) for p in (
 ))
 _TD_CLOSE_RE={t: _rc(rf"(?i)</{_XML_NS}{t}[ \t\r\n\f]*+>") for t in ("title","desc","style")}
 _ANCESTOR_CACHE={}
-def _html_unescape_n(s,n=3):
-  dec=s
-  for _ in range(n):
-    if (nxt := html.unescape(dec))==dec: break
-    dec=nxt
-  return dec
 def _normalize_css_svg(s):
   no_cmt=re.sub(r"\\\r?\n","",_CSS_COMMENT_RE.sub("",s))
   dec_hex=_CSS_HEX_ESC_RE.sub(lambda m: chr(int(m.group(1),16)) if 0<int(m.group(1),16)<=0x10FFFF else "",no_cmt)
@@ -258,9 +263,9 @@ def _has_unsafe_svg_payload(rt):
     for an,av in at:
       al=an.rsplit(":",1)[-1].lower()
       if re.fullmatch(r"on[a-z]{2,}",al): return True
-      vc=_SVG_CTL_RE.sub("",_html_unescape_n(av)).strip()
+      vc=_SVG_CTL_RE.sub("",_un(av,3)).strip()
       if _rs(rf"(?is)javascript\s*:|{_SVG_DATA_URI}",vc) or (lt in ("use","image","feimage") and al=="href" and _rm(r"(?i)^(?:https?:|[/\\]{2})",vc)) or (lt in ("animate","set") and ((al=="attributename" and _rm(rf"(?i)^{_XML_NS}(?:href|on[a-z]+)$",vc)) or (al in ("to","values","from") and _rs(r"(?i)(?:javascript:|data:)",vc)))): return True
-  dec=_html_unescape_n(rt)
+  dec=_un(rt,3)
   c1=_normalize_css_svg(dec)
   return any(p.search(v) for v in (rt,dec,_SVG_CTL_RE.sub(" ",dec),c1,_normalize_css_svg(c1)) for p in _SVG_ACTIVE_PATTERNS)
 def _md_has_unsafe_inline_svg(md):
@@ -295,8 +300,7 @@ def _is_git_ancestor(anc_sha,desc_sha):
   if not a or not d or a==d: return False
   key=(str(ROOT),a,d)
   if key not in _ANCESTOR_CACHE:
-    res=subprocess.run(["git","merge-base","--is-ancestor",a,d],cwd=ROOT,capture_output=True,text=True,check=False)
-    _ANCESTOR_CACHE[key]=res.returncode==0
+    _ANCESTOR_CACHE[key]=_run_git_raw(["merge-base","--is-ancestor",a,d]).returncode==0
   return _ANCESTOR_CACHE[key]
 PROTECTED_SURFACES=tuple(_CUSTODY["surfaces"]["protected"])
 GOVERNANCE_MANIFEST_SURFACES=tuple(_CUSTODY["surfaces"]["governance_manifests"])
@@ -330,12 +334,12 @@ def _iter_line_windows(lines):
 _TIER1_HTML_TAG_RE=_rc(r"</?[A-Za-z](?:[^>\n\"']++|\"(?:\\.|[^\"\\\n])*+\"|'(?:\\.|[^'\\\n])*+')*+>")
 _PROSE_NUM_RE=_rc(
   r"(?<![A-Za-z0-9_.])(?:(?<![+−-])[+−-])?(?!(?:\d+(?:st|nd|rd|th))(?![A-Za-z0-9_]))(?:\d+(?:[.,]\d+)?|\.\d+)",
-  re.I,
+  re.IGNORECASE,
 )
 def _strip_ed_nums(s):
   s=re.sub(r"\[([^\[\]\n]*)\]\([^)\n]*\)",r"\1",s)
   s=re.sub(r"https?://\S+|\b\d{4}-\d{2}-\d{2}(?:[T ]\d{2}:\d{2}(?::\d{2})?(?:Z|[+-]\d{2}:?\d{2})?)?\b|(?<![A-Za-z0-9_./-])[A-Za-z0-9_./-]*[A-Za-z][A-Za-z0-9_./-]*\.(?:md|py|rs|toml|yml|yaml|json|svg|js|cff|sh|lean)(?::[1-9]\d*(?:[–\-][1-9]\d*)?)?\b","",s)
-  s=re.sub(r"\b(?:UTF|ISO|RFC|IEEE|SHA)-\d+(?:-\d+)*\b","",s,flags=re.I)
+  s=re.sub(r"\b(?:UTF|ISO|RFC|IEEE|SHA)-\d+(?:-\d+)*\b","",s,flags=re.IGNORECASE)
   s=re.sub(r"^\s*(?:#{1,6}\s+\d{1,3}(?:\.\d{1,3})*[.)]|#{1,6}\s+\d{1,3}\.\d{1,3}\.\d{1,3}(?:\.\d{1,3})*|(?:[-*+]\s+)?\d{1,3}[.)])\s+(?=[A-Za-z*`\[])","",s)
   u_base=r"$|\s*(?:,(?!\d)|\.(?!\d)|[;:!?)\]}\u2014/]|[\u2013\-](?!\s*\d))|\s+\d{1,2}[.)]\s+(?=[A-Za-z*\[])|\s+(?i:and|or|in|of|to|for|with|from|by|on|at|as|also|that|which|where|when|shows?|presents?|lists?|records?|maps?|defines?|proves?|states?|argues?|gives?|carries?|holds?|checks?|covers?|isolates?|subjects?|open|below|above|through|via|vs\.?|versus)\b"
   u_ok,u_ft= rf"(?={u_base}|\s+(?i:is|are|was|were|be)\b)",rf"(?={u_base})"
@@ -358,22 +362,22 @@ def _has_tier1_content(lines):
   def _sh(s):
     pos=0
     while (ci_ := s.find("<!--",pos))!= -1:
-      if (len(s[:ci_])-len(s[:ci_].rstrip("\\"))) % 2==1:
+      if _at(s,ci_-1):
         pos=ci_+4
         continue
       if (cj_ := s.find("-->",ci_+4))== -1: break
       s=s[:ci_]+s[cj_+3:]
-    return _TIER1_HTML_TAG_RE.sub(lambda m: m.group(0) if (len(s[:m.start()])-len(s[:m.start()].rstrip("\\"))) % 2==1 else "",s)
+    return _TIER1_HTML_TAG_RE.sub(lambda m: m.group(0) if _at(s,m.start()-1) else "",s)
   _uw= lambda s: _ru(r"\[([^\[\]\n]+)\]\[[^\[\]\n]*\]",r"\1",_unwrap_md_links(s,use_quoted=True))
   def _cc(ln):
     lit=_strip_invisible_and_fold(ln)
     tl,ul=_sh(lit),_sh(_uw(lit))
-    td=_strip_invisible_and_fold(_html_unescape_n(tl,2)) if "&" in tl else tl
-    ud=_strip_invisible_and_fold(_html_unescape_n(ul,2)) if "&" in ul else ul
+    td=_strip_invisible_and_fold(_un(tl,2)) if "&" in tl else tl
+    ud=_strip_invisible_and_fold(_un(ul,2)) if "&" in ul else ul
     return (_cln(td),_cln(_uw(td)),_cln(ud))
   for ln in _iter_line_windows(lines):
     c=_cc(ln)
-    if any(p.search(x) for x in ((ln,_html_unescape_n(ln,2),*c) if "&" in ln else (ln,*c)) for p in TIER1_DIFF_CONTENT_PATTERNS): return True
+    if any(p.search(x) for x in ((ln,_un(ln,2),*c) if "&" in ln else (ln,*c)) for p in TIER1_DIFF_CONTENT_PATTERNS): return True
   if any(_PROSE_NUM_RE.search(_strip_ed_nums(x)) for ln in lines for x in _cc(ln)): return True
   return len(lines)>1 and any(_PROSE_NUM_RE.search(_ru(r"-\n\s*","-","\n".join(_strip_ed_nums(_cc(ln)[k]) for ln in lines))) for k in range(3))
 def _has_spec_shrinking(lines): return any(p.search(ln) for ln in _iter_line_windows(lines) for p in SPEC_SHRINKING_PATTERNS)
@@ -394,8 +398,12 @@ def _lf_lines(s):
 def _read_raw_text(p):
   try: return p.read_bytes().decode("utf-8",errors="replace") if p.is_file() else ""
   except OSError: return ""
+def _strip_comment(s):
+  return s.split("#",1)[0].strip()
+def _run_git_raw(args):
+  return subprocess.run(["git","-c","core.quotePath=false",*args],cwd=ROOT,capture_output=True,text=False,check=False)
 def _run_git(args,*,check=True):
-  proc=subprocess.run(["git","-c","core.quotePath=false",*args],cwd=ROOT,capture_output=True,text=False,check=False)
+  proc=_run_git_raw(args)
   if proc.returncode!=0:
     if check:
       detail=(proc.stderr or proc.stdout).decode("utf-8",errors="replace").strip() or f"exit {proc.returncode}"
@@ -481,9 +489,8 @@ def _extract_diff_changed_lines(git_diff_args,out_linenos=None,out_added_bytes=N
       if ol is not None and nl>0: nl+=1
     elif ln.startswith(("+","-")):
       rb=ln[1:]
-      bd=rb[:-1] if rb.endswith("\r") else rb
-      bf[cf].append(bd)
-      if _CTRL_NL_RE.search(bd): bf[cf].extend(s for s in _CTRL_NL_RE.split(bd) if s)
+      bd=rb.removesuffix("\r")
+      bf[cf].extend(_split_ctrl_lines([bd]))
       wc=len(bd.split())
       if ln.startswith("+"):
         nw[cf]+=wc
@@ -641,13 +648,13 @@ def _svg_versions_from_diff(target,rel_path):
     if ln.startswith("-"): ol.append(ln[1:])
     elif ln.startswith("+"): nl.append(ln[1:])
     else:
-      c=ln[1:] if ln.startswith(" ") else ln
+      c=ln.removeprefix(" ")
       ol.append(c)
       nl.append(c)
   return "\n".join(ol),"\n".join(nl)
-def _working_stats(diff_ref,head_ref="HEAD",*,staged=False,working_tree=False,out_raw_changed=None,out_added_bytes=None,out_raw_svg_added=None,out_svg_unsafe=None):
+def _working_stats(diff_ref,head_ref="HEAD",*,staged=False,working_tree=False,target=None,out_raw_changed=None,out_added_bytes=None,out_raw_svg_added=None,out_svg_unsafe=None):
   orc,oab,orsa,osu=out_raw_changed,out_added_bytes,out_raw_svg_added,out_svg_unsafe
-  tgt,rbase,fb=("HEAD","HEAD",False) if staged else _diff_target_args(diff_ref,head_ref,working_tree=working_tree)
+  tgt,rbase,fb=target or (("HEAD","HEAD",False) if staged else _diff_target_args(diff_ref,head_ref,working_tree=working_tree))
   df,tail=["diff","-a",*(("--cached",) if staged else ()),"--no-renames"],(() if staged else (tgt,))
   utr=[] if staged else (_untracked_files() if (head_ref=="HEAD" and not fb and (not diff_ref or working_tree)) else [])
   rnum,lmap=_rg([*df,"--numstat",*tail]),{}
@@ -658,16 +665,22 @@ def _working_stats(diff_ref,head_ref="HEAD",*,staged=False,working_tree=False,ou
     if (ctx := _enclosing_context_lines(fp,lns,git_ref=cref,cached_index=staged)): cmap[fp]=cmap.get(fp,[])+ctx
   wdmap,rows=_extract_word_diff_added(tgt,staged=staged),[]
   s_old,s_new=("HEAD","__CACHED__") if staged else (tgt.split("..",1) if ".." in tgt else (tgt,None))
-  _ntxt= lambda p: _rgt(p,cached_index=True) if s_new=="__CACHED__" else (_rt(ROOT / p) if s_new is None else _rgt(p,git_ref=s_new))
+  _nkw={"cached_index": True} if s_new=="__CACHED__" else ({} if s_new is None else {"git_ref": s_new})
   _mu= lambda p: osu is not None and p not in osu and osu.append(p)
   _ops= lambda a,b: difflib.SequenceMatcher(None,a,b).get_opcodes()
+  def _zero_asset(p,kw,*,append_row=False):
+    if append_row: rows.append((0,0,p))
+    cmap[p]=[]
+    if orc is not None: orc[p]=[]
+    wmap[p]=wdmap[p]=0
+    if oab is not None: oab[p]=_read_git_blob_size(p,**kw)
   for ln in _ll(rnum):
     if len(ps := ln.split("\t",2))!=3: continue
     as_,ds_,p=ps
     an,dn=int(as_) if as_.isdigit() else 0,int(ds_) if ds_.isdigit() else 0
     if p.endswith(".svg"):
       if orsa is not None: orsa[p]=an
-      osv,nsv=_rgt(p,git_ref=s_old),_ntxt(p)
+      osv,nsv=_rgt(p,git_ref=s_old),_rgt(p,**_nkw)
       nn=s_new not in (None,"__CACHED__") and not nsv
       if not osv or nn:
         do_,dn_=_svg_versions_from_diff(tgt,p)
@@ -679,7 +692,7 @@ def _working_stats(diff_ref,head_ref="HEAD",*,staged=False,working_tree=False,ou
       ot,nt=[t for x in ol for t in x.split()],[t for x in nl for t in x.split()]
       wmap[p],wdmap[p]=len(nt)-len(ot),sum(j2-j1 for t,_,_,j1,j2 in _ops(ot,nt) if t in ("replace","insert"))
     elif p.endswith(".md"):
-      nmd=_ntxt(p)
+      nmd=_rgt(p,**_nkw)
       if not as_.isdigit():
         ml=_ll(nmd)
         an,cmap[p],wmap[p]=len(ml),_split_ctrl_lines(ml),(wc := len(nmd.split()))
@@ -688,22 +701,14 @@ def _working_stats(diff_ref,head_ref="HEAD",*,staged=False,working_tree=False,ou
       if _md_has_unsafe_inline_svg(nmd): _mu(p)
     elif _is_media_bloat_file(p) or _is_translation_archive_file(p):
       an=dn=0
-      cmap[p]=[]
-      if orc is not None: orc[p]=[]
-      wmap[p]=wdmap[p]=0
-      if oab is not None:
-        oab[p]=_read_git_blob_size(p,cached_index=True) if s_new=="__CACHED__" else (_read_git_blob_size(p) if s_new is None else _read_git_blob_size(p,git_ref=s_new))
+      _zero_asset(p,_nkw)
     elif not as_.isdigit():
       an=len(cmap.get(p,[]))
       if oab is not None: oab.setdefault(p,0)
     rows.append((an,dn,p))
   for up in utr:
     if _is_media_bloat_file(up) or _is_translation_archive_file(up):
-      rows.append((0,0,up))
-      cmap[up]=[]
-      if orc is not None: orc[up]=[]
-      if oab is not None: oab[up]=_read_git_blob_size(up)
-      wmap[up]=wdmap[up]=0
+      _zero_asset(up,{},append_row=True)
       continue
     ut=_rt(ROOT / up)
     ul=_ll(ut)
@@ -723,9 +728,9 @@ def _working_stats(diff_ref,head_ref="HEAD",*,staged=False,working_tree=False,ou
   return rows,cmap,wmap,wdmap,rbase
 def _matches_surface_prefix(p,prefixes):
   return any((p==(s := pr[10:]) or p.endswith(f"/{s}")) if pr.startswith(":(glob)**/") else (p.startswith(pr) if pr.endswith("/") else (p==pr or p.startswith(f"{pr}/"))) for pr in prefixes)
-def _diff_paths(diff_ref,prefixes,head_ref="HEAD",*,staged=False,working_tree=False):
+def _diff_paths(diff_ref,prefixes,head_ref="HEAD",*,staged=False,working_tree=False,target=None):
   if staged: return _ne(_git_diff("--cached","--name-only","--",*prefixes))
-  tgt,_,fb=_diff_target_args(diff_ref,head_ref,working_tree=working_tree)
+  tgt,_,fb=target or _diff_target_args(diff_ref,head_ref,working_tree=working_tree)
   ps=_ne(_git_diff("--name-only",tgt,"--",*prefixes))
   if head_ref=="HEAD" and not fb and (not diff_ref or working_tree):
     seen=set(ps)
@@ -861,7 +866,7 @@ def _fetch_github_pr_bundle(repo,pr_num,pr_author,pr_head_sha,token,*,opener=Non
 def _fetch_github_pr_identities(repo,pr_num,pr_author,pr_head_sha,token,*,opener=None):
   return _fetch_github_pr_bundle(repo,pr_num,pr_author,pr_head_sha,token,opener=opener)[:3]
 def _commit_exists_locally(sha):
-  return bool(sha.strip()) and subprocess.run(["git","cat-file","-e",f"{sha.strip()}^{{commit}}"],cwd=ROOT,capture_output=True,text=False,check=False).returncode==0
+  return bool(sha.strip()) and _run_git_raw(["cat-file","-e",f"{sha.strip()}^{{commit}}"]).returncode==0
 def _commit_parents(sha): return _rg(["rev-list","--parents","-n","1",sha],check=False).strip().split()[1:]
 def _verify_merge_commit_against_pr(sha,phd):
   ph=phd.strip()
@@ -1010,18 +1015,18 @@ def _has_bad_trailer_uni(val):
 def _pairs_hit(xs,ys,keys):
   return any({f"{a} {b}",f"{b} {a}",f"{a}{b}",f"{b}{a}"}&keys for a in xs for b in ys)
 
-def validate_commit_trailers(trailers,inferred_tier,*,author_name="",committer_name="",spec_shrinking=False,verified_approvers=None,pr_authors=None,verified_approvers_set=None,pr_authors_set=None,blocking_reviewers_set=None,review_artifacts_available=None,review_artifacts_added=None,review_artifact_reader=None,commit_tier1_paths=None,review_artifact_add_authors=None,commit_index=None,commit_sha="",same_commit_review_paths=None,allow_pending_blind_review=False,verified_approver_names=None,review_commit_actors=None,is_post_patch_fn=None,review_commit_trailers=None):
+def validate_commit_trailers(trailers,inferred_tier,*,author_name="",committer_name="",spec_shrinking=False,verified_approvers=None,pr_authors=None,verified_approvers_set=None,pr_authors_set=None,blocking_reviewers_set=None,review_artifacts_available=None,review_artifacts_added=None,review_artifact_reader=None,commit_tier1_paths=None,review_artifact_add_authors=None,commit_sha="",same_commit_review_paths=None,allow_pending_blind_review=False,verified_approver_names=None,review_commit_actors=None,is_post_patch_fn=None,review_commit_trailers=None):
   vas,van,rav,rad,rar,raa,rca_m,rct_m,apb=verified_approvers_set,verified_approver_names,review_artifacts_available,review_artifacts_added,review_artifact_reader,review_artifact_add_authors,review_commit_actors,review_commit_trailers,allow_pending_blind_review
-  issues,_tr=[],lambda k: trailers[k].split("#",1)[0].strip()
+  issues,_tr=[],lambda k: _strip_comment(trailers[k])
   err,_nh=issues.append,lambda a: _nhr(a,verified_human_names=van)
   if (dup := trailers.get("__DUPLICATE_TRAILERS__")): err(f"duplicate custody trailer(s): {dup}")
   for k in REQUIRED_TRAILERS:
     if k not in trailers or not trailers[k].strip(): err(f"missing {k}")
   if issues: return issues
-  for k,v in trailers.items():
-    if k not in REQUIRED_TRAILERS: continue
+  for k in REQUIRED_TRAILERS:
+    v=trailers[k]
     if _has_bad_trailer_uni(v): err(f"disallowed char in {k}: {v!r}")
-    if not (cl := v.split("#",1)[0].strip()) or PLACEHOLDER_RE.search(cl): err(f"empty/placeholder {k}: {v!r}")
+    if not (cl := _strip_comment(v)) or PLACEHOLDER_RE.search(cl): err(f"empty/placeholder {k}: {v!r}")
   vin,dt=_tr("Authorship-Vintage"),_tr("Custody-Tier")
   if vin not in VALID_VINTAGES: err(f"invalid Authorship-Vintage {vin!r}")
   if dt not in VALID_CUSTODY_TIERS: err(f"invalid Custody-Tier {dt!r}")
@@ -1068,13 +1073,13 @@ def validate_commit_trailers(trailers,inferred_tier,*,author_name="",committer_n
         if raa is not None:
           pfn,vlg,vks=is_post_patch_fn or _is_git_ancestor,{_ni(va) for va in (vas or ()) if va},{k for va in (*(vas or ()),*(van or {}).values()) for k in _rik(va)}
           vok=False
-          for _,rs,rk,rr in raa.get(tp,[]):
+          for rs,rk,rr in raa.get(tp,[]):
             if rs==commit_sha or (commit_sha and not pfn(commit_sha,rs)) or (rk&bk): continue
             cwf=bool(vas is not None and rca_m and rs in rca_m and rca_m[rs][0] and "__UNVERIFIED_REVIEW_COMMIT__" not in rca_m[rs][1])
             if any(a and not (si==1 and cwf and a.strip().lower()=="github <noreply@github.com>") and (_nh(a) or _mb(a)) for si,a in enumerate(rr)): continue
             if rct_m is not None and rs in rct_m:
               ci2,ct2=rct_m[rs]
-              cv2={k: ct2.get(k,"").split("#",1)[0].strip().lower() for k in REQUIRED_TRAILERS}
+              cv2={k: _strip_comment(ct2.get(k,"")).lower() for k in REQUIRED_TRAILERS}
               if "__DUPLICATE_TRAILERS__" in ct2 or ci2!=_TL or cv2["Custody-Tier"]!=_TL or cv2["Authorship-Vintage"]!="human-original" or cv2["Oracle-Verified"]!="na" or cv2["Human-T1-Signoff"]!="na": continue
             if vas is not None:
               if not rca_m or rs not in rca_m: continue
@@ -1209,8 +1214,8 @@ def _reviews_history_mutations(status_args):
   return bad
 def _is_clean_synthetic_merge_commit(full_sha,parents):
   if len(ps := parents.split())!=2: return False
-  mt=subprocess.run(["git","merge-tree","--write-tree",ps[0],ps[1]],cwd=ROOT,capture_output=True,text=True,check=False)
-  return bool(mt.returncode==0 and (out := mt.stdout.strip()) and (exp := out.splitlines()[0].strip()) and exp==_rev_verify(full_sha,"tree",check=False))
+  mt=_run_git_raw(["merge-tree","--write-tree",ps[0],ps[1]])
+  return bool(mt.returncode==0 and (out := mt.stdout.decode("utf-8",errors="replace").strip()) and (exp := out.splitlines()[0].strip()) and exp==_rev_verify(full_sha,"tree",check=False))
 def _is_selectable_review_artifact(rel_path):
   return _is_rev_md(rel_path) and rel_path not in MUTABLE_REVIEW_POINTERS and not posixpath.basename(rel_path).startswith(("00-deterministic-report","triage"))
 def _collect_review_artifacts(status_args,*,tree_ref=None,include_disk=False):
@@ -1231,13 +1236,12 @@ def _commit_actor_identity_info(author_name,author_email,committer_name,committe
     raws.append(co)
     keys|=_rik(co)
   return keys,tuple(raws)
-def _audit_commits(limit,diff_ref,head_ref="HEAD",resolved_base=None,skip_synthetic_pr_merge=False,verified_approvers=None,pr_authors=None,verified_approvers_set=None,pr_authors_set=None,blocking_reviewers_set=None,trailer_cutoff_commit=None,commit_pr_resolver=None,clean_verified_merges=None,merge_blocking_errors=None,verified_approver_names=None,review_commit_actors=None,allow_pending_on_non_main=False):
-  fmt="%h%x1f%H%x1f%P%x1f%an%x1f%ae%x1f%cn%x1f%ce%x1f%s%x1f%b%x1e"
-  r_head=_rev_verify(head_ref) if skip_synthetic_pr_merge else ""
+def _audit_commits(limit,diff_ref,head_ref="HEAD",resolved_base=None,verified_approvers=None,pr_authors=None,verified_approvers_set=None,pr_authors_set=None,blocking_reviewers_set=None,trailer_cutoff_commit=None,commit_pr_resolver=None,clean_verified_merges=None,merge_blocking_errors=None,verified_approver_names=None,review_commit_actors=None,allow_pending_on_non_main=False):
+  fmt="%h%x1f%H%x1f%an%x1f%ae%x1f%cn%x1f%ce%x1f%s%x1f%b%x1e"
   cur_br=_rg(["symbolic-ref","--short","HEAD"],check=False).strip() if (allow_pending_on_non_main and verified_approvers_set is None and commit_pr_resolver is None) else ""
   p_br_ok=bool(cur_br and cur_br not in ("main","master","HEAD"))
   if trailer_cutoff_commit: _rev_verify(trailer_cutoff_commit)
-  r_adds,r_trails,pc_adds,sha_idx={},{},{},{}
+  r_adds,r_trails,pc_adds={},{},{}
   if diff_ref:
     rrng= f"{resolved_base or _resolve_base_ref(diff_ref,head_ref)}..{head_ref}"
     if not (rshas := _ne(_rg(["rev-list","--topo-order","--reverse",rrng]))): return []
@@ -1245,23 +1249,21 @@ def _audit_commits(limit,diff_ref,head_ref="HEAD",resolved_base=None,skip_synthe
   else:
     rshas,args=list(reversed(_ne(_rg(["rev-list","--topo-order",f"-n{limit}",head_ref],check=False)))),["log",f"-n{limit}",head_ref,f"--format={fmt}"]
     r_avail,r_added=_collect_review_artifacts([],tree_ref=head_ref)[0],set()
-  for idx,csha in enumerate(rshas):
-    sha_idx[csha]=idx
+  recs=[ps for raw in _rg(args).split("\x1e") if (rec := raw.strip("\n")) and len(ps := rec.split("\x1f",7))>=7]
+  cmeta={ps[1]: (ps[2],ps[3],ps[4],ps[5],ps[7] if len(ps)>7 else "") for ps in recs}
+  for csha in rshas:
     if not (c_add := _collect_review_artifacts(_dt_rev(csha,"--root"))[1]): continue
     pc_adds[csha]=set(c_add)
     if not diff_ref and r_added is not None: r_added|=c_add
-    mp=_rg(["log","-n1","--format=%an%x1f%ae%x1f%cn%x1f%ce%x1f%b",csha],check=False).split("\x1f",4)
-    c2_b=mp[4] if len(mp)>4 else ""
-    rk,rr=_commit_actor_identity_info(*mp[:4],c2_b) if len(mp)>=4 else (set(),())
-    r_trails[csha]=(_commit_tier_info(csha)[0],_parse_trailers(c2_b))
-    for rp in c_add: r_adds.setdefault(rp,[]).append((idx,csha,rk,rr))
+    cm=cmeta.get(csha)
+    rk,rr=_commit_actor_identity_info(*cm) if cm else (set(),())
+    r_trails[csha]=(_commit_tier_info(csha)[0],_parse_trailers(cm[4] if cm else ""))
+    for rp in c_add: r_adds.setdefault(rp,[]).append((csha,rk,rr))
   audits=[]
-  for rec in _rg(args).split("\x1e"):
-    if not (rec := rec.strip("\n")) or len(ps := rec.split("\x1f",8))<8: continue
-    ssha,fsha,par,anm,aem,cnm,cem,subj=ps[:8]
-    body=ps[8] if len(ps)>8 else ""
+  for ps in recs:
+    ssha,fsha,anm,aem,cnm,cem,subj=ps[:7]
+    body=ps[7] if len(ps)>7 else ""
     mut_r,merrs=_reviews_history_mutations(_dt_rev(fsha)),list((merge_blocking_errors or {}).get(fsha,[]))
-    if skip_synthetic_pr_merge and fsha==r_head and SYNTHETIC_PR_MERGE_RE.match(subj.strip()) and _is_clean_synthetic_merge_commit(fsha,par) and not mut_r and not merrs: continue
     if (clean_verified_merges and fsha in clean_verified_merges and not mut_r and not merrs) or (trailer_cutoff_commit and _iga(fsha,trailer_cutoff_commit)): continue
     cv,cb,cblk=verified_approvers_set,blocking_reviewers_set,set(pr_authors_set or ())
     if commit_pr_resolver is not None:
@@ -1270,13 +1272,12 @@ def _audit_commits(limit,diff_ref,head_ref="HEAD",resolved_base=None,skip_synthe
     tr,(inf_t,shrink,t1ps)=_parse_trailers(body),_commit_tier_info(fsha)
     cblk|=_eei(aem)|_eei(cem)|_extract_coauthors(body)
     _rdr= lambda rp,_cs=fsha: ((_rgt(rp,git_ref=head_ref) or _rgt(rp,git_ref=_cs)) if diff_ref else (_rgt(rp,git_ref=_cs) or _rgt(rp,git_ref=head_ref) or _rgt(rp))) or None
-    c_idx=sha_idx.get(fsha,-1)
-    cr_add={p for p in r_added if any(_iga(fsha,rs) for _,rs,_,_ in r_adds.get(p,[]))} if (r_added is not None and fsha) else r_added
-    dbr=[t.split(":",1)[1].strip() for t in _rsp(r"[,;]+",tr.get("Oracle-Verified","").split("#",1)[0]) if t.strip().lower().startswith("blind-review:")]
+    cr_add={p for p in r_added if any(_iga(fsha,rs) for rs,_,_ in r_adds.get(p,[]))} if (r_added is not None and fsha) else r_added
+    dbr=[t.split(":",1)[1].strip() for t in _rsp(r"[,;]+",_strip_comment(tr.get("Oracle-Verified",""))) if t.strip().lower().startswith("blind-review:")]
     issues=validate_commit_trailers(
       tr,inf_t,author_name=anm,committer_name=cnm,spec_shrinking=shrink,verified_approvers=verified_approvers,pr_authors=pr_authors,
       verified_approvers_set=cv,pr_authors_set=cblk,blocking_reviewers_set=cb,review_artifacts_available=r_avail,review_artifacts_added=cr_add,
-      review_artifact_reader=_rdr,commit_tier1_paths=t1ps,review_artifact_add_authors=r_adds,commit_index=c_idx if c_idx>=0 else None,
+      review_artifact_reader=_rdr,commit_tier1_paths=t1ps,review_artifact_add_authors=r_adds,
       commit_sha=fsha,same_commit_review_paths=pc_adds.get(fsha,set()),verified_approver_names=verified_approver_names,
       review_commit_actors=review_commit_actors,review_commit_trailers=r_trails,
       allow_pending_blind_review=bool(p_br_ok and dbr and all(_nr(p) not in (cr_add or set()) for p in dbr)),
@@ -1314,11 +1315,12 @@ def _audit_commit_msg_file(msg_path):
   return 0
 def analyze(commits=5,diff_ref=None,head_ref="HEAD",strict_trailers=False,strict_bloat=False,staged=False,working_tree=False,**audit_kw):
   rlm,abm,rsm,su={},{},{},[]
-  numstats,clm,nwm,wdm,rbase=_working_stats(diff_ref,head_ref,staged=staged,working_tree=working_tree,out_raw_changed=rlm,out_added_bytes=abm,out_raw_svg_added=rsm,out_svg_unsafe=su)
+  target=("HEAD","HEAD",False) if staged else _diff_target_args(diff_ref,head_ref,working_tree=working_tree)
+  numstats,clm,nwm,wdm,rbase=_working_stats(diff_ref,head_ref,staged=staged,working_tree=working_tree,target=target,out_raw_changed=rlm,out_added_bytes=abm,out_raw_svg_added=rsm,out_svg_unsafe=su)
   tc,cf,pbf,pnb={_T1: 0,_T2: 0,_TL: 0},[],[],[]
-  st=dict.fromkeys("book_added book_deleted total_prose_churn net_prose_delta net_added_words positive_prose_lines positive_prose_words gross_word_diff_added svg_added_bytes svg_unsafe_files media_added_bytes translation_archive_bytes governance_added governance_deleted governance_churn governance_word_diff_added governance_added_bytes code_added code_deleted code_churn code_word_diff_added code_added_bytes review_added review_word_diff_added review_added_bytes".split(),0)
+  st=dict.fromkeys(["book_added", "book_deleted", "total_prose_churn", "net_prose_delta", "net_added_words", "positive_prose_lines", "positive_prose_words", "gross_word_diff_added", "svg_added_bytes", "svg_unsafe_files", "media_added_bytes", "translation_archive_bytes", "governance_added", "governance_deleted", "governance_churn", "governance_word_diff_added", "governance_added_bytes", "code_added", "code_deleted", "code_churn", "code_word_diff_added", "code_added_bytes", "review_added", "review_word_diff_added", "review_added_bytes"],0)
   st["svg_unsafe_files"]=su
-  rhm=_reviews_history_mutations(_rev_stat(staged=True) if staged else _rev_stat(_diff_target_args(diff_ref,head_ref,working_tree=working_tree)[0]))
+  rhm=_reviews_history_mutations(_rev_stat(staged=True) if staged else _rev_stat(target[0]))
   nb={"code": (PER_FILE_CODE_ADDED_LINE_THRESHOLD,PER_FILE_CODE_WORD_DIFF_THRESHOLD,PER_FILE_CODE_ADDED_BYTES_THRESHOLD),"review": (PER_FILE_REVIEW_ADDED_LINE_THRESHOLD,PER_FILE_REVIEW_WORD_DIFF_THRESHOLD,PER_FILE_REVIEW_ADDED_BYTES_THRESHOLD),"governance": (PER_FILE_GOVERNANCE_ADDED_LINE_THRESHOLD,PER_FILE_GOVERNANCE_WORD_DIFF_THRESHOLD,PER_FILE_GOVERNANCE_ADDED_BYTES_THRESHOLD)}
   for an,dn,path in numstats:
     cl,rl=clm.get(path,[]),rlm.get(path,[])
@@ -1356,7 +1358,7 @@ def analyze(commits=5,diff_ref=None,head_ref="HEAD",strict_trailers=False,strict
     ("code_word_diff_added",CODE_WORD_DIFF_THRESHOLD),("code_added_bytes",CODE_ADDED_BYTES_THRESHOLD),("review_added",REVIEW_TOTAL_ADDED_LINE_THRESHOLD),
     ("review_word_diff_added",REVIEW_WORD_DIFF_THRESHOLD),("review_added_bytes",REVIEW_ADDED_BYTES_THRESHOLD),
   ))
-  pt,gt=_diff_paths(diff_ref,PROTECTED_SURFACES,head_ref,staged=staged,working_tree=working_tree),_diff_paths(diff_ref,GOVERNANCE_MANIFEST_SURFACES,head_ref,staged=staged,working_tree=working_tree)
+  pt,gt=_diff_paths(diff_ref,PROTECTED_SURFACES,head_ref,staged=staged,working_tree=working_tree,target=target),_diff_paths(diff_ref,GOVERNANCE_MANIFEST_SURFACES,head_ref,staged=staged,working_tree=working_tree,target=target)
   ca=[] if staged else _audit_commits(commits,diff_ref,head_ref,resolved_base=rbase,**audit_kw)
   bc,ere=len(rhm)+len(su),False
   if strict_trailers:
@@ -1390,14 +1392,14 @@ def main(argv=None):
   p=argparse.ArgumentParser(description="Audit custody tiers, bloat, and provenance trailers.")
   p.add_argument("--commits",type=int,default=5)
   p.add_argument("--head-ref",type=str,default="HEAD")
-  for fd,kw in ((("--diff-ref","--verified-approvers","--pr-authors","--target-branch","--trailer-cutoff-commit"),dict(type=str,default=None)),(("--staged","--working-tree","--github-pr-api","--github-commit-pr-api","--skip-synthetic-pr-merge","--allow-pending-on-non-main","--markdown","--json","--strict-trailers","--strict-bloat"),dict(action="store_true")),(("--out","--commit-msg-file"),dict(type=Path))):
+  for fd,kw in ((("--diff-ref","--verified-approvers","--pr-authors","--target-branch","--trailer-cutoff-commit"),{"type": str,"default": None}),(("--staged","--working-tree","--github-pr-api","--github-commit-pr-api","--allow-pending-on-non-main","--markdown","--json","--strict-trailers","--strict-bloat"),{"action": "store_true"}),(("--out","--commit-msg-file"),{"type": Path})):
     for fl in fd: p.add_argument(fl,**kw)
   args=p.parse_args(argv)
   try:
     if args.commit_msg_file: return _audit_commit_msg_file(args.commit_msg_file)
     v_set=pa_set=b_set=c_res=c_merges=m_errs=r_act=v_names=None
     if args.github_pr_api:
-      repo,pr_num,pr_au,phd,tok=(os.environ.get(k,"") for k in "GITHUB_REPOSITORY PR_NUM PR_AUTHOR PR_HEAD_SHA GH_TOKEN".split())
+      repo,pr_num,pr_au,phd,tok=(os.environ.get(k,"") for k in ["GITHUB_REPOSITORY", "PR_NUM", "PR_AUTHOR", "PR_HEAD_SHA", "GH_TOKEN"])
       if not (repo and pr_num and phd and tok): raise RuntimeError("--github-pr-api missing env vars")
       v_set,pa_set,b_set,_cm,r_act,v_names=_fetch_github_pr_bundle(repo,pr_num,pr_au,phd,tok)
     elif args.github_commit_pr_api:
@@ -1409,7 +1411,7 @@ def main(argv=None):
       else:
         pc={}
         c_res= lambda sha: pc.setdefault(sha,_fetch_commit_pr_identities(repo,sha,tok,target_branch=tb,out_review_actors=r_act,out_approver_names=v_names))
-    report=analyze(**{k: getattr(args,k) for k in "commits diff_ref head_ref strict_trailers strict_bloat staged working_tree skip_synthetic_pr_merge allow_pending_on_non_main verified_approvers pr_authors trailer_cutoff_commit".split()},verified_approvers_set=v_set,pr_authors_set=pa_set,blocking_reviewers_set=b_set,commit_pr_resolver=c_res,clean_verified_merges=c_merges,merge_blocking_errors=m_errs,verified_approver_names=v_names,review_commit_actors=r_act)
+    report=analyze(**{k: getattr(args,k) for k in ["commits", "diff_ref", "head_ref", "strict_trailers", "strict_bloat", "staged", "working_tree", "allow_pending_on_non_main", "verified_approvers", "pr_authors", "trailer_cutoff_commit"]},verified_approvers_set=v_set,pr_authors_set=pa_set,blocking_reviewers_set=b_set,commit_pr_resolver=c_res,clean_verified_merges=c_merges,merge_blocking_errors=m_errs,verified_approver_names=v_names,review_commit_actors=r_act)
   except (RuntimeError,OSError,urllib.error.URLError) as exc:
     sys.stderr.write(f"custody provenance check ERROR: {exc}\n")
     return 1

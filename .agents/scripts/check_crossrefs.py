@@ -16,21 +16,28 @@ Checks:
 from __future__ import annotations
 
 import argparse
-import json
-import os
 import re
 import subprocess
 import sys
 import urllib.parse
-from datetime import datetime
+from datetime import datetime, timezone
 from pathlib import Path
 
-ROOT = Path(os.environ.get("STOCHOLOGY_REPO_ROOT") or Path(__file__).resolve().parents[2]).resolve()
-BOOK_SRC = ROOT / "book-src"
+_SCRIPTS_DIR = str(Path(__file__).resolve().parent)
+if _SCRIPTS_DIR not in sys.path:
+    sys.path.insert(0, _SCRIPTS_DIR)
+
+from _common import (
+    BOOK_SRC,
+    ROOT,
+    add_report_args,
+    emit_cli_report,
+    resolve_files,
+    strip_non_prose,
+)
+
 REVIEWS_DIR = ROOT / "reports" / "reviews"
 
-FENCE_RE = re.compile(r"^```.*?^```", re.DOTALL | re.MULTILINE)
-FIGURE_RE = re.compile(r"<figure\b.*?</figure>", re.DOTALL)
 MD_LINK_RE = re.compile(r"\[([^\]]+)\]\(([^)]+)\)")
 
 PROSE_CHAPTER_RE = re.compile(r"\bChapters?\s+(\d{1,3})\b")
@@ -48,13 +55,6 @@ PART_LAST_CHAPTER = {
     92: "part-vi-conclusion.md",
     99: "part-vii-conclusion.md",
 }
-
-
-def strip_non_prose(text: str) -> str:
-    def _keep_newlines(m: re.Match) -> str:
-        return "\n" * m.group(0).count("\n")
-
-    return FENCE_RE.sub(_keep_newlines, FIGURE_RE.sub(_keep_newlines, text))
 
 
 def load_summary_and_appendices() -> tuple[dict[int, dict], dict[str, set[str]]]:
@@ -77,25 +77,6 @@ def load_summary_and_appendices() -> tuple[dict[int, dict], dict[str, set[str]]]
                 secs.add(hm.group(1))
         app_sections[letter] = secs
     return chapters, app_sections
-
-
-def resolve_files(file_arg: str | None) -> list[Path]:
-    if not file_arg:
-        return sorted(BOOK_SRC.glob("*.md"))
-    tok = file_arg.strip()
-    if tok.startswith("book-src/"):
-        tok = tok[len("book-src/") :]
-    p = BOOK_SRC / tok
-    if p.exists():
-        return [p]
-    if re.fullmatch(r"\d{1,2}", tok):
-        matches = sorted(BOOK_SRC.glob(f"{int(tok):02d}-*.md"))
-        if matches:
-            return matches
-    matches = sorted(BOOK_SRC.glob(f"*{tok}*.md"))
-    if matches:
-        return matches
-    raise FileNotFoundError(f"Could not resolve target file token: {file_arg}")
 
 
 def check_bridge_handoff(path: Path, text: str, chapters: dict[int, dict]) -> dict | None:
@@ -184,7 +165,7 @@ def analyze(file_arg: str | None = None) -> dict:
                     blocking.append({"file": path.name, "line": line_no, "token": m.group(0), "reason": "Falsifier outside F1..F5"})
 
         # Count unlinked prose references outside markdown link brackets
-        no_links = re.sub(r"\[[^\]]+\]\([^)]+\)", "", cleaned)
+        no_links = MD_LINK_RE.sub("", cleaned)
         unlinked_ch = len(PROSE_CHAPTER_RE.findall(no_links))
         unlinked_app = len(PROSE_APPENDIX_RE.findall(no_links))
         if unlinked_ch + unlinked_app > 0:
@@ -243,85 +224,55 @@ def format_markdown(report: dict) -> str:
     return "\n".join(lines) + "\n"
 
 
+_SUITE_GATES: tuple[tuple[str, tuple[str, ...], str], ...] = (
+    (".github/checks/structure.py", (), "CI gates (§V-1..§V-10, math, links, B.1, ledger, concordance)"),
+    (".agents/scripts/check_graphs.py", ("--markdown",), "`G1` DAG acyclicity, `Cone(L_i)`, zero-axis inheritance, `J(7,3)`"),
+    (".agents/scripts/check_notation.py", ("--markdown",), "10 symbol-collision families & LaTeX macro hygiene"),
+    (".agents/scripts/check_symbolic_math.py", ("--markdown",), "SymPy/NumPy symbolic proofs for 13 core mathematical claims"),
+    (".agents/scripts/check_style_and_citations.py", ("--markdown",), "Running-prose em-dashes, invisible watermarks, DOI/arXiv syntax"),
+    (".agents/scripts/check_custody_provenance.py", ("--strict-bloat", "--markdown"), "Custody-tier classification, prose-bloat delta & Git trailers"),
+)
+
+
 def run_full_deterministic_suite() -> int:
-    stamp = datetime.now().strftime("%Y%m%d-%H%M")
+    now_utc = datetime.now(timezone.utc)
+    stamp = now_utc.strftime("%Y%m%d-%H%M")
     REVIEWS_DIR.mkdir(parents=True, exist_ok=True)
 
-    ci_proc = subprocess.run(
-        [sys.executable, str(ROOT / ".github" / "checks" / "structure.py")],
-        cwd=ROOT,
-        capture_output=True,
-        text=True,
-        timeout=120,
-    )
-    ci_out = ci_proc.stdout.strip() or ci_proc.stderr.strip()
+    procs = [
+        subprocess.run(
+            [sys.executable, str(ROOT / rel_path), *cli_args],
+            cwd=ROOT,
+            capture_output=True,
+            text=True,
+            timeout=120,
+            check=False,
+        )
+        for rel_path, cli_args, _ in _SUITE_GATES
+    ]
+    ci_out = procs[0].stdout.strip() or procs[0].stderr.strip()
     ci_tail = "\n".join(ci_out.splitlines()[-12:])
 
-    graphs_proc = subprocess.run(
-        [sys.executable, str(Path(__file__).with_name("check_graphs.py")), "--markdown"],
-        cwd=ROOT,
-        capture_output=True,
-        text=True,
-        timeout=120,
-    )
-    notation_proc = subprocess.run(
-        [sys.executable, str(Path(__file__).with_name("check_notation.py")), "--markdown"],
-        cwd=ROOT,
-        capture_output=True,
-        text=True,
-        timeout=120,
-    )
-    math_proc = subprocess.run(
-        [sys.executable, str(Path(__file__).with_name("check_symbolic_math.py")), "--markdown"],
-        cwd=ROOT,
-        capture_output=True,
-        text=True,
-        timeout=120,
-    )
-    style_proc = subprocess.run(
-        [sys.executable, str(Path(__file__).with_name("check_style_and_citations.py")), "--markdown"],
-        cwd=ROOT,
-        capture_output=True,
-        text=True,
-        timeout=120,
-    )
-    custody_proc = subprocess.run(
-        [sys.executable, str(Path(__file__).with_name("check_custody_provenance.py")), "--strict-bloat", "--markdown"],
-        cwd=ROOT,
-        capture_output=True,
-        text=True,
-        timeout=120,
-    )
     crossref_report = analyze(None)
     crossref_md = format_markdown(crossref_report)
 
-    any_fail = (
-        ci_proc.returncode != 0
-        or graphs_proc.returncode != 0
-        or notation_proc.returncode != 0
-        or math_proc.returncode != 0
-        or style_proc.returncode != 0
-        or custody_proc.returncode != 0
-        or crossref_report["summary"]["blocking_count"] != 0
-    )
+    any_fail = any(p.returncode != 0 for p in procs) or crossref_report["summary"]["blocking_count"] != 0
     verdict = "BLOCKED" if any_fail else "PASS (WITH ADVISORY HOTSPOTS)"
 
     sections = [
         f"# Stochology Layer 0 Deterministic Audit Report ({stamp})",
         "",
         f"- **Leontief Layer-0 Verdict:** `{verdict}`",
-        f"- **Generated:** `{datetime.now().isoformat(timespec='seconds')}`",
+        f"- **Generated:** `{now_utc.isoformat(timespec='seconds')}`",
         "",
         "## Gate Summary",
         "",
         "| Check | Exit / Status | Scope |",
         "| :--- | :---: | :--- |",
-        f"| `.github/checks/structure.py` | `{'PASS' if ci_proc.returncode == 0 else 'FAIL'}` | CI gates (§V-1..§V-10, math, links, B.1, ledger, concordance) |",
-        f"| `.agents/scripts/check_graphs.py` | `{'PASS' if graphs_proc.returncode == 0 else 'FAIL'}` | `G1` DAG acyclicity, `Cone(L_i)`, zero-axis inheritance, `J(7,3)` |",
-        f"| `.agents/scripts/check_notation.py` | `{'PASS' if notation_proc.returncode == 0 else 'FAIL'}` | 10 symbol-collision families & LaTeX macro hygiene |",
-        f"| `.agents/scripts/check_symbolic_math.py` | `{'PASS' if math_proc.returncode == 0 else 'FAIL'}` | SymPy/NumPy symbolic proofs for 13 core mathematical claims |",
-        f"| `.agents/scripts/check_style_and_citations.py` | `{'PASS' if style_proc.returncode == 0 else 'FAIL'}` | Running-prose em-dashes, invisible watermarks, DOI/arXiv syntax |",
-        f"| `.agents/scripts/check_custody_provenance.py` | `{'PASS' if custody_proc.returncode == 0 else 'FAIL'}` | Custody-tier classification, prose-bloat delta & Git trailers |",
+        *[
+            f"| `{rel_path}` | `{'PASS' if proc.returncode == 0 else 'FAIL'}` | {scope} |"
+            for (rel_path, _, scope), proc in zip(_SUITE_GATES, procs, strict=True)
+        ],
         f"| `.agents/scripts/check_crossrefs.py` | `{'PASS' if crossref_report['summary']['blocking_count'] == 0 else 'FAIL'}` | Out-of-range prose refs & sequential `## Bridge` handoffs |",
         "",
         "---",
@@ -331,32 +282,10 @@ def run_full_deterministic_suite() -> int:
         "```text",
         ci_tail,
         "```",
-        "",
-        "---",
-        "",
-        graphs_proc.stdout.strip() or graphs_proc.stderr.strip(),
-        "",
-        "---",
-        "",
-        notation_proc.stdout.strip() or notation_proc.stderr.strip(),
-        "",
-        "---",
-        "",
-        math_proc.stdout.strip() or math_proc.stderr.strip(),
-        "",
-        "---",
-        "",
-        style_proc.stdout.strip() or style_proc.stderr.strip(),
-        "",
-        "---",
-        "",
-        custody_proc.stdout.strip() or custody_proc.stderr.strip(),
-        "",
-        "---",
-        "",
-        crossref_md.strip(),
-        "",
     ]
+    for proc in procs[1:]:
+        sections.extend(["", "---", "", proc.stdout.strip() or proc.stderr.strip()])
+    sections.extend(["", "---", "", crossref_md.strip(), ""])
     full_md = "\n".join(sections)
 
     ts_path = REVIEWS_DIR / f"00-deterministic-report-{stamp}.md"
@@ -371,24 +300,14 @@ def run_full_deterministic_suite() -> int:
 def main() -> int:
     parser = argparse.ArgumentParser(description="Validate prose cross-references, Bridge handoffs, or run full Layer-0 suite.")
     parser.add_argument("--file", help="Target chapter number or filename")
-    parser.add_argument("--json", action="store_true", help="Emit JSON output")
-    parser.add_argument("--markdown", action="store_true", help="Emit Markdown summary")
-    parser.add_argument("--out", help="Optional file path to write output")
+    add_report_args(parser)
     parser.add_argument("--full-report", action="store_true", help="Run all 7 Layer-0 checks and write reports/reviews/00-deterministic-report*.md")
     args = parser.parse_args()
 
     if args.full_report:
         return run_full_deterministic_suite()
 
-    report = analyze(args.file)
-    output = json.dumps(report, indent=2) + "\n" if args.json else format_markdown(report)
-    if args.out:
-        out_path = Path(args.out)
-        out_path.parent.mkdir(parents=True, exist_ok=True)
-        out_path.write_text(output, encoding="utf-8")
-    else:
-        sys.stdout.write(output)
-    return 0 if report["summary"]["blocking_count"] == 0 else 1
+    return emit_cli_report(analyze(args.file), format_markdown, args.out, as_json=args.json)
 
 
 if __name__ == "__main__":
