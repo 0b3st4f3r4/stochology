@@ -106,6 +106,61 @@ _COMPILED_COLLISIONS: dict[str, list[tuple[str, re.Pattern[str]]]] = {
     for family, senses in COLLISION_FAMILIES.items()
 }
 
+# Sound necessary substring pre-filters: pat.search(cleaned) can match only if
+# at least one literal in the tuple is present in `cleaned`.
+_SENSE_LITERALS: dict[tuple[str, str], tuple[str, ...]] = {
+    ("e/E", "Euler exp(x)"): ("e^",),
+    ("e/E", "e-value / e-process"): ("*e*-", "e_", "e\\_", "E_", "E\\_"),
+    ("e/E", "VanderWeele E-value"): ("E$-value", "E-value"),
+    ("e/E", "Evidence clue (E)"): ("clue", "P(E", "W(E;"),
+    ("R", "Vital reserve (R_t / R_res)"): ("R_", "R\\_"),
+    ("R", "Selection indicator (rho_{R,Y} / R=1)"): ("\\rho", "="),
+    ("R", "Epidemiological (R_0 / R_t)"): ("R_0", "R\\_0", "reproduction"),
+    ("R", "Refusals (R_1-R_3)"): ("R_1", "R\\_1", "Ethical"),
+    ("R", "Lakatos deflation (R_Lakatos)"): ("Lakatos",),
+    ("S", "Triad axis (S_epi/vital/gov)"): ("S_", "S\\_"),
+    ("S", "Stratum (S1-S7)"): ("S1", "S2", "S3", "S4", "S5", "S6", "S7"),
+    ("S", "Entropy (S)"): ("$S$",),
+    ("S", "Susceptible / Stock (S_k)"): ("S_k", "S\\_k", "Susceptible"),
+    ("rho", "Data-defect (rho_{R,Y})"): ("\\rho",),
+    ("rho", "Queue utilization (rho=lambda/mu)"): ("\\rho", "heavy-traffic", "utilization"),
+    ("rho", "Intra-cluster (rho_I / rho_cl)"): ("\\rho",),
+    ("rho", "Cognitive load (rho_cog)"): ("\\rho",),
+    ("tau", "Acceptance thresholds (tau_acc)"): ("\\tau",),
+    ("tau", "Latencies (tau_detect/delib/fast/cog)"): ("\\tau",),
+    ("tau", "Lorenz horizon (tau_L)"): ("\\tau",),
+    ("tau", "Delay ceiling (tau^NL-Q)"): ("\\tau",),
+    ("tau", "Basin tolerance (tau_tol)"): ("\\tau",),
+    ("delta", "Status discount (delta_status)"): ("\\delta",),
+    ("delta", "Frontier band (delta_band)"): ("\\delta",),
+    ("delta", "Minimum effect (delta_min)"): ("\\delta",),
+    ("delta", "DP slack (eps, delta)"): ("\\delta",),
+    ("K/k", "Contractual cap (X ^ K)"): ("\\wedge", "(X"),
+    ("K/k", "Hill tail cutoff (k)"): ("Hill",),
+    ("K/k", "Hypothesis budget (K_max)"): ("\\max",),
+    ("K/k", "Carrying capacity / Keynes K"): ("\\sqrt{1", "(K"),
+    ("V", "Keynes evidential weight V"): ("V(n", "K/(K"),
+    ("V", "Kramers barrier (Delta V)"): ("\\Delta",),
+    ("V", "Lebesgue volume (V_min)"): ("\\min",),
+    ("V", "Vital count in (E,V,G)"): ("(E,",),
+    ("W/M", "Calendar horizon (W)"): ("S(W", ">"),
+    ("W/M", "Wealth / Brownian trajectory (W_t)"): ("W_t", "W\\_t"),
+    ("W/M", "Queue wait / Equity / Allostatic wear (W_q / W_eq / W_allostatic)"): ("W_", "W\\_"),
+    ("W/M", "Turing-Good deciban weight (W)"): ("W(",),
+    ("W/M", "Multiplier / Absorption / Depth / SDF (M)"): (
+        "\\mathrm{Leontief}",
+        "\\mathrm{Common}",
+        "M(B,",
+        "market",
+        "stochastic",
+        "throughput",
+    ),
+    ("alpha", "Pareto tail exponent (alpha)"): ("\\alpha",),
+    ("alpha", "Test / Type I / hoop / window / epoch level (alpha_test / alpha_win)"): ("\\alpha",),
+    ("alpha", "Recognition / PRI (alpha_recog / alpha_PRI)"): ("\\alpha",),
+    ("alpha", "Affine / tolerance / info-gap slope (alpha_a / bar-alpha_aff / alpha_tol / alpha_IG)"): ("\\alpha",),
+}
+
 
 def scan_file(path: Path) -> dict:
     raw = path.read_text(encoding="utf-8")
@@ -114,27 +169,36 @@ def scan_file(path: Path) -> dict:
     collisions: list[dict] = []
     e_drift_lines: list[int] = []
     has_e_process = "e-process" in cleaned or "*e*-value" in cleaned
+    has_drift_tok = "\\text{" in cleaned or "\\operatorname{" in cleaned
+    has_eval_tok = has_e_process and "E-value" in cleaned
 
-    for line_no, line in enumerate(cleaned.splitlines(), 1):
-        for pat, msg in _COMPILED_LATEX_DRIFT:
-            for m in pat.finditer(line):
-                blocking.append({
-                    "file": path.name,
-                    "line": line_no,
-                    "token": m.group(0),
-                    "reason": msg,
-                })
-        if (
-            has_e_process
-            and _E_VALUE_RE.search(line)
-            and "VanderWeele" not in line
-            and "confound" not in line.lower()
-        ):
-            e_drift_lines.append(line_no)
+    if has_drift_tok or has_eval_tok:
+        for line_no, line in enumerate(cleaned.splitlines(), 1):
+            if has_drift_tok:
+                for pat, msg in _COMPILED_LATEX_DRIFT:
+                    for m in pat.finditer(line):
+                        blocking.append({
+                            "file": path.name,
+                            "line": line_no,
+                            "token": m.group(0),
+                            "reason": msg,
+                        })
+            if (
+                has_eval_tok
+                and _E_VALUE_RE.search(line)
+                and "VanderWeele" not in line
+                and "confound" not in line.lower()
+            ):
+                e_drift_lines.append(line_no)
 
     # Check multi-sense collision families in the same file
     for family, senses in _COMPILED_COLLISIONS.items():
-        present = [sense_name for sense_name, pat in senses if pat.search(cleaned)]
+        present = [
+            sense_name
+            for sense_name, pat in senses
+            if any(lit in cleaned for lit in _SENSE_LITERALS[(family, sense_name)])
+            and pat.search(cleaned)
+        ]
         if len(present) >= 2:
             collisions.append({
                 "family": family,

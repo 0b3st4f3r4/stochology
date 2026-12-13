@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import base64
+import functools
 import math
 import os
 import re
@@ -273,12 +274,17 @@ def _split_book_title(meta: dict[str, str], default_sub: str = "") -> tuple[str,
     return raw_title.strip(), default_sub
 
 
-def _cover_trapezoid_grain_svg(height: int = 1756) -> str:
-    """Embed the conformal trapezoidal perspective blue-noise grain for a dark chamber."""
+@functools.lru_cache(maxsize=1)
+def _cover_trapezoid_grain_b64() -> str:
     if not os.path.isfile(COVER_TRAPEZOID_GRAIN_PATH):
         raise FileNotFoundError(f"Missing cover trapezoidal grain asset: {COVER_TRAPEZOID_GRAIN_PATH}")
     with open(COVER_TRAPEZOID_GRAIN_PATH, "rb") as handle:
-        b64 = base64.b64encode(handle.read()).decode("ascii")
+        return base64.b64encode(handle.read()).decode("ascii")
+
+
+def _cover_trapezoid_grain_svg(height: int = 1756) -> str:
+    """Embed the conformal trapezoidal perspective blue-noise grain for a dark chamber."""
+    b64 = _cover_trapezoid_grain_b64()
     return (
         f'    <image x="0" y="0" width="2100" height="{height}" preserveAspectRatio="none" '
         f'style="image-rendering: pixelated;" href="data:image/png;base64,{b64}"/>\n'

@@ -32,6 +32,7 @@ numeral census only reports.
 
 from __future__ import annotations
 
+import bisect
 import functools
 import glob
 import html
@@ -97,6 +98,21 @@ def _blank_chars(match: re.Match) -> str:
     return " " * len(match.group(0))
 
 
+@functools.cache
+def _line_starts(text: str) -> tuple[int, ...]:
+    starts: list[int] = []
+    idx = text.find("\n")
+    while idx != -1:
+        starts.append(idx)
+        idx = text.find("\n", idx + 1)
+    return tuple(starts)
+
+
+def _line_no(text: str, pos: int) -> int:
+    return bisect.bisect_left(_line_starts(text), pos) + 1
+
+
+@functools.cache
 def _sub_patterns(text: str, patterns: tuple[re.Pattern[str], ...], repl=blank_lines) -> str:
     for pattern in patterns:
         text = pattern.sub(repl, text)
@@ -417,6 +433,20 @@ _CITATION_INLINE_MATH = re.compile(r"\$[^$\n]+\$")
 _INLINE_WRAP_MATH = re.compile(r"\$[^$]*?\$", re.DOTALL)
 _BACKTICK_SPAN = re.compile(r"`[^`]*`")
 _MD_LINK_TARGET = re.compile(r"\]\([^)]*\)")
+_CITE_NAME_RE = re.compile(CITE_NAME)
+_CITE_YEAR_SUFFIX_RE = re.compile(r"\b(\d{4})([a-z])\b")
+_STRAY_SUBSUP_RE = re.compile(r"(?<!\\)[_^]")
+_MATHRM_BLOCK_RE = re.compile(r"\\mathrm\{[^{}]*\}")
+_FALSIFIER_ORD_RES = {ordinal: re.compile(r"\$F\\_" + str(ordinal) + r"\$") for ordinal in range(1, 6)}
+_NEG_CLAUSE_RE = re.compile(r"\b(not|never|cannot|n't)\b")
+_DISPLAY_CMD_SUB_RE = re.compile(r"\\([A-Za-z]+)|\_\{?([A-Za-z][A-Za-z0-9]*)")
+_DISPLAY_MATHRM_RE = re.compile(r"\\mathrm\{([A-Za-z][A-Za-z0-9]{2,})\}")
+_SENT_SPLIT_RE = re.compile(r"(?<=[.!?])\s+")
+_WS_COLLAPSE_RE = re.compile(r"\s+")
+_LOWER_WORD2_RE = re.compile(r"[a-z]{2,}")
+_LOWER_WORD4_RE = re.compile(r"[a-z]{4,}")
+_CHAPTER_NUM_RE = re.compile(r"\bChapter (\d{2})\b")
+_INLINE_USD_MATH_RE = re.compile(r"\$([^$\n]+)\$")
 
 
 def citation_text(text: str) -> str:
@@ -435,7 +465,7 @@ def _extract_citations(
     for line_no, line in enumerate(citation_text(text).splitlines(), 1):
         for match in CITE_NARRATIVE.finditer(line):
             before, run, year = match.group(1), match.group(2), match.group(3)
-            raw_names = [name for name in re.findall(CITE_NAME, run) if name not in NOT_AUTHORS]
+            raw_names = [name for name in _CITE_NAME_RE.findall(run) if name not in NOT_AUTHORS]
             names = list(raw_names)
             if before and before not in NOT_AUTHORS:
                 names.append(before)
@@ -449,9 +479,9 @@ def _extract_citations(
                     continue
                 year = item.group(2)
                 checks.append((line_no, [item.group(1)], year, f"({part.strip()})"))
-                names = [name for name in re.findall(CITE_NAME, part) if name not in NOT_AUTHORS]
-                suffix = re.search(r"\b" + year + r"([a-z])\b", part)
-                calls.append((line_no, names, year, suffix.group(1) if suffix else ""))
+                names = [name for name in _CITE_NAME_RE.findall(part) if name not in NOT_AUTHORS]
+                suffix = next((m.group(2) for m in _CITE_YEAR_SUFFIX_RE.finditer(part) if m.group(1) == year), "")
+                calls.append((line_no, names, year, suffix))
     return checks, calls
 
 
@@ -798,7 +828,7 @@ def check_math() -> None:
                     fail("math", f"{rel(path)}:{opened}: paragraph carries an odd number of '$' -> inline math unclosed")
                 paragraph = []
         for line_no, line in enumerate(without_math(text).splitlines(), 1):
-            stray = re.search(r"(?<!\\)[_^]", line)
+            stray = _STRAY_SUBSUP_RE.search(line)
             if stray:
                 fail("math", f"{rel(path)}:{line_no}: unescaped '{stray.group(0)}' outside math -> {line.strip()[:80]}")
         # A display block is math, not a fence: an odd '$' inside one is a second
@@ -806,7 +836,7 @@ def check_math() -> None:
         for match in DISPLAY_BLOCK.finditer(text):
             inner = match.group(0)[2:-2]
             if inner.count("$") % 2:
-                line_no = text.count("\n", 0, match.start()) + 1
+                line_no = _line_no(text, match.start())
                 fail("math", f"{rel(path)}:{line_no}: display block carries an odd number of '$'")
 
 
@@ -830,7 +860,7 @@ def math_blocks(text: str) -> list[tuple[int, str]]:
     found = [(match.start(), match.group(0)) for match in DISPLAY_BLOCK.finditer(text)]
     body = DISPLAY_BLOCK.sub(blank_lines, text)
     found += [(match.start(), match.group(0)) for match in INLINE_SPAN.finditer(body)]
-    return [(text.count("\n", 0, start) + 1, span) for start, span in sorted(found)]
+    return [(_line_no(text, start), span) for start, span in sorted(found)]
 
 
 def check_notation() -> None:
@@ -839,10 +869,10 @@ def check_notation() -> None:
         for symbol, variants in NOTATION:
             for variant in variants:
                 for match in variant.finditer(text):
-                    line_no = text.count("\n", 0, match.start()) + 1
+                    line_no = _line_no(text, match.start())
                     fail("notation", f"{rel(path)}:{line_no}: {symbol} written as '{match.group(0)}'")
         for line_no, span in math_blocks(text):
-            bare = re.sub(r"\\mathrm\{[^{}]*\}", "", span)
+            bare = _MATHRM_BLOCK_RE.sub("", span)
             for token, token_re in NOTATION_IN_MATH:
                 if token_re.search(bare):
                     fail("notation", f"{rel(path)}:{line_no}: {token} set without \\mathrm inside math")
@@ -935,7 +965,7 @@ def check_falsifiers() -> None:
         for ordinal, (line_no, number, body) in enumerate(items, 1):
             if number != ordinal:
                 fail("falsifiers", f"{rel(path)}:{line_no}: falsifier {ordinal} numbered {number}")
-            if not re.search(r"\$F\\_" + str(ordinal) + r"\$", body):
+            if not _FALSIFIER_ORD_RES[ordinal].search(body):
                 fail("falsifiers", f"{rel(path)}:{line_no}: item {ordinal} does not name F_{ordinal}")
             if "fails if" not in body:
                 fail("falsifiers", f"{rel(path)}:{line_no}: F_{ordinal} states no condition under which it fails")
@@ -992,12 +1022,15 @@ def check_concordance_polarity() -> None:
         if opposite is None:
             fail("concordance-polarity", f"{proposition}: no polarity flip derivable from '{canonical}'")
             continue
+        opp_re = re.compile(re.escape(opposite))
         for path, body in texts.items():
-            for match in re.finditer(re.escape(opposite), body):
+            if opposite not in body:
+                continue
+            for match in opp_re.finditer(body):
                 back = body[max(0, match.start() - 120):match.start()]
                 boundaries = [found.end() for found in CLAUSE_BOUNDARY.finditer(back)]
                 clause = back[boundaries[-1]:] if boundaries else back
-                if re.search(r"\b(not|never|cannot|n't)\b", clause):
+                if _NEG_CLAUSE_RE.search(clause):
                     continue
                 fail("concordance-polarity",
                      f"{rel(path)}: asserts the opposite of {proposition} -> '{body[max(0, match.start() - 40):match.end() + 20].strip()}'")
@@ -1045,7 +1078,7 @@ def check_collapse_refutation() -> None:
             paragraph = text[start: end if end > 0 else len(text)]
             if REFUTATION.search(paragraph):
                 continue
-            line_no = text.count("\n", 0, start) + 1
+            line_no = _line_no(text, start)
             if declare("collapse-refutation", path, f"Collapse Proposition {ordinal}"):
                 continue
             fail("collapse-refutation",
@@ -1126,18 +1159,18 @@ def report_undefined_symbols() -> list[str]:
         prose = DISPLAY_BLOCK.sub("", text)
         for match in DISPLAY_BLOCK.finditer(text):
             symbols = set()
-            for command, subscript in re.findall(r"\\([A-Za-z]+)|\_\{?([A-Za-z][A-Za-z0-9]*)", match.group(0)):
+            for command, subscript in _DISPLAY_CMD_SUB_RE.findall(match.group(0)):
                 if command in greek:
                     symbols.add("\\" + command)
                 elif subscript:
                     symbols.add(subscript)
             # a multi-letter name set in Roman is a symbol too: an abbreviation
             # that appears in no prose line was introduced inside the display.
-            symbols |= {name for name in re.findall(r"\\mathrm\{([A-Za-z][A-Za-z0-9]{2,})\}", match.group(0))
+            symbols |= {name for name in _DISPLAY_MATHRM_RE.findall(match.group(0))
                         if name.lower() not in GENERIC_SUBSCRIPTS}
             missing = sorted(symbol for symbol in symbols if symbol not in prose)
             if missing:
-                line_no = text.count("\n", 0, match.start()) + 1
+                line_no = _line_no(text, match.start())
                 findings.append(f"{rel(path)}:{line_no}: {', '.join(missing[:4])} appears in no prose line")
     return findings
 
@@ -1160,14 +1193,14 @@ def report_near_duplicates(threshold: float = 0.9) -> list[str]:
     sentences: list[tuple[str, str]] = []
     for path in book_files("book-src/[0-9][0-9]-*.md"):
         text = _sub_patterns(read(path), (DISPLAY_BLOCK, SVG_BLOCK, HTML_BLOCK, FENCE, INLINE_SPAN))
-        for sentence in re.split(r"(?<=[.!?])\s+", text):
-            sentence = re.sub(r"\s+", " ", sentence).strip()
+        for sentence in _SENT_SPLIT_RE.split(text):
+            sentence = _WS_COLLAPSE_RE.sub(" ", sentence).strip()
             if len(sentence) < 140 or any(marker in sentence for marker in NEAR_DUPLICATE_TEMPLATE):
                 continue
             sentences.append((path, sentence))
 
     def trigrams(sentence: str) -> set[str]:
-        words = re.findall(r"[a-z]{2,}", sentence.lower())
+        words = _LOWER_WORD2_RE.findall(sentence.lower())
         return {" ".join(words[index:index + 3]) for index in range(len(words) - 2)}
 
     index: dict[str, list[int]] = {}
@@ -1178,17 +1211,14 @@ def report_near_duplicates(threshold: float = 0.9) -> list[str]:
 
     findings: list[str] = []
     seen: set[tuple[int, int]] = set()
-    for position, (_path, sentence) in enumerate(sentences):
+    for position, (left_path, left) in enumerate(sentences):
         candidates: Counter = Counter()
         for gram in grams[position]:
             for other in index[gram]:
-                if other > position:
+                if other > position and sentences[other][0] != left_path:
                     candidates[other] += 1
-        for other, shared in candidates.most_common():
-            left_path, left = sentences[position]
+        for other, shared in candidates.items():
             right_path, right = sentences[other]
-            if left_path == right_path:
-                continue
             # a trigram overlap below half the shorter set never reaches 0.9
             if shared * 2 < min(len(grams[position]), len(grams[other])):
                 continue
@@ -1218,16 +1248,16 @@ def report_cross_references() -> list[str]:
     for path in book_files("book-src/[0-9][0-9]-*.md"):
         number = os.path.basename(path)[:2]
         heading = re.search(r"^# (.+)$", read(path), re.MULTILINE)
-        titles[number] = {word for word in re.findall(r"[a-z]{4,}", heading.group(1).lower()) if word not in stop} if heading else set()
+        titles[number] = {word for word in _LOWER_WORD4_RE.findall(heading.group(1).lower()) if word not in stop} if heading else set()
         named[number] = heading.group(1).strip() if heading else "(untitled)"
     findings = []
     for path in book_files("book-src/[0-9][0-9]-*.md"):
         for line_no, line in enumerate(read(path).splitlines(), 1):
-            for match in re.finditer(r"\bChapter (\d{2})\b", line):
+            for match in _CHAPTER_NUM_RE.finditer(line):
                 number = match.group(1)
                 if number not in titles:
                     continue
-                content = {word for word in re.findall(r"[a-z]{4,}", line.lower()) if word not in stop}
+                content = {word for word in _LOWER_WORD4_RE.findall(line.lower()) if word not in stop}
                 if not content & titles[number]:
                     findings.append(f"{rel(path)}:{line_no}: Chapter {number} "
                                     f"'{named[number][:48]}' -> {line.strip()[:60]}")
@@ -1240,7 +1270,7 @@ def report_notation_drift() -> list[str]:
         text = read(path)
         for variant, label in NOTATION_DRIFT:
             for match in variant.finditer(text):
-                line_no = text.count("\n", 0, match.start()) + 1
+                line_no = _line_no(text, match.start())
                 findings.append(f"{rel(path)}:{line_no}: {label} -> '{match.group(0)}'")
     return findings
 
@@ -1369,7 +1399,7 @@ def year_sites() -> list[tuple[str, int, str]]:
                     continue
                 if year_has_name(prose, year.start()) or year_has_following_name(prose, year.end()):
                     continue
-                line_no = text.count("\n", 0, match.start() + year.start()) + 1
+                line_no = _line_no(text, match.start() + year.start())
                 sites.append((rel(path), line_no, token))
     return sites
 
@@ -1445,7 +1475,7 @@ def check_ledger_coherence() -> None:
     for match in LEDGER_PATH.finditer(text):
         target = os.path.join(ROOT, match.group(0))
         if not os.path.exists(target):
-            line_no = text.count("\n", 0, match.start()) + 1
+            line_no = _line_no(text, match.start())
             fail(
                 "ledger-coherence",
                 f"{LEDGER}:{line_no}: names {match.group(0)}, which does not exist in the tree",
@@ -1566,7 +1596,7 @@ def check_ratio_limit() -> None:
     for path in book_files():
         text = read(path)
         for offset, section in sections_of(text):
-            for match in re.finditer(r"\$([^$\n]+)\$", section):
+            for match in _INLINE_USD_MATH_RE.finditer(section):
                 limit = limit_expression(section, match)
                 if limit is None:
                     continue
@@ -1585,7 +1615,7 @@ def check_ratio_limit() -> None:
                     missing = [b for b in sorted(bottoms) if not constrained(section, top, b)]
                     if not missing:
                         continue
-                    line_no = text.count("\n", 0, offset + match.start()) + 1
+                    line_no = _line_no(text, offset + match.start())
                     key = f"{top}/({','.join(sorted(bottoms))})"
                     if declare("ratio-limit", path, key):
                         continue
