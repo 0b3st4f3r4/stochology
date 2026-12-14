@@ -15,7 +15,7 @@
   var REFUSALS = ["R1", "R2", "R3", "CARE", "FPIC"];
   var ROOMS = ["S1", "S2", "S3", "S4", "S5", "S6", "S7"];
 
-  var REFUSAL_SET = { R1: 1, R2: 1, R3: 1, CARE: 1, FPIC: 1, "CARE/FPIC": 1 };
+  var REFUSAL_SET = Object.assign(Object.create(null), { R1: 1, R2: 1, R3: 1, CARE: 1, FPIC: 1, "CARE/FPIC": 1 });
   var SHA256_RE = /^[0-9a-f]{64}$/i;
   function isRoom(r) { return r === "" || r === "general" || ROOMS.indexOf(r) !== -1; }
 
@@ -267,7 +267,7 @@
     var sep = nonEmpty[0].raw.indexOf("\t") !== -1 ? "\t" : ",";
     var hdrCells = splitDelimitedLine(nonEmpty[0].raw, sep);
     if (!hdrCells) return { ok: false, error: "Line " + nonEmpty[0].lineNo + ": malformed header quotes." };
-    var colIdx = {};
+    var colIdx = Object.create(null);
     for (var hi = 0; hi < hdrCells.length; hi++) {
       var cname = hdrCells[hi].trim().toLowerCase();
       if (cname && colIdx[cname] === undefined) colIdx[cname] = hi;
@@ -332,8 +332,8 @@
       return c && typeof c === "object" && c.schema !== "stoch-commit-v1" && Array.isArray(c.sites);
     });
     var shared = [], contested = [], blindSpots = [];
-    var falsifierCounts = { F1: 0, F2: 0, F3: 0, F4: 0, F5: 0 };
-    var shelterMap = {};
+    var falsifierCounts = Object.assign(Object.create(null), { F1: 0, F2: 0, F3: 0, F4: 0, F5: 0 });
+    var shelterMap = Object.create(null);
     var labels = list.map(function (c, idx) {
       return (typeof c.alias === "string" && c.alias.trim()) ? c.alias.trim() : ("Anonymous-" + (idx + 1) + " (" + String(c.id || "").slice(0, 8) + ")");
     });
@@ -400,8 +400,8 @@
   function buildRoomsTab(container, opts, actions) {
     container.innerHTML = "";
     var brakeBox = S.makeEl("div", "stoch-comp-brake");
-    brakeBox.appendChild(S.makeEl("strong", null, null, "Reflexive Brake 4 & Dialogical Praxis"));
-    var brakeP = S.makeEl("p", null, null, "Situated working rooms: zero numerical scores, zero answer keys, zero compliance rubrics. D_diag = (M_Leontief, Θ_basin) acts strictly ex post.");
+    brakeBox.appendChild(S.makeEl("strong", null, null, S.mt("anagBrakeTitle", "Reflexive Brake 4 & Dialogical Praxis")));
+    var brakeP = S.makeEl("p", null, null, S.mt("anagBrakeBody", "Situated working rooms: zero numerical scores, zero answer keys, zero compliance rubrics. D_diag = (M_Leontief, Θ_basin) acts strictly ex post."));
     brakeBox.appendChild(brakeP);
     container.appendChild(brakeBox);
 
@@ -414,7 +414,7 @@
     container.appendChild(roomSeg.el);
 
     var stage = S.makeEl("div", "stoch-bm-list");
-    stage.textContent = "Loading companion.json...";
+    stage.textContent = S.mt("anagLoadingComp", "Loading companion.json...");
     container.appendChild(stage);
 
     var compData = null;
@@ -427,8 +427,8 @@
 
       var caseCard = S.makeEl("section", "stoch-comp-case", { "data-stratum": stratumAttr });
       caseCard.appendChild(S.makeEl("h3", null, null, rm.room + " · " + rm.anchor + " · " + rm.title));
-      caseCard.appendChild(S.makeEl("p", null, null, "Case [" + rm.caseId + "]: " + rm.caseTitle));
-      caseCard.appendChild(S.makeEl("p", null, null, "Indicator Trap: " + rm.indicatorTrap));
+      caseCard.appendChild(S.makeEl("p", null, null, S.mt("anagCaseLbl", "Case") + " [" + rm.caseId + "]: " + rm.caseTitle));
+      caseCard.appendChild(S.makeEl("p", null, null, S.mt("anagTrapLbl", "Indicator Trap") + ": " + rm.indicatorTrap));
 
       var tagRow = S.makeEl("div", "stoch-comp-row");
       var leftTags = S.makeEl("div", "stoch-quote-seg-row");
@@ -443,13 +443,13 @@
 
       var shelters = S.makeEl("div", "stoch-quote-seg-row");
       (rm.scopeShelters || []).forEach(function (sh) {
-        shelters.appendChild(S.makeEl("span", "stoch-comp-shelter", { "data-stratum": stratumAttr }, "Shelter: " + sh));
+        shelters.appendChild(S.makeEl("span", "stoch-comp-shelter", { "data-stratum": stratumAttr }, S.mt("anagShelterLbl", "Shelter") + ": " + sh));
       });
       tagRow.appendChild(shelters);
       caseCard.appendChild(tagRow);
 
       var actRow = S.makeEl("div", "stoch-comp-row");
-      var draftBtn = S.makeEl("button", "stoch-quote-action-btn is-primary", { type: "button" }, "Draft Ex-Ante Frame for This Case →");
+      var draftBtn = S.makeEl("button", "stoch-quote-action-btn is-primary", { type: "button" }, S.mt("anagDraftBtn", "Draft Ex-Ante Frame for This Case →"));
       draftBtn.addEventListener("click", function () {
         var refs = [];
         (rm.scopeShelters || []).forEach(function (sh) {
@@ -465,7 +465,7 @@
           clearProse: true
         });
       });
-      var probeBtn = S.makeEl("button", "stoch-quote-seg-btn", { type: "button" }, "Open Related Probe (" + (rm.probeId || "leontief") + ")");
+      var probeBtn = S.makeEl("button", "stoch-quote-seg-btn", { type: "button" }, S.mt("anagProbeBtn", "Open Related Probe ({v})", rm.probeId || "leontief"));
       probeBtn.addEventListener("click", function () { actions.openProbe(rm.probeId || "leontief"); });
       actRow.appendChild(draftBtn); actRow.appendChild(probeBtn);
       caseCard.appendChild(actRow);
@@ -473,7 +473,7 @@
 
       if (Array.isArray(rm.evidence) && rm.evidence.length) {
         var evBox = S.makeEl("section", "stoch-comp-evidence", { "data-stratum": stratumAttr });
-        evBox.appendChild(S.makeEl("strong", null, null, "Appendix C / D Verbatim Evidence"));
+        evBox.appendChild(S.makeEl("strong", null, null, S.mt("anagEvHdr", "Appendix C / D Verbatim Evidence")));
         rm.evidence.forEach(function (ev) {
           var row = S.makeEl("div", "stoch-bm-item");
           row.appendChild(S.makeEl("strong", null, null, (ev.source || "") + " — " + (ev.claim || "")));
@@ -489,9 +489,9 @@
 
       if (rm.prompts) {
         var prBox = S.makeEl("section", "stoch-comp-prompts");
-        prBox.appendChild(S.makeEl("strong", null, null, "Open Dialogical Prompts (No Answer Key)"));
+        prBox.appendChild(S.makeEl("strong", null, null, S.mt("anagPromptsHdr", "Open Dialogical Prompts (No Answer Key)")));
         var ul = S.makeEl("ul");
-        [["P1 World", rm.prompts.p1], ["P2 Archive", rm.prompts.p2], ["P3 Institution", rm.prompts.p3], ["Collective", rm.prompts.collective]].forEach(function (p) {
+        [[S.mt("anagP1", "P1 World"), rm.prompts.p1], [S.mt("anagP2", "P2 Archive"), rm.prompts.p2], [S.mt("anagP3", "P3 Institution"), rm.prompts.p3], [S.mt("anagCollectiveLbl", "Collective"), rm.prompts.collective]].forEach(function (p) {
           if (p[1]) {
             var li = S.makeEl("li");
             li.appendChild(S.makeEl("strong", null, null, p[0] + ": "));
@@ -516,7 +516,7 @@
 
     S.fetchJson("companion.json").then(function (data) {
       compData = data;
-      if (data && data.brakeNote) brakeP.textContent = data.brakeNote;
+      if (data && data.brakeNote && S.getCurrentLang() === "en") brakeP.textContent = data.brakeNote;
       if (opts.caseId && !opts.room && Array.isArray(data.rooms)) {
         var hit = data.rooms.filter(function (x) { return x.caseId === opts.caseId; })[0];
         if (hit && hit.room) {
@@ -526,7 +526,7 @@
       }
       renderRoom();
     }).catch(function () {
-      stage.textContent = "Companion room data (companion.json) unavailable in this build.";
+      stage.textContent = S.mt("anagCompErr", "Companion room data (companion.json) unavailable in this build.");
     });
   }
 
@@ -537,12 +537,12 @@
     var probesLoaded = false;
     function loadProbes(probeId) {
       if (probesLoaded && !probeId) return;
-      pProbes.textContent = "Loading 5 Equation Probes...";
+      pProbes.textContent = S.mt("anagProbesLoading", "Loading 5 Equation Probes...");
       S.loadModule("anagnorisis-tabs").then(function (tabs) {
         if (!tabs || typeof tabs.renderProbes !== "function") throw new Error("unavailable");
         probesLoaded = true;
         tabs.renderProbes(pProbes, probeId || initialProbe || "leontief");
-      }).catch(function () { pProbes.textContent = "Equation probes unavailable offline."; });
+      }).catch(function () { pProbes.textContent = S.mt("anagProbesErr", "Equation probes unavailable offline."); });
     }
     function setSub(mode, probeId) {
       pCsv.hidden = mode !== "csv"; pProbes.hidden = mode !== "probes";
@@ -550,52 +550,63 @@
     }
     setSub(subMode, initialProbe);
     var subSeg = S.makeSegRow({
-      items: [["csv", "BYO Real-Indicator Autopsy (CSV/TSV → WASM)"], ["probes", "5 Equation Probes"]],
+      items: [["csv", S.mt("anagSubCsv", "BYO Real-Indicator Autopsy (CSV/TSV → WASM)")], ["probes", S.mt("anagSubProbes", "5 Equation Probes")]],
       activeId: subMode,
       onSelect: function (m) { setSub(m); }
     });
     container.appendChild(subSeg.el); container.appendChild(pCsv); container.appendChild(pProbes);
 
     var brake = S.makeEl("div", "stoch-comp-brake");
-    brake.appendChild(S.makeEl("strong", null, null, "Brake 4 Notice (DiagnosisOut ≠ StateRec)"));
-    brake.appendChild(S.makeEl("p", null, null, "D_diag = (M_Leontief, Θ_basin) is strictly an ex-post retrospective fold from finished trajectories; it cannot feed back into step() or drive action. Illustrative starters below are algebraic patterns, not empirical findings."));
+    brake.appendChild(S.makeEl("strong", null, null, S.mt("anagWbBrakeTitle", "Brake 4 Notice (DiagnosisOut ≠ StateRec)")));
+    brake.appendChild(S.makeEl("p", null, null, S.mt("anagWbBrakeBody", "D_diag = (M_Leontief, Θ_basin) is strictly an ex-post retrospective fold from finished trajectories; it cannot feed back into step() or drive action. Illustrative starters below are algebraic patterns, not empirical findings.")));
     pCsv.appendChild(brake);
 
-    var starterRow = S.makeEl("div", "stoch-quote-seg-row");
+    var starterRow = S.makeEl("div", "stoch-quote-seg-row"), starterBtns = [];
     var csvWrap = S.makeEl("div", "stoch-comp-csv");
-    var csvArea = S.makeEl("textarea", null, { "aria-label": "CSV or TSV trajectory indicators", spellcheck: "false" });
+    var csvArea = S.makeEl("textarea", null, { "aria-label": S.mt("anagCsvAria", "CSV or TSV trajectory indicators"), spellcheck: "false" });
     csvArea.value = CSV_STARTERS[0].csv;
     csvWrap.appendChild(csvArea);
 
-    CSV_STARTERS.forEach(function (st) {
-      var sb = S.makeEl("button", "stoch-quote-seg-btn", { type: "button" }, st.label);
-      sb.addEventListener("click", function () { csvArea.value = st.csv; runWasmFold(); });
+    function syncStarters(activeId) {
+      starterBtns.forEach(function (pair) { pair[1].setAttribute("aria-pressed", pair[0] === activeId ? "true" : "false"); });
+    }
+    csvArea.addEventListener("input", function () { syncStarters(""); });
+
+    var starterLabels = {
+      offload: S.mt("anagStarterOffload", "Pattern: Cross-Perimeter Offloading"),
+      missing: S.mt("anagStarterMissing", "Pattern: Missing-Axis Poisoning"),
+      ruin: S.mt("anagStarterRuin", "Pattern: Pre-Absorption Ruin Horizon")
+    };
+    CSV_STARTERS.forEach(function (st, sIdx) {
+      var sb = S.makeEl("button", "stoch-quote-seg-btn", { type: "button", "aria-pressed": sIdx === 0 ? "true" : "false" }, starterLabels[st.id] || st.label);
+      sb.addEventListener("click", function () { csvArea.value = st.csv; syncStarters(st.id); runWasmFold(); });
+      starterBtns.push([st.id, sb]);
       starterRow.appendChild(sb);
     });
-    var tmplBtn = S.makeEl("button", "stoch-bm-mini-btn", { type: "button" }, "Download Blank CSV Template");
+    var tmplBtn = S.makeEl("button", "stoch-bm-mini-btn", { type: "button" }, S.mt("anagCsvTemplate", "Download Blank CSV Template"));
     tmplBtn.addEventListener("click", function () {
       var tpl = "step,label,s_epi,s_vital,s_gov,theta_basin,absorbed,reserve\n0,baseline,0.75,0.65,0.80,0.70,0,100\n";
       S.dlBlob(new Blob([tpl], { type: "text/csv" }), "stochology-indicator-template.csv");
     });
     var csvPicker = S.makeFileButton({
-      label: "Upload CSV / TSV",
+      label: S.mt("anagCsvUpload", "Upload CSV / TSV"),
       accept: ".csv,.tsv,text/csv,text/tab-separated-values",
       onFiles: function (files) {
         var f = files[0];
-        if (f.size > CSV_MAX_BYTES) { outBox.textContent = "Error: File exceeds 128 KiB limit."; return; }
+        if (f.size > CSV_MAX_BYTES) { outBox.textContent = S.mt("anagCsvSizeErr", "Error: File exceeds 128 KiB limit."); return; }
         var rd = new FileReader();
-        rd.onload = function () { csvArea.value = String(rd.result || ""); runWasmFold(); };
+        rd.onload = function () { csvArea.value = String(rd.result || ""); syncStarters(""); runWasmFold(); };
         rd.readAsText(f);
       }
     });
 
     var ctrlRow = S.makeEl("div", "stoch-comp-row");
-    var runBtn = S.makeEl("button", "stoch-quote-action-btn is-primary", { type: "button" }, "Run Ex-Post Diagnose (WASM)");
-    var attachBtn = S.makeEl("button", "stoch-quote-seg-btn", { type: "button" }, "Attach Fold Snapshot to Autopsy →");
+    var runBtn = S.makeEl("button", "stoch-quote-action-btn is-primary", { type: "button" }, S.mt("anagRunDiagnose", "Run Ex-Post Diagnose (WASM)"));
+    var attachBtn = S.makeEl("button", "stoch-quote-seg-btn", { type: "button" }, S.mt("anagAttachFold", "Attach Fold Snapshot to Autopsy →"));
     attachBtn.disabled = true;
     ctrlRow.appendChild(runBtn); ctrlRow.appendChild(csvPicker.button); ctrlRow.appendChild(csvPicker.input); ctrlRow.appendChild(tmplBtn); ctrlRow.appendChild(attachBtn);
 
-    var outBox = S.makeEl("div", "stoch-wasm-out", null, "Ready. Click Run Ex-Post Diagnose (WASM) or select an algebraic starter.");
+    var outBox = S.makeEl("div", "stoch-wasm-out", null, S.mt("anagWbReady", "Ready. Click Run Ex-Post Diagnose (WASM) or select an algebraic starter."));
     var cvs = S.makeEl("canvas", "stoch-probe-canvas", { width: "640", height: "220" });
     pCsv.appendChild(starterRow); pCsv.appendChild(csvWrap); pCsv.appendChild(ctrlRow); pCsv.appendChild(outBox); pCsv.appendChild(cvs);
 
@@ -659,30 +670,47 @@
       ctx.fillText("1.0", 8, padT + 4); ctx.fillText("0.5", 8, padT + ph / 2 + 4); ctx.fillText("0.0", 8, padT + ph + 4);
       ctx.fillStyle = c.leo; ctx.fillText("— M_Leontief", padL, 14);
       ctx.fillStyle = c.theta; ctx.fillText("— Θ_basin", padL + 110, 14);
-      ctx.fillStyle = c.mean; ctx.fillText("-- Mean trap", padL + 200, 14);
+      ctx.fillStyle = c.mean; ctx.fillText(S.mt("anagMeanTrap", "-- Mean trap"), padL + 200, 14);
     }
     S.onThemeChange(pCsv, function () { if (lastRows) drawPlot(lastRows); });
 
-    function fmtAxis(v) { return v === "-1" ? "Missing (-1)" : v; }
+    function fmtAxis(v) { return v === "-1" ? S.mt("wasmMissingBtn", "Missing (-1)") : v; }
+
+    function addTile(grid, k, v) {
+      var t = S.makeEl("div", "stoch-wasm-metric");
+      t.appendChild(S.makeEl("span", "stoch-wasm-metric-k", null, k));
+      t.appendChild(S.makeEl("strong", "stoch-wasm-metric-v", null, String(v)));
+      grid.appendChild(t);
+    }
 
     function runWasmFold() {
       var parsed = parseIndicatorCsv(csvArea.value);
       if (!parsed.ok) {
-        outBox.textContent = "CSV/TSV Error: " + parsed.error;
+        outBox.textContent = S.mt("anagCsvErr", "CSV/TSV Error: {v}", parsed.error);
         lastSnapshot = null; attachBtn.disabled = true;
         return;
       }
       drawPlot(parsed.rows);
-      outBox.textContent = "Loading Pure-TCB WASM diagnose()...";
+      outBox.textContent = S.mt("anagWasmLoading", "Loading Pure-TCB WASM diagnose()...");
       S.loadModule("wasm-lab").then(function (wl) {
         if (!wl || typeof wl.loadWasmCore !== "function") throw new Error("wasm-lab core unavailable");
         return wl.loadWasmCore();
       }).then(function (core) {
         var d = core.diagnose(parsed.triples);
-        if (d.err) { outBox.textContent = "WASM diagnose error: " + d.err; lastSnapshot = null; attachBtn.disabled = true; return; }
+        if (d.err) { outBox.textContent = S.mt("wasmErr", "WASM error: {v}", d.err); lastSnapshot = null; attachBtn.disabled = true; return; }
         var axes = [d.sEpi, d.sVital, d.sGov].map(function (x) { return parseInt(x, 10); });
-        var mLeo = axes.some(function (x) { return x < 0; }) ? "Missing (-1)" : String(Math.min.apply(null, axes));
-        outBox.textContent = "D_diag = (M_Leontief=" + mLeo + ", Θ_basin=" + fmtAxis(d.thetaBasin) + ") · binding=" + d.bindingAxis + " · S_epi=" + fmtAxis(d.sEpi) + " · S_vital=" + fmtAxis(d.sVital) + " · S_gov=" + fmtAxis(d.sGov) + " · absorbed=" + d.absorbed + " · ruin_step=" + d.ruinStep + " · reserve=" + d.terminalReserve;
+        var mLeo = axes.some(function (x) { return x < 0; }) ? S.mt("wasmMissingBtn", "Missing (-1)") : String(Math.min.apply(null, axes));
+        outBox.innerHTML = "";
+        var mGrid = S.makeEl("div", "stoch-wasm-metrics");
+        addTile(mGrid, "M_Leontief", mLeo);
+        addTile(mGrid, "Θ_basin", fmtAxis(d.thetaBasin));
+        addTile(mGrid, S.mt("wasmMetricBinding", "Binding axis"), d.bindingAxis);
+        addTile(mGrid, "S_epi", fmtAxis(d.sEpi));
+        addTile(mGrid, "S_vital", fmtAxis(d.sVital));
+        addTile(mGrid, "S_gov", fmtAxis(d.sGov));
+        addTile(mGrid, S.mt("wasmMetricAbsorbed", "Absorbed"), String(d.absorbed));
+        addTile(mGrid, S.mt("wasmMetricRuin", "Ruin step"), d.ruinStep);
+        outBox.appendChild(mGrid);
         return sha256Hex(parsed.normalizedCsv).then(function (csvHash) {
           lastSnapshot = {
             csvSha256: csvHash || "",
@@ -699,7 +727,7 @@
           attachBtn.disabled = false;
         });
       }).catch(function (err) {
-        outBox.textContent = "WASM error: " + String(err && err.message || err);
+        outBox.textContent = S.mt("wasmErr", "WASM error: {v}", String(err && err.message || err));
         lastSnapshot = null; attachBtn.disabled = true;
       });
     }
@@ -734,24 +762,61 @@
     return lines.join("\n");
   }
 
+  function armConfirmButton(btn, defaultLabel, onConfirm) {
+    var timer = null;
+    btn.addEventListener("click", function () {
+      if (btn.classList.contains("is-armed")) {
+        if (timer) { clearTimeout(timer); timer = null; }
+        btn.classList.remove("is-armed");
+        btn.textContent = defaultLabel;
+        onConfirm();
+        return;
+      }
+      btn.classList.add("is-armed");
+      btn.textContent = S.mt("anagConfirmDel", "Confirm?");
+      timer = setTimeout(function () {
+        btn.classList.remove("is-armed");
+        btn.textContent = defaultLabel;
+        timer = null;
+      }, 3500);
+    });
+  }
+
+  function flashCopy(btn, label) {
+    btn.textContent = "✓";
+    setTimeout(function () { btn.textContent = label; }, 1200);
+  }
+
+  function wrapField(lbl, control) {
+    var g = S.makeEl("label", "stoch-field-group");
+    g.appendChild(S.makeEl("span", "stoch-field-label", null, lbl));
+    g.appendChild(control);
+    return g;
+  }
+
   function buildAutopsyTab(container, draftState) {
     container.innerHTML = "";
-    container.appendChild(S.makeEl("p", "stoch-bm-local-note", null, "Qualitative Pre-Registration & Autopsy (Reflexive Brake 4: zero numerical scores). Sealed offline with WebCrypto SHA-256."));
+    container.appendChild(S.makeEl("p", "stoch-bm-local-note", null, S.mt("anagVaultIntro", "Qualitative Pre-Registration & Autopsy (Reflexive Brake 4: zero numerical scores). Sealed offline with WebCrypto SHA-256.")));
 
     var metaRow = S.makeEl("div", "stoch-comp-row");
-    var roomSel = S.makeEl("select", "stoch-atlas-select", { "aria-label": "Room" });
-    roomSel.appendChild(S.makeEl("option", null, { value: "general" }, "General Frame"));
-    ROOMS.forEach(function (r) { roomSel.appendChild(S.makeEl("option", null, { value: r }, "Room " + r)); });
-    var caseI = S.makeEl("input", "stoch-filter-input", { type: "text", placeholder: "Optional Case ID (e.g. DWH-2010)" });
-    var aliasI = S.makeEl("input", "stoch-filter-input", { type: "text", placeholder: "Optional Alias / Role (never required per R1)" });
+    var roomSel = S.makeEl("select", "stoch-atlas-select", { "aria-label": S.mt("anagRoomAria", "Room") });
+    roomSel.appendChild(S.makeEl("option", null, { value: "general" }, S.mt("anagGeneralFrame", "General Frame")));
+    ROOMS.forEach(function (r) { roomSel.appendChild(S.makeEl("option", null, { value: r }, S.mt("anagRoomN", "Room {v}", r))); });
+    var caseI = S.makeEl("input", "stoch-filter-input", { type: "text", placeholder: S.mt("anagCasePh", "Optional Case ID (e.g. DWH-2010)") });
+    var aliasI = S.makeEl("input", "stoch-filter-input", { type: "text", placeholder: S.mt("anagAliasPh", "Optional Alias / Role (never required per R1)") });
     metaRow.appendChild(roomSel); metaRow.appendChild(caseI); metaRow.appendChild(aliasI);
 
-    var titleI = S.makeEl("input", "stoch-filter-input", { type: "text", placeholder: "Case / Decision Frame Title (ex-ante t < t_disp)" });
-    var p1I = S.makeEl("input", "stoch-filter-input", { type: "text", placeholder: "P1 World: Vital floor / physical buffer / TTS vs TTR" });
-    var p2I = S.makeEl("input", "stoch-filter-input", { type: "text", placeholder: "P2 Archive: Missingness / selection / falsifiers F1–F5" });
-    var p3I = S.makeEl("input", "stoch-filter-input", { type: "text", placeholder: "P3 Institution: Arrow Test / Refusals R1–R3 / liability closure" });
+    var titleI = S.makeEl("input", "stoch-filter-input", { type: "text", placeholder: S.mt("anagTitlePh", "Case / Decision Frame Title (ex-ante t < t_disp)") });
+    var p1I = S.makeEl("textarea", "stoch-filter-input stoch-textarea", { rows: "2", placeholder: S.mt("anagP1Ph", "P1 World: Vital floor / physical buffer / TTS vs TTR") });
+    var p2I = S.makeEl("textarea", "stoch-filter-input stoch-textarea", { rows: "2", placeholder: S.mt("anagP2Ph", "P2 Archive: Missingness / selection / falsifiers F1–F5") });
+    var p3I = S.makeEl("textarea", "stoch-filter-input stoch-textarea", { rows: "2", placeholder: S.mt("anagP3Ph", "P3 Institution: Arrow Test / Refusals R1–R3 / liability closure") });
+    var gP1 = wrapField(S.mt("anagP1", "P1 World"), p1I);
+    var gP2 = wrapField(S.mt("anagP2", "P2 Archive"), p2I);
+    var gP3 = wrapField(S.mt("anagP3", "P3 Institution"), p3I);
 
-    function makeToggleGroup(items, extraCls) {
+    function makeToggleGroup(labelText, items, extraCls) {
+      var group = S.makeEl("div", "stoch-field-group");
+      group.appendChild(S.makeEl("span", "stoch-field-label", null, labelText));
       var row = S.makeEl("div", "stoch-quote-seg-row"), stateMap = {}, btns = {};
       items.forEach(function (code) {
         var attrs = { type: "button", "aria-pressed": "false" };
@@ -763,8 +828,9 @@
         });
         btns[code] = b; row.appendChild(b);
       });
+      group.appendChild(row);
       return {
-        row: row,
+        row: group,
         get: function () { return items.filter(function (x) { return !!stateMap[x]; }); },
         set: function (arr) {
           var set = {}; (arr || []).forEach(function (x) { set[x] = true; });
@@ -773,20 +839,20 @@
       };
     }
 
-    var tgSites = makeToggleGroup(SITES, "stoch-site-toggle");
-    var tgFals = makeToggleGroup(FALSIFIERS, "");
-    var tgRefs = makeToggleGroup(REFUSALS, "");
+    var tgSites = makeToggleGroup(S.mt("anagSitesLbl", "Guard sites (T1–T7)"), SITES, "stoch-site-toggle");
+    var tgFals = makeToggleGroup(S.mt("anagFalsLbl", "Falsifiers (F1–F5)"), FALSIFIERS, "");
+    var tgRefs = makeToggleGroup(S.mt("anagRefsLbl", "Refusals & shelters"), REFUSALS, "");
 
     var foldBar = S.makeEl("div", "stoch-comp-row");
     var foldBadge = S.makeEl("span", "stoch-comp-badge is-ok");
-    var foldClear = S.makeEl("button", "stoch-bm-mini-btn", { type: "button" }, "Clear Fold");
+    var foldClear = S.makeEl("button", "stoch-bm-mini-btn", { type: "button" }, S.mt("anagClearFold", "Clear Fold"));
     foldClear.addEventListener("click", function () { draftState.indicatorFold = null; syncFoldUi(); });
     foldBar.appendChild(foldBadge); foldBar.appendChild(foldClear);
 
     function syncFoldUi() {
       var f = draftState.indicatorFold;
       foldBar.hidden = !f;
-      if (f) foldBadge.textContent = "Fold Attached · steps=" + f.steps + " · binding=" + f.bindingAxis + " · Θ_basin=" + f.thetaBasin;
+      if (f) foldBadge.textContent = S.mt("anagFoldAttached", "Fold Attached") + " · steps=" + f.steps + " · binding=" + f.bindingAxis + " · Θ_basin=" + f.thetaBasin;
     }
 
     function applyDraft(d) {
@@ -801,24 +867,24 @@
       syncFoldUi();
     }
 
-    var sealBtn = S.makeEl("button", "stoch-quote-action-btn is-primary", { type: "button" }, "Seal Ex-Ante Frame (SHA-256)");
+    var sealBtn = S.makeEl("button", "stoch-quote-action-btn is-primary", { type: "button" }, S.mt("anagSealBtn", "Seal Ex-Ante Frame (SHA-256)"));
     var listEl = S.makeEl("div", "stoch-bm-list");
 
     function renderVault() {
       listEl.innerHTML = "";
       var items = readVault();
-      if (!items.length) { listEl.appendChild(S.makeEl("p", "stoch-bm-empty", null, "No sealed pre-registrations stored yet.")); return; }
+      if (!items.length) { listEl.appendChild(S.makeEl("p", "stoch-bm-empty", null, S.mt("anagVaultEmpty", "No sealed pre-registrations stored yet."))); return; }
       items.forEach(function (it) {
         var card = S.makeEl("article", "stoch-bm-item");
         var sites = Array.isArray(it.sites) ? it.sites : [];
         var shaLabel = typeof it.sha256 === "string" && it.sha256 ? it.sha256.slice(0, 24) + "…" : "unavailable";
-        var hdr = (it.room && it.room !== "general" ? "[" + it.room + "] " : "") + (it.title || "Untitled") + (sites.length ? " · {" + sites.join(",") + "}" : "");
+        var hdr = (it.room && it.room !== "general" ? "[" + it.room + "] " : "") + (it.title || S.mt("anagUntitled", "Untitled")) + (sites.length ? " · {" + sites.join(",") + "}" : "");
         card.appendChild(S.makeEl("strong", null, null, hdr));
-        card.appendChild(S.makeEl("p", "stoch-bm-local-note", null, "Sealed " + (it.sealedAt || "—") + (it.alias ? " · Alias: " + it.alias : "") + " · SHA-256: " + shaLabel));
+        card.appendChild(S.makeEl("p", "stoch-bm-local-note", null, S.mt("anagSealed", "Sealed") + " " + (it.sealedAt || "—") + (it.alias ? " · Alias: " + it.alias : "") + " · SHA-256: " + shaLabel));
         if (it.falsifiers && it.falsifiers.length || it.refusals && it.refusals.length) {
           card.appendChild(S.makeEl("p", "stoch-bm-local-note", null,
-            (it.falsifiers && it.falsifiers.length ? "Falsifiers: " + it.falsifiers.join(", ") + "  " : "") +
-            (it.refusals && it.refusals.length ? "Refusals: " + it.refusals.join(", ") : "")));
+            (it.falsifiers && it.falsifiers.length ? S.mt("anagFalsifiers", "Falsifiers") + ": " + it.falsifiers.join(", ") + "  " : "") +
+            (it.refusals && it.refusals.length ? S.mt("anagRefusals", "Refusals") + ": " + it.refusals.join(", ") : "")));
         }
         if (it.indicatorFold) {
           card.appendChild(S.makeEl("span", "stoch-comp-badge is-ok", null, "Fold: " + it.indicatorFold.bindingAxis + " · Θ=" + it.indicatorFold.thetaBasin));
@@ -826,36 +892,36 @@
         card.appendChild(S.makeEl("p", "stoch-bm-local-note", null, "P1: " + (it.p1 || "") + " | P2: " + (it.p2 || "") + " | P3: " + (it.p3 || "")));
         if (Array.isArray(it.reopenings) && it.reopenings.length) {
           it.reopenings.forEach(function (rp) {
-            card.appendChild(S.makeEl("blockquote", "stoch-bm-quote", null, "[Reopened " + rp.at + (rp.sha256 ? " · " + rp.sha256.slice(0, 12) : "") + "] " + rp.note));
+            card.appendChild(S.makeEl("blockquote", "stoch-bm-quote", null, "[" + S.mt("anagReopened", "Reopened") + " " + rp.at + (rp.sha256 ? " · " + rp.sha256.slice(0, 12) : "") + "] " + rp.note));
           });
         }
         var row = S.makeEl("div", "stoch-bm-item-actions");
         [
-          ["Verify SHA", function (btn) {
+          [S.mt("anagVerifySha", "Verify SHA"), function (btn) {
             sha256Hex(canonicalPayload(it)).then(function (h) {
-              if (h === null) btn.textContent = "⚠ Unverifiable (WebCrypto unavailable)";
-              else btn.textContent = (typeof it.sha256 === "string" && it.sha256 && h === it.sha256) ? "✓ Valid" : "✕ Tampered";
+              if (h === null) btn.textContent = "⚠ " + S.mt("anagUnverifiable", "Unverifiable (WebCrypto unavailable)");
+              else btn.textContent = (typeof it.sha256 === "string" && it.sha256 && h === it.sha256) ? S.mt("anagValid", "✓ Valid") : S.mt("anagTampered", "✕ Tampered");
             });
           }],
-          ["Copy Blind Commit", function () {
+          [S.mt("anagCopyCommit", "Copy Blind Commit"), function (btn, origLbl) {
             var cmt = { schema: "stoch-commit-v1", id: it.id, room: it.room || "general", caseId: it.caseId || "", alias: it.alias || "", sealedAt: it.sealedAt || "", sha256: it.sha256 || "" };
-            S.copyText(JSON.stringify(cmt)).then(function () { S.announceStatus("Blind commit copied"); }).catch(function () {});
+            S.copyText(JSON.stringify(cmt)).then(function () { flashCopy(btn, origLbl); S.announceStatus(S.mt("anagCommitCopied", "Blind commit copied")); }).catch(function () {});
           }],
-          ["Export Capsule JSON", function () {
+          [S.mt("anagExportCap", "Export Capsule JSON"), function () {
             S.dlBlob(new Blob([JSON.stringify(it, null, 2)], { type: "application/json" }), "capsule-" + it.id + ".json");
           }],
-          ["Copy Share Code", function () {
+          [S.mt("anagCopyShare", "Copy Share Code"), function (btn, origLbl) {
             var code = encodeShareCode(it);
-            if (!code) { S.announceStatus("Capsule exceeds share code limit or invalid"); return; }
-            S.copyText(code).then(function () { S.announceStatus("Share code copied"); }).catch(function () {});
+            if (!code) { S.announceStatus(S.mt("anagShareErr", "Capsule exceeds share code limit or invalid")); return; }
+            S.copyText(code).then(function () { flashCopy(btn, origLbl); S.announceStatus(S.mt("anagShareCopied", "Share code copied")); }).catch(function () {});
           }],
-          ["Copy Markdown", function () {
-            S.copyText(formatMarkdownCapsule(it)).then(function () { S.announceStatus("Markdown copied"); }).catch(function () {});
+          [S.mt("copyMd", "Copy Markdown"), function (btn, origLbl) {
+            S.copyText(formatMarkdownCapsule(it)).then(function () { flashCopy(btn, origLbl); S.announceStatus(S.mt("anagMdCopied", "Markdown copied")); }).catch(function () {});
           }],
-          ["+ Append Reopening", function () {
+          [S.mt("anagAppendReopen", "+ Append Reopening"), function () {
             S.createInlineNoteEditor(card, {
-              placeholder: "Counter-inductive reopening record (append-only)...",
-              saveLabel: "Seal Reopening",
+              placeholder: S.mt("anagReopenPh", "Counter-inductive reopening record (append-only)..."),
+              saveLabel: S.mt("anagSealReopen", "Seal Reopening"),
               onSave: function (note) {
                 if (!note) return;
                 var all = readVault(), target = all.filter(function (x) { return x.id === it.id; })[0];
@@ -869,13 +935,18 @@
                 });
               }
             });
-          }],
-          ["✕", function () { writeVault(readVault().filter(function (x) { return x.id !== it.id; })); renderVault(); }, "stoch-bm-del-btn"]
+          }]
         ].forEach(function (sp) {
-          var b = S.makeEl("button", "stoch-bm-mini-btn" + (sp[2] ? " " + sp[2] : ""), { type: "button" }, sp[0]);
-          b.addEventListener("click", function () { sp[1](b); });
+          var b = S.makeEl("button", "stoch-bm-mini-btn", { type: "button" }, sp[0]);
+          b.addEventListener("click", function () { sp[1](b, sp[0]); });
           row.appendChild(b);
         });
+        var delBtn = S.makeEl("button", "stoch-bm-mini-btn stoch-bm-del-btn", { type: "button", "aria-label": S.mt("bmRemove", "Remove") }, "✕");
+        armConfirmButton(delBtn, "✕", function () {
+          writeVault(readVault().filter(function (x) { return x.id !== it.id; }));
+          renderVault();
+        });
+        row.appendChild(delBtn);
         card.appendChild(row);
         listEl.appendChild(card);
       });
@@ -911,7 +982,7 @@
       });
     });
 
-    [metaRow, titleI, p1I, p2I, p3I, tgSites.row, tgFals.row, tgRefs.row, foldBar, sealBtn, listEl].forEach(function (el) { container.appendChild(el); });
+    [metaRow, titleI, gP1, gP2, gP3, tgSites.row, tgFals.row, tgRefs.row, foldBar, sealBtn, listEl].forEach(function (el) { container.appendChild(el); });
     syncFoldUi();
     renderVault();
     if (S.onStorageReady) S.onStorageReady(function () { if (listEl.parentNode) renderVault(); });
@@ -925,12 +996,16 @@
     var initialSub = (opts.tab === "probes" || opts.probe) ? "probes" : "csv";
 
     var draftState = { indicatorFold: null };
+    var collectiveLoaded = false, collectiveLoading = false, ensureCollectiveFn = null;
     var tm = S.createTabbedModal({
       id: "stoch-anag-dialog",
       title: S.mt("autopsyTitle", "Anagnórisis & Autopsy Vault"),
       cls: "stoch-wide-modal",
       opener: opener,
       initialTab: initialTab,
+      onActivate: function (id) {
+        if (id === "collective" && typeof ensureCollectiveFn === "function") ensureCollectiveFn();
+      },
       tabs: [
         ["rooms", S.mt("tabRooms", "Working Rooms")],
         ["workbench", S.mt("tabWorkbench", "Real-Indicator Workbench")],
@@ -949,13 +1024,14 @@
       draftForCase: function (d) { autApi.applyDraft(d); activateTab("autopsy"); },
       openProbe: function (probeId) { wbApi.selectProbe(probeId); activateTab("workbench"); }
     });
-    var collectiveLoaded = false;
     function ensureCollective() {
-      if (collectiveLoaded) return;
-      panels.collective.textContent = "Loading Collective Anagnórisis...";
+      if (collectiveLoaded || collectiveLoading) return;
+      collectiveLoading = true;
+      panels.collective.textContent = S.mt("anagColLoading", "Loading Collective Anagnórisis...");
       S.loadModule("anagnorisis-tabs").then(function (tabs) {
         if (!tabs || typeof tabs.buildCollectiveTab !== "function") throw new Error("unavailable");
         collectiveLoaded = true;
+        collectiveLoading = false;
         tabs.buildCollectiveTab(panels.collective, {
           sanitizeCapsule: sanitizeCapsule,
           decodeShareCode: decodeShareCode,
@@ -965,10 +1041,13 @@
           readVault: readVault,
           formatMarkdownCapsule: formatMarkdownCapsule
         });
-      }).catch(function () { panels.collective.textContent = "Collective Anagnórisis unavailable offline."; });
+      }).catch(function () {
+        collectiveLoading = false;
+        panels.collective.textContent = S.mt("anagColErr", "Collective Anagnórisis unavailable offline.");
+      });
     }
+    ensureCollectiveFn = ensureCollective;
     if (initialTab === "collective") ensureCollective();
-    if (tm.tabBtns && tm.tabBtns.collective) tm.tabBtns.collective.addEventListener("click", ensureCollective);
     mdl.open(opener);
   }
 

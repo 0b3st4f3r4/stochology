@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Zero-dependency E2E browser test suite for Stochology Web Book (LibreWolf & Chromium).
 
-Runs the full 13-scenario live Web Book suite across two real headless engines
+Runs the full 14-scenario live Web Book suite across two real headless engines
 using pure Python standard library:
 - LibreWolf / Firefox (Gecko) via TCP Marionette Protocol v3 (`--headless --marionette`)
 - Chromium / Google Chrome (Blink) via Chrome DevTools Protocol WebSocket (`--headless=new`)
@@ -756,6 +756,7 @@ class CdpClient:
                 "expression": expression,
                 "returnByValue": True,
                 "awaitPromise": await_promise,
+                "userGesture": True,
             },
         )
         if "exceptionDetails" in res:
@@ -1315,29 +1316,80 @@ def _tc_atlas_provenance_anagnorisis_help_dialogs(
         }
         (async () => {
           S.openFeature("atlas", "openAtlas");
-          const atlasNodes = await waitFor(() => {
+          const atlasInfo = await waitFor(() => {
             const d = document.getElementById("stoch-atlas-dialog");
-            if (!d || !d.hasAttribute("open")) return 0;
+            if (!d || !d.hasAttribute("open")) return null;
             const n = d.querySelectorAll("[data-order]").length;
-            return n === 35 ? n : 0;
+            const legend = d.querySelector(".stoch-atlas-legend");
+            const coneChips = d.querySelectorAll(".stoch-atlas-cone-chips button").length;
+            const tabPanels = d.querySelectorAll('[role="tabpanel"]').length;
+            return n === 35 && legend ? { n, coneChips, tabPanels } : null;
           }, 8000);
           document.getElementById("stoch-atlas-dialog").close();
 
           S.openFeature("provenance", "openProofs");
-          const provItems = await waitFor(() => {
+          const provReady = await waitFor(() => {
             const d = document.getElementById("stoch-prov-dialog");
-            if (!d || !d.hasAttribute("open")) return 0;
-            const n = d.querySelectorAll(".stoch-bm-item").length;
-            return n > 0 ? n : 0;
+            if (!d || !d.hasAttribute("open")) return null;
+            const leanItems = d.querySelectorAll("#stoch-prov-dialog-panel-lean .stoch-bm-item").length;
+            const leanMjx = d.querySelectorAll("#stoch-prov-dialog-panel-lean .stoch-lean-formula mjx-container").length;
+            const symMjx = d.querySelectorAll("#stoch-prov-dialog-panel-sym mjx-container").length;
+            const glossMjx = d.querySelectorAll("#stoch-prov-dialog-panel-gloss mjx-container").length;
+            const txt = d.textContent || "";
+            if (!leanItems || !leanMjx || !symMjx || !glossMjx || !txt.includes("contingency := c2")) return null;
+            return {
+              n: d.querySelectorAll(".stoch-bm-item").length,
+              leanMjx,
+              symMjx,
+              glossMjx,
+              rawSymLeak: (d.querySelector("#stoch-prov-dialog-panel-sym")?.textContent || "").includes("\\mathcal"),
+              merrors: d.querySelectorAll("mjx-merror").length,
+            };
           }, 8000);
-          document.getElementById("stoch-prov-dialog").close();
+
+          const provDlg = document.getElementById("stoch-prov-dialog");
+          const leanSearch = provDlg.querySelector('#stoch-prov-dialog-panel-lean input[type="search"]');
+          leanSearch.value = "bayesPosterior_interior";
+          leanSearch.dispatchEvent(new Event("input", { bubbles: true }));
+          const dynHit = await waitFor(() => {
+            const panel = document.getElementById("stoch-prov-dialog-panel-lean");
+            const txt = panel ? (panel.textContent || "") : "";
+            const mjx = panel ? panel.querySelectorAll(".stoch-lean-formula mjx-container").length : 0;
+            const errs = panel ? panel.querySelectorAll("mjx-merror").length : 0;
+            return txt.includes("AlgebraFilter1.lean") && mjx >= 1 ? { mjx, errs } : null;
+          }, 8000);
+
+          const glossTab = provDlg.querySelector('[id$="-tab-gloss"]');
+          if (glossTab) glossTab.click();
+          const q = provDlg.querySelector('#stoch-prov-dialog-panel-gloss input[type="search"]');
+          if (q) {
+            q.value = "Wong";
+            q.dispatchEvent(new Event("input", { bubbles: true }));
+          }
+          const searchTxt = document.querySelector("#stoch-prov-dialog-panel-gloss")?.textContent || "";
+          const provInfo = {
+            n: provReady.n,
+            hasFullSig: true,
+            leanMjx: provReady.leanMjx,
+            symMjx: provReady.symMjx,
+            glossMjx: provReady.glossMjx,
+            rawSymLeak: provReady.rawSymLeak,
+            merrors: provReady.merrors + dynHit.errs,
+            dynAlgFilter: dynHit.mjx >= 1,
+            ledgerHit: searchTxt.includes("Wong"),
+          };
+          provDlg.close();
 
           S.openFeature("anagnorisis", "openAnagnorisis");
-          const anagOpen = await waitFor(() => {
+          const anagInfo = await waitFor(() => {
             const d = document.getElementById("stoch-anag-dialog");
-            if (!d || !d.hasAttribute("open")) return 0;
+            if (!d || !d.hasAttribute("open")) return null;
             const text = d.textContent || "";
-            return text.length > 100 && !text.includes("Loading companion.json") ? 1 : 0;
+            if (text.length <= 100 || text.includes("Loading companion.json")) return null;
+            return {
+              textareas: d.querySelectorAll("textarea.stoch-textarea").length,
+              tabPanels: d.querySelectorAll('[role="tabpanel"]').length,
+            };
           }, 8000);
           document.getElementById("stoch-anag-dialog").close();
 
@@ -1349,17 +1401,33 @@ def _tc_atlas_provenance_anagnorisis_help_dialogs(
           }, 6000);
           document.getElementById("stoch-help-dialog").close();
 
-          done({ ok: true, atlasNodes, provItems, anagOpen, helpTabs });
+          done({
+            ok: true,
+            atlasNodes: atlasInfo.n,
+            atlasLegend: atlasInfo.coneChips > 0 && atlasInfo.tabPanels === 2,
+            provItems: provInfo.n,
+            provFullSig: provInfo.hasFullSig,
+            provMjx: provInfo.leanMjx > 0 && provInfo.symMjx > 0 && provInfo.glossMjx > 0 && !provInfo.rawSymLeak,
+            provMerrors: provInfo.merrors,
+            provDynAlgFilter: provInfo.dynAlgFilter,
+            provLedgerHit: provInfo.ledgerHit,
+            anagOpen: 1,
+            anagTextareas: anagInfo.textareas,
+            helpTabs,
+          });
         })().catch((e) => done({ ok: false, err: String(e) }));
         """
     )
     assert res.get("ok"), f"Dialogs check failed: {res}"
     assert res["atlasNodes"] == 35, f"Expected 35 atlas nodes, got {res['atlasNodes']}"
-    assert res["provItems"] > 0, "No provenance items rendered"
-    assert res["anagOpen"] == 1, "Anagnorisis companion rooms did not render"
+    assert res.get("atlasLegend"), f"Atlas legend/cone/tabpanel failed: {res}"
+    assert res["provItems"] > 0 and res.get("provFullSig") and res.get("provLedgerHit"), f"Provenance failed: {res}"
+    assert res.get("provMjx") and res.get("provMerrors", 1) == 0, f"Provenance MathJax rendering failed: {res}"
+    assert res.get("provDynAlgFilter"), f"Dynamic Lean module theorem lookup failed: {res}"
+    assert res["anagOpen"] == 1 and res.get("anagTextareas", 0) >= 3, f"Anagnorisis failed: {res}"
     assert res["helpTabs"] == 3, f"Expected 3 help tabs, got {res['helpTabs']}"
     _assert_clean_page(client, server, "atlas_provenance_anagnorisis_help_dialogs", base_url)
-    return f"atlas={res['atlasNodes']} prov={res['provItems']} helpTabs={res['helpTabs']}"
+    return f"atlas={res['atlasNodes']} prov={res['provItems']}(dynLean=ok,merrors={res['provMerrors']}) helpTabs={res['helpTabs']}"
 
 
 def _tc_svg_zoom_unique_ids(
@@ -1484,6 +1552,86 @@ def _tc_multilingual_editions_callouts_and_rtl(
             assert info["dir"] == "rtl", f"{path}: expected dir='rtl', got {info['dir']!r}"
         if "01-deciding" in path:
             assert info["callouts"] >= 1, f"{path}: expected classified .stoch-callout, got {info['callouts']}"
+        if path == "pt-BR/01-deciding-without-knowing.html":
+            pt_studio = client.execute_async_script(
+                """
+                const done = arguments[arguments.length - 1];
+                const waitFor = (fn, ms = 8000) => new Promise((resolve, reject) => {
+                  const t0 = Date.now();
+                  (function tick() {
+                    const v = fn();
+                    if (v) { resolve(v); return; }
+                    if (Date.now() - t0 > ms) { reject(new Error("timeout")); return; }
+                    setTimeout(tick, 40);
+                  })();
+                });
+                (async () => {
+                  const S = window.__stochShell;
+                  S.openFeature("scholar-tools", "openCommandPalette");
+                  const cmdTitle = await waitFor(() => {
+                    const d = document.getElementById("stoch-cmd-dialog");
+                    return d && d.hasAttribute("open") ? (d.querySelector("h2")?.textContent || d.textContent) : "";
+                  });
+                  const cmdText = document.getElementById("stoch-cmd-dialog")?.textContent || "";
+                  document.getElementById("stoch-cmd-dialog")?.close();
+
+                  S.openFeature("atlas", "openAtlas");
+                  const atlasText = await waitFor(() => {
+                    const d = document.getElementById("stoch-atlas-dialog");
+                    return d && d.hasAttribute("open") && (d.textContent || "").includes("Todos os sítios") ? d.textContent : "";
+                  });
+                  document.getElementById("stoch-atlas-dialog")?.close();
+
+                  S.openFeature("wasm-lab", "openWasmLab");
+                  const wasmText = await waitFor(() => {
+                    const d = document.getElementById("stoch-wasm-dialog");
+                    return d && d.hasAttribute("open") ? d.textContent : "";
+                  });
+                  document.getElementById("stoch-wasm-dialog")?.close();
+
+                  S.openFeature("scholar-tools", "openVoice");
+                  const dock = await waitFor(() => {
+                    const v = document.getElementById("stoch-voice-dock");
+                    const p = v ? v.querySelector('[data-voice-action="play"]') : null;
+                    const s = v ? v.querySelector('[data-voice-action="stop"]') : null;
+                    return v && !v.hidden && p && s ? { v, p, s } : null;
+                  });
+                  await new Promise((r) => setTimeout(r, 150));
+                  const playBtn = dock.p, stopBtn = dock.s;
+                  if (playBtn.getAttribute("aria-pressed") === "true") playBtn.click();
+                  const vStart = playBtn.textContent;
+                  playBtn.click();
+                  const vPause = playBtn.textContent;
+                  const vStop = stopBtn.textContent;
+                  stopBtn.click();
+
+                  let citePopHdr = "";
+                  let citePopText = "";
+                  const citeHits = Array.from(document.querySelectorAll("main .stoch-cite-hit"));
+                  for (const hit of citeHits) {
+                    hit.click();
+                    const pop = await waitFor(() => document.querySelector(".stoch-prov-pop:not([hidden])"), 2000).catch(() => null);
+                    if (pop && pop.querySelector(".stoch-prov-ledger-row")) {
+                      citePopHdr = pop.querySelector(".stoch-prov-ledger-hdr")?.textContent || "";
+                      citePopText = pop.querySelector(".stoch-prov-ledger-row")?.textContent || "";
+                      break;
+                    }
+                  }
+                  const citeClose = document.querySelector(".stoch-prov-pop:not([hidden]) .stoch-quote-dialog-close");
+                  if (citeClose) citeClose.click();
+
+                  done({ ok: true, cmdTitle, cmdHasVoice: cmdText.includes("Ouvir Capítulo"), atlasOk: atlasText.includes("Todos os sítios (T1–T7)"), wasmOk: wasmText.includes("1. Sonda 5 Estágios"), vStart, vPause, vStop, dockHidden: dock.v.hidden, citeHits: citeHits.length, citePopHdr, citePopText });
+                })().catch((e) => done({ ok: false, err: String(e) }));
+                """
+            )
+            assert pt_studio.get("ok"), f"pt-BR Studio localization probe failed: {pt_studio}"
+            assert "Paleta de Comandos" in pt_studio["cmdTitle"], f"Expected PT command palette title: {pt_studio}"
+            assert pt_studio["cmdHasVoice"] is True, f"Expected localized Ouvir Capítulo command: {pt_studio}"
+            assert pt_studio["atlasOk"] is True, f"Expected localized Atlas filter in pt-BR: {pt_studio}"
+            assert pt_studio["wasmOk"] is True, f"Expected localized WASM Lab tabs in pt-BR: {pt_studio}"
+            assert pt_studio["vStart"] == "Pausar" and pt_studio["vPause"] == "Continuar" and pt_studio["vStop"] == "Parar", f"Expected PT voice dock labels: {pt_studio}"
+            assert pt_studio["dockHidden"] is True, f"Expected PT voice dock closed after Parar: {pt_studio}"
+            assert pt_studio["citeHits"] > 0 and "Apêndice D" in pt_studio["citePopHdr"] and pt_studio["citePopText"] and "não epistêmico" in pt_studio["citePopText"], f"Expected localized pt-BR inline citation ledger popover: {pt_studio}"
         if "51-s1-r1" in path:
             assert info["minimap"] is True, f"{path}: Part V minimap missing"
         _assert_clean_page(client, server, f"multilingual:{path}", base_url)
@@ -1688,6 +1836,111 @@ def _tc_sw_disabled_graceful_degradation(
         return f"swPresent={res['swPresent']} studioOpen=True wasm={res['wasmBytes']}B"
 
 
+def _tc_voice_reader_pause_resume_stop(
+    client: BrowserDriver, base_url: str, server: _BookHttpServer | None
+) -> str:
+    client.set_window_rect(1280, 800)
+    _open_page(client, base_url, "01-deciding-without-knowing.html", server)
+    res = client.execute_async_script(
+        """
+        const done = arguments[arguments.length - 1];
+        if (!("speechSynthesis" in window)) {
+          done({ ok: false, err: "speechSynthesis unavailable" });
+          return;
+        }
+        window.__stochShell.openFeature("scholar-tools", "openVoice");
+        const deadline = Date.now() + 5000;
+        (function poll() {
+          const dock = document.getElementById("stoch-voice-dock");
+          const playBtn = dock ? dock.querySelector('[data-voice-action="play"]') : null;
+          const prevBtn = dock ? dock.querySelector('[data-voice-action="prev"]') : null;
+          const nextBtn = dock ? dock.querySelector('[data-voice-action="next"]') : null;
+          const stopBtn = dock ? dock.querySelector('[data-voice-action="stop"]') : null;
+          if (dock && !dock.hidden && playBtn && prevBtn && nextBtn && stopBtn) {
+            setTimeout(() => {
+              const status = dock.querySelector(".stoch-voice-status")?.textContent || "";
+              const dockHiddenInitial = dock.hidden;
+              const startActive = document.querySelectorAll("main .stoch-voice-active").length;
+              const dockRect = dock.getBoundingClientRect();
+              const barGroup = document.querySelector("#stoch-bottom-bar .right-buttons");
+              const barRect = barGroup ? barGroup.getBoundingClientRect() : null;
+              const clearsBottomBar = !barRect || dockRect.bottom <= barRect.top + 2;
+
+              if (playBtn.getAttribute("aria-pressed") === "true") {
+                playBtn.click();
+              }
+              const startText = playBtn.textContent;
+              const startPressed = playBtn.getAttribute("aria-pressed");
+
+              nextBtn.click();
+              const statusAfterNext = dock.querySelector(".stoch-voice-status")?.textContent || "";
+              prevBtn.click();
+              const statusAfterPrev = dock.querySelector(".stoch-voice-status")?.textContent || "";
+
+              playBtn.click();
+              const pauseText = playBtn.textContent;
+              const pausePressed = playBtn.getAttribute("aria-pressed");
+              const dockHiddenAfterPause = dock.hidden;
+              const activeAfterPause = document.querySelectorAll("main .stoch-voice-active").length;
+
+              playBtn.click();
+              const resumeText = playBtn.textContent;
+              const resumePressed = playBtn.getAttribute("aria-pressed");
+              const dockHiddenAfterResume = dock.hidden;
+
+              stopBtn.click();
+              const dockHiddenAfterStop = dock.hidden;
+              const activeAfterStop = document.querySelectorAll("main .stoch-voice-active").length;
+
+              done({
+                ok: true,
+                status,
+                statusAfterNext,
+                statusAfterPrev,
+                clearsBottomBar,
+                dockHiddenInitial,
+                startText,
+                startPressed,
+                startActive,
+                pauseText,
+                pausePressed,
+                dockHiddenAfterPause,
+                activeAfterPause,
+                resumeText,
+                resumePressed,
+                dockHiddenAfterResume,
+                dockHiddenAfterStop,
+                activeAfterStop,
+              });
+            }, 150);
+            return;
+          }
+          if (Date.now() > deadline) { done({ ok: false, err: "voice dock did not open" }); return; }
+          setTimeout(poll, 40);
+        })();
+        """
+    )
+    assert res.get("ok"), f"Voice dock failed to open: {res}"
+    assert res["dockHiddenInitial"] is False, f"Voice dock hid prematurely after opening: {res}"
+    assert res["clearsBottomBar"] is True, f"Voice dock overlaps bottom bar: {res}"
+    assert res["status"].startswith("1/"), f"Expected status on first paragraph, got {res}"
+    assert res["statusAfterNext"].startswith("2/"), f"Next button did not advance paragraph: {res}"
+    assert res["statusAfterPrev"].startswith("1/"), f"Prev button did not return to 1/: {res}"
+    assert res["startText"] == "Pause" and res["startPressed"] == "false", f"Bad initial play button: {res}"
+    assert res["startActive"] >= 1, f"Expected highlighted voice paragraph: {res}"
+    assert res["pauseText"] == "Resume" and res["pausePressed"] == "true", f"Pause toggle failed: {res}"
+    assert res["dockHiddenAfterPause"] is False and res["activeAfterPause"] >= 1, f"Dock/highlight lost on pause: {res}"
+    assert res["resumeText"] == "Pause" and res["resumePressed"] == "false", f"Resume toggle failed: {res}"
+    assert res["dockHiddenAfterResume"] is False, f"Dock hidden on resume: {res}"
+    assert res["dockHiddenAfterStop"] is True and res["activeAfterStop"] == 0, f"Stop did not clean up: {res}"
+    _assert_clean_page(client, server, "voice_reader_pause_resume_stop", base_url)
+    return (
+        f"step={res['status']}->{res['statusAfterNext']}->{res['statusAfterPrev']} "
+        f"pause={res['startText']}->{res['pauseText']}->{res['resumeText']} "
+        f"stopHidden={res['dockHiddenAfterStop']}"
+    )
+
+
 def run_engine_suite(
     engine: str,
     base_url: str,
@@ -1697,7 +1950,7 @@ def run_engine_suite(
     name_filter: str | None = None,
     timeout_s: float = 25.0,
 ) -> dict[str, Any]:
-    """Execute the 13-scenario E2E suite on a single browser engine (`librewolf` or `chromium`)."""
+    """Execute the 14-scenario E2E suite on a single browser engine (`librewolf` or `chromium`)."""
     if engine not in ("librewolf", "chromium"):
         raise ValueError(f"Unsupported engine: {engine}")
 
@@ -1712,6 +1965,7 @@ def run_engine_suite(
         ("quote_bookmarks_and_storage_conflict_cross_lang", _tc_quote_bookmarks_and_storage_conflict_cross_lang),
         ("multilingual_editions_callouts_and_rtl", _tc_multilingual_editions_callouts_and_rtl),
         ("parallel_reader_and_theme_spectrum", _tc_parallel_reader_and_theme_spectrum),
+        ("voice_reader_pause_resume_stop", _tc_voice_reader_pause_resume_stop),
         ("service_worker_v3_and_pwa_studio", _tc_service_worker_v3_and_pwa_studio),
         ("mobile_viewport_and_overflow_menu", _tc_mobile_viewport_and_overflow_menu),
     ]

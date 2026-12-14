@@ -383,6 +383,60 @@ class TestCompanionAssetBuilder(unittest.TestCase):
                     self.assertEqual(ev["claim"], row["claim"])
                     self.assertEqual(ev["report"], row["report"])
 
+    def test_lean_signatures_are_balanced_and_untruncated(self) -> None:
+        by_thm = {row["thm"]: row for row in self.prov["lean"]}
+        self.assertGreaterEqual(len(by_thm), 12)
+        for thm, row in by_thm.items():
+            sig = row.get("sig", "")
+            self.assertTrue(sig, f"Missing extracted signature for {thm}")
+            self.assertEqual(sig.count("("), sig.count(")"), f"Unbalanced parens in {thm}: {sig}")
+            self.assertEqual(sig.count("{"), sig.count("}"), f"Unbalanced braces in {thm}: {sig}")
+        self.assertIn("contingency := c2", by_thm["contingency_invariance"]["sig"])
+        for sym in self.prov["symbols"]:
+            self.assertNotIn(r"\_", sym["sym"], f"Escaped underscore leaked in symbol math: {sym['sym']}")
+
+        self.assertEqual(self.bwa._lean_expr_to_tex("x⁻¹"), "x^{-1}")
+        mu_tex = self.bwa._lean_sig_to_tex("(μ₀ : Rat) : μ₀ = μ₀")
+        self.assertIn(r"\mu_{0}", mu_tex)
+        self.assertNotIn("₀", mu_tex)
+
+        catalog = self.bwa.build_lean_proofs_json()
+        self.assertGreaterEqual(catalog["stats"]["theorems"], 600)
+        self.assertGreaterEqual(catalog["stats"]["modules"], 30)
+        for row in catalog["theorems"]:
+            self.assertTrue(row["sig"], f"Empty sig for {row['thm']}")
+            self.assertTrue(row["tex"], f"Empty tex for {row['thm']}")
+            self.assertEqual(row["tex"].count("{"), row["tex"].count("}"), f"Unbalanced TeX braces for {row['thm']}: {row['tex']}")
+            self.assertIsNone(re.search(r"[₀-₉⁰-⁹⁻]", row["tex"]), f"Raw Unicode sub/superscript in TeX for {row['thm']}: {row['tex']}")
+            self.assertGreaterEqual(row["line"], 1)
+            self.assertTrue((ROOT / row["module"]).is_file(), f"Missing module path {row['module']}")
+
+    def test_provenance_i18n_overlays_cover_all_editions(self) -> None:
+        def _unescaped_dollar_count(text: str) -> int:
+            return len(re.findall(r"(?<!\\)\$", text or ""))
+
+        overlays = self.bwa.build_provenance_i18n_overlays(self.prov)
+        expected = {"af", "ar", "de", "es", "fr", "hi", "it", "ja", "pt-BR", "ru", "zh-CN"}
+        self.assertEqual(set(overlays.keys()), expected)
+        for row in self.prov["ledger"]:
+            for fld in ("claim", "source", "report"):
+                self.assertEqual(_unescaped_dollar_count(row.get(fld, "")) % 2, 0, f"Unclosed math delimiter in EN ledger {fld}: {row.get(fld)}")
+        perdomo_en = next(r for r in self.prov["ledger"] if "Perdomo" in r["source"])
+        self.assertIn(r"1 + \lambda", perdomo_en["report"])
+        expected_keys = [self.bwa.extract_claim_source_key(r["source"]) for r in self.prov["ledger"]]
+        for lang, ov in overlays.items():
+            with self.subTest(lang=lang):
+                self.assertEqual([r.get("k") for r in ov["ledger"]], expected_keys)
+                for row in ov["ledger"]:
+                    for fld in ("claim", "source", "report"):
+                        self.assertEqual(_unescaped_dollar_count(row.get(fld, "")) % 2, 0, f"Unclosed math delimiter in {lang} ledger {fld}: {row.get(fld)}")
+                self.assertGreaterEqual(len(ov["glossary"]), 230)
+                self.assertEqual(len(ov["symbols"]), len(self.prov["symbols"]))
+                for sym in ov["symbols"]:
+                    self.assertNotIn(r"\_", sym["sym"], f"Escaped underscore leaked in {lang} symbol: {sym['sym']}")
+        pt_wong = [r for r in overlays["pt-BR"]["ledger"] if r.get("k") == "wong:2021"][0]
+        self.assertIn("sepse", pt_wong["claim"].lower())
+
     def test_fail_closed_on_missing_source_key_or_ledger_match(self) -> None:
         # Missing sourceKey
         prov_missing_key = {

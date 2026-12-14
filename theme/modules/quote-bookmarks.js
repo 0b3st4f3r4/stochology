@@ -8,7 +8,7 @@
   var AUTOPSY_KEY = "stoch-autopsies-v1";
   var MAX_ITEMS = 200;
   var ALLOWED_LANGS = (function () {
-    var m = {}, list = S.langs || window.__stochLangs || ["en", "pt-BR", "es", "zh-CN", "hi", "ru", "ar", "af", "fr", "it", "de", "ja"];
+    var m = Object.create(null), list = S.langs || window.__stochLangs || ["en", "pt-BR", "es", "zh-CN", "hi", "ru", "ar", "af", "fr", "it", "de", "ja"];
     for (var i = 0; i < list.length; i++) m[Array.isArray(list[i]) ? list[i][0] : list[i]] = 1;
     return m;
   })();
@@ -29,9 +29,9 @@
       Object.prototype.hasOwnProperty.call(obj, "prototype");
   }
 
-  var AUTOPSY_ROOMS = { "": 1, general: 1, S1: 1, S2: 1, S3: 1, S4: 1, S5: 1, S6: 1, S7: 1 };
-  var AUTOPSY_FALSIFIERS = { F1: 1, F2: 1, F3: 1, F4: 1, F5: 1 };
-  var AUTOPSY_REFUSALS = { R1: 1, R2: 1, R3: 1, CARE: 1, FPIC: 1, "CARE/FPIC": 1 };
+  var AUTOPSY_ROOMS = Object.assign(Object.create(null), { "": 1, general: 1, S1: 1, S2: 1, S3: 1, S4: 1, S5: 1, S6: 1, S7: 1 });
+  var AUTOPSY_FALSIFIERS = Object.assign(Object.create(null), { F1: 1, F2: 1, F3: 1, F4: 1, F5: 1 });
+  var AUTOPSY_REFUSALS = Object.assign(Object.create(null), { R1: 1, R2: 1, R3: 1, CARE: 1, FPIC: 1, "CARE/FPIC": 1 });
   var SHA256_RE = /^[0-9a-f]{64}$/i;
 
   function sanitizeFoldSnapshot(raw) {
@@ -611,7 +611,7 @@
         });
         acts.appendChild(nBtn);
       }
-      var del = S.makeEl("button", "stoch-bm-mini-btn stoch-bm-del-btn", { type: "button", "aria-label": "Remove" }, "✕");
+      var del = S.makeEl("button", "stoch-bm-mini-btn stoch-bm-del-btn", { type: "button", "aria-label": S.mt("bmRemove", "Remove") }, "✕");
       del.addEventListener("click", function () {
         var sk = rowObj.store === "hl" ? HL_KEY : BM_KEY;
         writeStore(sk, readStore(sk).filter(function (x) { return x.id !== it.id; }));
@@ -753,7 +753,7 @@
     });
 
     if (navigator.share) {
-      var nb = S.makeEl("button", "stoch-quote-btn", { type: "button", "aria-label": "Share" });
+      var nb = S.makeEl("button", "stoch-quote-btn", { type: "button", "aria-label": S.mt("socialRow", "Share") });
       nb.appendChild(svgIcon("share"));
       nb.addEventListener("click", function () {
         var s = state.activeQuote; if (!s) return;

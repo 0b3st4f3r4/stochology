@@ -43,9 +43,17 @@
     });
   }
 
+  function fetchLocalizedProv() {
+    if (typeof S.loadProvenance === "function") return S.loadProvenance();
+    return S.loadModule("provenance").then(function (m) {
+      if (m && typeof m.loadProv === "function") return m.loadProv();
+      return S.fetchJson("provenance.json");
+    }).catch(function () { return S.fetchJson("provenance.json"); });
+  }
+
   function decodeEquationSymbols(anchor, tex) {
-    S.fetchJson("provenance.json").then(function (data) {
-      if (!eqPop) eqPop = S.createPopover("Formula symbols");
+    fetchLocalizedProv().then(function (data) {
+      if (!eqPop) eqPop = S.createPopover(S.mt("eqFormulaSymbols", "Formula symbols"));
       eqPop.open(anchor, function (popEl) {
         var hits = (data.symbols || []).filter(function (sy) {
           var tk = sy.plain.split(/[,;\s]+/)[0];
@@ -55,10 +63,11 @@
         if (!hits.length) popEl.appendChild(S.makeEl("p", "stoch-bm-local-note", null, tex));
         hits.forEach(function (h) {
           var r = S.makeEl("div", "stoch-prov-ledger-row");
-          r.appendChild(S.makeEl("strong", null, null, h.plain + " — " + h.name));
+          r.appendChild(S.makeEl("strong", null, null, (h.sym || h.plain) + " — " + h.name));
           r.appendChild(S.makeEl("p", null, null, h.role));
           popEl.appendChild(r);
         });
+        if (typeof S.typesetMath === "function") S.typesetMath([popEl]);
       }, 360, 200);
     }).catch(function () {});
   }
@@ -78,7 +87,7 @@
         if (name.indexOf("on") === 0) { el.removeAttribute(attrs[j].name); continue; }
         if (name === "href" || name === "src" || name === "xlink:href" || name === "action" || name === "formaction") {
           var v = String(attrs[j].value || "").replace(/[\u0000-\u0020]+/g, "");
-          if (/^(?:javascript|vbscript|data\s*:\s*text\/html):/i.test(v)) el.removeAttribute(attrs[j].name);
+          if (/^(?:(?:javascript|vbscript):|data:(?!image\/(?:png|jpeg|jpg|gif|webp);base64,))/i.test(v)) el.removeAttribute(attrs[j].name);
         }
       }
     }
@@ -102,22 +111,76 @@
     });
     var body = mdl.body; body.innerHTML = "";
     var bar = S.makeEl("div", "stoch-bm-toolbar"), curLang = S.getCurrentLang();
-    var sel = S.makeEl("select", "stoch-atlas-select", { "aria-label": "Target edition language" });
+    var sel = S.makeEl("select", "stoch-atlas-select", { "aria-label": S.mt("parTargetLang", "Target edition language") });
+    var savedPar = null;
+    try { savedPar = window.sessionStorage ? window.sessionStorage.getItem("stoch-par-lang-v1") : null; } catch (e) {}
+    var hasSavedPar = false;
     LANGS.forEach(function (l) {
-      if (l[0] !== curLang) sel.appendChild(S.makeEl("option", null, { value: l[0] }, l[1] + " (" + l[0] + ")"));
+      if (l[0] !== curLang) {
+        sel.appendChild(S.makeEl("option", null, { value: l[0] }, l[1] + " (" + l[0] + ")"));
+        if (l[0] === savedPar) hasSavedPar = true;
+      }
     });
-    if (curLang !== "pt-BR") sel.value = "pt-BR";
+    if (hasSavedPar) sel.value = savedPar;
+    else if (curLang !== "pt-BR") sel.value = "pt-BR";
+
+    var syncScroll = true;
+    var syncBtn = S.makeEl("button", "stoch-bm-mini-btn", { type: "button", "aria-pressed": "true" }, S.mt("parSyncScroll", "Sync scroll"));
+    syncBtn.addEventListener("click", function () {
+      syncScroll = !syncScroll;
+      syncBtn.setAttribute("aria-pressed", syncScroll ? "true" : "false");
+    });
+
     var grid = S.makeEl("div", "stoch-parallel-grid");
-    var left = S.makeEl("div", "stoch-parallel-pane", { id: "stoch-par-left" }), right = S.makeEl("div", "stoch-parallel-pane", { id: "stoch-par-right" });
+    var leftPane = S.makeEl("div", "stoch-parallel-pane");
+    var rightPane = S.makeEl("div", "stoch-parallel-pane");
+    var leftHead = S.makeEl("div", "stoch-parallel-pane-head");
+    var curEntry = LANGS.filter(function (l) { return l[0] === curLang; })[0];
+    leftHead.appendChild(S.makeEl("strong", null, null, (curEntry ? curEntry[1] : curLang) + " (" + curLang + ")"));
+    var left = S.makeEl("div", "stoch-parallel-pane-body", { id: "stoch-par-left" });
     left.dir = curLang === "ar" ? "rtl" : "ltr";
+    leftPane.appendChild(leftHead); leftPane.appendChild(left);
+
+    var rightHead = S.makeEl("div", "stoch-parallel-pane-head");
+    var rightTitle = S.makeEl("strong", null, null, "");
+    var openEditionLink = S.makeEl("a", "stoch-bm-mini-btn", { href: "#" }, S.mt("parOpenEdition", "Open edition ↗"));
+    rightHead.appendChild(rightTitle); rightHead.appendChild(openEditionLink);
+    var right = S.makeEl("div", "stoch-parallel-pane-body", { id: "stoch-par-right" });
+    rightPane.appendChild(rightHead); rightPane.appendChild(right);
+
+    var curMainNow = document.querySelector("main");
+    if (curMainNow) moveChildren(left, sanitizeHtmlFragment(curMainNow));
+
+    var syncLock = false;
+    function bindSync(src, dst) {
+      src.addEventListener("scroll", function () {
+        if (!syncScroll || syncLock) return;
+        var maxSrc = src.scrollHeight - src.clientHeight;
+        var maxDst = dst.scrollHeight - dst.clientHeight;
+        if (maxSrc <= 0 || maxDst <= 0) return;
+        syncLock = true;
+        dst.scrollTop = Math.round((src.scrollTop / maxSrc) * maxDst);
+        if (typeof window.requestAnimationFrame === "function") {
+          window.requestAnimationFrame(function () { syncLock = false; });
+        } else {
+          setTimeout(function () { syncLock = false; }, 16);
+        }
+      }, { passive: true });
+    }
+    bindSync(left, right);
+    bindSync(right, left);
 
     function loadOther() {
       var seq = ++parSeq;
       if (parCtrl) { try { parCtrl.abort(); } catch (e) {} }
       parCtrl = typeof AbortController === "function" ? new AbortController() : null;
       var target = sel.value, url = S.chapterHref(S.getCurrentPageFile(), target);
+      try { if (window.sessionStorage) window.sessionStorage.setItem("stoch-par-lang-v1", target); } catch (e) {}
+      var tgtEntry = LANGS.filter(function (l) { return l[0] === target; })[0];
+      rightTitle.textContent = (tgtEntry ? tgtEntry[1] : target) + " (" + target + ")";
+      openEditionLink.href = url;
       right.dir = target === "ar" ? "rtl" : "ltr";
-      right.textContent = "Loading " + target + "...";
+      right.textContent = S.mt("parLoading", "Loading {v}...", target);
       var opts = parCtrl ? { credentials: "same-origin", signal: parCtrl.signal } : { credentials: "same-origin" };
       window.fetch(url, opts)
         .then(function (r) { if (!r.ok) throw new Error(r.status); return r.text(); })
@@ -126,21 +189,23 @@
           var doc = new DOMParser().parseFromString(html, "text/html");
           var rm = doc.querySelector("main");
           if (rm) moveChildren(right, sanitizeHtmlFragment(rm));
-          else right.textContent = "Empty edition";
+          else right.textContent = S.mt("parEmpty", "Empty edition");
           var curMain = document.querySelector("main");
-          if (curMain) moveChildren(left, sanitizeHtmlFragment(curMain));
-          if (window.MathJax && typeof window.MathJax.typesetPromise === "function") {
-            window.MathJax.typesetPromise([right]).catch(function () {});
+          if (curMain && !left.childNodes.length) moveChildren(left, sanitizeHtmlFragment(curMain));
+          if (typeof S.typesetMath === "function") {
+            S.typesetMath([right]).catch(function () {});
           }
         })
         .catch(function (err) {
           if (seq !== parSeq || (err && err.name === "AbortError")) return;
-          right.textContent = "Translated edition unavailable locally (" + target + "). Full multilingual build runs on publishing.";
+          right.textContent = S.mt("parUnavailable", "Translated edition unavailable locally ({v}). Full multilingual build runs on publishing.", target);
         });
     }
     sel.addEventListener("change", loadOther);
-    bar.appendChild(S.makeEl("span", "stoch-bm-local-note", null, curLang + " ⇄ ")); bar.appendChild(sel);
-    grid.appendChild(left); grid.appendChild(right);
+    bar.appendChild(S.makeEl("span", "stoch-bm-local-note", null, curLang + " ⇄ "));
+    bar.appendChild(sel);
+    bar.appendChild(syncBtn);
+    grid.appendChild(leftPane); grid.appendChild(rightPane);
     body.appendChild(bar); body.appendChild(grid);
     mdl.open(opener);
     loadOther();
@@ -168,7 +233,7 @@
     var items = [];
     var activeIdx = -1;
     S.fetchJson("atlas.json").then(function (d) { atlasData = d; render(); }).catch(function () {});
-    S.fetchJson("provenance.json").then(function (d) { provData = d; render(); }).catch(function () {});
+    fetchLocalizedProv().then(function (d) { provData = d; render(); }).catch(function () {});
 
     function collectHeadings() {
       var mainEl = document.querySelector("main");
@@ -186,21 +251,24 @@
     }
 
     var touch = Boolean(S.isTouchUI && S.isTouchUI());
+    if (!touch) {
+      body.appendChild(S.makeEl("div", "stoch-cmd-hints", null, S.mt("cmdHints", "↑↓ navigate · Enter open · Esc close")));
+    }
     var actions = [
-      ["Toggle Focus Mode" + (touch ? "" : " (F)"), function () { S.setFocusModeActive(document.documentElement.getAttribute("data-stoch-focus") !== "on"); }],
-      ["Toggle Margin Rulers", function () { if (S.setRulersVisible) S.setRulersVisible(document.documentElement.getAttribute("data-stoch-rulers") !== "on"); }],
-      ["On This Page (Outline)", function () { outlineMode = true; inp.value = ""; render(); inp.focus(); }, null, true],
-      ["Open Bookmarks" + (touch ? "" : " (B)"), "quote-bookmarks", "toggleBookmarks"],
-      ["Open 35-Quotient Atlas" + (touch ? "" : " (G)") + " · Tier 3", "atlas", "openAtlas"],
-      ["Open WASM Triad Lab · Tier 3", "wasm-lab", "openWasmLab"],
-      ["Open Anagnórisis & Autopsy Vault · Tier 3", "anagnorisis", "openAnagnorisis"],
-      ["Working Rooms: Real-Indicator Autopsies", "anagnorisis", "openAnagnorisis", { tab: "rooms" }],
-      ["Real-Indicator Workbench (CSV/WASM)", "anagnorisis", "openAnagnorisis", { tab: "workbench" }],
-      ["Collective Anagnórisis Room", "anagnorisis", "openAnagnorisis", { tab: "collective" }],
-      ["Open Provenance & Lean 4 Proofs", "provenance", "openProofs"],
-      ["Open Reader Guide / Help" + (touch ? "" : " (?)"), "help-dialog", "toggle"],
-      ["Compare Edition (12 langs)", function () { openParallel(opener); }],
-      ["Listen to Chapter (Voice)", openVoice]
+      [S.mt("cmdToggle", "Toggle: {v}", S.mt("focusMode", "Focus mode")) + (touch ? "" : " (F)"), function () { S.setFocusModeActive(document.documentElement.getAttribute("data-stoch-focus") !== "on"); }, null, false, "focus mode zen"],
+      [S.mt("cmdToggle", "Toggle: {v}", S.mt("marginRulers", "Margin rulers")), function () { if (S.setRulersVisible) S.setRulersVisible(document.documentElement.getAttribute("data-stoch-rulers") !== "on"); }, null, false, "rulers margin"],
+      [S.mt("outlineHeader", "On This Page"), function () { outlineMode = true; inp.value = ""; render(); inp.focus(); }, null, true, "outline toc headings sections"],
+      [S.mt("bookmarks", "Bookmarks") + (touch ? "" : " (B)"), "quote-bookmarks", "toggleBookmarks", null, "bookmarks saved quotes"],
+      [S.mt("atlasTitle", "35-Quotient Dual Atlas") + (touch ? "" : " (G)"), "atlas", "openAtlas", null, "atlas graph dag j73 quotient s1 s7"],
+      [S.mt("wasmTitle", "WASM Triad & Grammar Lab"), "wasm-lab", "openWasmLab", null, "wasm triad grammar abi sha256"],
+      [S.mt("autopsyTitle", "Anagnórisis & Autopsy Vault"), "anagnorisis", "openAnagnorisis", null, "anagnorisis autopsy vault sha"],
+      [S.mt("tabRooms", "Working Rooms"), "anagnorisis", "openAnagnorisis", { tab: "rooms" }, "rooms companion"],
+      [S.mt("tabWorkbench", "Real-Indicator Workbench"), "anagnorisis", "openAnagnorisis", { tab: "workbench" }, "workbench csv probes"],
+      [S.mt("openCollective", "Collective Anagnórisis Room"), "anagnorisis", "openAnagnorisis", { tab: "collective" }, "collective dissent"],
+      [S.mt("provTitle", "Provenance & Lean 4 Proofs"), "provenance", "openProofs", null, "provenance lean proofs glossary ledger"],
+      [S.mt("helpDialogTitle", "Stochology Reader Guide") + (touch ? "" : " (?)"), "help-dialog", "toggle", null, "help guide shortcuts"],
+      [S.mt("parallelTitle", "Compare Edition (12 langs)"), function () { openParallel(opener); }, null, false, "parallel compare 12 languages edition"],
+      [S.mt("voiceTitle", "Listen to Chapter"), openVoice, null, false, "voice tts listen speech audio"]
     ];
 
     function setActive(idx) {
@@ -267,7 +335,7 @@
       activeIdx = -1;
 
       if (outlineMode) {
-        addHit("Back", S.mt("cmdPalette", "Command Palette"), "Return to all commands & search", function () {
+        addHit(S.mt("cmdBack", "Back"), S.mt("cmdPalette", "Command Palette"), S.mt("cmdBackSub", "Return to all commands & search"), function () {
           outlineMode = false; inp.value = ""; render(); inp.focus();
         });
         collectHeadings().filter(function (h) { return !ql || h.text.toLowerCase().indexOf(ql) !== -1; }).forEach(function (h) {
@@ -289,7 +357,9 @@
         var sq = ql.slice(1);
         Object.keys(provData.sources).filter(function (k) { return !sq || k.indexOf(sq) !== -1; }).slice(0, 12).forEach(function (k) {
           var s = provData.sources[k];
-          addHit("Source", s.author + " (" + s.year + ")", s.entry.slice(0, 110) + "…", function () { mdl.close(); S.openFeature("provenance", "openProofs", opener); });
+          addHit(S.mt("cmdBadgeSource", "Source"), s.author + " (" + s.year + ")", s.entry.slice(0, 110) + "…", function () {
+            mdl.close(); S.openFeature("provenance", "openProofs", opener, { tab: "gloss", scope: "sources", query: s.author });
+          });
         });
         finishRender();
         return;
@@ -298,7 +368,9 @@
       if (q.charAt(0) === "~" && provData) {
         var gq = ql.slice(1);
         provData.glossary.filter(function (g) { return !gq || g.term.toLowerCase().indexOf(gq) !== -1; }).slice(0, 12).forEach(function (g) {
-          addHit("Term", g.term, g.def.slice(0, 110) + "…", function () { mdl.close(); S.openFeature("provenance", "openProofs", opener); });
+          addHit(S.mt("cmdBadgeTerm", "Term"), g.term, g.def.slice(0, 110) + "…", function () {
+            mdl.close(); S.openFeature("provenance", "openProofs", opener, { tab: "gloss", scope: "gloss", query: g.term });
+          });
         });
         finishRender();
         return;
@@ -322,7 +394,7 @@
           return ae - be || a.ch - b.ch;
         });
         orderHits.slice(0, 8).forEach(function (o) {
-          addHit(o.order, "Ch. " + o.ch + " · " + o.name, o.stratum + " (" + o.primary + "*) · " + o.regime + " · {" + o.triple.join(", ") + "} · (" + o.sig.join(", ") + ")", null, S.chapterHref(o.file));
+          addHit(o.order, S.mt("atlasChShort", "Ch. {v}", o.ch) + " · " + o.name, o.stratum + " (" + o.primary + "*) · " + o.regime + " · {" + o.triple.join(", ") + "} · (" + o.sig.join(", ") + ")", null, S.chapterHref(o.file));
         });
       }
 
@@ -330,13 +402,16 @@
       var chTerm = ql.charAt(0) === "#" ? ql.slice(1) : ql;
       if (chTerm) {
         chapLinks.filter(function (a) { return (a.textContent || "").toLowerCase().indexOf(chTerm) !== -1; }).slice(0, 10).forEach(function (a) {
-          addHit("Chapter", a.textContent.trim(), "", null, a.getAttribute("href"));
+          addHit(S.mt("cmdBadgeChapter", "Chapter"), a.textContent.trim(), "", null, a.getAttribute("href"));
         });
       }
 
-      actions.filter(function (ac) { return !ql || ac[0].toLowerCase().indexOf(ql) !== -1; }).forEach(function (ac) {
-        addHit("Tool", ac[0], "", function () {
-          if (!ac[3]) mdl.close();
+      actions.filter(function (ac) {
+        if (!ql) return true;
+        return ac[0].toLowerCase().indexOf(ql) !== -1 || (ac[4] && ac[4].indexOf(ql) !== -1);
+      }).forEach(function (ac) {
+        addHit(S.mt("cmdBadgeTool", "Tool"), ac[0], "", function () {
+          if (ac[3] !== true) mdl.close();
           if (typeof ac[1] === "function") ac[1]();
           else S.openFeature(ac[1], ac[2], opener, ac[3]);
         });
@@ -492,83 +567,178 @@
   }
 
   // --- 6. Offline Math-Aware Voice Reader ---
-  var voiceDock = null, voiceIdx = 0, voiceQueue = [], voiceCanceling = false, activeUtterance = null;
+  var voiceDock = null, voiceIdx = 0, voiceCharOffset = 0, voiceQueue = [];
+  var voicePaused = false, voiceCanceling = false, activeUtterance = null, voiceUnloadWired = false;
+  function clearActiveVoice() {
+    document.querySelectorAll("main .stoch-voice-active").forEach(function (n) { n.classList.remove("stoch-voice-active"); });
+  }
+  function updateVoiceUI() {
+    if (!voiceDock) return;
+    if (voiceDock._play) {
+      voiceDock._play.textContent = voicePaused ? S.mt("voiceResume", "Resume") : S.mt("voicePause", "Pause");
+      voiceDock._play.setAttribute("aria-pressed", voicePaused ? "true" : "false");
+    }
+    var total = voiceQueue.length;
+    if (voiceDock._status && total > 0) {
+      voiceDock._status.textContent = (voiceIdx + 1) + "/" + total;
+    }
+    if (voiceDock._prev) voiceDock._prev.disabled = voiceIdx <= 0;
+    if (voiceDock._next) voiceDock._next.disabled = !total || voiceIdx >= total - 1;
+    if (voiceDock._fill) {
+      var pct = total > 0 ? Math.round(((voiceIdx + 1) / total) * 100) : 0;
+      voiceDock._fill.style.inlineSize = pct + "%";
+    }
+  }
+  function cancelSpeechNow() {
+    voiceCanceling = true;
+    activeUtterance = null;
+    if ("speechSynthesis" in window) {
+      try { window.speechSynthesis.cancel(); } catch (e) {}
+    }
+  }
+  function pauseVoice() {
+    if (!voiceDock || voiceDock.hidden || voicePaused) return;
+    voicePaused = true;
+    cancelSpeechNow();
+    updateVoiceUI();
+  }
+  function resumeVoice() {
+    if (!voiceDock || voiceDock.hidden) return;
+    voicePaused = false;
+    updateVoiceUI();
+    if ("speechSynthesis" in window) {
+      try { if (window.speechSynthesis.paused) window.speechSynthesis.resume(); } catch (e) {}
+    }
+    speakNext();
+  }
+  function stopVoice() {
+    voicePaused = false;
+    voiceCharOffset = 0;
+    cancelSpeechNow();
+    clearActiveVoice();
+    if (voiceDock) {
+      voiceDock.hidden = true;
+      updateVoiceUI();
+    }
+  }
+  function focusVoiceItem(item) {
+    clearActiveVoice();
+    if (!item || !item.el) return;
+    item.el.classList.add("stoch-voice-active");
+    if (item.el.scrollIntoView) item.el.scrollIntoView({ behavior: "smooth", block: "center" });
+  }
+  function stepVoice(delta) {
+    if (!voiceDock || voiceDock.hidden || !voiceQueue.length) return;
+    var next = Math.max(0, Math.min(voiceQueue.length - 1, voiceIdx + delta));
+    if (next === voiceIdx && voiceCharOffset === 0) return;
+    voiceIdx = next;
+    voiceCharOffset = 0;
+    if (voicePaused) {
+      focusVoiceItem(voiceQueue[voiceIdx]);
+      updateVoiceUI();
+      return;
+    }
+    cancelSpeechNow();
+    speakNext();
+  }
+  function speakNext() {
+    if (voicePaused || !voiceDock || voiceDock.hidden) return;
+    if (voiceIdx >= voiceQueue.length) { stopVoice(); return; }
+    var item = voiceQueue[voiceIdx];
+    var baseOffset = (voiceCharOffset >= 0 && voiceCharOffset < item.text.length) ? voiceCharOffset : 0;
+    var rawSlice = item.text.slice(baseOffset);
+    var leadMatch = rawSlice.match(/^\s+/);
+    if (leadMatch) baseOffset += leadMatch[0].length;
+    var remaining = item.text.slice(baseOffset);
+    if (!remaining) {
+      voiceIdx++;
+      voiceCharOffset = 0;
+      speakNext();
+      return;
+    }
+    voiceCharOffset = baseOffset;
+    focusVoiceItem(item);
+    updateVoiceUI();
+    var u = new SpeechSynthesisUtterance(remaining);
+    activeUtterance = u;
+    voiceCanceling = false;
+    u.lang = S.getCurrentLang();
+    u.rate = parseFloat(voiceDock._spd.value || "1.0");
+    u.onboundary = function (ev) {
+      if (voiceCanceling || voicePaused || u !== activeUtterance || !voiceDock || voiceDock.hidden) return;
+      if (ev && typeof ev.charIndex === "number" && ev.charIndex >= 0 && baseOffset + ev.charIndex < item.text.length) {
+        voiceCharOffset = baseOffset + ev.charIndex;
+      }
+    };
+    u.onend = function () {
+      if (voiceCanceling || voicePaused || u !== activeUtterance || !voiceDock || voiceDock.hidden) return;
+      voiceIdx++;
+      voiceCharOffset = 0;
+      speakNext();
+    };
+    u.onerror = function (ev) {
+      if (voiceCanceling || voicePaused || u !== activeUtterance || !voiceDock || voiceDock.hidden) return;
+      var code = ev && ev.error;
+      if (code === "canceled" || code === "interrupted") return;
+      voicePaused = true;
+      activeUtterance = null;
+      updateVoiceUI();
+    };
+    try { if (window.speechSynthesis.paused) window.speechSynthesis.resume(); } catch (e) {}
+    window.speechSynthesis.speak(u);
+  }
   function openVoice() {
-    if (!("speechSynthesis" in window)) { S.announceStatus("Speech synthesis unavailable in this browser."); return; }
+    if (!("speechSynthesis" in window)) { S.announceStatus(S.mt("voiceUnavailable", "Speech synthesis unavailable in this browser.")); return; }
     var mainEl = document.querySelector("main");
     if (!mainEl) return;
     voiceQueue = Array.from(mainEl.querySelectorAll("h1, h2, h3, p, li, blockquote")).map(function (el) {
       return { el: el, text: S.normalizeMathText(S.extractRenderedText(el)).replace(/\([^)]*\d{4}[^)]*\)/g, "").replace(/\s+/g, " ").trim() };
     }).filter(function (x) { return x.text.length > 3; });
+    if (!voiceQueue.length) return;
     voiceIdx = 0;
+    voiceCharOffset = 0;
+    voicePaused = false;
 
     if (!voiceDock) {
       voiceDock = S.makeEl("div", "stoch-voice-dock", { id: "stoch-voice-dock", role: "region", "aria-label": S.mt("voiceTitle", "Voice reader") });
+      var row = S.makeEl("div", "stoch-voice-controls");
       var status = S.makeEl("span", "stoch-bm-local-note stoch-voice-status");
-      var playBtn = S.makeEl("button", "stoch-bm-mini-btn", { type: "button" }, S.mt("voicePause", "Pause"));
+      var prevBtn = S.makeEl("button", "stoch-bm-mini-btn", { type: "button", "data-voice-action": "prev", "aria-label": S.mt("voicePrev", "Previous paragraph"), title: S.mt("voicePrev", "Previous paragraph") }, "◀");
+      var playBtn = S.makeEl("button", "stoch-bm-mini-btn", { type: "button", "data-voice-action": "play", "aria-pressed": "false" }, S.mt("voicePause", "Pause"));
+      var nextBtn = S.makeEl("button", "stoch-bm-mini-btn", { type: "button", "data-voice-action": "next", "aria-label": S.mt("voiceNext", "Next paragraph"), title: S.mt("voiceNext", "Next paragraph") }, "▶");
       var spdSel = S.makeEl("select", "stoch-atlas-select", { "aria-label": S.mt("voiceSpeed", "Speed") });
       ["0.9", "1.0", "1.2", "1.45", "1.7"].forEach(function (v) { spdSel.appendChild(S.makeEl("option", null, { value: v }, v + "×")); });
       spdSel.value = "1.0";
-      var stopBtn = S.makeEl("button", "stoch-bm-mini-btn", { type: "button" }, S.mt("voiceStop", "Stop"));
+      var stopBtn = S.makeEl("button", "stoch-bm-mini-btn", { type: "button", "data-voice-action": "stop" }, S.mt("voiceStop", "Stop"));
+      var bar = S.makeEl("div", "stoch-voice-progress", { "aria-hidden": "true" });
+      var fill = S.makeEl("div", "stoch-voice-progress-fill");
+      bar.appendChild(fill);
+      prevBtn.addEventListener("click", function () { stepVoice(-1); });
       playBtn.addEventListener("click", function () {
-        if (window.speechSynthesis.paused) { window.speechSynthesis.resume(); playBtn.textContent = S.mt("voicePause", "Pause"); }
-        else if (window.speechSynthesis.speaking) { window.speechSynthesis.pause(); playBtn.textContent = S.mt("voiceResume", "Resume"); }
-        else speakNext();
+        if (voicePaused) resumeVoice();
+        else pauseVoice();
       });
+      nextBtn.addEventListener("click", function () { stepVoice(1); });
       spdSel.addEventListener("change", function () {
-        if (window.speechSynthesis.speaking || window.speechSynthesis.paused) {
-          voiceCanceling = true;
-          activeUtterance = null;
-          window.speechSynthesis.cancel();
-          voiceCanceling = false;
-          playBtn.textContent = S.mt("voicePause", "Pause");
-          speakNext();
-        }
+        if (!voiceDock || voiceDock.hidden || voicePaused) return;
+        cancelSpeechNow();
+        speakNext();
       });
-      stopBtn.addEventListener("click", function () {
-        voiceCanceling = true;
-        activeUtterance = null;
-        window.speechSynthesis.cancel();
-        clearActiveVoice();
-        voiceDock.hidden = true;
-      });
-      voiceDock.appendChild(status); voiceDock.appendChild(playBtn); voiceDock.appendChild(spdSel); voiceDock.appendChild(stopBtn);
+      stopBtn.addEventListener("click", stopVoice);
+      row.appendChild(status); row.appendChild(prevBtn); row.appendChild(playBtn); row.appendChild(nextBtn); row.appendChild(spdSel); row.appendChild(stopBtn);
+      voiceDock.appendChild(row); voiceDock.appendChild(bar);
       document.body.appendChild(voiceDock);
       voiceDock._status = status; voiceDock._spd = spdSel; voiceDock._play = playBtn;
+      voiceDock._prev = prevBtn; voiceDock._next = nextBtn; voiceDock._fill = fill;
+    }
+    if (!voiceUnloadWired) {
+      voiceUnloadWired = true;
+      window.addEventListener("pagehide", stopVoice);
     }
 
-    function clearActiveVoice() {
-      mainEl.querySelectorAll(".stoch-voice-active").forEach(function (n) { n.classList.remove("stoch-voice-active"); });
-    }
-    function speakNext() {
-      if (voiceIdx >= voiceQueue.length) { activeUtterance = null; clearActiveVoice(); voiceDock.hidden = true; return; }
-      var item = voiceQueue[voiceIdx];
-      clearActiveVoice(); item.el.classList.add("stoch-voice-active");
-      if (item.el.scrollIntoView) item.el.scrollIntoView({ behavior: "smooth", block: "center" });
-      voiceDock._status.textContent = (voiceIdx + 1) + "/" + voiceQueue.length;
-      var u = new SpeechSynthesisUtterance(item.text);
-      activeUtterance = u;
-      voiceCanceling = false;
-      u.lang = S.getCurrentLang();
-      u.rate = parseFloat(voiceDock._spd.value || "1.0");
-      u.onend = function () {
-        if (voiceCanceling || u !== activeUtterance || voiceDock.hidden) return;
-        voiceIdx++; speakNext();
-      };
-      u.onerror = function (ev) {
-        if (voiceCanceling || u !== activeUtterance || voiceDock.hidden) return;
-        if (ev && (ev.error === "canceled" || ev.error === "interrupted")) return;
-        voiceIdx++; speakNext();
-      };
-      window.speechSynthesis.speak(u);
-    }
-
-    voiceCanceling = true;
-    activeUtterance = null;
-    window.speechSynthesis.cancel();
-    voiceCanceling = false;
+    cancelSpeechNow();
     voiceDock.hidden = false;
-    voiceDock._play.textContent = S.mt("voicePause", "Pause");
+    updateVoiceUI();
     speakNext();
   }
 

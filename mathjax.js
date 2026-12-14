@@ -3287,7 +3287,11 @@
   }
 
   function openFeature(modName, methodName, opener, arg) {
-    return loadModule(modName)
+    var needI18n = getCurrentLang() !== "en" && !(typeof window !== "undefined" && window.__stochI18n);
+    var readyP = needI18n
+      ? Promise.all([loadModule("i18n").catch(function () { return null; }), loadModule(modName)])
+      : loadModule(modName);
+    return readyP
       .then(function () {
         var mod = stochFeatures[modName];
         if (!mod || typeof mod[methodName] !== "function") {
@@ -3345,10 +3349,13 @@
   function createModal(opts) {
     var existing = document.getElementById(opts.id);
     if (existing && existing._stochModal) {
-      existing._stochModal.titleEl.textContent = opts.title || "";
+      if (typeof existing._stochModal._updateOpts === "function") existing._stochModal._updateOpts(opts);
+      else existing._stochModal.titleEl.textContent = opts.title || "";
       return existing._stochModal;
     }
     ensureModalEscListener();
+    var activeOnClose = typeof opts.onClose === "function" ? opts.onClose : null;
+    var activeRestoreFallback = typeof opts.restoreFocusFallback === "function" ? opts.restoreFocusFallback : null;
     var titleId = opts.titleId || (opts.id + "-title");
     var dlgAttrs = { id: opts.id, "aria-modal": "true", "aria-labelledby": titleId };
     if (opts.closedby) dlgAttrs.closedby = opts.closedby;
@@ -3373,10 +3380,10 @@
     }
     function finishClose() {
       popFromStack();
-      if (opts.onClose) opts.onClose();
+      if (activeOnClose) activeOnClose();
       var target = openerRef;
-      if ((!target || !document.contains(target) || typeof target.focus !== "function") && opts.restoreFocusFallback) {
-        target = opts.restoreFocusFallback();
+      if ((!target || !document.contains(target) || typeof target.focus !== "function") && activeRestoreFallback) {
+        target = activeRestoreFallback();
       }
       if (target && document.contains(target) && typeof target.focus === "function") target.focus();
       openerRef = null;
@@ -3415,6 +3422,13 @@
     handle = {
       el: dlg, headerEl: hdr, titleEl: titleEl, closeBtn: closeBtn, body: body,
       isOpen: function () { return !!(dlg.open || dlg.hasAttribute("open")); },
+      _updateOpts: function (nextOpts) {
+        if (!nextOpts) return;
+        titleEl.textContent = nextOpts.title || "";
+        activeOnClose = typeof nextOpts.onClose === "function" ? nextOpts.onClose : null;
+        activeRestoreFallback = typeof nextOpts.restoreFocusFallback === "function" ? nextOpts.restoreFocusFallback : null;
+        if (nextOpts.opener) openerRef = nextOpts.opener;
+      },
       open: function (op) {
         openerRef = op || openerRef || (typeof document !== "undefined" ? document.activeElement : null);
         closeAllMenus();
@@ -3775,15 +3789,17 @@
     var tabsEl = makeEl("div", opts.tabsCls || "stoch-tabs", { role: "tablist" });
     var panels = {}, tabBtns = {}, defs = opts.tabs || [];
     var activeId = opts.initialTab || (defs[0] && defs[0][0]);
-    var pfx = opts.tabIdPrefix;
+    var pfx = opts.tabIdPrefix || opts.id;
+    var arrowNav = opts.arrowNav !== false;
     function activate(id, moveFocus) {
       defs.forEach(function (d) {
         var on = d[0] === id;
         tabBtns[d[0]].setAttribute("aria-selected", on ? "true" : "false");
-        if (opts.arrowNav) tabBtns[d[0]].tabIndex = on ? 0 : -1;
+        if (arrowNav) tabBtns[d[0]].tabIndex = on ? 0 : -1;
         panels[d[0]].hidden = !on;
       });
       if (moveFocus && tabBtns[id]) tabBtns[id].focus();
+      if (typeof opts.onActivate === "function") opts.onActivate(id);
     }
     defs.forEach(function (d) {
       var id = d[0], on = id === activeId;
@@ -3792,16 +3808,16 @@
       if (pfx) {
         btnAttrs.id = pfx + "-tab-" + id;
         btnAttrs["aria-controls"] = pfx + "-panel-" + id;
-        if (opts.arrowNav) btnAttrs.tabindex = on ? "0" : "-1";
+        if (arrowNav) btnAttrs.tabindex = on ? "0" : "-1";
         panelAttrs = { id: pfx + "-panel-" + id, role: "tabpanel", "aria-labelledby": btnAttrs.id, tabindex: "0" };
       }
       var b = makeEl("button", opts.tabCls || "stoch-tab", btnAttrs, d[1]);
       var p = makeEl(opts.panelTag || "div", opts.panelCls || "stoch-panel", panelAttrs);
       p.hidden = !on;
-      b.addEventListener("click", function () { activate(id, !!opts.arrowNav); });
+      b.addEventListener("click", function () { activate(id, arrowNav); });
       tabBtns[id] = b; panels[id] = p; tabsEl.appendChild(b);
     });
-    if (opts.arrowNav) {
+    if (arrowNav) {
       tabsEl.addEventListener("keydown", function (event) {
         var idx = -1;
         for (var i = 0; i < defs.length; i++) {
@@ -3853,11 +3869,22 @@
 
   function createInlineNoteEditor(card, opts) {
     var box = card.querySelector(".stoch-bm-note-edit");
-    if (box) { box.hidden = !box.hidden; return; }
+    if (box) {
+      box.hidden = !box.hidden;
+      if (!box.hidden) {
+        var curInp = box.querySelector("input");
+        if (curInp && typeof curInp.focus === "function") curInp.focus();
+      }
+      return;
+    }
     box = makeEl("div", "stoch-bm-note-edit");
     var inp = makeEl("input", "stoch-bm-note-input", { type: "text", value: opts.value || "", placeholder: opts.placeholder || "" });
     var sv = makeEl("button", "stoch-bm-mini-btn", { type: "button" }, opts.saveLabel || "✓");
     sv.addEventListener("click", function () { opts.onSave(inp.value.trim(), box); });
+    inp.addEventListener("keydown", function (ev) {
+      if (ev.key === "Enter") { ev.preventDefault(); ev.stopPropagation(); opts.onSave(inp.value.trim(), box); }
+      else if (ev.key === "Escape") { ev.preventDefault(); ev.stopPropagation(); box.hidden = true; }
+    });
     box.appendChild(inp); box.appendChild(sv); card.appendChild(box); inp.focus();
   }
 
@@ -4023,6 +4050,7 @@
       copyText: copyText,
       loadModule: loadModule,
       fetchJson: fetchJson,
+      typesetMath: typesetMath,
       setFocusModeActive: setFocusModeActive,
       setRulersVisible: setRulersVisible,
       openFeature: openFeature,
@@ -4190,13 +4218,109 @@
     return candidates;
   }
 
-  function bootMathJaxIfNeeded() {
-    var mathRoot = document.querySelector("main") || document.body;
-    if (!hasMathDelimiters(mathRoot)) {
-      finishMathPass(mathRoot);
-      return;
+  var mathJaxLoadingPromise = null;
+  var mathJaxQueue = Promise.resolve();
+  var pendingPageTypeset = false;
+  var pageTypesetStarted = false;
+
+  function enqueueMathTypeset(fn) {
+    var next = mathJaxQueue.then(fn, fn);
+    mathJaxQueue = next.catch(function () {});
+    return next;
+  }
+
+  function runPageTypesetPass() {
+    var root = document.querySelector("main") || document.body;
+    pageTypesetStarted = true;
+    pendingPageTypeset = false;
+    if (!root || !window.MathJax || typeof window.MathJax.typesetPromise !== "function") {
+      finishMathPass(root);
+      return Promise.resolve();
+    }
+    var candidates = collectMathCandidates(root);
+    var sidebar = document.getElementById("mdbook-sidebar");
+    var sidebarTargets = [];
+    if (sidebar && sidebar !== root && !root.contains(sidebar)) {
+      var sbNodes = sidebar.querySelectorAll(
+        "li.part-title, a.header-in-summary, li.chapter-item > .chapter-link-wrapper > a"
+      );
+      for (var si = 0; si < sbNodes.length; si++) {
+        if (hasMathDelimiters(sbNodes[si])) sidebarTargets.push(sbNodes[si]);
+      }
     }
 
+    if (candidates.length === 0) {
+      var fallbackTargets = sidebarTargets.length ? [root].concat(sidebarTargets) : [root];
+      return enqueueMathTypeset(function () {
+        return window.MathJax.typesetPromise(fallbackTargets);
+      }).then(function () {
+        finishMathPass(root);
+      }, function () {
+        finishMathPass(root);
+      });
+    }
+
+    // Read viewport positions in a single pass before typesetting writes.
+    var cutoff = (window.innerHeight || document.documentElement.clientHeight || 900) * 1.6;
+    var visible = [];
+    var offscreen = [];
+    for (var k = 0; k < candidates.length; k++) {
+      if (candidates[k].getBoundingClientRect().top < cutoff) {
+        visible.push(candidates[k]);
+      } else {
+        offscreen.push(candidates[k]);
+      }
+    }
+    for (var st = 0; st < sidebarTargets.length; st++) {
+      offscreen.push(sidebarTargets[st]);
+    }
+
+    var firstPass = visible.length
+      ? enqueueMathTypeset(function () { return window.MathJax.typesetPromise(visible); })
+      : Promise.resolve();
+
+    return firstPass.then(function () {
+      if (offscreen.length === 0) {
+        finishMathPass(root);
+        return;
+      }
+      return new Promise(function (resolve) {
+        var idx = 0;
+        var CHUNK = 16;
+        function runNextChunk() {
+          if (idx >= offscreen.length) {
+            finishMathPass(root);
+            resolve();
+            return;
+          }
+          var slice = offscreen.slice(idx, idx + CHUNK);
+          idx += CHUNK;
+          enqueueMathTypeset(function () {
+            return window.MathJax.typesetPromise(slice);
+          }).then(function () {
+            if (idx >= offscreen.length) {
+              finishMathPass(root);
+              resolve();
+            } else {
+              scheduleIdle(runNextChunk, 200, 0);
+            }
+          }, function () {
+            if (idx >= offscreen.length) {
+              finishMathPass(root);
+              resolve();
+            } else {
+              scheduleIdle(runNextChunk, 200, 0);
+            }
+          });
+        }
+        scheduleIdle(runNextChunk, 200, 0);
+      });
+    });
+  }
+
+  function ensureMathJaxConfig() {
+    if (window.MathJax && typeof window.MathJax.typesetPromise === "function") return;
+    if (window.MathJax && window.MathJax.startup) return;
     window.MathJax = {
       tex: {
         inlineMath: [["$", "$"], ["\\(", "\\)"]],
@@ -4215,103 +4339,87 @@
             })
             .then(function () {
               var root = document.querySelector("main") || document.body;
-              if (!root || typeof window.MathJax.typesetPromise !== "function") {
+              if (!pendingPageTypeset || !root || typeof window.MathJax.typesetPromise !== "function") {
                 finishMathPass(root);
                 return;
               }
-              var candidates = collectMathCandidates(root);
-              var sidebar = document.getElementById("mdbook-sidebar");
-              var sidebarTargets = [];
-              if (sidebar && sidebar !== root && !root.contains(sidebar)) {
-                var sbNodes = sidebar.querySelectorAll(
-                  "li.part-title, a.header-in-summary, li.chapter-item > .chapter-link-wrapper > a"
-                );
-                for (var si = 0; si < sbNodes.length; si++) {
-                  if (hasMathDelimiters(sbNodes[si])) sidebarTargets.push(sbNodes[si]);
-                }
-              }
-
-              if (candidates.length === 0) {
-                var fallbackTargets = sidebarTargets.length ? [root].concat(sidebarTargets) : [root];
-                return window.MathJax.typesetPromise(fallbackTargets).then(function () {
-                  finishMathPass(root);
-                });
-              }
-
-              // Read viewport positions in a single pass before typesetting writes.
-              var cutoff = (window.innerHeight || document.documentElement.clientHeight || 900) * 1.6;
-              var visible = [];
-              var offscreen = [];
-              for (var k = 0; k < candidates.length; k++) {
-                if (candidates[k].getBoundingClientRect().top < cutoff) {
-                  visible.push(candidates[k]);
-                } else {
-                  offscreen.push(candidates[k]);
-                }
-              }
-              for (var st = 0; st < sidebarTargets.length; st++) {
-                offscreen.push(sidebarTargets[st]);
-              }
-
-              var firstPass = visible.length
-                ? window.MathJax.typesetPromise(visible)
-                : Promise.resolve();
-
-              return firstPass.then(function () {
-                if (offscreen.length === 0) {
-                  finishMathPass(root);
-                  return;
-                }
-                return new Promise(function (resolve) {
-                  var idx = 0;
-                  var CHUNK = 16;
-                  function runNextChunk() {
-                    if (idx >= offscreen.length) {
-                      finishMathPass(root);
-                      resolve();
-                      return;
-                    }
-                    var slice = offscreen.slice(idx, idx + CHUNK);
-                    idx += CHUNK;
-                    window.MathJax.typesetPromise(slice)
-                      .then(function () {
-                        if (idx >= offscreen.length) {
-                          finishMathPass(root);
-                          resolve();
-                        } else {
-                          scheduleIdle(runNextChunk, 200, 0);
-                        }
-                      })
-                      .catch(function () {
-                        if (idx >= offscreen.length) {
-                          finishMathPass(root);
-                          resolve();
-                        } else {
-                          scheduleIdle(runNextChunk, 200, 0);
-                        }
-                      });
-                  }
-                  scheduleIdle(runNextChunk, 200, 0);
-                });
-              });
+              return runPageTypesetPass();
             });
         }
       }
     };
+  }
 
-    // MathJax is vendored beside the theme, fonts included, so the algebra on the page does not
-    // depend on a third party answering at read time. The CDN stays only as a fallback for a
-    // partial deploy, where the theme directory was published without its payload.
-    var s = document.createElement("script");
-    s.src = getSiteRoot() + "mathjax/tex-chtml.js";
-    s.async = true;
-    s.onerror = function () {
-      var fallback = document.createElement("script");
-      fallback.src = "https://cdn.jsdelivr.net/npm/mathjax@3.2.2/es5/tex-chtml.js";
-      fallback.async = true;
-      document.head.appendChild(fallback);
-    };
-    document.head.appendChild(s);
+  function injectMathJaxScript(typesetPageOnReady) {
+    if (typesetPageOnReady && !pageTypesetStarted) pendingPageTypeset = true;
+    if (window.MathJax && typeof window.MathJax.typesetPromise === "function") {
+      if (pendingPageTypeset && !pageTypesetStarted) {
+        return runPageTypesetPass().then(function () { return window.MathJax; });
+      }
+      return Promise.resolve(window.MathJax);
+    }
+    if (mathJaxLoadingPromise) {
+      return mathJaxLoadingPromise.then(function (mj) {
+        if (pendingPageTypeset && !pageTypesetStarted && mj && typeof mj.typesetPromise === "function") {
+          return runPageTypesetPass().then(function () { return mj; });
+        }
+        return mj;
+      });
+    }
+    ensureMathJaxConfig();
+    mathJaxLoadingPromise = new Promise(function (resolve) {
+      function waitReady() {
+        var mj = window.MathJax;
+        if (mj && mj.startup && mj.startup.promise && typeof mj.startup.promise.then === "function") {
+          mj.startup.promise.then(function () { resolve(window.MathJax); }).catch(function () { resolve(window.MathJax); });
+        } else {
+          resolve(window.MathJax || null);
+        }
+      }
+      // MathJax is vendored beside the theme, fonts included, so the algebra on the page does not
+      // depend on a third party answering at read time. The CDN stays only as a fallback for a
+      // partial deploy, where the theme directory was published without its payload.
+      var s = document.createElement("script");
+      s.src = getSiteRoot() + "mathjax/tex-chtml.js";
+      s.async = true;
+      s.onload = waitReady;
+      s.onerror = function () {
+        var fallback = document.createElement("script");
+        fallback.src = "https://cdn.jsdelivr.net/npm/mathjax@3.2.2/es5/tex-chtml.js";
+        fallback.async = true;
+        fallback.onload = waitReady;
+        fallback.onerror = function () { mathJaxLoadingPromise = null; resolve(null); };
+        document.head.appendChild(fallback);
+      };
+      document.head.appendChild(s);
+    });
+    return mathJaxLoadingPromise;
+  }
+
+  function typesetMath(elements) {
+    var arr = Array.isArray(elements) ? elements : (elements ? [elements] : []);
+    var list = arr.filter(function (el) { return el && el.isConnected; });
+    if (!list.length) return Promise.resolve();
+    return injectMathJaxScript(false).then(function (mj) {
+      if (!mj || typeof mj.typesetPromise !== "function") return;
+      return enqueueMathTypeset(function () {
+        var active = list.filter(function (el) { return el && el.isConnected; });
+        if (!active.length) return;
+        if (typeof mj.typesetClear === "function") {
+          try { mj.typesetClear(active); } catch (e) {}
+        }
+        return mj.typesetPromise(active).catch(function () {});
+      });
+    });
+  }
+
+  function bootMathJaxIfNeeded() {
+    var mathRoot = document.querySelector("main") || document.body;
+    if (!hasMathDelimiters(mathRoot)) {
+      finishMathPass(mathRoot);
+      return;
+    }
+    injectMathJaxScript(true);
   }
 
   if (domPrepared) {

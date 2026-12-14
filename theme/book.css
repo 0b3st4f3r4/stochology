@@ -5961,9 +5961,11 @@ dialog#stoch-bookmarks-dialog.stoch-bookmarks-dialog {
   gap: calc(var(--u) * 1.5);
 }
 
-.stoch-bm-clear-btn.is-armed {
+.stoch-bm-clear-btn.is-armed,
+.stoch-bm-del-btn.is-armed {
   border-color: var(--accent-2);
   color: var(--accent-2);
+  background: color-mix(in oklab, var(--accent-2) 10%, var(--surface));
 }
 
 /* Tracks D/A/B/C: Tabs, Tools, Highlights, WASM, Atlas, Provenance, Probes, Scholar */
@@ -5981,6 +5983,10 @@ dialog#stoch-bookmarks-dialog.stoch-bookmarks-dialog {
   background: transparent; color: var(--muted); font-family: var(--font-label); font-size: 0.78em; font-weight: 700; cursor: pointer;
 }
 .stoch-tab[aria-selected="true"] { border-color: var(--accent); background: var(--canvas); color: var(--accent); }
+.stoch-tab:focus-visible,
+.stoch-filter-input:focus-visible,
+.stoch-atlas-select:focus-visible,
+.stoch-wasm-field input:focus-visible { outline: var(--focus-ring); outline-offset: 2px; }
 .stoch-panel { display: flex; flex-direction: column; gap: calc(var(--u) * 2.5); }
 .stoch-panel[hidden] { display: none !important; }
 .stoch-bm-note-edit { display: flex; gap: var(--u); margin-block-start: var(--u); }
@@ -5988,6 +5994,9 @@ dialog#stoch-bookmarks-dialog.stoch-bookmarks-dialog {
   box-sizing: border-box; inline-size: 100%; min-block-size: 34px; padding: calc(var(--u) * 1) calc(var(--u) * 2);
   border: var(--rule) solid var(--border); border-radius: var(--radius-sm); background: var(--canvas); color: var(--ink); font-family: var(--font-sans); font-size: 0.86em;
 }
+.stoch-textarea { min-block-size: 62px; resize: vertical; line-height: 1.45; }
+.stoch-field-group { display: flex; flex-direction: column; gap: calc(var(--u) * 0.75); min-inline-size: 0; }
+.stoch-field-label { font-family: var(--font-label); font-size: 0.74em; font-weight: 700; color: var(--muted); text-transform: uppercase; letter-spacing: 0.03em; }
 .stoch-atlas-select { inline-size: auto; font-family: var(--font-label); font-size: 0.78em; }
 .stoch-bm-note { margin: 0; font-size: 0.84em; color: var(--muted); font-style: italic; }
 .stoch-cite-pre {
@@ -5997,19 +6006,67 @@ dialog#stoch-bookmarks-dialog.stoch-bookmarks-dialog {
 .stoch-wasm-out {
   padding: calc(var(--u) * 2.5); border: var(--rule) solid var(--border); border-inline-start: 3px solid var(--accent);
   border-radius: var(--radius-sm); background: var(--canvas); font-family: var(--font-label); font-size: 0.8em; line-height: 1.45;
+  display: flex; flex-direction: column; gap: calc(var(--u) * 1.5);
 }
 .stoch-wasm-out[data-verdict="collapse"], .stoch-wasm-out[data-verdict="unparsable"] { border-inline-start-color: var(--accent-2); }
+.stoch-wasm-verdict-row { display: flex; flex-wrap: wrap; align-items: center; gap: var(--u); }
+.stoch-wasm-metrics { display: grid; grid-template-columns: repeat(auto-fit, minmax(120px, 1fr)); gap: calc(var(--u) * 1.25); }
+.stoch-wasm-metric {
+  display: flex; flex-direction: column; gap: 2px; min-inline-size: 0;
+  padding: calc(var(--u) * 1) calc(var(--u) * 1.5); border: var(--rule) solid var(--hairline);
+  border-radius: var(--radius-sm); background: var(--surface);
+}
+.stoch-wasm-metric-k { font-family: var(--font-label); font-size: 0.72em; color: var(--muted); }
+.stoch-wasm-metric-v { font-family: var(--mono-font); font-size: 0.88em; color: var(--ink); overflow-wrap: anywhere; }
 .stoch-wasm-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(170px, 1fr)); gap: calc(var(--u) * 1.5); }
 .stoch-wasm-field {
   display: flex; flex-direction: column; gap: 4px; padding: calc(var(--u) * 1.5);
   border: var(--rule) solid var(--hairline); border-radius: var(--radius-sm); background: var(--canvas); font-family: var(--font-label); font-size: 0.74em;
 }
 .stoch-wasm-field input { inline-size: 100%; box-sizing: border-box; padding: 3px 6px; border: var(--rule) solid var(--border); background: var(--surface); color: var(--ink); font-family: var(--mono-font); }
+.stoch-wasm-table-wrap { inline-size: 100%; overflow-x: auto; border: var(--rule) solid var(--border); border-radius: var(--radius-sm); background: var(--canvas); }
 .stoch-wasm-table { inline-size: 100%; border-collapse: collapse; font-size: 0.8em; }
+.stoch-wasm-table th {
+  padding: 6px 8px; border-block-end: var(--rule) solid var(--border); background: var(--surface);
+  font-family: var(--font-label); font-size: 0.86em; color: var(--muted); text-align: start;
+}
 .stoch-wasm-table td { padding: 6px 8px; border-block-end: var(--rule) solid var(--hairline); font-family: var(--mono-font); vertical-align: top; }
 .stoch-atlas-controls { display: flex; flex-wrap: wrap; align-items: center; gap: calc(var(--u) * 2); }
 .stoch-atlas-layout { display: grid; grid-template-columns: minmax(0, 2fr) minmax(220px, 1fr); gap: calc(var(--u) * 2.5); }
+.stoch-atlas-main { display: flex; flex-direction: column; gap: calc(var(--u) * 1.25); min-inline-size: 0; }
 .stoch-atlas-canvas { border: var(--rule) solid var(--border); border-radius: var(--radius-sm); background: var(--canvas); padding: var(--u); overflow-x: auto; }
+.stoch-atlas-legend {
+  display: flex; flex-wrap: wrap; align-items: center; gap: calc(var(--u) * 2);
+  padding: calc(var(--u) * 1) calc(var(--u) * 1.5); border: var(--rule) solid var(--hairline);
+  border-radius: var(--radius-sm); background: var(--surface); font-family: var(--font-label); font-size: 0.74em; color: var(--muted);
+}
+.stoch-atlas-legend-item { display: inline-flex; align-items: center; gap: 5px; }
+.stoch-atlas-swatch { display: inline-block; inline-size: 14px; block-size: 2px; background: var(--border); vertical-align: middle; }
+.stoch-atlas-swatch.is-cone { block-size: 2.5px; background: var(--accent); }
+.stoch-atlas-swatch.is-j73 { background: repeating-linear-gradient(90deg, var(--accent-2) 0 3px, transparent 3px 6px); }
+.stoch-atlas-swatch.is-visited { inline-size: 7px; block-size: 7px; border-radius: 50%; background: var(--plane-v); }
+.stoch-atlas-progress { margin-inline-start: auto; font-weight: 700; }
+.stoch-atlas-cone-chips { display: flex; flex-wrap: wrap; gap: calc(var(--u) * 0.75); }
+.stoch-atlas-cone-chips .is-active { border-color: var(--accent); color: var(--accent); }
+.stoch-prov-card-head { display: flex; align-items: flex-start; justify-content: space-between; gap: var(--u); }
+.stoch-lean-controls { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: calc(var(--u) * 1.5); align-items: center; }
+.stoch-lean-title-wrap { display: flex; flex-direction: column; gap: 2px; min-inline-size: 0; }
+.stoch-lean-meta { font-family: var(--mono-font); font-size: 0.72em; color: var(--muted); overflow-wrap: anywhere; }
+.stoch-lean-formula {
+  padding: calc(var(--u) * 1.5) calc(var(--u) * 2);
+  border: var(--rule) solid var(--hairline);
+  border-radius: var(--radius-sm);
+  background: var(--surface);
+  overflow-x: auto;
+  max-inline-size: 100%;
+  box-sizing: border-box;
+}
+.stoch-lean-formula mjx-container { margin-block: 0.2em !important; }
+.stoch-lean-code { font-size: 0.76em; line-height: 1.45; }
+.stoch-lean-kw { color: var(--accent); font-weight: 700; }
+.stoch-lean-ty { color: var(--plane-v); font-weight: 700; }
+.stoch-lean-op { color: var(--plane-e); }
+.stoch-cmd-hints { font-family: var(--font-label); font-size: 0.72em; color: var(--muted); text-align: end; padding-block-start: calc(var(--u) * 0.5); border-block-start: var(--rule) solid var(--hairline); }
 .stoch-atlas-svg { display: block; inline-size: 100%; block-size: auto; min-inline-size: 560px; }
 .stoch-atlas-col-lbl { fill: var(--muted); font-family: var(--font-label); font-size: 11px; font-weight: 700; }
 .stoch-atlas-edge { stroke: var(--border); stroke-width: 1; opacity: 0.28; }
@@ -6248,18 +6305,35 @@ dialog#stoch-bookmarks-dialog.stoch-bookmarks-dialog {
   background: var(--surface); color: var(--ink); font-family: var(--font-label); font-size: 11px; cursor: pointer;
 }
 .stoch-eq-btn:hover { border-color: var(--accent); color: var(--accent); }
-.stoch-parallel-grid { display: grid; grid-template-columns: 1fr 1fr; gap: calc(var(--u) * 3); max-block-size: 68vh; overflow-y: auto; }
-.stoch-parallel-pane { padding: calc(var(--u) * 2.5); border: var(--rule) solid var(--border); border-radius: var(--radius-sm); background: var(--canvas); min-inline-size: 0; overflow-wrap: break-word; }
-.stoch-voice-dock {
-  position: fixed; inset-block-end: 12px; inset-inline-end: 12px; z-index: 9986; display: flex; align-items: center; gap: var(--u);
-  padding: calc(var(--u) * 1.5) calc(var(--u) * 2.5); border: var(--rule) solid var(--accent); border-radius: var(--radius);
-  background: var(--surface); box-shadow: var(--shadow-lift);
+.stoch-parallel-grid { display: grid; grid-template-columns: 1fr 1fr; gap: calc(var(--u) * 3); min-block-size: 0; }
+.stoch-parallel-pane {
+  display: flex; flex-direction: column; max-block-size: 62vh;
+  border: var(--rule) solid var(--border); border-radius: var(--radius-sm); background: var(--canvas); min-inline-size: 0; overflow: hidden;
 }
+.stoch-parallel-pane-head {
+  display: flex; align-items: center; justify-content: space-between; gap: var(--u); flex-shrink: 0;
+  padding: calc(var(--u) * 1.5) calc(var(--u) * 2.5); background: var(--surface);
+  border-block-end: var(--rule) solid var(--hairline); font-family: var(--font-label); font-size: 0.78em;
+}
+.stoch-parallel-pane-body {
+  flex: 1 1 auto; overflow-y: auto; overscroll-behavior: contain;
+  padding: calc(var(--u) * 2.5); min-inline-size: 0; overflow-wrap: break-word;
+}
+.stoch-voice-dock {
+  position: fixed; inset-block-end: calc(var(--u) * 16); inset-inline-end: calc(var(--u) * 3.5); z-index: 9986;
+  display: flex; flex-direction: column; gap: var(--u); max-inline-size: calc(100vw - 24px);
+  padding: calc(var(--u) * 1.5) calc(var(--u) * 2.5); border: var(--rule) solid var(--accent); border-radius: var(--radius);
+  background: var(--surface); box-shadow: var(--shadow-lift); box-sizing: border-box;
+}
+.stoch-voice-controls { display: flex; flex-wrap: wrap; align-items: center; gap: var(--u); }
+.stoch-voice-progress { inline-size: 100%; block-size: 3px; border-radius: 2px; background: var(--hairline); overflow: hidden; }
+.stoch-voice-progress-fill { inline-size: 0%; block-size: 100%; background: var(--accent); transition: inline-size 0.16s ease; }
 .stoch-voice-dock[hidden] { display: none !important; }
 .stoch-voice-active { outline: 2px solid var(--accent); outline-offset: 4px; border-radius: var(--radius-sm); }
 
 @media (max-width: 720px) {
-  .stoch-atlas-layout, .stoch-parallel-grid, .stoch-comp-compare { grid-template-columns: 1fr; }
+  .stoch-atlas-layout, .stoch-parallel-grid, .stoch-comp-compare, .stoch-lean-controls { grid-template-columns: 1fr; }
+  .stoch-parallel-pane { max-block-size: 42vh; }
   .stoch-door-actions { inline-size: 100%; }
   .stoch-comp-row { align-items: stretch; }
 }
@@ -6274,11 +6348,17 @@ dialog#stoch-bookmarks-dialog.stoch-bookmarks-dialog {
   .stoch-bm-dialog-body {
     padding: calc(var(--u) * 3);
   }
+  .stoch-voice-dock {
+    inset-inline: 12px;
+    inset-block-end: calc(var(--u) * 16);
+  }
+  .stoch-voice-controls { justify-content: space-between; }
 }
 
 @media (prefers-reduced-motion: reduce) {
   .stoch-quote-bar,
-  .stoch-quote-btn {
+  .stoch-quote-btn,
+  .stoch-voice-progress-fill {
     transition: none;
   }
 }

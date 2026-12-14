@@ -57,7 +57,7 @@
 
     function drawLeontief() {
       mountProbe({ E: 0.72, V: 0.14, G: 0.85, tau: 0.25 },
-        [["S_epi", 0, 1, 0.01, "E"], ["S_vital", 0, 1, 0.01, "V"], ["S_gov", 0, 1, 0.01, "G"], ["Threshold τ", 0.05, 0.6, 0.01, "tau"]],
+        [["S_epi", 0, 1, 0.01, "E"], ["S_vital", 0, 1, 0.01, "V"], ["S_gov", 0, 1, 0.01, "G"], [S.mt("probeThreshold", "Threshold τ"), 0.05, 0.6, 0.01, "tau"]],
         [640, 200],
         function (st, info, ctx) {
           var leo = Math.min(st.E, st.V, st.G), mean = (st.E + st.V + st.G) / 3, geom = Math.pow(st.E * st.V * st.G, 1 / 3), vol = Math.pow(1 - st.tau, 3);
@@ -72,35 +72,35 @@
           ctx.save(); ctx.strokeStyle = c.ink; ctx.lineWidth = 2; ctx.setLineDash([4, 3]);
           var tx = 110 + Math.round(st.tau * 420);
           ctx.beginPath(); ctx.moveTo(tx, 10); ctx.lineTo(tx, 186); ctx.stroke(); ctx.restore();
-          info.textContent = "M_Leontief=" + leo.toFixed(3) + " (" + (leo < st.tau ? "BELOW τ" : "OK") + ") vs Arithmetic Mean=" + mean.toFixed(3) + " (hides collapse!) · Geom=" + geom.toFixed(3) + " · Orthant Vol (1-τ)³=" + vol.toFixed(3);
+          info.textContent = "M_Leontief=" + leo.toFixed(3) + " (" + (leo < st.tau ? S.mt("probeBelowTau", "BELOW τ") : "OK") + ") · " + S.mt("probeMeanTrap", "Arithmetic Mean={v} (hides collapse!)", mean.toFixed(3)) + " · Geom=" + geom.toFixed(3) + " · " + S.mt("probeHidesCollapse", "Orthant Vol (1-τ)³") + "=" + vol.toFixed(3);
         });
     }
 
     function drawMeng() {
       mountProbe({ logN: 7, rho: 0.05, f: 0.02, deff: 3.0 },
-        [["log10(Population N)", 3, 9, 0.5, "logN"], ["Data-defect ρ_R,Y", 0.005, 0.25, 0.005, "rho"], ["Sampling fraction f", 0.001, 0.2, 0.005, "f"], ["Cluster DEFF", 1, 12, 0.5, "deff"]],
+        [[S.mt("probePopLog", "log10(Population N)"), 3, 9, 0.5, "logN"], [S.mt("probeDefect", "Data-defect ρ_R,Y"), 0.005, 0.25, 0.005, "rho"], [S.mt("probeSampleF", "Sampling fraction f"), 0.001, 0.2, 0.005, "f"], ["Cluster DEFF", 1, 12, 0.5, "deff"]],
         null,
         function (st, out) {
           var N = Math.pow(10, st.logN), nEff = ((1 - st.f) / Math.max(1e-6, st.f)) / Math.max(1e-9, st.rho * st.rho) / st.deff;
           var naiveN = N * st.f / st.deff, sqrtRatio = Math.sqrt(Math.max(1, naiveN) / Math.max(1, nEff));
-          out.textContent = "N=" + N.toExponential(0) + " · Reported sample (f*N/DEFF)=" + Math.round(naiveN).toLocaleString() + " → True Meng–Kish n_eff ≈ " + Math.round(nEff).toLocaleString() + " (effective precision illusion ×" + sqrtRatio.toFixed(1) + "; under ρ_R,Y≠0 big N magnifies bias rather than shrinking MSE).";
+          out.textContent = "N=" + N.toExponential(0) + " · (f*N/DEFF)=" + Math.round(naiveN).toLocaleString() + " → Meng–Kish n_eff ≈ " + Math.round(nEff).toLocaleString() + " (×" + sqrtRatio.toFixed(1) + ")";
         });
     }
 
     function drawKingman() {
       mountProbe({ rho: 0.88, c2: 2.0, Ts: 1.0, loadBits: 12, tts: 18 },
-        [["Utilization ρ", 0.2, 0.98, 0.01, "rho"], ["Variability (ca²+cs²)", 0.5, 6, 0.25, "c2"], ["Deliberate bit load (bits/s)", 2, 24, 1, "loadBits"], ["TTS_survival", 4, 40, 1, "tts"]],
+        [[S.mt("probeUtil", "Utilization ρ"), 0.2, 0.98, 0.01, "rho"], [S.mt("probeVar", "Variability (ca²+cs²)"), 0.5, 6, 0.25, "c2"], [S.mt("probeBitLoad", "Deliberate bit load (bits/s)"), 2, 24, 1, "loadBits"], ["TTS_survival", 4, 40, 1, "tts"]],
         null,
         function (st, out) {
           var wq = (st.rho / Math.max(0.01, 1 - st.rho)) * (st.c2 / 2) * st.Ts;
           var rhoCog = st.loadBits / 10.0;
-          out.textContent = "E[W_q] ≈ " + wq.toFixed(2) + " units (TTR_eff=" + (wq + st.Ts).toFixed(2) + " vs TTS_survival=" + st.tts + ") · Human throughput ρ_cog = " + st.loadBits + "/10 bits/s = " + rhoCog.toFixed(2) + (rhoCog >= 1 ? " [COMPLIANCE-DoS SATURATION >= 10 bits/s]" : " [within ceiling]");
+          out.textContent = "E[W_q] ≈ " + wq.toFixed(2) + " (TTR_eff=" + (wq + st.Ts).toFixed(2) + " vs TTS_survival=" + st.tts + ") · ρ_cog = " + st.loadBits + "/10 bits/s = " + rhoCog.toFixed(2) + (rhoCog >= 1 ? " [COMPLIANCE-DoS >= 10 bits/s]" : " [OK]");
         });
     }
 
     function drawGigerenzer() {
       mountProbe({ prev: 0.07, sens: 0.33, fpRate: 0.169 },
-        [["Prevalence", 0.01, 0.30, 0.01, "prev"], ["Sensitivity", 0.10, 0.99, 0.01, "sens"], ["False Positive Rate", 0.01, 0.40, 0.01, "fpRate"]],
+        [[S.mt("probePrevalence", "Prevalence"), 0.01, 0.30, 0.01, "prev"], [S.mt("probeSensitivity", "Sensitivity"), 0.10, 0.99, 0.01, "sens"], [S.mt("probeFpr", "False Positive Rate"), 0.01, 0.40, 0.01, "fpRate"]],
         [500, 210],
         function (st, out, ctx) {
           var sick = Math.round(1000 * st.prev), tp = Math.round(sick * st.sens), fn = sick - tp;
@@ -113,7 +113,7 @@
             ctx.fillStyle = i < tp ? c.tp : (i < sick ? c.fn : (i < sick + fp ? c.fp : c.tn));
             ctx.fillRect(4 + col * 9.8, 4 + row * 9.8, 7, 7);
           }
-          out.textContent = "Per 1,000 patients (Wong et al. 2021 Sepsis defaults): Sick=" + sick + " (TP=" + tp + ", FN=" + fn + ") · False Alerts (FP)=" + fp + " · PPV = " + tp + "/" + alerts + " = " + ppv.toFixed(1) + "%.";
+          out.textContent = "1,000 (Wong et al. 2021): Sick=" + sick + " (TP=" + tp + ", FN=" + fn + ") · FP=" + fp + " · PPV = " + tp + "/" + alerts + " = " + ppv.toFixed(1) + "%";
         });
     }
 
@@ -121,31 +121,35 @@
       activeRedraw = null;
       stage.innerHTML = "";
       var aVal = "B", bVal = "N";
-      var rowA = S.makeEl("div", "stoch-quote-seg-row"), rowB = S.makeEl("div", "stoch-quote-seg-row"), out = S.makeEl("div", "stoch-wasm-out");
+      var out = S.makeEl("div", "stoch-wasm-out");
       var ORDER = { F: [0, 1], N: [0, 0], B: [1, 1], T: [1, 0] };
-      var BY_PAIR = { "0,1": "F", "0,0": "N (Unobserved / Codd A-mark)", "1,1": "B (Contradictory — Quarantined!)", "1,0": "T" };
+      var BY_PAIR = { "0,1": "F", "0,0": "N (Codd A-mark)", "1,1": "B (Quarantined!)", "1,0": "T" };
       function upd() {
         var pa = ORDER[aVal], pb = ORDER[bVal];
         var andP = [(pa[0] & pb[0]), (pa[1] | pb[1])], orP = [(pa[0] | pb[0]), (pa[1] & pb[1])];
-        out.textContent = "A=" + aVal + ", B=" + bVal + "  ⇒  A ∧_FDE B = " + BY_PAIR[andP.join(",")] + "  |  A ∨_FDE B = " + BY_PAIR[orP.join(",")] + " · Ex falso quodlibet blocked: B stays quarantined instead of exploding into global acceptance.";
+        out.textContent = "A=" + aVal + ", B=" + bVal + "  ⇒  A ∧_FDE B = " + BY_PAIR[andP.join(",")] + "  |  A ∨_FDE B = " + BY_PAIR[orP.join(",")] + " · Ex falso quodlibet blocked";
       }
-      [["A", function (v) { aVal = v; upd(); }, rowA], ["B", function (v) { bVal = v; upd(); }, rowB]].forEach(function (cfg) {
-        cfg[2].appendChild(S.makeEl("span", "stoch-quote-ctrl-label", null, cfg[0] + ":"));
-        ["T", "F", "N", "B"].forEach(function (val) {
-          var bt = S.makeEl("button", "stoch-quote-seg-btn", { type: "button" }, val);
-          bt.addEventListener("click", function () { cfg[1](val); });
-          cfg[2].appendChild(bt);
+      [["A", aVal, function (v) { aVal = v; upd(); }], ["B", bVal, function (v) { bVal = v; upd(); }]].forEach(function (cfg) {
+        var wrap = S.makeEl("div", "stoch-comp-row");
+        wrap.appendChild(S.makeEl("span", "stoch-quote-ctrl-label", null, cfg[0] + ":"));
+        var seg = S.makeSegRow({
+          items: [["T", "T"], ["F", "F"], ["N", "N"], ["B", "B"]],
+          activeId: cfg[1],
+          onSelect: function (val) { cfg[2](val); }
         });
+        wrap.appendChild(seg.el);
+        stage.appendChild(wrap);
       });
-      stage.appendChild(rowA); stage.appendChild(rowB); stage.appendChild(out); upd();
+      stage.appendChild(S.makeEl("p", "stoch-bm-local-note", null, S.mt("anagFdeLegend", "T true · F false · N missing (Codd) · B conflict (quarantined)")));
+      stage.appendChild(out); upd();
     }
 
     var PROBES = [
-      ["leontief", "Leontief (Ch.41)", drawLeontief],
-      ["meng", "Meng/Manski (Ch.45)", drawMeng],
-      ["kingman", "Kingman/10bps (Ch.95)", drawKingman],
-      ["sepsis", "Sepsis Grid (Ch.36)", drawGigerenzer],
-      ["fde", "FDE/Codd Null (S2R2)", drawFde]
+      ["leontief", S.mt("probeLeontief", "Leontief (Ch.41)"), drawLeontief],
+      ["meng", S.mt("probeMeng", "Meng/Manski (Ch.45)"), drawMeng],
+      ["kingman", S.mt("probeKingman", "Kingman/10bps (Ch.95)"), drawKingman],
+      ["sepsis", S.mt("probeSepsis", "Sepsis Grid (Ch.36)"), drawGigerenzer],
+      ["fde", S.mt("probeFde", "FDE/Codd Null (S2R2)"), drawFde]
     ];
     var byId = {}, activeId = PROBES[0][0];
     PROBES.forEach(function (pr) { byId[pr[0]] = pr[2]; if (pr[0] === initialProbe) activeId = pr[0]; });
@@ -160,13 +164,13 @@
 
   function buildCollectiveTab(container, ctx) {
     container.innerHTML = "";
-    container.appendChild(S.makeEl("div", "stoch-comp-brake", null, "Collective Anagnórisis: local-first blind commit-reveal verification & structural dissent matrix. Zero scalar scores."));
+    container.appendChild(S.makeEl("div", "stoch-comp-brake", null, S.mt("colBanner", "Collective Anagnórisis: local-first blind commit-reveal verification & structural dissent matrix. Zero scalar scores.")));
 
     var intakeRow = S.makeEl("div", "stoch-comp-row");
-    var impVaultBtn = S.makeEl("button", "stoch-quote-seg-btn", { type: "button" }, "Import from Local Vault");
+    var impVaultBtn = S.makeEl("button", "stoch-quote-seg-btn", { type: "button" }, S.mt("colImportVault", "Import from Local Vault"));
     var statusNote = S.makeEl("span", "stoch-bm-local-note");
     var colPicker = S.makeFileButton({
-      label: "Import JSON File(s)", cls: "stoch-quote-seg-btn", accept: "application/json", multiple: true,
+      label: S.mt("colImportFiles", "Import JSON File(s)"), cls: "stoch-quote-seg-btn", accept: "application/json", multiple: true,
       onFiles: function (files) {
         Promise.all(Array.from(files).map(function (f) {
           return new Promise(function (resolve) {
@@ -175,7 +179,7 @@
             rd.readAsText(f);
           });
         })).then(function (counts) {
-          statusNote.textContent = "Imported " + counts.reduce(function (a, b) { return a + b; }, 0) + " record(s) from file(s).";
+          statusNote.textContent = S.mt("colImportedFiles", "Imported {v} record(s) from file(s).", counts.reduce(function (a, b) { return a + b; }, 0));
           renderCollective();
         });
       }
@@ -183,9 +187,9 @@
     intakeRow.appendChild(impVaultBtn); intakeRow.appendChild(colPicker.button); intakeRow.appendChild(colPicker.input); intakeRow.appendChild(statusNote);
 
     var pasteBox = S.makeEl("div", "stoch-comp-csv");
-    var pasteArea = S.makeEl("textarea", null, { placeholder: "Paste STOCH1:... share code or capsule/commit JSON...", "aria-label": "Paste Share Code or JSON" });
+    var pasteArea = S.makeEl("textarea", null, { placeholder: S.mt("colPastePh", "Paste STOCH1:... share code or capsule/commit JSON..."), "aria-label": S.mt("colPastePh", "Paste STOCH1:... share code or capsule/commit JSON...") });
     pasteBox.appendChild(pasteArea);
-    var addPasteBtn = S.makeEl("button", "stoch-quote-action-btn is-primary", { type: "button" }, "Add Share Code / JSON");
+    var addPasteBtn = S.makeEl("button", "stoch-quote-action-btn is-primary", { type: "button" }, S.mt("colAddPaste", "Add Share Code / JSON"));
 
     var stage = S.makeEl("div", "stoch-bm-list");
     container.appendChild(intakeRow); container.appendChild(pasteBox); container.appendChild(addPasteBtn); container.appendChild(stage);
@@ -218,7 +222,7 @@
     impVaultBtn.addEventListener("click", function () {
       var v = ctx.readVault(), n = 0;
       v.forEach(function (x) { if (upsertItem(x)) n++; });
-      statusNote.textContent = n ? ("Imported " + n + " capsule(s) from vault.") : "No valid vault capsules found.";
+      statusNote.textContent = n ? S.mt("colImportedVault", "Imported {v} capsule(s) from vault.", n) : S.mt("colNoVaultCaps", "No valid vault capsules found.");
       renderCollective();
     });
 
@@ -232,32 +236,32 @@
       } else {
         try { added = ingestParsedJson(JSON.parse(txt)); } catch (e) {}
       }
-      statusNote.textContent = added ? ("Added " + added + " item(s).") : "Invalid share code or JSON.";
+      statusNote.textContent = added ? S.mt("colAddedItems", "Added {v} item(s).", added) : S.mt("colInvalidPaste", "Invalid share code or JSON.");
       if (added) { pasteArea.value = ""; renderCollective(); }
     });
 
     function verifyItems(items) {
       var commits = items.filter(function (x) { return x.schema === "stoch-commit-v1"; });
       var capsules = items.filter(function (x) { return x.schema !== "stoch-commit-v1"; });
-      var commitById = {}, commitBySha = {};
+      var commitById = Object.create(null), commitBySha = Object.create(null);
       commits.forEach(function (cm) { commitById[cm.id] = cm; commitBySha[cm.sha256] = cm; });
 
       return Promise.all(capsules.map(function (cap) {
         var matchedCommit = commitById[cap.id] || (cap.sha256 ? commitBySha[cap.sha256] : null);
         return ctx.sha256Hex(ctx.canonicalPayload(cap)).then(function (h) {
           var badgeText, cls;
-          if (h === null) { badgeText = "Unverifiable (WebCrypto unavailable)"; cls = "is-warn"; }
-          else if (!cap.sha256 || h !== cap.sha256) { badgeText = "Hash Mismatch / Tampered"; cls = "is-err"; }
-          else if (matchedCommit && matchedCommit.sha256 !== h) { badgeText = "Hash Mismatch / Tampered"; cls = "is-err"; }
-          else if (matchedCommit) { badgeText = "Commit Matched & Verified"; cls = "is-ok"; }
-          else { badgeText = "Capsule Verified"; cls = "is-ok"; }
+          if (h === null) { badgeText = S.mt("anagUnverifiable", "Unverifiable (WebCrypto unavailable)"); cls = "is-warn"; }
+          else if (!cap.sha256 || h !== cap.sha256) { badgeText = S.mt("colHashMismatch", "Hash Mismatch / Tampered"); cls = "is-err"; }
+          else if (matchedCommit && matchedCommit.sha256 !== h) { badgeText = S.mt("colHashMismatch", "Hash Mismatch / Tampered"); cls = "is-err"; }
+          else if (matchedCommit) { badgeText = S.mt("colCommitMatched", "Commit Matched & Verified"); cls = "is-ok"; }
+          else { badgeText = S.mt("colCapVerified", "Capsule Verified"); cls = "is-ok"; }
           return { kind: "capsule", item: cap, status: badgeText, cls: cls, computedSha: h };
         });
       })).then(function (capResults) {
-        var capIds = {}, capShas = {};
+        var capIds = Object.create(null), capShas = Object.create(null);
         capsules.forEach(function (c) { capIds[c.id] = true; if (c.sha256) capShas[c.sha256] = true; });
         var pending = commits.filter(function (cm) { return !capIds[cm.id] && !capShas[cm.sha256]; }).map(function (cm) {
-          return { kind: "commit", item: cm, status: "Sealed Commit Awaiting Reveal", cls: "is-warn", computedSha: null };
+          return { kind: "commit", item: cm, status: S.mt("colCommitPending", "Sealed Commit Awaiting Reveal"), cls: "is-warn", computedSha: null };
         });
         return { capResults: capResults, pendingCommits: pending };
       });
@@ -267,7 +271,7 @@
       stage.innerHTML = "";
       var sess = readCollective();
       if (!sess.items.length) {
-        stage.appendChild(S.makeEl("p", "stoch-bm-empty", null, "No commits or capsules loaded in this collective session yet."));
+        stage.appendChild(S.makeEl("p", "stoch-bm-empty", null, S.mt("colEmpty", "No commits or capsules loaded in this collective session yet.")));
         return;
       }
       verifyItems(sess.items).then(function (res) {
@@ -277,9 +281,9 @@
 
         if (analysis.refusalAlerts.length) {
           var shBox = S.makeEl("div", "stoch-comp-shelter");
-          shBox.appendChild(S.makeEl("strong", null, null, "Non-Overridable Refusal & Shelter Alerts"));
+          shBox.appendChild(S.makeEl("strong", null, null, S.mt("colRefusalHdr", "Non-Overridable Refusal & Shelter Alerts")));
           analysis.refusalAlerts.forEach(function (al) {
-            shBox.appendChild(S.makeEl("p", null, null, al.code + " invoked by: " + al.participants.join(", ")));
+            shBox.appendChild(S.makeEl("p", null, null, al.code + " " + S.mt("colInvokedBy", "invoked by") + ": " + al.participants.join(", ")));
           });
           stage.appendChild(shBox);
         }
@@ -288,24 +292,24 @@
           var matWrap = S.makeEl("div", "stoch-comp-matrix");
           var tbl = S.makeEl("table");
           var thead = S.makeEl("thead"), hr = S.makeEl("tr");
-          ["Site", "Coverage Status", "Present", "Dissent / Absent"].forEach(function (h) { hr.appendChild(S.makeEl("th", null, null, h)); });
+          [S.mt("colThSite", "Site"), S.mt("colThCoverage", "Coverage Status"), S.mt("colThPresent", "Present"), S.mt("colThDissent", "Dissent / Absent")].forEach(function (h) { hr.appendChild(S.makeEl("th", null, null, h)); });
           thead.appendChild(hr); tbl.appendChild(thead);
           var tb = S.makeEl("tbody");
           SITES.forEach(function (ts) {
             var tr = S.makeEl("tr");
             tr.appendChild(S.makeEl("td", null, null, ts));
             if (analysis.blindSpots.indexOf(ts) !== -1) {
-              var tdB = S.makeEl("td"); tdB.appendChild(S.makeEl("span", "stoch-comp-badge is-blind", null, "Blind Spot (0)"));
-              tr.appendChild(tdB); tr.appendChild(S.makeEl("td", null, null, "—")); tr.appendChild(S.makeEl("td", null, null, "All omitted"));
+              var tdB = S.makeEl("td"); tdB.appendChild(S.makeEl("span", "stoch-comp-badge is-blind", null, S.mt("colBlindSpot", "Blind Spot (0)")));
+              tr.appendChild(tdB); tr.appendChild(S.makeEl("td", null, null, "—")); tr.appendChild(S.makeEl("td", null, null, S.mt("colAllOmitted", "All omitted")));
             } else if (analysis.shared.indexOf(ts) !== -1) {
-              var tdS = S.makeEl("td"); tdS.appendChild(S.makeEl("span", "stoch-comp-badge is-ok", null, "Shared"));
-              tr.appendChild(tdS); tr.appendChild(S.makeEl("td", null, null, "All (" + analysis.count + ")")); tr.appendChild(S.makeEl("td", null, null, "—"));
+              var tdS = S.makeEl("td"); tdS.appendChild(S.makeEl("span", "stoch-comp-badge is-ok", null, S.mt("colShared", "Shared")));
+              tr.appendChild(tdS); tr.appendChild(S.makeEl("td", null, null, S.mt("colAllN", "All ({v})", analysis.count))); tr.appendChild(S.makeEl("td", null, null, "—"));
             } else {
               var ct = analysis.contested.filter(function (c) { return c.site === ts; })[0];
-              var tdC = S.makeEl("td"); tdC.appendChild(S.makeEl("span", "stoch-comp-badge is-dissent", null, "Contested"));
+              var tdC = S.makeEl("td"); tdC.appendChild(S.makeEl("span", "stoch-comp-badge is-dissent", null, S.mt("colContested", "Contested")));
               tr.appendChild(tdC);
               tr.appendChild(S.makeEl("td", null, null, ct.present.join(", ")));
-              tr.appendChild(S.makeEl("td", null, null, "Minority dissent: " + ct.minority.join(", ")));
+              tr.appendChild(S.makeEl("td", null, null, S.mt("colMinorityDissent", "Minority dissent") + ": " + ct.minority.join(", ")));
             }
             tb.appendChild(tr);
           });
@@ -314,15 +318,22 @@
 
           if (analysis.contested.length) {
             var disBox = S.makeEl("div", "stoch-comp-dissent");
-            disBox.appendChild(S.makeEl("strong", null, null, "Preserved Minority Dissent"));
+            disBox.appendChild(S.makeEl("strong", null, null, S.mt("colPreservedDissent", "Preserved Minority Dissent")));
             analysis.contested.forEach(function (ct) {
-              disBox.appendChild(S.makeEl("p", null, null, ct.site + " — Present: [" + ct.present.join(", ") + "] vs Absent: [" + ct.absent.join(", ") + "]"));
+              disBox.appendChild(S.makeEl("p", null, null, ct.site + " — " + S.mt("colThPresent", "Present") + ": [" + ct.present.join(", ") + "] vs " + S.mt("colThDissent", "Dissent / Absent") + ": [" + ct.absent.join(", ") + "]"));
             });
             stage.appendChild(disBox);
           }
 
           var fCounts = FALSIFIERS.map(function (f) { return f + ": " + analysis.falsifierCounts[f]; }).join(" · ");
-          stage.appendChild(S.makeEl("p", "stoch-bm-local-note", null, "Falsifier Coverage: " + fCounts));
+          stage.appendChild(S.makeEl("p", "stoch-bm-local-note", null, S.mt("colFalsifierCov", "Falsifier Coverage") + ": " + fCounts));
+        }
+
+        function removeSessionItem(id, schema) {
+          var cur = readCollective();
+          cur.items = cur.items.filter(function (x) { return !(x.id === id && x.schema === schema); });
+          writeCollective(cur);
+          renderCollective();
         }
 
         if (res.pendingCommits.length) {
@@ -330,7 +341,12 @@
             var cm = pc.item, cCard = S.makeEl("div", "stoch-bm-item");
             var row = S.makeEl("div", "stoch-comp-row");
             row.appendChild(S.makeEl("strong", null, null, (cm.alias || cm.id) + " [" + cm.room + "]"));
-            row.appendChild(S.makeEl("span", "stoch-comp-badge " + pc.cls, null, pc.status));
+            var rightGrp = S.makeEl("div", "stoch-quote-seg-row");
+            rightGrp.appendChild(S.makeEl("span", "stoch-comp-badge " + pc.cls, null, pc.status));
+            var rBtn = S.makeEl("button", "stoch-bm-mini-btn stoch-bm-del-btn", { type: "button", "aria-label": S.mt("colRemoveItem", "Remove item") }, "✕");
+            rBtn.addEventListener("click", function () { removeSessionItem(cm.id, cm.schema); });
+            rightGrp.appendChild(rBtn);
+            row.appendChild(rightGrp);
             cCard.appendChild(row);
             cCard.appendChild(S.makeEl("p", "stoch-bm-local-note", null, "Commit SHA-256: " + cm.sha256.slice(0, 24) + "…"));
             stage.appendChild(cCard);
@@ -342,7 +358,12 @@
           var c = cr.item, card = S.makeEl("article", "stoch-bm-item");
           var hdr = S.makeEl("div", "stoch-comp-row");
           hdr.appendChild(S.makeEl("strong", null, null, (c.alias ? c.alias + " — " : "") + c.title));
-          hdr.appendChild(S.makeEl("span", "stoch-comp-badge " + cr.cls, null, cr.status));
+          var rightGrp = S.makeEl("div", "stoch-quote-seg-row");
+          rightGrp.appendChild(S.makeEl("span", "stoch-comp-badge " + cr.cls, null, cr.status));
+          var rBtn = S.makeEl("button", "stoch-bm-mini-btn stoch-bm-del-btn", { type: "button", "aria-label": S.mt("colRemoveItem", "Remove item") }, "✕");
+          rBtn.addEventListener("click", function () { removeSessionItem(c.id, c.schema); });
+          rightGrp.appendChild(rBtn);
+          hdr.appendChild(rightGrp);
           card.appendChild(hdr);
           card.appendChild(S.makeEl("p", "stoch-bm-local-note", null, "Sites: {" + c.sites.join(",") + "}" + (c.falsifiers && c.falsifiers.length ? " · Falsifiers: " + c.falsifiers.join(",") : "") + (c.refusals && c.refusals.length ? " · Refusals: " + c.refusals.join(",") : "")));
           card.appendChild(S.makeEl("p", null, null, "P1: " + (c.p1 || "—")));
@@ -354,10 +375,10 @@
         if (res.capResults.length) stage.appendChild(cmpGrid);
 
         var reForm = S.makeEl("section", "stoch-comp-case");
-        reForm.appendChild(S.makeEl("h4", null, null, "Collective Counter-Inductive Reopening"));
-        var premI = S.makeEl("textarea", "stoch-filter-input", { placeholder: "Shared reopened premise (what evidence forced reopening?)" });
-        var dissI = S.makeEl("textarea", "stoch-filter-input", { placeholder: "Preserved minority dissents (never averaged out)" });
-        var sealColBtn = S.makeEl("button", "stoch-quote-action-btn is-primary", { type: "button" }, "Seal Collective Reopening (SHA-256)");
+        reForm.appendChild(S.makeEl("h4", null, null, S.mt("colReopenHdr", "Collective Counter-Inductive Reopening")));
+        var premI = S.makeEl("textarea", "stoch-filter-input", { placeholder: S.mt("colReopenPremPh", "Shared reopened premise (what evidence forced reopening?)") });
+        var dissI = S.makeEl("textarea", "stoch-filter-input", { placeholder: S.mt("colReopenDissPh", "Preserved minority dissents (never averaged out)") });
+        var sealColBtn = S.makeEl("button", "stoch-quote-action-btn is-primary", { type: "button" }, S.mt("colSealReopen", "Seal Collective Reopening (SHA-256)"));
         sealColBtn.addEventListener("click", function () {
           var prem = premI.value.trim(), diss = dissI.value.trim();
           if (!prem) { premI.focus(); return; }
@@ -372,12 +393,12 @@
         });
         reForm.appendChild(premI); reForm.appendChild(dissI); reForm.appendChild(sealColBtn);
         (sess.reopenings || []).forEach(function (rp) {
-          reForm.appendChild(S.makeEl("blockquote", "stoch-bm-quote", null, "[Collective Reopening " + rp.at + (rp.sha256 ? " · " + rp.sha256.slice(0, 12) : "") + "] Premise: " + rp.premise + (rp.dissents ? " | Minority Dissent: " + rp.dissents : "")));
+          reForm.appendChild(S.makeEl("blockquote", "stoch-bm-quote", null, "[" + S.mt("colReopenHdr", "Collective Counter-Inductive Reopening") + " " + rp.at + (rp.sha256 ? " · " + rp.sha256.slice(0, 12) : "") + "] " + rp.premise + (rp.dissents ? " | " + S.mt("colMinorityDissent", "Minority dissent") + ": " + rp.dissents : "")));
         });
         stage.appendChild(reForm);
 
         var expRow = S.makeEl("div", "stoch-comp-row");
-        var mdBtn = S.makeEl("button", "stoch-bm-mini-btn", { type: "button" }, "Export Markdown Dossier");
+        var mdBtn = S.makeEl("button", "stoch-bm-mini-btn", { type: "button" }, S.mt("colExportMd", "Export Markdown Dossier"));
         mdBtn.addEventListener("click", function () {
           var lines = ["# Collective Anagnórisis Dossier", ""];
           res.capResults.forEach(function (cr) {
@@ -392,12 +413,30 @@
           (sess.reopenings || []).forEach(function (rp) { lines.push("", "> Collective Reopening (" + rp.at + "): " + rp.premise + (rp.dissents ? " | Dissent: " + rp.dissents : "")); });
           S.dlBlob(new Blob([lines.join("\n")], { type: "text/markdown" }), "collective-anagnorisis-dossier.md");
         });
-        var jsonBtn = S.makeEl("button", "stoch-bm-mini-btn", { type: "button" }, "Export Session JSON");
+        var jsonBtn = S.makeEl("button", "stoch-bm-mini-btn", { type: "button" }, S.mt("colExportJson", "Export Session JSON"));
         jsonBtn.addEventListener("click", function () {
           S.dlBlob(new Blob([JSON.stringify(sess, null, 2)], { type: "application/json" }), "stochology-collective-session.json");
         });
-        var clrBtn = S.makeEl("button", "stoch-bm-mini-btn stoch-bm-del-btn", { type: "button" }, "Clear Session");
-        clrBtn.addEventListener("click", function () { writeCollective({ items: [], reopenings: [] }); renderCollective(); });
+        var clrLabel = S.mt("colClearSession", "Clear Session");
+        var clrBtn = S.makeEl("button", "stoch-bm-mini-btn stoch-bm-del-btn", { type: "button" }, clrLabel);
+        var clrTimer = null;
+        clrBtn.addEventListener("click", function () {
+          if (clrBtn.classList.contains("is-armed")) {
+            if (clrTimer) { clearTimeout(clrTimer); clrTimer = null; }
+            clrBtn.classList.remove("is-armed");
+            clrBtn.textContent = clrLabel;
+            writeCollective({ items: [], reopenings: [] });
+            renderCollective();
+            return;
+          }
+          clrBtn.classList.add("is-armed");
+          clrBtn.textContent = S.mt("anagConfirmDel", "Confirm?");
+          clrTimer = setTimeout(function () {
+            clrBtn.classList.remove("is-armed");
+            clrBtn.textContent = clrLabel;
+            clrTimer = null;
+          }, 3500);
+        });
         expRow.appendChild(mdBtn); expRow.appendChild(jsonBtn); expRow.appendChild(clrBtn);
         stage.appendChild(expRow);
       });

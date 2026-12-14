@@ -136,29 +136,64 @@
     return base;
   }
 
+  function makeMetricTile(lbl, val, modCls) {
+    var tile = S.makeEl("div", "stoch-wasm-metric" + (modCls ? " " + modCls : ""));
+    tile.appendChild(S.makeEl("span", "stoch-wasm-metric-k", null, lbl));
+    tile.appendChild(S.makeEl("strong", "stoch-wasm-metric-v", null, String(val)));
+    return tile;
+  }
+
   function openWasmLab(opener) {
-    var curState = cloneState(PRESETS.interior);
-    var triples = [
+    var DEFAULT_TRIPLES = [
       { e: 520000, v: 410000, g: 600000, theta: 450000, absorbed: 0, reserve: 120 },
       { e: 480000, v: 260000, g: 590000, theta: 180000, absorbed: 0, reserve: 95 }
     ];
+    var curState = cloneState(PRESETS.interior);
+    var activePreset = "interior";
+    var triples = DEFAULT_TRIPLES.map(function (x) { return Object.assign({}, x); });
     var tm = S.createTabbedModal({
       id: "stoch-wasm-dialog", title: S.mt("wasmTitle", "WASM Triad & Grammar Lab"), cls: "stoch-wide-modal", opener: opener,
-      tabs: [["probe", "1. 5-Stage Probe"], ["wire", "2. Telos/Skopos ABI Map"], ["fold", "3. Ex-Post Diagnose()"], ["seal", "4. Fixture SHA-256"]]
+      tabs: [
+        ["probe", S.mt("wasmTabProbe", "1. 5-Stage Probe")],
+        ["wire", S.mt("wasmTabWire", "2. Telos/Skopos ABI Map")],
+        ["fold", S.mt("wasmTabFold", "3. Ex-Post Diagnose()")],
+        ["seal", S.mt("wasmTabSeal", "4. Fixture SHA-256")]
+      ]
     });
     var mdl = tm.mdl, pProbe = tm.panels.probe, pWire = tm.panels.wire, pFold = tm.panels.fold, pSeal = tm.panels.seal;
 
     var outBox = S.makeEl("div", "stoch-wasm-out");
-    var presetRow = S.makeEl("div", "stoch-quote-seg-row");
+    var presetRow = S.makeEl("div", "stoch-quote-seg-row"), presetBtns = {};
+    var presetLabels = {
+      interior: S.mt("wasmPresetInterior", "Interior"),
+      boundary: S.mt("wasmPresetBoundary", "Boundary"),
+      collapse: S.mt("wasmPresetCollapse", "Collapse"),
+      unparsableMissing: S.mt("wasmPresetMissing", "Missing Axis (-1)"),
+      unparsableReopen: S.mt("wasmPresetReopen", "Reopen Sealed"),
+      unparsableTape: S.mt("wasmPresetTape", "Unattested Tape")
+    };
     Object.keys(PRESETS).forEach(function (pk2) {
-      var pb = S.makeEl("button", "stoch-quote-seg-btn", { type: "button" }, PRESETS[pk2].label);
-      pb.addEventListener("click", function () { curState = cloneState(PRESETS[pk2]); refreshProbe(); });
+      var pb = S.makeEl("button", "stoch-quote-seg-btn", { type: "button", "aria-pressed": pk2 === activePreset ? "true" : "false" }, presetLabels[pk2] || PRESETS[pk2].label);
+      pb.addEventListener("click", function () { curState = cloneState(PRESETS[pk2]); activePreset = pk2; refreshProbe(); });
+      presetBtns[pk2] = pb;
       presetRow.appendChild(pb);
     });
+    var resetProbeBtn = S.makeEl("button", "stoch-bm-mini-btn", { type: "button" }, S.mt("wasmReset", "Reset"));
+    resetProbeBtn.addEventListener("click", function () { curState = cloneState(PRESETS.interior); activePreset = "interior"; refreshProbe(); });
+    presetRow.appendChild(resetProbeBtn);
+
+    function syncPresetBtns() {
+      Object.keys(presetBtns).forEach(function (k) {
+        presetBtns[k].setAttribute("aria-pressed", k === activePreset ? "true" : "false");
+      });
+    }
 
     var grid = S.makeEl("div", "stoch-wasm-grid");
     var guardInputs = [];
-    ["T1 Frame", "T2 Severity", "T3 Archive", "T4 Form.", "T5 Clock", "T6 Perf.", "T7 Liab."].forEach(function (lbl, idx) {
+    [
+      S.mt("wasmSiteT1", "T1 Frame"), S.mt("wasmSiteT2", "T2 Severity"), S.mt("wasmSiteT3", "T3 Archive"),
+      S.mt("wasmSiteT4", "T4 Form."), S.mt("wasmSiteT5", "T5 Clock"), S.mt("wasmSiteT6", "T6 Perf."), S.mt("wasmSiteT7", "T7 Liab.")
+    ].forEach(function (lbl, idx) {
       var wrap = S.makeEl("label", "stoch-wasm-field", { "data-site": "T" + (idx + 1) });
       wrap.appendChild(S.makeEl("span", null, null, lbl));
       var inp = S.makeEl("input", null, { type: "number", step: "50000", value: String(curState.guard[idx]) });
@@ -166,52 +201,101 @@
         var parsed = parseInt(inp.value, 10);
         curState.guard[idx] = Number.isSafeInteger(parsed) ? parsed : -1;
         inp.value = String(curState.guard[idx]);
+        activePreset = ""; syncPresetBtns();
         runProbe();
       });
-      var missB = S.makeEl("button", "stoch-bm-mini-btn", { type: "button" }, "Missing (-1)");
-      missB.addEventListener("click", function () { curState.instrument = 1; curState.missingSlot = idx + 1; curState.guard[idx] = -1; inp.value = "-1"; runProbe(); });
+      var missB = S.makeEl("button", "stoch-bm-mini-btn", { type: "button" }, S.mt("wasmMissingBtn", "Missing (-1)"));
+      missB.addEventListener("click", function () {
+        curState.instrument = 1; curState.missingSlot = idx + 1; curState.guard[idx] = -1; inp.value = "-1";
+        activePreset = ""; syncPresetBtns();
+        runProbe();
+      });
       wrap.appendChild(inp); wrap.appendChild(missB); grid.appendChild(wrap);
       guardInputs.push(inp);
     });
 
     var flagsRow = S.makeEl("div", "stoch-quote-seg-row"), flagBtns = [];
-    [["reopenSealed", "reopen_sealed"], ["clocksMissing", "clocks_missing"], ["govCorrupt", "gov_corrupt"], ["vitalFloor", "vital_floor"]].forEach(function (fl) {
-      var cb = S.makeEl("button", "stoch-quote-seg-btn", { type: "button", "aria-pressed": "false" }, fl[1]);
-      cb.addEventListener("click", function () { curState[fl[0]] = curState[fl[0]] ? 0 : 1; cb.setAttribute("aria-pressed", curState[fl[0]] ? "true" : "false"); runProbe(); });
+    [
+      ["reopenSealed", "reopen_sealed", S.mt("wasmFlagReopen", "Reopen sealed")],
+      ["clocksMissing", "clocks_missing", S.mt("wasmFlagClocks", "Clocks missing")],
+      ["govCorrupt", "gov_corrupt", S.mt("wasmFlagGov", "Governance corrupt")],
+      ["vitalFloor", "vital_floor", S.mt("wasmFlagVital", "Vital floor breach")]
+    ].forEach(function (fl) {
+      var cb = S.makeEl("button", "stoch-quote-seg-btn", { type: "button", "aria-pressed": "false", title: fl[1] }, fl[2]);
+      cb.addEventListener("click", function () {
+        curState[fl[0]] = curState[fl[0]] ? 0 : 1;
+        cb.setAttribute("aria-pressed", curState[fl[0]] ? "true" : "false");
+        activePreset = ""; syncPresetBtns();
+        runProbe();
+      });
       flagBtns.push([fl[0], cb]);
       flagsRow.appendChild(cb);
     });
 
     pProbe.appendChild(presetRow); pProbe.appendChild(flagsRow); pProbe.appendChild(grid); pProbe.appendChild(outBox);
 
+    var tblWrap = S.makeEl("div", "stoch-wasm-table-wrap");
     var tbl = S.makeEl("table", "stoch-wasm-table");
-    WIRE_FIELDS.forEach(function (wf) {
+    var thead = S.makeEl("thead"), thr = S.makeEl("tr");
+    [S.mt("wasmThBytes", "Bytes"), S.mt("wasmThField", "Field"), S.mt("wasmThRole", "Role")].forEach(function (h) { thr.appendChild(S.makeEl("th", null, null, h)); });
+    thead.appendChild(thr); tbl.appendChild(thead);
+    var tbody = S.makeEl("tbody");
+    WIRE_FIELDS.forEach(function (wf, wfIdx) {
       var tr = S.makeEl("tr");
-      wf.forEach(function (c) { tr.appendChild(S.makeEl("td", null, null, c)); });
-      tbl.appendChild(tr);
+      wf.forEach(function (c, cIdx) {
+        var txt = (wfIdx === WIRE_FIELDS.length - 1 && cIdx === 2) ? S.mt("wasmWireAbsent", "ARCHITECTURALLY ABSENT — ContingencyTape::new(0) in accept()") : c;
+        tr.appendChild(S.makeEl("td", null, null, txt));
+      });
+      tbody.appendChild(tr);
     });
-    pWire.appendChild(S.makeEl("p", "stoch-bm-local-note", null, "Fixed 256-byte StateRec wire layout. accept() passes ContingencyTape::new(0) so outcome invariance holds by omission."));
-    pWire.appendChild(tbl);
+    tbl.appendChild(tbody);
+    tblWrap.appendChild(tbl);
+    pWire.appendChild(S.makeEl("p", "stoch-bm-local-note", null, S.mt("wasmWireNote", "Fixed 256-byte StateRec wire layout. accept() passes ContingencyTape::new(0) so outcome invariance holds by omission.")));
+    pWire.appendChild(tblWrap);
 
-    var foldNote = S.makeEl("p", "stoch-bm-local-note", null, "Isolated Ex-Post Trajectory Fold (DiagnosisOut ≠ StateRec — cannot feed back into step()).");
+    var foldNote = S.makeEl("p", "stoch-bm-local-note", null, S.mt("wasmFoldNote", "Isolated Ex-Post Trajectory Fold (DiagnosisOut ≠ StateRec — cannot feed back into step())."));
     var foldOut = S.makeEl("div", "stoch-wasm-out");
     var foldList = S.makeEl("div", "stoch-bm-list");
     var foldBtns = S.makeEl("div", "stoch-quote-seg-row");
-    [["+ Add StepTriple", { e: 550000, v: 190000, g: 510000, theta: 120000, absorbed: 0, reserve: 40 }], ["+ Add Absorbed Step", { e: 500000, v: -1, g: 500000, theta: 0, absorbed: 1, reserve: 0 }]].forEach(function (sp) {
+    [[S.mt("wasmAddStep", "+ Add StepTriple"), { e: 550000, v: 190000, g: 510000, theta: 120000, absorbed: 0, reserve: 40 }], [S.mt("wasmAddAbsorbed", "+ Add Absorbed Step"), { e: 500000, v: -1, g: 500000, theta: 0, absorbed: 1, reserve: 0 }]].forEach(function (sp) {
       var b = S.makeEl("button", "stoch-quote-seg-btn", { type: "button" }, sp[0]);
       b.addEventListener("click", function () { triples.push(Object.assign({}, sp[1])); renderFold(); });
       foldBtns.appendChild(b);
     });
+    var resetFoldBtn = S.makeEl("button", "stoch-bm-mini-btn", { type: "button" }, S.mt("wasmReset", "Reset"));
+    resetFoldBtn.addEventListener("click", function () {
+      triples = DEFAULT_TRIPLES.map(function (x) { return Object.assign({}, x); });
+      renderFold();
+    });
+    foldBtns.appendChild(resetFoldBtn);
     pFold.appendChild(foldNote); pFold.appendChild(foldBtns); pFold.appendChild(foldList); pFold.appendChild(foldOut);
 
     var coreRef = null;
+    function verdictBadgeCls(v) {
+      if (v === "Interior") return "is-ok";
+      if (v === "Boundary") return "is-warn";
+      return "is-err";
+    }
     function runProbe() {
       if (!coreRef) return;
       var res = coreRef.evalState(curState);
-      outBox.textContent = "accept(): " + res.verdict + " (tag=" + res.aTag + ", reason=" + (REASONS[res.reason] || res.reason) + ", site=" + res.site + ", margin=" + res.margin + ")  |  step(): " + res.regime + " (payload0=" + res.payload0 + ")";
+      outBox.innerHTML = "";
       outBox.setAttribute("data-verdict", res.verdict.toLowerCase());
+      var vRow = S.makeEl("div", "stoch-wasm-verdict-row");
+      vRow.appendChild(S.makeEl("span", "stoch-comp-badge " + verdictBadgeCls(res.verdict), null, "accept(): " + res.verdict + " (#" + res.aTag + ")"));
+      vRow.appendChild(S.makeEl("span", "stoch-comp-badge", null, "step(): " + res.regime));
+      var mGrid = S.makeEl("div", "stoch-wasm-metrics");
+      mGrid.appendChild(makeMetricTile(S.mt("wasmMetricVerdict", "accept() verdict"), res.verdict + " (tag=" + res.aTag + ")"));
+      mGrid.appendChild(makeMetricTile(S.mt("wasmMetricReason", "Reason"), REASONS[res.reason] || res.reason));
+      mGrid.appendChild(makeMetricTile(S.mt("wasmMetricSite", "Site"), res.site === 0 ? "0" : ("T" + res.site)));
+      mGrid.appendChild(makeMetricTile(S.mt("wasmMetricMargin", "Margin"), res.margin));
+      mGrid.appendChild(makeMetricTile(S.mt("wasmMetricRegime", "step() regime"), res.regime));
+      mGrid.appendChild(makeMetricTile(S.mt("wasmMetricPayload", "Payload"), res.payload0));
+      outBox.appendChild(vRow);
+      outBox.appendChild(mGrid);
     }
     function refreshProbe() {
+      syncPresetBtns();
       guardInputs.forEach(function (inp, i) { inp.value = String(curState.guard[i]); });
       flagBtns.forEach(function (fb) { fb[1].setAttribute("aria-pressed", curState[fb[0]] ? "true" : "false"); });
       runProbe();
@@ -219,28 +303,66 @@
     function renderFold() {
       foldList.innerHTML = "";
       triples.forEach(function (tr, idx) {
-        var r = S.makeEl("div", "stoch-bm-item");
-        r.textContent = "Step " + idx + ": E=" + tr.e + " V=" + tr.v + " G=" + tr.g + " Θ=" + tr.theta + (tr.absorbed ? " [ABSORBED]" : "") + " reserve=" + tr.reserve;
+        var r = S.makeEl("div", "stoch-bm-item stoch-comp-row");
+        var txt = S.mt("wasmStepLbl", "Step") + " " + idx + ": E=" + tr.e + " V=" + tr.v + " G=" + tr.g + " Θ=" + tr.theta + (tr.absorbed ? " " + S.mt("wasmAbsorbedTag", "[ABSORBED]") : "") + " reserve=" + tr.reserve;
+        r.appendChild(S.makeEl("span", "stoch-bm-local-note", null, txt));
+        var remBtn = S.makeEl("button", "stoch-bm-mini-btn stoch-bm-del-btn", {
+          type: "button",
+          "aria-label": S.mt("wasmRemoveStep", "Remove step"),
+          title: S.mt("wasmRemoveStep", "Remove step")
+        }, "✕");
+        remBtn.disabled = triples.length <= 1;
+        remBtn.addEventListener("click", function () {
+          if (triples.length <= 1) return;
+          triples.splice(idx, 1);
+          renderFold();
+        });
+        r.appendChild(remBtn);
         foldList.appendChild(r);
       });
       if (coreRef) {
         var d = coreRef.diagnose(triples);
-        foldOut.textContent = d.err ? ("Error " + d.err) : ("diagnose(): binding=" + d.bindingAxis + " · S_epi=" + d.sEpi + " · S_vital=" + d.sVital + " · S_gov=" + d.sGov + " · Θ_basin=" + d.thetaBasin + " · absorbed=" + d.absorbed + " · ruin_step=" + d.ruinStep);
+        foldOut.innerHTML = "";
+        if (d.err) {
+          foldOut.textContent = S.mt("wasmErr", "WASM error: {v}", d.err);
+          return;
+        }
+        var mGrid = S.makeEl("div", "stoch-wasm-metrics");
+        mGrid.appendChild(makeMetricTile(S.mt("wasmMetricBinding", "Binding axis"), d.bindingAxis));
+        mGrid.appendChild(makeMetricTile("S_epi", d.sEpi));
+        mGrid.appendChild(makeMetricTile("S_vital", d.sVital));
+        mGrid.appendChild(makeMetricTile("S_gov", d.sGov));
+        mGrid.appendChild(makeMetricTile("Θ_basin", d.thetaBasin));
+        mGrid.appendChild(makeMetricTile(S.mt("wasmMetricAbsorbed", "Absorbed"), String(d.absorbed)));
+        mGrid.appendChild(makeMetricTile(S.mt("wasmMetricRuin", "Ruin step"), d.ruinStep));
+        foldOut.appendChild(mGrid);
       }
     }
 
     mdl.open(opener);
-    outBox.textContent = "Loading stoch_abi.wasm...";
+    outBox.textContent = S.mt("wasmLoading", "Loading stoch_abi.wasm...");
     loadWasmCore().then(function (core) {
       coreRef = core;
       refreshProbe();
       renderFold();
       pSeal.innerHTML = "";
-      pSeal.appendChild(S.makeEl("p", null, null, "Binary size: " + core.sizeBytes + " bytes (budget <= 16,384 B) · Zero imports"));
-      pSeal.appendChild(S.makeEl("p", null, null, "Exports: " + core.exports.join(", ")));
-      pSeal.appendChild(S.makeEl("pre", "stoch-cite-pre", null, "vectors_hash() SHA-256:\n" + core.digestHex()));
+      pSeal.appendChild(S.makeEl("p", null, null, S.mt("wasmBinSummary", "Binary size: {v} bytes (budget <= 16,384 B) · Zero imports", core.sizeBytes)));
+      pSeal.appendChild(S.makeEl("p", null, null, S.mt("wasmExports", "Exports: {v}", core.exports.join(", "))));
+      var shaHex = core.digestHex();
+      var shaHead = S.makeEl("div", "stoch-comp-row");
+      shaHead.appendChild(S.makeEl("strong", "stoch-bm-local-note", null, "vectors_hash() SHA-256"));
+      var copyShaBtn = S.makeEl("button", "stoch-bm-mini-btn", { type: "button" }, S.mt("wasmCopySha", "Copy SHA-256"));
+      copyShaBtn.addEventListener("click", function () {
+        S.copyText(shaHex).then(function () {
+          copyShaBtn.textContent = "✓";
+          setTimeout(function () { copyShaBtn.textContent = S.mt("wasmCopySha", "Copy SHA-256"); }, 1200);
+        }).catch(function () {});
+      });
+      shaHead.appendChild(copyShaBtn);
+      pSeal.appendChild(shaHead);
+      pSeal.appendChild(S.makeEl("pre", "stoch-cite-pre", null, shaHex));
     }).catch(function (err) {
-      outBox.textContent = "WASM error: " + String(err && err.message || err);
+      outBox.textContent = S.mt("wasmErr", "WASM error: {v}", String(err && err.message || err));
     });
   }
 

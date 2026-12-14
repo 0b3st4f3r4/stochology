@@ -10,6 +10,7 @@ import re
 import shutil
 import subprocess
 import sys
+import tarfile
 from pathlib import Path
 
 _TOOLS_DIR = str(Path(__file__).resolve().parent)
@@ -46,7 +47,8 @@ PLATE_IMG_OR_PICTURE_RE = re.compile(
 )
 
 DOI_RE = re.compile(r"<(https?://doi\.org/[^>]+)>|(https?://doi\.org/\S+)")
-TERM_RE = re.compile(r"^- \*\*([^*.]+?)(?:\.)?\*\*\s*(.+)$")
+TERM_RE = re.compile(r"^- \*\*(.+?)\*\*\s*(.+)$")
+TABLE_SEP_RE = re.compile(r"^\|\s*:?---")
 
 COLLISION_SYMBOLS = {"R", "S", "ρ", "rho", "τ", "tau", "V", "K", "k", "α", "alpha", "ε", "eps"}
 
@@ -74,6 +76,7 @@ LEAN_CHAPTER_MAP = [
     {"thm": "contingency_invariance", "chapters": [29, 41, 51, 86, 92], "plane": "E/G", "note": "accept(tx) is bit-invariant under changes to Tx.contingency (skopos)."},
     {"thm": "non_compensatory_leontief", "chapters": [8, 29, 41, 50], "plane": "All", "note": "Any axis below tau forces min3(e, v, g) < tau without substitution."},
     {"thm": "stage_non_commutation_119", "chapters": [41, 50, 92], "plane": "Grammar", "note": "All 120 permutations of stages 1..5 yield a separating order defect (checked vs canonical order)."},
+    {"thm": "product_245_and_bipartition", "chapters": [9, 51, 85, 96], "plane": "Architecture", "note": "tableB1 sums to 245 configurations (105 endo, 140 exo), 1680 P7□J(7,3) and 2205 K7□J(7,3) edges."},
     {"thm": "seven_guard_sites", "chapters": [29, 41, 50, 86], "plane": "All", "note": "3*(3-1)+1 = 7 constitutive mediation crossings T1..T7."},
     {"thm": "vandermonde_35_and_partition", "chapters": [9, 51, 96], "plane": "Architecture", "note": "12 + 9 + 9 + 4 + 1 = 35 and 5 * 7 = 35 across Part V."},
     {"thm": "johnson_j73_invariants", "chapters": [51, 85, 96], "plane": "Architecture", "note": "35 triples form a 12-regular Johnson graph J(7,3) with 210 couplings."},
@@ -304,6 +307,618 @@ def build_atlas_json() -> dict:
     }
 
 
+LEAN_MODULE_META: dict[str, tuple[str, list[int]]] = {
+    "StochologyInvariants.lean": ("Core", [8, 29, 41, 47, 50, 51, 85, 86, 92, 97, 98]),
+    "Basic.lean": ("All", [8, 29, 41, 50]),
+    "Accept.lean": ("E/G", [29, 41, 50, 51, 86, 92]),
+    "Diagnose.lean": ("V", [47, 50, 90, 97]),
+    "Grammar.lean": ("Grammar", [41, 50, 92]),
+    "StepTypes.lean": ("Grammar", [41, 50]),
+    "Step.lean": ("Grammar", [41, 50, 56, 92]),
+    "BasinGuard.lean": ("V/G", [41, 50, 86, 92]),
+    "StepGrids.lean": ("Grammar", [50, 56]),
+    "VectorsSchema.lean": ("Grammar", [50, 56]),
+    "VectorsStep.lean": ("Grammar", [50, 56]),
+    "VectorsAcceptDiag.lean": ("Grammar", [50, 56]),
+    "Vectors.lean": ("Grammar", [50, 56]),
+    "TopologyTable.lean": ("Architecture", [51, 85]),
+    "Topology.lean": ("Architecture", [9, 51, 85, 96]),
+    "ConeGraphData.lean": ("Architecture", [51, 85]),
+    "ConeGraph.lean": ("Architecture", [51, 85, 96]),
+    "ConeFunctor.lean": ("Architecture", [51, 85, 96]),
+    "CrdtTypes.lean": ("G", [49, 50, 76, 85]),
+    "CrdtQueue.lean": ("G", [49, 50, 76]),
+    "CrdtRehab.lean": ("G", [49, 80, 85]),
+    "CrdtWitness.lean": ("G", [49, 50, 95, 98]),
+    "RatAlgebra.lean": ("All", [9, 10]),
+    "AlgebraFilter1.lean": ("E", [10, 12, 31, 35, 36, 44, 45]),
+    "AlgebraFilter2.lean": ("V", [21, 37, 46, 47]),
+    "AlgebraFilter3.lean": ("G", [40, 48, 49, 50]),
+    "MathEpistemicTypes.lean": ("E", [31, 44]),
+    "MathEpistemicDeff.lean": ("E", [31, 45, 67]),
+    "MathEpistemicMoulton.lean": ("E", [45, 67]),
+    "MathEpistemic.lean": ("E", [31, 32, 44, 45]),
+    "MathParaconsistentRoot.lean": ("E/G", [15, 33]),
+    "MathParaconsistentCore.lean": ("E/G", [15, 33, 57]),
+    "MathParaconsistentLpa.lean": ("E/G", [33, 44]),
+    "MathParaconsistentGov.lean": ("G", [40, 49, 80, 98]),
+    "MathParaconsistentBridge.lean": ("E/G", [33, 44, 57, 93]),
+    "MathVitalDefs.lean": ("V", [32, 46, 47, 90]),
+    "MathVital.lean": ("V", [46, 47, 90, 97]),
+    "MeasurementScale.lean": ("All", [32, 50, 93]),
+    "L01Disclosure.lean": ("V", [51, 90, 95]),
+    "PartsVI_VII.lean": ("Parts VI–VII", [86, 92, 93, 95, 97, 98, 99]),
+}
+
+_GREEK_TEX = {
+    "α": r"\alpha", "β": r"\beta", "γ": r"\gamma", "δ": r"\delta", "ε": r"\varepsilon",
+    "ζ": r"\zeta", "η": r"\eta", "θ": r"\theta", "ι": r"\iota", "κ": r"\kappa",
+    "λ": r"\lambda", "μ": r"\mu", "ν": r"\nu", "ξ": r"\xi", "π": r"\pi",
+    "ρ": r"\rho", "σ": r"\sigma", "τ": r"\tau", "υ": r"\upsilon", "φ": r"\varphi",
+    "χ": r"\chi", "ψ": r"\psi", "ω": r"\omega", "Γ": r"\Gamma", "Δ": r"\Delta",
+    "Θ": r"\Theta", "Λ": r"\Lambda", "Π": r"\Pi", "Σ": r"\Sigma", "Φ": r"\Phi",
+    "Ψ": r"\Psi", "Ω": r"\Omega",
+}
+_SUB_DIGITS = str.maketrans("₀₁₂₃₄₅₆₇₈₉", "0123456789")
+_SUP_DIGITS = str.maketrans("⁰¹²³⁴⁵⁶⁷⁸⁹", "0123456789")
+_UNI_SUB = "₀₁₂₃₄₅₆₇₈₉"
+_UNI_SUP = "⁰¹²³⁴⁵⁶⁷⁸⁹⁻"
+_LEAN_TYPES = {
+    "Nat": r"\mathbb{N}", "Int": r"\mathbb{Z}", "Rat": r"\mathbb{Q}",
+    "Real": r"\mathbb{R}", "Bool": r"\mathbb{B}", "Prop": r"\mathrm{Prop}",
+}
+_LEAN_KEYWORDS = {
+    "let", "in", "if", "then", "else", "fun", "with", "match",
+    "some", "none", "true", "false", "decide", "have", "show", "from",
+}
+_LEAN_DECL_RE = re.compile(
+    r"(?m)^(?:@\[[^\]]*\]\s*)*(?:protected\s+)?(?:theorem|lemma)\s+([A-Za-z0-9_']+)"
+)
+
+
+def _scan_lean_sig_at(lean_src: str, start_idx: int) -> str:
+    """Scan a Lean declaration signature from `start_idx` to its top-level `:=` or `|`."""
+    i = start_idx
+    n = len(lean_src)
+    depth = 0
+    pending_let = 0
+    saw_colon = False
+    while i < n:
+        ch = lean_src[i]
+        if ch == "-" and i + 1 < n and lean_src[i + 1] == "-":
+            nl = lean_src.find("\n", i + 2)
+            i = n if nl == -1 else nl + 1
+            continue
+        if ch == "/" and i + 1 < n and lean_src[i + 1] == "-":
+            end = lean_src.find("-/", i + 2)
+            i = n if end == -1 else end + 2
+            continue
+        if ch in "({[":
+            depth += 1
+        elif ch in ")}]":
+            if depth > 0:
+                depth -= 1
+        elif depth == 0:
+            if lean_src[i : i + 4] == "let " and (i == 0 or not (lean_src[i - 1].isalnum() or lean_src[i - 1] == "_")):
+                pending_let += 1
+                i += 4
+                continue
+            if ch == ":" and i + 1 < n and lean_src[i + 1] == "=":
+                if pending_let > 0:
+                    pending_let -= 1
+                    i += 2
+                    continue
+                return re.sub(r"\s+", " ", lean_src[start_idx:i]).strip()
+            if ch == ":":
+                next_c = lean_src[i + 1] if i + 1 < n else ""
+                prev_c = lean_src[i - 1] if i > 0 else ""
+                if next_c not in ("=", ":") and prev_c != ":":
+                    saw_colon = True
+            elif saw_colon and ch == "|":
+                next_c = lean_src[i + 1] if i + 1 < n else ""
+                prev_c = lean_src[i - 1] if i > 0 else ""
+                if next_c != "|" and prev_c != "|":
+                    return re.sub(r"\s+", " ", lean_src[start_idx:i]).strip()
+        i += 1
+    return ""
+
+
+def _extract_lean_sig(lean_src: str, thm_name: str) -> str:
+    """Extract the full type signature of a Lean 4 theorem up to top-level `:=`."""
+    m = re.search(rf"\b(?:theorem|lemma)\s+{re.escape(thm_name)}\b", lean_src)
+    return _scan_lean_sig_at(lean_src, m.end()) if m else ""
+
+
+def _lean_ident_to_tex(tok: str) -> str:
+    """Format one Lean identifier/variable chunk as safe MathJax LaTeX."""
+    if tok in _LEAN_TYPES:
+        return _LEAN_TYPES[tok]
+    if tok in _LEAN_KEYWORDS:
+        return rf"\mathbf{{{tok}}}"
+    prime = ""
+    while tok.endswith("'"):
+        prime += "'"
+        tok = tok[:-1]
+    if not tok:
+        return prime
+    if len(tok) == 1 and tok in _GREEK_TEX:
+        return _GREEK_TEX[tok] + prime
+    if tok[0] in _GREEK_TEX and tok[1:].isascii() and tok[1:].isdigit():
+        return f"{_GREEK_TEX[tok[0]]}_{{{tok[1:]}}}{prime}"
+    if len(tok) == 1 and tok.isalpha():
+        return tok + prime
+    if len(tok) >= 2 and tok[0].isalpha() and tok[1:].isascii() and tok[1:].isdigit():
+        return f"{tok[0]}_{{{tok[1:]}}}{prime}"
+    if tok.startswith("."):
+        rest = tok[1:].replace("_", r"\_")
+        return tok if (rest.isascii() and rest.isdigit()) else rf"\mathrm{{.{rest}}}{prime}"
+    safe = tok.replace("_", r"\_")
+    for g_ch, g_cmd in _GREEK_TEX.items():
+        if g_ch in safe:
+            safe = safe.replace(g_ch, g_cmd + " ")
+    return rf"\mathrm{{{safe.strip()}}}{prime}"
+
+
+def _lean_expr_to_tex(expr: str) -> str:
+    """Convert a Lean 4 proposition or binder expression into valid MathJax LaTeX."""
+    out: list[str] = []
+    i = 0
+    n = len(expr)
+    multi_ops = [
+        ("<->", r"\leftrightarrow "), ("->", r"\to "), ("=>", r"\mapsto "),
+        ("<=", r"\le "), (">=", r"\ge "), ("!=", r"\neq "), ("&&", r"\land "),
+        ("||", r"\lor "), ("++", r"\mathbin{+\!\!+}"), ("::", r"\mathbin{::}"),
+        (":=", r"\mathrel{:=}"), ("⁻¹", "^{-1}"),
+    ]
+    uni_ops = {
+        "∀": r"\forall ", "∃": r"\exists ", "∈": r"\in ", "∉": r"\notin ",
+        "⊆": r"\subseteq ", "∧": r"\land ", "∨": r"\lor ", "¬": r"\neg ",
+        "↔": r"\leftrightarrow ", "→": r"\to ", "⇒": r"\Rightarrow ",
+        "≤": r"\le ", "≥": r"\ge ", "≠": r"\neq ", "×": r"\times ",
+        "·": r"\cdot ", "⟨": r"\langle ", "⟩": r"\rangle ",
+    }
+    while i < n:
+        ch = expr[i]
+        if ch.isspace():
+            # Preserve visible spacing between juxtaposed Lean function/argument tokens
+            j_ws = i + 1
+            while j_ws < n and expr[j_ws].isspace():
+                j_ws += 1
+            prev_c = expr[i - 1] if i > 0 else ""
+            next_c = expr[j_ws] if j_ws < n else ""
+            if (prev_c.isalnum() or prev_c in ")'\"₀₁₂₃₄₅₆₇₈₉⁰¹²³⁴⁵⁶⁷⁸⁹") and (next_c.isalnum() or next_c in "(_\""):
+                out.append(r"\;")
+            elif out and not out[-1].endswith(" "):
+                out.append(" ")
+            i = j_ws
+            continue
+        matched_multi = False
+        for sym, repl in multi_ops:
+            if expr.startswith(sym, i):
+                out.append(repl)
+                i += len(sym)
+                matched_multi = True
+                break
+        if matched_multi:
+            continue
+        if ch in uni_ops:
+            out.append(uni_ops[ch])
+            i += 1
+            continue
+        if ch in "₀₁₂₃₄₅₆₇₈₉":
+            j = i
+            while j < n and expr[j] in "₀₁₂₃₄₅₆₇₈₉":
+                j += 1
+            out.append(f"_{{{expr[i:j].translate(_SUB_DIGITS)}}}")
+            i = j
+            continue
+        if ch in "⁰¹²³⁴⁵⁶⁷⁸⁹":
+            j = i
+            while j < n and expr[j] in "⁰¹²³⁴⁵⁶⁷⁸⁹":
+                j += 1
+            out.append(f"^{{{expr[i:j].translate(_SUP_DIGITS)}}}")
+            i = j
+            continue
+        if ch == "{":
+            out.append(r"\{\,")
+            i += 1
+            continue
+        if ch == "}":
+            out.append(r"\,\}")
+            i += 1
+            continue
+        if ch in "%#$&_":
+            out.append("\\" + ch)
+            i += 1
+            continue
+        if ch == "\\":
+            out.append(r"\backslash ")
+            i += 1
+            continue
+        if ch == "~":
+            out.append(r"\sim ")
+            i += 1
+            continue
+        if ch == "^":
+            # Guard parenthesized exponents or identifiers following ^
+            j = i + 1
+            while j < n and expr[j].isspace():
+                j += 1
+            if j < n and expr[j].isascii() and expr[j].isdigit():
+                k = j
+                while k < n and expr[k].isascii() and expr[k].isdigit():
+                    k += 1
+                out.append(f"^{{{expr[j:k]}}}")
+                i = k
+                continue
+            out.append(r"\hat{}")
+            i += 1
+            continue
+        if ch == '"':
+            j = i + 1
+            while j < n and expr[j] != '"':
+                if expr[j] == "\\" and j + 1 < n:
+                    j += 2
+                else:
+                    j += 1
+            lit = expr[i : min(n, j + 1)].replace("\\", r"\\").replace("{", r"\{").replace("}", r"\}")
+            out.append(rf"\text{{{lit}}}")
+            i = j + 1
+            continue
+        if ch == "." and i + 1 < n and expr[i + 1] not in _UNI_SUB and expr[i + 1] not in _UNI_SUP and (expr[i + 1].isalpha() or expr[i + 1].isdigit()):
+            j = i + 1
+            while j < n and expr[j] not in _UNI_SUB and expr[j] not in _UNI_SUP and (expr[j].isalnum() or expr[j] in "_'"):
+                j += 1
+            out.append(_lean_ident_to_tex(expr[i:j]))
+            i = j
+            continue
+        if (ch.isalpha() or ch in _GREEK_TEX) and ch not in _UNI_SUB and ch not in _UNI_SUP:
+            j = i + 1
+            while j < n and expr[j] not in _UNI_SUB and expr[j] not in _UNI_SUP and (expr[j].isalnum() or expr[j] in "_'" or expr[j] in _GREEK_TEX):
+                j += 1
+            out.append(_lean_ident_to_tex(expr[i:j]))
+            i = j
+            continue
+        if ch == ";":
+            out.append(r";\;")
+            i += 1
+            continue
+        out.append(ch)
+        i += 1
+    return re.sub(r"\s+", " ", "".join(out)).strip()
+
+
+def _split_lean_binders(sig: str) -> tuple[str, str]:
+    """Split Lean theorem signature at the first top-level lone `:`."""
+    depth = 0
+    i = 0
+    n = len(sig)
+    while i < n:
+        ch = sig[i]
+        if ch in "({[":
+            depth += 1
+        elif ch in ")}]":
+            if depth > 0:
+                depth -= 1
+        elif depth == 0 and ch == ":":
+            next_ch = sig[i + 1] if i + 1 < n else ""
+            prev_ch = sig[i - 1] if i > 0 else ""
+            if next_ch not in ("=", ":") and prev_ch != ":":
+                return sig[:i].strip(), sig[i + 1 :].strip()
+            if next_ch == ":":
+                i += 2
+                continue
+        i += 1
+    return "", sig.lstrip(":").strip()
+
+
+def _format_lean_binders_tex(binders_raw: str) -> list[str]:
+    """Extract readable context hypotheses and typed parameters from Lean binders."""
+    parts: list[str] = []
+    i = 0
+    n = len(binders_raw)
+    while i < n:
+        if binders_raw[i] in "({[":
+            open_ch = binders_raw[i]
+            close_ch = { "(": ")", "{": "}", "[": "]" }[open_ch]
+            depth = 1
+            j = i + 1
+            while j < n and depth > 0:
+                if binders_raw[j] == open_ch:
+                    depth += 1
+                elif binders_raw[j] == close_ch:
+                    depth -= 1
+                j += 1
+            inner = binders_raw[i + 1 : j - 1].strip()
+            if inner:
+                # Split on first depth-0 lone `:` inside this binder group
+                lhs, rhs = _split_lean_binders(inner)
+                if lhs:
+                    if re.search(r"[<≤>≥=≠∧∨→↔∈∉]", rhs):
+                        parts.append(_lean_expr_to_tex(rhs))
+                    else:
+                        vars_list = ", ".join(_lean_expr_to_tex(v) for v in lhs.split() if v != "_")
+                        rhs_tex = _lean_expr_to_tex(rhs)
+                        if vars_list:
+                            rel = r"\in" if rhs in _LEAN_TYPES else ":"
+                            parts.append(f"{vars_list} {rel} {rhs_tex}")
+                        else:
+                            parts.append(rhs_tex)
+                else:
+                    parts.append(_lean_expr_to_tex(inner))
+            i = j
+        else:
+            i += 1
+    return parts
+
+
+def _lean_sig_to_tex(sig: str) -> str:
+    """Convert a full Lean 4 theorem signature into a MathJax display formula."""
+    if not sig:
+        return ""
+    binders_raw, prop_raw = _split_lean_binders(sig)
+    prop_tex = _lean_expr_to_tex(prop_raw)
+    if not binders_raw:
+        return prop_tex
+    ctx_parts = _format_lean_binders_tex(binders_raw)
+    if not ctx_parts:
+        return prop_tex
+    return ",\\; ".join(ctx_parts) + r" \;\vdash\; " + prop_tex
+
+
+def _parse_lean_doc_and_chapters(lines: list[str], decl_line_idx: int) -> tuple[str, str, list[int]]:
+    """Collect nearest section heading, immediate `/-- ... -/` docstring, and cited chapters."""
+    section = ""
+    doc = ""
+    # Scan upward past attributes/blank lines for doc comment
+    j = decl_line_idx - 1
+    while j >= 0 and (lines[j].strip() == "" or lines[j].strip().startswith("@[")):
+        j -= 1
+    if j >= 0 and "-/" in lines[j] and "/-- " in lines[j]:
+        raw = lines[j].strip()
+        m_doc = re.search(r"/--\s*(.*?)\s*-/", raw)
+        if m_doc:
+            doc = re.sub(r"\s+", " ", m_doc.group(1)).strip()
+    elif j >= 0 and lines[j].strip().endswith("-/"):
+        k = j
+        while k >= 0 and "/--" not in lines[k] and "/-!" not in lines[k] and "/*" not in lines[k]:
+            k -= 1
+        if k >= 0 and lines[k].lstrip().startswith("/--"):
+            block = " ".join(lines[k : j + 1])
+            block = re.sub(r"^.*?/--|-/.*$", "", block).strip()
+            doc = re.sub(r"\s+", " ", block).strip()
+
+    for s_idx in range(decl_line_idx - 1, -1, -1):
+        line_s = lines[s_idx].strip()
+        if line_s.startswith("/-!"):
+            block_lines = [line_s]
+            k = s_idx
+            while "-/" not in lines[k] and k + 1 < decl_line_idx:
+                k += 1
+                block_lines.append(lines[k].strip())
+            sec_raw = re.sub(r"^/-!\s*#*|\s*-/$", "", " ".join(block_lines))
+            section = re.sub(r"\s+", " ", sec_raw).strip()
+            break
+
+    ch_nums: list[int] = []
+    for txt in (doc, section):
+        for cm in re.finditer(r"(?:Ch(?:apter)?|Cap)\.?\s*(\d{1,2})\b", txt):
+            cn = int(cm.group(1))
+            if cn not in ch_nums and 0 <= cn <= 99:
+                ch_nums.append(cn)
+    return section, doc, ch_nums
+
+
+def build_lean_proofs_json() -> dict:
+    """Dynamically extract all public theorems/lemmas and MathJax formulas from `formal/lean/`."""
+    lean_root = ROOT / "formal" / "lean"
+    curated_by_thm = {item["thm"]: item for item in LEAN_CHAPTER_MAP}
+    lean_files = [lean_root / "StochologyInvariants.lean"] + sorted((lean_root / "Stochology").glob("*.lean"))
+
+    theorems: list[dict] = []
+    modules_summary: list[dict] = []
+    facade_count = 0
+
+    for lf in lean_files:
+        if lf.name == "CheckAxioms.lean" or not lf.is_file():
+            continue
+        src = lf.read_text(encoding="utf-8")
+        lines = src.splitlines()
+        rel_mod = lf.relative_to(ROOT).as_posix()
+        mod_short = lf.stem
+        default_plane, default_chs = LEAN_MODULE_META.get(lf.name, ("All", [41, 50]))
+        is_facade = lf.name == "StochologyInvariants.lean"
+        mod_count = 0
+
+        for m in _LEAN_DECL_RE.finditer(src):
+            thm = m.group(1)
+            sig = _scan_lean_sig_at(src, m.end())
+            if not sig:
+                continue
+            line_no = src.count("\n", 0, m.start()) + 1
+            section, doc, cited_chs = _parse_lean_doc_and_chapters(lines, line_no - 1)
+            curated = curated_by_thm.get(thm) if is_facade else None
+            plane = curated["plane"] if curated else default_plane
+            note = (curated["note"] if curated else doc) or section
+            chapters = list(curated["chapters"]) if curated else (cited_chs or list(default_chs))
+            theorems.append({
+                "thm": thm,
+                "mod": mod_short,
+                "module": rel_mod,
+                "line": line_no,
+                "plane": plane,
+                "chapters": chapters,
+                "section": section,
+                "note": note,
+                "sig": sig,
+                "tex": _lean_sig_to_tex(sig),
+                "featured": is_facade,
+            })
+            mod_count += 1
+            if is_facade:
+                facade_count += 1
+
+        if mod_count > 0:
+            modules_summary.append({
+                "mod": mod_short,
+                "module": rel_mod,
+                "plane": default_plane,
+                "count": mod_count,
+            })
+
+    return {
+        "stats": {
+            "modules": len(modules_summary),
+            "theorems": len(theorems),
+            "facadeTheorems": facade_count,
+        },
+        "modules": modules_summary,
+        "theorems": theorems,
+    }
+
+
+def _split_md_table_row(line: str) -> list[str]:
+    """Split a Markdown table row on unescaped `|` outside backticks and `$` math spans."""
+    s = line.strip()
+    if s.startswith("|"):
+        s = s[1:]
+    if s.endswith("|") and not s.endswith(r"\|"):
+        s = s[:-1]
+    cells: list[str] = []
+    cur: list[str] = []
+    in_code = False
+    in_math = False
+    i = 0
+    n = len(s)
+    while i < n:
+        ch = s[i]
+        if ch == "\\" and i + 1 < n:
+            cur.append(ch)
+            cur.append(s[i + 1])
+            i += 2
+            continue
+        if ch == "`":
+            in_code = not in_code
+            cur.append(ch)
+            i += 1
+            continue
+        if ch == "$" and not in_code:
+            if i + 1 < n and s[i + 1] == "$":
+                cur.append("$$")
+                i += 2
+            else:
+                cur.append("$")
+                i += 1
+            in_math = not in_math
+            continue
+        if ch == "|" and not in_code and not in_math:
+            cells.append("".join(cur).strip())
+            cur = []
+            i += 1
+            continue
+        cur.append(ch)
+        i += 1
+    cells.append("".join(cur).strip())
+    return cells
+
+
+def _parse_appendix_d_and_g(app_d_text: str, app_g_text: str) -> tuple[list[dict], list[dict], list[dict]]:
+    """Parse Appendix D Claim Ledger and Appendix G glossary + symbols in any language."""
+    ledger_rows: list[dict] = []
+    seen_d_sep = False
+    for line in app_d_text.splitlines():
+        s = line.strip()
+        if not s.startswith("|"):
+            continue
+        if TABLE_SEP_RE.match(s):
+            seen_d_sep = True
+            continue
+        if not seen_d_sep:
+            continue
+        cells = _split_md_table_row(s)
+        if len(cells) < 3:
+            continue
+        ledger_rows.append({
+            "claim": _clean_md_inline(cells[0]),
+            "source": _clean_md_inline(cells[1]),
+            "report": _clean_md_inline(cells[2]),
+        })
+
+    glossary: list[dict] = []
+    symbols: list[dict] = []
+    in_g2 = False
+    seen_g2_sep = False
+    for line in app_g_text.splitlines():
+        s = line.strip()
+        if re.match(r"^##\s+G\.2\b", s):
+            in_g2 = True
+            continue
+        if not in_g2:
+            tm = TERM_RE.match(s)
+            if tm:
+                term_clean = _clean_md_inline(tm.group(1)).rstrip(".。:： ")
+                if term_clean:
+                    glossary.append({"term": term_clean, "def": _clean_md_inline(tm.group(2))})
+        else:
+            if not s.startswith("|"):
+                continue
+            if TABLE_SEP_RE.match(s):
+                seen_g2_sep = True
+                continue
+            if not seen_g2_sep:
+                continue
+            cells = _split_md_table_row(s)
+            if len(cells) >= 3:
+                sym = re.sub(r"\\_", "_", cells[0]).strip()
+                plain = _clean_md_inline(sym.replace("$", ""))
+                collision = any(tok in COLLISION_SYMBOLS for tok in re.findall(r"[A-Za-zα-ωΑ-Ω]+", plain))
+                symbols.append({
+                    "sym": sym,
+                    "plain": plain,
+                    "name": _clean_md_inline(cells[1]),
+                    "role": _clean_md_inline(cells[2]),
+                    "collision": collision,
+                })
+
+    return ledger_rows, glossary, symbols
+
+
+def build_provenance_i18n_overlays(en_prov: dict) -> dict[str, dict]:
+    """Build localized Appendix D/G overlays for each archived translation edition."""
+    ed_dir = ROOT / "translations" / "editions"
+    if not ed_dir.is_dir():
+        return {}
+    en_ledger = en_prov.get("ledger", [])
+    en_keys = [extract_claim_source_key(row.get("source", "")) for row in en_ledger]
+    overlays: dict[str, dict] = {}
+    for arc in sorted(ed_dir.glob("*.tar.xz")):
+        lang = arc.name[:-7]
+        if lang == "en":
+            continue
+        try:
+            with tarfile.open(arc) as tf:
+                f_d = tf.extractfile("appendix-d-claim-ledger.md")
+                f_g = tf.extractfile("appendix-g-glossary.md")
+                if f_d is None or f_g is None:
+                    continue
+                d_txt = f_d.read().decode("utf-8")
+                g_txt = f_g.read().decode("utf-8")
+        except (OSError, tarfile.TarError, UnicodeDecodeError):
+            continue
+        tr_ledger, tr_glossary, tr_symbols = _parse_appendix_d_and_g(d_txt, g_txt)
+        same_len = len(tr_ledger) == len(en_keys)
+        for idx, row in enumerate(tr_ledger):
+            k = (en_keys[idx] if same_len else None) or extract_claim_source_key(row["source"])
+            if k:
+                row["k"] = k
+        overlays[lang] = {
+            "ledger": tr_ledger,
+            "glossary": tr_glossary,
+            "symbols": tr_symbols,
+        }
+    return overlays
+
+
 def build_provenance_json() -> dict:
     """Compile Appendix C, D, G, CITATION.cff, and Lean theorem metadata."""
     sources: dict[str, dict] = {}
@@ -326,40 +941,14 @@ def build_provenance_json() -> dict:
         for k in _extract_cite_keys(author_raw, year_raw):
             sources.setdefault(k, entry)
 
-    ledger_rows = []
-    for line in APP_D.read_text(encoding="utf-8").splitlines():
-        s = line.strip()
-        if not s.startswith("|") or s.startswith(("| Claim", "| :---")):
-            continue
-        cells = [c.strip() for c in s.strip("|").split("|")]
-        if len(cells) < 3:
-            continue
-        row = {"claim": _clean_md_inline(cells[0]), "source": _clean_md_inline(cells[1]), "report": _clean_md_inline(cells[2])}
-        ledger_rows.append(row)
+    ledger_rows, glossary, symbols = _parse_appendix_d_and_g(
+        APP_D.read_text(encoding="utf-8"),
+        APP_G.read_text(encoding="utf-8"),
+    )
+    for row in ledger_rows:
         key = extract_claim_source_key(row["source"])
         if key and key in sources:
             sources[key]["ledger"].append({"claim": row["claim"], "report": row["report"]})
-
-    glossary = []
-    in_g2 = False
-    symbols = []
-    for line in APP_G.read_text(encoding="utf-8").splitlines():
-        if line.startswith("## G.2"):
-            in_g2 = True
-            continue
-        if not in_g2:
-            tm = TERM_RE.match(line.strip())
-            if tm:
-                glossary.append({"term": _clean_md_inline(tm.group(1)), "def": _clean_md_inline(tm.group(2))})
-        else:
-            s = line.strip()
-            if s.startswith("|") and not s.startswith("| Symbol") and not s.startswith("| :---"):
-                cells = [c.strip() for c in s.strip("|").split("|")]
-                if len(cells) >= 3:
-                    sym = cells[0]
-                    plain = _clean_md_inline(sym.replace("$", ""))
-                    collision = any(tok in COLLISION_SYMBOLS for tok in re.findall(r"[A-Za-zα-ωΑ-Ω]+", plain))
-                    symbols.append({"sym": sym, "plain": plain, "name": _clean_md_inline(cells[1]), "role": _clean_md_inline(cells[2]), "collision": collision})
 
     cff = {}
     cff_path = ROOT / "CITATION.cff"
@@ -369,12 +958,8 @@ def build_provenance_json() -> dict:
                 if raw.startswith(f"{field}:"):
                     cff[field] = raw.split(":", 1)[1].strip().strip('"')
 
-    lean_src = (ROOT / "formal" / "lean" / "StochologyInvariants.lean").read_text(encoding="utf-8")
-    lean_list = []
-    for item in LEAN_CHAPTER_MAP:
-        sig_m = re.search(rf"theorem\s+{re.escape(item['thm'])}\s*([\s\S]*?)\s*:=", lean_src)
-        sig = re.sub(r"\s+", " ", sig_m.group(1)).strip() if sig_m else ""
-        lean_list.append({**item, "sig": sig, "module": "formal/lean/StochologyInvariants.lean"})
+    lean_catalog = build_lean_proofs_json()
+    lean_list = [row for row in lean_catalog["theorems"] if row.get("featured")]
 
     return {
         "cff": cff,
@@ -383,6 +968,7 @@ def build_provenance_json() -> dict:
         "glossary": glossary,
         "symbols": symbols,
         "lean": lean_list,
+        "leanStats": lean_catalog["stats"],
     }
 
 
@@ -668,6 +1254,9 @@ def main() -> int:
     _write_compact_json(data_out / "atlas.json", build_atlas_json())
     prov_data = build_provenance_json()
     _write_compact_json(data_out / "provenance.json", prov_data)
+    for ov_lang, ov_payload in build_provenance_i18n_overlays(prov_data).items():
+        _write_compact_json(data_out / f"provenance.{ov_lang}.json", ov_payload)
+    _write_compact_json(data_out / "lean-proofs.json", build_lean_proofs_json())
     _write_compact_json(data_out / "companion.json", build_companion_json(prov_data))
 
     # 4. Normative WASM binary (shipped-shape stripped symbols, <= 16 KiB)

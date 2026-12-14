@@ -1,6 +1,6 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { readFile } from "node:fs/promises";
+import { readdir, readFile } from "node:fs/promises";
 import { join } from "node:path";
 import vm from "node:vm";
 import { webcrypto } from "node:crypto";
@@ -245,6 +245,7 @@ test("quote-bookmarks.js rejects unsafe import records and URLs and maps full UT
 
   assert.equal(sanitizeImportedRecord({ id: "1", type: "page", lang: "en", pageFile: "01-x.html", fragment: "#s1" }, "bm")?.pageFile, "01-x.html");
   assert.equal(sanitizeImportedRecord({ id: "1", type: "page", lang: "xx", pageFile: "01-x.html" }, "bm"), null);
+  assert.equal(sanitizeImportedRecord({ id: "1", type: "page", lang: "toString", pageFile: "01-x.html" }, "bm"), null);
   assert.equal(sanitizeImportedRecord({ id: "1", type: "page", lang: "en", pageFile: "javascript:alert(1)" }, "bm"), null);
   assert.equal(sanitizeImportedRecord({ id: "1", type: "page", lang: "en", pageFile: "//evil.com/a.html" }, "bm"), null);
   assert.equal(sanitizeImportedRecord({ id: "1", type: "page", lang: "en", pageFile: "01-x.html", fragment: "javascript:alert(1)" }, "bm"), null);
@@ -255,6 +256,9 @@ test("quote-bookmarks.js rejects unsafe import records and URLs and maps full UT
   assert.equal(sanitizeImportedRecord({ id: "a1", title: "T", sha256: "a".repeat(64) }, "autopsy"), null);
   assert.equal(sanitizeImportedRecord({ id: "a1", title: "T", sites: ["T1"], sha256: "not-hex" }, "autopsy"), null);
   assert.equal(sanitizeImportedRecord({ id: "a1", title: "T", sites: ["T1"], sha256: "", anchors: [123] }, "autopsy"), null);
+  assert.equal(sanitizeImportedRecord({ id: "a1", title: "T", sites: ["T1"], sha256: "", room: "constructor" }, "autopsy"), null);
+  assert.equal(sanitizeImportedRecord({ id: "a1", title: "T", sites: ["T1"], sha256: "", falsifiers: ["toString"] }, "autopsy"), null);
+  assert.equal(sanitizeImportedRecord({ id: "a1", title: "T", sites: ["T1"], sha256: "", refusals: ["valueOf"] }, "autopsy"), null);
 
   assert.equal(bmHref({ lang: "bad", pageFile: "javascript:alert(1)", fragment: "//evil" }), "/book/index.html");
   assert.equal(bmHref({ lang: "pt-BR", pageFile: "41-triad.html", fragment: "#sec-1" }), "/book/pt-BR/41-triad.html#sec-1");
@@ -284,11 +288,15 @@ test("scholar-tools.js sanitizeHtmlFragment strips scripts, iframes, on* attrs, 
   const badIframe = makeNode("iframe", {}, onRemove);
   const badStyle = makeNode("style", {}, onRemove);
   const badLink = makeNode("a", { id: "dup", href: "java\tscript:alert(1)", onclick: "evil()" });
+  const badDataHtml = makeNode("a", { href: "data:text/html,<script>alert(1)</script>" });
+  const badDataB64 = makeNode("iframe", { src: "data:text/html;base64,PHNjcmlwdD4=" });
+  const badDataSvg = makeNode("img", { src: "data:image/svg+xml,<svg onload=alert(1)/>" });
+  const goodImg = makeNode("img", { src: "data:image/png;base64,iVBORw0KGgo=" });
   const goodLink = makeNode("a", { id: "sec", href: "https://stochology.org", onerror: "x()" });
   const rootNode = {
     cloneNode: () => ({
       querySelectorAll: (sel) =>
-        sel.indexOf("script") !== -1 ? [badScript, badIframe, badStyle] : [badLink, goodLink],
+        sel.indexOf("script") !== -1 ? [badScript, badIframe, badStyle] : [badLink, badDataHtml, badDataB64, badDataSvg, goodImg, goodLink],
     }),
   };
 
@@ -297,11 +305,248 @@ test("scholar-tools.js sanitizeHtmlFragment strips scripts, iframes, on* attrs, 
   assert.equal(badLink.getAttribute("href"), null);
   assert.equal(badLink.getAttribute("onclick"), null);
   assert.equal(badLink.getAttribute("id"), null);
+  assert.equal(badDataHtml.getAttribute("href"), null);
+  assert.equal(badDataB64.getAttribute("src"), null);
+  assert.equal(badDataSvg.getAttribute("src"), null);
+  assert.equal(goodImg.getAttribute("src"), "data:image/png;base64,iVBORw0KGgo=");
   assert.equal(goodLink.getAttribute("href"), "https://stochology.org");
   assert.equal(goodLink.getAttribute("onerror"), null);
   assert.equal(goodLink.getAttribute("id"), null);
   assert.equal(code.includes("127.0.0.1:8088"), false);
   assert.equal(code.includes("Cockpit Hub"), false);
+});
+
+test("scholar-tools.js openVoice pause/resume cancels and resumes from boundary offset without relying on speechSynthesis.pause", async () => {
+  const code = await readFile(join(root, "theme/modules/scholar-tools.js"), "utf8");
+  const features = {};
+  const listeners = new Map();
+  const makeNode = (tag, cls = "", attrs = {}, text = "") => {
+    const attrMap = new Map(Object.entries(attrs || {}));
+    const classes = new Set(cls ? cls.split(/\s+/) : []);
+    const evs = new Map();
+    const node = {
+      tagName: tag.toUpperCase(),
+      className: cls || "",
+      textContent: text || "",
+      hidden: false,
+      disabled: false,
+      style: {},
+      value: "",
+      children: [],
+      classList: {
+        add: (c) => classes.add(c),
+        remove: (c) => classes.delete(c),
+      },
+      _classes: classes,
+      setAttribute: (k, v) => attrMap.set(k, String(v)),
+      getAttribute: (k) => attrMap.get(k) ?? null,
+      appendChild: (c) => {
+        node.children.push(c);
+        return c;
+      },
+      addEventListener: (t, fn) => evs.set(t, fn),
+      _fire: (t) => evs.get(t)(),
+      querySelectorAll: () => [],
+      querySelector: () => null,
+    };
+    return node;
+  };
+  const p1 = makeNode("p", "", {}, "First paragraph for reading test.");
+  const p2 = makeNode("p", "", {}, "Second paragraph follows.");
+  const paras = [p1, p2];
+  const body = makeNode("body");
+  const spoken = [];
+  let cancelCount = 0;
+  let resumeCount = 0;
+  const speechMock = {
+    paused: false,
+    pending: true,
+    speaking: false,
+    cancel() { cancelCount++; },
+    resume() { resumeCount++; speechMock.paused = false; },
+    speak(u) { spoken.push(u); },
+  };
+  class MockUtterance {
+    constructor(text) {
+      this.text = text;
+      this.lang = "";
+      this.rate = 1;
+    }
+  }
+  const win = {
+    __stochShell: {
+      getCurrentLang: () => "en",
+      getCurrentPageFile: () => "01-decisions.html",
+      mt: (_k, fb) => fb,
+      makeEl: makeNode,
+      normalizeMathText: (s) => s,
+      extractRenderedText: (el) => el.textContent,
+      onMathReady: () => {},
+      registerFeature(name, api) { features[name] = api; },
+    },
+    speechSynthesis: speechMock,
+    SpeechSynthesisUtterance: MockUtterance,
+    localStorage: { getItem: () => null },
+    addEventListener: (t, fn) => listeners.set(t, fn),
+    location: { pathname: "/01-decisions.html" },
+  };
+  const ctx = vm.createContext({
+    window: win,
+    document: {
+      body,
+      querySelector: (sel) => (sel === "main" ? { querySelectorAll: () => paras } : null),
+      querySelectorAll: (sel) => (sel.includes("stoch-voice-active") ? paras.filter((n) => n._classes.has("stoch-voice-active")) : []),
+      addEventListener: () => {},
+    },
+    SpeechSynthesisUtterance: MockUtterance,
+    Promise,
+    RegExp,
+    Array,
+    parseFloat,
+  });
+  vm.runInContext(code, ctx);
+  features["scholar-tools"].openVoice();
+
+  const dock = body.children[0];
+  const [controlsRow, progressBar] = dock.children;
+  const [statusEl, prevBtn, playBtn, nextBtn, spdSel, stopBtn] = controlsRow.children;
+  const fillEl = progressBar.children[0];
+  assert.equal(spoken.length, 1);
+  assert.equal(spoken[0].text, "First paragraph for reading test.");
+  assert.equal(statusEl.textContent, "1/2");
+  assert.equal(prevBtn.disabled, true);
+  assert.equal(nextBtn.disabled, false);
+  assert.equal(fillEl.style.inlineSize, "50%");
+  assert.equal(playBtn.textContent, "Pause");
+  assert.equal(playBtn.getAttribute("aria-pressed"), "false");
+  assert.equal(p1._classes.has("stoch-voice-active"), true);
+
+  // Simulate word boundary at offset 15 (" for reading test."), then click Pause while pending=true & speaking=false
+  spoken[0].onboundary({ charIndex: 15 });
+  playBtn._fire("click");
+  assert.equal(cancelCount, 2);
+  assert.equal(playBtn.textContent, "Resume");
+  assert.equal(playBtn.getAttribute("aria-pressed"), "true");
+  assert.equal(dock.hidden, false);
+  assert.equal(p1._classes.has("stoch-voice-active"), true);
+
+  // Stale async error/end from the canceled utterance while paused must not advance queue
+  spoken[0].onerror({ error: "canceled" });
+  spoken[0].onend();
+  assert.equal(spoken.length, 1);
+
+  // Changing speed while paused must NOT auto-resume playback
+  spdSel.value = "1.45";
+  spdSel._fire("change");
+  assert.equal(spoken.length, 1);
+
+  // Resume (with wedged native speechMock.paused=true) clears paused state and slices leading whitespace -> offset 16
+  speechMock.paused = true;
+  playBtn._fire("click");
+  assert.equal(resumeCount, 1);
+  assert.equal(playBtn.textContent, "Pause");
+  assert.equal(playBtn.getAttribute("aria-pressed"), "false");
+  assert.equal(spoken.length, 2);
+  assert.equal(spoken[1].text, "for reading test.");
+  assert.equal(spoken[1].rate, 1.45);
+
+  // Boundary + speed change while playing continues from offset 16 + 4 = 20 ("reading test.")
+  spoken[1].onboundary({ charIndex: 4 });
+  spdSel.value = "1.2";
+  spdSel._fire("change");
+  assert.equal(spoken.length, 3);
+  assert.equal(spoken[2].text, "reading test.");
+  assert.equal(spoken[2].rate, 1.2);
+
+  // Natural completion advances to second paragraph cleanly
+  spoken[2].onend();
+  assert.equal(spoken.length, 4);
+  assert.equal(spoken[3].text, "Second paragraph follows.");
+  assert.equal(statusEl.textContent, "2/2");
+  assert.equal(p1._classes.has("stoch-voice-active"), false);
+  assert.equal(p2._classes.has("stoch-voice-active"), true);
+
+  // Autoplay / fatal / undefined synthesis errors pause cleanly without burning through queue
+  spoken[3].onerror({ error: "not-allowed" });
+  assert.equal(spoken.length, 4);
+  assert.equal(dock.hidden, false);
+  assert.equal(playBtn.textContent, "Resume");
+  assert.equal(playBtn.getAttribute("aria-pressed"), "true");
+  assert.equal(statusEl.textContent, "2/2");
+
+  // Resume then Gecko-style undefined error event also pauses cleanly
+  playBtn._fire("click");
+  assert.equal(spoken.length, 5);
+  spoken[4].onerror({});
+  assert.equal(spoken.length, 5);
+  assert.equal(dock.hidden, false);
+  assert.equal(playBtn.textContent, "Resume");
+  assert.equal(playBtn.getAttribute("aria-pressed"), "true");
+  assert.equal(statusEl.textContent, "2/2");
+  assert.equal(fillEl.style.inlineSize, "100%");
+  assert.equal(prevBtn.disabled, false);
+  assert.equal(nextBtn.disabled, true);
+
+  // Prev while paused moves back to paragraph 1 without auto-playing, then Next resumes cleanly when unpaused
+  prevBtn._fire("click");
+  assert.equal(statusEl.textContent, "1/2");
+  assert.equal(fillEl.style.inlineSize, "50%");
+  assert.equal(prevBtn.disabled, true);
+  assert.equal(nextBtn.disabled, false);
+  assert.equal(spoken.length, 5);
+  playBtn._fire("click");
+  assert.equal(spoken.length, 6);
+  assert.equal(spoken[5].text, "First paragraph for reading test.");
+  nextBtn._fire("click");
+  assert.equal(spoken.length, 7);
+  assert.equal(spoken[6].text, "Second paragraph follows.");
+  assert.equal(statusEl.textContent, "2/2");
+
+  // Stop cancels speech, hides dock, clears highlight, and resets button state
+  stopBtn._fire("click");
+  assert.equal(dock.hidden, true);
+  assert.equal(p2._classes.has("stoch-voice-active"), false);
+  assert.equal(playBtn.textContent, "Pause");
+  assert.equal(playBtn.getAttribute("aria-pressed"), "false");
+  assert.equal(typeof listeners.get("pagehide"), "function");
+});
+
+test("i18n.js provides complete non-empty 12-language parity for every S.mt() key used across theme/modules/*.js", async () => {
+  const modDir = join(root, "theme/modules");
+  const i18nCode = await readFile(join(modDir, "i18n.js"), "utf8");
+  const ctx = vm.createContext({ window: {} });
+  vm.runInContext(i18nCode, ctx);
+  const dict = ctx.window.__stochI18n;
+  const expectedLangs = ["en", "pt-BR", "es", "zh-CN", "hi", "ru", "ar", "af", "fr", "it", "de", "ja"];
+  assert.deepEqual(Object.keys(dict).sort(), [...expectedLangs].sort());
+
+  const enKeys = Object.keys(dict.en).sort();
+  for (const lang of expectedLangs) {
+    assert.deepEqual(Object.keys(dict[lang]).sort(), enKeys, `key set mismatch for ${lang}`);
+    for (const k of enKeys) {
+      assert.equal(typeof dict[lang][k], "string", `${lang}.${k} must be a string`);
+      assert.ok(dict[lang][k].trim().length > 0, `${lang}.${k} must be non-empty`);
+    }
+  }
+
+  const jsFiles = (await readdir(modDir)).filter((f) => f.endsWith(".js"));
+  const usedKeys = new Set();
+  for (const file of jsFiles) {
+    const src = await readFile(join(modDir, file), "utf8");
+    for (const m of src.matchAll(/\bS\.mt\(\s*["']([A-Za-z0-9_]+)["']/g)) {
+      usedKeys.add(m[1]);
+    }
+  }
+  assert.ok(usedKeys.size >= 250, `expected >= 250 S.mt keys, found ${usedKeys.size}`);
+  for (const k of usedKeys) {
+    for (const lang of expectedLangs) {
+      assert.ok(dict[lang][k] && dict[lang][k].trim().length > 0, `missing i18n key ${lang}.${k}`);
+    }
+  }
+
+  for (const k of ["atlasAllSites", "wasmTabProbe", "provTabLean", "anagSealBtn", "colExportMd", "voicePause"]) {
+    assert.notEqual(dict["pt-BR"][k], dict.en[k], `expected pt-BR translation for ${k}`);
+  }
 });
 
 test("sw.js routes /assets/stoch_abi.wasm via MUTABLE_ASSET_RE and returns 503 when offline.html missing", async () => {
@@ -471,6 +716,7 @@ test("anagnorisis.js sanitizeCapsule & decodeShareCode validate schemas, enums, 
     { sites: ["T9"] },
     { falsifiers: ["F9"] },
     { refusals: ["R9"] },
+    { refusals: ["toString"] },
     { sha256: "z".repeat(64) },
     { schema: "evil-v99" },
     { indicatorFold: { ...validCap.indicatorFold, steps: 257 } },
@@ -1263,4 +1509,165 @@ test("sw.js v3 rejects 0-byte or HTML code responses and serves modules network-
   nextNetworkRes = makeResp({ body: "", contentLength: "0" });
   listeners.fetch({ request: req, respondWith(p) { resP = p; }, waitUntil() {} });
   assert.equal((await resP).body, "valid-v3");
+});
+
+test("mathjax.js createModal reopen updates onClose callback and createTabbedModal enables ARIA tabs & arrows by default", async () => {
+  const mathSrc = await readFile(join(root, "mathjax.js"), "utf8");
+  const m1 = mathSrc.match(/function createModal\(opts\) \{[\s\S]*?return handle;\n  \}/);
+  const m2 = mathSrc.match(/function createTabbedModal\(opts\) \{[\s\S]*?return \{ mdl: mdl, tabs: tabsEl, panels: panels, tabBtns: tabBtns, activate: activate \};\n  \}/);
+  assert.ok(m1 && m2, "Expected createModal and createTabbedModal in mathjax.js");
+
+  const ids = new Map();
+  const makeNode = (tag, cls, attrs, text) => {
+    const el = {
+      tagName: tag.toUpperCase(),
+      className: cls || "",
+      _attrs: new Map(Object.entries(attrs || {})),
+      _listeners: new Map(),
+      children: [],
+      textContent: text || "",
+      hidden: false,
+      open: false,
+      style: {},
+      classList: {
+        _set: new Set(String(cls || "").split(/\s+/).filter(Boolean)),
+        add(c) { this._set.add(c); },
+        remove(c) { this._set.delete(c); },
+        contains(c) { return this._set.has(c); },
+      },
+      setAttribute(k, v) { this._attrs.set(k, String(v)); if (k === "id") ids.set(String(v), this); },
+      getAttribute(k) { return this._attrs.has(k) ? this._attrs.get(k) : null; },
+      hasAttribute(k) { return this._attrs.has(k); },
+      removeAttribute(k) { this._attrs.delete(k); },
+      appendChild(c) { this.children.push(c); return c; },
+      insertBefore(c, ref) {
+        const i = this.children.indexOf(ref);
+        if (i === -1) this.children.push(c);
+        else this.children.splice(i, 0, c);
+        return c;
+      },
+      addEventListener(t, fn) {
+        if (!this._listeners.has(t)) this._listeners.set(t, []);
+        this._listeners.get(t).push(fn);
+      },
+      dispatch(t, ev = {}) {
+        for (const fn of this._listeners.get(t) || []) fn(ev);
+      },
+      showModal() { this.open = true; this.setAttribute("open", "open"); },
+      close() { this.open = false; this.removeAttribute("open"); this.dispatch("close"); },
+      focus() { doc.activeElement = this; },
+    };
+    if (attrs && attrs.id) ids.set(String(attrs.id), el);
+    return el;
+  };
+  const doc = {
+    body: makeNode("body"),
+    documentElement: { dir: "ltr" },
+    activeElement: null,
+    getElementById: (id) => ids.get(id) || null,
+    contains: (el) => !!el,
+  };
+  const ctx = vm.createContext({
+    document: doc,
+    window: { document: doc },
+    Math, Date, String, Array, Object, Boolean,
+    modalStack: [],
+    ensureModalEscListener: () => {},
+    closeAllMenus: () => {},
+    mt: (_k, fb) => fb,
+    makeEl: makeNode,
+  });
+  vm.runInContext(m1[0] + "\n" + m2[0], ctx);
+
+  let closed = [], activated = [];
+  const t1 = ctx.createTabbedModal({
+    id: "stoch-test-modal",
+    title: "First",
+    onClose: () => closed.push("first"),
+    onActivate: (id) => activated.push(id),
+    tabs: [["a", "Tab A"], ["b", "Tab B"]],
+  });
+  assert.equal(t1.panels.a.getAttribute("role"), "tabpanel");
+  assert.equal(t1.tabBtns.a.getAttribute("aria-controls"), "stoch-test-modal-panel-a");
+  t1.tabBtns.a.focus();
+  t1.tabs.dispatch("keydown", { key: "ArrowRight", preventDefault() {}, stopPropagation() {} });
+  assert.equal(t1.tabBtns.b.getAttribute("aria-selected"), "true");
+  assert.equal(t1.panels.a.hidden, true);
+  assert.equal(t1.panels.b.hidden, false);
+  assert.deepEqual(activated, ["b"]);
+
+  const t2 = ctx.createTabbedModal({
+    id: "stoch-test-modal",
+    title: "Second",
+    onClose: () => closed.push("second"),
+    tabs: [["a", "Tab A"], ["b", "Tab B"]],
+  });
+  assert.equal(t2.mdl.titleEl.textContent, "Second");
+  t2.mdl.open();
+  t2.mdl.close();
+  assert.deepEqual(closed, ["second"]);
+});
+
+test("mathjax.js typesetMath serializes concurrent MathJax.typesetPromise passes via queue", async () => {
+  const mathSrc = await readFile(join(root, "mathjax.js"), "utf8");
+  const mQueue = mathSrc.match(/var mathJaxLoadingPromise = null;[\s\S]*?function injectMathJaxScript/);
+  const mTypeset = mathSrc.match(/function typesetMath\(elements\) \{[\s\S]*?\n  \}/);
+  assert.ok(mQueue && mTypeset, "Expected enqueueMathTypeset and typesetMath in mathjax.js");
+
+  const snippet = mQueue[0].replace(/function injectMathJaxScript$/, "") + "\n" + mTypeset[0];
+  let inFlight = 0, maxInFlight = 0, cleared = 0;
+  const fakeMj = {
+    typesetClear: () => { cleared++; },
+    typesetPromise: () => {
+      inFlight++;
+      if (inFlight > maxInFlight) maxInFlight = inFlight;
+      return new Promise((r) => setTimeout(() => { inFlight--; r(); }, 8));
+    },
+  };
+  const ctx = vm.createContext({
+    Promise, Array,
+    window: { MathJax: fakeMj },
+    injectMathJaxScript: () => Promise.resolve(fakeMj),
+    finishMathPass: () => {},
+    collectMathCandidates: () => [],
+    hasMathDelimiters: () => false,
+    scheduleIdle: (fn) => setTimeout(fn, 0),
+    getSiteRoot: () => "/",
+    domPreparedPromise: Promise.resolve(),
+    document: { querySelector: () => null, getElementById: () => null, body: {} },
+  });
+  vm.runInContext(snippet, ctx);
+  const el1 = { isConnected: true }, el2 = { isConnected: true }, el3 = { isConnected: true };
+  await Promise.all([ctx.typesetMath([el1]), ctx.typesetMath([el2]), ctx.typesetMath([el3])]);
+  assert.equal(cleared, 3);
+  assert.equal(maxInFlight, 1);
+});
+
+test("anagnorisis-tabs.js verifyItems uses prototype-safe maps for imported IDs like toString and constructor", async () => {
+  const { ctx, features, makeNode } = makeShellSandbox({ crypto: webcrypto });
+  let store = { items: [], reopenings: [] };
+  ctx.window.__stochShell.makeFileButton = () => ({ button: makeNode("button"), input: makeNode("input") });
+  ctx.window.__stochShell.readJson = (k, fb) => (k === "stoch-collective-v1" ? store : fb);
+  ctx.window.__stochShell.writeJson = () => {};
+  ctx.window.__stochShell.dlBlob = () => {};
+  ctx.window.__stochShell.copyText = () => Promise.resolve();
+  vm.runInContext(await readFile(join(root, "theme/modules/anagnorisis.js"), "utf8"), ctx);
+  vm.runInContext(await readFile(join(root, "theme/modules/anagnorisis-tabs.js"), "utf8"), ctx);
+  const anag = features.anagnorisis, tabs = features["anagnorisis-tabs"];
+  const cap = { schema: "stoch-capsule-v1", id: "toString", room: "S1", title: "V", sites: ["T1"], reopenings: [] };
+  const sha = await anag.sha256Hex(anag.canonicalPayload(cap));
+  store = { items: [{ ...cap, sha256: sha }, { schema: "stoch-commit-v1", id: "constructor", sha256: "b".repeat(64) }], reopenings: [] };
+  const texts = [];
+  const track = (t, c, a, txt) => {
+    const n = makeNode(t, a || {});
+    n.className = c || ""; n.textContent = txt || "";
+    const origAppend = n.appendChild.bind(n);
+    n.appendChild = (ch) => { if (ch.className && ch.className.includes("stoch-comp-badge")) texts.push([ch.className, ch.textContent]); return origAppend(ch); };
+    return n;
+  };
+  ctx.window.__stochShell.makeEl = track;
+  tabs.buildCollectiveTab(makeNode("div"), { ...anag, readVault: () => [], formatMarkdownCapsule: () => "" });
+  await new Promise((r) => setTimeout(r, 30));
+  assert.ok(texts.some(([c, t]) => c === "stoch-comp-badge is-ok" && t === "Capsule Verified"), JSON.stringify(texts));
+  assert.ok(texts.some(([c, t]) => c === "stoch-comp-badge is-warn" && t === "Sealed Commit Awaiting Reveal"), JSON.stringify(texts));
 });
