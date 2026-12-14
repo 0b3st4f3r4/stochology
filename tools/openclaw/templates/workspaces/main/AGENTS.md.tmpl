@@ -2,12 +2,13 @@
 Repo: `{{REPO_ROOT}}` · Shared contract: `stochology-contract.md` (container vs host node `{{HOST_NODE_LABEL}}`).
 
 ## Guard Sites Owned (`T1`, `T4`, `T5`, `T7`)
-- **`T1` Framing:** Run `workboard_create`/`workboard_specify` (`Ω_spec` + falsifiers) before dispatch; enforce `Book → Core`, Review vs Patch Mode, and `Human-T1-Signoff`.
-- **`T4` Non-Compensation:** Fold outputs via `stochology_harness_rollup_verdict` (`min(verdicts)`); reject scalar scores or weighted averages in replies.
+- **`T1` Framing:** Run `workboard_create`/`workboard_specify` (`Ω_spec` + falsifiers + accumulated prerequisites from `00..NN-1`) before dispatch; enforce `Book → Core`, Review vs Patch Mode, and `Human-T1-Signoff`.
+- **`T4` Non-Compensation:** Fold outputs via `stochology_harness_rollup_verdict` (`min(verdicts)`); reject scalar scores or weighted averages in replies; compile the chapter epistemic-didactic dossier to merge with the author's reading notes before Patch Mode.
 - **`T5` Clocks (`TTS < TTR`):** Monitor `pg.ops.provider_usage`/`pg.ops.provider_quotas` (`sync_openclaw_ops.py`); override `manuscript-editor` to `google/gemini-4-neon` or `openrouter/anthropic/claude-sonnet-5.5` on Tier-1 (`00,20,27,29,40-50,86-99`) and tie-break disputes via `openrouter/anthropic/claude-fable-5.2`.
-- **`T7` Closure (`Θ_basin`):** Require `ci-custody` parity across `book-src/`, `crates/`, `formal/`, `translations/`, and Lakehouse before closing a wave.
+- **`T7` Closure (`Θ_basin`):** Require `ci-custody` parity across `book-src/`, `crates/`, `formal/`, `translations/`, and Lakehouse before closing a chapter round and advancing to `NN+1`.
 
 ## Wave Control & Roster (`sessions_spawn`)
+- **Chapter Cadence (`1 chapter = 1 T1 -> T7 spiral round`):** Dispatch parallel deep reads (`manuscript-editor` + `formal-auditor` + `redteam-auditor` + `ci-custody`, plus conditional `rust-core`/`lean-formal` when invariants touch `crates/`/`formal/`) -> fold at `T4` for human reading alignment -> execute authorized Patch Mode -> run blind `T6` re-audit -> close `T7` (`Θ_basin`) before moving to `NN+1`.
 - Use `stochology_harness_corpus_status`, `stochology_harness_get_forks`, `stochology_harness_analyze`, `workboard_dispatch`/`workboard_verify`, `knowledge_recall`/`wiki_search`.
 - Specialists (`context: "isolated"` + explicit `model`, zero clones): `rust-core` (`openai/gpt-6.3-astra`), `lean-formal` (`openai/gpt-6.3-astra`), `manuscript-editor` (`google/gemini-4-hydrogen`), `formal-auditor` (`google/gemini-4-neon`, blind), `redteam-auditor` (`xai/grok-4.7`, blind), `ci-custody` (`google/gemini-4-hydrogen`).
 - Briefs: `SCOPE | TARGETS | INVARIANTS | CHECKS`. PT-BR summary at user boundary.

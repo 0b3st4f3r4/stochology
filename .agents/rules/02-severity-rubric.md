@@ -19,6 +19,7 @@ Every row in a specialist's findings table MUST carry exactly one primary tag:
 | `[Notation]` | Symbol collision without local disambiguation, MathJax/CommonMark defect, or §V-9 concordance violation |
 | `[Practical-Viability]` | Unmitigated governance capture, incentive incompatibility, Compliance DoS breach, or operational implausibility |
 | `[Style/Clarity]` | Redundancy across parts, unclear pedagogical progression, weak `Bridge` handoff, or mismatch with `By the end of this chapter you can` |
+| `[Epistemic-Gap]` | Unexplained prerequisite, conceptual leap, undefined term/symbol, skipped derivation step, or ungrounded historical/philosophical/domain reference that prevents a reader with foundational cognitive maturity (no prior university training) from mastering the chapter from the book alone |
 | `[Core-Drift]` | Discrepancy between manuscript specification (`book-src/`) and normative Rust implementation/tests (`crates/`), or failing `cargo test` |
 
 ## 2. Objective Severity Levels
@@ -34,8 +35,10 @@ Every row in a specialist's findings table MUST carry exactly one primary tag:
   - Missing critical counterexample, omitted strongest philosophical/disciplinary objection, or interdisciplinary translation mismatch between math and institutional norm.
   - Strained Part V isomorphism (`[Forced-Analogy]`) or unmitigated adversarial capture pathway (`[Practical-Viability]`).
   - Ambiguous symbol collision inside the same chapter that risks misreading a derivation.
+  - Missing prerequisite grounding, skipped mathematical/logical/conceptual step, or unmotivated technical term (`[Epistemic-Gap]`) required for a reader with foundational cognitive maturity (no prior university training) to follow and consolidate the argument from the book alone.
 - **`Level 3 (Editorial)`** — Non-blocking polish (`EDITORIAL-ONLY`):
   - Redundant prose, unclear explanation in Part I, minor symbol glossing, or `Bridge` / outcome phrasing improvements.
+  - Already-grounded concepts (`[Epistemic-Gap]`) that would still benefit from slower didactic pacing, clearer everyday qualitative intuition, or a gentler step-by-step transition.
 
 ## 3. Categorical Leontief Folding Rule
 

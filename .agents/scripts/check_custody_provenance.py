@@ -162,6 +162,7 @@ SUPPRESSION_COMMENT_RE = _rc(
   re.IGNORECASE,
 )
 _TH = _CUSTODY["thresholds"]
+PROSE_BLOAT_ENABLED=bool(_TH["prose"].get("enabled",True))
 PROSE_BLOAT_LINE_THRESHOLD=int(_TH["prose"]["bloat_line"])
 PROSE_BLOAT_WORD_THRESHOLD=int(_TH["prose"]["bloat_word"])
 PER_FILE_BLOAT_LINE_THRESHOLD=int(_TH["prose"]["per_file_bloat_line"])
@@ -1366,7 +1367,7 @@ def analyze(commits=5,diff_ref=None,head_ref="HEAD",strict_trailers=False,strict
       if path.endswith(".svg"):
         st["svg_added_bytes"]+=ab
         if ab>PER_FILE_SVG_ADDED_BYTES_THRESHOLD or rsm.get(path,0)>PER_FILE_SVG_RAW_ADDED_LINES_THRESHOLD: pbf.append(path)
-      if (nl>PER_FILE_BLOAT_LINE_THRESHOLD or nw>PER_FILE_BLOAT_WORD_THRESHOLD or an>PER_FILE_GROSS_ADDED_LINE_THRESHOLD or wda>PER_FILE_GROSS_WORD_DIFF_THRESHOLD) and path not in pbf: pbf.append(path)
+      if PROSE_BLOAT_ENABLED and (nl>PER_FILE_BLOAT_LINE_THRESHOLD or nw>PER_FILE_BLOAT_WORD_THRESHOLD or an>PER_FILE_GROSS_ADDED_LINE_THRESHOLD or wda>PER_FILE_GROSS_WORD_DIFF_THRESHOLD) and path not in pbf: pbf.append(path)
     elif _is_media_bloat_file(path):
       st["media_added_bytes"]+=ab
       if ab>PER_FILE_MEDIA_BYTES_THRESHOLD: pnb.append(path)
@@ -1385,9 +1386,9 @@ def analyze(commits=5,diff_ref=None,head_ref="HEAD",strict_trailers=False,strict
       if any(v>t for v,t in zip((an,wda,ab),nb[pfx])): pnb.append(path)
   st["net_prose_delta"],st["total_prose_churn"]=st["book_added"]-st["book_deleted"],st["book_added"]+st["book_deleted"]
   st["governance_churn"],st["code_churn"]=st["governance_added"]+st["governance_deleted"],st["code_added"]+st["code_deleted"]
+  prose_bloat_checks=(("positive_prose_lines",PROSE_BLOAT_LINE_THRESHOLD),("positive_prose_words",PROSE_BLOAT_WORD_THRESHOLD),("book_added",GROSS_PROSE_ADDED_LINE_THRESHOLD),("total_prose_churn",TOTAL_PROSE_LINE_CHURN_THRESHOLD),("gross_word_diff_added",GROSS_WORD_DIFF_THRESHOLD)) if PROSE_BLOAT_ENABLED else ()
   bloat_alert=bool(pbf or pnb) or any(st[k]>t for k,t in (
-    ("positive_prose_lines",PROSE_BLOAT_LINE_THRESHOLD),("positive_prose_words",PROSE_BLOAT_WORD_THRESHOLD),("book_added",GROSS_PROSE_ADDED_LINE_THRESHOLD),
-    ("total_prose_churn",TOTAL_PROSE_LINE_CHURN_THRESHOLD),("gross_word_diff_added",GROSS_WORD_DIFF_THRESHOLD),("svg_added_bytes",SVG_TOTAL_ADDED_BYTES_THRESHOLD),("media_added_bytes",MEDIA_TOTAL_BYTES_THRESHOLD),("translation_archive_bytes",TRANSLATION_ARCHIVE_TOTAL_BYTES_THRESHOLD),("pdf_added_bytes",PDF_TOTAL_BYTES_THRESHOLD),
+    *prose_bloat_checks,("svg_added_bytes",SVG_TOTAL_ADDED_BYTES_THRESHOLD),("media_added_bytes",MEDIA_TOTAL_BYTES_THRESHOLD),("translation_archive_bytes",TRANSLATION_ARCHIVE_TOTAL_BYTES_THRESHOLD),("pdf_added_bytes",PDF_TOTAL_BYTES_THRESHOLD),
     ("governance_added",GOVERNANCE_ADDED_LINE_THRESHOLD),("governance_churn",GOVERNANCE_CHURN_LINE_THRESHOLD),("governance_word_diff_added",GOVERNANCE_WORD_DIFF_THRESHOLD),
     ("governance_added_bytes",GOVERNANCE_ADDED_BYTES_THRESHOLD),("code_added",CODE_ADDED_LINE_THRESHOLD),("code_churn",CODE_CHURN_LINE_THRESHOLD),
     ("code_word_diff_added",CODE_WORD_DIFF_THRESHOLD),("code_added_bytes",CODE_ADDED_BYTES_THRESHOLD),("review_added",REVIEW_TOTAL_ADDED_LINE_THRESHOLD),
@@ -1400,7 +1401,7 @@ def analyze(commits=5,diff_ref=None,head_ref="HEAD",strict_trailers=False,strict
     if diff_ref and not staged and not ca and cf and not audit_kw.get("clean_verified_merges"): ere,bc=True,bc+1
     bc+=sum(1 for a in ca if a.issues)
   if strict_bloat and bloat_alert: bc+=1
-  return {"summary": {"files_in_diff": len(cf),"tier_counts": tc,**st,"bloat_alert": bloat_alert,"per_file_bloat_files": pbf,"per_file_non_prose_bloat_files": pnb,"protected_touched": pt,"governance_touched": gt,"reviews_history_mutated": rhm,"strict_trailers": strict_trailers,"strict_bloat": strict_bloat,"staged": staged,"empty_range_error": ere,"blocking_count": bc,"verdict": "PASS" if bc==0 else "FAIL"},"files": cf,"commits": [asdict(c) for c in ca]}
+  return {"summary": {"files_in_diff": len(cf),"tier_counts": tc,**st,"prose_bloat_enabled": PROSE_BLOAT_ENABLED,"bloat_alert": bloat_alert,"per_file_bloat_files": pbf,"per_file_non_prose_bloat_files": pnb,"protected_touched": pt,"governance_touched": gt,"reviews_history_mutated": rhm,"strict_trailers": strict_trailers,"strict_bloat": strict_bloat,"staged": staged,"empty_range_error": ere,"blocking_count": bc,"verdict": "PASS" if bc==0 else "FAIL"},"files": cf,"commits": [asdict(c) for c in ca]}
 def format_markdown(report):
   s,tc=report["summary"],report["summary"]["tier_counts"]
   ls=[

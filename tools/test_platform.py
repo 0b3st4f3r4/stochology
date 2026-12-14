@@ -154,6 +154,70 @@ class SpecShrinkingPathGateTest(unittest.TestCase):
         )
         self.assertTrue(any("non-human Human-T1-Signoff" in msg for msg in bot_issues), bot_issues)
 
+    def test_prose_bloat_toggle_disables_only_prose_limits(self) -> None:
+        from unittest import mock
+
+        self.assertFalse(self.mod.PROSE_BLOAT_ENABLED)
+        prose_path = "book-src/01-deciding-without-knowing.md"
+        gov_path = ".agents/rules/03-ai-custody-workflow.md"
+        big_prose_lines = ["Added didactic explanation."] * (self.mod.PER_FILE_BLOAT_LINE_THRESHOLD + 50)
+        big_gov_lines = ["Governance addition."] * (self.mod.PER_FILE_GOVERNANCE_ADDED_LINE_THRESHOLD + 20)
+
+        def run_synth(path: str, added: int, net_words: int, lines: list[str], *, prose_enabled: bool) -> dict:
+            with (
+                mock.patch.object(self.mod, "PROSE_BLOAT_ENABLED", prose_enabled),
+                mock.patch.object(
+                    self.mod,
+                    "_working_stats",
+                    return_value=(
+                        [(added, 0, path)],
+                        {path: lines},
+                        {path: net_words},
+                        {path: net_words},
+                        None,
+                    ),
+                ),
+                mock.patch.object(self.mod, "_reviews_history_mutations", return_value=[]),
+                mock.patch.object(self.mod, "_diff_paths", return_value=[]),
+                mock.patch.object(self.mod, "_audit_commits", return_value=[]),
+            ):
+                return self.mod.analyze(strict_bloat=True, working_tree=True)
+
+        disabled_prose = run_synth(
+            prose_path,
+            self.mod.PER_FILE_GROSS_ADDED_LINE_THRESHOLD + 100,
+            self.mod.PROSE_BLOAT_WORD_THRESHOLD + 500,
+            big_prose_lines,
+            prose_enabled=False,
+        )
+        self.assertFalse(disabled_prose["summary"]["prose_bloat_enabled"])
+        self.assertFalse(disabled_prose["summary"]["bloat_alert"])
+        self.assertEqual(disabled_prose["summary"]["per_file_bloat_files"], [])
+        self.assertEqual(disabled_prose["summary"]["verdict"], "PASS")
+
+        enabled_prose = run_synth(
+            prose_path,
+            self.mod.PER_FILE_GROSS_ADDED_LINE_THRESHOLD + 100,
+            self.mod.PROSE_BLOAT_WORD_THRESHOLD + 500,
+            big_prose_lines,
+            prose_enabled=True,
+        )
+        self.assertTrue(enabled_prose["summary"]["prose_bloat_enabled"])
+        self.assertTrue(enabled_prose["summary"]["bloat_alert"])
+        self.assertEqual(enabled_prose["summary"]["per_file_bloat_files"], [prose_path])
+        self.assertEqual(enabled_prose["summary"]["verdict"], "FAIL")
+
+        disabled_prose_big_gov = run_synth(
+            gov_path,
+            self.mod.PER_FILE_GOVERNANCE_ADDED_LINE_THRESHOLD + 20,
+            self.mod.PER_FILE_GOVERNANCE_WORD_DIFF_THRESHOLD + 100,
+            big_gov_lines,
+            prose_enabled=False,
+        )
+        self.assertTrue(disabled_prose_big_gov["summary"]["bloat_alert"])
+        self.assertEqual(disabled_prose_big_gov["summary"]["per_file_non_prose_bloat_files"], [gov_path])
+        self.assertEqual(disabled_prose_big_gov["summary"]["verdict"], "FAIL")
+
 
 class TestCustodySpecShrinkingSymbols(unittest.TestCase):
     def test_spec_shrinking_symbols_resolve_in_ast(self) -> None:

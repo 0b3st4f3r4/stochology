@@ -113,6 +113,8 @@ svg_prose_local_tags = ["text", "title", "desc", "foreignobject"]
 raster_plate_exts = [".jpg", ".jpeg", ".png", ".webp"]
 
 [thresholds.prose]
+# Prose diff-bloat limits disabled during chapter-by-chapter epistemic-didactic expansion.
+enabled = false
 bloat_line = 250
 bloat_word = 2000
 per_file_bloat_line = 80
