@@ -132,95 +132,212 @@
 
 ## By the end of this chapter you can
 
-1. **Recognize in the world:** Separate a factual question about what is true from a time-bound choice about what to do before a storm arrives, and state why waiting for certainty fails when delay seals irreversible harm.
-2. **Audit the record:** Price the costs of acting and waiting on both sides, compute the partial-protection threshold $p^\ast = \min\bigl(1, C / (\eta L)\bigr)$, and check whether hindsight is confusing outcome luck (*skopós*) with pre-release craft (*télos*).
-3. **Declare the institutional limit:** Pinpoint where split ledgers separate who pays precaution cost $C$ from who bears loss $L$, and state when all-or-nothing thresholds yield to reversible step-by-step tests.
+1. **Recognize in the world:** Separate a factual question about what is true from a time-bound choice about what to do before a storm arrives, and explain why waiting for certainty fails when delay seals irreversible harm.
+2. **Audit the record:** Weigh the costs of acting and waiting on both sides, derive the tipping point for partial protection from action cost, potential loss, and protection share, and check whether hindsight is confusing external outcome luck (*skopós*) with pre-release aim (*télos*).
+3. **Declare the institutional limit:** Pinpoint where split ledgers separate who pays the precaution cost from who suffers the downstream loss, and explain when all-or-nothing thresholds give way to small, reversible tests.
 
 ## 1. Two kinds of question
 
-Some questions ask what is true. *How tall is that building? How many students are in the room?*
-These have answers. The answers can be checked, and if two people disagree at least one of them is wrong.
+Some questions ask what is true. *How tall is that bridge? How many students are sitting in this room?*
 
-Other questions ask what to do. *Should I take the umbrella? Should I answer this message now or
-tomorrow? Should the school cancel the trip on Thursday?* These have answers too, but of a stranger
-kind. Two people can look at the same sky, disagree about the umbrella, and both be right, because they
-are not only asking about the sky. One of them has a long walk home. The other has a lift.
+Questions like those have fixed factual answers. You can measure the bridge or count the chairs, and if two people disagree, at least one of them misread the world.
 
-A flood director or an emergency physician at 07:50 faces the second kind across three distinct arenas. In the **World**, the storm has not finished unfolding. In the **Archive**, the register is late and skips patients turned away at the door. In the **Institution**, deciding how much evidence suffices already depends on how grave each mistake is (Rudner 1953; Douglas 2000), and the official who pulls the lever is rarely the household downstream that takes the hit.
+Other questions ask what to do before the facts finish arriving. *Should I carry an umbrella this morning? Should we close the road ahead of the rain? Should the community clinic send the emergency team now or wait for another test?*
 
-The second kind of question is the central problem of aiming under unresolved stakes. It is not the first kind done badly. It is a
-different question, with habits of its own.
+Action questions work differently from measurement questions. Two people can look up at the exact same grey sky, disagree about bringing an umbrella, and both make complete sense inside their own situations, because they are not asking only about the clouds. One person has a long uncovered walk ahead; the other steps straight into sheltered transit.
+
+A flood director or an emergency triage nurse faces this second kind of question as a storm closes in, moving across the three arenas introduced in the Prologue:
+
+1. In the **World**, the river is rising and the hazard has not finished unfolding.
+2. In the **Archive**, field logs arrive late and omit people who already turned away before being counted.
+3. In the **Institution**, which is the concrete arena where the **Governance** safeguard operates, deciding how much proof counts as "enough" already depends on how grave each kind of mistake will be (Rudner 1953; Douglas 2000), and the official pulling the lever is rarely the household downstream whose floors flood first.
+
+Because those three arenas feed forward into one another along an irreversible **spiral funnel**, acting under unresolved stakes is not a simpler or sloppier version of measuring facts. It is a distinct problem with rules of its own.
+
+To make those rules concrete without losing clarity, let us strip away complex machinery and examine the simplest decision before certainty arrives: carrying an umbrella under a threatening sky.
 
 ## 2. The umbrella problem
 
-You are leaving the house at 07:50. The sky is grey, the bus goes at 08:00, and the weather radar will not settle whether the squall hits your street until 09:00. Do you take the umbrella?
+Imagine stepping out your front door on a grey morning. Your bus leaves long before the weather radar settles whether a squall will hit your neighborhood on the walk home. Do you carry the umbrella or leave it in the stand?
 
-Start with what the two mistakes cost in plain words. Take the umbrella and the morning stays dry: you pay a small nuisance cost for carrying it around. Leave it behind and the sky opens: you suffer a much larger soaking loss on the walk home. Even when you bring it, an umbrella rarely blocks every drop of windblown rain, so it prevents *most* of the soaking rather than all of it.
+Start with what the two possible mistakes feel like in ordinary life. If you take the umbrella and the day stays dry, you pay a small, certain nuisance cost: carrying extra weight all day for nothing. If you leave it behind and rain pours down, you suffer a much larger loss: arriving soaked, chilled, or with damaged work gear.
 
-Put simple numbers on the table to see how the choice balances. Suppose carrying the umbrella costs $1$ unit of hassle, getting caught unbuffered costs $10$ units, and the umbrella blocks $80\unicode{x25}$ of the soaking, so even with it, windblown dampness still leaves $2$ units of discomfort. If the rain chance is $50\unicode{x25}$ (half a chance of rain), taking the umbrella costs $1$ for carrying plus $0.5 \times 2 = 1$ in leftover dampness, for an average cost of $2$; leaving it behind costs $0.5 \times 10 = 5$ on average. You take it. Even at a $20\unicode{x25}$ chance of rain, taking it averages $1 + 0.2 \times 2 = 1.4$ against $0.2 \times 10 = 2.0$ for waiting. Where do the two choices exactly break even? At the rain chance where the carrying cost equals the harm the umbrella actually prevents: $1 = p \times 8$, which gives $p = 1/8 = 12.5\unicode{x25}$.
+Even when you carry an umbrella, windblown rain rarely leaves you completely dry. An honest model therefore admits partial cover: the umbrella prevents *most* of the soaking rather than promising total safety.
 
-Now turn that arithmetic into general symbols. Write $C$ for the fixed cost of acting (carrying the umbrella, always paid) and $L$ for the unbuffered loss if you wait and the storm hits. Write $\eta$ (between $0$ and $1$) for the share of that loss the umbrella prevents, $p$ for your assessed chance of rain, and $\mathbb{E}$ for the expected (average) cost across rain and shine. Then:
+### Putting clear names on the trade-off
 
-$$\mathbb{E}[\text{Cost}(\text{Act})] = C + (1 - \eta) p L, \qquad \mathbb{E}[\text{Cost}(\text{Wait})] = p L$$
+Before writing symbols, pause for a guardrail about what letters on a page can and cannot claim. Assigning letters to costs and losses is only a magnifying glass for comparing material stakes clearly; it is never a license to price human dignity, excuse underfunded public safety, or reduce community danger to a private market bet.
 
-In plain words, acting costs $C$ up front plus the leftover unblocked share $(1 - \eta)$ whenever rain arrives with probability $p$; waiting costs nothing if it stays dry and the full loss $L$ whenever rain arrives. For positive action cost $C > 0$, positive inaction loss $L > 0$, and positive protection $\eta \in (0, 1]$ (so $\eta L > 0$), acting beats waiting whenever its expected cost is smaller:
+With that boundary in view, give each piece of the morning choice a clean symbol:
 
-$$C + (1 - \eta) p L < p L \iff C < \eta p L \iff p > \frac{C}{\eta L}$$
+1. Write $C > 0$ for the fixed **cost of acting**, paid every time you bring the umbrella whether it rains or stays dry.
+2. Write $L \ge 0$ for the **unbuffered loss** you suffer if you wait without cover and the storm hits.
+3. Write $\eta$ (the Greek letter *eta*, a share between $0$ and $1$) for the **protection share**, meaning the fraction of the soaking $L$ the umbrella prevents. That leaves $(1 - \eta)$ as the leftover share that still leaks through in sideways wind.
+4. Write $p$ (a number between $0$ and $1$) for your assessed **chance of rain**.
+5. Write $\mathbb{E}[\text{Cost}(\cdot)]$ for **expected cost**, meaning the probability-weighted average cost across rainy and dry futures.
 
-In plain words, taking shelter beats waiting whenever the expected damage your umbrella actually prevents ($\eta p L$) outweighs its certain carrying cost ($C$). Since a probability $p$ cannot exceed $1$, the effective action cutoff is $p^\ast = \min\bigl(1, C / (\eta L)\bigr)$: act whenever your assessed chance of rain $p$ exceeds $p^\ast$ (which coincides with the raw cost–loss ratio $C / (\eta L)$ whenever $\eta L > C$). Read the fraction aloud: $C$ sits upstairs because you pay it every time you act, rain or shine; $\eta$ and $L$ sit downstairs because the umbrella only saves you the fraction $\eta$ of the soaking $L$.
+One measurement rule must hold before any arithmetic begins. Both $C$ and $L$ must be measured on the **exact same scale with a genuine zero point**, such as lost repair hours or comparable recovery burden. If $C$ counts trivial inconvenience while $L$ hides ruined housing or injury, any ratio built from them pretends incomparable things are made of the same stuff.
 
-Notice both ends of that ratio. If carrying cost $C$ shrinks toward zero, the cutoff $p^\ast$ drops toward zero too: even a tiny chance of rain justifies taking shelter. At the other extreme, suppose the harm prevented is only twice the carrying cost ($\eta L = 2C$); then $p^\ast = 1/2$, so you act only once rain is more likely than not. And if protection costs at least as much as the harm it prevents ($\eta L \le C$), the ratio $C / (\eta L)$ reaches or passes $1$, clamping $p^\ast = 1$ so acting never pays. You do not spend $10$ dollars on an umbrella to protect a $5$-dollar pair of shoes.
+### Step-by-step balance between acting and waiting
 
-Meteorologists have used this cost-to-loss cutoff $p^\ast = \min(1, C / L)$ for decades to decide when to issue storm warnings (Thompson & Brier 1955; Richardson 2000), and $\eta$ extends it cleanly when cover is only partial. In clinical medicine, Stephen Pauker and Jerome Kassirer built the sister rule for deciding when to treat or withhold treatment under unresolved diagnostic uncertainty (Pauker & Kassirer 1975). They compare the harm of treating a healthy patient against the total stakes of treating unnecessarily plus missing a sick patient, a logic that extends to three-zone testing rules whenever a diagnostic test is sufficiently informative, with sensitivity (how often the test catches a sick patient) and specificity (how often it clears a healthy one) summing to more than 1 (Pauker & Kassirer 1980).
+Now follow both choices across rain and dry weather without skipping any step.
 
-When $L$ towers over $C$ under full cover ($\eta = 1$), $p^\ast = \min(1, C / L)$ is tiny; someone with an underground garage faces almost zero soaking ($L \approx 0$) under the same grey sky and rightly leaves the umbrella in the stand.
+If you **act** (carry the umbrella), two outcomes can happen. With chance $p$ it rains, so you pay the carrying cost $C$ plus the unblocked part of the soaking, $(1 - \eta)L$. With the remaining chance $(1 - p)$ it stays dry, so you pay only $C$:
 
-Two uncomfortable limits remain. First, there is no single universal answer, only a right answer *given* each mistake's cost, and *whose* harm counted on the ledger (Harding 1991). Arguing over the umbrella without naming those stakes is talking past each other. Second, this simple rule assumes one person facing one fixed loss $L$ with harmless false alarms. It breaks when losses curve sharply upward in extremes, when one person pays $C$ while someone else suffers $L$, or when false alarms drown human attention. Worse still, afterward you only learn whether it rained, never whether your $p$ matched the true hidden odds. Confusing the result with how well you aimed is the commonest trap in judging a choice.
+$$\mathbb{E}[\text{Cost}(\text{Act})] = p\bigl(C + (1 - \eta)L\bigr) + (1 - p)C$$
+
+Expand the brackets and gather the terms with $C$:
+
+$$\mathbb{E}[\text{Cost}(\text{Act})] = pC + (1 - \eta)pL + C - pC = C + (1 - \eta)pL$$
+
+Notice how $pC$ and $-pC$ cancel out, because you pay the carrying cost $C$ in both weather states. Acting therefore averages $C$ up front plus the leftover unblocked harm $(1 - \eta)pL$.
+
+If you **wait** (leave the umbrella behind), you pay the full loss $L$ with chance $p$, and zero if it stays dry:
+
+$$\mathbb{E}[\text{Cost}(\text{Wait})] = pL + (1 - p)\cdot 0 = pL$$
+
+When does carrying the umbrella strictly beat leaving it behind? Whenever acting has the lower expected cost:
+
+$$C + (1 - \eta)pL < pL$$
+
+Subtract $(1 - \eta)pL$ from both sides. Since taking away $(1 - \eta)pL$ from $pL$ leaves the prevented share $\eta pL$, the inequality turns cleanly into:
+
+$$C < \eta pL$$
+
+Read that sentence aloud: acting beats waiting whenever the sure upfront cost $C$ is smaller than the expected harm your precaution actually prevents, $\eta pL$.
+
+### Checking the domain before dividing
+
+Before dividing both sides by $\eta L$ to isolate the rain chance $p$, check what could go wrong if the denominator were zero. Dividing by zero is undefined in arithmetic, and in real life it marks a distinct situation.
+
+Suppose $\eta L = 0$ while the action cost stays positive ($C > 0$), either because the umbrella frame is broken and blocks nothing ($\eta = 0$) or because the forecast rain causes no harm at all ($L = 0$). Then $\eta pL$ is always zero while $C > 0$, so $C < \eta pL$ can never hold: acting spends $C$ while preventing zero damage, which means waiting strictly wins at every probability $p$.
+
+Whenever protection actually blocks a positive loss ($\eta > 0$ and $L > 0$, so $\eta L > 0$), dividing both sides of $C < \eta pL$ by the positive quantity $\eta L$ preserves the direction of the inequality:
+
+$$p > \frac{C}{\eta L}$$
+
+Since a probability $p$ cannot rise above $1$ (certainty), clamp the cutoff at $1$ to get the partial-protection threshold:
+
+$$p^\ast = \min\left(1,\mkern3mu \frac{C}{\eta L}\right)$$
+
+Declare the decision rule with explicit tie-breaking: **act whenever your assessed chance of rain satisfies $p > p^\ast$, and wait whenever $p \le p^\ast$**. At exact equality $p = p^\ast$ (when $p^\ast < 1$), acting and waiting carry the exact same expected cost, so the strict inequality resolves ties by waiting until evidence pushes above the cutoff.
+
+Read the fraction $C / (\eta L)$ out loud to see why it makes physical sense. Cost $C$ sits in the numerator because you pay it every single time you act, rain or shine. Protection $\eta$ and loss $L$ sit together in the denominator because the umbrella only shields you from the fraction $\eta$ of the storm's damage $L$.
+
+### Watching the boundaries without invented numbers
+
+Check how that cutoff behaves at its boundaries using pure symbols alone:
+
+1. **Low precaution cost:** If carrying cost $C$ shrinks toward zero while prevented harm $\eta L$ remains large, the fraction $C / (\eta L)$ drops toward zero too. Even a slight warning of storm damage warrants acting immediately.
+2. **Half-and-half tipping point:** Suppose the damage your umbrella prevents equals twice its carrying cost ($\eta L = 2C$). Then $p^\ast = C / (2C) = 1/2$, meaning acting beats waiting once rain becomes strictly more likely than staying dry.
+3. **Exact break-even ceiling:** Suppose the prevented harm merely equals the carrying cost ($\eta L = C$). Then $p^\ast = C / C = 1$. For any probability $p < 1$, waiting strictly costs less; even under complete certainty ($p = 1$), acting and waiting tie ($\mathbb{E}[\text{Cost}(\text{Act})] = \mathbb{E}[\text{Cost}(\text{Wait})] = L$), so acting never strictly pays.
+4. **Net waste:** Suppose the carrying cost strictly exceeds the harm prevented ($\eta L < C$). Then $C / (\eta L) > 1$, so clamping fixes $p^\ast = 1$ and waiting strictly wins for every possible probability, including certainty. You do not pay more for shelter than the damage the shelter prevents.
+
+### How weather forecasters and physicians use the same rule
+
+Meteorologists and clinicians built practical decision rules around this exact balance. J. C. Thompson and Glenn Brier (1955) derived the weather-warning cutoff $p^\ast = \min(1, C / L)$ to decide when a forecast warrants protective action, and David Richardson (2000) used cost-to-loss ratios to evaluate the relative economic value of ensemble forecasts across users facing different action costs.
+
+In clinical medicine, Stephen Pauker and Jerome Kassirer (1975) constructed the sister threshold for deciding when to treat a patient before diagnosis is settled. They weigh the harm of treating someone without disease against the combined harms of unnecessary treatment and missed illness.
+
+With one crucial bookkeeping step expressed in the symbols of this book, whenever treatment prevents more harm than it costs ($\eta L > C$, so $L\_{\mathrm{FN}} = \eta L - C > 0$), the missed-illness penalty $L\_{\mathrm{FN}}$ represents **net** regret (avoided harm minus treatment cost) rather than raw untreated harm $L$. Because it measures positive net regret, their clinical formula $C / (C + L\_{\mathrm{FN}})$ matches $C / (\eta L)$ identically.
+
+Five years later, Pauker and Kassirer (1980) expanded that single cutoff into a three-zone rule (withhold, test, or treat immediately) whenever a diagnostic test separates sick from healthy patients better than a coin flip (meaning its sensitivity, or rate of catching true illness, plus its specificity, or rate of clearing healthy patients, adds up to more than $1$) and the test's own cost and risk are small enough to justify running it.
+
+### Unequal shelter under the exact same sky
+
+Now compare two workers standing beneath the exact same clouds, looking at the exact same rain probability $p$.
+
+One commuter steps out of a covered building straight into sheltered transit or an enclosed car, facing almost zero soaking loss ($L \approx 0$). Under that material buffer, waiting costs almost nothing and leaving the umbrella behind makes complete sense for that person.
+
+Another worker walks an exposed route carrying uninsured tools, school notebooks, or clothes needed for the next shift, facing steep preventable loss ($\eta L \gg C$). For that exposed worker, $p^\ast$ sits very low under the exact same forecast. That difference does not measure smarter forecasting or personal bravery; it tracks **unequal material vulnerability** across sheltered and exposed lives.
+
+### Four hidden assumptions that break the rule
+
+Before treating $p^\ast$ as a settled formula, surface four boundaries baked silently into $\mathbb{E}[\text{Cost}]$:
+
+1. **Whose harm gets counted:** There is no neutral, view-from-nowhere value of $p^\ast$; the cutoff depends completely on whose losses $L$ are entered onto the ledger (Harding 1991). Arguing over storm warnings without asking who bears the damage is talking past each other.
+2. **Risk neutrality versus ruin barriers:** Expected-cost averages treat two moderate setbacks as interchangeable with one shock twice as big. That linearity fails completely whenever a single unbuffered storm pushes a household, clinic, or ecosystem across an absorbing **ruin barrier** (bankruptcy, organ failure, or permanent habitat collapse) from which no recovery happens. Near ruin, prudent survival acts far earlier than the linear cutoff predicts.
+3. **Curved harm and crowded attention:** When damage climbs faster and faster as storms worsen, linear averages underestimate danger; and when too many false alarms arrive at once, human attention clogs even when each individual false alarm looks cheap on paper.
+4. **Hindsight confusion:** After the day ends, you only observe whether rain fell, never whether your stated chance $p$ matched hidden odds.
+
+Mistaking a single outcome for the quality of a pre-outcome decision brings us directly to the second core insight: why real stakes close the clock before full evidence arrives.
 
 ## 3. Why you cannot wait
 
-You can wait until you know, you say. The bus goes at eight. The moment for deciding arrives before the information does.
+"Why not just wait until the radar settles?" Because the bus pulls away before the radar clears. The window to act shuts while uncertainty is still open.
 
-That is the shape of nearly every serious choice. The exam is graded before you learn which study habit worked, and a medical team treating suspected sepsis cannot wait for a slow blood culture while organs begin to fail. The Hippocratic physicians had a word for that closing window: **καιρός** (*kairós*), the decisive moment that does not wait for certainty (Hippocrates c. 400 BCE, *Aphorisms* I.1). Millennia earlier along the Nile, clinical triage separated actionable emergencies from guarded or untreatable wounds (Breasted 1930), just as Nahuatl *tlalticpac* names earthly footing where every careless step carries irreversible cost. Anyone who stalls for perfect proof while the clock runs out gets ruined by the very storm they waited to confirm, and later improvements in the forecast arrive too late.
+Nearly every consequential choice carries that asymmetric clock. Students sit an exam before seeing which study habits actually built understanding; an emergency clinician cannot wait days for a slow lab culture while a severe infection threatens organ damage.
 
-The opposite mistake is mistaking a reversible choice for a permanent lock-in, or going beyond false alarms (Type I errors) and missed detections (Type II errors) to solve the wrong question with great precision, what Allyn Kimball (1957) called an error of the third kind, while missing wider downstream harm. Only when delay seals ruin, acting keeps things safe, and protection cannot be broken into small reversible steps does an all-or-nothing threshold settle who moves first.
+Across cultures, careful observers named that closing window long before modern statistics existed. Over a millennium before classical Greece, surgical triage along the Nile separated urgent treatable wounds from guarded or hopeless injuries under irreversible time pressure (Breasted 1930).
 
-The stance comes from archery. Classical Stoic sources separate the internal **τέλος** (*télos*), Antipater's requirement to do everything within one's power continuously toward natural ends (Stobaeus 1884, *Ecl.* II.76.11–15), from the external **σκοπός** (*skopós*; *Ecl.* II.76.16–77.5), a contrast Cicero develops with the archer who must do everything within his power to aim straight while hitting the mark lies beyond full control (*De Finibus* III.22; Cicero 45 BCE) and Plutarch criticizes (*De comm. not.* 1070f–1071e; Plutarch c. 100 CE). Against critics who asked how aiming well could matter if the target can still be missed, separating *télos* from *skopós* shields a single sound act from unfair hindsight while letting craft calibrate across many shots, extending reasoned medical conjecture (*stokhasmós tekhnikós*, Galen c. 200 CE; cf. the conjectural arts *stokhastikaì tékhnai* in the Pseudo-Galenic *Introductio*) and Bernoulli's *ars conjectandi* (Bernoulli 1713). What you controlled before release and what the wind did afterward are judged by separate standards. The same split governs honest speech: candor is yours to uphold, while how a listener hears it lies downstream. Replacing honest craft with scoreboard hits is a pervasive institutional distortion.
+Later, Hippocratic physicians called that narrow opening **καιρός** (*kairós*), the decisive moment that refuses to wait for complete proof (Hippocrates c. 400 BCE, *Aphorisms* I.1), already recalled in the Prologue. Across the Atlantic, Nahuatl philosophy named **tlalticpac**, the slippery earthly footing where every careless step carries lasting consequences (Anderson & Dibble 1969; Burkhart 1989).
+
+When waiting lets irreversible ruin close in, demanding perfect proof before acting guarantees destruction by the very hazard you waited to confirm. Better forecasts arriving tomorrow arrive too late for today's flood.
+
+The opposite mistake also harms people: mistaking a small, reversible step for a permanent lock-in, or solving the wrong problem with impressive precision. Alongside Type I errors (raising a false alarm) and Type II errors (missing a real hazard), Allyn Kimball (1957) identified an **error of the third kind**: giving a sharp, technically neat answer to the wrong question while wider downstream damage unfolds unnoticed.
+
+A hard all-or-nothing cutoff should govern the move only under strict conditions: when delay risks irreversible ruin, acting reliably keeps things safe, and protection cannot yet be divided into small reversible steps.
+
+Even when a sound decision is made in time, bad luck can still spoil the result. To protect honest effort from unfair hindsight without excusing careless habits, recall the classical archers' split introduced in the Prologue between internal aim, **τέλος** (*télos*), and external target hit, **σκοπός** (*skopós*).
+
+Ancient Stoic debates preserved this contrast carefully. Antipater defined internal aim (*télos*) as doing everything within one's power continuously toward sound ends (Stobaeus 1884, *Ecl.* II.76.11–15), separate from striking the external mark (*skopós*; *Ecl.* II.76.16–77.5). Cicero pictured the archer who does everything within his power to aim straight at the mark, while wind after release lies outside the bow's grip (*De Finibus* III.22; Cicero 45 BCE), a split Plutarch later challenged as paradoxical (*De comm. not.* 1070f–1071e; Plutarch c. 100 CE).
+
+Separating preparation before release from wind afterward solves two everyday problems at once. First, it shields a careful decision from unfair hindsight when unpredicted weather blows a well-aimed move off course. Second, it stops lucky outcomes from hiding sloppy preparation, so shared craft improves across repeated attempts, connecting reasoned medical judgment (*stokhasmós tekhnikós*, Galen c. 200 CE; cf. the conjectural arts *stokhastikaì tékhnai* in the Pseudo-Galenic *Introductio*) with Jacob Bernoulli's *ars conjectandi* (Bernoulli 1713).
+
+The exact same boundary governs public warning. Speaking honestly from the evidence in hand is within your reach; whether authorities heed that warning lies downstream.
+
+Pause here for a vital guardrail against turning *télos* into individualist mythology. Morality and sound judgment are **not** private "superpowers" exercised by lone heroic archers rising above broken institutions, nor does distinguishing aim from outcome excuse resigning passively to rigged conditions. Reliable aim is formal and collective: it grows out of recognizing concrete material vulnerabilities, pooling honest records, and building shared safeguards that protect everyone in the storm's path.
+
+Once we see that time closes before proof arrives and that aim must be separated from outcome luck, the next step is gathering all three arenas of this predicament into one coherent map.
 
 ## 4. Aiming before certainty
 
-Aiming before certainty means getting better at the second kind of question: deciding before you can know, and being
-honest afterwards about what you decided and why.
+Aiming before certainty means learning to handle action questions reliably: deciding before full knowledge exists, and giving an honest account afterward of what you risked, what evidence you used, and who stood in harm's way.
 
-It is a real skill. It can be learned, and it has more structure than it looks: some of it formal arithmetic,
-and some of it institutional judgment. Yet the starting point requires only noticing three ordinary
-difficulties: records are incomplete and filtered, physical time runs out before certainty arrives,
-and organizations split who pays for safety from who takes the hit.
+This craft can be taught and shared. Some of it uses straightforward arithmetic, while the rest demands institutional honesty. Even at the starting line, the whole terrain rests on recognizing three ordinary obstacles: physical time runs out while leaders deliberate, records leave things out, and organizations split who pays for precaution from who absorbs the crash.
 
-Those three map onto the three arenas of the decision loop (**Archive**, **World**, and **Institution**), and each carries a safeguard that cannot be bought with the other two:
+Those three obstacles map directly onto the irreversible **spiral funnel** across **World**, **Archive**, and **Institution** (where the **Governance** safeguard lives). Each arena carries a non-substitutable protection that cannot be purchased with the other two:
 
-1. **Archive and honest knowledge:** Records are finite, clustered, and filtered before anyone sees them. An honest decision maker refuses fake certainty: conditional on finite, bounded, and explicitly accounted losses, $p^\ast = \min\bigl(1, C / (\eta L)\bigr)$ serves only as a linear benchmark; it breaks down when losses curve sharply upward in extremes and never replaces what an incomplete, skewed record leaves unknown. Remember too that a mountain of data collected through one skewed door can hold less real evidence than a small unbiased sample (Meng 2018), a paradox driven by sample composition rather than raw sample size.
-2. **World and survival slack:** Physical time runs out while committees deliberate (*kairós*), and damage compounds faster than averages suggest. A sound system keeps real buffers and fast recovery instead of betting survival on an average day.
-3. **Institution and accountability:** Budgets often separate the official who pays the precaution cost $C$ from the citizen who suffers the loss $L$. Hindsight also confuses lucky outcomes (*skopós*) with careful aim (*télos*), while false alarms crowd limited human attention. Governance must therefore tie authority to the real exposure it creates and keep frontline warnings open before the window closes.
+1. **World and physical survival slack:** Physical time closes while committees meet (*kairós*), and severe harm compounds faster than calm averages suggest. Surviving the spiral funnel requires real physical buffers, floodwalls, medicine stocks, and recovery capacity rather than betting lives on a quiet Tuesday.
+2. **Archive and honest evidence:** Records are finite, clustered, and filtered before anyone sees them. Even when every loss is counted honestly, $p^\ast = \min\bigl(1, C / (\eta L)\bigr)$ works only as a straight-line benchmark: it breaks down when extreme storms multiply damage sharply, and it cannot repair missing populations hidden outside the table. As Xiao-Li Meng (2018) proved, a huge dataset gathered through one skewed doorway can hold *less* true evidence than a small unbiased sample, because systematic selection bias does not shrink as the biased archive grows, leaving a fixed error floor while random error bars tighten around the wrong answer and overconfidence scales with population size.
+3. **Institution and shared accountability:** Budgets routinely separate the official deciding whether to spend public money $C$ from the neighborhood suffering unbuffered loss $L$. Hindsight also mistakes lucky *skopós* hits for careful *télos* craft, while poorly tuned alarms drown human attention. Institutional governance must therefore bind decision power to the real downstream exposure it imposes and keep frontline warnings open before the clock runs out.
+
+Nothing reveals why those three safeguards cannot replace one another more vividly than watching two people read the exact same weather map and arrive at opposite decisions.
 
 ### The same forecast, two different losers
 
-A city flood official and a floodplain resident read the exact same rain forecast and disagree on whether to evacuate or reinforce the levee. Both can be completely rational inside their own ledgers. To isolate the loss asymmetry, hold the action cost $C > 0$ and protection share $\eta \in (0, 1]$ fixed across two benchmarks: a public-welfare ledger counting household harm versus an agency ledger counting only capped institutional loss:
+Suppose a municipal flood authority and a low-lying neighborhood household look at the exact same storm forecast and disagree over whether to reinforce the levee now. Do not call that stalemate "mutual rationality inside separate ledgers." Name what it actually is: **asymmetric risk externalization** across incomparable stakes, where an agency shields its budget by leaving residents' homes exposed.
+
+Compare the agency's internal ledger against a public-welfare ledger under the same intervention cost $C > 0$ and positive protection share $\eta$ (greater than $0$ and at most $1$). Both ledgers price the identical physical barrier, yet they enter sharply unequal losses into the cutoff:
 
 $$p^\ast = \min\left(1,\mkern3mu \frac{C}{\eta\mkern3mu L}\right)$$
 
-In plain words, the action cutoff is $C / (\eta L)$, capped at $1$ (meaning $100\unicode{x25}$) whenever protection costs more than the harm it prevents.
+Write $L\_{\mathrm{affected}}$ for the household's real exposure (damaged housing, lost tools, health shock, and displacement) and $L\_{\mathrm{inst}}$ for the agency's capped bureaucratic or political penalty. Suppose precaution helps the household ($\eta L\_{\mathrm{affected}} > C$) while the agency faces a strictly smaller capped loss than the residents it governs ($0 < L\_{\mathrm{inst}} < L\_{\mathrm{affected}}$). Because a smaller loss sits in the denominator of $C / (\eta L)$, the agency's threshold sits strictly higher than the household's threshold:
 
-Try two simple numbers. Suppose setting up flood barriers costs $C = 1$ unit and prevents $100\unicode{x25}$ of damage ($\eta = 1$). The household faces a ruined home worth $L\_{\mathrm{affected}} = 10$ units, so its threshold is $p^\ast\_{\mathrm{affected}} = 1/10 = 10\unicode{x25}$. The city agency faces a capped political or budget loss of only $L\_{\mathrm{inst}} = 2$ units, so its threshold is $p^\ast\_{\mathrm{inst}} = 1/2 = 50\unicode{x25}$. Whenever the forecast sits anywhere between $10\unicode{x25}$ and $50\unicode{x25}$ (between $p^\ast\_{\mathrm{affected}}$ and $p^\ast\_{\mathrm{inst}}$), the resident begs for action while the agency waits. Even worse, if the agency's capped liability $L\_{\mathrm{inst}}$ sits at or below $C / \eta$, the ratio reaches or exceeds $1$, so its cutoff clamps at $p^\ast\_{\mathrm{inst}} = 1$ and it *never* acts at all.
+$$p^\ast\_{\mathrm{affected}} = \frac{C}{\eta L\_{\mathrm{affected}}} < \min\left(1,\mkern3mu \frac{C}{\eta L\_{\mathrm{inst}}}\right) = p^\ast\_{\mathrm{inst}}$$
 
-That disagreement is not about the weather. Below $p^\ast\_{\mathrm{affected}}$ both wait; above $p^\ast\_{\mathrm{inst}}$ both act; in the gap between them, the ledger splits who pays the bill. Raising $L\_{\mathrm{inst}}$ to reflect the resident's true harm would close the gap without changing a single weather sensor, yet $L\_{\mathrm{inst}}$ is no desk dial to turn at will. Where institutional immunity or power asymmetry insulates decision makers, undervaluation persists unless binding accountability (the **Institution** arena above) and protected warning channels absorb the cost borne by those who raise the alarm.
+Look at the three probability zones created by that split without needing any invented numbers:
+
+1. Below $p^\ast\_{\mathrm{affected}}$, even a ledger counting full household harm stays below the cutoff, so both wait.
+2. Above $p^\ast\_{\mathrm{inst}}$ (whenever $p^\ast\_{\mathrm{inst}} < 1$), storm odds exceed even the agency's higher bar, so both act.
+3. Inside the gap between $p^\ast\_{\mathrm{affected}}$ and $p^\ast\_{\mathrm{inst}}$, residents rightly demand protection while the agency stalls. Worse still, whenever institutional liability is capped so low that $\eta L\_{\mathrm{inst}} \le C$, the agency's cutoff clamps flat at $p^\ast\_{\mathrm{inst}} = 1$, meaning the institution *never* triggers preventive action under uncertainty at all.
+
+Nothing in that deadlock reflects disagreement about rainfall physics. Improving weather satellites does not move $L\_{\mathrm{inst}}$ an inch, and $L\_{\mathrm{inst}}$ is no desk knob an official turns politely out of goodwill. Wherever institutional immunity shields planners from downstream ruin, systematic under-protection persists until collective governance closes the gap through binding accountability, contestation and veto power for affected communities, and protected frontline warning channels that bypass budget bottlenecks (principles grounded formally in [Chapter 20](20-legitimacy-and-institutions.md) and [Chapter 40](40-institution-incentive-metric.md)).
+
+Seeing when an institution stalls under split ledgers still leaves one crucial check before we finish: knowing where even an honest cost–loss cutoff stops being the right tool.
 
 ### When the thesis stops holding
 
-> **Where the model breaks in practice (Domain boundary):** "You cannot wait" governs all-or-nothing, irreversible stakes. When a choice works like a refundable ticket (most of the cost comes back if the storm misses), because a false alarm wastes little, acting pays sooner and waiting makes sense only at lower probabilities than for a permanent bet. And when you can test the waters with a small, reversible step while uncertainty spans the threshold, taking a partial precaution beats both locking in everything and waiting passively. Conversely, when acting *itself* locks in irreversible harm or freezes a bad rule against incoming facts, holding back or revising the rule beats rushing ahead unless standing still guarantees ruin.
+> **Where the model breaks in practice (Domain boundary):** "You cannot wait" governs all-or-nothing, irreversible stakes. When a choice works like a refundable ticket (most of the cost comes back if the storm misses), acting pays sooner and waiting makes sense only at lower probabilities than for a permanent bet.
+>
+> When you can test the waters with a small, reversible step while uncertainty spans the threshold, taking a partial precaution beats both locking in everything and waiting passively.
+>
+> Conversely, when acting *itself* locks in irreversible harm or freezes a bad rule against incoming facts, holding back or revising the rule beats rushing ahead unless standing still guarantees ruin.
 
-> **Practice audit (no answer key):** Recall a recent time-sensitive precaution your team took or delayed before full facts arrived (**World**). What incomplete or delayed evidence shaped your assessed likelihood (**Archive**), and did the person deciding whether to spend $C$ face the same exposure $L$ as the people downstream (**Institution**)?
+> **Practice audit (no answer key):** Recall a time-sensitive precaution your team or community took or delayed before full facts arrived (**World**). What incomplete or delayed evidence shaped your assessed likelihood (**Archive**), and did the authority deciding whether to spend $C$ face the same exposure $L$ as the people standing downstream (**Institution**)?
+
+This chapter's opening benchmark kept things deliberately calm by treating potential loss $L$ as a single fixed number known ahead of time. Real hazards refuse to stay that tidy, which leads straight to our next test.
 
 ## Bridge
 
-A single cost–loss cutoff treats $L$ as one tidy number fixed in advance. Real losses rarely arrive that neatly: spread, upward-curving harm, extreme shocks, and selective records pull the average far from what a decision actually risks. [The Average Is Not the Story](02-the-average-is-not-the-story.md) unpacks how dispersion and convexity break plans built around mean outcomes.
+Once a storm arrives, harm rarely lands at a polite, predictable number. Instead, two forces pull plans apart: **dispersion** (how widely outcomes scatter around the middle instead of clustering neatly near it) and **convexity** (harm that curves sharply upward, turning a double hit into far more than double the damage). [The Average Is Not the Story](02-the-average-is-not-the-story.md) unpacks how spread and upward-curving losses break decisions built around tidy mean outcomes.

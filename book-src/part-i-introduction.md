@@ -18,44 +18,74 @@
 
 ## Choice before certainty
 
-Acting under uncertainty is not a puzzle where all the odds sit neatly in a textbook and only arithmetic remains. It is the situation where you have to decide *before* the facts finish arriving, and where the choice you make alters the world you will later observe.
+Acting under uncertainty is not a school puzzle where all the odds sit neatly on paper and only arithmetic remains. It is the everyday predicament of deciding *before* the facts finish arriving, knowing that the move you make changes the situation you will later inspect.
 
-[Chapter 01](01-deciding-without-knowing.md) opens the three arenas (a real **World** where storms and hazards unfold, an **Archive** that records only part of them, and an **Institution** that decides across split incentives), showing why action cannot wait for certainty across split ledgers and previewing the closed loop across World, Archive, and Institution. That closed loop cannot be judged one isolated step at a time without losing what makes it a loop.
+A town preparing for heavy rain, a clinic triaging arriving patients, or a maintenance crew inspecting an aging bridge cannot pause time while committees gather complete proof. Waiting is itself a physical choice with physical consequences.
+
+This predicament is neither a lone gamble in a private market nor a test of isolated personal willpower. Every choice unfolds inside shared material conditions where preparation, records, and safety rules are built collectively, and where one party's shortcut often lands on neighbors who had no say.
+
+[Chapter 01](01-deciding-without-knowing.md) opens the three connected arenas introduced in the Prologue: a real **World** where storms, equipment limits, and hazards unfold; an **Archive** that records only part of what happened; and an **Institution**, which is the concrete arena where the **Governance** safeguard operates across divided responsibilities and incentives.
+
+Those three arenas do not spin in a flat, closed loop that simply returns to where it started. Instead, every round of action, recording, and oversight moves down an irreversible **spiral funnel**: time keeps moving forward, physical wear accumulates, and what gets left unrecorded shapes the next round of decisions.
+
+You cannot judge any step of that funnel in isolation without losing what connects them. To see why everyday confidence breaks down across World, Archive, and Institution, the opening chapters examine three comforting habits that make uncertain choices look much simpler than they really are.
 
 ## Three false comforts
 
-Three comforting habits make uncertain decisions look easier than they are.
+Three reassuring habits routinely hide danger until damage has already arrived. Each habit mistakes a convenient summary for a reliable picture of what could happen next.
 
-[Chapter 02](02-the-average-is-not-the-story.md) separates the average from the story it is asked to tell. An average hides spread and extreme hits, while real harm often curves sharply upward when things go badly. [Chapter 03](03-the-biggest-number-in-the-room.md) separates the biggest flood or fire in your logbook from what physical survival demands: a short, quiet record proves almost nothing about rare shocks, and survival depends on holding reserves that outlast recovery. [Chapter 04](04-it-worked-so-i-was-right.md) separates how carefully someone aimed from whether things worked out. Calm weather and missing failures can make reckless luck look like genius, while rare bad luck can punish sound preparation.
+First comes the comfort of the typical day. [Chapter 02](02-the-average-is-not-the-story.md) separates the average from the story it is asked to tell. Two regions can share the exact same average rainfall or average delay while behaving completely differently when trouble hits: an average hides how widely outcomes scatter, how concentrated the worst events are, and how real harm often climbs much faster than ordinary variation suggests.
 
-Together these tests show that a ledger of past outcomes is not yet a record of good judgment.
+Second comes the comfort of a quiet track record. [Chapter 03](03-the-biggest-number-in-the-room.md) separates the biggest flood, outage, or fire in a local logbook from what physical survival actually requires. A short, calm streak proves almost nothing about rare shocks, and staying intact depends on holding real physical buffers that outlast the time needed to repair and recover.
+
+Third comes the comfort of hindsight. [Chapter 04](04-it-worked-so-i-was-right.md) separates how carefully a person or team aimed before acting from whether the outcome turned out well. Calm weather and silent failures can make reckless luck look like brilliance, while a sudden streak of bad luck can punish honest, well-founded preparation.
+
+Taken together, these three checks establish our first working warning: a ledger of calm past outcomes does not prove that a system is safe or that past choices were sound. Even more trouble enters once those outcomes are counted, filtered, and turned into official tables, which brings us from individual comforts to institutional scorecards.
 
 ## From past ledgers to institutional tables
 
-Diagnostic counts, missing rows, and institutional scorecards introduce further filters between the world and the decision.
+Counts, screening alerts, missing rows, and performance scorecards add further filters between what happens in the world and what reaches a decision maker's desk. Every table leaves out part of reality, and people also change what they do once they see what the table rewards.
 
-[Chapter 05](05-what-a-number-doesnt-say.md) asks what a bare number hides: uncalibrated dials behind crisp decimal places, rare-condition false alarms hidden inside alarming percentages, and the margin of uncertainty missing from point claims. [Chapter 06](06-who-is-missing-from-the-table.md) asks who never made it onto the spreadsheet at all (separating unmeasured blank cells from true zeros and from realities the form never even had a column for) and maps the closed three-arena loop across World, Archive, and Institution. [Chapter 07](07-when-the-measure-becomes-the-goal.md) asks what happens once people know they are graded by a number: targets warp behavior, break proxies, and reshape tomorrow's records.
+[Chapter 05](05-what-a-number-doesnt-say.md) asks what a crisp-looking number hides behind its decimal places. A number can look exact while resting on an uncalibrated instrument or an early draft estimate that will later be revised, and an alarm system looking for a rare danger can generate so many false alerts that frontline workers simply run out of attention.
 
-Three lessons converge on one point: every number is a claim about a population, filtered through a record, inside a world that reacts to being measured.
+[Chapter 06](06-who-is-missing-from-the-table.md) asks who never made it onto the spreadsheet at all. Blank cells are not the same as verified zeros, and real lives often disappear entirely when a form has no column for them, turning selective archives into distorted inputs along the irreversible spiral funnel across World, Archive, and Institution.
+
+[Chapter 07](07-when-the-measure-becomes-the-goal.md) asks what happens once people and organizations know they are graded by a number. Good benchmarks lose their meaning when teams optimize the proxy rather than the safety goal, warping daily behavior and contaminating tomorrow's archive before anyone audits the damage.
+
+Three lessons meet at a single boundary: every institutional number is a partial claim about a wider world, filtered through a selective record, inside a community that reacts to being measured. Because distorted records, thin physical buffers, and unaccountable rules amplify one another, the final step of Part I asks how those protections fit together.
 
 ## Non-substitutable margins
 
-[Chapter 08](08-three-things-you-cant-trade.md) gathers the opening argument into its simplest form. A sound decision under uncertainty needs three things (honest evidence, physical survival slack, and accountable authority), and none of them can buy the others. Perfect forecasts cannot rescue a plant with an empty emergency tank; huge stockpiles cannot fix a biased count; fair votes cannot replace clean water. Because those three safeguards do not trade, the whole is set by its weakest link, the **minimum** rather than a weighted average, and that minimum serves strictly as an after-the-fact audit of what failed, never a live scorecard to chase.
+[Chapter 08](08-three-things-you-cant-trade.md) gathers the opening argument into its simplest form. A sound decision system under uncertainty depends on three distinct safeguards: honest evidence from the archive, real physical survival slack in the world, and accountable governance in the institution.
 
-Concrete stories, whole-number examples, and elementary algebra carry the entire argument: comparing action costs against avoided losses, checking skewed spreads, timing reserves against repair delays, counting base rates with natural frequencies, spotting missing rows, and watching targets backfire.
+None of those three safeguards can buy or replace the others. Perfect weather forecasts cannot rescue a town whose floodgates are rusted shut; huge emergency stockpiles cannot fix a clinic record that systematically omits the poorest neighborhood; fair voting rules cannot make dirty water safe to drink.
+
+Because the three protections do not substitute for one another, the resilience of the whole setup is governed by its weakest link, the **minimum** rather than a weighted average. Protecting two strong pillars while leaving the third weak still ends in failure.
+
+Alongside that three-way weakest link sits a separate retrospective check on external spillover: whether a locally stable clinic, factory, or agency kept itself intact only by dumping harm, pollution, or unrecorded risk onto surrounding communities and ecosystems. Both checks belong strictly to after-the-fact diagnosis of what held and what broke, never to a live daily quota or scoreboard for managers to chase.
+
+Concrete everyday stories, clear comparisons, and elementary algebra carry the entire opening part of the book. Step by step, the reader works through weighing action costs against avoided losses, spotting lopsided spreads, checking reserve buffers against repair delays, counting alarms with plain frequencies rather than confusing percentages, tracing missing rows, and seeing why targets backfire.
+
+Even with those working tools in hand, eight chapters are only the beginning. Knowing what remains deliberately unfinished here prepares the ground for the formal, philosophical, and scientific foundations that follow.
 
 ## Open boundaries
 
-Three things stay open at this entry stage by design.
+Three foundational elements stay open at this entry stage on purpose, so the reader first builds clear intuition without losing sight of real-world stakes.
 
-First, the three safeguards appear on simple illustrative scales rather than calibrated cross-plane measures. Calibrating cross-plane measures, running the full seven-guard-site circuit across World, Archive, and Institution, and binding authority to those who bear downstream harm require formal mathematical, philosophical, and institutional apparatus.
+First, the three safeguards appear here on simple everyday comparison scales rather than unified measures calibrated across different domains. Linking evidence quality, physical survival margins, and institutional accountability across every turning point in the spiral funnel requires formal mathematical, philosophical, and institutional tools developed later in the book.
 
-Second, formal axioms, measure-theoretic probability spaces, and coupled system equations are withheld here on purpose: handing out formulas before the circuit is clear turns tools into thoughtless recipes, and turning a number into a rule of thumb is the very trap of proxy capture.
+Second, abstract mathematical machinery and multi-part system equations are held back here by design. Handing out heavy formulas before the reader understands what a decision must protect turns reasoning into mechanical recipes, and blindly following a formula without checking its grounds is one of the surest paths to failure.
 
-Third, no final policy rule is settled yet. Clearing away false assumptions and marking the minimum safeguards to protect comes before grounding what records, living bodies, and institutions can actually bear.
+Third, Part I settles no rigid universal policy rule. Clearing away false habits and naming the protections that must not fail comes first; only then can later parts test what records, living bodies, and shared institutions can genuinely sustain.
 
-The book argues from commitments as well as from results, and the two can be told apart. The refusals of [Chapter 27](27-what-judging-is.md) and the political philosophy argued in [Chapter 20](20-legitimacy-and-institutions.md), [Chapter 40](40-institution-incentive-metric.md), [Chapter 49](49-moral-luck-apt-agency-institutions.md), [Chapter 81](81-s7-r1-legal-keystones.md), and [Chapter 85](85-s7-r5-legal-pure-epistemic.md) are commitments the book defends. The combinatorial count of Table B.1 in [Appendix B](appendix-b-architecture-verification.md) and the queueing bounds of [Chapter 95](95-collision-at-ten-bits-per-second.md) are results a reader can re-derive without sharing those commitments. Where a chapter cites a political or philosophical author, the citation places the argument in a lineage; it does not stand in for a derivation.
+Throughout this journey, the book argues from explicit ethical commitments as well as from step-by-step derivations, and the two can always be told apart. The ethical refusals of [Chapter 27](27-what-judging-is.md) and the political arguments of [Chapter 20](20-legitimacy-and-institutions.md), [Chapter 40](40-institution-incentive-metric.md), [Chapter 49](49-moral-luck-apt-agency-institutions.md), [Chapter 81](81-s7-r1-legal-keystones.md), and [Chapter 85](85-s7-r5-legal-pure-epistemic.md) are commitments the book defends openly rather than pretending they fall out of neutral arithmetic.
+
+By contrast, the architectural counts in [Appendix B](appendix-b-architecture-verification.md) and the attention-capacity limits in [Chapter 95](95-collision-at-ten-bits-per-second.md) are structural results a reader can check directly without sharing those political commitments. Whenever a chapter cites a thinker or historical tradition, the reference locates an idea in a human lineage; it never replaces showing the reason in plain view.
+
+Recognizing where you already stand in that landscape makes the rest of the book easier to navigate. Before diving into Chapter 01, it helps to see how readers from different walks of life can enter these pages.
 
 ## Reading from your practice
 
-Readers arriving from physical, formal, biological, clinical, archival, economic, or legal work can enter through the seven stratum working rooms and short spiral paths mirrored on the [book portal](index.md) and in [Appendix F (§F.8)](appendix-f-manuscript-audit.md#f8-disciplinary-entry-doors-spiral-depth-and-scope-boundaries). Under Reflexive Brake 4, those paths are situated invitations rather than a mandatory curriculum or evaluation rubric, and chapter exercises remain retired from chapter prose in favor of the integrated interactive companion built around collective *anagnórisis* and real-indicator autopsies rather than answer-key drills.
+Readers arriving from engineering, mathematics, biology, healthcare, archival work, economics, or law do not need to memorize a single rigid reading order before they begin. Short thematic entry paths mapped on the [book portal](index.md) and in [Appendix F (§F.8)](appendix-f-manuscript-audit.md#f8-disciplinary-entry-doors-spiral-depth-and-scope-boundaries) point toward concrete problems in each field as starting doors.
+
+Those routes are practical invitations rather than an evaluation checklist or a ranked syllabus, because no single summary chart can certify good judgment. For the same reason, traditional textbook exercises remain retired from chapter prose: instead of mechanical answer-key drills, every chapter builds toward shared, real-world indicator audits where communities and practitioners examine what actually puts people at risk.
