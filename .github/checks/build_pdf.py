@@ -36,7 +36,9 @@ from _pdf_binary import (
     INK_GRAIN_DPI,
     INK_GRAIN_TILE_PATH,
     _apply_ink_economy_grain,
+    _apply_margin_rulers,
     _compact_pdf_lossless,
+    _load_pdf_catalog_and_pages,
     _parse_pdf_xref,
     _read_pdf_obj,
     _resolve_page_mediabox,
@@ -112,6 +114,7 @@ __all__ = [
     "TocPart",
     "TocSubgroup",
     "_apply_ink_economy_grain",
+    "_apply_margin_rulers",
     "_compact_pdf_lossless",
     "_parse_pdf_xref",
     "_read_pdf_obj",
@@ -131,6 +134,7 @@ __all__ = [
     "build_toc_html",
     "clean_heading_tex",
     "compile_math_in_text",
+    "compute_pdf_ruler_plan",
     "convert_html_chapter",
     "decorate_chapter_article",
     "extract_chapter_meta",
@@ -1952,20 +1956,21 @@ def build_dynamic_page_css(
         outer_col: str,
         inner_bot: str,
     ) -> str:
-        # LTR: :right has inner on left, :left has inner on right; RTL mirrors both.
+        # CSS Paged Media (:right = right-hand page with inner gutter on left;
+        # :left = left-hand page with inner gutter on right). Chromium already
+        # flips page-1 progression from :right to :left under dir="rtl", so
+        # margins (pdf_base.css) and inner/outer chrome stay bound to the physical side.
         right_blk = _page_block(
-            f"{page_name}:right", inner_top, inner_col, outer_top, outer_col, inner_bot, left_is_inner=not is_rtl
+            f"{page_name}:right", inner_top, inner_col, outer_top, outer_col, inner_bot, left_is_inner=True
         )
         left_blk = _page_block(
-            f"{page_name}:left", inner_top, inner_col, outer_top, outer_col, inner_bot, left_is_inner=is_rtl
+            f"{page_name}:left", inner_top, inner_col, outer_top, outer_col, inner_bot, left_is_inner=False
         )
         return f"{right_blk}\n{left_blk}"
 
     rules: list[str] = [
         _page_block("", book_short, "#475569", sub_short, "#4e5866", foot_left, left_is_inner=not is_rtl),
     ]
-    if is_rtl:
-        rules.append("@page :left { margin: 18mm 15mm 19mm 22mm; }\n@page :right { margin: 18mm 22mm 19mm 15mm; }")
     rules.extend([
         _mirrored_pair("pdf-toc", book_short, "#475569", toc_hdr, "#11151c", toc_foot),
         _mirrored_pair("pdf-presentation", book_short, "#475569", pres_hdr, "#11151c", toc_foot),
@@ -2124,6 +2129,86 @@ def convert_html_chapter(
     return render_node(parser.root), chapter_meta
 
 
+def compute_pdf_ruler_plan(
+    dest_pages: dict[str, int],
+    total_pages: int,
+    parts: list[TocPart],
+    spine: list[TocEntry],
+    *,
+    has_presentation_plate: bool = True,
+) -> tuple[set[int], dict[int, tuple[int, int]]]:
+    """Compute excluded ceremonial/full-bleed pages and 0-to-1 book ruler indices (Ch. 00..Part VII)."""
+    excluded: set[int] = set()
+    if total_pages >= 1:
+        excluded.add(1)
+    if total_pages >= 2:
+        excluded.add(total_pages)
+    if total_pages >= 3:
+        excluded.add(total_pages - 1)
+
+    epig_p = dest_pages.get("front-epigraph")
+    if epig_p is not None:
+        for p in range(1, min(epig_p, total_pages) + 1):
+            excluded.add(p)
+
+    pres_plate_p = dest_pages.get("art-plate-presentation")
+    if pres_plate_p is not None and 1 <= pres_plate_p <= total_pages:
+        excluded.add(pres_plate_p)
+    elif has_presentation_plate:
+        first_body_entry = spine[0] if spine else None
+        first_body_p = dest_pages.get(f"doc-{first_body_entry.slug}") if first_body_entry else None
+        if first_body_p is not None and first_body_p > 1:
+            pres_p = dest_pages.get("front-presentation")
+            if pres_p is None or (first_body_p - 1) > pres_p:
+                excluded.add(first_body_p - 1)
+
+    first_entry_by_part: dict[str, TocEntry] = {}
+    for entry in spine:
+        first_entry_by_part.setdefault(entry.part_key, entry)
+
+    for part in parts:
+        if part.key == "front":
+            continue
+        div_p = dest_pages.get(f"part-{part.key}")
+        if div_p is None:
+            continue
+        first_e = first_entry_by_part.get(part.key)
+        first_ep = dest_pages.get(f"doc-{first_e.slug}") if first_e is not None else None
+        if first_ep is not None and first_ep > div_p:
+            for p in range(div_p, min(first_ep, total_pages + 1)):
+                excluded.add(p)
+        else:
+            excluded.add(div_p)
+
+    book_start: int | None = None
+    for entry in spine:
+        if not entry.slug.startswith("appendix-"):
+            cand = dest_pages.get(f"doc-{entry.slug}")
+            if cand is not None:
+                book_start = cand
+                break
+
+    book_end: int | None = dest_pages.get("part-appendices")
+    if book_end is None:
+        for entry in spine:
+            if entry.slug.startswith("appendix-"):
+                cand = dest_pages.get(f"doc-{entry.slug}")
+                if cand is not None:
+                    book_end = cand
+                    break
+    if book_end is None:
+        book_end = max(1, total_pages - 1) if total_pages >= 3 else total_pages + 1
+
+    book_index: dict[int, tuple[int, int]] = {}
+    if book_start is not None and book_end > book_start:
+        book_pages = [p for p in range(book_start, min(book_end, total_pages + 1)) if p not in excluded]
+        total_book = len(book_pages)
+        for idx, p in enumerate(book_pages):
+            book_index[p] = (idx, total_book)
+
+    return excluded, book_index
+
+
 def build_pdf(
     build_dir: str,
     output_pdf: str,
@@ -2131,6 +2216,7 @@ def build_pdf(
     src_dir: str | None = None,
     chrome_json: str | None = None,
     ink_grain: bool = True,
+    margin_rulers: bool = True,
 ) -> int:
     abs_build = os.path.abspath(build_dir)
     if not os.path.isdir(abs_build):
@@ -2263,6 +2349,7 @@ def build_pdf(
             raise ValueError(f"Missing PDF destinations after pass 1: {missing[:10]}")
 
         # Pass 2 (+ Pass 3 max): inject page numbers and verify fixed-point convergence.
+        final_dest_pages = dest_pages
         for attempt in (2, 3):
             current_map = {k: dest_pages[k] for k in expected_dests}
             _run_chromium_print(browser, compose_doc(current_map), tmp_html, tmp_profile, tmp_pdf)
@@ -2271,6 +2358,7 @@ def build_pdf(
             if missing_v:
                 raise ValueError(f"Missing PDF destinations after pass {attempt}: {missing_v[:10]}")
             next_map = {k: verified[k] for k in expected_dests}
+            final_dest_pages = verified
             if next_map == current_map:
                 break
             if attempt == 3:
@@ -2296,6 +2384,25 @@ def build_pdf(
         if os.path.exists(tmp_profile):
             shutil.rmtree(tmp_profile, ignore_errors=True)
 
+    ruler_note = ""
+    if margin_rulers:
+        with open(abs_out, "rb") as fh:
+            _, _, _, pmap = _load_pdf_catalog_and_pages(fh.read(), abs_out)
+        excluded_pages, book_index = compute_pdf_ruler_plan(
+            final_dest_pages,
+            len(pmap),
+            parts,
+            spine,
+            has_presentation_plate=bool(presentation_plate_html),
+        )
+        r_pages, r_book = _apply_margin_rulers(
+            abs_out,
+            excluded_pages=excluded_pages,
+            book_index=book_index,
+            is_rtl=is_rtl,
+        )
+        ruler_note = f", margin-rulers {r_pages}p ({r_book}p book)"
+
     grain_note = ""
     if ink_grain:
         g_pages, g_wpx, g_hpx, g_kb = _apply_ink_economy_grain(abs_out)
@@ -2305,7 +2412,7 @@ def build_pdf(
     size_kb = _compact_pdf_lossless(abs_out)
     print(
         f"pdf: built {output_pdf} ({eff_lang}, {len(spine)} spine sections, {svg_seq[0]} scoped inline SVGs, "
-        f"{pages} pages, {size_kb:.1f} KiB{grain_note})"
+        f"{pages} pages, {size_kb:.1f} KiB{ruler_note}{grain_note})"
     )
     return 0
 
@@ -2324,6 +2431,11 @@ def main(argv: list[str]) -> int:
         action="store_true",
         help="Disable universal 600 DPI blue-noise ink-economy micro-granulation.",
     )
+    parser.add_argument(
+        "--no-margin-rulers",
+        action="store_true",
+        help="Disable mirrored 0-to-1 page and proportional 0-to-1 book margin rulers.",
+    )
     args = parser.parse_args(argv[1:])
 
     output_pdf = args.output_pdf if args.output_pdf else os.path.join(args.build_dir, "stochology.pdf")
@@ -2334,6 +2446,7 @@ def main(argv: list[str]) -> int:
         src_dir=args.src_dir,
         chrome_json=args.chrome_json,
         ink_grain=not args.no_ink_grain,
+        margin_rulers=not args.no_margin_rulers,
     )
 
 

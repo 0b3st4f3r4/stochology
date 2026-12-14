@@ -1,4 +1,4 @@
-"""Chromium PDF printing, stdlib xref/dest parsing, ink-grain stamping, and lossless compaction."""
+"""Chromium PDF printing, stdlib xref/dest parsing, mirrored margin rulers, ink-grain stamping, and lossless compaction."""
 
 from __future__ import annotations
 
@@ -108,6 +108,43 @@ def _build_fullpage_grain_mask_stream(
     return w_px, h_px, zlib.compress(full_raw, level=6)
 
 
+def _inject_resource_category_entry(
+    res_dict: bytes,
+    category: bytes,
+    entry_name: bytes,
+    entry_ref: bytes,
+    data: bytes,
+    offsets: dict[int, int],
+    updated_objs: dict[int, bytes],
+) -> bytes:
+    """Register `/entry_name entry_ref` inside a PDF /Resources dict under `/category` (e.g. XObject or Font)."""
+    tok = b"/" + entry_name + b" " + entry_ref
+    if b"/" + entry_name + b" " in res_dict:
+        return res_dict
+
+    cat_pat = rb"/" + re.escape(category)
+    m_cat_inline = re.search(cat_pat + rb"\s*<<", res_dict)
+    m_cat_ref = re.search(cat_pat + rb"\s+(\d+)\s+\d+\s+R\b", res_dict)
+
+    if m_cat_ref and (not m_cat_inline or m_cat_ref.start() < m_cat_inline.start()):
+        cat_obj = int(m_cat_ref.group(1))
+        cat_body = updated_objs.get(cat_obj) or _read_pdf_obj(data, offsets, cat_obj)
+        m_open = re.search(rb"<<", cat_body)
+        if m_open and (b"/" + entry_name + b" ") not in cat_body:
+            pos = m_open.end()
+            updated_objs[cat_obj] = cat_body[:pos] + b" " + tok + b" " + cat_body[pos:]
+        return res_dict
+
+    if m_cat_inline:
+        pos = m_cat_inline.end()
+        return res_dict[:pos] + b" " + tok + b" " + res_dict[pos:]
+
+    end_pos = res_dict.rfind(b">>")
+    if end_pos < 0:
+        raise ValueError("Malformed /Resources dictionary (missing closing >>)")
+    return res_dict[:end_pos] + b" /" + category + b" << " + tok + b" >> " + res_dict[end_pos:]
+
+
 def _inject_xobject_into_resources(
     res_dict: bytes,
     xobj_name: bytes,
@@ -117,30 +154,9 @@ def _inject_xobject_into_resources(
     updated_objs: dict[int, bytes],
 ) -> bytes:
     """Register `/xobj_name xobj_ref` inside a PDF /Resources dictionary (inline or indirect /XObject)."""
-    tok = b"/" + xobj_name + b" " + xobj_ref
-    if b"/" + xobj_name + b" " in res_dict:
-        return res_dict
-
-    m_xo_inline = re.search(rb"/XObject\s*<<", res_dict)
-    m_xo_ref = re.search(rb"/XObject\s+(\d+)\s+\d+\s+R\b", res_dict)
-
-    if m_xo_ref and (not m_xo_inline or m_xo_ref.start() < m_xo_inline.start()):
-        xo_obj = int(m_xo_ref.group(1))
-        xo_body = updated_objs.get(xo_obj) or _read_pdf_obj(data, offsets, xo_obj)
-        m_open = re.search(rb"<<", xo_body)
-        if m_open and tok not in xo_body:
-            pos = m_open.end()
-            updated_objs[xo_obj] = xo_body[:pos] + b" " + tok + b" " + xo_body[pos:]
-        return res_dict
-
-    if m_xo_inline:
-        pos = m_xo_inline.end()
-        return res_dict[:pos] + b" " + tok + b" " + res_dict[pos:]
-
-    end_pos = res_dict.rfind(b">>")
-    if end_pos < 0:
-        raise ValueError("Malformed /Resources dictionary (missing closing >>)")
-    return res_dict[:end_pos] + b" /XObject << " + tok + b" >> " + res_dict[end_pos:]
+    return _inject_resource_category_entry(
+        res_dict, b"XObject", xobj_name, xobj_ref, data, offsets, updated_objs
+    )
 
 
 def _resolve_page_mediabox(
@@ -183,16 +199,17 @@ def _resolve_page_mediabox(
     return box
 
 
-def _inject_resources_on_page_or_parent(
+def _inject_resource_entry_on_page_or_parent(
     page_obj: int,
     page_body: bytes,
-    xobj_name: bytes,
-    xobj_ref: bytes,
+    category: bytes,
+    entry_name: bytes,
+    entry_ref: bytes,
     data: bytes,
     offsets: dict[int, int],
     new_objs: dict[int, bytes],
 ) -> bytes:
-    """Register `/xobj_name xobj_ref` on the page's or nearest ancestor's /Resources dict."""
+    """Register `/entry_name entry_ref` under `/category` on the page's or nearest ancestor's /Resources dict."""
     cur: int | None = page_obj
     seen: set[int] = set()
     while cur is not None and cur not in seen:
@@ -203,8 +220,8 @@ def _inject_resources_on_page_or_parent(
         if m_res_ref and (not m_res_in or m_res_ref.start() < m_res_in.start()):
             res_obj = int(m_res_ref.group(1))
             res_body = new_objs.get(res_obj) or _read_pdf_obj(data, offsets, res_obj)
-            new_objs[res_obj] = _inject_xobject_into_resources(
-                res_body, xobj_name, xobj_ref, data, offsets, new_objs
+            new_objs[res_obj] = _inject_resource_category_entry(
+                res_body, category, entry_name, entry_ref, data, offsets, new_objs
             )
             return page_body
         if m_res_in:
@@ -212,7 +229,9 @@ def _inject_resources_on_page_or_parent(
             res_tok, res_end = _extract_balanced_token(body, res_start, b"<<", b">>")
             updated_body = (
                 body[:res_start]
-                + _inject_xobject_into_resources(res_tok, xobj_name, xobj_ref, data, offsets, new_objs)
+                + _inject_resource_category_entry(
+                    res_tok, category, entry_name, entry_ref, data, offsets, new_objs
+                )
                 + body[res_end:]
             )
             if cur == page_obj:
@@ -225,13 +244,426 @@ def _inject_resources_on_page_or_parent(
     end_pos = page_body.rfind(b">>")
     return (
         page_body[:end_pos]
-        + b" /Resources << /XObject << /"
-        + xobj_name
+        + b" /Resources << /"
+        + category
+        + b" << /"
+        + entry_name
         + b" "
-        + xobj_ref
+        + entry_ref
         + b" >> >> "
         + page_body[end_pos:]
     )
+
+
+def _inject_resources_on_page_or_parent(
+    page_obj: int,
+    page_body: bytes,
+    xobj_name: bytes,
+    xobj_ref: bytes,
+    data: bytes,
+    offsets: dict[int, int],
+    new_objs: dict[int, bytes],
+) -> bytes:
+    """Register `/xobj_name xobj_ref` on the page's or nearest ancestor's /Resources dict."""
+    return _inject_resource_entry_on_page_or_parent(
+        page_obj, page_body, b"XObject", xobj_name, xobj_ref, data, offsets, new_objs
+    )
+
+
+def _wrap_page_contents(page_body: bytes, q_obj: int, ov_obj: int, page_obj: int) -> bytes:
+    """Wrap a page's /Contents stream(s) with leading `q` state save and trailing overlay stream."""
+    m_c_arr = re.search(rb"/Contents\s*\[", page_body)
+    m_c_ref = re.search(rb"/Contents\s+(\d+)\s+\d+\s+R\b", page_body)
+    if m_c_arr and (not m_c_ref or m_c_arr.start() < m_c_ref.start()):
+        arr_tok, arr_end = _extract_balanced_token(page_body, m_c_arr.end() - 1, b"[", b"]")
+        inner = arr_tok[1:-1].strip()
+        wrapped_c = f"[{q_obj} 0 R ".encode("ascii") + inner + f" {ov_obj} 0 R]".encode("ascii")
+        return page_body[: m_c_arr.end() - 1] + wrapped_c + page_body[arr_end:]
+    if m_c_ref:
+        c_ref = m_c_ref.group(1)
+        wrapped_c = f"/Contents [{q_obj} 0 R {c_ref.decode('ascii')} 0 R {ov_obj} 0 R]".encode("ascii")
+        return page_body[: m_c_ref.start()] + wrapped_c + page_body[m_c_ref.end() :]
+    end_pos = page_body.rfind(b">>")
+    if end_pos < 0:
+        raise ValueError(f"Malformed /Page object {page_obj} (missing >>)")
+    return (
+        page_body[:end_pos]
+        + f" /Contents [{q_obj} 0 R {ov_obj} 0 R] ".encode("ascii")
+        + page_body[end_pos:]
+    )
+
+
+def _write_incremental_pdf_update(
+    pdf_path: str,
+    data: bytes,
+    offsets: dict[int, int],
+    root_obj: int,
+    old_startxref: int,
+    tail: bytes,
+    new_objs: dict[int, bytes],
+    *,
+    tmp_suffix: str = ".inc.tmp",
+) -> None:
+    """Atomically append an incremental PDF update (objects + xref + trailer) to `pdf_path`."""
+    if not new_objs:
+        return
+    info_ref = None
+    id_entry = None
+    m_tr = re.search(rb"trailer\s*<<", tail)
+    if m_tr:
+        tr_dict, _ = _extract_balanced_token(tail, m_tr.end() - 2, b"<<", b">>")
+        m_info = re.search(rb"/Info\s+(\d+\s+\d+\s+R)", tr_dict)
+        if m_info:
+            info_ref = m_info.group(1)
+        m_id = re.search(rb"/ID\s*\[", tr_dict)
+        if m_id:
+            id_tok, _ = _extract_balanced_token(tr_dict, m_id.end() - 1, b"[", b"]")
+            id_entry = id_tok
+
+    chunks: list[bytes] = [data if data.endswith(b"\n") else data + b"\n"]
+    cur_off = len(chunks[0])
+    written_offsets: dict[int, int] = {}
+    for obj_num in sorted(new_objs):
+        written_offsets[obj_num] = cur_off
+        entry = f"{obj_num} 0 obj\n".encode("ascii") + new_objs[obj_num].strip() + b"\nendobj\n"
+        chunks.append(entry)
+        cur_off += len(entry)
+
+    xref_off = cur_off
+    sorted_nums = sorted(written_offsets)
+    xref_lines: list[bytes] = [b"xref\n"]
+
+    def _flush_xref_run(run_ids: list[int]) -> None:
+        xref_lines.append(f"{run_ids[0]} {len(run_ids)}\n".encode("ascii"))
+        xref_lines.extend(f"{written_offsets[r_num]:010d} 00000 n \n".encode("ascii") for r_num in run_ids)
+
+    run: list[int] = [sorted_nums[0]]
+    for num in sorted_nums[1:]:
+        if num == run[-1] + 1:
+            run.append(num)
+        else:
+            _flush_xref_run(run)
+            run = [num]
+    _flush_xref_run(run)
+
+    size_total = max(max(offsets), max(written_offsets)) + 1
+    trailer_parts = [
+        f"<< /Size {size_total} /Root {root_obj} 0 R /Prev {old_startxref}".encode("ascii")
+    ]
+    if info_ref:
+        trailer_parts.append(b" /Info " + info_ref)
+    if id_entry:
+        trailer_parts.append(b" /ID " + id_entry)
+    trailer_parts.append(f" >>\nstartxref\n{xref_off}\n%%EOF\n".encode("ascii"))
+
+    tmp_path = f"{pdf_path}{tmp_suffix}"
+    try:
+        with open(tmp_path, "wb") as handle:
+            handle.writelines(chunks)
+            handle.writelines(xref_lines)
+            handle.write(b"trailer\n")
+            handle.writelines(trailer_parts)
+        os.replace(tmp_path, pdf_path)
+    finally:
+        if os.path.exists(tmp_path):
+            os.remove(tmp_path)
+
+
+_PAGE_RULER_LABELS: tuple[str, ...] = tuple(
+    "0" if s == 0 else ("1" if s == 10 else f"{s / 10:.1f}") for s in range(11)
+)
+
+
+def _compute_ruler_book_labels(book_idx: int, book_total: int) -> list[str]:
+    """Compute the 11 proportional 0-to-1 book ruler labels for page `book_idx` of `book_total`."""
+    if book_total <= 0 or book_idx < 0 or book_idx >= book_total:
+        return []
+    labels: list[str] = []
+    for step in range(11):
+        if book_idx == 0 and step == 0:
+            labels.append("0")
+        elif book_idx == book_total - 1 and step == 10:
+            labels.append("1")
+        else:
+            labels.append(f"{(book_idx + step / 10.0) / book_total:.4f}")
+    return labels
+
+
+def _helvetica_num_width(text: str, font_size: float) -> float:
+    """Exact Adobe Type 1 Helvetica / Helvetica-Bold width for tabular digits and decimal point."""
+    return sum(0.278 if ch == "." else 0.556 for ch in text) * font_size
+
+
+def _ruler_axis_geometry(
+    x0: float, y0: float, x1: float, y1: float, *, is_recto: bool, is_rtl: bool
+) -> tuple[float, float, float, float]:
+    """Return `(x_left_spine, x_right_spine, y_top, y_bot)` in bottom-up PDF points."""
+    w = x1 - x0
+    h = y1 - y0
+    sx = w / 160.0
+    sy = h / 230.0
+    y_top = y1 - 18.0 * sy
+    y_bot = y0 + 19.0 * sy
+    if not is_rtl:
+        m_left = (22.0 if is_recto else 15.0) * sx
+        m_right = (15.0 if is_recto else 22.0) * sx
+    else:
+        m_left = (15.0 if is_recto else 22.0) * sx
+        m_right = (22.0 if is_recto else 15.0) * sx
+    offset = 10.923 * sx  # 31.0 pt outside text column on standard 160x230 mm sheet
+    x_left_spine = max(x0 + 8.0, x0 + m_left - offset)
+    x_right_spine = min(x1 - 8.0, x1 - m_right + offset)
+    return x_left_spine, x_right_spine, y_top, y_bot
+
+
+def _build_ruler_ticks_ops(
+    x_spine: float, y_top: float, y_bot: float, inward_dir: int
+) -> bytes:
+    """Build batched PDF vector path operators for spine + 100-step vernier ticks (0..1)."""
+    r_h = y_top - y_bot
+    d = float(inward_dir)
+    lines: list[str] = [
+        "0 J",
+        f"0.810 0.840 0.870 RG 0.42 w {x_spine:.3f} {y_bot:.3f} m {x_spine:.3f} {y_top:.3f} l S",
+    ]
+    minor_segs: list[str] = []
+    half_segs: list[str] = []
+    for idx in range(1, 100):
+        if idx % 10 == 0:
+            continue
+        y = y_top - (idx / 100.0) * r_h
+        if idx % 5 == 0:
+            half_segs.append(f"{x_spine - d * 1.2:.3f} {y:.3f} m {x_spine + d * 2.8:.3f} {y:.3f} l")
+        else:
+            minor_segs.append(f"{x_spine - d * 1.0:.3f} {y:.3f} m {x_spine + d * 1.6:.3f} {y:.3f} l")
+    if minor_segs:
+        lines.append("0.760 0.790 0.830 RG 0.30 w " + " ".join(minor_segs) + " S")
+    if half_segs:
+        lines.append("0.650 0.690 0.740 RG 0.38 w " + " ".join(half_segs) + " S")
+
+    major_segs: list[str] = []
+    anchor_segs: list[str] = []
+    for step in range(11):
+        y = y_top - (step / 10.0) * r_h
+        if step in (0, 5, 10):
+            anchor_segs.append(f"{x_spine - d * 2.0:.3f} {y:.3f} m {x_spine + d * 5.2:.3f} {y:.3f} l")
+        else:
+            major_segs.append(f"{x_spine - d * 1.5:.3f} {y:.3f} m {x_spine + d * 4.0:.3f} {y:.3f} l")
+    lines.append("0.480 0.520 0.570 RG 0.48 w " + " ".join(major_segs) + " S")
+    lines.append("0.280 0.330 0.410 RG 0.82 w " + " ".join(anchor_segs) + " S")
+    return ("\n".join(lines) + "\n").encode("ascii")
+
+
+def _build_ruler_labels_ops(
+    x_spine: float,
+    y_top: float,
+    y_bot: float,
+    inward_dir: int,
+    labels: list[str] | tuple[str, ...],
+    font_size: float,
+    reg_font: str = "StochRulerFont",
+    bold_font: str = "StochRulerFontBold",
+) -> bytes:
+    """Build PDF text operators for the 11 ruler labels centered on each tenth tick."""
+    r_h = y_top - y_bot
+    lines: list[str] = ["BT"]
+    cur_anchor: bool | None = None
+    for step, txt in enumerate(labels):
+        y = y_top - (step / 10.0) * r_h
+        y_base = y - 0.355 * font_size
+        is_anchor = step in (0, 5, 10)
+        if is_anchor != cur_anchor:
+            cur_anchor = is_anchor
+            if is_anchor:
+                lines.append(f"0.280 0.330 0.410 rg /{bold_font} {font_size:.2f} Tf")
+            else:
+                lines.append(f"0.480 0.520 0.570 rg /{reg_font} {font_size:.2f} Tf")
+        if inward_dir > 0:
+            x_txt = x_spine + 7.2
+        else:
+            x_txt = x_spine - 7.2 - _helvetica_num_width(txt, font_size)
+        lines.append(f"1 0 0 1 {x_txt:.3f} {y_base:.3f} Tm ({txt}) Tj")
+    lines.append("ET")
+    return ("\n".join(lines) + "\n").encode("ascii")
+
+
+def _apply_margin_rulers(
+    pdf_path: str,
+    *,
+    excluded_pages: set[int] | None = None,
+    book_index: dict[int, tuple[int, int]] | None = None,
+    is_rtl: bool = False,
+) -> tuple[int, int]:
+    """Stamp mirrored 0-to-1 page and proportional 0-to-1 book margin rulers onto content pages."""
+    with open(pdf_path, "rb") as handle:
+        data = handle.read()
+
+    tail = data[max(0, len(data) - 4096) :]
+    m_sx = re.findall(rb"startxref\s+(\d+)\s+%%EOF", tail)
+    if not m_sx:
+        raise ValueError(f"Could not locate classic startxref in {pdf_path}")
+    old_startxref = int(m_sx[-1])
+
+    offsets, root_obj, _, page_map = _load_pdf_catalog_and_pages(data, pdf_path)
+    excluded = excluded_pages or set()
+    book_map = book_index or {}
+
+    target_pages = [(p_obj, p_num) for p_obj, p_num in page_map.items() if p_num not in excluded]
+    if not target_pages:
+        return 0, 0
+
+    next_obj = max(offsets) + 1
+    q_obj = next_obj
+    next_obj += 1
+    font_reg_obj = next_obj
+    next_obj += 1
+    font_bold_obj = next_obj
+    next_obj += 1
+
+    new_objs: dict[int, bytes] = {}
+    q_comp = zlib.compress(b"q\n", level=9)
+    new_objs[q_obj] = (
+        f"<< /Filter /FlateDecode /Length {len(q_comp)} >>\nstream\n".encode("ascii")
+        + q_comp
+        + b"\nendstream"
+    )
+    new_objs[font_reg_obj] = b"<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica >>"
+    new_objs[font_bold_obj] = b"<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica-Bold >>"
+
+    mediabox_cache: dict[int, tuple[float, float, float, float]] = {}
+    box_ids: dict[tuple[float, float, float, float], int] = {}
+    # Cache per (box_id, is_recto): (page_form_name, page_form_obj, book_form_name, book_form_obj, geom)
+    form_cache: dict[tuple[int, bool], tuple[bytes, int, bytes, int, tuple[float, float, float, float]]] = {}
+    page_only_ov_cache: dict[tuple[int, bool], int] = {}
+
+    stamped_pages = 0
+    book_ruler_pages = 0
+
+    for p_obj, page_num in target_pages:
+        page_body = _read_pdf_obj(data, offsets, p_obj).strip()
+        if not page_body:
+            raise ValueError(f"Could not read /Page object {p_obj} from {pdf_path}")
+
+        x0, y0, x1, y1 = _resolve_page_mediabox(p_obj, data, offsets, cache=mediabox_cache)
+        box_key = (round(x0, 4), round(y0, 4), round(x1, 4), round(y1, 4))
+        b_id = box_ids.get(box_key)
+        if b_id is None:
+            b_id = len(box_ids)
+            box_ids[box_key] = b_id
+
+        is_recto = (page_num % 2 == 1)
+        fkey = (b_id, is_recto)
+        cached = form_cache.get(fkey)
+        if cached is None:
+            x_left, x_right, y_top, y_bot = _ruler_axis_geometry(
+                box_key[0], box_key[1], box_key[2], box_key[3], is_recto=is_recto, is_rtl=is_rtl
+            )
+            page_x, page_dir = (x_right, -1) if is_rtl else (x_left, +1)
+            book_x, book_dir = (x_left, +1) if is_rtl else (x_right, -1)
+            side_tag = b"R" if is_recto else b"V"
+            p_form_name = b"StochRulerP" + side_tag + str(b_id).encode("ascii")
+            b_form_name = b"StochRulerB" + side_tag + str(b_id).encode("ascii")
+
+            p_stream_raw = _build_ruler_ticks_ops(page_x, y_top, y_bot, page_dir) + _build_ruler_labels_ops(
+                page_x, y_top, y_bot, page_dir, _PAGE_RULER_LABELS, 4.8
+            )
+            p_comp = zlib.compress(p_stream_raw, level=9)
+            p_form_obj = next_obj
+            next_obj += 1
+            new_objs[p_form_obj] = (
+                f"<< /Type /XObject /Subtype /Form /FormType 1 "
+                f"/BBox [{box_key[0]:.4f} {box_key[1]:.4f} {box_key[2]:.4f} {box_key[3]:.4f}] "
+                f"/Resources << /Font << /StochRulerFont {font_reg_obj} 0 R "
+                f"/StochRulerFontBold {font_bold_obj} 0 R >> >> "
+                f"/Filter /FlateDecode /Length {len(p_comp)} >>\nstream\n".encode("ascii")
+                + p_comp
+                + b"\nendstream"
+            )
+
+            b_stream_raw = _build_ruler_ticks_ops(book_x, y_top, y_bot, book_dir)
+            b_comp = zlib.compress(b_stream_raw, level=9)
+            b_form_obj = next_obj
+            next_obj += 1
+            new_objs[b_form_obj] = (
+                f"<< /Type /XObject /Subtype /Form /FormType 1 "
+                f"/BBox [{box_key[0]:.4f} {box_key[1]:.4f} {box_key[2]:.4f} {box_key[3]:.4f}] "
+                f"/Resources << >> "
+                f"/Filter /FlateDecode /Length {len(b_comp)} >>\nstream\n".encode("ascii")
+                + b_comp
+                + b"\nendstream"
+            )
+
+            cached = (p_form_name, p_form_obj, b_form_name, b_form_obj, (book_x, float(book_dir), y_top, y_bot))
+            form_cache[fkey] = cached
+
+        p_form_name, p_form_obj, b_form_name, b_form_obj, (book_x, book_dir_f, y_top, y_bot) = cached
+        book_entry = book_map.get(page_num)
+
+        if book_entry is not None and book_entry[1] > 0:
+            book_idx, book_total = book_entry
+            book_labels = _compute_ruler_book_labels(book_idx, book_total)
+            label_ops = _build_ruler_labels_ops(
+                book_x, y_top, y_bot, int(book_dir_f), book_labels, 4.5
+            )
+            ov_raw = (
+                b"Q\nq /Artifact << /Type /Pagination >> BDC /"
+                + p_form_name
+                + b" Do /"
+                + b_form_name
+                + b" Do\n"
+                + label_ops
+                + b"EMC Q\n"
+            )
+            ov_comp = zlib.compress(ov_raw, level=9)
+            ov_obj = next_obj
+            next_obj += 1
+            new_objs[ov_obj] = (
+                f"<< /Filter /FlateDecode /Length {len(ov_comp)} >>\nstream\n".encode("ascii")
+                + ov_comp
+                + b"\nendstream"
+            )
+            page_body = _inject_resource_entry_on_page_or_parent(
+                p_obj, page_body, b"XObject", p_form_name, f"{p_form_obj} 0 R".encode("ascii"), data, offsets, new_objs
+            )
+            page_body = _inject_resource_entry_on_page_or_parent(
+                p_obj, page_body, b"XObject", b_form_name, f"{b_form_obj} 0 R".encode("ascii"), data, offsets, new_objs
+            )
+            page_body = _inject_resource_entry_on_page_or_parent(
+                p_obj, page_body, b"Font", b"StochRulerFont", f"{font_reg_obj} 0 R".encode("ascii"), data, offsets, new_objs
+            )
+            page_body = _inject_resource_entry_on_page_or_parent(
+                p_obj, page_body, b"Font", b"StochRulerFontBold", f"{font_bold_obj} 0 R".encode("ascii"), data, offsets, new_objs
+            )
+            book_ruler_pages += 1
+        else:
+            ov_obj = page_only_ov_cache.get(fkey)
+            if ov_obj is None:
+                ov_raw = (
+                    b"Q\nq /Artifact << /Type /Pagination >> BDC /"
+                    + p_form_name
+                    + b" Do EMC Q\n"
+                )
+                ov_comp = zlib.compress(ov_raw, level=9)
+                ov_obj = next_obj
+                next_obj += 1
+                page_only_ov_cache[fkey] = ov_obj
+                new_objs[ov_obj] = (
+                    f"<< /Filter /FlateDecode /Length {len(ov_comp)} >>\nstream\n".encode("ascii")
+                    + ov_comp
+                    + b"\nendstream"
+                )
+            page_body = _inject_resource_entry_on_page_or_parent(
+                p_obj, page_body, b"XObject", p_form_name, f"{p_form_obj} 0 R".encode("ascii"), data, offsets, new_objs
+            )
+
+        page_body = _wrap_page_contents(page_body, q_obj, ov_obj, p_obj)
+        new_objs[p_obj] = page_body
+        stamped_pages += 1
+
+    _write_incremental_pdf_update(
+        pdf_path, data, offsets, root_obj, old_startxref, tail, new_objs, tmp_suffix=".rulers.tmp"
+    )
+    return stamped_pages, book_ruler_pages
 
 
 def _apply_ink_economy_grain(pdf_path: str, dpi: int = INK_GRAIN_DPI) -> tuple[int, int, int, float]:
@@ -246,19 +678,6 @@ def _apply_ink_economy_grain(pdf_path: str, dpi: int = INK_GRAIN_DPI) -> tuple[i
     old_startxref = int(m_sx[-1])
 
     offsets, root_obj, _, page_map = _load_pdf_catalog_and_pages(data, pdf_path)
-
-    info_ref = None
-    id_entry = None
-    m_tr = re.search(rb"trailer\s*<<", tail)
-    if m_tr:
-        tr_dict, _ = _extract_balanced_token(tail, m_tr.end() - 2, b"<<", b">>")
-        m_info = re.search(rb"/Info\s+(\d+\s+\d+\s+R)", tr_dict)
-        if m_info:
-            info_ref = m_info.group(1)
-        m_id = re.search(rb"/ID\s*\[", tr_dict)
-        if m_id:
-            id_tok, _ = _extract_balanced_token(tr_dict, m_id.end() - 1, b"[", b"]")
-            id_entry = id_tok
 
     mediabox_cache: dict[int, tuple[float, float, float, float]] = {}
     first_page_obj = next(iter(page_map))
@@ -371,27 +790,7 @@ def _apply_ink_economy_grain(pdf_path: str, dpi: int = INK_GRAIN_DPI) -> tuple[i
                 + b"\nendstream"
             )
 
-        m_c_arr = re.search(rb"/Contents\s*\[", page_body)
-        m_c_ref = re.search(rb"/Contents\s+(\d+)\s+\d+\s+R\b", page_body)
-        if m_c_arr and (not m_c_ref or m_c_arr.start() < m_c_ref.start()):
-            arr_tok, arr_end = _extract_balanced_token(page_body, m_c_arr.end() - 1, b"[", b"]")
-            inner = arr_tok[1:-1].strip()
-            wrapped_c = f"[{q_obj} 0 R ".encode("ascii") + inner + f" {ov_obj} 0 R]".encode("ascii")
-            page_body = page_body[: m_c_arr.end() - 1] + wrapped_c + page_body[arr_end:]
-        elif m_c_ref:
-            c_ref = m_c_ref.group(1)
-            wrapped_c = f"/Contents [{q_obj} 0 R {c_ref.decode('ascii')} 0 R {ov_obj} 0 R]".encode("ascii")
-            page_body = page_body[: m_c_ref.start()] + wrapped_c + page_body[m_c_ref.end() :]
-        else:
-            end_pos = page_body.rfind(b">>")
-            if end_pos < 0:
-                raise ValueError(f"Malformed /Page object {p_obj} (missing >>)")
-            page_body = (
-                page_body[:end_pos]
-                + f" /Contents [{q_obj} 0 R {ov_obj} 0 R] ".encode("ascii")
-                + page_body[end_pos:]
-            )
-
+        page_body = _wrap_page_contents(page_body, q_obj, ov_obj, p_obj)
         page_body = _inject_resources_on_page_or_parent(
             p_obj,
             page_body,
@@ -404,54 +803,9 @@ def _apply_ink_economy_grain(pdf_path: str, dpi: int = INK_GRAIN_DPI) -> tuple[i
 
         new_objs[p_obj] = page_body
 
-    chunks: list[bytes] = [data if data.endswith(b"\n") else data + b"\n"]
-    cur_off = len(chunks[0])
-    written_offsets: dict[int, int] = {}
-    for obj_num in sorted(new_objs):
-        written_offsets[obj_num] = cur_off
-        entry = f"{obj_num} 0 obj\n".encode("ascii") + new_objs[obj_num].strip() + b"\nendobj\n"
-        chunks.append(entry)
-        cur_off += len(entry)
-
-    xref_off = cur_off
-    sorted_nums = sorted(written_offsets)
-    xref_lines: list[bytes] = [b"xref\n"]
-
-    def _flush_xref_run(run_ids: list[int]) -> None:
-        xref_lines.append(f"{run_ids[0]} {len(run_ids)}\n".encode("ascii"))
-        xref_lines.extend(f"{written_offsets[r_num]:010d} 00000 n \n".encode("ascii") for r_num in run_ids)
-
-    run: list[int] = [sorted_nums[0]]
-    for num in sorted_nums[1:]:
-        if num == run[-1] + 1:
-            run.append(num)
-        else:
-            _flush_xref_run(run)
-            run = [num]
-    _flush_xref_run(run)
-
-    size_total = max(max(offsets), max(written_offsets)) + 1
-    trailer_parts = [
-        f"<< /Size {size_total} /Root {root_obj} 0 R /Prev {old_startxref}".encode("ascii")
-    ]
-    if info_ref:
-        trailer_parts.append(b" /Info " + info_ref)
-    if id_entry:
-        trailer_parts.append(b" /ID " + id_entry)
-    trailer_parts.append(f" >>\nstartxref\n{xref_off}\n%%EOF\n".encode("ascii"))
-
-    tmp_grain = f"{pdf_path}.grain.tmp"
-    try:
-        with open(tmp_grain, "wb") as handle:
-            handle.writelines(chunks)
-            handle.writelines(xref_lines)
-            handle.write(b"trailer\n")
-            handle.writelines(trailer_parts)
-        os.replace(tmp_grain, pdf_path)
-    finally:
-        if os.path.exists(tmp_grain):
-            os.remove(tmp_grain)
-
+    _write_incremental_pdf_update(
+        pdf_path, data, offsets, root_obj, old_startxref, tail, new_objs, tmp_suffix=".grain.tmp"
+    )
     return len(page_map), w_px, h_px, len(mask_comp) / 1024.0
 
 

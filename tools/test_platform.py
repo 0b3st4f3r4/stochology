@@ -1291,6 +1291,201 @@ class TestTier0To3UiUxAndHygiene(unittest.TestCase):
         hbs = (ROOT / "theme" / "index.hbs").read_text(encoding="utf-8")
         self.assertIn('<script src="{{ path_to_root }}spectrum.js"></script>', hbs)
 
+    def test_pdf_margin_ruler_plan_and_labels(self) -> None:
+        """Verify PDF margin-ruler page exclusion, 0-to-1 book arc indexing, and label continuity."""
+        checks_dir = str(ROOT / ".github" / "checks")
+        if checks_dir not in sys.path:
+            sys.path.insert(0, checks_dir)
+        build_pdf = _load_module("test_build_pdf_rulers_mod", ROOT / ".github" / "checks" / "build_pdf.py")
+        pdf_bin = _load_module("test_pdf_binary_rulers_mod", ROOT / ".github" / "checks" / "_pdf_binary.py")
+
+        TocEntry = build_pdf.TocEntry
+        TocPart = build_pdf.TocPart
+        TocSubgroup = build_pdf.TocSubgroup
+
+        e_prol = TocEntry("00 — Prologue", "00-preface", "00-preface.html", "front", "Front Matter", None)
+        e_p1_i = TocEntry("Part I — Introduction", "part-i-introduction", "part-i-introduction.html", "part-i", "Part I", None)
+        e_ch01 = TocEntry("01 — Deciding", "01-deciding", "01-deciding.html", "part-i", "Part I", None)
+        e_appa = TocEntry("Appendix A", "appendix-a-mathematics", "appendix-a-mathematics.html", "appendices", "Appendices", None)
+        parts = [
+            TocPart("Front Matter", "front", [TocSubgroup(None, [e_prol])]),
+            TocPart("Part I", "part-i", [TocSubgroup(None, [e_p1_i, e_ch01])]),
+            TocPart("Appendices", "appendices", [TocSubgroup(None, [e_appa])]),
+        ]
+        spine = [e_prol, e_p1_i, e_ch01, e_appa]
+        dest_pages = {
+            "front-epigraph": 4,
+            "front-presentation": 7,
+            "doc-00-preface": 10,
+            "part-part-i": 12,
+            "doc-part-i-introduction": 14,
+            "doc-01-deciding": 15,
+            "part-appendices": 17,
+            "doc-appendix-a-mathematics": 18,
+        }
+        excluded, book_idx = build_pdf.compute_pdf_ruler_plan(dest_pages, 21, parts, spine)
+        # Cover(1), open plate(2), title(3), epig(4), pres plate(9), P1 div(12), P1 plate(13), App div(17), close plate(20), back(21)
+        self.assertEqual(excluded, {1, 2, 3, 4, 9, 12, 13, 17, 20, 21})
+        # Book arc spans Ch. 00 through Part I content pages only (excludes TOC 5-6, Pres 7-8, App A 18-19).
+        self.assertEqual(book_idx, {10: (0, 5), 11: (1, 5), 14: (2, 5), 15: (3, 5), 16: (4, 5)})
+
+        # Label boundary, out-of-range guard, and inter-page continuity checks
+        self.assertEqual(pdf_bin._compute_ruler_book_labels(0, 0), [])
+        self.assertEqual(pdf_bin._compute_ruler_book_labels(-1, 5), [])
+        self.assertEqual(pdf_bin._compute_ruler_book_labels(5, 5), [])
+        single = pdf_bin._compute_ruler_book_labels(0, 1)
+        self.assertEqual(single[0], "0")
+        self.assertEqual(single[5], "0.5000")
+        self.assertEqual(single[10], "1")
+        p0 = pdf_bin._compute_ruler_book_labels(0, 5)
+        p1 = pdf_bin._compute_ruler_book_labels(1, 5)
+        p4 = pdf_bin._compute_ruler_book_labels(4, 5)
+        self.assertEqual(p0[0], "0")
+        self.assertEqual(p0[-1], p1[0])
+        self.assertEqual(p4[-1], "1")
+
+        # Edge case: no presentation art plate must NOT exclude the last page of Presentation
+        ex_no_plate, bk_no_plate = build_pdf.compute_pdf_ruler_plan(
+            dest_pages, 21, parts, spine, has_presentation_plate=False
+        )
+        self.assertNotIn(9, ex_no_plate)
+        self.assertEqual(bk_no_plate, book_idx)
+
+        # Edge case: explicit art-plate-presentation destination overrides heuristic
+        ex_explicit, _ = build_pdf.compute_pdf_ruler_plan(
+            {**dest_pages, "art-plate-presentation": 8}, 21, parts, spine, has_presentation_plate=False
+        )
+        self.assertIn(8, ex_explicit)
+        self.assertNotIn(9, ex_explicit)
+
+        # Edge case: RTL dynamic @page CSS must NOT double-invert :left/:right margins (Chromium already flips page 1 to :left)
+        rtl_css = build_pdf.build_dynamic_page_css([], lang="ar", is_rtl=True)
+        self.assertNotIn("@page :left { margin: 18mm 15mm 19mm 22mm; }", rtl_css)
+        self.assertNotIn("@page :right { margin: 18mm 22mm 19mm 15mm; }", rtl_css)
+        m_toc_left = re.search(r"@page pdf-toc:left\s*\{(.*?)\n\}", rtl_css, re.S)
+        m_toc_right = re.search(r"@page pdf-toc:right\s*\{(.*?)\n\}", rtl_css, re.S)
+        self.assertIsNotNone(m_toc_left)
+        self.assertIsNotNone(m_toc_right)
+        assert m_toc_left is not None and m_toc_right is not None
+        self.assertIn("@bottom-left { content: counter(page);", m_toc_left.group(1))
+        self.assertIn("@bottom-right { content: counter(page);", m_toc_right.group(1))
+
+        # Edge case: no appendices falls back cleanly before closing plate & back cover
+        no_app_parts = parts[:-1]
+        no_app_spine = spine[:-1]
+        no_app_dests = {k: v for k, v in dest_pages.items() if "appendix" not in k and "appendices" not in k}
+        ex2, bk2 = build_pdf.compute_pdf_ruler_plan(no_app_dests, 18, no_app_parts, no_app_spine)
+        self.assertEqual(ex2, {1, 2, 3, 4, 9, 12, 13, 17, 18})
+        self.assertEqual(bk2, {10: (0, 5), 11: (1, 5), 14: (2, 5), 15: (3, 5), 16: (4, 5)})
+
+    def test_pdf_margin_rulers_binary_stamp_ltr_rtl_and_grain_chain(self) -> None:
+        """Verify _apply_margin_rulers stamps LTR/RTL vector rulers cleanly and chains with ink grain."""
+        import tempfile
+
+        pdf_bin = _load_module("test_pdf_binary_stamp_mod", ROOT / ".github" / "checks" / "_pdf_binary.py")
+
+        def _make_synthetic_pdf(path: Path, page_count: int = 6, shared_parent_resources: bool = False) -> None:
+            objs: list[bytes] = []
+            # 1: Catalog, 2: Pages, 3: shared empty content stream, 4..(4+N-1): Pages
+            kids = " ".join(f"{4 + i} 0 R" for i in range(page_count))
+            objs.append(b"<< /Type /Catalog /Pages 2 0 R >>")
+            if shared_parent_resources:
+                objs.append(f"<< /Type /Pages /Kids [{kids}] /Count {page_count} /Resources << >> >>".encode("ascii"))
+            else:
+                objs.append(f"<< /Type /Pages /Kids [{kids}] /Count {page_count} >>".encode("ascii"))
+            objs.append(b"<< /Length 0 >>\nstream\n\nendstream")
+            for i in range(page_count):
+                res_part = b"" if shared_parent_resources else b" /Resources << >>"
+                contents_part = b"/Contents [3 0 R]" if i % 2 == 1 else b"/Contents 3 0 R"
+                objs.append(
+                    b"<< /Type /Page /Parent 2 0 R /MediaBox [0 0 454.08 652.08] "
+                    + contents_part
+                    + res_part
+                    + b" >>"
+                )
+            out = bytearray(b"%PDF-1.4\n")
+            offs = [0]
+            for idx, body in enumerate(objs, 1):
+                offs.append(len(out))
+                out.extend(f"{idx} 0 obj\n".encode("ascii") + body + b"\nendobj\n")
+            xref_off = len(out)
+            out.extend(f"xref\n0 {len(objs) + 1}\n0000000000 65535 f \n".encode("ascii"))
+            for off in offs[1:]:
+                out.extend(f"{off:010d} 00000 n \n".encode("ascii"))
+            out.extend(
+                f"trailer\n<< /Size {len(objs) + 1} /Root 1 0 R >>\nstartxref\n{xref_off}\n%%EOF\n".encode("ascii")
+            )
+            path.write_bytes(bytes(out))
+
+        with tempfile.TemporaryDirectory() as tmpdir:
+            for is_rtl, shared_res in ((False, False), (True, True)):
+                pdf_path = Path(tmpdir) / f"sample_{'rtl' if is_rtl else 'ltr'}.pdf"
+                _make_synthetic_pdf(pdf_path, page_count=6, shared_parent_resources=shared_res)
+
+                # Page 1: excluded cover; Page 2: TOC (page ruler only); Pages 3-5: main book; Page 6: Appendix (page ruler only)
+                stamped, book_stamped = pdf_bin._apply_margin_rulers(
+                    str(pdf_path),
+                    excluded_pages={1},
+                    book_index={3: (0, 3), 4: (1, 3), 5: (2, 3)},
+                    is_rtl=is_rtl,
+                )
+                self.assertEqual(stamped, 5)
+                self.assertEqual(book_stamped, 3)
+
+                # Chain with _apply_ink_economy_grain to confirm multi-step incremental PDF validity
+                g_pages, _, _, _ = pdf_bin._apply_ink_economy_grain(str(pdf_path))
+                self.assertEqual(g_pages, 6)
+
+                raw = pdf_path.read_bytes()
+                _, _, _, pmap = pdf_bin._load_pdf_catalog_and_pages(raw, str(pdf_path))
+                self.assertEqual(len(pmap), 6)
+
+                try:
+                    import pymupdf  # type: ignore
+                except ImportError:
+                    continue
+
+                doc = pymupdf.open(str(pdf_path))
+                try:
+                    self.assertEqual(len(doc), 6)
+                    # Page 1 (excluded cover) has no ruler text
+                    self.assertEqual(doc[0].get_text("text").strip(), "")
+                    # Page 2 (page ruler only): has 0..1 labels, no 4-decimal book labels
+                    p2_words = doc[1].get_text("words")
+                    p2_texts = {w[4] for w in p2_words}
+                    self.assertTrue({"0", "0.5", "1"}.issubset(p2_texts))
+                    self.assertFalse(any(len(t) == 6 and t.startswith("0.") for t in p2_texts))
+                    # Verify LTR puts page ruler on left (<100pt) and RTL puts page ruler on right (>350pt)
+                    p2_xs = [w[0] for w in p2_words if w[4] == "0.5"]
+                    self.assertTrue(p2_xs)
+                    if is_rtl:
+                        self.assertGreater(p2_xs[0], 350.0)
+                    else:
+                        self.assertLess(p2_xs[0], 100.0)
+
+                    # Page 3 (first main-book page): has page ruler + book ruler starting at 0, ending at 0.3333
+                    p3_words = doc[2].get_text("words")
+                    p3_texts = {w[4] for w in p3_words}
+                    self.assertIn("0.3333", p3_texts)
+                    p3_book_xs = [w[0] for w in p3_words if w[4] == "0.3333"]
+                    self.assertTrue(p3_book_xs)
+                    if is_rtl:
+                        self.assertLess(p3_book_xs[0], 100.0)
+                    else:
+                        self.assertGreater(p3_book_xs[0], 350.0)
+
+                    # Page 5 (last main-book page): has 0.6667 at top and 1 at bottom on book side
+                    p5_texts = {w[4] for w in doc[4].get_text("words")}
+                    self.assertIn("0.6667", p5_texts)
+                    self.assertIn("1", p5_texts)
+
+                    # Page 6 (Appendix): page ruler only, no 4-decimal book labels
+                    p6_texts = {w[4] for w in doc[5].get_text("words")}
+                    self.assertTrue({"0", "0.5", "1"}.issubset(p6_texts))
+                    self.assertFalse(any(len(t) == 6 and t.startswith("0.") for t in p6_texts))
+                finally:
+                    doc.close()
+
 
 class TestH13EgmAndLakehouseRegression(unittest.TestCase):
     def test_egm_drift_check_passes(self) -> None:
