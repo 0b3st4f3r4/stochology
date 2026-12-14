@@ -399,7 +399,7 @@ Two consequences follow. A claim whose source reports a figure is carried with t
 | Heavy-tailed extremes yield algebraic ruin decay and demand threshold stability checks. | Embrechts, Klüppelberg, & Mikosch (1997) | Reference synthesis of subexponential and power-law extremes. |
 | Multi-tier spatial production and stored surplus buffer localized shocks. | Murra (1975) | Ethnohistorical analysis of Andean vertical-archipelago reserve systems. |
 | Resilience measures basin boundary persistence rather than local return speed. | Holling (1973) | Domain persistence versus equilibrium stability (*Annu. Rev. Ecol. Syst.* 4). |
-| Survivability requires reserve survival time meeting or exceeding recovery time. | Simchi-Levi, Schmidt, & Wei (2014) | Operationalizes TTS versus TTR across disrupted supply nodes. |
+| Survivability requires reserve survival time strictly exceeding effective recovery time (benchmark flags weak links where recovery exceeds survival time). | Simchi-Levi, Schmidt, & Wei (2014); Simchi-Levi (2015) | Introduces Time-to-Recover (TTR) and exposure impact (2014) and pairs it with Time-to-Survive (TTS) versus TTR across disrupted supply nodes (2015). |
 | Independent light-tailed claims with positive loading decay exponentially in reserve size. | Lundberg (1903); Cramér (1930) | Classical collective risk bounds under Cramér's exponential condition. |
 | Accountable scorecards retain signals informative about external shocks versus effort. | Holmström (1979) | Informativeness Principle separating noise from agent effort (*Bell J. Econ.* 10). |
 | Apt performance requires accuracy flowing from competence rather than luck. | Sosa (2007) | Virtue epistemology distinguishing apt competence from accidental hits. |

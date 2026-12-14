@@ -68,32 +68,68 @@ theorem attested_reseal_restores_future_seal (c : ReopenContract) (newDigest : N
 
 inductive Brake3Mode | normal | fastPath | haltIII_B deriving DecidableEq
 
-/-- Reflexive Brake 3 with hysteresis deadband and non-self-extending sunset (Ch. 97). -/
+/-- Reflexive Brake 3 with hysteresis deadband, ordinary recovery guard, and non-self-extending sunset (Ch. 50, Ch. 97). -/
 structure Brake3Sunset where
-  (tauFast tauBureauc deltaHyst elapsed sunsetLimit : Rat)
+  (tauFast tauBureauc deltaHyst ttrOrd elapsed sunsetLimit : Rat)
   (ratifiedByForum active : Bool)
   deriving DecidableEq
 
+def Brake3Sunset.exitThresh (b : Brake3Sunset) : Rat :=
+  max b.tauBureauc b.ttrOrd + b.deltaHyst
+
 def Brake3Sunset.eval (b : Brake3Sunset) (tts : Rat) : Brake3Mode :=
-  if tts < b.tauFast then .haltIII_B
+  if tts ≤ b.tauFast then .haltIII_B
   else if b.sunsetLimit ≤ b.elapsed && !b.ratifiedByForum then
-    if tts < b.tauBureauc + b.deltaHyst then .haltIII_B else .normal
-  else if b.active then if b.tauBureauc + b.deltaHyst ≤ tts then .normal else .fastPath
-  else if tts < b.tauBureauc then .fastPath else .normal
+    if b.exitThresh ≤ tts && b.ttrOrd < tts then .normal else .haltIII_B
+  else if b.active then
+    if b.exitThresh ≤ tts && b.ttrOrd < tts then .normal else .fastPath
+  else if tts < b.tauBureauc then .fastPath
+  else if tts ≤ b.ttrOrd then .haltIII_B
+  else .normal
+
+theorem brake3_cd1_equality_halts (b : Brake3Sunset) (tts : Rat)
+    (h : tts ≤ b.tauFast) : b.eval tts = .haltIII_B := by
+  simp [Brake3Sunset.eval, h]
+
+theorem brake3_no_fastpath_outside_window (b : Brake3Sunset) (tts : Rat)
+    (hInactive : b.active = false) (hOut : b.tauBureauc ≤ tts) :
+    b.eval tts ≠ .fastPath ∧ (tts ≤ b.ttrOrd → b.eval tts = .haltIII_B) := by
+  by_cases h1 : tts ≤ b.tauFast <;> by_cases h2 : b.sunsetLimit ≤ b.elapsed && !b.ratifiedByForum <;>
+    by_cases h3 : b.exitThresh ≤ tts && b.ttrOrd < tts <;> by_cases h4 : tts ≤ b.ttrOrd <;>
+    simp [Brake3Sunset.eval, hInactive, h1, h2, h3, h4] <;> grind
+
+theorem brake3_normal_requires_strict_ttrOrd (b : Brake3Sunset) (tts : Rat)
+    (h : b.eval tts = .normal) : b.ttrOrd < tts := by
+  unfold Brake3Sunset.eval at h
+  split at h
+  · cases h
+  · split at h
+    · split at h <;> simp_all
+    · split at h
+      · split at h <;> simp_all
+      · split at h
+        · cases h
+        · split at h <;> simp_all <;> grind
 
 theorem brake3_sunset_prevents_lock_in (b : Brake3Sunset) (tts : Rat)
     (hExp : b.sunsetLimit ≤ b.elapsed) (hUnrat : b.ratifiedByForum = false) :
-    b.eval tts ≠ .fastPath ∧ (tts < b.tauBureauc + b.deltaHyst → b.eval tts = .haltIII_B) := by
-  by_cases h1 : tts < b.tauFast <;> by_cases h2 : tts < b.tauBureauc + b.deltaHyst <;>
-    simp [Brake3Sunset.eval, h1, hExp, hUnrat, h2]
+    b.eval tts ≠ .fastPath ∧
+      ((tts < b.exitThresh ∨ tts ≤ b.ttrOrd) → b.eval tts = .haltIII_B) := by
+  by_cases h1 : tts ≤ b.tauFast <;> by_cases h2 : b.exitThresh ≤ tts <;>
+    by_cases h3 : b.ttrOrd < tts <;>
+    simp [Brake3Sunset.eval, h1, hExp, hUnrat, h2, h3] <;> grind
 
 theorem brake3_hysteresis_prevents_chatter (b : Brake3Sunset) (tts : Rat)
-    (hFast : b.tauFast ≤ tts) (hOpen : b.elapsed < b.sunsetLimit)
-    (hDead1 : b.tauBureauc ≤ tts) (hDead2 : tts < b.tauBureauc + b.deltaHyst) :
+    (hFast : b.tauFast < tts) (hOrd : max b.tauBureauc b.ttrOrd < tts)
+    (hOpen : b.elapsed < b.sunsetLimit) (hDead : tts < b.exitThresh) :
     ({ b with active := true }.eval tts = .fastPath) ∧
     ({ b with active := false }.eval tts = .normal) := by
-  simp [Brake3Sunset.eval, show ¬(tts < b.tauFast) by grind, show ¬(b.sunsetLimit ≤ b.elapsed) by grind,
-    show ¬(b.tauBureauc + b.deltaHyst ≤ tts) by grind, show ¬(tts < b.tauBureauc) by grind]
+  have hNotExit : ¬({ b with active := true }.exitThresh ≤ tts) := by
+    change ¬(b.exitThresh ≤ tts)
+    grind
+  simp [Brake3Sunset.eval, hNotExit, show ¬(tts ≤ b.tauFast) by grind,
+    show ¬(b.sunsetLimit ≤ b.elapsed) by grind, show ¬(tts < b.tauBureauc) by grind,
+    show ¬(tts ≤ b.ttrOrd) by grind]
 
 /-! ### 3. TwoArcherBasin (Cap. 98, Rat exact) -/
 

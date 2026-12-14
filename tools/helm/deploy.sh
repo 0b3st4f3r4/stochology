@@ -26,6 +26,7 @@ PG_DB="${PG_DB:-stochology}"
 PG_USER="${PG_USER:-stochology}"
 PG_PASSWORD="${PG_PASSWORD:-stochology-dev}"
 AUTO_SEED="${AUTO_SEED:-true}"
+LAKEHOUSE_EMBED="${LAKEHOUSE_EMBED:-true}"
 SKIP_BACKUP="${SKIP_BACKUP:-false}"
 CONNECT_HOST_NODE="${CONNECT_HOST_NODE:-true}"
 OPEN_BROWSER="${OPEN_BROWSER:-true}"
@@ -55,6 +56,7 @@ Environment overrides:
   NAMESPACE          (default: stochology)
   HOST_DATA_ROOT     (default: $HOME/.local/share/stochology-stack)
   AUTO_SEED          (default: true)
+  LAKEHOUSE_EMBED    (default: true; pass --embed to build_lakehouse.py during seed)
   SKIP_BACKUP        (default: false)
   CONNECT_HOST_NODE  (default: true)
   OPEN_BROWSER       (default: true; set false to skip launching browser on up)
@@ -361,7 +363,11 @@ cmd_bootstrap() {
 cmd_seed() {
   require_tools
   echo "Building Medallion Lakehouse artifacts..."
-  python3 "$REPO_ROOT/tools/lakehouse/build_lakehouse.py" --out-dir "$LAKEHOUSE_BUILD_DIR"
+  local lh_args=(--out-dir "$LAKEHOUSE_BUILD_DIR")
+  if [[ "$LAKEHOUSE_EMBED" == "true" ]]; then
+    lh_args+=(--embed)
+  fi
+  python3 "$REPO_ROOT/tools/lakehouse/build_lakehouse.py" "${lh_args[@]}"
 
   if deploy_exists "stochology-postgres"; then
     echo "Loading Silver/Gold/Meta into PostgreSQL ($NAMESPACE/deploy/stochology-postgres)..."

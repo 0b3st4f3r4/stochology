@@ -21,7 +21,7 @@ End-to-end k3s/Helm deployment lifecycle (`deploy.sh`), OpenClaw configuration/p
   - `DEFAULT_OPENCLAW_DIR`, `DEFAULT_REPO_ROOT`, `ALLOWED_ORIGINS`, `AGENT_SKILLS_MAP`, `RETIRED_SKILLS`, `HARNESS_TOOLS`, `DEFAULT_PORTALS`, `RETIRED_PORTAL_IDS`, pure transforms `update_openclaw_config` and `update_portals_config`, `main` with `--openclaw-dir`, `--repo-root`, `--bind`, `--dry-run`, `--check` (`[configure_openclaw.py:update_openclaw_config]`, `[configure_openclaw.py:update_portals_config]`, `[configure_openclaw.py:main]`).
 - Deployment CLI (`deploy.sh`):
   - Subcommands: `bootstrap`, `up`, `seed`, `open [hub|all]`, `status`, `logs [component]`, `down`, `lint`, `help` (`[deploy.sh:up]`, `[deploy.sh:seed]`, `[deploy.sh:down]`, `[deploy.sh:lint]`).
-  - Env overrides: `KUBECONFIG`, `RELEASE`, `NAMESPACE`, `HOST_DATA_ROOT`, `LAKEHOUSE_BUILD_DIR`, `DOCUMENTS_ROOT`, `STOCHOLOGY_REVIEW_ROOT`, `PG_DB`, `PG_USER`, `PG_PASSWORD`, `AUTO_SEED`, `SKIP_BACKUP`, `CONNECT_HOST_NODE`, `OPEN_BROWSER`, `OPEN_BROWSER_MODE` (`[deploy.sh:RELEASE]`, `[deploy.sh:NAMESPACE]`, `[deploy.sh:HOST_DATA_ROOT]`).
+  - Env overrides: `KUBECONFIG`, `RELEASE`, `NAMESPACE`, `HOST_DATA_ROOT`, `LAKEHOUSE_BUILD_DIR`, `DOCUMENTS_ROOT`, `STOCHOLOGY_REVIEW_ROOT`, `PG_DB`, `PG_USER`, `PG_PASSWORD`, `AUTO_SEED`, `LAKEHOUSE_EMBED`, `SKIP_BACKUP`, `CONNECT_HOST_NODE`, `OPEN_BROWSER`, `OPEN_BROWSER_MODE` (`[deploy.sh:RELEASE]`, `[deploy.sh:NAMESPACE]`, `[deploy.sh:HOST_DATA_ROOT]`).
 
 ## Invariants
 

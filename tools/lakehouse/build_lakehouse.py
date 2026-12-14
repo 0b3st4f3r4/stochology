@@ -393,6 +393,23 @@ CREATE TABLE IF NOT EXISTS gold.entry_door_mart (
     exposed_count INTEGER NOT NULL
 );
 
+DO $$
+BEGIN
+    IF EXISTS (
+        SELECT 1
+        FROM pg_attribute a
+        JOIN pg_class c ON c.oid = a.attrelid
+        JOIN pg_namespace n ON n.oid = c.relnamespace
+        WHERE n.nspname = 'gold'
+          AND c.relname = 'manuscript_parts_mart'
+          AND a.attnum > 0
+          AND NOT a.attisdropped
+          AND a.attname NOT IN ('part_order', 'part', 'chapter_count', 'total_words', 'total_lines')
+    ) THEN
+        DROP TABLE gold.manuscript_parts_mart CASCADE;
+    END IF;
+END $$;
+
 CREATE TABLE IF NOT EXISTS gold.manuscript_parts_mart (
     part_order INTEGER NOT NULL,
     part TEXT PRIMARY KEY,

@@ -188,7 +188,7 @@ $$\mathrm{TTR}\_{\mathrm{recovery}} = \text{Detection Delay} + \text{Deliberatio
 
 In plain words, **Time-to-Recovery adds the time to spot the trouble, the time to decide, and the time for physical help to arrive.** Improvising statistical debates or waiting for committee sign-offs mid-crisis pushes deliberation delay past survival, while forced emergency sell-offs lengthen recovery even further.
 
-Physical survival (Simchi-Levi et al. 2014) therefore requires the **survival inequality**:
+Extending supply-chain recovery and survival clocks (TTR in Simchi-Levi et al. 2014; TTS versus TTR in Simchi-Levi 2015) to the absorbing ruin boundary, physical survival therefore requires the strict **survival inequality**:
 
 $$\mathrm{TTS}\_{\mathrm{survival}} > \mathrm{TTR}\_{\mathrm{recovery}}$$
 

@@ -960,6 +960,7 @@ The six strands of argument do not map one-to-one onto the seven parts; the tabl
 - **Signor, P. W., III, & Lipps, J. H.** (1982). Sampling bias, gradual extinction patterns, and catastrophes in the fossil record. *Geological Society of America Special Paper*, 190, 291–296.
 - **Silver, D., Huang, A., Maddison, C. J., Guez, A., Sifre, L., van den Driessche, G., Schrittwieser, J., Antonoglou, I., Panneershelvam, V., Lanctot, M., Dieleman, S., Grewe, D., Nham, J., Kalchbrenner, N., Sutskever, I., Lillicrap, T., Leach, M., Kavukcuoglu, K., Graepel, T., & Hassabis, D.** (2016). Mastering the game of Go with deep neural networks and tree search. *Nature*, 529(7587), 484–489. <https://doi.org/10.1038/nature16961>
 - **Simchi-Levi, D., Schmidt, W., & Wei, Y.** (2014). From superstorms to factory fires: Managing unpredictable supply-chain disruptions. *Harvard Business Review*, 92(1–2), 96–101.
+- **Simchi-Levi, D.** (2015). Find the weak link in your supply chain. *Harvard Business Review*, June 9, 2015 (H0242F-PDF-ENG).
 - **Simon, H. A.** (1997 [1947]). *Administrative Behavior* (4th ed.). Free Press. [Brazilian ed.: *Comportamento administrativo* (3rd ed.). FGV, 1979.]
 - **Simonsohn, U., Simmons, J. P., & Nelson, L. D.** (2020). Specification curve analysis. *Nature Human Behaviour*, 4(11), 1208–1214.
 - **Slepkov, A. D., Ironside, K. B., & DiBattista, D.** (2015). Benford's law: Textbook exercises and multiple-choice testbanks. *PLOS ONE*, 10(2), e0117972. <https://doi.org/10.1371/journal.pone.0117972>
