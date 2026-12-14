@@ -2,14 +2,14 @@
 
 ## Overview
 
-Bootstrap utility (`bootstrap.py`) for rendering and installing OpenClaw workspace templates (`stochology-contract.md`, `workspace/policy.jsonc`, and seven role-specific `AGENTS.md` files), merging deterministic harness/agent/plugin settings into `~/.openclaw/openclaw.json` without overwriting existing secrets, and launching an on-demand loopback Serena Rust LSP MCP server (`serena_mcp.sh`).
+Bootstrap utility (`bootstrap.py`) for rendering and installing OpenClaw workspace templates (`stochology-contract.md`, `workspace/policy.jsonc`, and nine role-specific `AGENTS.md` files), merging deterministic harness/agent/plugin settings into `~/.openclaw/openclaw.json` without overwriting existing secrets, and launching an on-demand loopback Serena Rust LSP MCP server (`serena_mcp.sh`).
 
 ## Interface
 
 - Constants:
   - `DEFAULT_REPO_ROOT` — repository root resolved from `parents[2]` (`[bootstrap.py:DEFAULT_REPO_ROOT]`).
   - `TEMPLATES_DIR` — path to `tools/openclaw/templates` (`[bootstrap.py:TEMPLATES_DIR]`).
-  - `AGENT_WORKSPACES` — mapping of 7 agent IDs (`main`, `rust-core`, `lean-formal`, `manuscript-editor`, `formal-auditor`, `redteam-auditor`, `ci-custody`) to workspace directory names (`[bootstrap.py:AGENT_WORKSPACES]`).
+  - `AGENT_WORKSPACES` — mapping of 9 agent IDs (`main`, `rust-core`, `lean-formal`, `manuscript-editor`, `edition-translator`, `formal-auditor`, `citation-auditor`, `redteam-auditor`, `ci-custody`) to workspace directory names (`[bootstrap.py:AGENT_WORKSPACES]`).
 - Functions:
   - `detect_paired_host_node() -> tuple[str, str]` — detects paired host node label and node ID (`[bootstrap.py:detect_paired_host_node]`).
   - `run_bootstrap(*, repo_root, openclaw_dir, review_root, node_label=None, node_id=None, detect_node=True, skip_config=False, dry_run=False) -> dict[str, Any]` — renders templates, merges configuration, and returns a summary dictionary (`[bootstrap.py:run_bootstrap]`).
@@ -38,7 +38,7 @@ Bootstrap utility (`bootstrap.py`) for rendering and installing OpenClaw workspa
 
 - `detect_paired_host_node` spawns subprocess `['openclaw', 'nodes', 'status', '--json']` with `timeout=6` when `openclaw` is on `PATH` (`[bootstrap.py:detect_paired_host_node]`).
 - `run_bootstrap` reads template files from `TEMPLATES_DIR` and existing `openclaw.json` from `openclaw_dir` (`[bootstrap.py:run_bootstrap]`).
-- `_atomic_write_text` creates parent directories and atomically writes `stochology-contract.md`, `workspace/policy.jsonc`, 7 workspace `AGENTS.md` files (`0o644`), and `openclaw.json` (`0o600`) when `dry_run=False` (`[bootstrap.py:_atomic_write_text]`).
+- `_atomic_write_text` creates parent directories and atomically writes `stochology-contract.md`, `workspace/policy.jsonc`, 9 workspace `AGENTS.md` files (`0o644`), and `openclaw.json` (`0o600`) when `dry_run=False` (`[bootstrap.py:_atomic_write_text]`).
 - `run_bootstrap` backs up existing `openclaw.json` to `openclaw.json.bak-bootstrap` via `shutil.copy2` before overwriting when `dry_run=False` and `skip_config=False` (`[bootstrap.py:run_bootstrap]`).
 - `main` prints a JSON summary to stdout (`[bootstrap.py:main]`).
 - `serena_mcp.sh` sets `GIT_GUARD` and replaces the shell process (`exec uvx`) with `serena start-mcp-server` on the repository root (`[serena_mcp.sh:REPO_ROOT]`).

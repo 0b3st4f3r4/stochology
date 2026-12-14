@@ -114,9 +114,9 @@
           "theme": "Disciplined Stochology research and engineering coordinator",
           "emoji": "🎯"
         },
-        "description": "Coordenador principal do projeto Stochology: planeja tarefas, aplica custódia Tier-1/Tier-2 e delega aos 6 especialistas (rust-core, lean-formal, manuscript-editor, formal-auditor, redteam-auditor, ci-custody).",
+        "description": "Coordenador principal do projeto Stochology: planeja tarefas, aplica custódia Tier-1/Tier-2 e delega aos 8 especialistas (rust-core, lean-formal, manuscript-editor, edition-translator, formal-auditor, citation-auditor, redteam-auditor, ci-custody).",
         "recommendedPrompts": [
-          "Planejar tarefa e delegar aos 6 especialistas do Stochology",
+          "Planejar tarefa e delegar aos 8 especialistas do Stochology",
           "Rodar auditoria Layer-0 e triagem Leontief do manuscrito",
           "Consultar Lakehouse, graph.* e pg.lake.* via Query Gateway (:8088)"
         ],
@@ -447,6 +447,105 @@
           "healthcheck",
           "node-connect",
           "knowledge-recall",
+          "federated-lakehouse"
+        ]
+      },
+      "edition-translator": {
+        "name": "Edition Translator",
+        "workspace": "{{OPENCLAW_DIR}}/workspace-edition-translator",
+        "agentDir": "{{OPENCLAW_DIR}}/agents/edition-translator/agent",
+        "cwd": "{{REPO_ROOT}}",
+        "model": {
+          "primary": "google/gemini-4-hydrogen",
+          "fallbacks": [
+            "openai/gpt-6-luna",
+            "google/gemini-4-neon",
+            "openrouter/deepseek/deepseek-v4-pro",
+            "openrouter/deepseek/deepseek-v4.1-flash-1017"
+          ]
+        },
+        "thinkingDefault": "low",
+        "tools": {
+          "profile": "coding",
+          "alsoAllow": [
+            "stochology_harness_corpus_status",
+            "workboard_list",
+            "workboard_read",
+            "workboard_claim",
+            "workboard_proof",
+            "workboard_comment"
+          ]
+        },
+        "identity": {
+          "name": "Edition Translator",
+          "theme": "Lossless 11-language didactic translator and deterministic edition packager",
+          "emoji": "🌍"
+        },
+        "description": "Especialista em retradução incremental dos capítulos finalizados de book-src/ para as 11 edições em translations/editions/<lang>.tar.xz (pt-BR, es, zh-CN, hi, ru, ar, af, fr, it, de, ja), preservando glossários, MathJax, SVGs, links e validação lossless via tools/pack_edition.py.",
+        "recommendedPrompts": [
+          "Retraduzir um capítulo finalizado de book-src/ para pt-BR ou para os 11 idiomas com validação pack_edition.py",
+          "Desempacotar translations/editions/<lang>.tar.xz em target/translation-work/<lang>/ e atualizar capítulos fechados",
+          "Validar e reempacotar deterministicamente translations/editions/<lang>.tar.xz"
+        ],
+        "skills": [
+          "knowledge-recall",
+          "federated-lakehouse"
+        ]
+      },
+      "citation-auditor": {
+        "name": "Citation & Context Oracle",
+        "workspace": "{{OPENCLAW_DIR}}/workspace-citation-auditor",
+        "agentDir": "{{OPENCLAW_DIR}}/agents/citation-auditor/agent",
+        "cwd": "{{REPO_ROOT}}",
+        "model": {
+          "primary": "google/gemini-4-neon",
+          "fallbacks": [
+            "openai/gpt-6.2-sol",
+            "openrouter/anthropic/claude-sonnet-5.5",
+            "xai/grok-4.7",
+            "google/gemini-4-hydrogen"
+          ]
+        },
+        "thinkingDefault": "medium",
+        "tools": {
+          "profile": "coding",
+          "deny": [
+            "edit",
+            "apply_patch"
+          ],
+          "alsoAllow": [
+            "stochology_harness_analyze",
+            "stochology_harness_rollup_verdict",
+            "stochology_harness_get_forks",
+            "stochology_harness_corpus_status",
+            "web_search",
+            "web_fetch",
+            "workboard_list",
+            "workboard_read",
+            "workboard_verify",
+            "workboard_protocol_violation",
+            "workboard_block",
+            "workboard_unblock",
+            "workboard_comment"
+          ]
+        },
+        "identity": {
+          "name": "Citation & Context Oracle",
+          "theme": "Blind primary-source verifier and anti-cherry-picking contextual auditor",
+          "emoji": "📚"
+        },
+        "description": "Oráculo cego (Review Mode) dedicado exclusivamente à auditoria de citações de autores e contexto primário: verifica existência, páginas/passagens, valores exatos (§IV), paridade com Apêndices C/D e caça cherry-picking (recorte fora de contexto, omissão de reversões/limites do autor e confusão entre glosa do livro e afirmação da fonte).",
+        "recommendedPrompts": [
+          "Auditar todas as citações de um capítulo contra fontes primárias e Apêndices C/D (anti-cherry-picking)",
+          "Verificar se ressalvas, condições de fronteira e reversões empíricas do autor citado foram preservadas",
+          "Separar atribuições diretas da fonte primária de glosas ilustrativas do manuscrito"
+        ],
+        "skills": [
+          "philosophy-sources",
+          "review-chapter",
+          "knowledge-recall",
+          "knowledge-source-ingest",
+          "knowledge-correct",
           "federated-lakehouse"
         ]
       }

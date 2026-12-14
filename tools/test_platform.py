@@ -781,6 +781,28 @@ class TestPortabilityGuardrails(unittest.TestCase):
             self.assertNotIn("allow", merged.get("plugins", {}))
             self.assertEqual(merged["agents"]["defaults"]["cwd"], str(fake_repo.resolve()))
             self.assertEqual(merged["agents"]["entries"]["lean-formal"]["model"]["primary"], "openai/gpt-6.3-astra")
+            self.assertIn("edition-translator", merged["agents"]["entries"])
+            self.assertEqual(
+                merged["agents"]["entries"]["edition-translator"]["model"]["primary"],
+                "google/gemini-4-hydrogen",
+            )
+            self.assertEqual(
+                merged["agents"]["entries"]["edition-translator"]["thinkingDefault"],
+                "low",
+            )
+            self.assertIn("citation-auditor", merged["agents"]["entries"])
+            self.assertEqual(
+                merged["agents"]["entries"]["citation-auditor"]["model"]["primary"],
+                "google/gemini-4-neon",
+            )
+            self.assertEqual(
+                merged["agents"]["entries"]["citation-auditor"]["thinkingDefault"],
+                "medium",
+            )
+            self.assertEqual(
+                sorted(merged["agents"]["entries"]["citation-auditor"]["tools"]["deny"]),
+                ["apply_patch", "edit"],
+            )
 
             contract = (fake_oc / "shared-guidance" / "stochology-contract.md").read_text(encoding="utf-8")
             self.assertIn(str(fake_repo.resolve()), contract)

@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Portable bootstrap for Stochology's 7-agent OpenClaw setup (Linux & macOS).
+"""Portable bootstrap for Stochology's 9-agent OpenClaw setup (Linux & macOS).
 
 Renders versioned templates from tools/openclaw/templates/ using the active
 machine's repo root, OpenClaw directory, optional review root, and paired host
@@ -28,7 +28,9 @@ AGENT_WORKSPACES: dict[str, str] = {
     "rust-core": "workspace-rust-core",
     "lean-formal": "workspace-lean-formal",
     "manuscript-editor": "workspace-manuscript-editor",
+    "edition-translator": "workspace-edition-translator",
     "formal-auditor": "workspace-formal-auditor",
+    "citation-auditor": "workspace-citation-auditor",
     "redteam-auditor": "workspace-redteam-auditor",
     "ci-custody": "workspace-ci-custody",
 }
