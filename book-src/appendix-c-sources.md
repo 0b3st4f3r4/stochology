@@ -419,6 +419,7 @@ The six strands of argument do not map one-to-one onto the seven parts; the tabl
 - **Fisher, R. A.** (1930). *The Genetical Theory of Natural Selection*. Clarendon Press, Oxford.
 - **Fisher, R. A.** (1935). *The Design of Experiments*. Oliver & Boyd, Edinburgh.
 - **Fishkin, J.** (2020). Cristina Lafont's challenge to deliberative minipublics. *Journal of Deliberative Democracy*, 16(2), 56–62.
+- **Fissler, T., & Ziegel, J. F.** (2016). Higher order elicitability and Osband's principle. *The Annals of Statistics*, 44(4), 1680–1707. <https://doi.org/10.1214/16-AOS1439>
 - **Ford, M. C., & Kay, J. A.** (2023). The limitations of growth-optimal approaches to decision making under uncertainty. *Econ Journal Watch*, 20(2), 314–334.
 - **Ford, M. C., & Kay, J. A.** (2024). Rejoinder on ergodicity economics. *Econ Journal Watch*, 21(1), 69–78.
 - **Frank, E. G., & Wilcove, D. S.** (2019). Long delays in banning trade in threatened species. *Science*, 363(6428), 686–688. <https://doi.org/10.1126/science.aav4013>
