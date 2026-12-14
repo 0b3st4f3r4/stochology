@@ -512,6 +512,109 @@ jobs:
           path: book
           retention-days: 7
 
+  web-e2e-librewolf:
+    name: web e2e (librewolf)
+    if: github.event_name != 'schedule' && github.event_name != 'pull_request_review'
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+        with:
+          persist-credentials: false
+
+      - uses: actions/setup-python@a26af69be951a213d495a4c3e4e4022e16d87065 # v5
+        with:
+          python-version: "3.13"
+
+      - uses: peaceiris/actions-mdbook@ee69d230fe19748b7abf22df32acaa93833fad08 # v2
+        with:
+          mdbook-version: "0.5.3"
+
+      - uses: dtolnay/rust-toolchain@d915a31d3cb64096b97269d1c7dd6373c82e7d31 # master
+        with:
+          toolchain: stable
+          targets: wasm32-unknown-unknown
+
+      - name: install LibreWolf via official extrepo
+        env:
+          DEBIAN_FRONTEND: noninteractive
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y --no-install-recommends extrepo
+          sudo extrepo enable librewolf
+          sudo apt-get update
+          sudo apt-get install -y --no-install-recommends librewolf
+          librewolf --version
+
+      - name: build and hydrate web book (en, pt-BR, ar, ja)
+        run: |
+          mkdir -p "$RUNNER_TEMP/rs-tmp"
+          mdbook build
+          TMPDIR="$RUNNER_TEMP/rs-tmp" CARGO_PROFILE_RELEASE_STRIP=symbols python3 tools/build_web_assets.py book --build-wasm
+          cp theme/tokens.css book/theme/tokens.css
+          python3 .github/checks/build_translated_pdfs.py --out-dir book --langs pt-BR,ar,ja --web-only --jobs 3
+          for lang in pt-BR ar ja; do
+            cp theme/pwa/manifest.webmanifest "book/${lang}/manifest.webmanifest"
+            cp theme/pwa/spectrum.js "book/${lang}/spectrum.js"
+            cp theme/favicon.svg "book/${lang}/favicon.svg"
+            mkdir -p "book/${lang}/icons"
+            cp -r theme/pwa/icons/. "book/${lang}/icons/"
+          done
+
+      - name: run LibreWolf E2E suite
+        run: python3 tools/e2e_web.py --engine librewolf --book-dir book
+
+  web-e2e-chromium:
+    name: web e2e (chromium)
+    if: github.event_name != 'schedule' && github.event_name != 'pull_request_review'
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+        with:
+          persist-credentials: false
+
+      - uses: actions/setup-python@a26af69be951a213d495a4c3e4e4022e16d87065 # v5
+        with:
+          python-version: "3.13"
+
+      - uses: peaceiris/actions-mdbook@ee69d230fe19748b7abf22df32acaa93833fad08 # v2
+        with:
+          mdbook-version: "0.5.3"
+
+      - uses: dtolnay/rust-toolchain@d915a31d3cb64096b97269d1c7dd6373c82e7d31 # master
+        with:
+          toolchain: stable
+          targets: wasm32-unknown-unknown
+
+      - name: verify Chromium / Google Chrome
+        env:
+          DEBIAN_FRONTEND: noninteractive
+        run: |
+          if ! command -v google-chrome >/dev/null 2>&1 && ! command -v chromium >/dev/null 2>&1 && ! command -v chromium-browser >/dev/null 2>&1; then
+            sudo apt-get update
+            sudo apt-get install -y --no-install-recommends chromium-browser
+          fi
+          (command -v google-chrome || command -v chromium || command -v chromium-browser) | xargs -r -I{} {} --version
+
+      - name: build and hydrate web book (en, pt-BR, ar, ja)
+        run: |
+          mkdir -p "$RUNNER_TEMP/rs-tmp"
+          mdbook build
+          TMPDIR="$RUNNER_TEMP/rs-tmp" CARGO_PROFILE_RELEASE_STRIP=symbols python3 tools/build_web_assets.py book --build-wasm
+          cp theme/tokens.css book/theme/tokens.css
+          python3 .github/checks/build_translated_pdfs.py --out-dir book --langs pt-BR,ar,ja --web-only --jobs 3
+          for lang in pt-BR ar ja; do
+            cp theme/pwa/manifest.webmanifest "book/${lang}/manifest.webmanifest"
+            cp theme/pwa/spectrum.js "book/${lang}/spectrum.js"
+            cp theme/favicon.svg "book/${lang}/favicon.svg"
+            mkdir -p "book/${lang}/icons"
+            cp -r theme/pwa/icons/. "book/${lang}/icons/"
+          done
+
+      - name: run Chromium E2E suite
+        run: python3 tools/e2e_web.py --engine chromium --book-dir book
+
   online-citations:
     name: external DOI resolution sweep
     if: github.event_name == 'schedule'

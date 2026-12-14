@@ -1270,5 +1270,462 @@ class TestH3ArchivalMetadataAndReleasePackager(unittest.TestCase):
                 self.pkg.package_release(out_dir=out_bundle, repo_root=fake_root)
 
 
+class TestE2eWeb(unittest.TestCase):
+    @classmethod
+    def setUpClass(cls) -> None:
+        cls.ew = _load_module("test_e2e_web_mod", TOOLS_DIR / "e2e_web.py")
+
+    def test_marionette_and_ws_frame_roundtrips(self) -> None:
+        raw = self.ew.encode_marionette_frame(7, "WebDriver:ExecuteScript", {"script": "return 'olá Ω';"})
+        buf = bytearray(raw[:6])
+        self.assertIsNone(self.ew.decode_marionette_frame(buf))
+        buf.extend(raw[6:])
+        decoded = self.ew.decode_marionette_frame(buf)
+        self.assertIsNotNone(decoded)
+        assert decoded is not None
+        payload, consumed = decoded
+        self.assertEqual(consumed, len(raw))
+        self.assertEqual(payload, [0, 7, "WebDriver:ExecuteScript", {"script": "return 'olá Ω';"}])
+
+        # Short (<126) and extended 16-bit (>=126) RFC 6455 masked WebSocket text frames.
+        for text in ("hello Ω", "x" * 300):
+            ws_raw = self.ew.encode_ws_text_frame(text, mask_key=b"\x01\x02\x03\x04")
+            ws_buf = bytearray(ws_raw[:3])
+            self.assertIsNone(self.ew.decode_ws_frame(ws_buf))
+            ws_buf.extend(ws_raw[3:])
+            ws_dec = self.ew.decode_ws_frame(ws_buf)
+            self.assertIsNotNone(ws_dec)
+            assert ws_dec is not None
+            fin, opcode, ws_payload, ws_consumed = ws_dec
+            self.assertTrue(fin)
+            self.assertEqual(opcode, 1)
+            self.assertEqual(ws_payload.decode("utf-8"), text)
+            self.assertEqual(ws_consumed, len(ws_raw))
+
+    def test_find_librewolf_and_chromium_binaries(self) -> None:
+        import os
+        import subprocess
+        from unittest import mock
+
+        def fake_which_lw(cmd: str) -> str | None:
+            if cmd in ("/usr/bin/firefox", "firefox"):
+                return "/usr/bin/firefox"
+            if cmd in ("/opt/librewolf", "librewolf"):
+                return "/opt/librewolf"
+            return None
+
+        def fake_run_lw(args: list[str], **_kwargs: object) -> subprocess.CompletedProcess[str]:
+            if args[0] == "/usr/bin/firefox":
+                return subprocess.CompletedProcess(args, 1, "", "Command '/usr/bin/firefox' requires the firefox snap to be installed.")
+            return subprocess.CompletedProcess(args, 0, "LibreWolf 153.0.4-1\n", "")
+
+        with (
+            mock.patch.dict(os.environ, {"LIBREWOLF_BIN": "/opt/librewolf"}, clear=False),
+            mock.patch.object(self.ew.shutil, "which", side_effect=fake_which_lw),
+            mock.patch.object(self.ew.subprocess, "run", side_effect=fake_run_lw),
+        ):
+            self.assertEqual(self.ew.find_librewolf_binary(), ("/opt/librewolf", "LibreWolf 153.0.4-1"))
+
+        with (
+            mock.patch.dict(os.environ, {"LIBREWOLF_BIN": ""}, clear=False),
+            mock.patch.object(self.ew.shutil, "which", return_value="/usr/bin/firefox"),
+            mock.patch.object(self.ew.os.path, "isfile", return_value=False),
+            mock.patch.object(self.ew.subprocess, "run", side_effect=fake_run_lw),
+        ):
+            self.assertIsNone(self.ew.find_librewolf_binary())
+
+        def fake_run_chr(args: list[str], **_kwargs: object) -> subprocess.CompletedProcess[str]:
+            if args[0] == "/broken/chromium":
+                return subprocess.CompletedProcess(args, 127, "", "error while loading shared libraries: libglib-2.0.so.0")
+            return subprocess.CompletedProcess(args, 0, "Chromium 159.0\n", "")
+
+        with (
+            mock.patch.dict(os.environ, {"CHROME_BIN": "/broken/chromium"}, clear=False),
+            mock.patch.object(self.ew.shutil, "which", side_effect=lambda c: c if c in ("/broken/chromium", "google-chrome") else None),
+            mock.patch.object(self.ew.os.path, "isfile", return_value=False),
+            mock.patch.object(self.ew.subprocess, "run", side_effect=fake_run_chr),
+        ):
+            self.assertEqual(self.ew.find_chromium_binary(), ("google-chrome", "Chromium 159.0"))
+
+    def test_book_http_server_mime_and_404_tracking(self) -> None:
+        import tempfile
+        import urllib.error
+        import urllib.request
+
+        with tempfile.TemporaryDirectory() as tmpdir:
+            bdir = Path(tmpdir)
+            (bdir / "index.html").write_text("<!doctype html><html><body>hi</body></html>", encoding="utf-8")
+            (bdir / "assets").mkdir()
+            (bdir / "assets" / "stoch_abi.wasm").write_bytes(b"\x00asm\x01\x00\x00\x00")
+            (bdir / "manifest.webmanifest").write_text("{}", encoding="utf-8")
+
+            srv = self.ew._BookHttpServer(bdir).start()
+            try:
+                opener = urllib.request.build_opener(urllib.request.ProxyHandler({}))
+                with opener.open(f"{srv.base_url}/assets/stoch_abi.wasm") as resp:
+                    self.assertEqual(resp.status, 200)
+                    self.assertEqual(resp.headers.get("Content-Type"), "application/wasm")
+                with opener.open(f"{srv.base_url}/manifest.webmanifest") as resp:
+                    self.assertEqual(resp.headers.get("Content-Type"), "application/manifest+json")
+                self.assertEqual(srv.errors(), [])
+                with self.assertRaises(urllib.error.HTTPError):
+                    opener.open(f"{srv.base_url}/missing.js")
+                self.assertEqual(srv.errors(), [(404, "/missing.js")])
+                srv.reset_log()
+                self.assertEqual(srv.errors(), [])
+            finally:
+                srv.stop()
+
+    def test_main_exit_codes_for_missing_browser_or_book(self) -> None:
+        import tempfile
+        from unittest import mock
+
+        self.assertEqual(self.ew.main(["--engine", "all", "--browser", "/usr/bin/librewolf", "--json"]), 2)
+
+        with mock.patch.object(self.ew, "find_librewolf_binary", return_value=None):
+            self.assertEqual(self.ew.main(["--engine", "librewolf", "--json"]), 2)
+
+        with mock.patch.object(self.ew, "find_chromium_binary", return_value=None):
+            self.assertEqual(self.ew.main(["--engine", "chromium", "--json"]), 2)
+
+        with (
+            tempfile.TemporaryDirectory() as tmpdir,
+            mock.patch.object(self.ew, "find_librewolf_binary", return_value=("/usr/bin/librewolf", "LibreWolf 153")),
+            mock.patch.object(self.ew, "find_chromium_binary", return_value=("/usr/bin/chromium", "Chromium 159")),
+        ):
+            self.assertEqual(self.ew.main(["--engine", "all", "--book-dir", tmpdir, "--json"]), 2)
+
+    def test_ci_workflow_runs_librewolf_and_chromium_e2e(self) -> None:
+        import yaml
+
+        ci = yaml.safe_load((ROOT / ".github" / "workflows" / "ci.yml").read_text(encoding="utf-8"))
+        jobs = ci["jobs"]
+        self.assertIn("web-e2e-librewolf", jobs)
+        self.assertIn("web-e2e-chromium", jobs)
+        lw_steps = "\n".join(str(step.get("run", "")) for step in jobs["web-e2e-librewolf"]["steps"])
+        chr_steps = "\n".join(str(step.get("run", "")) for step in jobs["web-e2e-chromium"]["steps"])
+        self.assertIn("librewolf", lw_steps)
+        self.assertIn("python3 tools/e2e_web.py --engine librewolf --book-dir book", lw_steps)
+        self.assertIn("chromium", chr_steps)
+        self.assertIn("python3 tools/e2e_web.py --engine chromium --book-dir book", chr_steps)
+
+    def test_production_url_wait_and_remote_asset_verification(self) -> None:
+        import io
+        import json
+
+        prod_url = self.ew.load_production_url()
+        self.assertEqual(prod_url, "https://stochology.org")
+
+        class FakeResp(io.BytesIO):
+            def __init__(self, payload: bytes, *, status: int = 200, url: str = "", ctype: str = "application/json") -> None:
+                super().__init__(payload)
+                self.status = status
+                self._url = url
+                self.headers = {"Content-Type": ctype}
+
+            def geturl(self) -> str:
+                return self._url
+
+            def __enter__(self) -> FakeResp:
+                return self
+
+            def __exit__(self, *_args: object) -> None:
+                return None
+
+        calls = {"n": 0}
+
+        class FakeDeployOpener:
+            def open(self, req: object, timeout: float = 15.0) -> FakeResp:
+                _ = (req, timeout)
+                calls["n"] += 1
+                if calls["n"] == 1:
+                    return FakeResp(json.dumps({"commit": "old", "run_id": "10"}).encode("utf-8"))
+                return FakeResp(json.dumps({"commit": "abc123", "run_id": "42"}).encode("utf-8"))
+
+        meta = self.ew.wait_for_live_deploy(
+            "https://stochology.org",
+            expect_commit="abc123",
+            expect_run_id="42",
+            wait_s=2.0,
+            poll_s=0.05,
+            opener=FakeDeployOpener(),
+        )
+        self.assertEqual(meta["commit"], "abc123")
+        self.assertEqual(calls["n"], 2)
+
+        with self.assertRaises(RuntimeError):
+            self.ew.wait_for_live_deploy(
+                "https://stochology.org",
+                expect_commit="never-matches",
+                wait_s=0.1,
+                poll_s=0.05,
+                opener=FakeDeployOpener(),
+            )
+
+        class FakeAssetOpener:
+            def open(self, req: object, timeout: float = 15.0) -> FakeResp:
+                _ = timeout
+                url = getattr(req, "full_url", "")
+                if url.endswith("/sw.js"):
+                    return FakeResp(b"<html>404</html>", url=url, ctype="text/html; charset=utf-8")
+                if url.endswith("/mathjax.js"):
+                    return FakeResp(b"console.log(1);", url="https://evil.example/mathjax.js", ctype="application/javascript")
+                ctype = "text/html; charset=utf-8" if url.endswith(("/", ".html")) else "application/octet-stream"
+                return FakeResp(b"ok", url=url, ctype=ctype)
+
+        failures = self.ew.verify_remote_origin_and_assets("https://stochology.org", opener=FakeAssetOpener())
+        self.assertTrue(any("/sw.js" in f and "text/html" in f for f in failures), failures)
+        self.assertTrue(any("/mathjax.js" in f and "cross-origin" in f for f in failures), failures)
+
+        self.assertEqual(self.ew.main(["--url", "https://stochology.org", "--production", "--json"]), 2)
+
+
+class TestPagesRollback(unittest.TestCase):
+    @classmethod
+    def setUpClass(cls) -> None:
+        cls.rb = _load_module("test_pages_rollback_mod", TOOLS_DIR / "pages_rollback.py")
+
+    @staticmethod
+    def _build_pages_zip(entries: dict[str, bytes]) -> bytes:
+        import io
+        import tarfile
+        import zipfile
+
+        tar_buf = io.BytesIO()
+        with tarfile.open(fileobj=tar_buf, mode="w") as tf:
+            for name, data in entries.items():
+                info = tarfile.TarInfo(name=name)
+                info.size = len(data)
+                tf.addfile(info, io.BytesIO(data))
+        zip_buf = io.BytesIO()
+        with zipfile.ZipFile(zip_buf, "w") as zf:
+            zf.writestr("artifact.tar", tar_buf.getvalue())
+        return zip_buf.getvalue()
+
+    def test_strip_auth_redirect_handler(self) -> None:
+        import urllib.request
+
+        handler = self.rb._StripAuthRedirectHandler()
+        req = urllib.request.Request(
+            "https://api.github.com/repos/a/b/actions/artifacts/1/zip",
+            headers={"Authorization": "Bearer secret-tok"},
+        )
+        req.add_unredirected_header("Authorization", "Bearer secret-tok")
+        cross = handler.redirect_request(req, None, 302, "Found", {}, "https://pipelines.actions.githubusercontent.com/blob")
+        self.assertIsNotNone(cross)
+        assert cross is not None
+        self.assertNotIn("Authorization", cross.headers)
+        self.assertNotIn("Authorization", cross.unredirected_hdrs)
+
+        same = handler.redirect_request(req, None, 302, "Found", {}, "https://api.github.com/other")
+        self.assertIsNotNone(same)
+        assert same is not None
+        self.assertEqual(same.headers.get("Authorization"), "Bearer secret-tok")
+
+        downgrade = handler.redirect_request(req, None, 302, "Found", {}, "http://api.github.com/other")
+        self.assertIsNotNone(downgrade)
+        assert downgrade is not None
+        self.assertNotIn("Authorization", downgrade.headers)
+        self.assertNotIn("Authorization", downgrade.unredirected_hdrs)
+
+    def test_capture_previous_artifact_live_meta_and_fallback(self) -> None:
+        import io
+        import json
+
+        class FakeResp(io.BytesIO):
+            def __init__(self, payload: bytes, status: int = 200) -> None:
+                super().__init__(payload)
+                self.status = status
+
+            def __enter__(self) -> FakeResp:
+                return self
+
+            def __exit__(self, *_args: object) -> None:
+                return None
+
+        class LiveMetaOpener:
+            def open(self, req: object, timeout: float = 15.0) -> FakeResp:
+                _ = timeout
+                url = getattr(req, "full_url", "")
+                if "deploy-meta.json" in url:
+                    return FakeResp(json.dumps({"commit": "prevsha", "run_id": "101"}).encode("utf-8"))
+                if "/actions/runs/101/artifacts" in url:
+                    return FakeResp(
+                        json.dumps(
+                            {
+                                "artifacts": [
+                                    {
+                                        "id": 9001,
+                                        "name": "github-pages",
+                                        "expired": False,
+                                        "created_at": "2026-12-13T10:00:00Z",
+                                        "archive_download_url": "https://api.github.com/art/9001",
+                                    }
+                                ]
+                            }
+                        ).encode("utf-8")
+                    )
+                raise AssertionError(f"Unexpected URL: {url}")
+
+        res = self.rb.capture_previous_artifact("o/r", "https://stochology.org", "202", "tok", opener=LiveMetaOpener())
+        self.assertEqual(res["source"], "live-meta")
+        self.assertEqual(res["previous_run_id"], "101")
+        self.assertEqual(res["previous_commit"], "prevsha")
+        self.assertEqual(res["previous_artifact_id"], "9001")
+
+        class HistoryFallbackOpener:
+            def open(self, req: object, timeout: float = 15.0) -> FakeResp:
+                _ = timeout
+                url = getattr(req, "full_url", "")
+                if "deploy-meta.json" in url:
+                    return FakeResp(b"not-found", status=404)
+                if "/actions/workflows/pages.yml/runs" in url:
+                    return FakeResp(
+                        json.dumps(
+                            {
+                                "workflow_runs": [
+                                    {"id": 202, "head_sha": "cur"},
+                                    {"id": 150, "head_sha": "older-sha"},
+                                ]
+                            }
+                        ).encode("utf-8")
+                    )
+                if "/actions/runs/150/artifacts" in url:
+                    return FakeResp(
+                        json.dumps(
+                            {
+                                "artifacts": [
+                                    {
+                                        "id": 777,
+                                        "name": "github-pages-rollback",
+                                        "expired": False,
+                                        "created_at": "2026-12-12T10:00:00Z",
+                                        "archive_download_url": "https://api.github.com/art/777",
+                                    }
+                                ]
+                            }
+                        ).encode("utf-8")
+                    )
+                raise AssertionError(f"Unexpected URL: {url}")
+
+        fb = self.rb.capture_previous_artifact("o/r", "https://stochology.org", "202", "tok", opener=HistoryFallbackOpener())
+        self.assertEqual(fb["source"], "workflow-history")
+        self.assertEqual(fb["previous_run_id"], "150")
+        self.assertEqual(fb["previous_commit"], "older-sha")
+        self.assertEqual(fb["previous_artifact_id"], "777")
+
+        class BadRunIdMetaOpener(HistoryFallbackOpener):
+            def open(self, req: object, timeout: float = 15.0) -> FakeResp:
+                _ = timeout
+                url = getattr(req, "full_url", "")
+                if "deploy-meta.json" in url:
+                    return FakeResp(json.dumps({"commit": "bad", "run_id": "../evil"}).encode("utf-8"))
+                if "/actions/runs/../evil" in url:
+                    raise AssertionError(f"Non-numeric run_id should never hit runs API: {url}")
+                return super().open(req, timeout=timeout)
+
+        bad_fb = self.rb.capture_previous_artifact("o/r", "https://stochology.org", "202", "tok", opener=BadRunIdMetaOpener())
+        self.assertEqual(bad_fb["source"], "workflow-history")
+        self.assertEqual(bad_fb["previous_run_id"], "150")
+
+    def test_safe_extract_pages_zip_and_verify_restored(self) -> None:
+        import io
+        import json
+        import tempfile
+
+        good_zip = self._build_pages_zip(
+            {
+                "index.html": b"<html>ok</html>",
+                "CNAME": b"stochology.org\n",
+                "assets/deploy-meta.json": json.dumps({"run_id": "101", "commit": "prevsha"}).encode("utf-8"),
+            }
+        )
+        with tempfile.TemporaryDirectory() as tmpdir:
+            out = Path(tmpdir) / "out"
+            info = self.rb.safe_extract_pages_zip(good_zip, out, expected_domain="stochology.org")
+            self.assertEqual(info["files"], 3)
+            self.assertEqual(info["domain"], "stochology.org")
+            self.assertEqual(info["deploy_meta"]["run_id"], "101")
+
+            bad_trav = self._build_pages_zip({"../evil.txt": b"x", "index.html": b"1", "CNAME": b"stochology.org"})
+            with self.assertRaises(ValueError):
+                self.rb.safe_extract_pages_zip(bad_trav, out, expected_domain="stochology.org")
+
+            bad_cname = self._build_pages_zip({"index.html": b"1", "CNAME": b"evil.example"})
+            with self.assertRaises(ValueError):
+                self.rb.safe_extract_pages_zip(bad_cname, out, expected_domain="stochology.org")
+
+            import tarfile
+            import zipfile
+
+            for bad_type, linkname in (
+                (tarfile.SYMTYPE, ".."),
+                (tarfile.LNKTYPE, "index.html"),
+                (tarfile.FIFOTYPE, ""),
+            ):
+                tbuf = io.BytesIO()
+                with tarfile.open(fileobj=tbuf, mode="w") as tf:
+                    idx = tarfile.TarInfo("index.html")
+                    idx.size = 2
+                    tf.addfile(idx, io.BytesIO(b"ok"))
+                    cn = tarfile.TarInfo("CNAME")
+                    cn.size = 14
+                    tf.addfile(cn, io.BytesIO(b"stochology.org"))
+                    evil = tarfile.TarInfo("evil")
+                    evil.type = bad_type
+                    if linkname:
+                        evil.linkname = linkname
+                    tf.addfile(evil)
+                zbuf = io.BytesIO()
+                with zipfile.ZipFile(zbuf, "w") as zf:
+                    zf.writestr("artifact.tar", tbuf.getvalue())
+                with self.assertRaises(ValueError):
+                    self.rb.safe_extract_pages_zip(zbuf.getvalue(), out, expected_domain="stochology.org")
+
+        class RestoredOpener:
+            def open(self, req: object, timeout: float = 15.0) -> io.BytesIO:
+                _ = timeout
+                url = getattr(req, "full_url", "")
+                if "deploy-meta.json" in url:
+                    return io.BytesIO(json.dumps({"run_id": "101", "commit": "prevsha"}).encode("utf-8"))
+                return io.BytesIO(b"<html>home</html>")
+
+        ver = self.rb.verify_restored_live(
+            "https://stochology.org",
+            expect_run_id="101",
+            expect_commit="prevsha",
+            wait_s=1.0,
+            poll_s=0.05,
+            opener=RestoredOpener(),
+        )
+        self.assertTrue(ver["ok"])
+        self.assertEqual(ver["deploy_meta"]["commit"], "prevsha")
+
+    def test_pages_workflow_has_pre_deploy_live_verify_and_rollback(self) -> None:
+        import yaml
+
+        pages = yaml.safe_load((ROOT / ".github" / "workflows" / "pages.yml").read_text(encoding="utf-8"))
+        self.assertFalse(pages["concurrency"]["cancel-in-progress"])
+        jobs = pages["jobs"]
+        for req_job in ("build", "deploy", "verify-live", "rollback"):
+            self.assertIn(req_job, jobs)
+
+        build_text = "\n".join(str(s.get("run", "")) for s in jobs["build"]["steps"])
+        self.assertIn("book/assets/deploy-meta.json", build_text)
+        self.assertIn("python3 tools/e2e_web.py --engine all --book-dir book", build_text)
+        upload_step = next(s for s in jobs["build"]["steps"] if "upload-pages-artifact" in str(s.get("uses", "")))
+        self.assertEqual(upload_step["with"]["retention-days"], 30)
+
+        live_text = "\n".join(str(s.get("run", "")) for s in jobs["verify-live"]["steps"])
+        self.assertIn("python3 tools/e2e_web.py --engine all --production", live_text)
+
+        rb_steps = jobs["rollback"]["steps"]
+        rb_text = "\n".join(str(s.get("run", "")) for s in rb_steps)
+        self.assertIn("tools/pages_rollback.py restore", rb_text)
+        self.assertIn("tools/pages_rollback.py verify-restored", rb_text)
+        rb_deploy = next(s for s in rb_steps if "deploy-pages" in str(s.get("uses", "")))
+        self.assertEqual(rb_deploy["with"]["artifact_name"], "github-pages-rollback")
+
+
 if __name__ == "__main__":
     unittest.main()

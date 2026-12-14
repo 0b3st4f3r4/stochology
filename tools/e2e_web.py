@@ -1,0 +1,1970 @@
+#!/usr/bin/env python3
+"""Zero-dependency E2E browser test suite for Stochology Web Book (LibreWolf & Chromium).
+
+Runs the full 13-scenario live Web Book suite across two real headless engines
+using pure Python standard library:
+- LibreWolf / Firefox (Gecko) via TCP Marionette Protocol v3 (`--headless --marionette`)
+- Chromium / Google Chrome (Blink) via Chrome DevTools Protocol WebSocket (`--headless=new`)
+
+Serves `book/` over `http://localhost:<port>` so Secure Context APIs
+(`navigator.serviceWorker`, `caches`, `indexedDB`, `WebAssembly`) behave identically
+to production while verifying zero HTTP 404/5xx errors and zero uncaught exceptions.
+"""
+
+from __future__ import annotations
+
+import argparse
+import base64
+import contextlib
+import functools
+import http.server
+import json
+import os
+import shutil
+import socket
+import struct
+import subprocess
+import sys
+import tempfile
+import threading
+import time
+import tomllib
+import urllib.error
+import urllib.request
+from collections.abc import Callable
+from dataclasses import asdict, dataclass
+from pathlib import Path
+from typing import Any, Protocol
+from urllib.parse import urljoin, urlsplit
+
+REPO_ROOT = Path(__file__).resolve().parents[1]
+DEFAULT_BOOK_DIR = REPO_ROOT / "book"
+PUBLISHING_TOML = REPO_ROOT / ".github" / "checks" / "publishing.toml"
+
+_CRITICAL_REMOTE_ASSETS: tuple[tuple[str, bool], ...] = (
+    ("/", False),
+    ("/index.html", False),
+    ("/sw.js", True),
+    ("/manifest.webmanifest", True),
+    ("/mathjax.js", True),
+    ("/spectrum.js", True),
+    ("/theme/tokens.css", True),
+    ("/theme/book.css", True),
+    ("/assets/stoch_abi.wasm", True),
+    ("/assets/data/atlas.json", True),
+    ("/assets/data/provenance.json", True),
+    ("/assets/data/companion.json", True),
+    ("/assets/modules/reading-studio.js", True),
+    ("/mathjax/tex-chtml.js", True),
+    ("/pt-BR/index.html", False),
+    ("/ar/index.html", False),
+    ("/ja/index.html", False),
+)
+
+_LIBREWOLF_CANDIDATES = (
+    "librewolf",
+    "/usr/bin/librewolf",
+    "/usr/local/bin/librewolf",
+    "/Applications/LibreWolf.app/Contents/MacOS/librewolf",
+    "firefox",
+    "/usr/bin/firefox",
+)
+
+_CHROMIUM_CANDIDATES = (
+    "google-chrome",
+    "google-chrome-stable",
+    "chromium",
+    "chromium-browser",
+    "/usr/bin/google-chrome",
+    "/usr/bin/chromium",
+    "/usr/bin/chromium-browser",
+    "/snap/bin/chromium",
+    "/Applications/Google Chrome.app/Contents/MacOS/Google Chrome",
+)
+
+_MIME_OVERRIDES: dict[str, str] = {
+    ".wasm": "application/wasm",
+    ".js": "application/javascript; charset=utf-8",
+    ".mjs": "application/javascript; charset=utf-8",
+    ".css": "text/css; charset=utf-8",
+    ".svg": "image/svg+xml",
+    ".woff2": "font/woff2",
+    ".woff": "font/woff",
+    ".webmanifest": "application/manifest+json",
+    ".json": "application/json; charset=utf-8",
+    ".webp": "image/webp",
+    ".html": "text/html; charset=utf-8",
+}
+
+
+class MarionetteError(RuntimeError):
+    """Raised when Marionette returns an error frame or drops the connection."""
+
+
+class CdpError(RuntimeError):
+    """Raised when Chrome DevTools Protocol returns an error or drops the connection."""
+
+
+class BrowserDriver(Protocol):
+    """Minimal cross-browser headless automation interface."""
+
+    capabilities: dict[str, Any]
+
+    def set_window_rect(self, width: int, height: int) -> None: ...
+    def navigate(self, url: str) -> None: ...
+    def execute_script(self, script: str, args: list[Any] | tuple[Any, ...] = ()) -> Any: ...
+    def execute_async_script(self, script: str, args: list[Any] | tuple[Any, ...] = ()) -> Any: ...
+
+
+def _probe_binary(
+    candidates: list[str],
+    reject_substrings: tuple[str, ...],
+) -> tuple[str, str] | None:
+    seen: set[str] = set()
+    for cand in candidates:
+        resolved = shutil.which(cand) or (
+            cand if os.path.isfile(cand) and os.access(cand, os.X_OK) else None
+        )
+        if not resolved or resolved in seen:
+            continue
+        seen.add(resolved)
+        try:
+            proc = subprocess.run(
+                [resolved, "--version"],
+                capture_output=True,
+                text=True,
+                timeout=5,
+                check=False,
+            )
+        except (OSError, subprocess.SubprocessError):
+            continue
+        combined = f"{proc.stdout or ''}\n{proc.stderr or ''}".strip()
+        lowered = combined.lower()
+        if proc.returncode != 0 or any(bad in lowered for bad in reject_substrings):
+            continue
+        first_line = combined.splitlines()[0].strip() if combined else "installed"
+        return resolved, first_line
+    return None
+
+
+def find_librewolf_binary(explicit: str | None = None) -> tuple[str, str] | None:
+    """Resolve a runnable LibreWolf (or Firefox) binary and return (path, version_line)."""
+    candidates: list[str] = []
+    if explicit and explicit.strip():
+        candidates.append(explicit.strip())
+    env_bin = os.environ.get("LIBREWOLF_BIN", "").strip()
+    if env_bin:
+        candidates.append(env_bin)
+    candidates.extend(_LIBREWOLF_CANDIDATES)
+    return _probe_binary(candidates, ("requires the firefox snap",))
+
+
+def find_chromium_binary(explicit: str | None = None) -> tuple[str, str] | None:
+    """Resolve a runnable Chromium or Google Chrome binary and return (path, version_line)."""
+    candidates: list[str] = []
+    if explicit and explicit.strip():
+        candidates.append(explicit.strip())
+    env_bin = os.environ.get("CHROME_BIN", "").strip()
+    if env_bin:
+        candidates.append(env_bin)
+    candidates.extend(_CHROMIUM_CANDIDATES)
+    return _probe_binary(
+        candidates,
+        ("cannot open shared object file", "error while loading shared libraries"),
+    )
+
+
+def encode_marionette_frame(msg_id: int, command: str, params: dict[str, Any]) -> bytes:
+    """Encode a Marionette v3 command packet using UTF-8 byte-length framing."""
+    raw = json.dumps([0, msg_id, command, params], ensure_ascii=False).encode("utf-8")
+    return f"{len(raw)}:".encode("ascii") + raw
+
+
+def decode_marionette_frame(buf: bytearray) -> tuple[list[Any] | dict[str, Any], int] | None:
+    """Decode one complete Marionette frame from `buf`, returning (payload, consumed_bytes) or None."""
+    colon = buf.find(b":")
+    if colon < 0:
+        return None
+    length = int(bytes(buf[:colon]).decode("ascii"))
+    start = colon + 1
+    end = start + length
+    if len(buf) < end:
+        return None
+    payload = json.loads(bytes(buf[start:end]).decode("utf-8"))
+    return payload, end
+
+
+def _encode_ws_frame(opcode: int, payload: bytes, *, mask_key: bytes | None = None) -> bytes:
+    mask = mask_key if mask_key is not None else os.urandom(4)
+    if len(mask) != 4:
+        raise ValueError("WebSocket mask_key must be 4 bytes")
+    n = len(payload)
+    out = bytearray([0x80 | (opcode & 0x0F)])
+    if n < 126:
+        out.append(0x80 | n)
+    elif n < 65536:
+        out.append(0x80 | 126)
+        out.extend(struct.pack("!H", n))
+    else:
+        out.append(0x80 | 127)
+        out.extend(struct.pack("!Q", n))
+    out.extend(mask)
+    out.extend(bytes(b ^ mask[i % 4] for i, b in enumerate(payload)))
+    return bytes(out)
+
+
+def encode_ws_text_frame(text: str, *, mask_key: bytes | None = None) -> bytes:
+    """Encode a client-masked RFC 6455 WebSocket text frame."""
+    return _encode_ws_frame(0x1, text.encode("utf-8"), mask_key=mask_key)
+
+
+def decode_ws_frame(buf: bytearray) -> tuple[bool, int, bytes, int] | None:
+    """Decode one RFC 6455 frame from `buf`, returning (fin, opcode, payload, consumed) or None."""
+    if len(buf) < 2:
+        return None
+    b0, b1 = buf[0], buf[1]
+    fin = (b0 & 0x80) != 0
+    opcode = b0 & 0x0F
+    masked = (b1 & 0x80) != 0
+    length = b1 & 0x7F
+    idx = 2
+    if length == 126:
+        if len(buf) < idx + 2:
+            return None
+        length = struct.unpack("!H", buf[idx : idx + 2])[0]
+        idx += 2
+    elif length == 127:
+        if len(buf) < idx + 8:
+            return None
+        length = struct.unpack("!Q", buf[idx : idx + 8])[0]
+        idx += 8
+    mask: bytes | None = None
+    if masked:
+        if len(buf) < idx + 4:
+            return None
+        mask = bytes(buf[idx : idx + 4])
+        idx += 4
+    if len(buf) < idx + length:
+        return None
+    data = bytes(buf[idx : idx + length])
+    if mask is not None:
+        data = bytes(b ^ mask[i % 4] for i, b in enumerate(data))
+    return fin, opcode, data, idx + length
+
+
+class _BookRequestHandler(http.server.SimpleHTTPRequestHandler):
+    """Static HTTP handler with deterministic MIME types and request status tracking."""
+
+    def __init__(
+        self,
+        *args: Any,
+        directory: str,
+        recorder: _BookHttpServer,
+        **kwargs: Any,
+    ) -> None:
+        self._recorder = recorder
+        super().__init__(*args, directory=directory, **kwargs)
+
+    def guess_type(self, path: str) -> str:
+        ext = Path(path.split("?", 1)[0]).suffix.lower()
+        if ext in _MIME_OVERRIDES:
+            return _MIME_OVERRIDES[ext]
+        return super().guess_type(path)
+
+    def send_response(self, code: int, message: str | None = None) -> None:
+        self._recorder.record(code, self.path)
+        super().send_response(code, message)
+
+    def log_message(self, format: str, *args: Any) -> None:  # noqa: A002
+        return
+
+
+class _BookHttpServer:
+    """Local `http://localhost:<port>` static server for `book/` with 404/5xx tracking."""
+
+    def __init__(self, book_dir: Path) -> None:
+        self.book_dir = book_dir.resolve()
+        self._lock = threading.Lock()
+        self.requests: list[tuple[int, str]] = []
+        handler = functools.partial(
+            _BookRequestHandler,
+            directory=str(self.book_dir),
+            recorder=self,
+        )
+        self._httpd = http.server.ThreadingHTTPServer(("127.0.0.1", 0), handler)
+        self.port = int(self._httpd.server_address[1])
+        self.base_url = f"http://localhost:{self.port}"
+        self._thread = threading.Thread(target=self._httpd.serve_forever, daemon=True)
+
+    def start(self) -> _BookHttpServer:
+        self._thread.start()
+        return self
+
+    def stop(self) -> None:
+        self._httpd.shutdown()
+        self._httpd.server_close()
+
+    def record(self, code: int, path: str) -> None:
+        with self._lock:
+            self.requests.append((code, path))
+
+    def reset_log(self) -> None:
+        with self._lock:
+            self.requests.clear()
+
+    def errors(self) -> list[tuple[int, str]]:
+        with self._lock:
+            return [
+                (code, path)
+                for code, path in self.requests
+                if code >= 400 and path.split("?", 1)[0] != "/favicon.ico"
+            ]
+
+
+def _pick_free_port() -> int:
+    with socket.socket(socket.AF_INET, socket.SOCK_STREAM) as probe:
+        probe.bind(("127.0.0.1", 0))
+        return int(probe.getsockname()[1])
+
+
+class MarionetteClient:
+    """Minimal stdlib TCP Marionette Protocol v3 client for headless LibreWolf."""
+
+    def __init__(
+        self,
+        binary: str,
+        *,
+        extra_prefs: dict[str, Any] | None = None,
+        timeout_s: float = 25.0,
+    ) -> None:
+        self.binary = binary
+        self.extra_prefs = dict(extra_prefs or {})
+        self.timeout_s = timeout_s
+        self._tmp_dir: tempfile.TemporaryDirectory[str] | None = None
+        self._proc: subprocess.Popen[str] | None = None
+        self._sock: socket.socket | None = None
+        self._buf = bytearray()
+        self._msg_id = 0
+        self._session_open = False
+        self.capabilities: dict[str, Any] = {}
+
+    def __enter__(self) -> MarionetteClient:
+        try:
+            self.start()
+        except BaseException:
+            self.close()
+            raise
+        return self
+
+    def __exit__(self, *_exc: object) -> None:
+        self.close()
+
+    @staticmethod
+    def _format_pref(key: str, val: Any) -> str:
+        return f"user_pref({json.dumps(key)}, {json.dumps(val)});\n"
+
+    def start(self) -> None:
+        self._tmp_dir = tempfile.TemporaryDirectory(prefix="stoch-librewolf-")
+        port = _pick_free_port()
+        prefs: dict[str, Any] = {
+            "marionette.port": port,
+            "browser.shell.checkDefaultBrowser": False,
+            "browser.startup.homepage_override.mstone": "ignore",
+            "toolkit.telemetry.enabled": False,
+        }
+        prefs.update(self.extra_prefs)
+        user_js = Path(self._tmp_dir.name) / "user.js"
+        user_js.write_text(
+            "".join(self._format_pref(k, v) for k, v in prefs.items()),
+            encoding="utf-8",
+        )
+        self._proc = subprocess.Popen(
+            [
+                self.binary,
+                "--headless",
+                "--marionette",
+                "--no-remote",
+                "--profile",
+                self._tmp_dir.name,
+            ],
+            stdout=subprocess.PIPE,
+            stderr=subprocess.PIPE,
+            text=True,
+        )
+
+        deadline = time.monotonic() + self.timeout_s
+        sock: socket.socket | None = None
+        while time.monotonic() < deadline:
+            if self._proc.poll() is not None:
+                stderr = self._proc.stderr.read() if self._proc.stderr else ""
+                raise MarionetteError(
+                    f"LibreWolf exited early ({self._proc.returncode}): {stderr[:400]}"
+                )
+            try:
+                sock = socket.create_connection(("127.0.0.1", port), timeout=self.timeout_s)
+                break
+            except OSError:
+                time.sleep(0.15)
+        if sock is None:
+            raise MarionetteError(f"Timed out waiting for LibreWolf Marionette on port {port}")
+        sock.settimeout(self.timeout_s)
+        self._sock = sock
+        hello = self._recv_packet()
+        if not isinstance(hello, dict) or "marionetteProtocol" not in hello:
+            raise MarionetteError(f"Unexpected Marionette handshake: {hello!r}")
+        self.new_session()
+
+    def _recv_packet(self) -> list[Any] | dict[str, Any]:
+        assert self._sock is not None
+        while True:
+            decoded = decode_marionette_frame(self._buf)
+            if decoded is not None:
+                payload, consumed = decoded
+                del self._buf[:consumed]
+                return payload
+            chunk = self._sock.recv(65536)
+            if not chunk:
+                raise MarionetteError("Marionette socket closed unexpectedly")
+            self._buf.extend(chunk)
+
+    def command(self, name: str, params: dict[str, Any] | None = None) -> Any:
+        if self._sock is None:
+            raise MarionetteError("Marionette client is not connected")
+        self._msg_id += 1
+        mid = self._msg_id
+        self._sock.sendall(encode_marionette_frame(mid, name, params or {}))
+        while True:
+            pkt = self._recv_packet()
+            if not isinstance(pkt, list) or len(pkt) != 4:
+                continue
+            pkt_type, pkt_id, err, result = pkt
+            if pkt_type != 1 or pkt_id != mid:
+                continue
+            if err is not None:
+                raise MarionetteError(f"{name} failed: {err}")
+            return result
+
+    def new_session(self) -> dict[str, Any]:
+        res = self.command("WebDriver:NewSession", {"capabilities": {}})
+        self._session_open = True
+        self.capabilities = res.get("capabilities", {}) if isinstance(res, dict) else {}
+        self.set_script_timeout(int(self.timeout_s * 1000))
+        return self.capabilities
+
+    def set_script_timeout(self, ms: int) -> None:
+        self.command("WebDriver:SetTimeouts", {"script": int(ms), "pageLoad": int(ms)})
+
+    def set_window_rect(self, width: int, height: int) -> None:
+        self.command("WebDriver:SetWindowRect", {"width": int(width), "height": int(height)})
+
+    def navigate(self, url: str) -> None:
+        self.command("WebDriver:Navigate", {"url": url})
+
+    def execute_script(self, script: str, args: list[Any] | tuple[Any, ...] = ()) -> Any:
+        res = self.command(
+            "WebDriver:ExecuteScript",
+            {"script": script, "args": list(args)},
+        )
+        return res.get("value") if isinstance(res, dict) else res
+
+    def execute_async_script(self, script: str, args: list[Any] | tuple[Any, ...] = ()) -> Any:
+        res = self.command(
+            "WebDriver:ExecuteAsyncScript",
+            {"script": script, "args": list(args)},
+        )
+        return res.get("value") if isinstance(res, dict) else res
+
+    def close(self) -> None:
+        if self._sock is not None and self._session_open:
+            with contextlib.suppress(MarionetteError, OSError):
+                self.command("WebDriver:DeleteSession", {})
+            self._session_open = False
+        if self._sock is not None:
+            with contextlib.suppress(OSError):
+                self._sock.close()
+            self._sock = None
+        if self._proc is not None:
+            if self._proc.poll() is None:
+                with contextlib.suppress(OSError, PermissionError):
+                    self._proc.terminate()
+                try:
+                    self._proc.wait(timeout=5)
+                except subprocess.TimeoutExpired:
+                    with contextlib.suppress(OSError, PermissionError):
+                        self._proc.kill()
+                    with contextlib.suppress(subprocess.TimeoutExpired):
+                        self._proc.wait(timeout=3)
+            self._proc = None
+        if self._tmp_dir is not None:
+            self._tmp_dir.cleanup()
+            self._tmp_dir = None
+
+
+class CdpClient:
+    """Minimal stdlib Chrome DevTools Protocol WebSocket client for headless Chromium."""
+
+    def __init__(
+        self,
+        binary: str,
+        *,
+        sw_disabled: bool = False,
+        timeout_s: float = 25.0,
+    ) -> None:
+        self.binary = binary
+        self.sw_disabled = sw_disabled
+        self.timeout_s = timeout_s
+        self._profile_dir: Path | None = None
+        self._profile_parent_tmp: tempfile.TemporaryDirectory[str] | None = None
+        self._proc: subprocess.Popen[str] | None = None
+        self._sock: socket.socket | None = None
+        self._buf = bytearray()
+        self._msg_id = 0
+        self._events: list[dict[str, Any]] = []
+        self.capabilities: dict[str, Any] = {}
+
+    def __enter__(self) -> CdpClient:
+        try:
+            self.start()
+        except BaseException:
+            self.close()
+            raise
+        return self
+
+    def __exit__(self, *_exc: object) -> None:
+        self.close()
+
+    def _is_snap_binary(self) -> bool:
+        try:
+            resolved = str(Path(self.binary).resolve())
+        except OSError:
+            resolved = self.binary
+        return "/snap/" in self.binary or "/snap/" in resolved
+
+    def _alloc_profile_dir(self) -> Path:
+        if self._is_snap_binary():
+            parent = REPO_ROOT / "target" / "e2e-chromium-profiles"
+            parent.mkdir(parents=True, exist_ok=True)
+            prof = Path(tempfile.mkdtemp(prefix="chr-", dir=str(parent)))
+            self._profile_dir = prof
+            return prof
+        self._profile_parent_tmp = tempfile.TemporaryDirectory(prefix="stoch-chromium-")
+        prof = Path(self._profile_parent_tmp.name)
+        self._profile_dir = prof
+        return prof
+
+    def start(self) -> None:
+        prof = self._alloc_profile_dir()
+        port = _pick_free_port()
+        cmd = [
+            self.binary,
+            "--headless=new",
+            f"--remote-debugging-port={port}",
+            f"--user-data-dir={prof}",
+            "--no-first-run",
+            "--no-default-browser-check",
+            "--disable-gpu",
+            "--disable-background-networking",
+            "--disable-dev-shm-usage",
+        ]
+        if os.environ.get("CI") or (hasattr(os, "geteuid") and os.geteuid() == 0):
+            cmd.append("--no-sandbox")
+        cmd.append("about:blank")
+
+        self._proc = subprocess.Popen(
+            cmd,
+            stdout=subprocess.PIPE,
+            stderr=subprocess.PIPE,
+            text=True,
+        )
+
+        opener = urllib.request.build_opener(urllib.request.ProxyHandler({}))
+        deadline = time.monotonic() + self.timeout_s
+        ver_info: dict[str, Any] | None = None
+        ws_url: str | None = None
+        while time.monotonic() < deadline:
+            if self._proc.poll() is not None:
+                stderr = self._proc.stderr.read() if self._proc.stderr else ""
+                raise CdpError(f"Chromium exited early ({self._proc.returncode}): {stderr[:400]}")
+            try:
+                if ver_info is None:
+                    with opener.open(f"http://127.0.0.1:{port}/json/version", timeout=1.5) as resp:
+                        ver_info = json.loads(resp.read().decode("utf-8"))
+                with opener.open(f"http://127.0.0.1:{port}/json/list", timeout=1.5) as resp:
+                    targets = json.loads(resp.read().decode("utf-8"))
+                page = next((t for t in targets if t.get("type") == "page" and t.get("webSocketDebuggerUrl")), None)
+                if page is not None:
+                    ws_url = str(page["webSocketDebuggerUrl"])
+                    break
+            except (OSError, urllib.error.URLError, ValueError):
+                time.sleep(0.15)
+
+        if ws_url is None or ver_info is None:
+            raise CdpError(f"Timed out waiting for Chromium CDP on port {port}")
+
+        self.capabilities = {
+            "browserName": "chromium",
+            "browserVersion": str(ver_info.get("Browser", "")),
+        }
+        self._connect_ws(port, ws_url)
+        self.command("Page.enable", {})
+        self.command("Runtime.enable", {})
+        self.command(
+            "Page.addScriptToEvaluateOnNewDocument",
+            {"source": _PRELOAD_ERROR_HOOK_JS},
+        )
+        if self.sw_disabled:
+            self.command(
+                "Page.addScriptToEvaluateOnNewDocument",
+                {"source": "delete Navigator.prototype.serviceWorker;"},
+            )
+
+    def _connect_ws(self, port: int, ws_url: str) -> None:
+        marker = f":{port}"
+        path = ws_url.split(marker, 1)[1] if marker in ws_url else "/"
+        sock = socket.create_connection(("127.0.0.1", port), timeout=self.timeout_s)
+        sock.settimeout(self.timeout_s)
+        key = base64.b64encode(os.urandom(16)).decode("ascii")
+        handshake = (
+            f"GET {path} HTTP/1.1\r\n"
+            f"Host: 127.0.0.1:{port}\r\n"
+            "Upgrade: websocket\r\n"
+            "Connection: Upgrade\r\n"
+            f"Sec-WebSocket-Key: {key}\r\n"
+            "Sec-WebSocket-Version: 13\r\n\r\n"
+        )
+        sock.sendall(handshake.encode("ascii"))
+        while b"\r\n\r\n" not in self._buf:
+            chunk = sock.recv(4096)
+            if not chunk:
+                sock.close()
+                raise CdpError("CDP WebSocket handshake closed early")
+            self._buf.extend(chunk)
+        hdr_end = self._buf.index(b"\r\n\r\n") + 4
+        hdr = bytes(self._buf[:hdr_end]).decode("latin1")
+        del self._buf[:hdr_end]
+        if "101 " not in hdr.splitlines()[0]:
+            sock.close()
+            raise CdpError(f"CDP WebSocket upgrade failed: {hdr.splitlines()[0]}")
+        self._sock = sock
+
+    def _recv_message(self) -> dict[str, Any]:
+        assert self._sock is not None
+        frag_chunks = bytearray()
+        frag_active = False
+        while True:
+            decoded = decode_ws_frame(self._buf)
+            if decoded is not None:
+                fin, opcode, payload, consumed = decoded
+                del self._buf[:consumed]
+                if opcode == 0x9:
+                    with contextlib.suppress(OSError):
+                        self._sock.sendall(_encode_ws_frame(0xA, payload))
+                    continue
+                if opcode == 0x8:
+                    raise CdpError("CDP WebSocket closed by browser")
+                if opcode in (0x1, 0x2):
+                    if fin and not frag_active:
+                        return json.loads(payload.decode("utf-8"))
+                    frag_chunks.extend(payload)
+                    frag_active = True
+                    if fin:
+                        msg = json.loads(bytes(frag_chunks).decode("utf-8"))
+                        frag_chunks.clear()
+                        frag_active = False
+                        return msg
+                elif opcode == 0x0 and frag_active:
+                    frag_chunks.extend(payload)
+                    if fin:
+                        msg = json.loads(bytes(frag_chunks).decode("utf-8"))
+                        frag_chunks.clear()
+                        frag_active = False
+                        return msg
+                continue
+            chunk = self._sock.recv(65536)
+            if not chunk:
+                raise CdpError("CDP socket closed unexpectedly")
+            self._buf.extend(chunk)
+
+    def command(self, method: str, params: dict[str, Any] | None = None) -> dict[str, Any]:
+        if self._sock is None:
+            raise CdpError("CDP client is not connected")
+        self._msg_id += 1
+        mid = self._msg_id
+        self._sock.sendall(
+            encode_ws_text_frame(
+                json.dumps({"id": mid, "method": method, "params": params or {}}, ensure_ascii=False)
+            )
+        )
+        while True:
+            msg = self._recv_message()
+            if msg.get("id") != mid:
+                if "method" in msg:
+                    self._events.append(msg)
+                continue
+            if "error" in msg:
+                raise CdpError(f"{method} failed: {msg['error']}")
+            result = msg.get("result")
+            return result if isinstance(result, dict) else {}
+
+    def _drain_event(self, method_name: str, deadline: float) -> bool:
+        for idx, ev in enumerate(self._events):
+            if ev.get("method") == method_name:
+                del self._events[idx]
+                return True
+        assert self._sock is not None
+        while time.monotonic() < deadline:
+            remaining = max(0.05, deadline - time.monotonic())
+            self._sock.settimeout(min(remaining, 1.0))
+            try:
+                msg = self._recv_message()
+            except TimeoutError:
+                continue
+            finally:
+                self._sock.settimeout(self.timeout_s)
+            if msg.get("method") == method_name:
+                return True
+            if "method" in msg:
+                self._events.append(msg)
+        return False
+
+    def set_window_rect(self, width: int, height: int) -> None:
+        self.command(
+            "Emulation.setDeviceMetricsOverride",
+            {
+                "width": int(width),
+                "height": int(height),
+                "deviceScaleFactor": 1,
+                "mobile": int(width) <= 640,
+            },
+        )
+
+    def navigate(self, url: str) -> None:
+        self._events = [ev for ev in self._events if ev.get("method") != "Page.loadEventFired"]
+        nav = self.command("Page.navigate", {"url": url})
+        if nav.get("errorText"):
+            raise CdpError(f"Page.navigate({url}) failed: {nav['errorText']}")
+        deadline = time.monotonic() + self.timeout_s
+        if not self._drain_event("Page.loadEventFired", deadline):
+            ready = self.execute_script("return document.readyState;")
+            if ready != "complete":
+                raise CdpError(f"Timed out waiting for loadEventFired on {url} (readyState={ready!r})")
+
+    def _eval_js(self, expression: str, *, await_promise: bool) -> Any:
+        res = self.command(
+            "Runtime.evaluate",
+            {
+                "expression": expression,
+                "returnByValue": True,
+                "awaitPromise": await_promise,
+            },
+        )
+        if "exceptionDetails" in res:
+            details = res["exceptionDetails"]
+            exc_obj = details.get("exception", {})
+            desc = exc_obj.get("description") or details.get("text") or repr(details)
+            raise CdpError(f"JS exception: {desc}")
+        val_obj = res.get("result", {})
+        return val_obj.get("value")
+
+    def execute_script(self, script: str, args: list[Any] | tuple[Any, ...] = ()) -> Any:
+        encoded_args = json.dumps(list(args), ensure_ascii=False)
+        expr = f"(function() {{\n{script}\n}}).apply(null, {encoded_args});"
+        return self._eval_js(expr, await_promise=False)
+
+    def execute_async_script(self, script: str, args: list[Any] | tuple[Any, ...] = ()) -> Any:
+        encoded_args = json.dumps(list(args), ensure_ascii=False)
+        expr = (
+            "new Promise((resolve, reject) => {\n"
+            "  try {\n"
+            f"    const args = {encoded_args}.concat([resolve]);\n"
+            f"    (function() {{\n{script}\n}}).apply(null, args);\n"
+            "  } catch (err) { reject(err); }\n"
+            "})"
+        )
+        return self._eval_js(expr, await_promise=True)
+
+    def close(self) -> None:
+        if self._sock is not None:
+            with contextlib.suppress(CdpError, OSError):
+                self.command("Browser.close", {})
+            with contextlib.suppress(OSError):
+                self._sock.close()
+            self._sock = None
+        if self._proc is not None:
+            try:
+                self._proc.wait(timeout=5)
+            except subprocess.TimeoutExpired:
+                with contextlib.suppress(OSError, PermissionError):
+                    self._proc.terminate()
+                try:
+                    self._proc.wait(timeout=3)
+                except subprocess.TimeoutExpired:
+                    with contextlib.suppress(OSError, PermissionError):
+                        self._proc.kill()
+            self._proc = None
+        if self._profile_parent_tmp is not None:
+            self._profile_parent_tmp.cleanup()
+            self._profile_parent_tmp = None
+        elif self._profile_dir is not None:
+            shutil.rmtree(self._profile_dir, ignore_errors=True)
+            parent = self._profile_dir.parent
+            if parent.name == "e2e-chromium-profiles" and parent.is_dir():
+                with contextlib.suppress(OSError):
+                    if not any(parent.iterdir()):
+                        parent.rmdir()
+        self._profile_dir = None
+
+
+@dataclass
+class TestCaseResult:
+    """Single Web Book E2E scenario execution outcome."""
+
+    name: str
+    ok: bool
+    duration_ms: float
+    detail: str = ""
+    error: str = ""
+
+
+_PRELOAD_ERROR_HOOK_JS = """
+(() => {
+  if (!window.__stochE2eErrors) {
+    window.__stochE2eErrors = [];
+    window.addEventListener("error", (ev) => {
+      window.__stochE2eErrors.push("error: " + (ev.message || String(ev.error || ev)));
+    });
+    window.addEventListener("unhandledrejection", (ev) => {
+      window.__stochE2eErrors.push("rejection: " + String(ev.reason || ev));
+    });
+  }
+})();
+"""
+
+_INSTALL_ERROR_HOOK_JS = _PRELOAD_ERROR_HOOK_JS + "\nreturn window.__stochE2eErrors.slice();"
+
+
+def _open_page(
+    client: BrowserDriver,
+    base_url: str,
+    rel_path: str,
+    server: _BookHttpServer | None = None,
+    *,
+    wait_shell: bool = True,
+) -> None:
+    if server is not None:
+        server.reset_log()
+    target = urljoin(base_url.rstrip("/") + "/", rel_path.lstrip("/"))
+    client.navigate(target)
+    client.execute_script(_INSTALL_ERROR_HOOK_JS)
+    if wait_shell:
+        ok = client.execute_async_script(
+            """
+            const done = arguments[arguments.length - 1];
+            const deadline = Date.now() + 12000;
+            (function poll() {
+              if (window.__stochShell && document.readyState !== "loading") {
+                done({ ok: true });
+                return;
+              }
+              if (Date.now() > deadline) {
+                done({ ok: false, readyState: document.readyState, hasShell: !!window.__stochShell });
+                return;
+              }
+              setTimeout(poll, 30);
+            })();
+            """
+        )
+        if not ok or not ok.get("ok"):
+            raise AssertionError(f"Page {rel_path} shell not ready: {ok!r}")
+
+
+def load_production_url(publishing_path: Path = PUBLISHING_TOML) -> str:
+    """Return canonical HTTPS production URL from `.github/checks/publishing.toml`."""
+    data = tomllib.loads(publishing_path.read_text(encoding="utf-8"))
+    domain = str(data["site"]["domain"]).strip().rstrip("/")
+    if not domain:
+        raise ValueError(f"Empty [site].domain in {publishing_path}")
+    return f"https://{domain}"
+
+
+def wait_for_live_deploy(
+    base_url: str,
+    *,
+    expect_commit: str | None = None,
+    expect_run_id: str | None = None,
+    wait_s: float = 180.0,
+    poll_s: float = 5.0,
+    opener: Any = None,
+) -> dict[str, Any]:
+    """Poll `<base_url>/assets/deploy-meta.json` until it reflects the expected commit/run_id."""
+    if not expect_commit and not expect_run_id:
+        return {}
+    http_opener = opener if opener is not None else urllib.request.build_opener()
+    deadline = time.monotonic() + wait_s
+    last_info = "no response"
+    root_url = base_url.rstrip("/")
+    while True:
+        stamp = int(time.time() * 1000)
+        req = urllib.request.Request(
+            f"{root_url}/assets/deploy-meta.json?t={stamp}",
+            headers={"Cache-Control": "no-cache", "Pragma": "no-cache"},
+        )
+        try:
+            with http_opener.open(req, timeout=15) as resp:
+                status = getattr(resp, "status", 200)
+                body = resp.read().decode("utf-8", errors="replace")
+                if status == 200:
+                    meta = json.loads(body)
+                    if isinstance(meta, dict):
+                        commit_ok = not expect_commit or str(meta.get("commit", "")) == expect_commit
+                        run_ok = not expect_run_id or str(meta.get("run_id", "")) == str(expect_run_id)
+                        if commit_ok and run_ok:
+                            return meta
+                        last_info = f"stale deploy-meta={meta!r}"
+                    else:
+                        last_info = f"non-dict deploy-meta={meta!r}"
+                else:
+                    last_info = f"HTTP {status}"
+        except (OSError, urllib.error.URLError, ValueError) as exc:
+            last_info = str(exc)
+
+        if time.monotonic() >= deadline:
+            raise RuntimeError(
+                f"Timed out waiting for {root_url}/assets/deploy-meta.json "
+                f"(expect_commit={expect_commit!r}, expect_run_id={expect_run_id!r}; last={last_info})"
+            )
+        time.sleep(max(0.05, min(poll_s, max(0.05, deadline - time.monotonic()))))
+
+
+def verify_remote_origin_and_assets(
+    base_url: str,
+    *,
+    timeout_s: float = 15.0,
+    opener: Any = None,
+) -> list[str]:
+    """Verify critical same-origin production assets return HTTP 200 with valid non-HTML types."""
+    http_opener = opener if opener is not None else urllib.request.build_opener()
+    parsed_base = urlsplit(base_url)
+    expected_origin = f"{parsed_base.scheme}://{parsed_base.netloc}".lower()
+    root_url = base_url.rstrip("/")
+    failures: list[str] = []
+
+    for rel_path, reject_html in _CRITICAL_REMOTE_ASSETS:
+        url = f"{root_url}{rel_path}"
+        req = urllib.request.Request(
+            url,
+            headers={"Cache-Control": "no-cache", "Pragma": "no-cache"},
+        )
+        try:
+            with http_opener.open(req, timeout=timeout_s) as resp:
+                status = getattr(resp, "status", 200)
+                final_url = resp.geturl() if hasattr(resp, "geturl") else url
+                final_parsed = urlsplit(final_url)
+                final_origin = f"{final_parsed.scheme}://{final_parsed.netloc}".lower()
+                ctype = str(resp.headers.get("Content-Type", "")).lower()
+                body = resp.read()
+                if status != 200:
+                    failures.append(f"{rel_path}: HTTP {status}")
+                elif final_origin != expected_origin:
+                    failures.append(f"{rel_path}: cross-origin redirect to {final_url}")
+                elif len(body) == 0:
+                    failures.append(f"{rel_path}: empty 0-byte body")
+                elif reject_html and "text/html" in ctype:
+                    failures.append(f"{rel_path}: unexpected Content-Type {ctype!r}")
+        except (OSError, urllib.error.URLError, ValueError) as exc:
+            failures.append(f"{rel_path}: {exc}")
+
+    return failures
+
+
+def _assert_clean_page(
+    client: BrowserDriver,
+    server: _BookHttpServer | None,
+    label: str,
+    base_url: str | None = None,
+) -> None:
+    errs = client.execute_script("return window.__stochE2eErrors ? window.__stochE2eErrors.slice() : [];")
+    if errs:
+        raise AssertionError(f"{label}: uncaught browser errors: {errs!r}")
+    if server is not None:
+        http_errs = server.errors()
+        if http_errs:
+            raise AssertionError(f"{label}: HTTP >= 400 responses: {http_errs!r}")
+
+    if base_url:
+        parsed = urlsplit(base_url)
+        expected_origin = f"{parsed.scheme}://{parsed.netloc}".lower()
+        audit = client.execute_script(
+            """
+            const expectedOrigin = arguments[0];
+            const actualOrigin = String(window.location.origin || "").toLowerCase();
+            const badStatus = [];
+            const offOrigin = [];
+            for (const e of performance.getEntriesByType("resource")) {
+              const name = String(e.name || "");
+              let u;
+              try { u = new URL(name); } catch (_) { continue; }
+              if (u.protocol !== "http:" && u.protocol !== "https:") continue;
+              if (u.pathname === "/favicon.ico") continue;
+              if (u.origin.toLowerCase() !== expectedOrigin) {
+                offOrigin.push(name);
+              } else if (typeof e.responseStatus === "number" && e.responseStatus >= 400) {
+                badStatus.push([e.responseStatus, name]);
+              }
+            }
+            return { actualOrigin, badStatus, offOrigin };
+            """,
+            [expected_origin],
+        )
+        if audit["actualOrigin"] != expected_origin:
+            raise AssertionError(
+                f"{label}: origin mismatch {audit['actualOrigin']!r} != {expected_origin!r}"
+            )
+        if audit["badStatus"]:
+            raise AssertionError(f"{label}: remote HTTP >= 400 resources: {audit['badStatus']!r}")
+        if audit["offOrigin"]:
+            raise AssertionError(f"{label}: third-party/CDN resources loaded: {audit['offOrigin']!r}")
+
+
+def _tc_home_shell_and_assets_en(
+    client: BrowserDriver, base_url: str, server: _BookHttpServer | None
+) -> str:
+    client.set_window_rect(1280, 800)
+    _open_page(client, base_url, "index.html", server)
+    info = client.execute_async_script(
+        """
+        const done = arguments[arguments.length - 1];
+        setTimeout(() => {
+          const links = Array.from(document.querySelectorAll("a[href]")).map((a) => a.href);
+          const badLinks = links.filter((h) => h.includes("127.0.0.1:8088"));
+          done({
+            lang: document.documentElement.getAttribute("lang"),
+            hasShell: !!window.__stochShell,
+            badLinksCount: badLinks.length,
+            title: document.title,
+          });
+        }, 250);
+        """
+    )
+    assert info["lang"] == "en", f"Expected lang='en', got {info['lang']!r}"
+    assert info["hasShell"] is True, "window.__stochShell missing"
+    assert info["badLinksCount"] == 0, f"Found 127.0.0.1:8088 links: {info}"
+    _assert_clean_page(client, server, "home_shell_and_assets_en", base_url)
+    return f"lang={info['lang']} title={info['title']!r} badLinks=0"
+
+
+def _tc_reading_studio_warm_open_race(
+    client: BrowserDriver, base_url: str, server: _BookHttpServer | None
+) -> str:
+    client.set_window_rect(1280, 800)
+    _open_page(client, base_url, "01-deciding-without-knowing.html", server)
+    res = client.execute_async_script(
+        """
+        const done = arguments[arguments.length - 1];
+        const toggle = document.getElementById("stoch-font-toggle");
+        if (!toggle) { done({ err: "missing #stoch-font-toggle" }); return; }
+
+        toggle.dispatchEvent(new PointerEvent("pointerenter", { bubbles: true }));
+        setTimeout(() => {
+          const toastAfterWarm = !!document.getElementById("stoch-status-toast");
+          toggle.click();
+          const deadline = Date.now() + 8000;
+          (function waitPanel() {
+            const panel = document.getElementById("stoch-font-list");
+            const isOpen = panel && (
+              panel.matches(":popover-open") ||
+              panel.classList.contains("is-open") ||
+              panel.getBoundingClientRect().height > 50
+            );
+            const expanded = toggle.getAttribute("aria-expanded");
+            if (panel && isOpen && expanded === "true") {
+              const incBtn = panel.querySelector('[data-scale-dir="1"]');
+              const beforeScale = panel.querySelector(".stoch-studio-scale-badge")?.textContent;
+              if (incBtn) incBtn.click();
+              const afterScale = panel.querySelector(".stoch-studio-scale-badge")?.textContent;
+
+              const focusBtn = document.getElementById("stoch-focus-switch");
+              if (focusBtn) focusBtn.click();
+              const focusOn = document.documentElement.getAttribute("data-stoch-focus");
+
+              const contrastBtn = document.getElementById("stoch-contrast-switch");
+              if (contrastBtn) contrastBtn.click();
+              const contrastHigh = document.documentElement.getAttribute("data-stoch-contrast");
+
+              const resetBtn = panel.querySelector(".stoch-studio-reset");
+              if (resetBtn) resetBtn.click();
+              const resetFocus = document.documentElement.getAttribute("data-stoch-focus");
+              const resetContrast = document.documentElement.getAttribute("data-stoch-contrast");
+
+              done({
+                toastAfterWarm,
+                expanded,
+                beforeScale,
+                afterScale,
+                focusOn,
+                contrastHigh,
+                resetFocus,
+                resetContrast,
+                height: Math.round(panel.getBoundingClientRect().height),
+              });
+              return;
+            }
+            if (Date.now() > deadline) {
+              done({ err: "studio panel did not open", hasPanel: !!panel });
+              return;
+            }
+            setTimeout(waitPanel, 40);
+          })();
+        }, 350);
+        """
+    )
+    assert "err" not in res, f"Reading Studio error: {res}"
+    assert res["toastAfterWarm"] is False, "warmStudio popped error toast on pointerenter"
+    assert res["expanded"] == "true", f"aria-expanded expected 'true', got {res['expanded']!r}"
+    assert res["beforeScale"] != res["afterScale"], f"Scale did not change: {res}"
+    assert res["focusOn"] == "on", f"Focus mode did not activate: {res}"
+    assert res["contrastHigh"] == "high", f"High contrast did not activate: {res}"
+    assert res["resetFocus"] != "on" and res["resetContrast"] != "high", f"Reset failed: {res}"
+    _assert_clean_page(client, server, "reading_studio_warm_open_race", base_url)
+    return f"scale {res['beforeScale']}->{res['afterScale']} h={res['height']}px reset=ok"
+
+
+def _tc_part_v_minimap_and_mathjax(
+    client: BrowserDriver, base_url: str, server: _BookHttpServer | None
+) -> str:
+    client.set_window_rect(1280, 800)
+    _open_page(client, base_url, "51-s1-r1-physical-keystones.html", server)
+    mm = client.execute_async_script(
+        """
+        const done = arguments[arguments.length - 1];
+        const deadline = Date.now() + 8000;
+        (function poll() {
+          const aside = document.querySelector(".stoch-circuit-minimap");
+          if (aside) {
+            const chips = aside.querySelectorAll(".stoch-mm-chip").length;
+            const sig = aside.querySelector(".stoch-mm-sig-code")?.textContent || "";
+            const kicker = aside.querySelector(".stoch-circuit-minimap-kicker")?.textContent || "";
+            done({ ok: true, chips, sig, kicker });
+            return;
+          }
+          if (Date.now() > deadline) { done({ ok: false }); return; }
+          setTimeout(poll, 40);
+        })();
+        """
+    )
+    assert mm.get("ok"), "Part V minimap did not render on ch 51"
+    assert "(1, 1, 1)" in mm["sig"], f"Unexpected ch 51 signature: {mm['sig']!r}"
+    assert mm["chips"] >= 3, f"Expected >= 3 guard chips, got {mm['chips']}"
+
+    _open_page(client, base_url, "41-the-triad-and-the-minimum.html", server)
+    mj = client.execute_async_script(
+        """
+        const done = arguments[arguments.length - 1];
+        const deadline = Date.now() + 14000;
+        (function poll() {
+          const mathCount = document.querySelectorAll("mjx-container").length;
+          const eqTools = document.querySelectorAll(".stoch-eq-tools").length;
+          if (mathCount > 0 && eqTools > 0) {
+            done({ ok: true, mathCount, eqTools });
+            return;
+          }
+          if (Date.now() > deadline) {
+            done({ ok: false, mathCount, eqTools, hasMathJax: !!window.MathJax });
+            return;
+          }
+          setTimeout(poll, 60);
+        })();
+        """
+    )
+    assert mj.get("ok"), f"MathJax or Equation Inspector failed on ch 41: {mj}"
+    _assert_clean_page(client, server, "part_v_minimap_and_mathjax", base_url)
+    return f"minimap(chips={mm['chips']}, sig={mm['sig']!r}) math={mj['mathCount']} eqTools={mj['eqTools']}"
+
+
+def _tc_command_palette_and_quotients(
+    client: BrowserDriver, base_url: str, server: _BookHttpServer | None
+) -> str:
+    client.set_window_rect(1280, 800)
+    _open_page(client, base_url, "01-deciding-without-knowing.html", server)
+    res = client.execute_async_script(
+        """
+        const done = arguments[arguments.length - 1];
+        window.__stochShell.openFeature("scholar-tools", "openCommandPalette");
+        const deadline = Date.now() + 8000;
+        (function waitOpen() {
+          const dlg = document.getElementById("stoch-cmd-dialog");
+          const inp = dlg && dlg.querySelector("input.stoch-filter-input");
+          if (dlg && dlg.hasAttribute("open") && inp) {
+            setTimeout(() => {
+              const allHrefs = Array.from(dlg.querySelectorAll("a[href]")).map((a) => a.href);
+              const badLocal = allHrefs.filter((h) => h.includes("127.0.0.1:8088"));
+              inp.value = "S1R1";
+              inp.dispatchEvent(new Event("input", { bubbles: true }));
+              setTimeout(() => {
+                const items = Array.from(dlg.querySelectorAll(".stoch-cmd-item")).map((x) => x.textContent || "");
+                const s1r1Hits = items.filter((t) => /S1R1/i.test(t));
+                const beforeDesc = inp.getAttribute("aria-activedescendant");
+                inp.dispatchEvent(new KeyboardEvent("keydown", { key: "ArrowDown", bubbles: true }));
+                const afterDesc = inp.getAttribute("aria-activedescendant");
+                dlg.close();
+                done({
+                  ok: true,
+                  totalItems: items.length,
+                  s1r1Count: s1r1Hits.length,
+                  badLocalCount: badLocal.length,
+                  beforeDesc,
+                  afterDesc,
+                });
+              }, 250);
+            }, 350);
+            return;
+          }
+          if (Date.now() > deadline) { done({ ok: false }); return; }
+          setTimeout(waitOpen, 40);
+        })();
+        """
+    )
+    assert res.get("ok"), "Command Palette failed to open"
+    assert res["s1r1Count"] >= 1, f"Command Palette missing S1R1 hits: {res}"
+    assert res["badLocalCount"] == 0, f"Found 127.0.0.1:8088 link in palette: {res}"
+    if res["totalItems"] > 1:
+        assert res["beforeDesc"] != res["afterDesc"], f"ArrowDown did not move active option: {res}"
+    _assert_clean_page(client, server, "command_palette_and_quotients", base_url)
+    return f"S1R1_hits={res['s1r1Count']} items={res['totalItems']} active={res['beforeDesc']}->{res['afterDesc']}"
+
+
+def _tc_wasm_lab_normative_core(
+    client: BrowserDriver, base_url: str, server: _BookHttpServer | None
+) -> str:
+    client.set_window_rect(1280, 800)
+    _open_page(client, base_url, "41-the-triad-and-the-minimum.html", server)
+    res = client.execute_async_script(
+        """
+        const done = arguments[arguments.length - 1];
+        window.__stochShell.openFeature("wasm-lab", "openWasmLab");
+        window.__stochShell.loadModule("wasm-lab").then((mod) => {
+          return mod.loadWasmCore().then((core) => {
+            const interior = core.evalState({
+              instrument: 0, missingSlot: 0, l: 0, u: 1400, c: 400, b: 0, r: 0,
+              tts: 10, ttrEff: 10, nEff: 1000, defect: 0, reversible: 1, govCorrupt: 0,
+              vitalFloor: 0, govFloor: 0, tape: 1, site: 0, acceptThreshold: 100000,
+              bandWidth: 50000, guard: [500000, 500000, 500000, 500000, 500000, 500000, 500000],
+              budget: 1000, elapsed: 10, proposition: 0, stepIndex: -1,
+              lethalOmission: 0, reopenSealed: 0, clocksMissing: 0,
+            });
+            const collapse = core.evalState({
+              instrument: 0, missingSlot: 0, l: 0, u: 1400, c: 400, b: 0, r: 0,
+              tts: 10, ttrEff: 10, nEff: 1000, defect: 0, reversible: 1, govCorrupt: 0,
+              vitalFloor: 0, govFloor: 0, tape: 1, site: 1, acceptThreshold: 100000,
+              bandWidth: 50000, guard: [50000, 500000, 500000, 500000, 500000, 500000, 500000],
+              budget: 1000, elapsed: 10, proposition: 1, stepIndex: 0,
+              lethalOmission: 0, reopenSealed: 0, clocksMissing: 0,
+            });
+            const diag = core.diagnose([
+              { e: 10, v: 2, g: 5, theta: 1, absorbed: 0, reserve: 0 }
+            ]);
+            const dlg = document.getElementById("stoch-wasm-dialog");
+            const dlgOpen = !!(dlg && dlg.hasAttribute("open"));
+            if (dlg && dlgOpen) dlg.close();
+            done({
+              ok: true,
+              dlgOpen,
+              sizeBytes: core.sizeBytes,
+              digest: core.digestHex(),
+              interior: interior.verdict,
+              collapse: collapse.verdict,
+              bindingAxis: diag.bindingAxis,
+              sVital: diag.sVital,
+            });
+          });
+        }).catch((err) => done({ ok: false, err: String(err) }));
+        """
+    )
+    assert res.get("ok"), f"WASM Lab failed: {res}"
+    assert res["dlgOpen"] is True, "WASM Lab dialog did not open"
+    assert 0 < res["sizeBytes"] <= 16384, f"WASM budget exceeded: {res['sizeBytes']}"
+    assert len(res["digest"]) == 64, f"Invalid vectors_hash digest: {res['digest']!r}"
+    assert res["interior"] == "Interior", f"Expected Interior, got {res['interior']!r}"
+    assert res["collapse"] == "Collapse", f"Expected Collapse, got {res['collapse']!r}"
+    assert res["bindingAxis"] == "Vital (V)", f"Expected Vital (V), got {res['bindingAxis']!r}"
+    _assert_clean_page(client, server, "wasm_lab_normative_core", base_url)
+    return f"wasm={res['sizeBytes']}B digest={res['digest'][:12]}.. axis={res['bindingAxis']}"
+
+
+def _tc_atlas_provenance_anagnorisis_help_dialogs(
+    client: BrowserDriver, base_url: str, server: _BookHttpServer | None
+) -> str:
+    client.set_window_rect(1280, 800)
+    _open_page(client, base_url, "41-the-triad-and-the-minimum.html", server)
+    res = client.execute_async_script(
+        """
+        const done = arguments[arguments.length - 1];
+        const S = window.__stochShell;
+        function waitFor(pred, ms) {
+          return new Promise((resolve, reject) => {
+            const t0 = Date.now();
+            (function tick() {
+              const val = pred();
+              if (val) { resolve(val); return; }
+              if (Date.now() - t0 > ms) { reject(new Error("timeout")); return; }
+              setTimeout(tick, 40);
+            })();
+          });
+        }
+        (async () => {
+          S.openFeature("atlas", "openAtlas");
+          const atlasNodes = await waitFor(() => {
+            const d = document.getElementById("stoch-atlas-dialog");
+            if (!d || !d.hasAttribute("open")) return 0;
+            const n = d.querySelectorAll("[data-order]").length;
+            return n === 35 ? n : 0;
+          }, 8000);
+          document.getElementById("stoch-atlas-dialog").close();
+
+          S.openFeature("provenance", "openProofs");
+          const provItems = await waitFor(() => {
+            const d = document.getElementById("stoch-prov-dialog");
+            if (!d || !d.hasAttribute("open")) return 0;
+            const n = d.querySelectorAll(".stoch-bm-item").length;
+            return n > 0 ? n : 0;
+          }, 8000);
+          document.getElementById("stoch-prov-dialog").close();
+
+          S.openFeature("anagnorisis", "openAnagnorisis");
+          const anagOpen = await waitFor(() => {
+            const d = document.getElementById("stoch-anag-dialog");
+            if (!d || !d.hasAttribute("open")) return 0;
+            const text = d.textContent || "";
+            return text.length > 100 && !text.includes("Loading companion.json") ? 1 : 0;
+          }, 8000);
+          document.getElementById("stoch-anag-dialog").close();
+
+          S.openFeature("help-dialog", "toggle");
+          const helpTabs = await waitFor(() => {
+            const d = document.getElementById("stoch-help-dialog");
+            if (!d || !d.hasAttribute("open")) return 0;
+            return d.querySelectorAll(".stoch-help-tab").length;
+          }, 6000);
+          document.getElementById("stoch-help-dialog").close();
+
+          done({ ok: true, atlasNodes, provItems, anagOpen, helpTabs });
+        })().catch((e) => done({ ok: false, err: String(e) }));
+        """
+    )
+    assert res.get("ok"), f"Dialogs check failed: {res}"
+    assert res["atlasNodes"] == 35, f"Expected 35 atlas nodes, got {res['atlasNodes']}"
+    assert res["provItems"] > 0, "No provenance items rendered"
+    assert res["anagOpen"] == 1, "Anagnorisis companion rooms did not render"
+    assert res["helpTabs"] == 3, f"Expected 3 help tabs, got {res['helpTabs']}"
+    _assert_clean_page(client, server, "atlas_provenance_anagnorisis_help_dialogs", base_url)
+    return f"atlas={res['atlasNodes']} prov={res['provItems']} helpTabs={res['helpTabs']}"
+
+
+def _tc_svg_zoom_unique_ids(
+    client: BrowserDriver, base_url: str, server: _BookHttpServer | None
+) -> str:
+    client.set_window_rect(1280, 800)
+    _open_page(client, base_url, "41-the-triad-and-the-minimum.html", server)
+    res = client.execute_async_script(
+        """
+        const done = arguments[arguments.length - 1];
+        const svg = document.querySelector("main figure svg, main svg");
+        if (!svg) { done({ ok: false, err: "no svg in main" }); return; }
+        window.__stochShell.openFeature("svg-zoom", "open", svg, { target: svg });
+        const deadline = Date.now() + 6000;
+        (function waitZoom() {
+          const dlg = document.getElementById("stoch-svg-zoom-dialog");
+          const cloned = dlg && dlg.querySelector(".stoch-svg-zoom-stage svg");
+          if (dlg && dlg.hasAttribute("open") && cloned) {
+            const counts = Object.create(null);
+            document.querySelectorAll("[id]").forEach((el) => {
+              const id = el.getAttribute("id");
+              if (id) counts[id] = (counts[id] || 0) + 1;
+            });
+            const dupes = Object.keys(counts).filter((k) => counts[k] > 1);
+            dlg.close();
+            done({ ok: true, dupes, totalIds: Object.keys(counts).length });
+            return;
+          }
+          if (Date.now() > deadline) { done({ ok: false, err: "timeout" }); return; }
+          setTimeout(waitZoom, 40);
+        })();
+        """
+    )
+    assert res.get("ok"), f"SVG Zoom failed: {res}"
+    assert res["dupes"] == [], f"Duplicate DOM IDs after svg-zoom clone: {res['dupes']}"
+    _assert_clean_page(client, server, "svg_zoom_unique_ids", base_url)
+    return f"dupes=0 checkedIds={res['totalIds']}"
+
+
+def _tc_quote_bookmarks_and_storage_conflict_cross_lang(
+    client: BrowserDriver, base_url: str, server: _BookHttpServer | None
+) -> str:
+    client.set_window_rect(1280, 800)
+    _open_page(client, base_url, "01-deciding-without-knowing.html", server)
+    step1 = client.execute_async_script(
+        """
+        const done = arguments[arguments.length - 1];
+        const S = window.__stochShell;
+        S.loadModule("quote-bookmarks").then((qb) => {
+          const pageHref = qb.bmHref({ type: "page", lang: "en", pageFile: "41-the-triad-and-the-minimum.html", fragment: "#sec" });
+          const quoteHref = qb.bmHref({ type: "quote", lang: "en", pageFile: "41-the-triad-and-the-minimum.html", fragment: "#sec" });
+          S.writeJson("stoch-bookmarks-v1", [{ id: "web-bm-1", type: "page", lang: "en", pageFile: "01-deciding-without-knowing.html" }]);
+          const tsMap = S.readJson("stoch-storage-ts-v1", {});
+          done({ ok: true, pageHref, quoteHref, ts: tsMap["stoch-bookmarks-v1"] || 0 });
+        }).catch((e) => done({ ok: false, err: String(e) }));
+        """
+    )
+    assert step1.get("ok"), f"quote-bookmarks step1 failed: {step1}"
+    assert "41-the-triad-and-the-minimum.html" in step1["pageHref"], step1
+    assert "#sec" in step1["quoteHref"], step1
+    assert step1["ts"] > 0, f"Timestamp missing in stoch-storage-ts-v1: {step1}"
+
+    _open_page(client, base_url, "pt-BR/01-deciding-without-knowing.html", server)
+    step2 = client.execute_async_script(
+        """
+        const done = arguments[arguments.length - 1];
+        const S = window.__stochShell;
+        S.onStorageReady(() => {
+          S.loadModule("quote-bookmarks").then((qb) => {
+            const bms = S.readJson("stoch-bookmarks-v1", []);
+            const pageHrefPt = qb.bmHref({ type: "page", lang: "en", pageFile: "41-the-triad-and-the-minimum.html", fragment: "#sec" });
+            const quoteHrefEn = qb.bmHref({ type: "quote", lang: "en", pageFile: "41-the-triad-and-the-minimum.html", fragment: "#sec" });
+            done({ ok: true, bms, pageHrefPt, quoteHrefEn });
+          }).catch((e) => done({ ok: false, err: String(e) }));
+        });
+        """
+    )
+    assert step2.get("ok"), f"quote-bookmarks step2 failed: {step2}"
+    assert any(b.get("id") == "web-bm-1" for b in step2["bms"]), f"Bookmark lost across language switch: {step2['bms']}"
+    assert "pt-BR/41-the-triad-and-the-minimum.html" in step2["pageHrefPt"], step2["pageHrefPt"]
+    assert "/pt-BR/" not in step2["quoteHrefEn"] and "#sec" in step2["quoteHrefEn"], step2["quoteHrefEn"]
+    _assert_clean_page(client, server, "quote_bookmarks_and_storage_conflict_cross_lang", base_url)
+    return f"persisted={len(step2['bms'])} ptPageHref={step2['pageHrefPt']}"
+
+
+def _tc_multilingual_editions_callouts_and_rtl(
+    client: BrowserDriver, base_url: str, server: _BookHttpServer | None
+) -> str:
+    client.set_window_rect(1280, 800)
+    checks: list[tuple[str, str, bool]] = [
+        ("pt-BR/index.html", "pt-BR", False),
+        ("pt-BR/01-deciding-without-knowing.html", "pt-BR", False),
+        ("pt-BR/51-s1-r1-physical-keystones.html", "pt-BR", False),
+        ("ar/01-deciding-without-knowing.html", "ar", True),
+        ("ja/01-deciding-without-knowing.html", "ja", False),
+    ]
+    summary_parts: list[str] = []
+    for path, expected_lang, expect_rtl in checks:
+        _open_page(client, base_url, path, server)
+        info = client.execute_async_script(
+            """
+            const done = arguments[arguments.length - 1];
+            setTimeout(() => {
+              const callouts = document.querySelectorAll("blockquote.stoch-callout").length;
+              const minimap = !!document.querySelector(".stoch-circuit-minimap");
+              const lang = document.documentElement.getAttribute("lang");
+              const dir = document.documentElement.getAttribute("dir") || getComputedStyle(document.documentElement).direction;
+              done({ lang, dir, callouts, minimap });
+            }, 300);
+            """
+        )
+        assert info["lang"] == expected_lang, f"{path}: expected lang={expected_lang!r}, got {info['lang']!r}"
+        if expect_rtl:
+            assert info["dir"] == "rtl", f"{path}: expected dir='rtl', got {info['dir']!r}"
+        if "01-deciding" in path:
+            assert info["callouts"] >= 1, f"{path}: expected classified .stoch-callout, got {info['callouts']}"
+        if "51-s1-r1" in path:
+            assert info["minimap"] is True, f"{path}: Part V minimap missing"
+        _assert_clean_page(client, server, f"multilingual:{path}", base_url)
+        summary_parts.append(f"{expected_lang}(c={info['callouts']})")
+    return " ".join(summary_parts)
+
+
+def _tc_parallel_reader_and_theme_spectrum(
+    client: BrowserDriver, base_url: str, server: _BookHttpServer | None
+) -> str:
+    client.set_window_rect(1280, 800)
+    _open_page(client, base_url, "01-deciding-without-knowing.html", server)
+    res = client.execute_async_script(
+        """
+        const done = arguments[arguments.length - 1];
+        const slider = document.getElementById("stoch-spectrum-slider");
+        const valEl = document.getElementById("stoch-spectrum-value");
+        const beforeVal = valEl ? valEl.textContent : "";
+        if (slider) {
+          slider.value = "40";
+          slider.dispatchEvent(new Event("input", { bubbles: true }));
+        }
+        const afterVal = valEl ? valEl.textContent : "";
+
+        window.__stochShell.openFeature("scholar-tools", "openParallel");
+        const deadline = Date.now() + 10000;
+        (function poll() {
+          const dlg = document.getElementById("stoch-parallel-dialog");
+          const left = document.getElementById("stoch-par-left");
+          const right = document.getElementById("stoch-par-right");
+          const rText = right ? (right.textContent || "").trim() : "";
+          if (dlg && dlg.hasAttribute("open") && rText.length > 100 && !rText.startsWith("Loading ")) {
+            const scriptsInRight = right.querySelectorAll("script, iframe").length;
+            const lLen = left ? (left.textContent || "").trim().length : 0;
+            dlg.close();
+            done({ ok: true, beforeVal, afterVal, lLen, rLen: rText.length, scriptsInRight });
+            return;
+          }
+          if (Date.now() > deadline) { done({ ok: false, rText: rText.slice(0, 80) }); return; }
+          setTimeout(poll, 50);
+        })();
+        """
+    )
+    assert res.get("ok"), f"Parallel reader failed: {res}"
+    assert res["beforeVal"] != res["afterVal"], f"Spectrum slider did not update readout: {res}"
+    assert res["scriptsInRight"] == 0, "Unsafe script/iframe inside sanitized parallel pane"
+    assert res["lLen"] > 100 and res["rLen"] > 100, f"Parallel panes empty: {res}"
+    _assert_clean_page(client, server, "parallel_reader_and_theme_spectrum", base_url)
+    return f"spectrum {res['beforeVal']!r}->{res['afterVal']!r} parallel({res['lLen']}/{res['rLen']} chars)"
+
+
+def _tc_service_worker_v3_and_pwa_studio(
+    client: BrowserDriver, base_url: str, server: _BookHttpServer | None
+) -> str:
+    client.set_window_rect(1280, 800)
+    _open_page(client, base_url, "index.html", server)
+    sw = client.execute_async_script(
+        """
+        const done = arguments[arguments.length - 1];
+        if (!("serviceWorker" in navigator)) {
+          done({ ok: false, err: "serviceWorker missing from navigator" });
+          return;
+        }
+        const timer = setTimeout(() => done({ ok: false, err: "navigator.serviceWorker.ready timed out" }), 12000);
+        navigator.serviceWorker.ready.then(async (reg) => {
+          clearTimeout(timer);
+          const keys = await caches.keys();
+          const hasV3Shell = keys.includes("stochology-pwa-v3-shell");
+          const legacyKeys = keys.filter((k) => /^stochology-pwa-v[12]-/.test(k));
+          const toggle = document.getElementById("stoch-font-toggle");
+          if (toggle) toggle.click();
+          setTimeout(() => {
+            const pwaStatus = document.getElementById("stoch-pwa-status")?.textContent || "";
+            done({
+              ok: true,
+              state: reg.active ? reg.active.state : "none",
+              keys,
+              hasV3Shell,
+              legacyKeys,
+              pwaStatus,
+            });
+          }, 450);
+        }).catch((e) => { clearTimeout(timer); done({ ok: false, err: String(e) }); });
+        """
+    )
+    assert sw.get("ok"), f"Service Worker v3 failed: {sw}"
+    assert sw["hasV3Shell"] is True, f"Missing stochology-pwa-v3-shell in caches: {sw['keys']}"
+    assert sw["legacyKeys"] == [], f"Legacy v1/v2 caches still present: {sw['legacyKeys']}"
+    assert sw["pwaStatus"].strip() != "", f"Empty #stoch-pwa-status: {sw}"
+
+    _open_page(client, base_url, "offline.html", server, wait_shell=False)
+    off = client.execute_script("return { title: document.title, bodyLen: document.body.textContent.trim().length };")
+    assert off["bodyLen"] > 50, f"offline.html empty: {off}"
+    _assert_clean_page(client, server, "service_worker_v3_and_pwa_studio", base_url)
+    return f"sw={sw['state']} caches={sw['keys']} pwaStatus={sw['pwaStatus']!r}"
+
+
+def _tc_mobile_viewport_and_overflow_menu(
+    client: BrowserDriver, base_url: str, server: _BookHttpServer | None
+) -> str:
+    client.set_window_rect(390, 844)
+    _open_page(client, base_url, "01-deciding-without-knowing.html", server)
+    res = client.execute_async_script(
+        """
+        const done = arguments[arguments.length - 1];
+        const deadline = Date.now() + 5000;
+        setTimeout(() => {
+          const scrollW = document.documentElement.scrollWidth;
+          const innerW = window.innerWidth;
+          const moreBtn = document.getElementById("stoch-more-toggle");
+          if (!moreBtn) {
+            done({ scrollW, innerW, hasMore: false, expanded: null });
+            return;
+          }
+          moreBtn.click();
+          (function waitMore() {
+            const expanded = moreBtn.getAttribute("aria-expanded");
+            if (expanded === "true" || Date.now() > deadline) {
+              done({ scrollW, innerW, hasMore: true, expanded });
+              return;
+            }
+            setTimeout(waitMore, 30);
+          })();
+        }, 300);
+        """
+    )
+    assert res["scrollW"] <= res["innerW"] + 2, (
+        f"Mobile horizontal overflow: scrollWidth={res['scrollW']} > innerWidth={res['innerW']}"
+    )
+    if res["hasMore"]:
+        assert res["expanded"] == "true", f"Mobile #stoch-more-toggle did not expand: {res}"
+    _assert_clean_page(client, server, "mobile_viewport_and_overflow_menu", base_url)
+    return f"viewport={res['innerW']}px scrollW={res['scrollW']}px more={res['expanded']}"
+
+
+def _tc_sw_disabled_graceful_degradation(
+    engine: str, binary: str, base_url: str, server: _BookHttpServer | None, timeout_s: float
+) -> str:
+    """Verify web reader + Reading Studio + WASM Lab work with ServiceWorkers disabled."""
+    if engine == "librewolf":
+        ctx: Any = MarionetteClient(
+            binary,
+            extra_prefs={
+                "dom.serviceWorkers.enabled": False,
+                "privacy.resistFingerprinting": True,
+            },
+            timeout_s=timeout_s,
+        )
+    elif engine == "chromium":
+        ctx = CdpClient(binary, sw_disabled=True, timeout_s=timeout_s)
+    else:
+        raise ValueError(f"Unsupported engine: {engine}")
+
+    with ctx as hardened:
+        hardened.set_window_rect(1280, 800)
+        _open_page(hardened, base_url, "01-deciding-without-knowing.html", server)
+        res = hardened.execute_async_script(
+            """
+            const done = arguments[arguments.length - 1];
+            const swPresent = "serviceWorker" in navigator;
+            const toggle = document.getElementById("stoch-font-toggle");
+            if (!toggle) { done({ ok: false, err: "missing #stoch-font-toggle" }); return; }
+            toggle.dispatchEvent(new PointerEvent("pointerenter", { bubbles: true }));
+            setTimeout(() => {
+              toggle.click();
+              setTimeout(() => {
+                const panel = document.getElementById("stoch-font-list");
+                const toast = document.getElementById("stoch-status-toast");
+                window.__stochShell.loadModule("wasm-lab").then((mod) => mod.loadWasmCore()).then((core) => {
+                  done({
+                    ok: true,
+                    swPresent,
+                    panelOpen: !!(panel && (panel.matches(":popover-open") || panel.getBoundingClientRect().height > 50)),
+                    hasToast: !!toast,
+                    wasmBytes: core.sizeBytes,
+                  });
+                }).catch((e) => done({ ok: false, err: String(e) }));
+              }, 350);
+            }, 250);
+            """
+        )
+        assert res.get("ok"), f"SW-disabled profile failed on {engine}: {res}"
+        assert res["swPresent"] is False, f"Expected navigator.serviceWorker disabled, got {res['swPresent']}"
+        assert res["panelOpen"] is True, f"Reading Studio failed with SW disabled on {engine}: {res}"
+        assert res["hasToast"] is False, f"Unexpected error toast when SW disabled on {engine}"
+        assert 0 < res["wasmBytes"] <= 16384, f"WASM failed with SW disabled on {engine}: {res}"
+        _assert_clean_page(hardened, server, f"{engine}:sw_disabled_graceful_degradation", base_url)
+        return f"swPresent={res['swPresent']} studioOpen=True wasm={res['wasmBytes']}B"
+
+
+def run_engine_suite(
+    engine: str,
+    base_url: str,
+    binary: str,
+    server: _BookHttpServer | None = None,
+    *,
+    name_filter: str | None = None,
+    timeout_s: float = 25.0,
+) -> dict[str, Any]:
+    """Execute the 13-scenario E2E suite on a single browser engine (`librewolf` or `chromium`)."""
+    if engine not in ("librewolf", "chromium"):
+        raise ValueError(f"Unsupported engine: {engine}")
+
+    standard_cases: list[tuple[str, Callable[[BrowserDriver, str, _BookHttpServer | None], str]]] = [
+        ("home_shell_and_assets_en", _tc_home_shell_and_assets_en),
+        ("reading_studio_warm_open_race", _tc_reading_studio_warm_open_race),
+        ("part_v_minimap_and_mathjax", _tc_part_v_minimap_and_mathjax),
+        ("command_palette_and_quotients", _tc_command_palette_and_quotients),
+        ("wasm_lab_normative_core", _tc_wasm_lab_normative_core),
+        ("atlas_provenance_anagnorisis_help_dialogs", _tc_atlas_provenance_anagnorisis_help_dialogs),
+        ("svg_zoom_unique_ids", _tc_svg_zoom_unique_ids),
+        ("quote_bookmarks_and_storage_conflict_cross_lang", _tc_quote_bookmarks_and_storage_conflict_cross_lang),
+        ("multilingual_editions_callouts_and_rtl", _tc_multilingual_editions_callouts_and_rtl),
+        ("parallel_reader_and_theme_spectrum", _tc_parallel_reader_and_theme_spectrum),
+        ("service_worker_v3_and_pwa_studio", _tc_service_worker_v3_and_pwa_studio),
+        ("mobile_viewport_and_overflow_menu", _tc_mobile_viewport_and_overflow_menu),
+    ]
+
+    results: list[TestCaseResult] = []
+    selected_standard = [
+        (name, fn) for name, fn in standard_cases if not name_filter or name_filter in name
+    ]
+
+    browser_version = ""
+    if selected_standard:
+        client_ctx: Any = (
+            MarionetteClient(binary, timeout_s=timeout_s)
+            if engine == "librewolf"
+            else CdpClient(binary, timeout_s=timeout_s)
+        )
+        with client_ctx as client:
+            browser_version = str(client.capabilities.get("browserVersion", ""))
+            for name, fn in selected_standard:
+                t0 = time.monotonic()
+                try:
+                    detail = fn(client, base_url, server)
+                    results.append(
+                        TestCaseResult(
+                            name=name,
+                            ok=True,
+                            duration_ms=round((time.monotonic() - t0) * 1000, 1),
+                            detail=detail,
+                        )
+                    )
+                except Exception as exc:
+                    results.append(
+                        TestCaseResult(
+                            name=name,
+                            ok=False,
+                            duration_ms=round((time.monotonic() - t0) * 1000, 1),
+                            error=f"{type(exc).__name__}: {exc}",
+                        )
+                    )
+
+    hardened_name = "sw_disabled_graceful_degradation"
+    if not name_filter or name_filter in hardened_name:
+        t0 = time.monotonic()
+        try:
+            detail = _tc_sw_disabled_graceful_degradation(engine, binary, base_url, server, timeout_s)
+            results.append(
+                TestCaseResult(
+                    name=hardened_name,
+                    ok=True,
+                    duration_ms=round((time.monotonic() - t0) * 1000, 1),
+                    detail=detail,
+                )
+            )
+        except Exception as exc:
+            results.append(
+                TestCaseResult(
+                    name=hardened_name,
+                    ok=False,
+                    duration_ms=round((time.monotonic() - t0) * 1000, 1),
+                    error=f"{type(exc).__name__}: {exc}",
+                )
+            )
+
+    passed = sum(1 for r in results if r.ok)
+    failed = len(results) - passed
+    return {
+        "engine": engine,
+        "binary": binary,
+        "browser_version": browser_version,
+        "base_url": base_url,
+        "total": len(results),
+        "passed": passed,
+        "failed": failed,
+        "results": [asdict(r) for r in results],
+    }
+
+
+def build_parser() -> argparse.ArgumentParser:
+    """Create CLI argument parser for the cross-browser Web Book E2E runner."""
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument(
+        "--engine",
+        choices=("librewolf", "chromium", "all"),
+        default="all",
+        help="Browser engine(s) to execute (default: all)",
+    )
+    parser.add_argument(
+        "--book-dir",
+        type=Path,
+        default=DEFAULT_BOOK_DIR,
+        help="Built mdBook HTML directory to serve on localhost (default: book/)",
+    )
+    parser.add_argument(
+        "--url",
+        default=None,
+        help="External base URL to test instead of serving --book-dir",
+    )
+    parser.add_argument(
+        "--production",
+        action="store_true",
+        help="Target the canonical production URL from .github/checks/publishing.toml",
+    )
+    parser.add_argument(
+        "--expect-commit",
+        default=None,
+        help="Expected commit SHA in live /assets/deploy-meta.json before running remote tests",
+    )
+    parser.add_argument(
+        "--expect-run-id",
+        default=None,
+        help="Expected workflow run_id in live /assets/deploy-meta.json before running remote tests",
+    )
+    parser.add_argument(
+        "--wait-deploy-s",
+        type=float,
+        default=180.0,
+        help="Max seconds to poll /assets/deploy-meta.json for propagation (default: 180)",
+    )
+    parser.add_argument(
+        "--browser",
+        default=None,
+        help="Explicit browser executable (valid only with a single --engine)",
+    )
+    parser.add_argument(
+        "--filter",
+        default=None,
+        help="Run only test cases whose name contains this substring",
+    )
+    parser.add_argument(
+        "--timeout",
+        type=float,
+        default=25.0,
+        help="Per-command browser timeout in seconds (default: 25)",
+    )
+    parser.add_argument(
+        "--json",
+        action="store_true",
+        help="Emit machine-readable JSON report to stdout",
+    )
+    return parser
+
+
+def main(argv: list[str] | None = None) -> int:
+    """CLI entry point for the LibreWolf + Chromium E2E browser suite."""
+    args = build_parser().parse_args(argv)
+    if args.url and args.production:
+        msg = "--url and --production are mutually exclusive"
+        if args.json:
+            print(json.dumps({"error": msg}, indent=2))
+        else:
+            print(f"ERROR: {msg}", file=sys.stderr)
+        return 2
+
+    engines = ["librewolf", "chromium"] if args.engine == "all" else [args.engine]
+    if args.browser and len(engines) > 1:
+        msg = "--browser requires a single --engine (librewolf or chromium)"
+        if args.json:
+            print(json.dumps({"error": msg}, indent=2))
+        else:
+            print(f"ERROR: {msg}", file=sys.stderr)
+        return 2
+
+    resolved_bins: list[tuple[str, str, str]] = []
+    for eng in engines:
+        found = (
+            find_librewolf_binary(args.browser)
+            if eng == "librewolf"
+            else find_chromium_binary(args.browser)
+        )
+        if found is None:
+            env_var = "LIBREWOLF_BIN" if eng == "librewolf" else "CHROME_BIN"
+            msg = f"No runnable {eng} executable found (checked {env_var} and standard paths)"
+            if args.json:
+                print(json.dumps({"error": msg}, indent=2))
+            else:
+                print(f"ERROR: {msg}", file=sys.stderr)
+            return 2
+        resolved_bins.append((eng, found[0], found[1]))
+
+    server: _BookHttpServer | None = None
+    deploy_meta: dict[str, Any] | None = None
+    try:
+        remote_url = load_production_url() if args.production else args.url
+        if remote_url:
+            base_url = remote_url.rstrip("/")
+            if args.expect_commit or args.expect_run_id:
+                try:
+                    deploy_meta = wait_for_live_deploy(
+                        base_url,
+                        expect_commit=args.expect_commit,
+                        expect_run_id=args.expect_run_id,
+                        wait_s=args.wait_deploy_s,
+                    )
+                except RuntimeError as exc:
+                    if args.json:
+                        print(json.dumps({"error": str(exc)}, indent=2))
+                    else:
+                        print(f"ERROR: {exc}", file=sys.stderr)
+                    return 1
+            asset_failures = verify_remote_origin_and_assets(base_url)
+            if asset_failures:
+                if args.json:
+                    print(
+                        json.dumps(
+                            {
+                                "error": "Remote critical asset verification failed",
+                                "base_url": base_url,
+                                "asset_failures": asset_failures,
+                            },
+                            indent=2,
+                        )
+                    )
+                else:
+                    print(f"ERROR: Remote critical asset verification failed on {base_url}:", file=sys.stderr)
+                    for af in asset_failures:
+                        print(f"  - {af}", file=sys.stderr)
+                return 1
+        else:
+            book_dir = args.book_dir.resolve()
+            if not (book_dir / "index.html").is_file() or not (book_dir / "assets" / "stoch_abi.wasm").is_file():
+                msg = (
+                    f"Hydrated book directory incomplete at {book_dir} "
+                    "(run mdbook build && python3 tools/build_web_assets.py book --build-wasm)"
+                )
+                if args.json:
+                    print(json.dumps({"error": msg}, indent=2))
+                else:
+                    print(f"ERROR: {msg}", file=sys.stderr)
+                return 2
+            server = _BookHttpServer(book_dir).start()
+            base_url = server.base_url
+
+        reports: list[dict[str, Any]] = []
+        for eng, binary, version_line in resolved_bins:
+            rep = run_engine_suite(
+                eng,
+                base_url,
+                binary,
+                server,
+                name_filter=args.filter,
+                timeout_s=args.timeout,
+            )
+            rep["version_line"] = version_line
+            if deploy_meta is not None:
+                rep["deploy_meta"] = deploy_meta
+            reports.append(rep)
+    finally:
+        if server is not None:
+            server.stop()
+
+    total = sum(r["total"] for r in reports)
+    passed = sum(r["passed"] for r in reports)
+    failed = sum(r["failed"] for r in reports)
+
+    if args.json:
+        print(
+            json.dumps(
+                {"total": total, "passed": passed, "failed": failed, "engines": reports},
+                indent=2,
+            )
+        )
+    else:
+        for rep in reports:
+            print(f"{rep['engine']} E2E ({rep['version_line']}) -> {rep['base_url']}")
+            for r in rep["results"]:
+                status = "PASS" if r["ok"] else "FAIL"
+                info = r["detail"] if r["ok"] else r["error"]
+                print(f"  [{status}] {r['name']} ({r['duration_ms']} ms) — {info}")
+            print(
+                f"Engine summary ({rep['engine']}): {rep['passed']}/{rep['total']} passed, {rep['failed']} failed.\n"
+            )
+        print(f"Overall summary: {passed}/{total} passed, {failed} failed.")
+
+    if total == 0:
+        return 2
+    return 0 if failed == 0 else 1
+
+
+if __name__ == "__main__":
+    raise SystemExit(main())
