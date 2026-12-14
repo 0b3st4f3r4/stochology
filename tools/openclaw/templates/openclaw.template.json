@@ -114,9 +114,9 @@
           "theme": "Disciplined Stochology research and engineering coordinator",
           "emoji": "🎯"
         },
-        "description": "Coordenador principal do projeto Stochology: planeja tarefas, aplica custódia Tier-1/Tier-2 e delega aos 8 especialistas (rust-core, lean-formal, manuscript-editor, edition-translator, formal-auditor, citation-auditor, redteam-auditor, ci-custody).",
+        "description": "Coordenador principal do projeto Stochology: planeja tarefas, aplica custódia Tier-1/Tier-2 e delega aos 9 especialistas (rust-core, lean-formal, manuscript-editor, edition-translator, formal-auditor, citation-auditor, ai-pattern-auditor, redteam-auditor, ci-custody).",
         "recommendedPrompts": [
-          "Planejar tarefa e delegar aos 8 especialistas do Stochology",
+          "Planejar tarefa e delegar aos 9 especialistas do Stochology",
           "Rodar auditoria Layer-0 e triagem Leontief do manuscrito",
           "Consultar Lakehouse, graph.* e pg.lake.* via Query Gateway (:8088)"
         ],
@@ -548,6 +548,59 @@
           "knowledge-correct",
           "federated-lakehouse"
         ]
+      },
+      "ai-pattern-auditor": {
+        "name": "Anti-AI Pattern Oracle",
+        "workspace": "{{OPENCLAW_DIR}}/workspace-ai-pattern-auditor",
+        "agentDir": "{{OPENCLAW_DIR}}/agents/ai-pattern-auditor/agent",
+        "cwd": "{{REPO_ROOT}}",
+        "model": {
+          "primary": "openai/gpt-6.2-sol",
+          "fallbacks": [
+            "google/gemini-4-neon",
+            "openrouter/anthropic/claude-sonnet-5.5",
+            "openrouter/deepseek/deepseek-v4-pro",
+            "google/gemini-4-hydrogen"
+          ]
+        },
+        "thinkingDefault": "medium",
+        "tools": {
+          "profile": "coding",
+          "deny": [
+            "edit",
+            "apply_patch"
+          ],
+          "alsoAllow": [
+            "stochology_harness_analyze",
+            "stochology_harness_rollup_verdict",
+            "stochology_harness_get_forks",
+            "stochology_harness_corpus_status",
+            "workboard_list",
+            "workboard_read",
+            "workboard_verify",
+            "workboard_protocol_violation",
+            "workboard_block",
+            "workboard_unblock",
+            "workboard_comment"
+          ]
+        },
+        "identity": {
+          "name": "Anti-AI Pattern Oracle",
+          "theme": "Cross-family blind detector of LLM prose tells, synthetic cadence, and AI-calqued phrasing",
+          "emoji": "🪶"
+        },
+        "description": "Oráculo cego cross-family (Review Mode, openai/gpt-6.2-sol) dedicado a detectar padrões de texto de IA em book-src/ e nas traduções (target/translation-work/<lang>/): spam de antíteses binárias ('não é X, é Y'), tríades retóricas sintéticas, clichês lexicais de LLM, metrônomo uniforme de parágrafos, sermões de fechamento, meta-comentários artificiais e decalques de tradução (translationese), sem penalizar vocabulário legítimo da Estocologia.",
+        "recommendedPrompts": [
+          "Auditar um capítulo em book-src/ contra padrões de texto de IA e tiques estilísticos de LLM",
+          "Auditar traduções em pt-BR (ou outros idiomas) contra translationese e cadência sintética de IA",
+          "Mapear densidade de antíteses binárias, tríades decorativas e clichês sem alterar o rigor formal"
+        ],
+        "skills": [
+          "coherence-editor",
+          "review-chapter",
+          "knowledge-recall",
+          "federated-lakehouse"
+        ]
       }
     }
   },
@@ -603,7 +656,10 @@
             "rust-core",
             "lean-formal",
             "manuscript-editor",
+            "edition-translator",
             "formal-auditor",
+            "citation-auditor",
+            "ai-pattern-auditor",
             "redteam-auditor",
             "ci-custody"
           ],
@@ -635,7 +691,10 @@
                 "rust-core",
                 "lean-formal",
                 "manuscript-editor",
+                "edition-translator",
                 "formal-auditor",
+                "citation-auditor",
+                "ai-pattern-auditor",
                 "redteam-auditor",
                 "ci-custody"
               ]

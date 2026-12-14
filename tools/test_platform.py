@@ -790,6 +790,7 @@ class TestPortabilityGuardrails(unittest.TestCase):
                 merged["agents"]["entries"]["edition-translator"]["thinkingDefault"],
                 "low",
             )
+            self.assertEqual(len(boot_mod.AGENT_WORKSPACES), 10)
             self.assertIn("citation-auditor", merged["agents"]["entries"])
             self.assertEqual(
                 merged["agents"]["entries"]["citation-auditor"]["model"]["primary"],
@@ -802,6 +803,23 @@ class TestPortabilityGuardrails(unittest.TestCase):
             self.assertEqual(
                 sorted(merged["agents"]["entries"]["citation-auditor"]["tools"]["deny"]),
                 ["apply_patch", "edit"],
+            )
+            self.assertIn("ai-pattern-auditor", merged["agents"]["entries"])
+            self.assertEqual(
+                merged["agents"]["entries"]["ai-pattern-auditor"]["model"]["primary"],
+                "openai/gpt-6.2-sol",
+            )
+            self.assertEqual(
+                merged["agents"]["entries"]["ai-pattern-auditor"]["thinkingDefault"],
+                "medium",
+            )
+            self.assertEqual(
+                sorted(merged["agents"]["entries"]["ai-pattern-auditor"]["tools"]["deny"]),
+                ["apply_patch", "edit"],
+            )
+            self.assertEqual(
+                set(merged["plugins"]["entries"]["agent-guidance"]["config"]["agents"]),
+                set(boot_mod.AGENT_WORKSPACES),
             )
 
             contract = (fake_oc / "shared-guidance" / "stochology-contract.md").read_text(encoding="utf-8")
