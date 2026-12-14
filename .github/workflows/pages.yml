@@ -213,7 +213,8 @@ jobs:
             sudo apt-get install -y --no-install-recommends chromium-browser
           fi
           librewolf --version
-          (command -v google-chrome || command -v chromium || command -v chromium-browser) | xargs -r -I{} {} --version
+          CHROME_BIN="$(command -v google-chrome || command -v chromium || command -v chromium-browser)"
+          "$CHROME_BIN" --version
 
       - name: pre-deploy E2E gate (LibreWolf + Chromium on built book/)
         run: python3 tools/e2e_web.py --engine all --book-dir book
@@ -302,7 +303,8 @@ jobs:
             sudo apt-get install -y --no-install-recommends chromium-browser
           fi
           librewolf --version
-          (command -v google-chrome || command -v chromium || command -v chromium-browser) | xargs -r -I{} {} --version
+          CHROME_BIN="$(command -v google-chrome || command -v chromium || command -v chromium-browser)"
+          "$CHROME_BIN" --version
 
       - name: run live E2E suite against https://stochology.org
         env:

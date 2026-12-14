@@ -595,7 +595,8 @@ jobs:
             sudo apt-get update
             sudo apt-get install -y --no-install-recommends chromium-browser
           fi
-          (command -v google-chrome || command -v chromium || command -v chromium-browser) | xargs -r -I{} {} --version
+          CHROME_BIN="$(command -v google-chrome || command -v chromium || command -v chromium-browser)"
+          "$CHROME_BIN" --version
 
       - name: build and hydrate web book (en, pt-BR, ar, ja)
         run: |
