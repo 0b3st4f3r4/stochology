@@ -166,7 +166,7 @@ Even when you carry an umbrella, windblown rain rarely leaves you completely dry
 
 ### Putting clear names on the trade-off
 
-Before writing symbols, pause for a guardrail about what letters on a page can and cannot claim. Assigning letters to costs and losses is only a magnifying glass for comparing material stakes clearly; it is never a license to price human dignity, excuse underfunded public safety, or reduce community danger to a private market bet.
+Letters on a page can compare material stakes clearly, nothing more. Assigning symbols to costs and losses never licenses pricing human dignity, excusing underfunded public safety, or reducing community danger to a private market bet.
 
 With that boundary in view, give each piece of the morning choice a clean symbol:
 
@@ -253,7 +253,7 @@ Another worker walks an exposed route carrying uninsured tools, school notebooks
 
 ### Four hidden assumptions that break the rule
 
-Before treating $p^\ast$ as a settled formula, surface four boundaries baked silently into $\mathbb{E}[\text{Cost}]$:
+Before relying on $p^\ast$, run four checks on when the expected-cost rule $\mathbb{E}[\text{Cost}]$ can mislead:
 
 1. **Whose harm gets counted:** There is no neutral, view-from-nowhere objectivity (Harding 1991); applied to a cost–loss rule, the cutoff $p^\ast$ depends completely on whose losses $L$ are entered onto the ledger. Arguing over storm warnings without asking who bears the damage is talking past each other.
 2. **Risk neutrality versus ruin barriers:** Expected-cost averages treat two moderate setbacks as interchangeable with one shock twice as big. That linearity fails completely whenever a single unbuffered storm pushes a household, clinic, or ecosystem across an absorbing **ruin barrier** (bankruptcy, organ failure, or permanent habitat collapse) from which no recovery happens. Near ruin, prudent survival acts far earlier than the linear cutoff predicts.
@@ -272,7 +272,7 @@ Across cultures, careful observers named that closing window long before modern 
 
 Later, Hippocratic physicians called that narrow opening **καιρός** (*kairós*), the decisive moment that refuses to wait for complete proof (Hippocrates c. 400 BCE, *Aphorisms* I.1), already recalled in the Prologue. Across the Atlantic, Nahuatl moral philosophy pictured earthly life (**tlalticpac**, "on the summit of the earth") as slippery footing where a careless step carries lasting consequences (Anderson & Dibble 1969; Burkhart 1989).
 
-When waiting lets irreversible ruin close in, demanding perfect proof before acting guarantees destruction by the very hazard you waited to confirm. Better forecasts arriving tomorrow arrive too late for today's flood.
+Demanding complete proof before acting fails whenever delay itself turns preventable harm into irreversible ruin.
 
 The opposite mistake also harms people: mistaking a small, reversible step for a permanent lock-in, or solving the wrong problem with impressive precision. Alongside Type I errors (raising a false alarm) and Type II errors (missing a real hazard), Allyn Kimball (1957) identified an **error of the third kind**: giving the right answer to the wrong problem, which in institutions can let a technically neat calculation proceed while wider downstream damage unfolds unnoticed.
 
@@ -286,7 +286,7 @@ Separating preparation before release from wind afterward solves two everyday pr
 
 The exact same boundary governs public warning. Speaking honestly from the evidence in hand is within your reach; whether authorities heed that warning lies downstream.
 
-Pause here for a vital guardrail against turning *télos* into individualist mythology. Morality and sound judgment are **not** private "superpowers" exercised by lone heroic archers rising above broken institutions, nor does distinguishing aim from outcome excuse resigning passively to rigged conditions. Reliable aim is formal and collective: it grows out of recognizing concrete material vulnerabilities, pooling honest records, and building shared safeguards that protect everyone in the storm's path.
+Reliable aim is formal and collective: it grows out of recognizing concrete material vulnerabilities, pooling honest records, and building shared safeguards that protect everyone in the storm's path. Sound judgment and morality are **not** private "superpowers" exercised by lone heroic archers rising above broken institutions, nor does distinguishing *télos* from outcome excuse resigning passively to rigged conditions.
 
 Once we see that time closes before proof arrives and that aim must be separated from outcome luck, the next step is gathering all three arenas of this predicament into one coherent map.
 

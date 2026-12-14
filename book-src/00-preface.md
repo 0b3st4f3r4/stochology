@@ -50,15 +50,15 @@ Think of a difficult conversation with someone you care about or work with close
 
 Demanding that the portrait formed inside someone else's head match our exact wish is a quiet punishment we inflict on ourselves. Being understood by another free person is completely different from controlling how they understand us.
 
-An old Stoic image, the archer, helps separate two things anxiety loves to blur. When an archer draws a bow, steady posture, clear focus, and an honest release belong completely to the archer's care. Once the arrow leaves the string, however, sudden crosswinds can push it off course, and wishing harder cannot steer an arrow mid-flight.
+An old Stoic image, the archer, helps separate two things anxiety loves to blur. When an archer draws a bow, drawing steadily and releasing cleanly belong to the archer's craft. Once the arrow leaves the string, however, sudden crosswinds can push it off course, and wishing harder cannot steer an arrow mid-flight.
 
 Ancient thinkers gave precise names to this boundary. Antipater of Tarsus defined the internal, continuous duty of doing everything in one's power to aim well as **télos**, contrasting it with the external target itself, **skopós**, a Stoic distinction preserved in Stobaeus (1884, *Ecl.* II.76–77) that revised the earlier definition at II.47.7–11 where *télos* was still identified with *teûxis* (attaining the mark). Cicero's spear-or-arrow simile (45 BCE, *De Finibus* III.22) stated that Stoic boundary, while Plutarch's later hostile Academic critique (c. 100 CE, *De comm. not.* 1070f–1071e), attacking Antipater's distinction as paradoxical, left the line between aiming well and commanding the outcome sharply etched in the record.
 
 Parallel traditions reached the same insight far from Athens. The *Bhagavad Gītā* separates careful duty over action from any claim to own its external fruits (Radhakrishnan 1948), and Sunzi separates self-secured readiness from accidents outside one's reach (Griffith 1963).
 
-In conversation, clarity, presence, and honesty lie in our hands. How a spoken word lands passes through the listener's own history, worries, and limits. Trying to force reception asks the arrow to keep obeying the hand after release.
+In conversation, choosing what to say plainly and truthfully lies in our hands. How a spoken word lands passes through the listener's own history, worries, and limits. Trying to force reception asks the arrow to keep obeying the hand after release.
 
-Right here, we must block a common distortion before it takes root. Separating what lies in your hands from the wind in flight **never** means accepting rigged conditions or telling exposed people to stay calm while their shelter burns. Inner discipline does not replace safe tools, fair pay, or real reserves; it simply keeps us from lying about what our hands control so we can organize honestly with others to fix the conditions around us.
+Inner discipline cannot replace safe tools, fair pay, or real reserves. Separating what lies in your hands from the wind in flight **never** means accepting rigged conditions or telling exposed people to stay calm while their shelter burns; it keeps us from lying about what our hands control so we can organize honestly with others to fix the conditions around us.
 
 When we forget the boundary between honest aim and controlling reception, shared life turns into surveillance. We stop looking at the world to learn and start staring at scoreboards to manage appearances.
 
@@ -66,7 +66,7 @@ Suppose a neighborhood clinic or public school starts tracking waiting times or 
 
 Two independent traditions, together with a famous audit-literature condensation, trace how this happens. Charles Goodhart (1975) observed that a statistical regularity established under one regime tends to collapse once pressure is placed on it for control, a warning Marilyn Strathern (1997) condensed into the maxim that when a measure becomes a target, it ceases to be a good measure. Independently in social evaluation, Donald Campbell (1979) showed that the more any quantitative social indicator is used for high-stakes decisions, the more it faces pressure to corrupt the very social process it was meant to monitor.
 
-Notice something crucial that ordinary intuition often misses: metrics break even when nobody is cheating out of malice. Whenever a noisy score is pushed hard toward an extreme, selection picks up luck and measurement error along with real performance, so the link between the scoreboard and reality degrades even in good faith (Manheim & Garrabrant 2018).
+Metrics can fail even when nobody cheats. Whenever a noisy score is pushed hard toward an extreme, selection picks up luck and measurement error along with real performance, so the link between the scoreboard and reality degrades even in good faith (Manheim & Garrabrant 2018).
 
 Behind that breakdown, relations among living people harden into independent scoreboards that end up bossing their own makers around (Marx 1867). At the same time, flat administrative grids built from far away to make society easy to read from an office strip away practical local know-how (Scott 1998), while forcing another human mind to mirror our wishes erases the distinctness of the person who listens (Adorno 1966).
 
@@ -96,11 +96,11 @@ When we give others room to see from where they stand, and quarantine unresolved
 
 In an honest shot, wind deflects the arrow in flight. In manipulation, the air is fouled before release.
 
-Sometimes the gap between what we do and how we are judged is not honest misunderstanding at all. It comes from deliberate tampering: filtering records at the archive gate, hiding inconvenient losses, and steering group anger toward an easy target while those in charge protect themselves.
+Deliberate tampering widens the gap between what people do and how they are judged: officials filter records at the archive gate, hide inconvenient losses, and steer group anger toward an easy target while protecting themselves.
 
-Here we must block a second tempting trap before anyone uses it. People often hear a critique of bad bureaucracy and jump to the slogan that dismantling public rules in favor of an unregulated market will set everyone free. In practice, unchecked private enclosure and unchecked top-down state command act as structural twins, not opposites (Bakunin 1873/1990; Kropotkin 1902).
+Critiquing bad bureaucracy never justifies dismantling public rules in favor of an unregulated market. In practice, unchecked private enclosure and unchecked top-down state command act as structural twins rather than opposites (Bakunin 1873/1990; Kropotkin 1902).
 
-Both concentrate power upward and push exposure downward. Under coercive market enclosure as under unaccountable state command, rulers pocket calm-weather gains, dump crisis losses onto the common ledger, and silence whoever tries to protect shared reserves before storms hit. Stripping away public safeguards does not bring freedom; it simply hands the scoreboard to monopolies and private gatekeepers who answer to no one.
+Both concentrate power upward and push exposure downward. Under coercive market enclosure as under unaccountable state command, rulers pocket calm-weather gains, dump crisis losses onto the common ledger, and silence whoever tries to protect shared reserves before storms hit. When public safeguards disappear, monopolies and private gatekeepers take control of the scoreboard while answering to no one.
 
 When dishonesty threatens to come to light under manipulative rule, a familiar tactic takes over: manufacturing a **scapegoat** (Girard 1986 [1982]). Someone at the most exposed edge absorbs collective anger so the group feels as if it is delivering justice while actually shielding the real fraudster and walking straight toward ruin.
 
@@ -141,11 +141,11 @@ Closed offices fail right at this threshold. Without close, patient investigatio
 
 Even when leaders claim to speak for science or history, a firm boundary holds: technical skill earns freely tested advice, never coercive command. As Mikhail Bakunin warned (1882/1970 [1871]), crowning any academy, technocracy, or directorate over living people corrupts both knowledge and the governors through privilege.
 
-Once that boundary is crossed, coordination slides into the engineering of consent. Open understanding sought through shared reasons gives way to hidden strategic calculation (Habermas 1984 [1981]). Leaders withhold or tilt information so people reason inside a maze engineered to lead to a single pre-picked exit, creating the illusion of free agreement after capture has already occurred.
+Once that boundary is crossed, open understanding sought through shared reasons gives way to hidden strategic calculation (Habermas 1984 [1981]). Leaders withhold or tilt information so people reason inside a maze built around a single pre-picked exit, leaving the appearance of free agreement after capture has already occurred.
 
-Clear agreements dissolve into convenient vagueness, silent rule changes, and unconsented risk. As philosopher T. M. Scanlon (1998) framed moral justification, no collective convenience justifies imposing grave individual burdens under principles that an affected person could reasonably reject. Steering people through mental traps reduces another person's intelligence to a disposable gear in a machine fueled by their own exhaustion, without permission to inspect or contest the design (Kant 1996 [1785]).
+Clear agreements then dissolve into vague wording, silent rule changes, and unconsented risk. Under T. M. Scanlon's (1998) account of moral justification, no collective convenience excuses imposing grave individual burdens on principles an affected person could reasonably reject, and steering someone through hidden traps reduces their intelligence to a disposable gear without permission to inspect or contest the design (Kant 1996 [1785]).
 
-Notice what happens when direction stops issuing loud commands and instead wraps its rules inside automated schedules, menus, and scores. People can feel like free partners signing up voluntarily, even while carrying every hidden risk. That subtle trap has a clear name and a concrete test.
+Automated schedules, menus, and scoring rules can replace loud commands altogether, inviting people to sign up as if they were free partners while shifting every hidden operational risk onto their shoulders.
 
 ## The Hidden Frame and the Arrow Test
 
@@ -155,7 +155,7 @@ To see the difference, compare two simple arrangements. In genuine **composition
 
 Consider a concrete example: an automated shift-dispatch schedule for delivery riders or clinic aides. On the surface, it looks like a neutral matching board where independent schedules meet (composition). In reality, one party writes the hidden scoring weights, penalizes anyone who refuses a bad slot, and dumps all idle waiting risk and physical wear onto the workers (subsumption).
 
-Here we must block a third distortion straight away. Market propaganda routinely sells subsumption as "flexibility", "free choice", or "being your own boss". Calling one-sided risk shifting "freedom" does not make the arrangement equal; it merely dresses up old subordination so social relations once again look like neutral facts of nature or technology (Marx 1867). Beyond familiar material exploitation and coloniality, domination carries this epistemic layer that falsifies how people coordinate (Marx & Engels 1845/1932; Rivera Cusicanqui 2012).
+Market propaganda routinely sells subsumption as "flexibility", "free choice", or "being your own boss". Calling one-sided risk shifting "freedom" leaves the inequality intact; it dresses up old subordination so social relations once again look like neutral facts of nature or technology (Marx 1867). Beyond familiar material exploitation and coloniality, domination carries this epistemic layer that falsifies how people coordinate (Marx & Engels 1845/1932; Rivera Cusicanqui 2012).
 
 Even after workers see through the slogan, the trap does not vanish by insight alone. A piece-rate countdown timer or an automated penalty clock continues dictating the pace of every shift on the floor regardless of what anyone thinks in private. Because these **material mediations** keep enforcing subsumption even after the veil falls, honest critique must inspect both beliefs and the machinery itself, asking three sharp questions of every arrangement (developed in full later in the treatise):
 
@@ -173,7 +173,7 @@ Before any crosswind hits the shot in flight, the **Arrow Test** asks where the 
 
 Directing shared life exists to secure the free exercise of reason rather than govern bodies through fear (Spinoza 2007 [1670]). Free cooperation builds on horizontal federation and mandated delegates who can be recalled by those who live with the results (Proudhon 1863/1979), alongside everyday mutual aid (Kropotkin 1902).
 
-Equally vital, and here we block a fourth common distortion, self-governing commons are not corporate voluntarism or "anything-goes" deregulation. Elinor Ostrom's empirical work on polycentric stewardship of shared forests, fisheries, and irrigation systems showed that durable commons rely on binding shared rules, transparent monitoring by the community itself, and **graduated sanctions** against anyone who pillages the common stock (Ostrom 1990).
+Self-governing commons are neither corporate voluntarism nor "anything-goes" deregulation. Elinor Ostrom's empirical work on polycentric stewardship of shared forests, fisheries, and irrigation systems showed that durable commons rely on binding shared rules, transparent monitoring by the community itself, and **graduated sanctions** against anyone who pillages the common stock (Ostrom 1990).
 
 Accepting a duty to coordinate rules out manipulation. As Errico Malatesta (1891/2014) insisted against authoritarian shortcuts, means cannot be severed from ends: methods built on coercion or hidden tutelage reproduce domination rather than free cooperation. When coordinators give up invisible control, an organization stops acting as a shadow theater and returns to cooperation among whole minds.
 
@@ -209,6 +209,6 @@ Knowledge grows through colliding with reality and acting again on wider ground 
 
 When an inherited normality itself chokes life (Canguilhem 1943/1966), standing still already sides with harm. When real impact shatters outworn maps, honesty demands admitting what failed and recovering overlooked counsel, in the spirit of the Akan **Sankofa** proverb of going back with critical examination to fetch what was forgotten rather than burying mistakes under silence (Twi oral tradition; Gyekye 1996). That means setting new landmarks forward in the public record without erasing earlier sworn promises, and owning responsibility for what gets built next.
 
-Integrity in speech asks for little artifice and real ballast. It asks us to aim well from lived ground, free from the vanity of the mirror and the fetish of targets. It asks us to separate honest disagreement from ambush, protect human labor, common reserves, and sworn agreements against scapegoating, and refuse every form of direction built on deceit.
+Integrity in speech requires real ballast rather than artifice: aiming honestly from lived ground, keeping disagreement distinct from ambush, protecting shared reserves and sworn agreements against scapegoating, and refusing covert manipulation.
 
-When those commitments walk together in practice, uncertainty stops serving as an excuse for arbitrariness, and human speech regains its weight in history. From this threshold, [Part I — Introduction](part-i-introduction.md) and [Chapter 01](01-deciding-without-knowing.md) begin the everyday practice of deciding before certainty arrives.
+Before outcomes are known, people still have to check their evidence, protect real margins, and bind decision makers to the risks they impose. From this threshold, [Part I — Introduction](part-i-introduction.md) and [Chapter 01](01-deciding-without-knowing.md) begin that everyday practice.

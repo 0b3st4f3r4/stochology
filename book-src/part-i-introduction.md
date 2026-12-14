@@ -22,7 +22,7 @@ Acting under uncertainty is not a school puzzle where all the odds sit neatly on
 
 A town preparing for heavy rain, a clinic triaging arriving patients, or a maintenance crew inspecting an aging bridge cannot pause time while committees gather complete proof. Waiting is itself a physical choice with physical consequences.
 
-This predicament is neither a lone gamble in a private market nor a test of isolated personal willpower. Every choice unfolds inside shared material conditions where preparation, records, and safety rules are built collectively, and where one party's shortcut often lands on neighbors who had no say.
+Every real choice unfolds inside shared material conditions where preparation, records, and safety rules are built collectively, and where one party's shortcut can leave neighbors bearing costs they had no say in.
 
 [Chapter 01](01-deciding-without-knowing.md) opens the three connected arenas introduced in the Prologue: a real **World** where storms, equipment limits, and hazards unfold; an **Archive** that records only part of what happened; and an **Institution**, which is the concrete arena where the **Governance** safeguard operates across divided responsibilities and incentives.
 
@@ -34,11 +34,11 @@ You cannot judge any step of that funnel in isolation without losing what connec
 
 Three reassuring habits routinely hide danger until damage has already arrived. Each habit mistakes a convenient summary for a reliable picture of what could happen next.
 
-First comes the comfort of the typical day. [Chapter 02](02-the-average-is-not-the-story.md) separates the average from the story it is asked to tell. Two regions can share the exact same average rainfall or average delay while behaving completely differently when trouble hits: an average hides how widely outcomes scatter, how concentrated the worst events are, and how real harm often climbs much faster than ordinary variation suggests.
+Two regions can share the exact same average rainfall or average transit delay while behaving completely differently when trouble hits. [Chapter 02](02-the-average-is-not-the-story.md) breaks the comfort of the typical day by showing how an average hides wide dispersion, concentrated extremes, and damage that climbs much faster than ordinary variation suggests.
 
-Second comes the comfort of a quiet track record. [Chapter 03](03-the-biggest-number-in-the-room.md) separates the biggest flood, outage, or fire in a local logbook from what physical survival actually requires. A short, calm streak proves almost nothing about rare shocks, and staying intact depends on holding real physical buffers that outlast the time needed to repair and recover.
+Can a short, quiet logbook tell you how high to build a levee or how much reserve stock to hold? [Chapter 03](03-the-biggest-number-in-the-room.md) separates the biggest flood, outage, or fire on record from what physical survival actually requires, showing why staying intact depends on buffers that outlast repair and recovery times.
 
-Third comes the comfort of hindsight. [Chapter 04](04-it-worked-so-i-was-right.md) separates how carefully a person or team aimed before acting from whether the outcome turned out well. Calm weather and silent failures can make reckless luck look like brilliance, while a sudden streak of bad luck can punish honest, well-founded preparation.
+Hindsight offers a third false comfort, because calm weather and silent failures can make reckless luck look like brilliance while bad luck punishes solid preparation. [Chapter 04](04-it-worked-so-i-was-right.md) separates how carefully a person or team aimed before acting from whether the outcome happened to turn out well.
 
 Taken together, these three checks establish our first working warning: a ledger of calm past outcomes does not prove that a system is safe or that past choices were sound. Even more trouble enters once those outcomes are counted, filtered, and turned into official tables, which brings us from individual comforts to institutional scorecards.
 
@@ -46,11 +46,11 @@ Taken together, these three checks establish our first working warning: a ledger
 
 Counts, screening alerts, missing rows, and performance scorecards add further filters between what happens in the world and what reaches a decision maker's desk. Every table leaves out part of reality, and people also change what they do once they see what the table rewards.
 
-[Chapter 05](05-what-a-number-doesnt-say.md) asks what a crisp-looking number hides behind its decimal places. A number can look exact while resting on an uncalibrated instrument or an early draft estimate that will later be revised, and an alarm system looking for a rare danger can generate so many false alerts that frontline workers simply run out of attention.
+A decimal reading can look exact while resting on an uncalibrated instrument or a provisional draft that will later be revised, and an alarm built to catch a rare danger can swamp frontline workers with false alerts until attention gives out. [Chapter 05](05-what-a-number-doesnt-say.md) traces what crisp-looking numbers leave unsaid.
 
-[Chapter 06](06-who-is-missing-from-the-table.md) asks who never made it onto the spreadsheet at all. Blank cells are not the same as verified zeros, and real lives often disappear entirely when a form has no column for them, turning selective archives into distorted inputs along the irreversible spiral funnel across World, Archive, and Institution.
+Who never made it onto the spreadsheet at all? In [Chapter 06](06-who-is-missing-from-the-table.md), blank cells stop looking like verified zeros: when a form has no column for exposed lives, selective archives feed distorted inputs forward along the irreversible spiral funnel across World, Archive, and Institution.
 
-[Chapter 07](07-when-the-measure-becomes-the-goal.md) asks what happens once people and organizations know they are graded by a number. Good benchmarks lose their meaning when teams optimize the proxy rather than the safety goal, warping daily behavior and contaminating tomorrow's archive before anyone audits the damage.
+Once people and organizations know they are graded by a single score, teams begin optimizing the proxy instead of the safety goal. [Chapter 07](07-when-the-measure-becomes-the-goal.md) shows how gaming warps daily work and contaminates tomorrow's archive before anyone audits the damage.
 
 Three lessons meet at a single boundary: every institutional number is a partial claim about a wider world, filtered through a selective record, inside a community that reacts to being measured. Because distorted records, thin physical buffers, and unaccountable rules amplify one another, the final step of Part I asks how those protections fit together.
 
@@ -82,7 +82,7 @@ Throughout this journey, the book argues from explicit ethical commitments as we
 
 By contrast, the architectural counts in [Appendix B](appendix-b-architecture-verification.md) and the attention-capacity limits in [Chapter 95](95-collision-at-ten-bits-per-second.md) are structural results a reader can check directly without sharing those political commitments. Whenever a chapter cites a thinker or historical tradition, the reference locates an idea in a human lineage; it never replaces showing the reason in plain view.
 
-Recognizing where you already stand in that landscape makes the rest of the book easier to navigate. Before diving into Chapter 01, it helps to see how readers from different walks of life can enter these pages.
+You do not need to read every section in a single fixed order before putting these ideas to work; readers can enter directly through a problem from their own practice.
 
 ## Reading from your practice
 
