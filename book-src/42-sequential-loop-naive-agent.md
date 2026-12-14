@@ -227,9 +227,9 @@ To see why raw served shares mislead, compare two policies over horizon $T > 0$ 
 
 ### When the naive rule is the correct rule
 
-Full precautionary buffers are mandatory when ruin is reachable or harm crosses community boundaries. By contrast, suppose actions are strictly reversible and the absorbing barrier cannot be reached under a **hard budget constraint**, meaning no implicit bailout masks deficits (`soft budget constraint`, Kornai 1986). Suppose also that third-party reception perimeters ($\Theta\_{\mathrm{basin}}$) face auditable non-export.
+Full precautionary buffers are mandatory when ruin is reachable or harm crosses community boundaries. By contrast, suppose actions are strictly reversible and the absorbing barrier cannot be reached under a **hard budget constraint**, meaning no implicit bailout masks deficits (`soft budget constraint`, Kornai 1986). Suppose also that physical non-export across external reception perimeters (whose completed trajectory is audited only ex post via $\Theta\_{\mathrm{basin}}$) is pre-sealed under independent external custody rather than attested by the acting steward.
 
-Under those narrow conditions, precautionary survival buffering is unnecessary, and idle buffer $B\_t$ may be dropped whenever reversible shortfall costs are linear or outweighed by buffer carrying costs, while $S\_{\mathrm{epi}}$ and $S\_{\mathrm{gov}}$ stay active to verify that absorption and spillover remain excluded, reversing the precautionary default only where reversibility and non-export are audited rather than retreating to naive point optimization.
+Under those narrow conditions, precautionary survival buffering is unnecessary, and idle buffer $B\_t$ may be dropped whenever reversible shortfall costs are linear or outweighed by buffer carrying costs, while $S\_{\mathrm{epi}}$ and $S\_{\mathrm{gov}}$ keep pre-sealed physical containment, reversibility, and independent external non-export seals active, retaining the default precautionary buffer $B\_t$ whenever non-export or reversibility lacks pre-sealed external custody rather than retreating to naive point optimization.
 
 ### Two families, not an ordering
 
