@@ -1194,15 +1194,15 @@ def _tc_command_palette_and_quotients(
         (function waitOpen() {
           const dlg = document.getElementById("stoch-cmd-dialog");
           const inp = dlg && dlg.querySelector("input.stoch-filter-input");
-          if (dlg && dlg.hasAttribute("open") && inp) {
-            setTimeout(() => {
-              const allHrefs = Array.from(dlg.querySelectorAll("a[href]")).map((a) => a.href);
-              const badLocal = allHrefs.filter((h) => h.includes("127.0.0.1:8088"));
-              inp.value = "S1R1";
-              inp.dispatchEvent(new Event("input", { bubbles: true }));
-              setTimeout(() => {
-                const items = Array.from(dlg.querySelectorAll(".stoch-cmd-item")).map((x) => x.textContent || "");
-                const s1r1Hits = items.filter((t) => /S1R1/i.test(t));
+          if (dlg && dlg.hasAttribute("open") && inp && dlg.querySelectorAll(".stoch-cmd-item").length > 0) {
+            const allHrefs = Array.from(dlg.querySelectorAll("a[href]")).map((a) => a.href);
+            const badLocal = allHrefs.filter((h) => h.includes("127.0.0.1:8088"));
+            inp.value = "S1R1";
+            inp.dispatchEvent(new Event("input", { bubbles: true }));
+            (function waitFiltered() {
+              const items = Array.from(dlg.querySelectorAll(".stoch-cmd-item")).map((x) => x.textContent || "");
+              const s1r1Hits = items.filter((t) => /S1R1/i.test(t));
+              if (s1r1Hits.length > 0 || Date.now() > deadline) {
                 const beforeDesc = inp.getAttribute("aria-activedescendant");
                 inp.dispatchEvent(new KeyboardEvent("keydown", { key: "ArrowDown", bubbles: true }));
                 const afterDesc = inp.getAttribute("aria-activedescendant");
@@ -1215,8 +1215,10 @@ def _tc_command_palette_and_quotients(
                   beforeDesc,
                   afterDesc,
                 });
-              }, 250);
-            }, 350);
+                return;
+              }
+              setTimeout(waitFiltered, 40);
+            })();
             return;
           }
           if (Date.now() > deadline) { done({ ok: false }); return; }
@@ -1459,15 +1461,23 @@ def _tc_multilingual_editions_callouts_and_rtl(
         _open_page(client, base_url, path, server)
         info = client.execute_async_script(
             """
+            const needCallouts = !!arguments[0];
+            const needMinimap = !!arguments[1];
             const done = arguments[arguments.length - 1];
-            setTimeout(() => {
+            const deadline = Date.now() + 8000;
+            (function poll() {
               const callouts = document.querySelectorAll("blockquote.stoch-callout").length;
               const minimap = !!document.querySelector(".stoch-circuit-minimap");
               const lang = document.documentElement.getAttribute("lang");
               const dir = document.documentElement.getAttribute("dir") || getComputedStyle(document.documentElement).direction;
-              done({ lang, dir, callouts, minimap });
-            }, 300);
-            """
+              if (((!needCallouts || callouts >= 1) && (!needMinimap || minimap)) || Date.now() > deadline) {
+                done({ lang, dir, callouts, minimap });
+                return;
+              }
+              setTimeout(poll, 40);
+            })();
+            """,
+            args=["01-deciding" in path, "51-s1-r1" in path],
         )
         assert info["lang"] == expected_lang, f"{path}: expected lang={expected_lang!r}, got {info['lang']!r}"
         if expect_rtl:
@@ -1545,17 +1555,22 @@ def _tc_service_worker_v3_and_pwa_studio(
           const legacyKeys = keys.filter((k) => /^stochology-pwa-v[12]-/.test(k));
           const toggle = document.getElementById("stoch-font-toggle");
           if (toggle) toggle.click();
-          setTimeout(() => {
+          const deadline = Date.now() + 8000;
+          (function waitPwa() {
             const pwaStatus = document.getElementById("stoch-pwa-status")?.textContent || "";
-            done({
-              ok: true,
-              state: reg.active ? reg.active.state : "none",
-              keys,
-              hasV3Shell,
-              legacyKeys,
-              pwaStatus,
-            });
-          }, 450);
+            if (pwaStatus.trim() !== "" || Date.now() > deadline) {
+              done({
+                ok: true,
+                state: reg.active ? reg.active.state : "none",
+                keys,
+                hasV3Shell,
+                legacyKeys,
+                pwaStatus,
+              });
+              return;
+            }
+            setTimeout(waitPwa, 40);
+          })();
         }).catch((e) => { clearTimeout(timer); done({ ok: false, err: String(e) }); });
         """
     )
@@ -1637,22 +1652,31 @@ def _tc_sw_disabled_graceful_degradation(
             const toggle = document.getElementById("stoch-font-toggle");
             if (!toggle) { done({ ok: false, err: "missing #stoch-font-toggle" }); return; }
             toggle.dispatchEvent(new PointerEvent("pointerenter", { bubbles: true }));
-            setTimeout(() => {
-              toggle.click();
-              setTimeout(() => {
-                const panel = document.getElementById("stoch-font-list");
+            toggle.click();
+            const deadline = Date.now() + 8000;
+            (function waitPanel() {
+              const panel = document.getElementById("stoch-font-list");
+              const panelOpen = !!(
+                panel &&
+                (panel.matches(":popover-open") ||
+                  panel.classList.contains("is-open") ||
+                  panel.getBoundingClientRect().height > 50)
+              );
+              if (panelOpen || Date.now() > deadline) {
                 const toast = document.getElementById("stoch-status-toast");
                 window.__stochShell.loadModule("wasm-lab").then((mod) => mod.loadWasmCore()).then((core) => {
                   done({
                     ok: true,
                     swPresent,
-                    panelOpen: !!(panel && (panel.matches(":popover-open") || panel.getBoundingClientRect().height > 50)),
+                    panelOpen,
                     hasToast: !!toast,
                     wasmBytes: core.sizeBytes,
                   });
                 }).catch((e) => done({ ok: false, err: String(e) }));
-              }, 350);
-            }, 250);
+                return;
+              }
+              setTimeout(waitPanel, 40);
+            })();
             """
         )
         assert res.get("ok"), f"SW-disabled profile failed on {engine}: {res}"
