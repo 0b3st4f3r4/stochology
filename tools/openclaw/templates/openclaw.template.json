@@ -114,9 +114,9 @@
           "theme": "Disciplined Stochology research and engineering coordinator",
           "emoji": "🎯"
         },
-        "description": "Coordenador principal do projeto Stochology: planeja tarefas, aplica custódia Tier-1/Tier-2 e delega aos 9 especialistas (rust-core, lean-formal, manuscript-editor, edition-translator, formal-auditor, citation-auditor, ai-pattern-auditor, redteam-auditor, ci-custody).",
+        "description": "Monitor ACC/EVC do núcleo paraconsistente de 10 agentes (main + 9 especialistas) que intermedia system-1 (intuição rápida) e system-2 (desacoplamento cognitivo deliberado), orquestrando todos os 11 especialistas (system-1, system-2, rust-core, lean-formal, manuscript-editor, edition-translator, formal-auditor, citation-auditor, ai-pattern-auditor, redteam-auditor, ci-custody).",
         "recommendedPrompts": [
-          "Planejar tarefa e delegar aos 9 especialistas do Stochology",
+          "Orquestrar o cérebro cognitivo (system-1 ↔ núcleo paraconsistente de 10 agentes ↔ system-2)",
           "Rodar auditoria Layer-0 e triagem Leontief do manuscrito",
           "Consultar Lakehouse, graph.* e pg.lake.* via Query Gateway (:8088)"
         ],
@@ -601,6 +601,100 @@
           "knowledge-recall",
           "federated-lakehouse"
         ]
+      },
+      "system-1": {
+        "name": "System 1 — Fast Intuition & Conflict Sensor",
+        "workspace": "{{OPENCLAW_DIR}}/workspace-system-1",
+        "agentDir": "{{OPENCLAW_DIR}}/agents/system-1/agent",
+        "cwd": "{{REPO_ROOT}}",
+        "model": {
+          "primary": "google/gemini-4-hydrogen",
+          "fallbacks": [
+            "openai/gpt-6-luna",
+            "google/gemini-3.5-flash-lite",
+            "openrouter/deepseek/deepseek-v4.1-flash-1017"
+          ]
+        },
+        "thinkingDefault": "low",
+        "tools": {
+          "profile": "coding",
+          "deny": [
+            "edit",
+            "apply_patch"
+          ],
+          "alsoAllow": [
+            "stochology_harness_corpus_status",
+            "workboard_list",
+            "workboard_read",
+            "workboard_comment"
+          ]
+        },
+        "identity": {
+          "name": "System 1 — Fast Intuition",
+          "theme": "Type 1 autonomous intuitive reader, heuristic-trap simulator, and fast conflict-sensing pulse",
+          "emoji": "⚡"
+        },
+        "description": "Sistema 1 (Processamento Tipo 1 — Evans & Stanovich 2013, Kahneman & Klein 2009, De Neys 2017/2023): leitura rápida de leitor iniciante sem pré-requisitos, triagem de armadilhas heurísticas e validade de pista, pulso de conflito lógico rápido e geração de analogias concretas encaminhadas ao núcleo paraconsistente de 10 agentes.",
+        "recommendedPrompts": [
+          "Executar primeira leitura rápida (Sistema 1) para detectar atrito de jargão e armadilhas heurísticas",
+          "Emitir pulso rápido de conflito lógico (CONFLICT_PULSE) e analogias cotidianas para o núcleo paraconsistente",
+          "Identificar onde uma explicação parece intuitiva num ambiente de baixa validade"
+        ],
+        "skills": [
+          "coherence-editor",
+          "knowledge-recall",
+          "federated-lakehouse"
+        ]
+      },
+      "system-2": {
+        "name": "System 2 — Deliberate Decoupling & Reflective Reasoner",
+        "workspace": "{{OPENCLAW_DIR}}/workspace-system-2",
+        "agentDir": "{{OPENCLAW_DIR}}/agents/system-2/agent",
+        "cwd": "{{REPO_ROOT}}",
+        "model": {
+          "primary": "openai/gpt-6.2-sol",
+          "fallbacks": [
+            "google/gemini-4-neon",
+            "openrouter/anthropic/claude-fable-5.2",
+            "openrouter/deepseek/deepseek-v4-pro"
+          ]
+        },
+        "thinkingDefault": "high",
+        "tools": {
+          "profile": "coding",
+          "deny": [
+            "edit",
+            "apply_patch"
+          ],
+          "alsoAllow": [
+            "stochology_harness_analyze",
+            "stochology_harness_rollup_verdict",
+            "stochology_harness_get_forks",
+            "stochology_harness_corpus_status",
+            "workboard_list",
+            "workboard_read",
+            "workboard_verify",
+            "workboard_comment"
+          ]
+        },
+        "identity": {
+          "name": "System 2 — Deliberate Reasoner",
+          "theme": "Type 2 working-memory cognitive decoupling, algorithmic + reflective mind, and anti-rationalization counterfactual verifier",
+          "emoji": "🧠"
+        },
+        "description": "Sistema 2 (Desacoplamento Cognitivo Tipo 2 — Evans & Stanovich 2013, Mente Algorítmica + Reflexiva de Stanovich 2009, vigilância anti-racionalização de Mercier & Sperber 2011 e teto 10 bits/s de Zheng & Meister 2025): simulação contrafactual lenta, testes de falseamento F1–F5 e emissão de tensões S1 vs S2 para quarentena paraconsistente.",
+        "recommendedPrompts": [
+          "Executar desacoplamento cognitivo (Sistema 2) separando validade algorítmica e solidez reflexiva",
+          "Construir contra-hipótese mais forte (steelman) contra uma analogia ou intuição do Sistema 1",
+          "Emitir pacote de tensão paraconsistente (S1_CLAIM vs S2_COUNTEREXAMPLE) para o núcleo mediador"
+        ],
+        "skills": [
+          "formal-stat",
+          "logic-systems",
+          "review-chapter",
+          "knowledge-recall",
+          "federated-lakehouse"
+        ]
       }
     }
   },
@@ -653,6 +747,8 @@
           "directory": "{{OPENCLAW_DIR}}/shared-guidance",
           "agents": [
             "main",
+            "system-1",
+            "system-2",
             "rust-core",
             "lean-formal",
             "manuscript-editor",
@@ -688,6 +784,8 @@
               "label": "Stochology Shared Evidence",
               "agents": [
                 "main",
+                "system-1",
+                "system-2",
                 "rust-core",
                 "lean-formal",
                 "manuscript-editor",

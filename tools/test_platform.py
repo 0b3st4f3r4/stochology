@@ -790,7 +790,33 @@ class TestPortabilityGuardrails(unittest.TestCase):
                 merged["agents"]["entries"]["edition-translator"]["thinkingDefault"],
                 "low",
             )
-            self.assertEqual(len(boot_mod.AGENT_WORKSPACES), 10)
+            self.assertEqual(len(boot_mod.AGENT_WORKSPACES), 12)
+            self.assertIn("system-1", merged["agents"]["entries"])
+            self.assertEqual(
+                merged["agents"]["entries"]["system-1"]["model"]["primary"],
+                "google/gemini-4-hydrogen",
+            )
+            self.assertEqual(
+                merged["agents"]["entries"]["system-1"]["thinkingDefault"],
+                "low",
+            )
+            self.assertEqual(
+                sorted(merged["agents"]["entries"]["system-1"]["tools"]["deny"]),
+                ["apply_patch", "edit"],
+            )
+            self.assertIn("system-2", merged["agents"]["entries"])
+            self.assertEqual(
+                merged["agents"]["entries"]["system-2"]["model"]["primary"],
+                "openai/gpt-6.2-sol",
+            )
+            self.assertEqual(
+                merged["agents"]["entries"]["system-2"]["thinkingDefault"],
+                "high",
+            )
+            self.assertEqual(
+                sorted(merged["agents"]["entries"]["system-2"]["tools"]["deny"]),
+                ["apply_patch", "edit"],
+            )
             self.assertIn("citation-auditor", merged["agents"]["entries"])
             self.assertEqual(
                 merged["agents"]["entries"]["citation-auditor"]["model"]["primary"],

@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Portable bootstrap for Stochology's 10-agent OpenClaw setup (Linux & macOS).
+"""Portable bootstrap for Stochology's 12-agent Tri-Tier Cognitive Brain in OpenClaw (Linux & macOS).
 
 Renders versioned templates from tools/openclaw/templates/ using the active
 machine's repo root, OpenClaw directory, optional review root, and paired host
@@ -25,6 +25,8 @@ TEMPLATES_DIR = Path(__file__).resolve().parent / "templates"
 
 AGENT_WORKSPACES: dict[str, str] = {
     "main": "workspace",
+    "system-1": "workspace-system-1",
+    "system-2": "workspace-system-2",
     "rust-core": "workspace-rust-core",
     "lean-formal": "workspace-lean-formal",
     "manuscript-editor": "workspace-manuscript-editor",
