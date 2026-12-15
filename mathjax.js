@@ -473,6 +473,154 @@
     }
   }
 
+  function updateMathScrollState(el) {
+    if (!el) return;
+    var sl = el.scrollLeft || 0;
+    var cw = el.clientWidth || 0;
+    var sw = el.scrollWidth || 0;
+    if (sl > 2) el.setAttribute("data-scroll-left", "true");
+    else el.removeAttribute("data-scroll-left");
+    if (cw > 0 && sl + cw < sw - 2) el.setAttribute("data-scroll-right", "true");
+    else el.removeAttribute("data-scroll-right");
+  }
+
+  function bindMathScrollWatcher(el) {
+    if (!el || el.getAttribute("data-stoch-math-scroll-bound") === "true") return;
+    if (typeof el.addEventListener !== "function") return;
+    el.setAttribute("data-stoch-math-scroll-bound", "true");
+    try {
+      el.addEventListener("scroll", function () {
+        updateMathScrollState(el);
+      }, { passive: true });
+    } catch (e) {
+      el.addEventListener("scroll", function () {
+        updateMathScrollState(el);
+      }, false);
+    }
+  }
+
+  function getHostInnerWidth(host) {
+    if (!host) return 0;
+    var cw = host.clientWidth || 0;
+    if (!cw && typeof host.getBoundingClientRect === "function") {
+      cw = host.getBoundingClientRect().width || 0;
+    }
+    if (cw > 0 && typeof window.getComputedStyle === "function") {
+      try {
+        var cs = window.getComputedStyle(host);
+        if (cs) {
+          var pl = parseFloat(cs.paddingLeft) || 0;
+          var pr = parseFloat(cs.paddingRight) || 0;
+          if (cw > pl + pr) return cw - pl - pr;
+        }
+      } catch (e) {}
+    }
+    return cw;
+  }
+
+  function enhanceResponsiveMath(root) {
+    if (!root || typeof root.querySelectorAll !== "function") return;
+    var containers = root.querySelectorAll('mjx-container[jax="CHTML"]');
+    for (var i = 0; i < containers.length; i++) {
+      var el = containers[i];
+      var isDisplay = el.getAttribute("display") === "true";
+      if (isDisplay) {
+        var overflows = (el.clientWidth || 0) > 0 && (el.scrollWidth || 0) > el.clientWidth + 2;
+        if (el.classList && typeof el.classList.toggle === "function") {
+          el.classList.toggle("stoch-math-overflow", overflows);
+        }
+        if (overflows) {
+          if (!el.hasAttribute("tabindex")) {
+            el.setAttribute("tabindex", "0");
+            el.setAttribute("data-stoch-math-tabindex", "true");
+          }
+          if (!el.hasAttribute("role")) {
+            el.setAttribute("role", "region");
+            el.setAttribute("data-stoch-math-role", "true");
+          }
+          if (!el.hasAttribute("aria-label") && !el.hasAttribute("aria-labelledby")) {
+            el.setAttribute("aria-label", "Scrollable equation");
+            el.setAttribute("data-stoch-math-label", "true");
+          }
+          bindMathScrollWatcher(el);
+          updateMathScrollState(el);
+        } else {
+          el.removeAttribute("data-scroll-left");
+          el.removeAttribute("data-scroll-right");
+          if (el.getAttribute("data-stoch-math-tabindex") === "true") {
+            el.removeAttribute("tabindex");
+            el.removeAttribute("data-stoch-math-tabindex");
+          }
+          if (el.getAttribute("data-stoch-math-role") === "true") {
+            el.removeAttribute("role");
+            el.removeAttribute("data-stoch-math-role");
+          }
+          if (el.getAttribute("data-stoch-math-label") === "true") {
+            el.removeAttribute("aria-label");
+            el.removeAttribute("data-stoch-math-label");
+          }
+        }
+      } else {
+        if (typeof el.closest === "function" && el.closest("table")) {
+          if (el.classList && typeof el.classList.remove === "function") {
+            el.classList.remove("stoch-math-inline-scroll");
+          }
+          el.removeAttribute("data-scroll-left");
+          el.removeAttribute("data-scroll-right");
+          continue;
+        }
+        var host = (typeof el.closest === "function" &&
+          el.closest("p, li, blockquote, dd, dt, figcaption, h1, h2, h3, h4, h5, h6, main")) || root;
+        var hostW = getHostInnerWidth(host);
+        var inner = typeof el.querySelector === "function" ? (el.querySelector("mjx-math") || el) : el;
+        var rectW = typeof inner.getBoundingClientRect === "function"
+          ? (inner.getBoundingClientRect().width || 0)
+          : 0;
+        var mathW = rectW > 0 ? rectW : (el.scrollWidth || 0);
+        var needsScroll = hostW > 0 && mathW > hostW - 4;
+        if (el.classList && typeof el.classList.toggle === "function") {
+          el.classList.toggle("stoch-math-inline-scroll", needsScroll);
+        }
+        if (needsScroll) {
+          if (!el.hasAttribute("tabindex")) {
+            el.setAttribute("tabindex", "0");
+            el.setAttribute("data-stoch-math-tabindex", "true");
+          }
+          bindMathScrollWatcher(el);
+          updateMathScrollState(el);
+        } else {
+          el.removeAttribute("data-scroll-left");
+          el.removeAttribute("data-scroll-right");
+          if (el.getAttribute("data-stoch-math-tabindex") === "true") {
+            el.removeAttribute("tabindex");
+            el.removeAttribute("data-stoch-math-tabindex");
+          }
+        }
+      }
+    }
+  }
+
+  var mathResizeTimer = null;
+  function scheduleMathResponsiveRefresh() {
+    if (mathResizeTimer) clearTimeout(mathResizeTimer);
+    mathResizeTimer = setTimeout(function () {
+      mathResizeTimer = null;
+      var root = document.querySelector("main") || document.body;
+      if (root) enhanceResponsiveMath(root);
+    }, 150);
+  }
+
+  if (typeof window !== "undefined" && typeof window.addEventListener === "function") {
+    window.addEventListener("resize", scheduleMathResponsiveRefresh, { passive: true });
+    window.addEventListener("orientationchange", scheduleMathResponsiveRefresh, { passive: true });
+  }
+  if (typeof document !== "undefined" && document.fonts && document.fonts.ready && typeof document.fonts.ready.then === "function") {
+    document.fonts.ready.then(function () {
+      var root = document.querySelector("main") || document.body;
+      if (root) enhanceResponsiveMath(root);
+    });
+  }
+
   function setupPlateZoomModals(root) {
     var plates = root.querySelectorAll("figure.stoch-art-plate");
     for (var i = 0; i < plates.length; i++) {
@@ -4187,7 +4335,10 @@
   }
 
   function finishMathPass(root) {
-    if (root) enhanceResponsiveTables(root, true);
+    if (root) {
+      enhanceResponsiveTables(root, true);
+      enhanceResponsiveMath(root);
+    }
     refreshBarTitleText();
     mathTypesetDone = true;
     for (var c = 0; c < mathReadyCallbacks.length; c++) {
@@ -4306,7 +4457,9 @@
     }
 
     var firstPass = visible.length
-      ? enqueueMathTypeset(function () { return window.MathJax.typesetPromise(visible); })
+      ? enqueueMathTypeset(function () { return window.MathJax.typesetPromise(visible); }).then(function () {
+          enhanceResponsiveMath(root);
+        }, function () {})
       : Promise.resolve();
 
     function startOffscreen() {
@@ -4451,7 +4604,11 @@
         if (typeof mj.typesetClear === "function") {
           try { mj.typesetClear(active); } catch (e) {}
         }
-        return mj.typesetPromise(active).catch(function () {});
+        return mj.typesetPromise(active).then(function () {
+          if (typeof enhanceResponsiveMath === "function") {
+            for (var i = 0; i < active.length; i++) enhanceResponsiveMath(active[i]);
+          }
+        }, function () {});
       }, true);
     });
   }

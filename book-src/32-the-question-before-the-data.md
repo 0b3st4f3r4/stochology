@@ -142,7 +142,10 @@ In plain words, net social value equals the program's measured local gain minus 
 
 To measure how sharply a study's frame shrinks reality before rows enter the table, draw on Herbert Simon's account of organizational **decision premises** (Simon 1997), without attributing a formula to Simon, to build the **Premise Rigging Index ($\mathrm{PRI}$)**. Compare two gaps: how much uncertainty width the study hides ($c\_{\mathrm{epi}} = 1 - w\_{\mathrm{disp}}/w\_{\mathrm{true}}$, for $0 \le w\_{\mathrm{disp}} \le w\_{\mathrm{true}}$ with $w\_{\mathrm{true}} > 0$) and how much spillover harm it hides ($c\_{\mathrm{spill}} = 0$ if $D\_{\mathrm{true}} = 0$, else $1 - D\_{\mathrm{disp}}/D\_{\mathrm{true}}$ for $0 \le D\_{\mathrm{disp}} \le D\_{\mathrm{true}}$ and $D\_{\mathrm{true}} > 0$). Taking the worst concealment defines:
 
-$$\mathrm{PRI} = \max\bigl(c\_{\mathrm{epi}},\mkern3mu c\_{\mathrm{spill}}\bigr) \in [0, 1], \qquad \text{reducing to } \max\left(1 - \frac{w\_{\mathrm{disp}}}{w\_{\mathrm{true}}},\mkern5mu 1 - \frac{D\_{\mathrm{disp}}}{D\_{\mathrm{true}}}\right) \text{ for } D\_{\mathrm{true}} > 0.$$
+$$\begin{aligned}
+\mathrm{PRI} &= \max\bigl(c\_{\mathrm{epi}},\mkern3mu c\_{\mathrm{spill}}\bigr) \in [0, 1], \\\\
+&\quad \text{reducing to } \max\left(1 - \frac{w\_{\mathrm{disp}}}{w\_{\mathrm{true}}},\mkern5mu 1 - \frac{D\_{\mathrm{disp}}}{D\_{\mathrm{true}}}\right) \text{ for } D\_{\mathrm{true}} > 0.
+\end{aligned}$$
 
 In plain words, $\mathrm{PRI}$ sits at $0$ when the study discloses true width and true spillover completely, and climbs toward $1$ whenever either uncertainty or external damage is cropped out of sight. An archive cannot certify its own omissions from inside an incomplete ledger, however; $\mathrm{PRI}$ must compare internal claims against external registers (`T3`) and frontline alerts (`T7`). To protect live shift attention, framing checks lock before dispatch so crews act under pre-declared cutoffs and rank-blind emergency overrides.
 

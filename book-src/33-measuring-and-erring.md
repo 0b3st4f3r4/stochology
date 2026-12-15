@@ -185,7 +185,10 @@ For uncalibrated ordinal cohorts $X = \lbrace x\_1, \dots, x\_m\rbrace$ and $Y =
 
 To compare two ordinal cohorts without inventing fake spacing, count how often an observation from $X$ exceeds one from $Y$, giving half-credit for ties. That yields the empirical **Mann–Whitney dominance** index ($m, n \ge 1$):
 
-$$\hat{\Delta}\_{\mathrm{MW}}(X, Y) = \frac{1}{m n}\sum\_{i=1}^{m}\sum\_{j=1}^{n}\left(\mathbf{1}\lbrace{}x\_i > y\_j\rbrace + \frac{1}{2}\mathbf{1}\lbrace{}x\_i = y\_j\rbrace\right) = \mathbb{P}\_{\mathrm{emp}}(X > Y) + \frac{1}{2}\mathbb{P}\_{\mathrm{emp}}(X = Y) \in [0, 1].$$
+$$\begin{aligned}
+\hat{\Delta}\_{\mathrm{MW}}(X, Y) &= \frac{1}{m n}\sum\_{i=1}^{m}\sum\_{j=1}^{n}\left(\mathbf{1}\lbrace{}x\_i > y\_j\rbrace + \frac{1}{2}\mathbf{1}\lbrace{}x\_i = y\_j\rbrace\right) \\\\
+&= \mathbb{P}\_{\mathrm{emp}}(X > Y) + \frac{1}{2}\mathbb{P}\_{\mathrm{emp}}(X = Y) \in [0, 1].
+\end{aligned}$$
 
 In plain words, $\hat{\Delta}\_{\mathrm{MW}}$ estimates $\Delta\_{\mathrm{MW}} = \mathbb{P}(X > Y) + \frac{1}{2}\mathbb{P}(X = Y)$ and stays completely unchanged under *any* common strictly increasing map $\psi$, because $x\_i > y\_j \iff \psi(x\_i) > \psi(y\_j)$ everywhere.
 
@@ -235,7 +238,10 @@ Evidential weight never equals raw row count. Following John Maynard Keynes (192
 
 How do we size that ignorance scale $n\_0$? Anchor it on the local binomial sample needed around cost–loss cutoff $p^\ast = C/(\eta L) \in (0, 1)$. Here $z\_{1-\alpha}$ and $z\_{1-\beta}$ mark the standard bell-curve cutoffs (for instance, $z\_{0.95} \approx 1.645$ leaves $5\\%$ in the upper tail) fixing how many standard errors separate false-alarm tolerance $\alpha$ from missed-shift tolerance $\beta$. Sizing variance $p^\ast(1 - p^\ast)/n\_0$ to resolve relative margin $\Delta p = \varepsilon\_{\mathrm{rel}} p^\ast$ ($\varepsilon\_{\mathrm{rel}} > 0$, $p^\ast(1 + \varepsilon\_{\mathrm{rel}}) \le 1$) under error limits $\alpha, \beta \in (0, 1)$ ($\alpha + \beta < 1$) cancels one $p^\ast$ factor (halving $\varepsilon\_{\mathrm{rel}}$ quadruples $n\_0$) and guarantees $n\_{\mathrm{eff}}(\bar{\rho}) + n\_0 > 0$:
 
-$$V\bigl(n\_{\mathrm{eff}}(\bar{\rho}),\mkern3mu n\_0\bigr) = \frac{n\_{\mathrm{eff}}(\bar{\rho})}{n\_{\mathrm{eff}}(\bar{\rho}) + n\_0} \in [0, 1), \qquad n\_0 := \left(\frac{z\_{1-\alpha} + z\_{1-\beta}}{\varepsilon\_{\mathrm{rel}}}\right)^2 \frac{1 - p^\ast}{p^\ast}.$$
+$$\begin{aligned}
+V\bigl(n\_{\mathrm{eff}}(\bar{\rho}),\mkern3mu n\_0\bigr) &= \frac{n\_{\mathrm{eff}}(\bar{\rho})}{n\_{\mathrm{eff}}(\bar{\rho}) + n\_0} \in [0, 1), \\\\
+n\_0 &:= \left(\frac{z\_{1-\alpha} + z\_{1-\beta}}{\varepsilon\_{\mathrm{rel}}}\right)^2 \frac{1 - p^\ast}{p^\ast}.
+\end{aligned}$$
 
 In plain words, evidential weight $V$ increases strictly with effective sample $n\_{\mathrm{eff}}(\bar{\rho})$ ($\partial V / \partial n\_{\mathrm{eff}} = n\_0 / (n\_{\mathrm{eff}} + n\_0)^2 > 0$) between two intuitive limits:
 

@@ -184,7 +184,10 @@ Lakatos divided scientific change into progressive and degenerating tracks (Laka
 
 To keep revision honest without pretending Lakatos wrote an equation, pre-specified belt variants require a **pre-registered ceiling** $K\_{\max} \in \mathbb{N}\_0$ across a fixed family of $K\_{\max} + 1$ variants declared at $t = 0$, each an *e*-process under $H\_0$ valid at arbitrary stopping times with $\mathbb{E}\_{H\_0}[E\_T^{(k)}] \le 1$ ($k \in \lbrace 0, \dots, K\_{\max} \rbrace$), applied to the terminal sequential *e*-value evidence $E\_T := \max\_k E\_T^{(k)} \ge 0$ (distinct from Euler's constant and §2's environment and charge symbols):
 
-$$R\_{\mathrm{Lakatos}}(E\_T, K\_{\max}) = \frac{E\_T}{K\_{\max} + 1}, \qquad \Delta W\_{\mathrm{dB}}(K\_{\max}) = -10\log\_{10}(K\_{\max} + 1) \quad (E\_T > 0).$$
+$$\begin{aligned}
+R\_{\mathrm{Lakatos}}(E\_T, K\_{\max}) &= \frac{E\_T}{K\_{\max} + 1}, \\\\
+\Delta W\_{\mathrm{dB}}(K\_{\max}) &= -10\log\_{10}(K\_{\max} + 1) \qquad (E\_T > 0).
+\end{aligned}$$
 
 Read aloud, $R\_{\mathrm{Lakatos}}$ divides the winning test *e*-value uniformly across $K\_{\max} + 1$ pre-specified variants, keeping $\mathbb{E}\_{H\_0}[R\_{\mathrm{Lakatos}}] \le \frac{1}{K\_{\max} + 1}\sum\_{k=0}^{K\_{\max}}\mathbb{E}\_{H\_0}[E\_T^{(k)}] \le 1$ (since $\mathbb{E}\_{H\_0}[\max\_k E\_T^{(k)}]$ can otherwise reach $K\_{\max} + 1$), while $\Delta W\_{\mathrm{dB}}$ converts that penalty to decibels for $E\_T > 0$. In plain words, paying a multiplicity penalty $1/(K\_{\max} + 1)$ across pre-listed helper tweaks stops analysts from cherry-picking a lucky excuse after the storm (as an algebraic illustration, registering $K\_{\max} = 9$ variants divides the threshold evidence by $10$, costing $-10\text{ dB}$). Fixing $K\_{\max} + 1$ upfront preserves Ville's bound, whereas picking adjustments *post hoc* inside $[0, T]$ or dividing on the fly by $k + 1$ yields harmonic sums $\sum\_{k=0}^{K\_{\max}} (k + 1)^{-1} > 1$ for $K\_{\max} \ge 1$ (diverging as $K\_{\max} \to \infty$) that break the union-bound Type-I guarantee. Uniform $K\_{\max}$ deflation enforces statistical multiplicity control across pre-registered belt variants; it does not by itself verify Lakatosian excess empirical content or novel corroboration (§4), and differs from a fresh out-of-sample *e*-process restarted at $E\_0^{\mathrm{new}} = 1$ after an attested shift.
 

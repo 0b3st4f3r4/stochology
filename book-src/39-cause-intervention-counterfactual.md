@@ -171,13 +171,18 @@ In plain words, $\mathrm{PNS}$ measures the fraction of units that would recover
 
 From experimental marginals $P(y \mid \mathrm{do}(x)) = p\_{11} + p\_{10}$ and $P(y \mid \mathrm{do}(x')) = p\_{11} + p\_{01}$ alone, Fréchet–Hoeffding bounds trap $p\_{10}$ inside a wide interval:
 
-$$\max\bigl(0,\mkern3mu P(y \mid \mathrm{do}(x)) - P(y \mid \mathrm{do}(x'))\bigr) \le \mathrm{PNS} \le \min\bigl(P(y \mid \mathrm{do}(x)),\mkern3mu P(y' \mid \mathrm{do}(x'))\bigr).$$
+$$\begin{aligned}
+\max\bigl(0,\mkern3mu P(y \mid \mathrm{do}(x)) - P(y \mid \mathrm{do}(x'))\bigr) &\le \mathrm{PNS} \\\\
+&\le \min\bigl(P(y \mid \mathrm{do}(x)),\mkern3mu P(y' \mid \mathrm{do}(x'))\bigr).
+\end{aligned}$$
 
 In plain words, experimental arms alone trap counterfactual causation between the net average effect and the smaller of treated survival or untreated mortality. Can observational behavior shrink those counterfactual bounds without assuming monotonicity? Yes: knowing how people *actually behaved and fared* together with experimental effects constrains the joint probabilities. Assuming cross-source population compatibility (a common population $P(Y\_x, Y\_{x'})$ satisfying the empirical compatibility bounds $P(x, y) \le P(y \mid \mathrm{do}(x)) \le 1 - P(x, y')$ and $P(x', y) \le P(y \mid \mathrm{do}(x')) \le 1 - P(x', y')$, whose failure yields an empty inverted interval refuting pooling), Jin Tian and Judea Pearl (2000) proved that combining observational joints $P(x, y)$ (with $P(y) = P(x, y) + P(x', y)$) with experimental arms tightens the sharp bounds without monotonicity assumptions to:
 
 $$\begin{aligned}
-\max\Bigl\lbrace{}0,\mkern4mu P(y \mid \mathrm{do}(x)) - P(y \mid \mathrm{do}(x')),\mkern4mu P(y) - P(y \mid \mathrm{do}(x')),\mkern4mu P(y \mid \mathrm{do}(x)) - P(y)\Bigr\rbrace{} &\le \mathrm{PNS}, \\\\
-\mathrm{PNS} &\le \min\Bigl\lbrace{}P(y \mid \mathrm{do}(x)),\mkern4mu P(y' \mid \mathrm{do}(x')),\mkern4mu P(x, y) + P(x', y'),\mkern4mu P(y \mid \mathrm{do}(x)) - P(y \mid \mathrm{do}(x')) + P(x, y') + P(x', y)\Bigr\rbrace{}.
+\max\Bigl\lbrace{}0,\mkern4mu &P(y \mid \mathrm{do}(x)) - P(y \mid \mathrm{do}(x')),\mkern4mu P(y) - P(y \mid \mathrm{do}(x')), \\\\
+&P(y \mid \mathrm{do}(x)) - P(y)\Bigr\rbrace{} \le \mathrm{PNS}, \\\\
+\mathrm{PNS} \le \min\Bigl\lbrace{}&P(y \mid \mathrm{do}(x)),\mkern4mu P(y' \mid \mathrm{do}(x')),\mkern4mu P(x, y) + P(x', y'), \\\\
+&P(y \mid \mathrm{do}(x)) - P(y \mid \mathrm{do}(x')) + P(x, y') + P(x', y)\Bigr\rbrace{}.
 \end{aligned}$$
 
 In plain words, these inequalities fix the exact honest interval for retrospective responsibility without inventing unverified monotonicity or parametric priors.

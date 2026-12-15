@@ -109,7 +109,10 @@ This yields a **tail-saturation property**. Whenever the missing share exceeds t
 
 Check this concretely on bounded support $Y \in [0, 100]$ with $P^\ast = f\mkern3mu\mathrm{Uniform}(0, 20) + (1 - f)\mkern3mu\delta\_{100}$, $Y \mid (R = 1) \sim \mathrm{Uniform}(0, 20)$ ($F\_{\mathrm{obs}}^{-1}(v) = 20v$), and observed fraction $f = 0.80$, where $\phi$-divergence and Wasserstein $\mathrm{DRO}$ balls around $P\_{\mathrm{obs}}$ miss the hidden atom. At the median $p = 0.50 \le f$ ($p > 1 - f = 0.20$), we obtain $q\_L(0.50) = 7.5$, $q\_U(0.50) = 12.5$, and:
 
-$$\mathrm{CVaR}\_{0.50, L} = 2\int\_{0.50}^{1} 20\frac{u - 0.20}{0.80}\mkern3mu du = 13.75, \qquad \mathrm{CVaR}\_{0.50, U} = 2\\!\left(\int\_{0.50}^{0.80} 20\frac{u}{0.80}\mkern3mu du + \int\_{0.80}^{1} 100\mkern3mu du\right) = 49.75.$$
+$$\begin{aligned}
+\mathrm{CVaR}\_{0.50, L} &= 2\int\_{0.50}^{1} 20\frac{u - 0.20}{0.80}\mkern3mu du = 13.75, \\\\
+\mathrm{CVaR}\_{0.50, U} &= 2\\!\left(\int\_{0.50}^{0.80} 20\frac{u}{0.80}\mkern3mu du + \int\_{0.80}^{1} 100\mkern3mu du\right) = 49.75.
+\end{aligned}$$
 
 In simple area arithmetic, those two integrals are just a trapezoid and a rectangle over the $0.50$-wide upper half: for $\mathrm{CVaR}\_{0.50, U}$, the line rises linearly from $12.50$ at $u = 0.50$ to $20.00$ at $u = 0.80$ (trapezoid width $0.30$ at average height $16.25$, area $4.875$), followed by the missing-mass ceiling $100$ on $[0.80, 1]$ (rectangle width $0.20$ at height $100$, area $20.00$), so dividing total area $24.875$ by $0.50$ yields $49.75$ (and the linear ramp from $7.50$ to $20.00$ across $[0.50, 1]$ averages $13.75$ for $\mathrm{CVaR}\_{0.50, L}$).
 

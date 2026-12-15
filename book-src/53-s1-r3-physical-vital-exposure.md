@@ -24,7 +24,10 @@ The loss of Space Shuttle *Challenger* (STS-51L) demonstrates how target-driven 
 
 Writing $\mathrm{TTS}\_{\mathrm{phys}} > 0$ for the physical time remaining before seal bypass, brittle fracture, or thermal runaway crosses a critical threshold, and $\mathrm{TTR}\_{\mathrm{admin}} = \tau\_{\mathrm{detect}} + \tau\_{\mathrm{delib}} + \tau\_{\mathrm{actuate}}$ for administrative detection, review, and shutdown latency, vital exposure appears as a clock inversion:
 
-$$\mathrm{TTS}\_{\mathrm{phys}} \le \mathrm{TTR}\_{\mathrm{admin}} \implies \text{certification collapse before physical intervention}.$$
+$$\begin{aligned}
+\mathrm{TTS}\_{\mathrm{phys}} &\le \mathrm{TTR}\_{\mathrm{admin}} \\\\
+&\implies \text{certification collapse before physical intervention}.
+\end{aligned}$$
 
 In patent-race engineering, prototype qualification, and target-driven manufacturing (`{T1, T2, T6}`, `{T1, T3, T6}`), Endsley's (1995) three-level framework for **situation awareness** separates perception of dynamic elements (Level 1), comprehension of their current significance (Level 2), and projection of near-future system status (Level 3). When operators or certification boards lack `T4Formalization` and `T5Temporal`, Level 3 projection collapses: engineers verify static test coupons (small flat material strips pulled at steady load in a lab) or narrow specification tolerances (`T1`, `T2`) while missing how rapid transients or cold-temperature shifts compress physical margin faster than human projection or committee escalation can act. Under `{T1, T2, T7}`, `{T1, T3, T7}`, and `{T2, T3, T7}`, liability contracts and archived test benches certify past compliance while leaving dynamic off-nominal operating envelopes unguarded.
 

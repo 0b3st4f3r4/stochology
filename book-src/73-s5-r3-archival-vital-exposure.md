@@ -64,7 +64,10 @@ Production rankers clamp negative `IDF` or add $+1$ inside the logarithm for com
 
 Guard site `T3Archive` audits how deposit omissions and index filters multiply together (Trouillot 1995; Stoler 2009). Write $R\_{\mathrm{reg}} = 1$ for archival registration, $Y$ for target outcome with finite spread $\sigma\_Y > 0$, and $f = P(R\_{\mathrm{reg}} = 1) \in (0, 1)$ for interior coverage share; Meng's (2018) identity gives $\mathbb{E}[Y \mid R\_{\mathrm{reg}} = 1] - \mathbb{E}[Y] = \frac{\mathrm{Cov}(R\_{\mathrm{reg}}, Y)}{f} = \rho\_{R,Y}\sigma\_Y\sqrt{(1 - f)/f}$ (vanishing in the full-census limit $f \to 1^-$, while $\sigma\_{R\_{\mathrm{reg}}} = 0$ leaves $\rho\_{R,Y}$ undefined at $f = 1$). Assume strict nesting $\mathrm{retrieved} \subseteq \mathrm{indexed} \subseteq \mathrm{deposited}$ with positive probabilities $P(\mathrm{deposited}) > 0$ and $P(\mathrm{indexed}, \mathrm{deposited}) > 0$:
 
-$$P(\mathrm{retrieved}) = P(\mathrm{deposited}) \cdot P(\mathrm{indexed} \mid \mathrm{deposited}) \cdot P(\mathrm{retrieved} \mid \mathrm{indexed}).$$
+$$\begin{aligned}
+P(\mathrm{retrieved}) &= P(\mathrm{deposited}) \cdot P(\mathrm{indexed} \mid \mathrm{deposited}) \\\\
+&\quad \cdot P(\mathrm{retrieved} \mid \mathrm{indexed}).
+\end{aligned}$$
 
 From retrieved hits alone, an analyst observes only the final ranking step over indexed candidates and stays silent on $P(\mathrm{deposited})$ and, absent independent crawl logs, $P(\mathrm{indexed} \mid \mathrm{deposited})$. Yet anchor propagation breaks that nesting when pointers bypass custody: indexing over 259 million anchor texts across 24 million crawled pages lets a search engine return uncrawled pages never checked for validity, and even pages that never existed at all solely because external links pointed to them (Brin & Page 1998).
 

@@ -188,7 +188,10 @@ $$\mathbb{E}[\text{Cost}(\text{Act})] = p\bigl(C + (1 - \eta)L\bigr) + (1 - p)C$
 
 Expand the brackets and gather the terms with $C$:
 
-$$\mathbb{E}[\text{Cost}(\text{Act})] = pC + (1 - \eta)pL + C - pC = C + (1 - \eta)pL$$
+$$\begin{aligned}
+\mathbb{E}[\text{Cost}(\text{Act})] &= pC + (1 - \eta)pL + C - pC \\\\
+&= C + (1 - \eta)pL
+\end{aligned}$$
 
 Notice how $pC$ and $-pC$ cancel out, because you pay the carrying cost $C$ in both weather states. Acting therefore averages $C$ up front plus the leftover unblocked harm $(1 - \eta)pL$.
 
@@ -314,7 +317,10 @@ $$p^\ast = \min\left(1,\mkern3mu \frac{C}{\eta\mkern3mu L}\right)$$
 
 Write $L\_{\mathrm{affected}}$ for the household's real exposure (damaged housing, lost tools, health shock, and displacement) and $L\_{\mathrm{inst}}$ for the agency's capped bureaucratic or political penalty. Suppose precaution helps the household ($\eta L\_{\mathrm{affected}} > C$) while the agency faces a strictly smaller capped loss than the residents it governs ($0 < L\_{\mathrm{inst}} < L\_{\mathrm{affected}}$). Because a smaller loss sits in the denominator of $C / (\eta L)$, the agency's threshold sits strictly higher than the household's threshold:
 
-$$p^\ast\_{\mathrm{affected}} = \frac{C}{\eta L\_{\mathrm{affected}}} < \min\left(1,\mkern3mu \frac{C}{\eta L\_{\mathrm{inst}}}\right) = p^\ast\_{\mathrm{inst}}$$
+$$\begin{aligned}
+p^\ast\_{\mathrm{affected}} &= \frac{C}{\eta L\_{\mathrm{affected}}} \\\\
+&< \min\left(1,\mkern3mu \frac{C}{\eta L\_{\mathrm{inst}}}\right) = p^\ast\_{\mathrm{inst}}
+\end{aligned}$$
 
 Look at the three probability zones created by that split without needing any invented numbers:
 

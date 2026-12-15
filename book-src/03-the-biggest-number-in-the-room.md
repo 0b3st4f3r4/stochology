@@ -136,10 +136,10 @@ Splitting large shocks into consecutive **doubling bands** $(2^j, 2^{j+1}]$ ($j 
 
 | Tail index $\alpha$ | Survival fraction as $x$ doubles ($1, 2, 4, 8$) | Balance of band shrink vs. power growth across doubling bands |
 | :--- | :--- | :--- |
-| $\alpha = 1$ | $1,\; 1/2,\; 1/4,\; 1/8$ | Size doubles ($2\times$) while band fraction halves ($1/2$): $2 \times \frac{1}{2} = 1$, so band contributions to $\mathbb{E}[X]$ never shrink and the mean diverges |
-| $\alpha = 2$ | $1,\; 1/4,\; 1/16,\; 1/64$ | Mean stays finite ($2 \times \frac{1}{4} = \frac{1}{2} < 1$), yet squared losses quadruple ($4\times$) against $1/4$ ($4 \times \frac{1}{4} = 1$), leaving variance infinite |
-| $\alpha = 4$ | $1,\; 1/16,\; 1/256,\; 1/4{,}096$ | Variance stays finite ($4 \times \frac{1}{16} = \frac{1}{4} < 1$), yet fourth powers grow by $16\times$ against $1/16$ ($16 \times \frac{1}{16} = 1$), so the fourth moment still diverges and sample-variance fluctuations remain heavy |
-| $\alpha > 4$ | $1,\; 2^{-\alpha},\; 4^{-\alpha},\; 8^{-\alpha}$ | Band probability shrinks faster than fourth powers ($16 \cdot 2^{-\alpha} = 2^{4 - \alpha} < 1$), keeping the fourth moment finite so sample-variance error settles at the standard square-root-$n$ rate |
+| $\alpha = 1$ | $1,\mkern4mu 1/2,\mkern4mu 1/4,\mkern4mu 1/8$ | Size doubles ($2\times$) while band fraction halves ($1/2$): $2 \times \frac{1}{2} = 1$, so band contributions to $\mathbb{E}[X]$ never shrink and the mean diverges |
+| $\alpha = 2$ | $1,\mkern4mu 1/4,\mkern4mu 1/16,\mkern4mu 1/64$ | Mean stays finite ($2 \times \frac{1}{4} = \frac{1}{2} < 1$), yet squared losses quadruple ($4\times$) against $1/4$ ($4 \times \frac{1}{4} = 1$), leaving variance infinite |
+| $\alpha = 4$ | $1,\mkern4mu 1/16,\mkern4mu 1/256,\mkern4mu 1/4{,}096$ | Variance stays finite ($4 \times \frac{1}{16} = \frac{1}{4} < 1$), yet fourth powers grow by $16\times$ against $1/16$ ($16 \times \frac{1}{16} = 1$), so the fourth moment still diverges and sample-variance fluctuations remain heavy |
+| $\alpha > 4$ | $1,\mkern4mu 2^{-\alpha},\mkern4mu 4^{-\alpha},\mkern4mu 8^{-\alpha}$ | Band probability shrinks faster than fourth powers ($16 \cdot 2^{-\alpha} = 2^{4 - \alpha} < 1$), keeping the fourth moment finite so sample-variance error settles at the standard square-root-$n$ rate |
 
 Two cautions prevent reading that table mechanically. First, between $1 < \alpha \le 2$, population mean exposure remains finite and sample averages still converge in the long run under independent, identically distributed sampling even while infinite variance makes finite-sample averages lurch whenever a giant shock lands. Second, those sharp integer thresholds describe exact power-law tails; as noted in Chapter 02, logarithmic boundary factors can keep a moment finite right at an integer cutoff, and real-world data never exhibit infinity directly in a finite table.
 

@@ -195,8 +195,10 @@ In plain words, moving the anchor up by one step drops one exponential spacing f
 
 Even with the standard anchor, taking a reciprocal introduces systematic upward bias. Under exact Pareto tails, $\sum\_{j=1}^k D\_j$ follows a Gamma$(k, \alpha)$ law (the waiting-time distribution of $k$ independent exponential timers added end to end), and the expectation of its reciprocal sits above $\alpha$:
 
-$$\mathbb{E}[\hat{\alpha}\_k] = \alpha\mkern3mu\frac{k}{k-1}, \qquad
-\mathrm{Var}(\hat{\alpha}\_k) = \alpha^2\mkern3mu\frac{k^2}{(k-1)^2(k-2)} \quad (k > 1 \text{ for } \mathbb{E};\mkern5mu k > 2 \text{ for } \mathrm{Var}).$$
+$$\begin{aligned}
+\mathbb{E}[\hat{\alpha}\_k] &= \alpha\mkern3mu\frac{k}{k-1}, \\\\
+\mathrm{Var}(\hat{\alpha}\_k) &= \alpha^2\mkern3mu\frac{k^2}{(k-1)^2(k-2)} \quad (k > 1 \text{ for } \mathbb{E};\mkern5mu k > 2 \text{ for } \mathrm{Var}).
+\end{aligned}$$
 
 In plain words, taking the reciprocal pushes the expected Hill estimate strictly above the true exponent $\alpha$, biasing small-$k$ estimates toward misleadingly light tails. Raising the anchor to $X\_{(n-k+1)}$ turns the sum into Gamma$(k - 1, \alpha)$, pushing expected index even higher to $\mathbb{E}[\hat{\alpha}'] = \alpha k/(k-2)$ for $k > 2$, inflating $\mathbb{E}[\hat{\alpha}\_k]$ by factor $(k-1)/(k-2)$, which differs from the inverse $k/(k-1)$ of the sum's $(k-1)/k$ factor by $\frac{1}{(k-1)(k-2)} = O(1/k^2)$ (and from $(k-1)/k$ itself by $\Theta(1/k)$) because the reciprocal of a mean never equals the mean of a reciprocal. Even standard $\hat{\alpha}\_k$ carries positive bias $\alpha/(k-1) = O(1/k)$; while that bias shrinks faster asymptotically than the $O(1/\sqrt{k})$ interval half-width as $k \to \infty$, at small tail counts (such as $k = 3$) it still slants estimates sharply upward toward comforting light tails unless corrected.
 

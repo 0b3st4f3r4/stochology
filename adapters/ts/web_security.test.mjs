@@ -1765,3 +1765,135 @@ test("anagnorisis-tabs.js verifyItems uses prototype-safe maps for imported IDs 
   assert.ok(texts.some(([c, t]) => c === "stoch-comp-badge is-ok" && t === "Capsule Verified"), JSON.stringify(texts));
   assert.ok(texts.some(([c, t]) => c === "stoch-comp-badge is-warn" && t === "Sealed Commit Awaiting Reveal"), JSON.stringify(texts));
 });
+
+test("mathjax.js enhanceResponsiveMath marks overflowing display/inline math, skips tables, and updates scroll edges", async () => {
+  const mathSrc = await readFile(join(root, "mathjax.js"), "utf8");
+  const mMath = mathSrc.match(/function updateMathScrollState\(el\) \{[\s\S]*?function enhanceResponsiveMath\(root\) \{[\s\S]*?\n  \}/);
+  const mTypeset = mathSrc.match(/function typesetMath\(elements\) \{[\s\S]*?\n  \}/);
+  assert.ok(mMath, "Expected enhanceResponsiveMath in mathjax.js");
+  assert.ok(mTypeset, "Expected typesetMath in mathjax.js");
+
+  function makeFakeEl(tag, opts = {}) {
+    const attrs = new Map(Object.entries(opts.attrs || {}));
+    const classes = new Set();
+    const listeners = {};
+    const node = {
+      tagName: tag.toUpperCase(),
+      clientWidth: opts.clientWidth ?? 0,
+      scrollWidth: opts.scrollWidth ?? 0,
+      scrollLeft: opts.scrollLeft ?? 0,
+      _rectWidth: opts.rectWidth ?? 0,
+      _closest: opts.closest || {},
+      _children: opts.children || {},
+      _listeners: listeners,
+      classList: {
+        add(c) { classes.add(c); },
+        remove(c) { classes.delete(c); },
+        contains(c) { return classes.has(c); },
+        toggle(c, force) {
+          if (force === undefined) {
+            if (classes.has(c)) { classes.delete(c); return false; }
+            classes.add(c); return true;
+          }
+          if (force) classes.add(c);
+          else classes.delete(c);
+          return Boolean(force);
+        },
+      },
+      getAttribute(k) { return attrs.has(k) ? attrs.get(k) : null; },
+      setAttribute(k, v) { attrs.set(k, String(v)); },
+      removeAttribute(k) { attrs.delete(k); },
+      hasAttribute(k) { return attrs.has(k); },
+      closest(sel) {
+        for (const key of Object.keys(node._closest)) {
+          if (sel.split(",").map((s) => s.trim()).some((part) => key === part || part.includes(key))) {
+            return node._closest[key];
+          }
+        }
+        return null;
+      },
+      querySelector(sel) { return node._children[sel] || null; },
+      addEventListener(ev, fn) { (listeners[ev] ||= []).push(fn); },
+      getBoundingClientRect() { return { width: node._rectWidth }; },
+    };
+    return node;
+  }
+
+  const hostP = makeFakeEl("p", { clientWidth: 320 });
+  const dispEl = makeFakeEl("mjx-container", {
+    attrs: { jax: "CHTML", display: "true" },
+    clientWidth: 300,
+    scrollWidth: 460,
+    scrollLeft: 0,
+  });
+  const inlineInner = makeFakeEl("mjx-math", { rectWidth: 420 });
+  const inlineEl = makeFakeEl("mjx-container", {
+    attrs: { jax: "CHTML" },
+    scrollWidth: 420,
+    closest: { p: hostP },
+    children: { "mjx-math": inlineInner },
+  });
+  const tableEl = makeFakeEl("table", { clientWidth: 280 });
+  const tableInlineEl = makeFakeEl("mjx-container", {
+    attrs: { jax: "CHTML" },
+    closest: { table: tableEl, p: hostP },
+    children: { "mjx-math": makeFakeEl("mjx-math", { rectWidth: 400 }) },
+  });
+  tableInlineEl.classList.add("stoch-math-inline-scroll");
+
+  const rootNode = {
+    isConnected: true,
+    clientWidth: 320,
+    querySelectorAll: () => [dispEl, inlineEl, tableInlineEl],
+  };
+
+  let enhanceCalls = 0;
+  const ctx = vm.createContext({
+    window: {
+      getComputedStyle: (el) => (el === hostP ? { paddingLeft: "10px", paddingRight: "10px" } : null),
+    },
+    injectMathJaxScript: () => Promise.resolve({ typesetPromise: async () => {} }),
+    enqueueMathTypeset: (fn) => fn(),
+  });
+  vm.runInContext(mMath[0] + "\n" + mTypeset[0], ctx);
+
+  ctx.enhanceResponsiveMath(rootNode);
+  assert.equal(dispEl.classList.contains("stoch-math-overflow"), true);
+  assert.equal(dispEl.getAttribute("tabindex"), "0");
+  assert.equal(dispEl.getAttribute("role"), "region");
+  assert.equal(dispEl.getAttribute("aria-label"), "Scrollable equation");
+  assert.equal(dispEl.getAttribute("data-scroll-right"), "true");
+  assert.equal(dispEl.getAttribute("data-scroll-left"), null);
+
+  // Scroll midpoint and end state
+  dispEl.scrollLeft = 80;
+  dispEl._listeners.scroll[0]();
+  assert.equal(dispEl.getAttribute("data-scroll-left"), "true");
+  assert.equal(dispEl.getAttribute("data-scroll-right"), "true");
+  dispEl.scrollLeft = 160;
+  dispEl._listeners.scroll[0]();
+  assert.equal(dispEl.getAttribute("data-scroll-left"), "true");
+  assert.equal(dispEl.getAttribute("data-scroll-right"), null);
+
+  // Inline wide outside table vs inside table
+  assert.equal(inlineEl.classList.contains("stoch-math-inline-scroll"), true);
+  assert.equal(inlineEl.getAttribute("tabindex"), "0");
+  assert.equal(tableInlineEl.classList.contains("stoch-math-inline-scroll"), false);
+
+  // Widen viewport and verify cleanup
+  dispEl.clientWidth = 500;
+  dispEl.scrollWidth = 500;
+  hostP.clientWidth = 600;
+  ctx.enhanceResponsiveMath(rootNode);
+  assert.equal(dispEl.classList.contains("stoch-math-overflow"), false);
+  assert.equal(dispEl.getAttribute("tabindex"), null);
+  assert.equal(dispEl.getAttribute("role"), null);
+  assert.equal(inlineEl.classList.contains("stoch-math-inline-scroll"), false);
+  assert.equal(inlineEl.getAttribute("tabindex"), null);
+
+  // Verify typesetMath calls enhanceResponsiveMath cleanly
+  const origEnhance = ctx.enhanceResponsiveMath;
+  ctx.enhanceResponsiveMath = (el) => { enhanceCalls++; return origEnhance(el); };
+  await ctx.typesetMath([rootNode]);
+  assert.equal(enhanceCalls, 1);
+});

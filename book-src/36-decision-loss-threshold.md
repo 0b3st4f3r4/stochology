@@ -146,7 +146,7 @@ $$p^\ast\_{\mathrm{CL}} = \frac{C}{\eta L} \in (0, 1),$$
 
 clamping at $\min(1, C/(\eta L)) = 1$ if $\eta L \le C$, where action costs more than the harm it could avert. In plain words, act whenever the hazard probability exceeds the ratio of protective outlay to avoided loss.
 
-The **Pauker–Kassirer threshold** (Pauker & Kassirer 1975) instead compares expected regret across two classification errors: net false-positive cost $C\_{\mathrm{FP}} > 0$ when acting unnecessarily, and net false-negative loss $L\_{\mathrm{FN}} > 0$ when missing an event. Acting once expected missed-event regret exceeds expected false-alarm regret ($p\mkern3muL\_{\mathrm{FN}} > (1 - p)\mkern3muC\_{\mathrm{FP}}$) gives:
+The **Pauker–Kassirer threshold** (Pauker & Kassirer 1975) instead compares expected regret across two classification errors: net false-positive cost $C\_{\mathrm{FP}} > 0$ when acting unnecessarily, and net false-negative loss $L\_{\mathrm{FN}} > 0$ when missing an event. Acting once expected missed-event regret exceeds expected false-alarm regret ($p\mkern3mu L\_{\mathrm{FN}} > (1 - p)\mkern3mu C\_{\mathrm{FP}}$) gives:
 
 $$p^\ast\_{\mathrm{PK}} = \frac{C\_{\mathrm{FP}}}{C\_{\mathrm{FP}} + L\_{\mathrm{FN}}} = \frac{1}{1 + L\_{\mathrm{FN}}/C\_{\mathrm{FP}}} \in (0, 1).$$
 
@@ -169,7 +169,10 @@ That two-tier split keeps archive lineage (`T1`/`T3`) and rank-blind halts one s
 
 When an intermediate diagnostic test exists, costing $C\_{\mathrm{test}}$ with sensitivity $\mathrm{Sens}$ and specificity $\mathrm{Spec}$ beating chance ($\mathrm{Sens} + \mathrm{Spec} > 1$) at viable cost (§6), **Pauker and Kassirer (1980)** divide clinical choice into three zones:
 
-$$\text{Withhold Action } (p < p^\ast\_{\mathrm{test}}) \mkern5mu\mid\mkern5mu \text{Order Diagnostic Test } (p^\ast\_{\mathrm{test}} \le p \le p^\ast\_{\mathrm{treat}}) \mkern5mu\mid\mkern5mu \text{Act Immediately } (p > p^\ast\_{\mathrm{treat}}).$$
+$$\begin{aligned}
+\text{Withhold Action } (p < p^\ast\_{\mathrm{test}}) &\mkern5mu\mid\mkern5mu \text{Order Diagnostic Test } (p^\ast\_{\mathrm{test}} \le p \le p^\ast\_{\mathrm{treat}}) \\\\
+&\mkern5mu\mid\mkern5mu \text{Act Immediately } (p > p^\ast\_{\mathrm{treat}}).
+\end{aligned}$$
 
 In plain words, testing opens a middle band only where risk is high enough to justify test outlay yet not so urgent that waiting causes worse harm than acting directly. Below $p^\ast\_{\mathrm{test}}$, even a positive test leaves risk too small to act; above $p^\ast\_{\mathrm{treat}}$, delaying treatment for lab turnaround causes worse harm.
 
@@ -237,9 +240,12 @@ Because live attention is strictly serial, consoles must ban **color-only risk c
 
 ### The diagnostic band, derived and bounded
 
-Recall the Edwin Smith Surgical Papyrus's three-way triage: treat directly, contend with uncertainty, or abstain (Breasted 1930). Pauker and Kassirer (1980) derived exact modern cutoffs for that tripartition by comparing expected regret across three choices: $R\_{\mathrm{act}} = (1 - p)C\_{\mathrm{FP}}$ for immediate action, $R\_{\mathrm{wait}} = p\mkern3muL\_{\mathrm{FN}}$ for waiting, and $R\_{\mathrm{test}} = C\_{\mathrm{test}} + (1 - p)(1 - \mathrm{Spec})C\_{\mathrm{FP}} + p(1 - \mathrm{Sens})L\_{\mathrm{FN}}$ for testing first. Equating $R\_{\mathrm{test}} = R\_{\mathrm{wait}}$ and $R\_{\mathrm{test}} = R\_{\mathrm{act}}$ fixes the lower and upper testing edges:
+Recall the Edwin Smith Surgical Papyrus's three-way triage: treat directly, contend with uncertainty, or abstain (Breasted 1930). Pauker and Kassirer (1980) derived exact modern cutoffs for that tripartition by comparing expected regret across three choices: $R\_{\mathrm{act}} = (1 - p)C\_{\mathrm{FP}}$ for immediate action, $R\_{\mathrm{wait}} = p\mkern3mu L\_{\mathrm{FN}}$ for waiting, and $R\_{\mathrm{test}} = C\_{\mathrm{test}} + (1 - p)(1 - \mathrm{Spec})C\_{\mathrm{FP}} + p(1 - \mathrm{Sens})L\_{\mathrm{FN}}$ for testing first. Equating $R\_{\mathrm{test}} = R\_{\mathrm{wait}}$ and $R\_{\mathrm{test}} = R\_{\mathrm{act}}$ fixes the lower and upper testing edges:
 
-$$p^\ast\_{\mathrm{test}} = \frac{C\_{\mathrm{test}} + (1 - \mathrm{Spec})C\_{\mathrm{FP}}}{\mathrm{Sens}\mkern3muL\_{\mathrm{FN}} + (1 - \mathrm{Spec})C\_{\mathrm{FP}}}, \qquad p^\ast\_{\mathrm{treat}} = \frac{\mathrm{Spec}\mkern3muC\_{\mathrm{FP}} - C\_{\mathrm{test}}}{\mathrm{Spec}\mkern3muC\_{\mathrm{FP}} + (1 - \mathrm{Sens})L\_{\mathrm{FN}}}.$$
+$$\begin{aligned}
+p^\ast\_{\mathrm{test}} &= \frac{C\_{\mathrm{test}} + (1 - \mathrm{Spec})C\_{\mathrm{FP}}}{\mathrm{Sens}\mkern3mu L\_{\mathrm{FN}} + (1 - \mathrm{Spec})C\_{\mathrm{FP}}}, \\\\
+p^\ast\_{\mathrm{treat}} &= \frac{\mathrm{Spec}\mkern3mu C\_{\mathrm{FP}} - C\_{\mathrm{test}}}{\mathrm{Spec}\mkern3mu C\_{\mathrm{FP}} + (1 - \mathrm{Sens})L\_{\mathrm{FN}}}.
+\end{aligned}$$
 
 In plain words, lower false-positive waste pulls the testing floor down, while cheaper, faster testing narrows the wait zone before immediate action. Read both endpoints: a useless free test ($\mathrm{Sens} = \mathrm{Spec} = 1/2, C\_{\mathrm{test}} = 0$) collapses both edges to $p^\ast\_{\mathrm{PK}}$; a perfect free test ($\mathrm{Sens} = \mathrm{Spec} = 1, C\_{\mathrm{test}} = 0$) stretches testing across $(0, 1)$. For $C\_{\mathrm{FP}}, L\_{\mathrm{FN}} > 0$ and $\mathrm{Sens}, \mathrm{Spec} \in [0, 1]$, a real middle zone $0 \le p^\ast\_{\mathrm{test}} < p^\ast\_{\mathrm{PK}} < p^\ast\_{\mathrm{treat}} \le 1$ exists **if and only if** $\mathrm{Sens} + \mathrm{Spec} > 1$ and test outlay sits strictly below peak sample value at $p^\ast\_{\mathrm{PK}}$:
 

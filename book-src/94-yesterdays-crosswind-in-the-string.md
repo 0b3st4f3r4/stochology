@@ -28,11 +28,23 @@ By stage non-commutation, step $t$ evaluates $\mathcal{A}$ solely on sealed cont
 
 Judging step $t - 1$ solely on pre-impact commitments prevents hindsight bias, yet realized contingency $\mathbf{w}\_{t-1}$ propagates physically across World, Archive, queues, caregivers, and external reception before step $t$ seals. For $t > 1$, let $R\_{t-1}$ be prior reserve (net of any carried bailout or credit obligations), $\Delta R(\mathbf{u}\_{t-1}, \mathbf{w}\_{t-1})$ net reserve change, $O\_{t-1}$ prior archive, $\Phi\_{\mathrm{archive}}$ the archive update operator, $Q\_{t-1} \ge 0$ carried deliberation/repair backlog, and $W\_{\mathrm{allostatic}, t} \ge 0$ cumulative caregiver allostatic load. Let $\tau\_{\mathrm{tol}} > 0$ (distinct from acceptance threshold $\tau\_{\mathrm{acc}}$) and $\omega > 0$ denote external reception-perimeter tolerance and spillover weight, and let $d\_t, s\_t \ge 0$ measure baseline strain and spillover. Contingency $\mathbf{w}\_{t-1}$ pushes forward across all three planes:
 
-$$R\_t = R\_{t-1} + \Delta R(\mathbf{u}\_{t-1}, \mathbf{w}\_{t-1}), \quad O\_t = \Phi\_{\mathrm{archive}}(O\_{t-1}, \mathbf{u}\_{t-1}, \mathbf{w}\_{t-1}), \quad Q\_t = \Phi\_{\mathrm{queue}}(Q\_{t-1}, \mathbf{w}\_{t-1}), \quad \Theta\_{\mathrm{basin}, t} = \mathrm{clamp}\\!\left(\frac{\tau\_{\mathrm{tol}} - (d\_t + \omega s\_t)}{\tau\_{\mathrm{tol}}},\mkern3mu 0,\mkern3mu 1\right).$$
+$$\begin{aligned}
+R\_t &= R\_{t-1} + \Delta R(\mathbf{u}\_{t-1}, \mathbf{w}\_{t-1}), \\\\
+O\_t &= \Phi\_{\mathrm{archive}}(O\_{t-1}, \mathbf{u}\_{t-1}, \mathbf{w}\_{t-1}), \\\\
+Q\_t &= \Phi\_{\mathrm{queue}}(Q\_{t-1}, \mathbf{w}\_{t-1}), \\\\
+\Theta\_{\mathrm{basin}, t} &= \mathrm{clamp}\\!\left(\frac{\tau\_{\mathrm{tol}} - (d\_t + \omega s\_t)}{\tau\_{\mathrm{tol}}},\mkern3mu 0,\mkern3mu 1\right).
+\end{aligned}$$
 
 In plain words, luck never alters yesterday's step verdict, yet yesterday's storm physically alters today's starting reserve, archive, repair backlog, caregiver fatigue, and outer-perimeter slack before the next arrow leaves the string.
 
-Pre-registered nondecreasing normalized charts $\varphi\_{\mathrm{vital}}, \varphi\_{\mathrm{clock}}, \varphi\_{\mathrm{care}} : \mathbb{R} \to [0, 1]$ (strictly increasing on positive headroom and clamping all nonpositive inputs $z \le 0$ to $0$) fold signed net reserve $R\_t \in \mathbb{R}$, dimensionless clock ratio $\mathrm{TTS}\_{\mathrm{survival}, t} / \mathrm{TTR}\_{\mathrm{eff}, t}(Q\_{t-1})$ at $T\_5$ (with $\mathrm{TTR}\_{\mathrm{eff}, t}(Q\_{t-1}) > 0$ carrying residual backlog $Q\_{t-1}$, clamping $\varphi\_{\mathrm{clock}} = 0$ whenever $\mathrm{TTS}\_{\mathrm{survival}, t}/\mathrm{TTR}\_{\mathrm{eff}, t} \le 1$), and caregiver endurance $R\_0^{\mathrm{care}} - W\_{\mathrm{allostatic}, t}$ (baseline caregiver capacity $R\_0^{\mathrm{care}}$, distinct from physical reserve $R\_t$ and input threshold $R\_{\mathrm{res}}$) into unit-invariant vital margin $m\_{\mathrm{vital}, t} = \min\bigl(\varphi\_{\mathrm{vital}}(R\_t),\mkern2mu \varphi\_{\mathrm{clock}}(\mathrm{TTS}\_{\mathrm{survival}, t}/\mathrm{TTR}\_{\mathrm{eff}, t} - 1),\mkern2mu \varphi\_{\mathrm{care}}(R\_0^{\mathrm{care}} - W\_{\mathrm{allostatic}, t})\bigr)$ so rolled liquidity never hides exhausted queues or staff. Meanwhile, $\Phi\_{\mathrm{archive}}$ updates $O\_t \mapsto m\_{\mathrm{epi}, t}$ at $T\_3/T\_2$ before $\mathbf{u}\_t$ seals.
+Pre-registered nondecreasing normalized charts $\varphi\_{\mathrm{vital}}, \varphi\_{\mathrm{clock}}, \varphi\_{\mathrm{care}} : \mathbb{R} \to [0, 1]$ (strictly increasing on positive headroom and clamping all nonpositive inputs $z \le 0$ to $0$) fold signed net reserve $R\_t \in \mathbb{R}$, dimensionless clock ratio $\mathrm{TTS}\_{\mathrm{survival}, t} / \mathrm{TTR}\_{\mathrm{eff}, t}(Q\_{t-1})$ at $T\_5$ (with $\mathrm{TTR}\_{\mathrm{eff}, t}(Q\_{t-1}) > 0$ carrying residual backlog $Q\_{t-1}$, clamping $\varphi\_{\mathrm{clock}} = 0$ whenever $\mathrm{TTS}\_{\mathrm{survival}, t}/\mathrm{TTR}\_{\mathrm{eff}, t} \le 1$), and caregiver endurance $R\_0^{\mathrm{care}} - W\_{\mathrm{allostatic}, t}$ (baseline caregiver capacity $R\_0^{\mathrm{care}}$, distinct from physical reserve $R\_t$ and input threshold $R\_{\mathrm{res}}$) into unit-invariant vital margin:
+
+$$\begin{aligned}
+m\_{\mathrm{vital}, t} = \min\Bigl(&\varphi\_{\mathrm{vital}}(R\_t),\mkern2mu \varphi\_{\mathrm{clock}}\bigl(\mathrm{TTS}\_{\mathrm{survival}, t}/\mathrm{TTR}\_{\mathrm{eff}, t} - 1\bigr), \\\\
+&\varphi\_{\mathrm{care}}\bigl(R\_0^{\mathrm{care}} - W\_{\mathrm{allostatic}, t}\bigr)\Bigr),
+\end{aligned}$$
+
+so rolled liquidity never hides exhausted queues or staff. Meanwhile, $\Phi\_{\mathrm{archive}}$ updates $O\_t \mapsto m\_{\mathrm{epi}, t}$ at $T\_3/T\_2$ before $\mathbf{u}\_t$ seals.
 
 See how this plays out over two steps. Swapping calm $\mathbf{w}\_1$ for storm $\mathbf{w}'\_1$ inside $t = 1$ leaves all step-1 stages invariant (`Interior` whenever $m\_{\ast, 1} \ge \tau\_{\mathrm{acc}} + \delta\_{\mathrm{band}}$), blocking outcome bias. Pushing $\mathbf{w}'\_1$ forward into $t = 2$, however, updates $(\mathbf{u}\_2, \mathbf{m}\_2)$ before sealing across the ordered predicate stages ([Appendix B](appendix-b-architecture-verification.md)):
 
@@ -72,7 +84,10 @@ $$\mu\_{\mathrm{true}} = g\_{\mathrm{gross}} - \frac{\alpha y\_0}{\alpha - 1} > 
 
 Right-truncating above $y\_{\mathrm{cens}} > y\_0$ leaves visible fraction $p\_{\mathrm{vis}} = 1 - (y\_0/y\_{\mathrm{cens}})^\alpha \in (0, 1)$ on $[y\_0, y\_{\mathrm{cens}}]$ and conditional density $f\_{\mathrm{cens}}(y) = \alpha y\_0^\alpha y^{-\alpha-1}/p\_{\mathrm{vis}}$ (distinct from Kelly leverage fraction $f$). Integrating yields strict upward drift distortion and downward variance distortion relative to the unbounded baseline for every $\alpha > 2$ and $y\_{\mathrm{cens}} > y\_0$ (and likewise relative to $[y\_0, y\_{\max}]$-bounded Pareto moments when $y\_{\mathrm{cens}} < y\_{\max}$):
 
-$$\mu\_{\mathrm{cens}} = g\_{\mathrm{gross}} - \frac{\alpha y\_0}{\alpha - 1}\mkern3mu\frac{1 - (y\_0 / y\_{\mathrm{cens}})^{\alpha - 1}}{p\_{\mathrm{vis}}} > \mu\_{\mathrm{true}}, \qquad \sigma\_{\mathrm{cens}}^2 = \frac{\alpha y\_0^2\bigl(1 - (y\_0 / y\_{\mathrm{cens}})^{\alpha - 2}\bigr)}{(\alpha - 2)\mkern3mu p\_{\mathrm{vis}}} - (g\_{\mathrm{gross}} - \mu\_{\mathrm{cens}})^2 < \sigma\_{\mathrm{true}}^2.$$
+$$\begin{aligned}
+\mu\_{\mathrm{cens}} &= g\_{\mathrm{gross}} - \frac{\alpha y\_0}{\alpha - 1}\mkern3mu\frac{1 - (y\_0 / y\_{\mathrm{cens}})^{\alpha - 1}}{p\_{\mathrm{vis}}} > \mu\_{\mathrm{true}}, \\\\
+\sigma\_{\mathrm{cens}}^2 &= \frac{\alpha y\_0^2\bigl(1 - (y\_0 / y\_{\mathrm{cens}})^{\alpha - 2}\bigr)}{(\alpha - 2)\mkern3mu p\_{\mathrm{vis}}} - (g\_{\mathrm{gross}} - \mu\_{\mathrm{cens}})^2 < \sigma\_{\mathrm{true}}^2.
+\end{aligned}$$
 
 Dropping unobserved extreme surges thus simultaneously inflates net yield ($\mu\_{\mathrm{cens}} > \mu\_{\mathrm{true}}$) and deflates apparent risk ($\sigma\_{\mathrm{cens}}^2 < \sigma\_{\mathrm{true}}^2$).
 
@@ -80,7 +95,10 @@ Three errors then lock together across $T\_2 \oplus T\_3 \oplus T\_4 \oplus T\_5
 
 **1. Manski ceiling compression.** Under bounded physical support $[y\_0, y\_{\max}]$ ($y\_{\max} > y\_{\mathrm{cens}}$), infinite $y\_{\max}$ sends Manski's upper bound and $\mathrm{CVaR}\_{p,U}$ to $+\infty$ under tail saturation when storm logs go missing. Renormalizing the visible fraction for truncation at $y\_{\max}$ gives $p\_{\mathrm{vis}}^{\mathrm{bnd}} = \frac{1 - (y\_0/y\_{\mathrm{cens}})^\alpha}{1 - (y\_0/y\_{\max})^\alpha} \in (0, 1)$. Replacing $y\_{\max}$ by $y\_{\mathrm{cens}}$ and treating visible rows as exhaustive depresses Manski's (2003, 2026) upper bound:
 
-$$U\_t^{\mathrm{cens}} = \mathbb{E}\_{\mathrm{cens}}[Y] < p\_{\mathrm{vis}}^{\mathrm{bnd}}\mathbb{E}\_{\mathrm{cens}}[Y] + (1 - p\_{\mathrm{vis}}^{\mathrm{bnd}})y\_{\mathrm{cens}} < p\_{\mathrm{vis}}^{\mathrm{bnd}}\mathbb{E}\_{\mathrm{cens}}[Y] + (1 - p\_{\mathrm{vis}}^{\mathrm{bnd}})y\_{\max} = U\_t^{\mathrm{true}}.$$
+$$\begin{aligned}
+U\_t^{\mathrm{cens}} = \mathbb{E}\_{\mathrm{cens}}[Y] &< p\_{\mathrm{vis}}^{\mathrm{bnd}}\mathbb{E}\_{\mathrm{cens}}[Y] + (1 - p\_{\mathrm{vis}}^{\mathrm{bnd}})y\_{\mathrm{cens}} \\\\
+&< p\_{\mathrm{vis}}^{\mathrm{bnd}}\mathbb{E}\_{\mathrm{cens}}[Y] + (1 - p\_{\mathrm{vis}}^{\mathrm{bnd}})y\_{\max} = U\_t^{\mathrm{true}}.
+\end{aligned}$$
 
 **2. Upward drift illusion.** Truncation inflates net drift ($\mu\_{\mathrm{cens}} > \mu\_{\mathrm{true}}$).
 
@@ -90,7 +108,7 @@ In discrete single-period wealth $1 + r + f(g\_{\mathrm{gross}} - r - Y)$, unbou
 
 $$\frac{\mu\_{\mathrm{cens}} - r}{\mu\_{\mathrm{true}} - r}\mkern3mu\frac{\sigma\_{\mathrm{true}}^2}{\sigma\_{\mathrm{cens}}^2} > 2\\!\left(1 + \frac{1}{n\_{\mathrm{eff}}^{\mathrm{var}}}\right)$$
 
-push $f^\ast\_{\mathrm{epistemic}}$ strictly past $2f^\ast\_{\mathrm{true}}$ (where diffusion growth drops below safe yield $r$, and turns non-positive once $f \ge f\_0 \ge 2f^\ast\_{\mathrm{true}}$). Crossing zero-growth $f\_0$ requires the stronger ratio $\left(1 + 1/n\_{\mathrm{eff}}^{\mathrm{var}}\right)\!\left(1 + \sqrt{1 + 2r\sigma\_{\mathrm{true}}^2/(\mu\_{\mathrm{true}} - r)^2}\right)$, and breaching discrete solvency $f\_{\mathrm{solv}}$ requires $(\mu\_{\mathrm{cens}} - r)/\sigma\_{\mathrm{cens}}^2 \ge \left(1 + 1/n\_{\mathrm{eff}}^{\mathrm{var}}\right) f\_{\mathrm{solv}}$. Tighter truncation ceilings ($y\_{\mathrm{cens}} \to y\_0^+$) drive $\sigma\_{\mathrm{cens}}^2 \to 0$ and $f^\ast\_{\mathrm{epistemic}} \to +\infty$, pushing leverage past $2f^\ast\_{\mathrm{true}}$, $f\_0$, and every finite solvency ceiling $f\_{\mathrm{solv}}$ while exporting ruin onto external reception perimeters (audited ex post via $\Theta\_{\mathrm{basin}}$).
+push $f^\ast\_{\mathrm{epistemic}}$ strictly past $2f^\ast\_{\mathrm{true}}$ (where diffusion growth drops below safe yield $r$, and turns non-positive once $f \ge f\_0 \ge 2f^\ast\_{\mathrm{true}}$). Crossing zero-growth $f\_0$ requires the stronger ratio $\left(1 + 1/n\_{\mathrm{eff}}^{\mathrm{var}}\right)\left(1 + \sqrt{1 + 2r\sigma\_{\mathrm{true}}^2/(\mu\_{\mathrm{true}} - r)^2}\right)$, and breaching discrete solvency $f\_{\mathrm{solv}}$ requires $(\mu\_{\mathrm{cens}} - r)/\sigma\_{\mathrm{cens}}^2 \ge \left(1 + 1/n\_{\mathrm{eff}}^{\mathrm{var}}\right) f\_{\mathrm{solv}}$. Tighter truncation ceilings ($y\_{\mathrm{cens}} \to y\_0^+$) drive $\sigma\_{\mathrm{cens}}^2 \to 0$ and $f^\ast\_{\mathrm{epistemic}} \to +\infty$, pushing leverage past $2f^\ast\_{\mathrm{true}}$, $f\_0$, and every finite solvency ceiling $f\_{\mathrm{solv}}$ while exporting ruin onto external reception perimeters (audited ex post via $\Theta\_{\mathrm{basin}}$).
 
 In plain words, hiding extreme losses above $y\_{\mathrm{cens}}$ inflates apparent profit while shrinking apparent volatility, driving even conservative Kelly formulas straight past zero-growth into insolvency.
 
@@ -100,7 +118,10 @@ Empirical reweighting cannot defeat *anti-Gettier* truncation. On bounded physic
 
 Following Georges Canguilhem's (1943/1966) vital normativity against *infidélité du milieu*, attested **`CounterInductiveReopen`** widens truncated frames under custody and blends a plausible out-of-support storm $y\_{\mathrm{cf}} \in (y\_{\mathrm{cens}}, y\_{\max}]$ satisfying $y\_{\mathrm{cf}} \ge g\_{\mathrm{gross}} - r$ (under interior $g\_{\mathrm{gross}} - r < y\_{\max}$, so counterfactual return $x\_{\mathrm{cf}} = g\_{\mathrm{gross}} - y\_{\mathrm{cf}} \le r < \mu\_{\mathrm{cens}}$ drives counterfactual mean drift strictly downward in $\varepsilon\_{\mathrm{cf}}$ toward or below $r$):
 
-$$\mu\_{\mathrm{cf}} = (1 - \varepsilon\_{\mathrm{cf}})\mu\_{\mathrm{cens}} + \varepsilon\_{\mathrm{cf}} x\_{\mathrm{cf}} < \mu\_{\mathrm{cens}}, \qquad \sigma\_{\mathrm{cf}}^2 = (1 - \varepsilon\_{\mathrm{cf}})\sigma\_{\mathrm{cens}}^2 + \varepsilon\_{\mathrm{cf}}(1 - \varepsilon\_{\mathrm{cf}})(\mu\_{\mathrm{cens}} - x\_{\mathrm{cf}})^2.$$
+$$\begin{aligned}
+\mu\_{\mathrm{cf}} &= (1 - \varepsilon\_{\mathrm{cf}})\mu\_{\mathrm{cens}} + \varepsilon\_{\mathrm{cf}} x\_{\mathrm{cf}} < \mu\_{\mathrm{cens}}, \\\\
+\sigma\_{\mathrm{cf}}^2 &= (1 - \varepsilon\_{\mathrm{cf}})\sigma\_{\mathrm{cens}}^2 + \varepsilon\_{\mathrm{cf}}(1 - \varepsilon\_{\mathrm{cf}})(\mu\_{\mathrm{cens}} - x\_{\mathrm{cf}})^2.
+\end{aligned}$$
 
 Injecting storm weight $\varepsilon\_{\mathrm{cf}} \in (0, 1)$ lowers drift monotonically toward $x\_{\mathrm{cf}} \le r$ and increases variance ($\sigma\_{\mathrm{cf}}^2 > \sigma\_{\mathrm{cens}}^2$) whenever $(1 - \varepsilon\_{\mathrm{cf}})(\mu\_{\mathrm{cens}} - x\_{\mathrm{cf}})^2 > \sigma\_{\mathrm{cens}}^2$, which alone does not suffice to guarantee discrete solvency whenever $f^\ast\_{\mathrm{epistemic}} > f\_{\mathrm{solv}}$. Dropping counterfactual Kelly leverage $f^\ast\_{\mathrm{cf}} = k(n\_{\mathrm{eff}}^{\mathrm{var}})(\mu\_{\mathrm{cf}} - r)/\sigma\_{\mathrm{cf}}^2$ below discrete solvency $f\_{\mathrm{solv}} = (1 + r)/(y\_{\max} - g\_{\mathrm{gross}} + r)$ requires a non-token storm weight $\varepsilon\_{\mathrm{cf}} \ge \varepsilon\_{\mathrm{solv}}$ anchored externally via $T\_3$ overflow-gauge or multi-list censoring bounds ($\varepsilon\_{\mathrm{cf}} \ge 1 - \hat{p}\_{\mathrm{vis}}$) such that $k(n\_{\mathrm{eff}}^{\mathrm{var}})(\mu\_{\mathrm{cf}} - r)/\sigma\_{\mathrm{cf}}^2 < f\_{\mathrm{solv}}$ (guaranteed once $\mu\_{\mathrm{cf}} \le r$ since $x\_{\mathrm{cf}} \le r$), enforced alongside strict physical solvency $f \le f^\ast\_{\mathrm{cf}}$ with $f < f\_{\mathrm{solv}}$ strictly below exact zero-wealth ruin at $f = f\_{\mathrm{solv}}$. Once $\mu\_{\mathrm{cf}} \le r$, continuous Kelly leverage collapses ($f^\ast\_{\mathrm{cf}} \le 0$) and unverified-hazard branches route to **`Regime III`** quarantine or refusal (keeping `Regime I (Safe Abstention)` strictly for sealed, verified cost–loss bounds $U\_t \le C$).
 

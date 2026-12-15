@@ -178,7 +178,7 @@ Following Gneiting & Raftery's (2007, §4.2) penalty convention and Hersbach's (
 
 ### Power-law tails and the four moment regimes
 
-Unlike ordinary sampling error, the Jensen gap $\Delta\_J$ does not shrink as datasets grow: larger archives probe deeper into extreme **Pareto power-law tails** $\mathbb{P}(X > x) \sim L(x)\mkern3mux^{-\alpha}$ ($\alpha > 0$, slowly varying $L(x)$). We estimate tail exponent $\alpha$ from the largest upper order spacings using Bruce M. Hill's (1975) conditional maximum-likelihood index $\hat{\alpha}\_{k,n}$.
+Unlike ordinary sampling error, the Jensen gap $\Delta\_J$ does not shrink as datasets grow: larger archives probe deeper into extreme **Pareto power-law tails** $\mathbb{P}(X > x) \sim L(x)\mkern3mu x^{-\alpha}$ ($\alpha > 0$, slowly varying $L(x)$). We estimate tail exponent $\alpha$ from the largest upper order spacings using Bruce M. Hill's (1975) conditional maximum-likelihood index $\hat{\alpha}\_{k,n}$.
 
 Pure Pareto tails ($L(x) = c > 0$, supported on $x \ge x\_m > 0$) split into four moment regimes:
 
@@ -197,7 +197,10 @@ $$\mathbb{E}[R(\hat{\alpha})] - R(\alpha) \approx \frac{1}{k\_{\mathrm{eff}}}\le
 In plain words, the first term $\alpha R'(\alpha)$ is negative (biasing estimated rupture risk *downward*) while the second term $\frac{1}{2}\alpha^2 R''(\alpha)$ is positive (convexity bias). Defining $R\_{\mathrm{partial}} := R(\hat{\alpha}) - \frac{1}{2}\hat{\alpha}^2 R''(\hat{\alpha})/k\_{\mathrm{eff}}$, subtracting only the convexity piece leaves out $\alpha R'(\alpha)/k\_{\mathrm{eff}} < 0$, which biases $R\_{\mathrm{partial}}$ downward across **every** decreasing value ($R'(\alpha) < 0$); whenever $\alpha R'(\alpha) + \frac{1}{2}\alpha^2 R''(\alpha) \le 0$, even uncorrected $R(\hat{\alpha})$ already understates rupture risk and partial subtraction compounds the danger.
 
 To keep the audit honest, $T\_4$ pairs $R(\hat{\alpha})$ with the pivotal $\chi^2\_{2k\_{\mathrm{eff}}}$ interval $[R(\hat{\alpha}\_U), R(\hat{\alpha}\_L)]$ (exact only for i.i.d. Pareto with $k$ fixed *a priori* rather than picked post-hoc from a Hill plateau, and approximate under $\mathrm{DEFF}\_{\mathrm{tail}} > 1$) and the full $\hat{\xi}$-corrected estimate $\hat{R}\_{\mathrm{deb}}$ clipped to $[0, 1]$ (canceling the leading $O(1/k\_{\mathrm{eff}})$ bias up to $O(1/k\_{\mathrm{eff}}^2)$ remainder):
-$$\hat{R}\_{\mathrm{deb}} = \min\\!\left(1,\mkern3mu \max\\!\left(0,\mkern3mu R(\hat{\alpha}) - \frac{\hat{\alpha} R'(\hat{\alpha}) + \frac{1}{2}\hat{\alpha}^2 R''(\hat{\alpha})}{k\_{\mathrm{eff}}}\right)\right) \qquad \left(k\_{\mathrm{eff}} = \frac{k}{\mathrm{DEFF}\_{\mathrm{tail}}} > 2\right)$$
+$$\begin{aligned}
+\hat{R}\_{\mathrm{deb}} &= \min\\!\left(1,\mkern3mu \max\\!\left(0,\mkern3mu R(\hat{\alpha}) - \frac{\hat{\alpha} R'(\hat{\alpha}) + \frac{1}{2}\hat{\alpha}^2 R''(\hat{\alpha})}{k\_{\mathrm{eff}}}\right)\right) \\\\
+&\quad \left(k\_{\mathrm{eff}} = \frac{k}{\mathrm{DEFF}\_{\mathrm{tail}}} > 2\right)
+\end{aligned}$$
 
 In plain words, $\hat{R}\_{\mathrm{deb}}$ removes *both* the reciprocal upward bias in $\hat{\alpha}$ and the curvature bias of $R$, preventing tail optimism when upper-order counts $k\_{\mathrm{eff}}$ are small.
 
@@ -225,7 +228,7 @@ Point-and-click tools like Orange and JASP make it effortless to run $t$-tests o
 ### Two tails, two regimes
 
 Moment-regime membership is classified by comparing each archive's confidence interval against cutoff thresholds ($1, 2, 4$), not by interval overlap across archives. For $\alpha \le 2$, pure Pareto variance does not exist; across $2 < \alpha \le 4$, variance exists while fourth moments diverge. Because quantile Value-at-Risk ($\mathrm{VaR}\_p$) violates subadditivity and ignores how catastrophic losses get past the cutoff, $T\_4$ substitutes coherent **Expected Shortfall** ($\mathrm{CVaR}\_p$, Artzner et al. 1999). Inside $1 < \alpha \le 2$, population $\mathrm{CVaR}\_p(X)$ is finite ($\alpha > 1$), yet the sample $\mathrm{CVaR}\_p$ estimator still carries infinite variance. For quantile cutoff $p \in (0, 1)$ and finite-mean tail exponent $\alpha > 1$, $\mathrm{CVaR}\_p(X)$ averages Value-at-Risk $\mathrm{VaR}\_u(X)$ across all upper levels $u \in [p, 1]$:
-$$\mathrm{CVaR}\_p(X) = \frac{1}{1 - p}\int\_p^1 \mathrm{VaR}\_u(X)\mkern3mudu \qquad \bigl(p \in (0, 1),\mkern5mu \alpha > 1\bigr)$$
+$$\mathrm{CVaR}\_p(X) = \frac{1}{1 - p}\int\_p^1 \mathrm{VaR}\_u(X)\mkern3mu du \qquad \bigl(p \in (0, 1),\mkern5mu \alpha > 1\bigr)$$
 
 In plain words, $\mathrm{CVaR}\_p(X)$ reports the expected size of losses inside the worst $1 - p$ tail fraction, and catches skew traps where a thin right-skewed tail carries worse expected shortfall than a symmetric heavy tail of equal variance.
 

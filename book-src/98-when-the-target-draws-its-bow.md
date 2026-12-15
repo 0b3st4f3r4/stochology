@@ -102,7 +102,10 @@ When upstream town $A$ raises floodwalls while downstream community $B$ absorbs 
 
 Couple upstream Archer $A$ ($S\_{\mathrm{epi}}^{(A)}, S\_{\mathrm{vital}}^{(A)}, S\_{\mathrm{gov}}^{(A)} > \tau \in (0, 1)$, so $M\_{\mathrm{Leontief}}^{(A)} > \tau$) with peer Archer $B$ over finite horizon $t \in \lbrace 1, \dots, T\rbrace$ (keeping Archer index $B$ distinct from posture/buffer quantities $B\_{A,t}, B\_A^{\mathrm{crit}}, B\_{B,t}$, solvency reserve $B\_{\mathrm{solvency}}$, and social burden $B^+(f)$, and keeping $\delta\_{\min}$ distinct from $\delta\_{\mathrm{status}}$). Suppose posture $B\_{A,t} \ge 0$ exports spillover $s\_{B,t} = \kappa B\_{A,t}$ ($\kappa > 0$) onto $B$, whose living normativity (Canguilhem 1943/1966) carries static exogenous baseline load $d\_B \ge 0$, spillover weight $\omega\_B > 0$, and tolerance $\tau\_{\mathrm{tol}, B} > 0$. With $\mathrm{clamp}(u, 0, 1) := \min(\max(u, 0), 1)$, downstream reception-perimeter slack at step $t$ and across the trajectory is:
 
-$$\Theta\_{\mathrm{basin}, t}^{(B)} = \mathrm{clamp}\\!\left(\frac{\tau\_{\mathrm{tol}, B} - (d\_B + \omega\_B s\_{B,t})}{\tau\_{\mathrm{tol}, B}},\mkern3mu 0,\mkern3mu 1\right), \qquad \Theta\_{\mathrm{basin}}^{(B)} = \inf\_{1 \le t \le T} \Theta\_{\mathrm{basin}, t}^{(B)}.$$
+$$\begin{aligned}
+\Theta\_{\mathrm{basin}, t}^{(B)} &= \mathrm{clamp}\\!\left(\frac{\tau\_{\mathrm{tol}, B} - (d\_B + \omega\_B s\_{B,t})}{\tau\_{\mathrm{tol}, B}},\mkern3mu 0,\mkern3mu 1\right), \\\\
+\Theta\_{\mathrm{basin}}^{(B)} &= \inf\_{1 \le t \le T} \Theta\_{\mathrm{basin}, t}^{(B)}.
+\end{aligned}$$
 
 In plain words, downstream reception tolerance $\Theta\_{\mathrm{basin}}^{(B)}$ measures the worst remaining cushion after subtracting baseline stress $d\_B$ and weighted incoming spillover $\omega\_B s\_{B,t}$ from community capacity $\tau\_{\mathrm{tol}, B}$, hitting zero the moment exported load fills the basin.
 

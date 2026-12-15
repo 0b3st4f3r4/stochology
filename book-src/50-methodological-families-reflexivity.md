@@ -249,7 +249,7 @@ Any institution that converts a diagnostic indicator into an executive target de
 
 ### 9.3.1 Brake 1 (Epistemic Margin): Skeptical Inflation vs. CORP Resolution
 
-- *Perversion:* Analysts could score $100\%$ coverage effortlessly by stretching bounds all the way to $[y\_{\min}, y\_{\max}]$, or predicting the flat sample mean everywhere. Coverage rises mechanically with width, while pooling heterogeneous strata or fitting isotonic recalibration in-sample inflates apparent resolution without real within-stratum skill; conversely, imposing hard upper caps on interval width creates a pincer that pressures analysts to understate $\bar{\rho}$ or omit *Not askable* strata ($\mathrm{PRI}$ gaming).
+- *Perversion:* Analysts could score $100\unicode{x25}$ coverage effortlessly by stretching bounds all the way to $[y\_{\min}, y\_{\max}]$, or predicting the flat sample mean everywhere. Coverage rises mechanically with width, while pooling heterogeneous strata or fitting isotonic recalibration in-sample inflates apparent resolution without real within-stratum skill; conversely, imposing hard upper caps on interval width creates a pincer that pressures analysts to understate $\bar{\rho}$ or omit *Not askable* strata ($\mathrm{PRI}$ gaming).
 - *Mathematical Brake:* Recall Murphy (1973) and Dimitriadis, Gneiting, and Jordan's (2021) CORP Brier decomposition into $\bar{y}(1 - \bar{y}) + \mathrm{REL}\_{\mathrm{CORP}} - \mathrm{RES}\_{\mathrm{CORP}}$. Predicting the constant base rate ($p\_t \equiv \bar{y}$) earns zero calibration error ($\mathrm{REL}\_{\mathrm{CORP}} = 0$) yet **zero resolution** ($\mathrm{RES}\_{\mathrm{CORP}} = 0$), because it cannot distinguish storms from calm days. Epistemic audits therefore require **cross-validated optimism-adjusted within-stratum resolution** ($\mathrm{RES}\_{\mathrm{CORP}}^{\mathrm{debiased}} > 0$ across contiguous blocks, rejecting forecasts whose cross-validated Brier score fails to beat within-stratum climatology $\mathrm{UNC}\_0$). Rather than hard interval-width ceilings that penalize honest MNAR uncertainty, audits test observed width $U\_t - L\_t$ against `PRI`-verified support bounds (`T1`–`T3`) alongside evidential-weight sufficiency floors for unjustified padding and bind Regime II minimax-regret probes $a^\ast\_{\mathrm{MMR}}$ strictly to sealed, externally audited $[L\_t, U\_t]$ endpoints.
 
 ### 9.3.2 Brake 2 (Vital Margin): Regressive Hoarding vs. Covariant Welfare Ceiling
@@ -323,11 +323,19 @@ $$n\_{\mathrm{eff}}^{\mathrm{req}} = \left\lceil \left( \frac{(z\_{1-\alpha\_{\m
 $$d\_{\mathrm{crit}}^{\mathrm{plan}} = \delta\_{\min} - z\_{1-\alpha\_{\mathrm{test}}}\mathrm{SE}\_{\mathrm{plan}}, \qquad d\_{\mathrm{corrob}}^{\mathrm{plan}} = \delta\_{\min} + z\_{1-\alpha\_{\mathrm{test}}}\mathrm{SE}\_{\mathrm{plan}}.$$
 
 In plain words, these four pre-sealed numbers fix the required effective sample size and exact refutation versus corroboration cutoffs before a single outcome is observed. Given observed mean $\bar{d}\_{\mathrm{obs}}$ at realized effective count $n\_{\mathrm{eff}} > 0$ and pre-declared systematic selection bound $\Delta\_{\mathrm{sel}}(\bar{\rho}) \ge 0$ ($\Delta\_{\mathrm{sel}} = 0$ under randomized or unselected arms; §9.5.3), realized cutoffs follow symmetrically:
-$$\mathrm{SE}\_{\mathrm{obs}} = \frac{\sigma\_d}{\sqrt{n\_{\mathrm{eff}}}}, \qquad d\_{\mathrm{crit}}^{\mathrm{obs}} = \delta\_{\min} - z\_{1-\alpha\_{\mathrm{test}}}\mathrm{SE}\_{\mathrm{obs}}, \qquad d\_{\mathrm{corrob}}^{\mathrm{obs}} = \delta\_{\min} + z\_{1-\alpha\_{\mathrm{test}}}\mathrm{SE}\_{\mathrm{obs}}.$$
+$$\begin{aligned}
+\mathrm{SE}\_{\mathrm{obs}} &= \frac{\sigma\_d}{\sqrt{n\_{\mathrm{eff}}}}, \\\\
+d\_{\mathrm{crit}}^{\mathrm{obs}} &= \delta\_{\min} - z\_{1-\alpha\_{\mathrm{test}}}\mathrm{SE}\_{\mathrm{obs}}, \\\\
+d\_{\mathrm{corrob}}^{\mathrm{obs}} &= \delta\_{\min} + z\_{1-\alpha\_{\mathrm{test}}}\mathrm{SE}\_{\mathrm{obs}}.
+\end{aligned}$$
 
 Since $\Phi$ increases strictly with $\Phi(z\_{1-\alpha\_{\mathrm{test}}}) = 1 - \alpha\_{\mathrm{test}}$, worst-case selection-adjusted post-data severity evaluates refutation at the upper selection endpoint $\bar{d}\_{\mathrm{obs}} + \Delta\_{\mathrm{sel}}(\bar{\rho})$ and corroboration at the lower endpoint $\bar{d}\_{\mathrm{obs}} - \Delta\_{\mathrm{sel}}(\bar{\rho})$:
-$$\mathrm{SEV}\_{\mathrm{fals}}^{\mathrm{worst}}(\bar{d}\_{\mathrm{obs}}) = \Phi\\!\left(\frac{\delta\_{\min} - \bigl(\bar{d}\_{\mathrm{obs}} + \Delta\_{\mathrm{sel}}(\bar{\rho})\bigr)}{\mathrm{SE}\_{\mathrm{obs}}}\right) \ge 1 - \alpha\_{\mathrm{test}} \iff \bar{d}\_{\mathrm{obs}} + \Delta\_{\mathrm{sel}}(\bar{\rho}) \le d\_{\mathrm{crit}}^{\mathrm{obs}},$$
-$$\mathrm{SEV}\_{\mathrm{corrob}}^{\mathrm{worst}}(\bar{d}\_{\mathrm{obs}}) = \Phi\\!\left(\frac{\bigl(\bar{d}\_{\mathrm{obs}} - \Delta\_{\mathrm{sel}}(\bar{\rho})\bigr) - \delta\_{\min}}{\mathrm{SE}\_{\mathrm{obs}}}\right) \ge 1 - \alpha\_{\mathrm{test}} \iff \bar{d}\_{\mathrm{obs}} - \Delta\_{\mathrm{sel}}(\bar{\rho}) \ge d\_{\mathrm{corrob}}^{\mathrm{obs}}$$
+$$\begin{aligned}
+\mathrm{SEV}\_{\mathrm{fals}}^{\mathrm{worst}}(\bar{d}\_{\mathrm{obs}}) &= \Phi\\!\left(\frac{\delta\_{\min} - \bigl(\bar{d}\_{\mathrm{obs}} + \Delta\_{\mathrm{sel}}(\bar{\rho})\bigr)}{\mathrm{SE}\_{\mathrm{obs}}}\right) \ge 1 - \alpha\_{\mathrm{test}} \\\\
+&\iff \bar{d}\_{\mathrm{obs}} + \Delta\_{\mathrm{sel}}(\bar{\rho}) \le d\_{\mathrm{crit}}^{\mathrm{obs}}, \\\\
+\mathrm{SEV}\_{\mathrm{corrob}}^{\mathrm{worst}}(\bar{d}\_{\mathrm{obs}}) &= \Phi\\!\left(\frac{\bigl(\bar{d}\_{\mathrm{obs}} - \Delta\_{\mathrm{sel}}(\bar{\rho})\bigr) - \delta\_{\min}}{\mathrm{SE}\_{\mathrm{obs}}}\right) \ge 1 - \alpha\_{\mathrm{test}} \\\\
+&\iff \bar{d}\_{\mathrm{obs}} - \Delta\_{\mathrm{sel}}(\bar{\rho}) \ge d\_{\mathrm{corrob}}^{\mathrm{obs}}
+\end{aligned}$$
 (substituting $F\_\nu$ and $t\_{\nu, 1-\alpha\_{\mathrm{test}}}$ when $\sigma\_d$ is estimated).
 
 In plain words, observations must clear $z\_{1-\alpha\_{\mathrm{test}}}\mathrm{SE}\_{\mathrm{obs}} + \Delta\_{\mathrm{sel}}(\bar{\rho})$ below $\delta\_{\min}$ to refute or above $\delta\_{\min}$ to corroborate, leaving the gap honestly inconclusive and matching planned cutoffs when $\Delta\_{\mathrm{sel}}(\bar{\rho}) = 0$ and $n\_{\mathrm{eff}} = n\_{\mathrm{eff}}^{\mathrm{req}}$.

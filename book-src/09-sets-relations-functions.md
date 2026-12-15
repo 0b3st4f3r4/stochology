@@ -171,7 +171,7 @@ Empty cells in $\mathcal{X} \setminus \mathcal{O}\_n$ show unobserved combinatio
 
 Before defining probability, an analyst must declare which subsets of $\Omega$ count as answerable questions. Take a tiny universe of three outcomes $\Omega = \lbrace 1, 2, 3 \rbrace$. Suppose a coarse sensor only flags whether outcome $1$ occurred. Then the entire inventory of yes-or-no questions it can answer is:
 
-$$\mathcal{F} = \lbrace \emptyset,\; \lbrace 1 \rbrace,\; \lbrace 2, 3 \rbrace,\; \Omega \rbrace.$$
+$$\mathcal{F} = \lbrace \emptyset,\mkern4mu \lbrace 1 \rbrace,\mkern4mu \lbrace 2, 3 \rbrace,\mkern4mu \Omega \rbrace.$$
 
 In plain words, that four-event inventory lets you ask if nothing happened ($\emptyset$), if $1$ happened ($\lbrace 1 \rbrace$), if $1$ did not happen ($\lbrace 2, 3 \rbrace$), or if something happened ($\Omega$). Because $\mathcal{F}$ does not contain $\lbrace 2 \rbrace$ by itself, no calculation inside $\mathcal{F}$ can separate $2$ from $3$.
 

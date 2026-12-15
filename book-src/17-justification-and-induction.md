@@ -170,7 +170,12 @@ Hume was part of a wider global conversation. Centuries earlier in classical Ind
 
 Nelson Goodman (1955) pushed the puzzle deeper with the **new riddle of induction**. Imagine a contrived predicate $\mathrm{Grue}(x)$ ("$x$ is grue") tied to a future cutoff date $T$, paired with its symmetric twin $\mathrm{Bleen}(x)$ ("$x$ is bleen"). An emerald counts as grue if it is examined before $T$ and is green, *or* if it is not examined before $T$ and is blue (and bleen swaps the colors across $T$). Writing $\mathrm{Green}(x)$, $\mathrm{Blue}(x)$, and $\mathrm{ExaminedBefore}(x, T)$ for whether stone $x$ is green, blue, or inspected before $T$, we define:
 
-$$\mathrm{Grue}(x) \iff \bigl(\mathrm{ExaminedBefore}(x, T) \land \mathrm{Green}(x)\bigr) \lor \bigl(\neg\mathrm{ExaminedBefore}(x, T) \land \mathrm{Blue}(x)\bigr), \qquad \mathrm{Bleen}(x) \iff \bigl(\mathrm{ExaminedBefore}(x, T) \land \mathrm{Blue}(x)\bigr) \lor \bigl(\neg\mathrm{ExaminedBefore}(x, T) \land \mathrm{Green}(x)\bigr).$$
+$$\begin{aligned}
+\mathrm{Grue}(x) &\iff \bigl(\mathrm{ExaminedBefore}(x, T) \land \mathrm{Green}(x)\bigr) \\\\
+&\qquad\lor \bigl(\neg\mathrm{ExaminedBefore}(x, T) \land \mathrm{Blue}(x)\bigr), \\\\
+\mathrm{Bleen}(x) &\iff \bigl(\mathrm{ExaminedBefore}(x, T) \land \mathrm{Blue}(x)\bigr) \\\\
+&\qquad\lor \bigl(\neg\mathrm{ExaminedBefore}(x, T) \land \mathrm{Green}(x)\bigr).
+\end{aligned}$$
 
 Read aloud, an object is grue if examined before $T$ and green, or unexamined before $T$ and blue (and symmetrically for bleen). In plain words, two opposite rules can match every case recorded so far and still split completely the moment you cross cutoff $T$, so past data alone cannot tell stable categories from rigged labels. Every emerald examined up to today ($t < T$) is both green and grue, so positive instances confirm "all emeralds are green" and "all emeralds are grue" equally, even though their predictions split after $T$. Goodman (1955) proved syntax alone cannot pick *green* over *grue*, since *green* and *blue* can be defined back out of *grue* and *bleen*. Separating stable kinds from cooked-up rules requires **entrenchment**, and better yet causal invariance, since institutional scorecards inherit fragile habits until regimes cross $T$.
 

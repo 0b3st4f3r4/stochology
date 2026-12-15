@@ -139,7 +139,10 @@ This trade-off drives the bias–variance curve: flexible families cut in-sample
 
 To make that split exact, consider an unseen test draw $(X, Y)$ independent of training sample $D\_n$, where $Y = f^\star(X) + \varepsilon$ with $\mathbb{E}[\varepsilon \mid X] = 0$ and $\mathrm{Var}(\varepsilon) = \sigma\_\varepsilon^2$. Pick a model $\hat{f}\_n \in \mathcal{F}$ and let $f\_{\mathcal{F}}^\star \in \arg\min\_{f \in \mathcal{F}} \mathbb{E}[(f^\star(X) - f(X))^2]$ be the best population rule inside $\mathcal{F}$. Averaging over $D\_n$ and $(X, Y)$, excess squared risk splits into two legible terms (Bottou & Bousquet 2008):
 
-$$\mathbb{E}\bigl[(Y - \hat{f}\_n(X))^2\bigr] - \sigma\_\varepsilon^2 = \underbrace{\mathbb{E}\bigl[(f^\star(X) - f\_{\mathcal{F}}^\star(X))^2\bigr]}\_{\text{Approximation Risk } B\_{\mathcal{F}}^2} + \underbrace{\mathbb{E}\bigl[(f^\star(X) - \hat{f}\_n(X))^2 - (f^\star(X) - f\_{\mathcal{F}}^\star(X))^2\bigr]}\_{\text{Excess Estimation Risk } \mathcal{E}\_{\mathrm{est}}(\mathcal{F})}.$$
+$$\begin{aligned}
+\mathbb{E}\bigl[(Y - \hat{f}\_n(X))^2\bigr] - \sigma\_\varepsilon^2 &= \underbrace{\mathbb{E}\bigl[(f^\star(X) - f\_{\mathcal{F}}^\star(X))^2\bigr]}\_{\text{Approximation Risk } B\_{\mathcal{F}}^2} \\\\
+&\quad + \underbrace{\mathbb{E}\bigl[(f^\star(X) - \hat{f}\_n(X))^2 - (f^\star(X) - f\_{\mathcal{F}}^\star(X))^2\bigr]}\_{\text{Excess Estimation Risk } \mathcal{E}\_{\mathrm{est}}(\mathcal{F})}.
+\end{aligned}$$
 
 In plain words, total error above irreducible noise $\sigma\_\varepsilon^2$ equals structural bias $B\_{\mathcal{F}}^2$ plus finite-sample estimation risk $\mathcal{E}\_{\mathrm{est}}(\mathcal{F})$. Expanding around $f\_{\mathcal{F}}^\star$ yields $\mathcal{E}\_{\mathrm{est}}(\mathcal{F}) = V\_n(\mathcal{F}) + 2\mkern2mu\mathbb{E}[(f^\star - f\_{\mathcal{F}}^\star)(f\_{\mathcal{F}}^\star - \hat{f}\_n)]$ with $V\_n(\mathcal{F}) := \mathbb{E}[(f\_{\mathcal{F}}^\star(X) - \hat{f}\_n(X))^2]$. The cross-term stays $\ge 0$ on convex classes, can shift sign on trees or neural nets, and vanishes identically on closed linear subspaces ($f^\star - f\_{\mathcal{F}}^\star \perp \mathcal{F}$). Splitting instead around expected fit $\bar{f}\_n(X) = \mathbb{E}\_{D\_n}[\hat{f}\_n(X)]$ recovers the standard bias–variance formula $\mathbb{E}[(Y - \hat{f}\_n(X))^2] = \mathbb{E}[(f^\star(X) - \bar{f}\_n(X))^2] + \mathbb{E}[(\bar{f}\_n(X) - \hat{f}\_n(X))^2] + \sigma\_\varepsilon^2$. Whenever finite-budget optimization produces $\tilde{f}\_n \in \mathcal{F}$ short of exact empirical optimum $\hat{f}\_n$, a third **optimization error** $\mathcal{E}\_{\mathrm{opt}}(\mathcal{F}) = \mathbb{E}[(f^\star - \tilde{f}\_n)^2 - (f^\star - \hat{f}\_n)^2]$ completes Bottou and Bousquet's (2008) tripartite decomposition: while empirical risk suboptimality $\hat{R}\_n(\tilde{f}\_n) - \hat{R}\_n(\hat{f}\_n) \ge 0$ and combined excess risk $\mathcal{E}\_{\mathrm{est}}(\mathcal{F}) + \mathcal{E}\_{\mathrm{opt}}(\mathcal{F}) = \mathbb{E}[(f^\star - \tilde{f}\_n)^2 - (f^\star - f\_{\mathcal{F}}^\star)^2] \ge 0$ remain non-negative, population $\mathcal{E}\_{\mathrm{opt}}(\mathcal{F})$ itself can be negative when incomplete optimization acts as implicit early-stopping regularization.
 
@@ -180,11 +183,19 @@ measuring how far linear tangent approximations fall below the convex surface (f
 
 How do we tell whether a probabilistic forecast is badly calibrated or just uninformative? Regressing binary outcomes onto non-decreasing probabilities via **Pool Adjacent Violators (PAV)** isotonic regression turns raw forecasts $p\_i \in [0, 1]$ into calibrated probabilities $\pi\_i$, partitioning Brier loss cleanly into miscalibration, resolution, and uncertainty:
 
-$$\text{Brier Loss} = \text{Miscalibration (REL)} - \text{Resolution (RES)} + \text{Uncertainty (UNC)}.$$
+$$\begin{aligned}
+\text{Brier Loss} &= \text{Miscalibration (REL)} \\\\
+&\quad - \text{Resolution (RES)} + \text{Uncertainty (UNC)}.
+\end{aligned}$$
 
 In plain words, Brier loss equals how badly probabilities misstate observed frequencies minus how strongly forecasts separate distinct outcomes, anchored by baseline event spread. Specifically, for forecast probabilities $p\_1, \dots, p\_N \in [0, 1]$ and binary outcomes $y\_1, \dots, y\_N \in \lbrace 0, 1\rbrace$ ($N \ge 1$) with base rate $\bar{y} = \frac{1}{N}\sum\_{i=1}^N y\_i$ and Brier score $\mathrm{BS}(p) = \frac{1}{N}\sum\_{i=1}^N (p\_i - y\_i)^2$, tie-pooled PAV orders outcomes by $p\_i$, averages ties $p\_i = p\_j$, and iteratively merges adjacent violating blocks ($\bar{y}\_{\mathrm{left}} > \bar{y}\_{\mathrm{right}}$) until calibrated probabilities $\pi\_i = \hat{\pi}(p\_i) \in [0, 1]$ form a unique monotone non-decreasing function of $p\_i$, leaving residuals $y - \pi$ orthogonal to centered calibrated fits $\pi - \bar{y}\mathbf{1}$ (Dimitriadis, Gneiting & Jordan 2021). Extending Murphy's (1973) binned vector partition, that **CORP** decomposition (writing $\mathrm{REL}\_{\mathrm{CORP}}$ and $\mathrm{RES}\_{\mathrm{CORP}}$ for Dimitriadis, Gneiting & Jordan's $\mathrm{MCB}$ and $\mathrm{DSC}$) defines three non-negative terms:
 
-$$\mathrm{REL}\_{\mathrm{CORP}} = \mathrm{BS}(p) - \mathrm{BS}(\pi) = \frac{1}{N}\sum\_{i=1}^N (p\_i - \pi\_i)^2 + \frac{2}{N}\sum\_{i=1}^N (p\_i - \pi\_i)(\pi\_i - y\_i) \ge 0, \quad \mathrm{RES}\_{\mathrm{CORP}} = \frac{1}{N}\sum\_{i=1}^N (\pi\_i - \bar{y})^2 \ge 0, \quad \mathrm{UNC}\_0 = \bar{y}(1 - \bar{y}) \ge 0,$$
+$$\begin{aligned}
+\mathrm{REL}\_{\mathrm{CORP}} &= \mathrm{BS}(p) - \mathrm{BS}(\pi) \\\\
+&= \frac{1}{N}\sum\_{i=1}^N (p\_i - \pi\_i)^2 + \frac{2}{N}\sum\_{i=1}^N (p\_i - \pi\_i)(\pi\_i - y\_i) \ge 0, \\\\
+\mathrm{RES}\_{\mathrm{CORP}} &= \frac{1}{N}\sum\_{i=1}^N (\pi\_i - \bar{y})^2 \ge 0, \\\\
+\mathrm{UNC}\_0 &= \bar{y}(1 - \bar{y}) \ge 0,
+\end{aligned}$$
 
 giving $\mathrm{BS}(p) = \mathrm{REL}\_{\mathrm{CORP}} - \mathrm{RES}\_{\mathrm{CORP}} + \mathrm{UNC}\_0$ identically, where the cross-term $\frac{2}{N}\sum\_{i=1}^N (p\_i - \pi\_i)(\pi\_i - y\_i) \ge 0$ arises from piecewise-constant PAV orthogonality and causes $\mathrm{REL}\_{\mathrm{CORP}}$ to exceed $\frac{1}{N}\sum\_{i=1}^N (p\_i - \pi\_i)^2$ whenever $\pi$ merges adjacent violating blocks beyond mere tie-pooling. For an algebraic 4-forecast check, sort raw forecasts $(0.1, 0.4, 0.6, 0.9)$ with binary outcomes $(0, 1, 0, 1)$ ($\bar{y} = 0.5$, $\mathrm{UNC}\_0 = 0.25$): because rank $2$ ($y\_2 = 1$) exceeds rank $3$ ($y\_3 = 0$), PAV pools that middle pair to $(1 + 0)/2 = 0.5$:
 

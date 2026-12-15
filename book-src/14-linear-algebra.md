@@ -147,7 +147,7 @@ A credit-scoring team inherits a sprawling underwriting spreadsheet and advertis
 
 Start in two dimensions. A **2D vector** $\mathbf{x} = (x\_1, x\_2)^\top$ is a column list of two numbers, pictured as an arrow from the origin $(0, 0)^\top$ to coordinates $(x\_1, x\_2)$. Take two concrete vectors: $\mathbf{u} = (2, 1)^\top$ and $\mathbf{v} = (1, 3)^\top$. Two operations combine them:
 
-- **Vector addition** adds matching entries: $\mathbf{u} + \mathbf{v} = (2 + 1,\; 1 + 3)^\top = (3, 4)^\top$.
+- **Vector addition** adds matching entries: $\mathbf{u} + \mathbf{v} = (2 + 1,\mkern4mu 1 + 3)^\top = (3, 4)^\top$.
 - **Scalar multiplication** stretches or flips an arrow by a number $c \in \mathbb{R}$: $2\mathbf{u} = (4, 2)^\top$.
 
 Putting both together creates a **linear combination** $c\_1 \mathbf{u} + c\_2 \mathbf{v}$. For instance, $2\mathbf{u} - \mathbf{v} = (4, 2)^\top - (1, 3)^\top = (3, -1)^\top$.
@@ -169,7 +169,7 @@ In plain words, each entry of $A\mathbf{x}$ is the dot product of one row of $A$
 Look closely at what $A$ can output and what it erases on that same $2 \times 2$ example:
 
 - Every output $A\mathbf{x} = (x\_1 + 2x\_2)(1, 2)^\top$ lands on the single $1$-dimensional line through $(1, 2)^\top$. That reachable subspace is the **image** $\mathrm{im}(A)$, with dimension $\mathrm{rank}(A) = 1$.
-- Feed in $\mathbf{x} = (-2, 1)^\top$ and you get $A(-2, 1)^\top = (-2 + 2,\; -4 + 4)^\top = (0, 0)^\top$. The entire $1$-dimensional line of multiples $c(-2, 1)^\top$ collapses to zero, forming the **kernel** (null space) $\ker(A)$, with $\dim(\ker(A)) = 1$.
+- Feed in $\mathbf{x} = (-2, 1)^\top$ and you get $A(-2, 1)^\top = (-2 + 2,\mkern4mu -4 + 4)^\top = (0, 0)^\top$. The entire $1$-dimensional line of multiples $c(-2, 1)^\top$ collapses to zero, forming the **kernel** (null space) $\ker(A)$, with $\dim(\ker(A)) = 1$.
 - Notice also a preview of invariant **stretch directions**: feeding $(1, 2)^\top$ into $A$ gives $A(1, 2)^\top = (5, 10)^\top = 5(1, 2)^\top$ (pure scaling by $5$), while $(-2, 1)^\top$ scales by $0$.
 
 Notice that $\dim(\ker(A)) + \mathrm{rank}(A) = 1 + 1 = 2$, equaling the number of input coordinates. That balance holds for every $m \times n$ linear operator $A : \mathbb{R}^n \to \mathbb{R}^m$, with **kernel** $\ker(A) = \lbrace\mathbf{x} \in \mathbb{R}^n : A\mathbf{x} = \mathbf{0}\rbrace$ and **image** $\mathrm{im}(A) = \lbrace A\mathbf{x} : \mathbf{x} \in \mathbb{R}^n \rbrace \subseteq \mathbb{R}^m$.
@@ -198,7 +198,7 @@ In plain words, every entry $(j, k)$ of $G$ is simply the dot product between co
 
 Finite-precision computers amplify near-collinearity rapidly. In Nicholas Higham's (2002) conditioning analysis, solving invertible $A\mathbf{x} = \mathbf{b}$ ($\det A \ne 0$) magnifies relative input perturbations by the **condition number** $\kappa(A) = \Vert A\Vert \mkern2mu \Vert A^{-1}\Vert \ge 1$. On the $2 \times 2$ diagonal stretch $A = \left[\begin{matrix} 10 & 0 \\\\ 0 & 0.1 \end{matrix}\right]$, $\Vert A\Vert\_2 = 10$ and $\Vert A^{-1}\Vert\_2 = 10$ give $\kappa\_2(A) = 100$, whereas forming $G = A^\top A$ squares the stretches to $100$ and $0.01$, squaring the condition number to $\kappa\_2(A^\top A) = 10{,}000$.
 
-For a full-column-rank matrix $X \in \mathbb{R}^{n \times p}$ ($n \ge p$) with $\kappa\_2(X) = \sigma\_1(X)/\sigma\_p(X) \ge 1$, normal equations $G = X^\top X$ square sensitivity to $\kappa\_2(X)^2$. Orthogonal QR or singular-value decomposition avoids forming $G$ and keeps sensitivity proportional to $\kappa\_2(X) + \kappa\_2(X)^2 \Vert\mathbf{r}\Vert\_2 / \Vert X\hat{\mathbf{\beta}}\Vert\_2$ for residual $\mathbf{r} = \mathbf{y} - X\hat{\mathbf{\beta}}$ ($\hat{\mathbf{\beta}} \ne \mathbf{0}$), staying linear in $\kappa\_2(X)$ only when $\kappa\_2(X)\,\Vert\mathbf{r}\Vert\_2 \lesssim \Vert X\hat{\mathbf{\beta}}\Vert\_2$ (relative residual at most $\mathcal{O}(\kappa\_2(X)^{-1})$ even when $\Vert X\hat{\mathbf{\beta}}\Vert\_2 \sim \Vert X\Vert\_2 \Vert\hat{\mathbf{\beta}}\Vert\_2$), while larger residuals reintroduce $\kappa\_2(X)^2$ (Higham 2002).
+For a full-column-rank matrix $X \in \mathbb{R}^{n \times p}$ ($n \ge p$) with $\kappa\_2(X) = \sigma\_1(X)/\sigma\_p(X) \ge 1$, normal equations $G = X^\top X$ square sensitivity to $\kappa\_2(X)^2$. Orthogonal QR or singular-value decomposition avoids forming $G$ and keeps sensitivity proportional to $\kappa\_2(X) + \kappa\_2(X)^2 \Vert\mathbf{r}\Vert\_2 / \Vert X\hat{\mathbf{\beta}}\Vert\_2$ for residual $\mathbf{r} = \mathbf{y} - X\hat{\mathbf{\beta}}$ ($\hat{\mathbf{\beta}} \ne \mathbf{0}$), staying linear in $\kappa\_2(X)$ only when $\kappa\_2(X)\mkern3mu\Vert\mathbf{r}\Vert\_2 \lesssim \Vert X\hat{\mathbf{\beta}}\Vert\_2$ (relative residual at most $\mathcal{O}(\kappa\_2(X)^{-1})$ even when $\Vert X\hat{\mathbf{\beta}}\Vert\_2 \sim \Vert X\Vert\_2 \Vert\hat{\mathbf{\beta}}\Vert\_2$), while larger residuals reintroduce $\kappa\_2(X)^2$ (Higham 2002).
 
 Even at $\kappa\_2(X) = 1$, non-associative IEEE-754 addition causes dynamic GPU and parallel database reductions to drift across thread schedules (Shanmugavelu et al. 2024; Müller, Arteaga, Hoefler, & Alonso 2018). Order-invariant carry accumulators (`RSum` / `PartitionAndAggregate`; Müller et al. 2018) restore bit-reproducible totals at memory and synchronization cost budgeted off-shift, without curing $\kappa\_2(X)^2$.
 
@@ -237,7 +237,7 @@ Appending an extra column $\mathbf{x}\_{p+1}$ enlarges $S$ to $S' = \mathrm{im}(
 
 ## 5. High-Dimensional Geometry and Concentration of Measure
 
-Low-dimensional intuition misleads badly once dimension $d$ grows large. Compare a disk ($d = 2$) and a ball ($d = 3$) against a $100$-dimensional ball ($d = 100$) of radius $R$. The volume inside radius $0.9 R$ is $0.9^2 = 0.81$ ($81\%$) in 2D and $0.9^3 = 0.729$ ($73\%$) in 3D, yet plunges to $0.9^{100} \approx 0.000027$ in 100D. Almost the entire volume moves into a razor-thin skin near the outer boundary.
+Low-dimensional intuition misleads badly once dimension $d$ grows large. Compare a disk ($d = 2$) and a ball ($d = 3$) against a $100$-dimensional ball ($d = 100$) of radius $R$. The volume inside radius $0.9 R$ is $0.9^2 = 0.81$ ($81\unicode{x25}$) in 2D and $0.9^3 = 0.729$ ($73\unicode{x25}$) in 3D, yet plunges to $0.9^{100} \approx 0.000027$ in 100D. Almost the entire volume moves into a razor-thin skin near the outer boundary.
 
 Three geometric laws formalize this **concentration of measure**:
 

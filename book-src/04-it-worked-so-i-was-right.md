@@ -198,7 +198,10 @@ A survivor-only promotion record never reveals the starting share $\pi$, the hig
 
 When at least some gamblers survive ($s\_l > 0$; at $s\_l = 0$, no gamblers remain and finite odds are undefined), dividing $\mathbb{P}(\text{Adroit}\mid\text{Success})$ by $1 - \mathbb{P}(\text{Adroit}\mid\text{Success})$ cancels the shared denominator $\pi s\_h + (1 - \pi)s\_l$:
 
-$$\frac{\mathbb{P}(\text{Adroit}\mid\text{Success})}{1 - \mathbb{P}(\text{Adroit}\mid\text{Success})} = \frac{\pi\mkern2mu s\_h}{(1 - \pi)\mkern2mu s\_l} = \frac{\pi}{1 - \pi} \cdot \frac{s\_h}{s\_l}$$
+$$\begin{aligned}
+\frac{\mathbb{P}(\text{Adroit}\mid\text{Success})}{1 - \mathbb{P}(\text{Adroit}\mid\text{Success})} &= \frac{\pi\mkern2mu s\_h}{(1 - \pi)\mkern2mu s\_l} \\\\
+&= \frac{\pi}{1 - \pi} \cdot \frac{s\_h}{s\_l}
+\end{aligned}$$
 
 Outcome selection simply multiplies the starting odds of high pre-outcome care $\pi/(1 - \pi)$ by the survival ratio $s\_h / s\_l$. When prepared stewards are scarce at the start and mild seasons keep $s\_h / s\_l$ close to $1$, low starting odds and a survival ratio near $1$ leave unprepared entrants dominating the winners' room.
 

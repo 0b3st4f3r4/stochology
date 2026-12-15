@@ -146,9 +146,9 @@ A water authority watches a rolling average of reservoir inflows hover inside a 
 
 A **real sequence** $(a\_n)\_{n=1}^\infty$ lists one real number $a\_n \in \mathbb{R}$ for each step $n \in \mathbb{Z}\_{\ge 1}$ (i.e., $n \in \mathbb{N} \setminus \lbrace 0 \rbrace$ where $\mathbb{N} = \lbrace 0, 1, 2, \dots \rbrace$). The definition generalizes to a metric space $(X, d)$ by replacing $|a\_n - L|$ with $d(a\_n, L)$. Before writing the formal rule, compare three concrete sequences by hand:
 
-- **Settling down:** $a\_n = 1/n$ produces $1,\; 1/2,\; 1/3,\; 1/4, \dots$, squeezing steadily closer to $0$ and staying there.
-- **Persistent bouncing:** $b\_n = (-1)^n$ produces $-1,\; 1,\; -1,\; 1, \dots$, remaining bounded between $-1$ and $1$ without ever settling on one target.
-- **Deceptive slow drift:** $c\_n = \sum\_{k=1}^n 1/k$ starts as $1,\; 1.5,\; 1.833\dots,\; 2.083\dots$. Adjacent steps shrink toward zero ($c\_{n+1} - c\_n = 1/(n+1)$), yet adding enough terms pushes $c\_n$ past every ceiling toward $+\infty$.
+- **Settling down:** $a\_n = 1/n$ produces $1,\mkern4mu 1/2,\mkern4mu 1/3,\mkern4mu 1/4, \dots$, squeezing steadily closer to $0$ and staying there.
+- **Persistent bouncing:** $b\_n = (-1)^n$ produces $-1,\mkern4mu 1,\mkern4mu -1,\mkern4mu 1, \dots$, remaining bounded between $-1$ and $1$ without ever settling on one target.
+- **Deceptive slow drift:** $c\_n = \sum\_{k=1}^n 1/k$ starts as $1,\mkern4mu 1.5,\mkern4mu 1.833\dots,\mkern4mu 2.083\dots$. Adjacent steps shrink toward zero ($c\_{n+1} - c\_n = 1/(n+1)$), yet adding enough terms pushes $c\_n$ past every ceiling toward $+\infty$.
 
 That third example explains why formal analysis never defines convergence as "neighboring terms getting close." Instead, sequence $(a\_n)$ **converges** to limit $L \in \mathbb{R}$ when every tolerance $\epsilon > 0$ admits a cutoff index $N(\epsilon) \in \mathbb{Z}\_{\ge 1}$ such that all $n \ge N(\epsilon)$ stay inside tolerance:
 
@@ -160,9 +160,9 @@ A **Cauchy sequence** demands something stronger than shrinking adjacent steps: 
 
 Even when an infinite limit exists ($n \to \infty$), finite samples give no speed guarantee. A rate as slow as $\mathcal{O}(1/\ln n)$ can require astronomical sample sizes to certify modest accuracy, depending on constants. Heavy power-law tails $\mathbb{P}(|X| > x) = L(x)x^{-\alpha}$ ($\alpha > 0$, $L$ slowly varying) sharpen those finite-sample warnings across three tail regimes:
 
-- **Finite variance ($\alpha > 2$, or $\alpha = 2$ with $\int^\infty x^{-1} L(x)\,dx < \infty$, such as $L(x) = (\ln x)^{-2}$):** under short-range dependence, the sample mean settles at standard error $\mathcal{O}(n^{-1/2})$.
-- **Finite variance yet infinite fourth moment ($2 < \alpha < 4$, or $\alpha = 2$ with $\int^\infty x^{-1} L(x)\,dx < \infty$, or $\alpha = 4$ with $\int^\infty x^{-1} L(x)\,dx = \infty$, such as constant $L$ or $L(x) = (\ln x)^{-1}$):** under stationarity and ergodicity (so $X\_t^2$ obeys a law of large numbers), the running second-moment average $\hat{m}\_{2,n} = \frac{1}{n}\sum\_{i=1}^n X\_i^2$ still converges to $\mathbb{E}[X^2]$, yet $\mathrm{Var}(X^2) = \infty$ prevents $\mathcal{O}(n^{-1/2})$ standard errors. Achieving $\mathcal{O}(n^{-1/2})$ precision for $\hat{m}\_{2,n}$ requires finite fourth moment ($\alpha > 4$, or $\alpha = 4$ with $\int^\infty x^{-1} L(x)\,dx < \infty$) and bounded long-run variance. In particular, $\mathbb{E}[X^4] < \infty$ together with absolutely summable autocovariances of $X\_t^2$ is sufficient.
-- **Infinite variance ($\alpha < 2$, or $\alpha = 2$ with $\int^\infty x^{-1} L(x)\,dx = \infty$, even when $L(x) = (\ln x)^{-1}$ decays to zero):** under i.i.d. draws, running variance fails the Cauchy test and lurches upward when large records arrive. Under regime shifts or long-memory persistence, calm prefixes give false comfort right before conditions break.
+- **Finite variance ($\alpha > 2$, or $\alpha = 2$ with $\int^\infty x^{-1} L(x)\mkern3mu dx < \infty$, such as $L(x) = (\ln x)^{-2}$):** under short-range dependence, the sample mean settles at standard error $\mathcal{O}(n^{-1/2})$.
+- **Finite variance yet infinite fourth moment ($2 < \alpha < 4$, or $\alpha = 2$ with $\int^\infty x^{-1} L(x)\mkern3mu dx < \infty$, or $\alpha = 4$ with $\int^\infty x^{-1} L(x)\mkern3mu dx = \infty$, such as constant $L$ or $L(x) = (\ln x)^{-1}$):** under stationarity and ergodicity (so $X\_t^2$ obeys a law of large numbers), the running second-moment average $\hat{m}\_{2,n} = \frac{1}{n}\sum\_{i=1}^n X\_i^2$ still converges to $\mathbb{E}[X^2]$, yet $\mathrm{Var}(X^2) = \infty$ prevents $\mathcal{O}(n^{-1/2})$ standard errors. Achieving $\mathcal{O}(n^{-1/2})$ precision for $\hat{m}\_{2,n}$ requires finite fourth moment ($\alpha > 4$, or $\alpha = 4$ with $\int^\infty x^{-1} L(x)\mkern3mu dx < \infty$) and bounded long-run variance. In particular, $\mathbb{E}[X^4] < \infty$ together with absolutely summable autocovariances of $X\_t^2$ is sufficient.
+- **Infinite variance ($\alpha < 2$, or $\alpha = 2$ with $\int^\infty x^{-1} L(x)\mkern3mu dx = \infty$, even when $L(x) = (\ln x)^{-1}$ decays to zero):** under i.i.d. draws, running variance fails the Cauchy test and lurches upward when large records arrive. Under regime shifts or long-memory persistence, calm prefixes give false comfort right before conditions break.
 
 ## 2. Limits, Continuity, and Uniform Stability
 
@@ -182,14 +182,14 @@ Three kinds of breakdown turn small shifts into sudden danger. **Jump discontinu
 
 Before leaving stability, look at how repeated steps settle or explode around a **fixed point** $x^\ast$ where a rule maps a state back onto itself ($g(x^\ast) = x^\ast$). Test two simple updates starting from $x\_0 = 0.01$:
 
-- Under $g(x) = 0.5 x$, the fixed point $x^\ast = 0$ is **stable**: steps halve ($0.01,\; 0.005,\; 0.0025 \dots$) and pull perturbations back to rest.
-- Under $g(x) = 2 x$, the fixed point $x^\ast = 0$ is **unstable**: steps double ($0.01,\; 0.02,\; 0.04 \dots$), turning any tiny error into exponential drift.
+- Under $g(x) = 0.5 x$, the fixed point $x^\ast = 0$ is **stable**: steps halve ($0.01,\mkern4mu 0.005,\mkern4mu 0.0025 \dots$) and pull perturbations back to rest.
+- Under $g(x) = 2 x$, the fixed point $x^\ast = 0$ is **unstable**: steps double ($0.01,\mkern4mu 0.02,\mkern4mu 0.04 \dots$), turning any tiny error into exponential drift.
 
 Even an infinitely differentiable function can amplify small errors violently. Take the power function $f(x) = x^k$ ($x \ne 0$) for a large exponent $k$. For a small relative input error $|\delta x / x| \ll 1/k$, the fractional output error $\delta f / f$ scales directly with $k$:
 
 $$\frac{\delta f}{f} \approx k \frac{\delta x}{x}.$$
 
-In plain words, when $k \times 0.01 \ll 1$, a tiny $1\%$ error in measuring $x$ becomes roughly a $k\%$ error in $x^k$. A similar instability hits the smooth rational pole $f(x) = x/(1 - x)$ on $[0, 1)$, which drives queue congestion under heavy load. Although $f$ is smooth everywhere on $[0, 1)$, it explodes as $x \to 1^-$, magnifying minor load fluctuations near saturation into huge delays.
+In plain words, when $k \times 0.01 \ll 1$, a tiny $1\unicode{x25}$ error in measuring $x$ becomes roughly a $k\unicode{x25}$ error in $x^k$. A similar instability hits the smooth rational pole $f(x) = x/(1 - x)$ on $[0, 1)$, which drives queue congestion under heavy load. Although $f$ is smooth everywhere on $[0, 1)$, it explodes as $x \to 1^-$, magnifying minor load fluctuations near saturation into huge delays.
 
 Deterministic chaos teaches the same warning. Edward Lorenz's (1963) atmospheric equations are smooth everywhere, yet two nearby starting points separate locally at exponential rate $e^{\lambda t}$ inside the linearized regime when the maximal Lyapunov exponent $\lambda > 0$ is positive. Determinism never guarantees predictability, and continuity never guarantees robustness.
 
@@ -197,24 +197,24 @@ Deterministic chaos teaches the same warning. Edward Lorenz's (1963) atmospheric
 
 A pension fund board sets its annual payout equal to an index's average yearly return, reassured by decades of positive returns. Within ten rocky years the fund goes broke, even while the index's average return still looks healthy. The board mistook the average across many parallel universes for the compounded trajectory along the single timeline the fund had to survive.
 
-Check that trap with a coin-flip game you can verify in two lines of arithmetic. Start with $\$1$ (unit wealth $1$). On each round, a fair coin either multiplies your wealth by $1.5$ ($+50\%$) or by $0.6$ ($-40\%$).
+Check that trap with a coin-flip game you can verify in two lines of arithmetic. Start with $\unicode{x24}1$ (unit wealth $1$). On each round, a fair coin either multiplies your wealth by $1.5$ ($+50\unicode{x25}$) or by $0.6$ ($-40\unicode{x25}$).
 
-- **Ensemble average (across parallel worlds):** half of the worlds reach $1.5$ and half reach $0.6$, giving an average single-round multiplier of $(1.5 + 0.6)/2 = 1.05$, a $+5\%$ gain per round.
-- **Single-path time average (along one timeline):** in a balanced two-round illustration (one win and one loss in either order), your wealth is $1.5 \times 0.6 = 0.90$, a $-10\%$ cumulative drop (geometric factor $\sqrt{0.90} \approx 0.949$, which independent fair flips approach almost surely in the long run).
+- **Ensemble average (across parallel worlds):** half of the worlds reach $1.5$ and half reach $0.6$, giving an average single-round multiplier of $(1.5 + 0.6)/2 = 1.05$, a $+5\unicode{x25}$ gain per round.
+- **Single-path time average (along one timeline):** in a balanced two-round illustration (one win and one loss in either order), your wealth is $1.5 \times 0.6 = 0.90$, a $-10\unicode{x25}$ cumulative drop (geometric factor $\sqrt{0.90} \approx 0.949$, which independent fair flips approach almost surely in the long run).
 
 Check that discrete variance gap before any calculus enters: the single-round multipliers $1.5$ and $0.6$ swing $\pm 0.45$ around their mean $1.05$ ($\mu\_{\mathrm{step}} = +0.05$, variance $\sigma^2\_{\mathrm{step}} = 0.45^2 = 0.2025$), and subtracting half that variance ($\frac{1}{2}\sigma^2\_{\mathrm{step}} \approx 0.101$) pulls growth to $0.05 - 0.101 = -0.051$, matching the $-5.1\unicode{x25}$ per-round drop ($\sqrt{0.90} - 1 \approx -0.051$).
 
 As the rounds repeat, almost every individual player drifts toward zero even while the cross-world average climbs exponentially. That divergence is the core failure of **ergodicity** (whose integral and probability rigor belongs to [Chapter 13](13-integrals-and-accumulation.md) and [Chapter 15](15-probability-as-a-measure.md)). A jointly measurable stationary process $(X\_t)\_{t \ge 0}$ with finite expectation ($\mathbb{E}[|X\_0|] < \infty$) satisfies **pointwise (Birkhoff) ergodicity** when one timeline's long-run time average equals the cross-world expectation almost surely (whereas $L^2$ mean-square ergodicity additionally requires finite variance $\mathrm{Var}(X\_0) < \infty$):
 
-$$\lim\_{T \to \infty} \frac{1}{T} \int\_0^T X\_t\mkern3mudt = \mathbb{E}[X\_0] \quad \text{almost surely}.$$
+$$\lim\_{T \to \infty} \frac{1}{T} \int\_0^T X\_t\mkern3mu dt = \mathbb{E}[X\_0] \quad \text{almost surely}.$$
 
 In plain words, a process is ergodic when watching one single timeline over time averages out to the exact same center as averaging across all parallel worlds at one instant. Here $X\_t$ is the state at time $t$, $T$ is the averaging horizon, and $\mathbb{E}[X\_0]$ is the stationary expectation across all worlds.
 
 As a forward roadmap pointing past [Chapter 12](12-derivatives-and-convexity.md) through [Chapter 15](15-probability-as-a-measure.md) (once derivatives, integrals, and continuous probability are built), continuous-time finance models that same variance drain via Geometric Brownian Motion with drift rate $\mu \in \mathbb{R}$, positive volatility $\sigma > 0$, standard Brownian motion $W\_t$, and positive starting stake $X\_0 > 0$ (with jump shocks considered below):
 
-$$dX\_t = \mu X\_t\mkern3mudt + \sigma X\_t\mkern3mudW\_t, \qquad X\_0 > 0.$$
+$$dX\_t = \mu X\_t\mkern3mu dt + \sigma X\_t\mkern3mu dW\_t, \qquad X\_0 > 0.$$
 
-In plain words, each tiny instant $dt$ nudges wealth $X\_t$ proportionally by steady drift $\mu\,dt$ plus random noise $\sigma\,dW\_t$. Applying Itô's lemma (Itô 1951) gives the exact position along a single trajectory at time $t$:
+In plain words, each tiny instant $dt$ nudges wealth $X\_t$ proportionally by steady drift $\mu\mkern3mu dt$ plus random noise $\sigma\mkern3mu dW\_t$. Applying Itô's lemma (Itô 1951) gives the exact position along a single trajectory at time $t$:
 
 $$X\_t = X\_0 \exp\left( \left(\mu - \frac{\sigma^2}{2}\right) t + \sigma W\_t \right).$$
 
@@ -222,7 +222,7 @@ Average $X\_t$ across all possible worlds and the random noise cancels in expect
 
 $$\mathbb{E}[X\_t] = X\_0 e^{\mu t}.$$
 
-In plain words, averaging across parallel universes lets rare jackpot outcomes pull expected wealth upward at rate $\mu$, hiding what happens along a typical solo path. Because $X\_t$ is **non-stationary** (its distribution spreads with $t$, and for $\mu \ne 0$ its ensemble expectation $\mathbb{E}[X\_t] = X\_0 e^{\mu t}$ grows or shrinks), $\frac{1}{T}\int\_0^T X\_t\,dt$ never converges to $\mathbb{E}[X\_t]$; instead, whenever $0 < \mu < \frac{1}{2}\sigma^2$, individual paths collapse to $X\_t \to 0$ (and $\frac{1}{T}\int\_0^T X\_t\,dt \to 0$) almost surely even while $\mathbb{E}[X\_t] \to +\infty$. Its **log-return increments** $d\ln X\_t$, by contrast, are stationary: since the strong law for Brownian increments guarantees $W\_t / t \to 0$ almost surely as $t \to \infty$, almost every individual path compounds at the lower log-growth rate $g$ (distinct from the fixed-point map $g$ above) rather than the ensemble-mean growth rate $\mu$:
+In plain words, averaging across parallel universes lets rare jackpot outcomes pull expected wealth upward at rate $\mu$, hiding what happens along a typical solo path. Because $X\_t$ is **non-stationary** (its distribution spreads with $t$, and for $\mu \ne 0$ its ensemble expectation $\mathbb{E}[X\_t] = X\_0 e^{\mu t}$ grows or shrinks), $\frac{1}{T}\int\_0^T X\_t\mkern3mu dt$ never converges to $\mathbb{E}[X\_t]$; instead, whenever $0 < \mu < \frac{1}{2}\sigma^2$, individual paths collapse to $X\_t \to 0$ (and $\frac{1}{T}\int\_0^T X\_t\mkern3mu dt \to 0$) almost surely even while $\mathbb{E}[X\_t] \to +\infty$. Its **log-return increments** $d\ln X\_t$, by contrast, are stationary: since the strong law for Brownian increments guarantees $W\_t / t \to 0$ almost surely as $t \to \infty$, almost every individual path compounds at the lower log-growth rate $g$ (distinct from the fixed-point map $g$ above) rather than the ensemble-mean growth rate $\mu$:
 
 $$g = \lim\_{t \to \infty} \frac{1}{t} \ln\\!\left(\frac{X\_t}{X\_0}\right) = \mu - \frac{\sigma^2}{2} \quad \text{almost surely}.$$
 

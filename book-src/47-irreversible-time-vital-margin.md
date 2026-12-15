@@ -236,8 +236,10 @@ With bounded shock support $X \in [0, x\_{\max}]$ ($x\_{\max} > 0$), convexity o
 $$M\_X(R) \mkern5mu\le\mkern5mu 1 + \frac{m}{x\_{\max}}\bigl(e^{Rx\_{\max}} - 1\bigr).$$
 
 Combining observed share $f$ (with observed MGF $M\_{\mathrm{obs}}(R)$) and missing share $1-f$ yields the two-part ceiling $\bar{M}(R)$ covering every severity distribution consistent with $\rho\_{R,Y}$:
-$$M\_X(R) \mkern5mu\le\mkern5mu f\mkern3muM\_{\mathrm{obs}}(R) \mkern5mu+\mkern5mu (1-f)\left[1 + \frac{\bar{Y}\_{\mathrm{mis}}}{x\_{\max}}\bigl(e^{Rx\_{\max}} - 1\bigr)\right],
-\qquad \bar{Y}\_{\mathrm{mis}} = \bar{Y}\_{\mathrm{obs}} - \frac{\rho\_{R,Y}\sigma\_Y}{\sqrt{f(1-f)}}.$$
+$$\begin{aligned}
+M\_X(R) &\mkern5mu\le\mkern5mu f\mkern3mu M\_{\mathrm{obs}}(R) \mkern5mu+\mkern5mu (1-f)\left[1 + \frac{\bar{Y}\_{\mathrm{mis}}}{x\_{\max}}\bigl(e^{Rx\_{\max}} - 1\bigr)\right], \\\\
+\bar{Y}\_{\mathrm{mis}} &= \bar{Y}\_{\mathrm{obs}} - \frac{\rho\_{R,Y}\sigma\_Y}{\sqrt{f(1-f)}}.
+\end{aligned}$$
 
 **Third, the resulting exponent.** Replacing $M\_X$ with $\bar M$ in Lundberg's equation defines conservative root $\bar R \le R$ solving $\lambda\bigl(\bar M(R) - 1\bigr) = cR$, keeping $\psi \le e^{-RB} \le e^{-\bar R B}$ valid. Because lifting the upper-tail ceiling $\bar M(R)$ bends the left curve $\lambda(\bar M(R) - 1)$ upward to meet the line $cR$ sooner at a strictly smaller positive crossing, adverse under-recording ($\rho\_{R,Y} < 0$, which raises unseen severity $\bar Y\_{\mathrm{mis}}$) strictly lowers $\bar R$, whereas safer $\rho\_{R,Y}$ raises $\bar R$ (full implicit-derivative details sit in [Appendix A](appendix-a-mathematics.md)).
 
@@ -250,7 +252,7 @@ $$\rho^\star\_{R,Y} = \min\\!\left(1,\mkern4mu \frac{(c - \lambda\bar Y\_{\mathr
 In plain words, whenever unclipped net loading $\delta(-\bar\rho)$ crosses zero inside the feasible correlation interval $[0, \bar\rho\_{\mathrm{supp}}]$, $\bar R(-\bar\rho)$ vanishes and required buffer $\ln(1/\varepsilon\_{\mathrm{ruin}})/\bar R(-\bar\rho) + w\_B$ diverges, reversing apparent solvency $c > \lambda\bar Y\_{\mathrm{obs}}$. Here physical support $[0, x\_{\max}]$ caps the adverse missingness edge $\bar Y\_{\mathrm{mis}} \le x\_{\max}$ at $\rho\_{R,Y} = -\bar\rho \le 0$ via $\bar\rho\_{\mathrm{supp}} = \min\bigl(1,\mkern3mu \frac{x\_{\max} - \bar Y\_{\mathrm{obs}}}{\sigma\_Y}\sqrt{f(1-f)}\bigr)$, which requires an externally bounded or declared population $\sigma\_Y$ and acts as a necessary condition alongside the binary-indicator total-variance decomposition.
 
 **Fourth, the combined certificate.** Declare $\bar\rho \ge |\rho\_{R,Y}|$, evaluate the certificate at $\bar\rho\_{\mathrm{eff}} := \min(\bar\rho, \bar\rho\_{\mathrm{supp}})$, and size upper reserve $B\_U$ using lower reserve $B\_L$ and discounted exponent $\bar R(-\bar\rho\_{\mathrm{eff}})$:
-$$\psi \mkern5mu\le\mkern5mu \exp\bigl(-\bar R(-\bar\rho\_{\mathrm{eff}})\mkern3muB\_L\bigr), \qquad
+$$\psi \mkern5mu\le\mkern5mu \exp\bigl(-\bar R(-\bar\rho\_{\mathrm{eff}})\mkern3mu B\_L\bigr), \qquad
 B\_U \mkern5mu\ge\mkern5mu \frac{\ln(1/\varepsilon\_{\mathrm{ruin}})}{\bar R(-\bar\rho\_{\mathrm{eff}})} \mkern5mu+\mkern5mu w\_B,$$
 
 adding reserve width $w\_B$ to the defect-discounted requirement. Expanding $\bar R(-\bar\rho) = R\_0\bigl(1 - (\bar R'(0)/R\_0)\bar\rho + O(\bar\rho^2)\bigr)$ around $R\_0 = \bar R(0)$ gives:
@@ -295,7 +297,7 @@ That theorem explains why uninspected local Info-Gap horizons fail as safety gua
 
 ## 6.5 The Two Ledgers, the Rational Corridor $(0, f^\ast]$, and Exemption Bounds
 
-Both financial return ledgers and physical demand ledgers refuse naive ensemble averaging, because survival and accumulation run on different clocks. Take a continuous-time geometric Brownian wealth process $dW\_t / W\_t = f(\mu\,dt + \sigma\,dB\_t^{\mathrm{BM}})$ under constant leverage $f \ge 0$ at baseline risk-free rate $r\_{\mathrm{rf}} = 0$ with population drift $\mu > 0$ and volatility $\sigma > 0$ (distinct from empirical archive estimates), where Kelly's growth optimum is $f^\ast = \mu/\sigma^2$. Perturbing leverage by any offset $\Delta$ around $f^\ast$ produces identical time-average growth $g\_{\mathrm{time}}$:
+Both financial return ledgers and physical demand ledgers refuse naive ensemble averaging, because survival and accumulation run on different clocks. Take a continuous-time geometric Brownian wealth process $dW\_t / W\_t = f(\mu\mkern3mu dt + \sigma\mkern3mu dB\_t^{\mathrm{BM}})$ under constant leverage $f \ge 0$ at baseline risk-free rate $r\_{\mathrm{rf}} = 0$ with population drift $\mu > 0$ and volatility $\sigma > 0$ (distinct from empirical archive estimates), where Kelly's growth optimum is $f^\ast = \mu/\sigma^2$. Perturbing leverage by any offset $\Delta$ around $f^\ast$ produces identical time-average growth $g\_{\mathrm{time}}$:
 $$g\_{\mathrm{time}}(f^\ast + \Delta) = g\_{\mathrm{time}}(f^\ast - \Delta) = g\_{\mathrm{time}}(f^\ast) - \frac{1}{2}\sigma^2\Delta^2.$$
 
 In plain words, under the $(g\_{\mathrm{time}}, \text{log-variance})$ criterion, betting above Kelly ($f \in (f^\ast, 2f^\ast]$) earns the exact same trajectory growth as its conservative mirror $\tilde{f} = 2f^\ast - f \in [0, f^\ast)$, while carrying strictly higher variance $f^2\sigma^2$ (raising log-variance rate by $4\mu\Delta > 0$). For $f \ge 2f^\ast$, abstaining ($f = 0$) dominates with $g\_{\mathrm{time}}(0) = 0 \ge g\_{\mathrm{time}}(f)$ and zero variance. **Every stake above $f^\ast$ is therefore strictly dominated** under $(g\_{\mathrm{time}}, \text{log-variance})$, modulo the linear-utility exception below. The rational non-ergodic corridor is **$(0, f^\ast]$** (or $[0, f^\ast]$ when abstaining), never $(f^\ast, 2f^\ast]$.

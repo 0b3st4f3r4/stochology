@@ -159,7 +159,11 @@ After a flood-gate failure, an inquiry asks for the risk-model logs. Auditors di
 
 "Accountability" remains an empty word unless built as a formal relationship between an actor and an independent forum (Bovens 2007). Using binary indicators ($1$ if present at falsifiable minimum strength, $0$ if missing or hollowed out), accountability combines four non-substitutable components ($\mathrm{Observability}$, $\mathrm{Authority}$, $\mathrm{Consequence}$, and $\mathrm{AntiClosure}$) whose product equals their minimum, never a weighted score trading one element for another:
 
-$$\mathrm{Accountability} = \mathrm{Observability} \times \mathrm{Authority} \times \mathrm{Consequence} \times \mathrm{AntiClosure}, \qquad \mathrm{Observability},\mkern3mu \mathrm{Authority},\mkern3mu \mathrm{Consequence},\mkern3mu \mathrm{AntiClosure} \in \lbrace 0, 1\rbrace.$$
+$$\begin{aligned}
+\mathrm{Accountability} &= \mathrm{Observability} \times \mathrm{Authority} \\\\
+&\quad \times \mathrm{Consequence} \times \mathrm{AntiClosure}, \\\\
+\mathrm{Observability},\mkern3mu \mathrm{Authority},\mkern3mu &\mathrm{Consequence},\mkern3mu \mathrm{AntiClosure} \in \lbrace 0, 1\rbrace.
+\end{aligned}$$
 
 Read aloud, accountability equals $1$ only when all four ingredients hold simultaneously, and collapses to $0$ whenever any single link is missing:
 

@@ -1828,7 +1828,78 @@ def _tc_mobile_viewport_and_overflow_menu(
     if res["hasMore"]:
         assert res["expanded"] == "true", f"Mobile #stoch-more-toggle did not expand: {res}"
     _assert_clean_page(client, server, "mobile_viewport_and_overflow_menu", base_url)
-    return f"viewport={res['innerW']}px scrollW={res['scrollW']}px more={res['expanded']}"
+
+    _open_page(client, base_url, "06-who-is-missing-from-the-table.html", server)
+    math_res = client.execute_async_script(
+        """
+        const done = arguments[arguments.length - 1];
+        const deadline = Date.now() + 14000;
+        function inspect() {
+          const main = document.querySelector("main");
+          const mainR = main ? main.getBoundingClientRect() : null;
+          const merror = document.querySelectorAll("mjx-merror").length;
+          const containers = Array.from(document.querySelectorAll('mjx-container[jax="CHTML"]'));
+          const offenders = [];
+          let inlineScrollCount = 0;
+          let displayOverflowCount = 0;
+          for (const el of containers) {
+            if (el.closest("table, .table-wrapper")) continue;
+            const isDisplay = el.getAttribute("display") === "true";
+            const r = el.getBoundingClientRect();
+            if (mainR && r.width > 0 && r.right > mainR.right + 2) {
+              offenders.push({
+                display: isDisplay,
+                right: Math.round(r.right),
+                mainRight: Math.round(mainR.right),
+                cls: el.className,
+                text: (el.textContent || "").slice(0, 48),
+              });
+            }
+            if (isDisplay && el.classList.contains("stoch-math-overflow")) displayOverflowCount++;
+            if (!isDisplay && el.classList.contains("stoch-math-inline-scroll")) inlineScrollCount++;
+          }
+          return {
+            ok: true,
+            scrollW: document.documentElement.scrollWidth,
+            innerW: window.innerWidth,
+            mathCount: containers.length,
+            merror,
+            offenders,
+            inlineScrollCount,
+            displayOverflowCount,
+          };
+        }
+        let settled = false;
+        if (window.__stochShell && typeof window.__stochShell.onMathReady === "function") {
+          window.__stochShell.onMathReady(() => {
+            if (settled) return;
+            settled = true;
+            setTimeout(() => done(inspect()), 80);
+          });
+        }
+        (function poll() {
+          if (settled) return;
+          if (Date.now() > deadline) {
+            settled = true;
+            done({ ...inspect(), timedOut: true });
+            return;
+          }
+          setTimeout(poll, 80);
+        })();
+        """
+    )
+    assert math_res.get("ok") and not math_res.get("timedOut"), f"Mobile ch 06 math timeout: {math_res}"
+    assert math_res["merror"] == 0, f"Mobile ch 06 MathJax merror count: {math_res}"
+    assert math_res["mathCount"] > 20, f"Mobile ch 06 expected >20 formulas, got {math_res}"
+    assert math_res["scrollW"] <= math_res["innerW"] + 2, (
+        f"Mobile ch 06 overflow: scrollWidth={math_res['scrollW']} > innerWidth={math_res['innerW']}"
+    )
+    assert math_res["offenders"] == [], f"Mobile ch 06 uncontained formulas: {math_res['offenders']}"
+    _assert_clean_page(client, server, "mobile_viewport_math_responsiveness", base_url)
+    return (
+        f"viewport={res['innerW']}px scrollW={res['scrollW']}px more={res['expanded']} "
+        f"ch06Math={math_res['mathCount']} ch06InlineScroll={math_res['inlineScrollCount']}"
+    )
 
 
 def _tc_sw_disabled_graceful_degradation(
