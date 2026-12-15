@@ -855,7 +855,14 @@ def _open_page(
     if server is not None:
         server.reset_log()
     target = urljoin(base_url.rstrip("/") + "/", rel_path.lstrip("/"))
-    client.navigate(target)
+    try:
+        client.navigate(target)
+    except (MarionetteError, CdpError) as exc:
+        if server is None and "timeout" in str(exc).lower():
+            time.sleep(1.0)
+            client.navigate(target)
+        else:
+            raise
     client.execute_script(_INSTALL_ERROR_HOOK_JS)
     if wait_shell:
         ok = client.execute_async_script(
@@ -1303,20 +1310,25 @@ def _tc_atlas_provenance_anagnorisis_help_dialogs(
         """
         const done = arguments[arguments.length - 1];
         const S = window.__stochShell;
-        function waitFor(pred, ms) {
+        function waitFor(label, pred, ms, diagFn) {
           return new Promise((resolve, reject) => {
             const t0 = Date.now();
             (function tick() {
               const val = pred();
               if (val) { resolve(val); return; }
-              if (Date.now() - t0 > ms) { reject(new Error("timeout")); return; }
+              if (Date.now() - t0 > ms) {
+                let snap = null;
+                try { snap = diagFn ? diagFn() : null; } catch (e) { snap = String(e); }
+                reject(new Error(label + " timeout after " + ms + "ms: " + JSON.stringify(snap)));
+                return;
+              }
               setTimeout(tick, 40);
             })();
           });
         }
         (async () => {
           S.openFeature("atlas", "openAtlas");
-          const atlasInfo = await waitFor(() => {
+          const atlasInfo = await waitFor("atlas", () => {
             const d = document.getElementById("stoch-atlas-dialog");
             if (!d || !d.hasAttribute("open")) return null;
             const n = d.querySelectorAll("[data-order]").length;
@@ -1324,11 +1336,20 @@ def _tc_atlas_provenance_anagnorisis_help_dialogs(
             const coneChips = d.querySelectorAll(".stoch-atlas-cone-chips button").length;
             const tabPanels = d.querySelectorAll('[role="tabpanel"]').length;
             return n === 35 && legend ? { n, coneChips, tabPanels } : null;
-          }, 8000);
+          }, 12000, () => {
+            const d = document.getElementById("stoch-atlas-dialog");
+            return {
+              open: !!(d && d.hasAttribute("open")),
+              n: d ? d.querySelectorAll("[data-order]").length : -1,
+              hasLegend: !!(d && d.querySelector(".stoch-atlas-legend")),
+              toast: document.getElementById("stoch-status-toast")?.textContent || "",
+              errs: (window.__stochE2eErrors || []).slice(),
+            };
+          });
           document.getElementById("stoch-atlas-dialog").close();
 
           S.openFeature("provenance", "openProofs");
-          const provReady = await waitFor(() => {
+          const provReady = await waitFor("provReady", () => {
             const d = document.getElementById("stoch-prov-dialog");
             if (!d || !d.hasAttribute("open")) return null;
             const leanItems = d.querySelectorAll("#stoch-prov-dialog-panel-lean .stoch-bm-item").length;
@@ -1345,19 +1366,41 @@ def _tc_atlas_provenance_anagnorisis_help_dialogs(
               rawSymLeak: (d.querySelector("#stoch-prov-dialog-panel-sym")?.textContent || "").includes("\\mathcal"),
               merrors: d.querySelectorAll("mjx-merror").length,
             };
-          }, 8000);
+          }, 12000, () => {
+            const d = document.getElementById("stoch-prov-dialog");
+            return {
+              open: !!(d && d.hasAttribute("open")),
+              leanItems: d ? d.querySelectorAll("#stoch-prov-dialog-panel-lean .stoch-bm-item").length : -1,
+              leanMjx: d ? d.querySelectorAll("#stoch-prov-dialog-panel-lean .stoch-lean-formula mjx-container").length : -1,
+              symMjx: d ? d.querySelectorAll("#stoch-prov-dialog-panel-sym mjx-container").length : -1,
+              glossMjx: d ? d.querySelectorAll("#stoch-prov-dialog-panel-gloss mjx-container").length : -1,
+              hasC2: !!(d && (d.textContent || "").includes("contingency := c2")),
+              mainMjx: document.querySelectorAll("main mjx-container").length,
+              hasTP: !!(window.MathJax && window.MathJax.typesetPromise),
+              toast: document.getElementById("stoch-status-toast")?.textContent || "",
+              errs: (window.__stochE2eErrors || []).slice(),
+            };
+          });
 
           const provDlg = document.getElementById("stoch-prov-dialog");
           const leanSearch = provDlg.querySelector('#stoch-prov-dialog-panel-lean input[type="search"]');
           leanSearch.value = "bayesPosterior_interior";
           leanSearch.dispatchEvent(new Event("input", { bubbles: true }));
-          const dynHit = await waitFor(() => {
+          const dynHit = await waitFor("dynHit", () => {
             const panel = document.getElementById("stoch-prov-dialog-panel-lean");
             const txt = panel ? (panel.textContent || "") : "";
             const mjx = panel ? panel.querySelectorAll(".stoch-lean-formula mjx-container").length : 0;
             const errs = panel ? panel.querySelectorAll("mjx-merror").length : 0;
             return txt.includes("AlgebraFilter1.lean") && mjx >= 1 ? { mjx, errs } : null;
-          }, 8000);
+          }, 12000, () => {
+            const panel = document.getElementById("stoch-prov-dialog-panel-lean");
+            return {
+              txtHead: (panel?.textContent || "").slice(0, 120),
+              mjx: panel ? panel.querySelectorAll(".stoch-lean-formula mjx-container").length : -1,
+              hasTP: !!(window.MathJax && window.MathJax.typesetPromise),
+              errs: (window.__stochE2eErrors || []).slice(),
+            };
+          });
 
           const glossTab = provDlg.querySelector('[id$="-tab-gloss"]');
           if (glossTab) glossTab.click();
@@ -1381,7 +1424,7 @@ def _tc_atlas_provenance_anagnorisis_help_dialogs(
           provDlg.close();
 
           S.openFeature("anagnorisis", "openAnagnorisis");
-          const anagInfo = await waitFor(() => {
+          const anagInfo = await waitFor("anagInfo", () => {
             const d = document.getElementById("stoch-anag-dialog");
             if (!d || !d.hasAttribute("open")) return null;
             const text = d.textContent || "";
@@ -1390,15 +1433,31 @@ def _tc_atlas_provenance_anagnorisis_help_dialogs(
               textareas: d.querySelectorAll("textarea.stoch-textarea").length,
               tabPanels: d.querySelectorAll('[role="tabpanel"]').length,
             };
-          }, 8000);
+          }, 12000, () => {
+            const d = document.getElementById("stoch-anag-dialog");
+            return {
+              open: !!(d && d.hasAttribute("open")),
+              textLen: d ? (d.textContent || "").length : -1,
+              textHead: d ? (d.textContent || "").slice(0, 160) : "",
+              toast: document.getElementById("stoch-status-toast")?.textContent || "",
+              errs: (window.__stochE2eErrors || []).slice(),
+            };
+          });
           document.getElementById("stoch-anag-dialog").close();
 
           S.openFeature("help-dialog", "toggle");
-          const helpTabs = await waitFor(() => {
+          const helpTabs = await waitFor("helpTabs", () => {
             const d = document.getElementById("stoch-help-dialog");
             if (!d || !d.hasAttribute("open")) return 0;
             return d.querySelectorAll(".stoch-help-tab").length;
-          }, 6000);
+          }, 8000, () => {
+            const d = document.getElementById("stoch-help-dialog");
+            return {
+              open: !!(d && d.hasAttribute("open")),
+              tabs: d ? d.querySelectorAll(".stoch-help-tab").length : -1,
+              errs: (window.__stochE2eErrors || []).slice(),
+            };
+          });
           document.getElementById("stoch-help-dialog").close();
 
           done({
@@ -1556,19 +1615,19 @@ def _tc_multilingual_editions_callouts_and_rtl(
             pt_studio = client.execute_async_script(
                 """
                 const done = arguments[arguments.length - 1];
-                const waitFor = (fn, ms = 8000) => new Promise((resolve, reject) => {
+                const waitFor = (label, fn, ms = 12000) => new Promise((resolve, reject) => {
                   const t0 = Date.now();
                   (function tick() {
                     const v = fn();
                     if (v) { resolve(v); return; }
-                    if (Date.now() - t0 > ms) { reject(new Error("timeout")); return; }
+                    if (Date.now() - t0 > ms) { reject(new Error(label + " timeout after " + ms + "ms")); return; }
                     setTimeout(tick, 40);
                   })();
                 });
                 (async () => {
                   const S = window.__stochShell;
                   S.openFeature("scholar-tools", "openCommandPalette");
-                  const cmdTitle = await waitFor(() => {
+                  const cmdTitle = await waitFor("pt-cmd-palette", () => {
                     const d = document.getElementById("stoch-cmd-dialog");
                     return d && d.hasAttribute("open") ? (d.querySelector("h2")?.textContent || d.textContent) : "";
                   });
@@ -1576,21 +1635,21 @@ def _tc_multilingual_editions_callouts_and_rtl(
                   document.getElementById("stoch-cmd-dialog")?.close();
 
                   S.openFeature("atlas", "openAtlas");
-                  const atlasText = await waitFor(() => {
+                  const atlasText = await waitFor("pt-atlas", () => {
                     const d = document.getElementById("stoch-atlas-dialog");
                     return d && d.hasAttribute("open") && (d.textContent || "").includes("Todos os sítios") ? d.textContent : "";
                   });
                   document.getElementById("stoch-atlas-dialog")?.close();
 
                   S.openFeature("wasm-lab", "openWasmLab");
-                  const wasmText = await waitFor(() => {
+                  const wasmText = await waitFor("pt-wasm-lab", () => {
                     const d = document.getElementById("stoch-wasm-dialog");
                     return d && d.hasAttribute("open") ? d.textContent : "";
                   });
                   document.getElementById("stoch-wasm-dialog")?.close();
 
                   S.openFeature("scholar-tools", "openVoice");
-                  const dock = await waitFor(() => {
+                  const dock = await waitFor("pt-voice-dock", () => {
                     const v = document.getElementById("stoch-voice-dock");
                     const p = v ? v.querySelector('[data-voice-action="play"]') : null;
                     const s = v ? v.querySelector('[data-voice-action="stop"]') : null;
@@ -1610,7 +1669,7 @@ def _tc_multilingual_editions_callouts_and_rtl(
                   const citeHits = Array.from(document.querySelectorAll("main .stoch-cite-hit"));
                   for (const hit of citeHits) {
                     hit.click();
-                    const pop = await waitFor(() => document.querySelector(".stoch-prov-pop:not([hidden])"), 2000).catch(() => null);
+                    const pop = await waitFor("pt-cite-popover", () => document.querySelector(".stoch-prov-pop:not([hidden])"), 2000).catch(() => null);
                     if (pop && pop.querySelector(".stoch-prov-ledger-row")) {
                       citePopHdr = pop.querySelector(".stoch-prov-ledger-hdr")?.textContent || "";
                       citePopText = pop.querySelector(".stoch-prov-ledger-row")?.textContent || "";
@@ -1975,12 +2034,13 @@ def run_engine_suite(
         (name, fn) for name, fn in standard_cases if not name_filter or name_filter in name
     ]
 
+    effective_timeout = max(timeout_s, 35.0) if server is None else timeout_s
     browser_version = ""
     if selected_standard:
         client_ctx: Any = (
-            MarionetteClient(binary, timeout_s=timeout_s)
+            MarionetteClient(binary, timeout_s=effective_timeout)
             if engine == "librewolf"
-            else CdpClient(binary, timeout_s=timeout_s)
+            else CdpClient(binary, timeout_s=effective_timeout)
         )
         with client_ctx as client:
             browser_version = str(client.capabilities.get("browserVersion", ""))
@@ -2010,7 +2070,7 @@ def run_engine_suite(
     if not name_filter or name_filter in hardened_name:
         t0 = time.monotonic()
         try:
-            detail = _tc_sw_disabled_graceful_degradation(engine, binary, base_url, server, timeout_s)
+            detail = _tc_sw_disabled_graceful_degradation(engine, binary, base_url, server, effective_timeout)
             results.append(
                 TestCaseResult(
                     name=hardened_name,

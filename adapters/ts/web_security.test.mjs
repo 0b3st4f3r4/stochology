@@ -1643,6 +1643,100 @@ test("mathjax.js typesetMath serializes concurrent MathJax.typesetPromise passes
   assert.equal(maxInFlight, 1);
 });
 
+test("mathjax.js priority queue puts urgent typesetMath ahead of background chunks and injectMathJaxScript(false) does not block on page pass", async () => {
+  const mathSrc = await readFile(join(root, "mathjax.js"), "utf8");
+  const mBlock = mathSrc.match(/var mathJaxLoadingPromise = null;[\s\S]*?function bootMathJaxIfNeeded/);
+  assert.ok(mBlock, "Expected MathJax queue, injectMathJaxScript, and typesetMath in mathjax.js");
+  const snippet = mBlock[0].replace(/function bootMathJaxIfNeeded$/, "");
+
+  const order = [];
+  let inFlight = 0, maxInFlight = 0;
+  let pagePassStarted = false;
+  let releaseOffscreen;
+  const offscreenGate = new Promise((r) => { releaseOffscreen = r; });
+
+  const fakeMj = {
+    typesetClear: () => {},
+    typesetPromise: (els) => {
+      inFlight++;
+      if (inFlight > maxInFlight) maxInFlight = inFlight;
+      const tag = els && els[0] && els[0]._tag ? els[0]._tag : "page";
+      order.push(tag);
+      return new Promise((r) => setTimeout(() => { inFlight--; r(); }, 5));
+    },
+    startup: {
+      defaultPageReady: () => Promise.resolve(),
+      promise: Promise.resolve(),
+    },
+  };
+  const ctx = vm.createContext({
+    Promise, Array,
+    window: { MathJax: fakeMj },
+    finishMathPass: () => {},
+    collectMathCandidates: () => [],
+    hasMathDelimiters: () => false,
+    scheduleIdle: (fn) => setTimeout(fn, 0),
+    getSiteRoot: () => "/",
+    domPreparedPromise: Promise.resolve(),
+    document: {
+      querySelector: () => ({ id: "main" }),
+      getElementById: () => null,
+      createElement: () => ({}),
+      head: { appendChild: () => {} },
+      body: {},
+    },
+  });
+  vm.runInContext(snippet, ctx);
+
+  // Simulate pending page typeset (normally set by bootMathJaxIfNeeded) without blocking injectMathJaxScript(false)
+  ctx.runPageTypesetPass = () => {
+    pagePassStarted = true;
+    return offscreenGate;
+  };
+  vm.runInContext("pendingPageTypeset = true; pageTypesetStarted = false;", ctx);
+  const mjResolved = await Promise.race([
+    ctx.injectMathJaxScript(false),
+    new Promise((_, rej) => setTimeout(() => rej(new Error("injectMathJaxScript(false) blocked on page pass")), 50)),
+  ]);
+  assert.equal(mjResolved, fakeMj);
+  assert.equal(pagePassStarted, false);
+  releaseOffscreen();
+
+  // Verify urgent typesetMath runs ahead of queued background normal chunks while maxInFlight === 1
+  const bg1 = ctx.enqueueMathTypeset(() => fakeMj.typesetPromise([{ _tag: "bg1" }]), false);
+  const bg2 = ctx.enqueueMathTypeset(() => fakeMj.typesetPromise([{ _tag: "bg2" }]), false);
+  const urgent = ctx.typesetMath([{ isConnected: true, _tag: "urgent-modal" }]);
+  await Promise.all([bg1, bg2, urgent]);
+  assert.equal(maxInFlight, 1);
+  assert.deepEqual(order, ["bg1", "urgent-modal", "bg2"]);
+});
+
+test("mathjax.js fetchJson evicts failed promise from cache so retries succeed", async () => {
+  const mathSrc = await readFile(join(root, "mathjax.js"), "utf8");
+  const mFetch = mathSrc.match(/function fetchJson\(relPath\) \{[\s\S]*?\n  \}/);
+  assert.ok(mFetch, "Expected fetchJson in mathjax.js");
+
+  let calls = 0;
+  const ctx = vm.createContext({
+    jsonPromises: {},
+    getSiteRoot: () => "/",
+    window: {
+      fetch: async () => {
+        calls++;
+        if (calls === 1) return { ok: false, status: 503 };
+        return { ok: true, status: 200, json: async () => ({ ok: true, calls }) };
+      },
+    },
+  });
+  vm.runInContext(mFetch[0], ctx);
+  await assert.rejects(() => ctx.fetchJson("provenance.json"), /HTTP 503/);
+  const second = await ctx.fetchJson("provenance.json");
+  assert.deepEqual(second, { ok: true, calls: 2 });
+  const third = await ctx.fetchJson("provenance.json");
+  assert.deepEqual(third, { ok: true, calls: 2 });
+  assert.equal(calls, 2);
+});
+
 test("anagnorisis-tabs.js verifyItems uses prototype-safe maps for imported IDs like toString and constructor", async () => {
   const { ctx, features, makeNode } = makeShellSandbox({ crypto: webcrypto });
   let store = { items: [], reopenings: [] };

@@ -3255,6 +3255,10 @@
       .then(function (r) {
         if (!r.ok) throw new Error("HTTP " + r.status);
         return r.json();
+      })
+      .catch(function (err) {
+        delete jsonPromises[relPath];
+        throw err;
       });
     return jsonPromises[relPath];
   }
@@ -4219,14 +4223,40 @@
   }
 
   var mathJaxLoadingPromise = null;
-  var mathJaxQueue = Promise.resolve();
+  var mathJaxUrgentQueue = [];
+  var mathJaxNormalQueue = [];
+  var mathJaxRunning = false;
   var pendingPageTypeset = false;
   var pageTypesetStarted = false;
 
-  function enqueueMathTypeset(fn) {
-    var next = mathJaxQueue.then(fn, fn);
-    mathJaxQueue = next.catch(function () {});
-    return next;
+  function drainMathTypesetQueue() {
+    if (mathJaxRunning) return;
+    var item = mathJaxUrgentQueue.length ? mathJaxUrgentQueue.shift() : mathJaxNormalQueue.shift();
+    if (!item) return;
+    mathJaxRunning = true;
+    Promise.resolve()
+      .then(item.fn)
+      .then(
+        function (val) {
+          mathJaxRunning = false;
+          item.resolve(val);
+          drainMathTypesetQueue();
+        },
+        function (err) {
+          mathJaxRunning = false;
+          item.reject(err);
+          drainMathTypesetQueue();
+        }
+      );
+  }
+
+  function enqueueMathTypeset(fn, urgent) {
+    return new Promise(function (resolve, reject) {
+      var entry = { fn: fn, resolve: resolve, reject: reject };
+      if (urgent) mathJaxUrgentQueue.push(entry);
+      else mathJaxNormalQueue.push(entry);
+      drainMathTypesetQueue();
+    });
   }
 
   function runPageTypesetPass() {
@@ -4279,7 +4309,7 @@
       ? enqueueMathTypeset(function () { return window.MathJax.typesetPromise(visible); })
       : Promise.resolve();
 
-    return firstPass.then(function () {
+    function startOffscreen() {
       if (offscreen.length === 0) {
         finishMathPass(root);
         return;
@@ -4315,7 +4345,9 @@
         }
         scheduleIdle(runNextChunk, 200, 0);
       });
-    });
+    }
+
+    return firstPass.then(startOffscreen, startOffscreen);
   }
 
   function ensureMathJaxConfig() {
@@ -4340,10 +4372,10 @@
             .then(function () {
               var root = document.querySelector("main") || document.body;
               if (!pendingPageTypeset || !root || typeof window.MathJax.typesetPromise !== "function") {
-                finishMathPass(root);
+                if (!pageTypesetStarted) finishMathPass(root);
                 return;
               }
-              return runPageTypesetPass();
+              if (!pageTypesetStarted) runPageTypesetPass();
             });
         }
       }
@@ -4352,28 +4384,39 @@
 
   function injectMathJaxScript(typesetPageOnReady) {
     if (typesetPageOnReady && !pageTypesetStarted) pendingPageTypeset = true;
-    if (window.MathJax && typeof window.MathJax.typesetPromise === "function") {
-      if (pendingPageTypeset && !pageTypesetStarted) {
-        return runPageTypesetPass().then(function () { return window.MathJax; });
-      }
-      return Promise.resolve(window.MathJax);
-    }
     if (mathJaxLoadingPromise) {
       return mathJaxLoadingPromise.then(function (mj) {
-        if (pendingPageTypeset && !pageTypesetStarted && mj && typeof mj.typesetPromise === "function") {
-          return runPageTypesetPass().then(function () { return mj; });
+        if (typesetPageOnReady && pendingPageTypeset && !pageTypesetStarted && mj && typeof mj.typesetPromise === "function") {
+          runPageTypesetPass();
         }
         return mj;
       });
+    }
+    if (window.MathJax && typeof window.MathJax.typesetPromise === "function") {
+      if (typesetPageOnReady && pendingPageTypeset && !pageTypesetStarted) {
+        runPageTypesetPass();
+      }
+      return Promise.resolve(window.MathJax);
     }
     ensureMathJaxConfig();
     mathJaxLoadingPromise = new Promise(function (resolve) {
       function waitReady() {
         var mj = window.MathJax;
         if (mj && mj.startup && mj.startup.promise && typeof mj.startup.promise.then === "function") {
-          mj.startup.promise.then(function () { resolve(window.MathJax); }).catch(function () { resolve(window.MathJax); });
+          mj.startup.promise.then(function () {
+            if (window.MathJax && typeof window.MathJax.typesetPromise === "function") {
+              resolve(window.MathJax);
+            } else {
+              mathJaxLoadingPromise = null;
+              resolve(null);
+            }
+          }).catch(function () {
+            mathJaxLoadingPromise = null;
+            resolve(window.MathJax && typeof window.MathJax.typesetPromise === "function" ? window.MathJax : null);
+          });
         } else {
-          resolve(window.MathJax || null);
+          if (!mj || typeof mj.typesetPromise !== "function") mathJaxLoadingPromise = null;
+          resolve(mj && typeof mj.typesetPromise === "function" ? mj : null);
         }
       }
       // MathJax is vendored beside the theme, fonts included, so the algebra on the page does not
@@ -4409,7 +4452,7 @@
           try { mj.typesetClear(active); } catch (e) {}
         }
         return mj.typesetPromise(active).catch(function () {});
-      });
+      }, true);
     });
   }
 

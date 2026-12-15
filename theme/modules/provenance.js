@@ -9,11 +9,9 @@
   var LEAN_TYPES = { Nat: 1, Int: 1, Rat: 1, Real: 1, Bool: 1, Prop: 1, List: 1, Option: 1, Fin: 1 };
   var LEAN_KWS = { theorem: 1, lemma: 1, let: 1, "in": 1, "if": 1, then: 1, "else": 1, fun: 1, "with": 1, match: 1, some: 1, none: 1, "true": 1, "false": 1, decide: 1, have: 1, show: 1, from: 1 };
 
-  function typesetBox(el) {
-    if (el && typeof S.typesetMath === "function") {
-      return S.typesetMath([el]);
-    }
-    return Promise.resolve();
+  function typesetBox(els) {
+    if (!els || typeof S.typesetMath !== "function") return Promise.resolve();
+    return S.typesetMath(Array.isArray(els) ? els : [els]);
   }
 
   function mergeProvenanceOverlay(base, overlay) {
@@ -199,7 +197,7 @@
       var leanStatus = S.makeEl("div", "stoch-cmd-status");
       var leanList = S.makeEl("div", "stoch-bm-list");
 
-      function renderLean() {
+      function renderLean(skipTypeset) {
         var q = (leanSearch.value || "").toLowerCase().trim();
         leanList.innerHTML = "";
         var filtered = allTheorems.filter(function (ln) {
@@ -259,12 +257,12 @@
           moreBtn.addEventListener("click", function () { leanLimit += 24; renderLean(); });
           leanList.appendChild(moreBtn);
         }
-        typesetBox(leanList);
+        if (skipTypeset !== true) typesetBox(leanList);
       }
       leanSearch.addEventListener("input", function () { leanLimit = 24; renderLean(); });
       leanModSel.addEventListener("change", function () { leanModFilter = leanModSel.value; leanLimit = 24; renderLean(); });
       pLean.appendChild(leanStatsNote); pLean.appendChild(leanCtrlRow); pLean.appendChild(leanSeg.el); pLean.appendChild(leanStatus); pLean.appendChild(leanList);
-      renderLean();
+      renderLean(true);
 
       pSym.innerHTML = "";
       var symMode = "collisions";
@@ -277,7 +275,7 @@
       });
       var symStatus = S.makeEl("span", "stoch-cmd-status");
       var symList = S.makeEl("div", "stoch-bm-list");
-      function renderSyms() {
+      function renderSyms(skipTypeset) {
         var sq = (symInput.value || "").toLowerCase().trim();
         symList.innerHTML = "";
         var hits = (data.symbols || []).filter(function (s) {
@@ -296,12 +294,12 @@
           row.appendChild(S.makeEl("p", "stoch-bm-local-note", null, sym.role));
           symList.appendChild(row);
         });
-        typesetBox(symList);
+        if (skipTypeset !== true) typesetBox(symList);
       }
       symInput.addEventListener("input", renderSyms);
       symCtrl.appendChild(symSeg.el);
       pSym.appendChild(symInput); pSym.appendChild(symCtrl); pSym.appendChild(symStatus); pSym.appendChild(symList);
-      renderSyms();
+      renderSyms(true);
 
       pGloss.innerHTML = "";
       var scope = (opts.scope === "gloss" || opts.scope === "ledger" || opts.scope === "sources") ? opts.scope : "all";
@@ -326,7 +324,7 @@
         var sig = (e.author || "") + "|" + (e.year || "") + "|" + (e.entry || "");
         if (!seenSrc[sig]) { seenSrc[sig] = true; uniqSources.push(e); }
       });
-      function renderSearch() {
+      function renderSearch(skipTypeset) {
         var term = (q.value || "").toLowerCase().trim();
         res.innerHTML = "";
         var cards = [];
@@ -368,11 +366,12 @@
           }
           res.appendChild(c);
         });
-        typesetBox(res);
+        if (skipTypeset !== true) typesetBox(res);
       }
       q.addEventListener("input", renderSearch);
       pGloss.appendChild(q); pGloss.appendChild(scopeSeg.el); pGloss.appendChild(resCount); pGloss.appendChild(res);
-      renderSearch();
+      renderSearch(true);
+      typesetBox([leanList, symList, res]);
     }).catch(function () { pLean.textContent = S.mt("provLoadErr", "Failed to load provenance.json"); });
   }
 
