@@ -47,7 +47,7 @@
   "panels": [
     {
       "datasource": { "type": "postgres", "uid": "stochology-pg" },
-      "description": "Non-compensatory M_Leontief floor invariant: absolute delta from expected 28/35 Part V orders with min(sig_e, sig_v, sig_g) = 0.",
+      "description": "Non-compensatory M_Leontief floor invariant: absolute delta from expected 28/35 Part V quotients with min(sig_e, sig_v, sig_g) = 0.",
       "fieldConfig": {
         "defaults": {
           "color": { "mode": "thresholds" },

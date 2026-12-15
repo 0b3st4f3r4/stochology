@@ -35,7 +35,7 @@
       "Orange", "Yellow", "Green", "Blue", "Indigo", "Violet"
     ],
     "pt-BR": [
-      "Instrumentos e Estúdio", "Paleta de Comandos", "Atlas Dual de 35 Ordens", "Laboratório WASM da Tríade",
+      "Instrumentos e Estúdio", "Paleta de Comandos", "Atlas Dual dos 35 Quocientes", "Laboratório WASM da Tríade",
       "Anagnórisis e Cofre de Autópsia", "Proveniência e Provas Lean 4", "Comparar Edição (12 idiomas)",
       "Ouvir Capítulo", "Marcadores", "Cartão de Citação", "Copiar citação", "Copiado", "Salvar marcador",
       "Marcador salvo", "Marcador removido", "Salvar capítulo", "Capítulo salvo", "Citar", "Limpar tudo",
@@ -56,7 +56,7 @@
       "Restaurar padrão", "Vermelho", "Laranja", "Amarelo", "Verde", "Azul", "Anil", "Violeta"
     ],
     "es": [
-      "Instrumentos y Estudio", "Paleta de Comandos", "Atlas Dual de 35 Órdenes",
+      "Instrumentos y Estudio", "Paleta de Comandos", "Atlas Dual de 35 Cocientes",
       "Laboratorio WASM de la Tríada", "Anagnórisis y Bóveda de Autopsia", "Proveniencia y Pruebas Lean 4",
       "Comparar Edición (12 idiomas)", "Escuchar Capítulo", "Marcadores", "Tarjeta de Cita", "Copiar cita",
       "Copiado", "Guardar marcador", "Guardado", "Eliminado", "Guardar capítulo", "Capítulo guardado", "Citar",
@@ -74,7 +74,7 @@
       "Naranja", "Amarillo", "Verde", "Azul", "Índigo", "Violeta"
     ],
     "zh-CN": [
-      "工具与实验室", "命令面板", "35阶双图谱", "WASM 三元组内核实验", "认知反转与实证剖析库", "出处与 Lean 4 证明", "多语对照阅读 (12语)", "朗读本章", "本地书签",
+      "工具与实验室", "命令面板", "35商双图谱", "WASM 三元组内核实验", "认知反转与实证剖析库", "出处与 Lean 4 证明", "多语对照阅读 (12语)", "朗读本章", "本地书签",
       "引文卡片", "复制引文", "已复制", "加入书签", "已保存", "已移除", "收藏本章", "已收藏本章", "引用", "清空", "确认？", "导出 JSON", "导入 JSON",
       "复制 Markdown", "继续阅读", "进入此阅读室", "当前阅读室", "下一推荐章", "退出阅读室", "筛选表格...", "复制 LaTeX", "复制 MathML", "符号解析",
       "暂停", "继续", "停止", "语速", "跳转 (#41, S6R1, T4, @Wong) 或指令...", "打开阅读室实证剖析", "打开交互式伴读同伴 →", "集体认知反转室", "工作阅读室",
@@ -84,7 +84,7 @@
       "红", "橙", "黄", "绿", "蓝", "靛", "紫"
     ],
     "hi": [
-      "उपकरण और स्टूडियो", "कमांड पैलेट", "35-क्रम द्वैत एटलस", "WASM त्रयी प्रयोगशाला",
+      "उपकरण और स्टूडियो", "कमांड पैलेट", "35-भागफल द्वैत एटलस", "WASM त्रयी प्रयोगशाला",
       "अनाग्नोरीसिस और शव-परीक्षा कक्ष", "स्रोत और Lean 4 प्रमाण", "संस्करण तुलना (12 भाषाएँ)", "अध्याय सुनें",
       "बुकमार्क", "उद्धरण कार्ड", "उद्धरण कॉपी", "कॉपी हो गया", "सहेजें", "सहेजा गया", "हटाया गया",
       "अध्याय सहेजें", "अध्याय सहेजा गया", "उद्धृत करें", "सभी हटाएँ", "पुष्टि करें?", "JSON निर्यात",
@@ -100,7 +100,7 @@
       "डिफ़ॉल्ट रीसेट", "लाल", "नारंगी", "पीला", "हरा", "नीला", "जामुनी", "बैंगनी"
     ],
     "ru": [
-      "Инструменты и студия", "Палитра команд", "Двойной атлас 35 порядков", "WASM-лаборатория триады",
+      "Инструменты и студия", "Палитра команд", "Двойной атлас 35 квотиентов", "WASM-лаборатория триады",
       "Анагноризис и сейф вскрытия", "Источники и Lean 4", "Параллельное чтение (12 яз.)", "Слушать главу",
       "Закладки", "Карточка цитаты", "Копировать", "Скопировано", "В закладки", "Сохранено", "Удалено",
       "Сохранить главу", "Глава сохранена", "Цитировать", "Очистить", "Точно?", "Экспорт JSON", "Импорт JSON",
@@ -117,7 +117,7 @@
       "Оранжевый", "Жёлтый", "Зелёный", "Синий", "Индиго", "Фиолетовый"
     ],
     "ar": [
-      "الأدوات والمختبر", "لوحة الأوامر", "أطلس الـ35 رتبة المزدوج", "مختبر WASM للثلاثي",
+      "الأدوات والمختبر", "لوحة الأوامر", "أطلس الـ35 حاصل المزدوج", "مختبر WASM للثلاثي",
       "التكشّف وخزنة التشريح", "المصادر وبراهين Lean 4", "قراءة متوازية (12 لغة)", "الاستماع للفصل", "الإشارات",
       "بطاقة اقتباس", "نسخ", "تم النسخ", "حفظ", "محفوظ", "أُزيل", "حفظ الفصل", "الفصل محفوظ", "اقتباس",
       "مسح الكل", "تأكيد؟", "تصدير JSON", "استيراد JSON", "نسخ Markdown", "متابعة القراءة", "اتّبع هذه القاعة",
@@ -132,7 +132,7 @@
       "أزرق", "نيلي", "بنفسجي"
     ],
     "af": [
-      "Instrumente & Ateljee", "Bevelpalet", "35-Orde Dubbele Atlas", "WASM Triade-laboratorium",
+      "Instrumente & Ateljee", "Bevelpalet", "35-Kwosiënt Dubbele Atlas", "WASM Triade-laboratorium",
       "Anagnórisis & Lykskouingkluis", "Bronne & Lean 4-bewyse", "Vergelyk uitgawe (12 tale)",
       "Luister na hoofstuk", "Boekmerke", "Aanhalingkaart", "Kopieer", "Gekopieer", "Boekmerk", "Geboekmerk",
       "Verwyder", "Boekmerk hoofstuk", "Hoofstuk gestoor", "Haal aan", "Maak skoon", "Bevestig?",
@@ -149,7 +149,7 @@
       "Violet"
     ],
     "fr": [
-      "Instruments & Atelier", "Palette de commandes", "Atlas Dual des 35 Ordres",
+      "Instruments & Atelier", "Palette de commandes", "Atlas Dual des 35 Quotients",
       "Laboratoire WASM de la Triade", "Anagnórisis & Coffre d’autopsie", "Provenance & Preuves Lean 4",
       "Comparer l’édition (12 langues)", "Écouter le chapitre", "Signets", "Carte de citation", "Copier",
       "Copié", "Enregistrer", "Enregistré", "Supprimé", "Marquer ce chapitre", "Chapitre marqué", "Citer",
@@ -167,7 +167,7 @@
       "360 nm · UV", "Réinitialiser", "Rouge", "Orange", "Jaune", "Vert", "Bleu", "Indigo", "Violet"
     ],
     "it": [
-      "Strumenti e Studio", "Palette Comandi", "Atlante Duale dei 35 Ordini", "Laboratorio WASM della Triade",
+      "Strumenti e Studio", "Palette Comandi", "Atlante Duale dei 35 Quozienti", "Laboratorio WASM della Triade",
       "Anagnórisis & Caveau Autopsia", "Fonti e Prove Lean 4", "Confronta Edizione (12 lingue)",
       "Ascolta Capitolo", "Segnalibri", "Scheda Citazione", "Copia", "Copiato", "Salva", "Salvato", "Rimosso",
       "Salva capitolo", "Capitolo salvato", "Cita", "Svuota", "Confermi?", "Esporta JSON", "Importa JSON",
@@ -184,7 +184,7 @@
       "Blu", "Indaco", "Viola"
     ],
     "de": [
-      "Instrumente & Labor", "Befehlspalette", "Dualer 35-Ordnungen-Atlas", "WASM-Triaden-Labor",
+      "Instrumente & Labor", "Befehlspalette", "Dualer 35-Quotienten-Atlas", "WASM-Triaden-Labor",
       "Anagnórisis & Autopsie-Tresor", "Quellen & Lean-4-Beweise", "Ausgabe vergleichen (12 Spr.)",
       "Kapitel vorlesen", "Lesezeichen", "Zitatkarte", "Kopieren", "Kopiert", "Merken", "Gemerkt", "Entfernt",
       "Kapitel merken", "Kapitel gemerkt", "Zitieren", "Alle löschen", "Bestätigen?", "JSON exportieren",
@@ -201,7 +201,7 @@
       "Blau", "Indigo", "Violett"
     ],
     "ja": [
-      "ツール & スタジオ", "コマンドパレット", "35階・双対アトラス", "WASM 三項核ラボ", "認知転換と検証金庫", "出典と Lean 4 証明", "対訳リーダー (12言語)",
+      "ツール & スタジオ", "コマンドパレット", "35商・双対アトラス", "WASM 三項核ラボ", "認知転換と検証金庫", "出典と Lean 4 証明", "対訳リーダー (12言語)",
       "章を聴く", "ブックマーク", "引用カード", "コピー", "コピー完了", "保存", "保存済み", "削除済み", "この章を保存", "保存済みの章", "引用形式", "すべて削除",
       "確認？", "JSON 書き出し", "JSON 読み込み", "Markdown コピー", "前回の続きから", "この読書室をたどる", "追跡中", "次の推奨章", "終了",
       "表を絞り込む...", "LaTeX コピー", "MathML コピー", "記号解説", "一時停止", "再開", "停止", "速度", "移動 (#41, S6R1, T4, @Wong)...",
@@ -779,7 +779,7 @@
       "All sites (T1–T7)", "Filter door", "All 7 Stratum Rooms", "35-Quotient Graph", "Ch. {v}",
       "Stratum", "Anchor", "Fiber", "{v} quotients", "Open Ch. {v} →",
       "Part VI · Ch. {v} (Laminar)", "Part VII · Ch. {v} (Superposed)",
-      "Loading 35-order graph...", "Could not load atlas.json", "1. 5-Stage Probe",
+      "Loading 35-quotient graph...", "Could not load atlas.json", "1. 5-Stage Probe",
       "2. Telos/Skopos ABI Map", "3. Ex-Post Diagnose()", "4. Fixture SHA-256", "Interior",
       "Boundary", "Collapse", "Missing Axis (-1)", "Reopen Sealed", "Unattested Tape", "T1 Frame",
       "T2 Severity", "T3 Archive", "T4 Form.", "T5 Clock", "T6 Perf.", "T7 Liab.", "Missing (-1)",
@@ -865,7 +865,7 @@
       "Todos os sítios (T1–T7)", "Filtrar sala", "Todas as 7 Salas de Estrato",
       "Grafo dos 35 Quocientes", "Cap. {v}", "Estrato", "Âncora", "Fibra", "{v} quocientes",
       "Abrir Cap. {v} →", "Parte VI · Cap. {v} (Laminar)", "Parte VII · Cap. {v} (Superposta)",
-      "Carregando grafo de 35 ordens...", "Não foi possível carregar atlas.json",
+      "Carregando grafo dos 35 quocientes...", "Não foi possível carregar atlas.json",
       "1. Sonda 5 Estágios", "2. Mapa ABI Telos/Skopos", "3. Diagnose() Ex-Post",
       "4. Fixture SHA-256", "Interior", "Fronteira", "Colapso", "Eixo Ausente (-1)",
       "Reabrir Selado", "Fita Não Atestada", "T1 Enquadre", "T2 Severidade", "T3 Arquivo",
@@ -956,7 +956,7 @@
       "Filtrar sitio de guardia", "Todos los sitios (T1–T7)", "Filtrar sala",
       "Las 7 Salas de Estrato", "Grafo de 35 Cocientes", "Cap. {v}", "Estrato", "Ancla", "Fibra",
       "{v} cocientes", "Abrir Cap. {v} →", "Parte VI · Cap. {v} (Laminar)",
-      "Parte VII · Cap. {v} (Superpuesta)", "Cargando grafo de 35 órdenes...",
+      "Parte VII · Cap. {v} (Superpuesta)", "Cargando grafo de 35 cocientes...",
       "No se pudo cargar atlas.json", "1. Sonda 5 Etapas", "2. Mapa ABI Telos/Skopos",
       "3. Diagnose() Ex-Post", "4. Fixture SHA-256", "Interior", "Frontera", "Colapso",
       "Eje Ausente (-1)", "Reabrir Sellado", "Cinta No Atestada", "T1 Marco", "T2 Severidad",
@@ -1044,7 +1044,7 @@
       "第五部：G1 DAG / J(7,3)", "第六至七部：视界", "P7□J(7,3) 投影", "双图叠合", "筛选防护站点",
       "全部站点 (T1–T7)", "筛选阅读室", "全部 7 个阶层阅读室", "35 商结构图", "第 {v} 章", "阶层",
       "锚点", "纤维", "{v} 个商节点", "打开第 {v} 章 →", "第六部 · 第 {v} 章（层流）",
-      "第七部 · 第 {v} 章（叠加）", "正在加载 35 阶图谱...", "无法加载 atlas.json",
+      "第七部 · 第 {v} 章（叠加）", "正在加载 35 商图谱...", "无法加载 atlas.json",
       "1. 五阶段探针", "2. Telos/Skopos ABI 映射", "3. 事后诊断 Diagnose()", "4. 基准 SHA-256",
       "内部稳态", "边界区", "崩溃", "缺失轴 (-1)", "违规重开", "未认证磁带", "T1 框架",
       "T2 严峻度", "T3 档案", "T4 形式", "T5 时钟", "T6 性能", "T7 责任", "缺失 (-1)",
@@ -1119,7 +1119,7 @@
       "सभी स्थल (T1–T7)", "कक्ष फ़िल्टर", "सभी 7 स्तर कक्ष", "35-भागफल ग्राफ़", "अध्याय {v}",
       "स्तर", "आधार", "रेशा", "{v} भागफल", "अध्याय {v} खोलें →",
       "भाग VI · अ.{v} (स्तरीय)", "भाग VII · अ.{v} (अध्यारोपित)",
-      "35-क्रम ग्राफ़ लोड हो रहा है...", "atlas.json लोड नहीं हो सका", "1. 5-चरण जांच",
+      "35-भागफल ग्राफ़ लोड हो रहा है...", "atlas.json लोड नहीं हो सका", "1. 5-चरण जांच",
       "2. Telos/Skopos ABI मानचित्र", "3. उत्तर-निदान Diagnose()", "4. फ़िक्स्चर SHA-256",
       "आंतरिक", "सीमा", "पतन", "अनुपस्थित अक्ष (-1)", "सीलबंद पुनः खोलना", "अप्रमाणित टेप",
       "T1 ढाँचा", "T2 गंभीरता", "T3 अभिलेख", "T4 रूप", "T5 घड़ी", "T6 कार्य.", "T7 दायित्व",
@@ -1206,7 +1206,7 @@
       "Фильтр по сайту защиты", "Все сайты (T1–T7)", "Фильтр по комнате", "Все 7 комнат страт",
       "Граф 35 квотиентов", "Гл. {v}", "Страта", "Якорь", "Слой", "{v} квотиентов",
       "Открыть гл. {v} →", "Часть VI · Гл. {v} (Ламинарн.)",
-      "Часть VII · Гл. {v} (Суперпоз.)", "Загрузка графа 35 порядков...",
+      "Часть VII · Гл. {v} (Суперпоз.)", "Загрузка графа 35 квотиентов...",
       "Не удалось загрузить atlas.json", "1. 5-этапный зонд", "2. Карта ABI Telos/Skopos",
       "3. Diagnose() Ex-Post", "4. Эталон SHA-256", "Внутреннее", "Граница", "Коллапс",
       "Пропуск оси (-1)", "Незаконное вскрытие", "Лента не заверена", "T1 Рамка", "T2 Тяжесть",
@@ -1297,7 +1297,7 @@
       "كل المواقع (T1–T7)", "تصفية القاعة", "جميع قاعات الطبقات الـ 7", "مخطط الـ 35 حاصل",
       "فصل {v}", "الطبقة", "المرساة", "الليف", "{v} حاصل", "فتح الفصل {v} ←",
       "الجزء VI · ف.{v} (صفائحي)", "الجزء VII · ف.{v} (متراكب)",
-      "جارٍ تحميل مخطط الـ 35 رتبة...", "تعذّر تحميل atlas.json", "1. مسبار 5 مراحل",
+      "جارٍ تحميل مخطط الـ 35 حاصل...", "تعذّر تحميل atlas.json", "1. مسبار 5 مراحل",
       "2. خريطة Telos/Skopos ABI", "3. تشخيص ما بعدي Diagnose()", "4. ختم SHA-256",
       "داخلي", "حدّي", "انهيار", "محور مفقود (-1)", "إعادة فتح مختومة", "شريط غير موثّق",
       "T1 الإطار", "T2 الخطورة", "T3 الأرشيف", "T4 الصياغة", "T5 الساعة", "T6 الأداء",
@@ -1382,7 +1382,7 @@
       "Filtreer beskermingspos", "Alle poste (T1–T7)", "Filtreer kamer",
       "Al 7 Stratum-kamers", "35-Kwosiëntgrafiek", "Hfst. {v}", "Stratum", "Anker", "Vesel",
       "{v} kwosiënte", "Open Hfst. {v} →", "Deel VI · Hfst. {v} (Laminêr)",
-      "Deel VII · Hfst. {v} (Superpon.)", "Laai 35-orde grafiek...",
+      "Deel VII · Hfst. {v} (Superpon.)", "Laai 35-kwosiëntgrafiek...",
       "Kon nie atlas.json laai nie", "1. 5-Fase Sonde", "2. Telos/Skopos ABI-kaart",
       "3. Ex-Post Diagnose()", "4. Toets-SHA-256", "Binne", "Grens", "Ineenstorting",
       "Ontbrekende As (-1)", "Heropen Verseël", "Onbevestigde Band", "T1 Raam", "T2 Erns",
@@ -1471,7 +1471,7 @@
       "Filtrer par site de garde", "Tous les sites (T1–T7)", "Filtrer par salle",
       "Toutes les 7 Salles de Strate", "Graphe des 35 Quotients", "Ch. {v}", "Strate", "Ancre",
       "Fibre", "{v} quotients", "Ouvrir Ch. {v} →", "Partie VI · Ch. {v} (Laminaire)",
-      "Partie VII · Ch. {v} (Superposée)", "Chargement du graphe à 35 ordres...",
+      "Partie VII · Ch. {v} (Superposée)", "Chargement du graphe des 35 quotients...",
       "Impossible de charger atlas.json", "1. Sonde 5 Étapes", "2. Carte ABI Telos/Skopos",
       "3. Diagnose() Ex-Post", "4. Empreinte SHA-256", "Intérieur", "Frontière", "Effondrement",
       "Axe Manquant (-1)", "Réouverture Scellée", "Bande Non Attestée", "T1 Cadre",
@@ -1565,7 +1565,7 @@
       "Filtra sito di guardia", "Tutti i siti (T1–T7)", "Filtra sala",
       "Tutte le 7 Sale di Strato", "Grafo dei 35 Quozienti", "Cap. {v}", "Strato", "Ancora",
       "Fibra", "{v} quozienti", "Apri Cap. {v} →", "Parte VI · Cap. {v} (Laminare)",
-      "Parte VII · Cap. {v} (Sovrapp.)", "Caricamento grafo a 35 ordini...",
+      "Parte VII · Cap. {v} (Sovrapp.)", "Caricamento grafo dei 35 quozienti...",
       "Impossibile caricare atlas.json", "1. Sonda 5 Stadi", "2. Mappa ABI Telos/Skopos",
       "3. Diagnose() Ex-Post", "4. Fixture SHA-256", "Interno", "Frontiera", "Collasso",
       "Asse Mancante (-1)", "Riapertura Sigillata", "Nastro Non Attestato", "T1 Cornice",
@@ -1657,7 +1657,7 @@
       "Wächter-Standort filtern", "Alle Standorte (T1–T7)", "Raum filtern",
       "Alle 7 Stratum-Räume", "35-Quotienten-Graph", "Kap. {v}", "Stratum", "Anker", "Faser",
       "{v} Quotienten", "Kap. {v} öffnen →", "Teil VI · Kap. {v} (Laminar)",
-      "Teil VII · Kap. {v} (Überlagert)", "Lade 35-Ordnungen-Graph...",
+      "Teil VII · Kap. {v} (Überlagert)", "Lade 35-Quotienten-Graph...",
       "atlas.json konnte nicht geladen werden", "1. 5-Stufen-Sonde",
       "2. Telos/Skopos ABI-Karte", "3. Ex-Post Diagnose()", "4. Fixture SHA-256", "Innenraum",
       "Grenze", "Kollaps", "Fehlende Achse (-1)", "Versiegelte Wiederöffnung",
@@ -1750,7 +1750,7 @@
       "第VI–VII部: 地平", "P7□J(7,3) 射影", "両方", "ガードサイトで絞り込む",
       "全サイト (T1–T7)", "読書室で絞り込む", "全 7 階層読書室", "35商グラフ", "第{v}章",
       "階層", "アンカー", "ファイバー", "{v} 個の商", "第{v}章を開く →",
-      "第VI部 · 第{v}章（層流）", "第VII部 · 第{v}章（重ね合わせ）", "35階グラフを読み込み中...",
+      "第VI部 · 第{v}章（層流）", "第VII部 · 第{v}章（重ね合わせ）", "35商グラフを読み込み中...",
       "atlas.json を読み込めませんでした", "1. 5段階プローブ", "2. Telos/Skopos ABI マップ",
       "3. 事後診断 Diagnose()", "4. 基準 SHA-256", "内部領域", "境界", "崩壊", "欠損軸 (-1)",
       "封印解除違反", "未証明テープ", "T1 枠組", "T2 重大性", "T3 書庫", "T4 形式",

@@ -18,7 +18,7 @@
 
 A hospital group signs a debt covenant and raises throughput targets at headquarters, never tracking how those financial clauses travel downward into night-shift overtime, skipped preventive maintenance, and antibiotic resistance on the ward. When rules written at the top bend physical reality below, where does an acyclic dependency diagram stop telling the truth?
 
-Thirty-five knowledge orders ascend from basal physics ($S\_1$) to polycentric commons ($S\_7$) along the acyclic graph $\mathcal{G}\_1$, yet upper political-economic rules bend lower substrates downward. Financial leverage in $S\_6$ (macro-finance and endogenous risk), forensic accounting, and tort liability reshape lower physical systems directly. Those downward pressures steer resource extraction, macro-coupled network topologies, and geophysical forecast horizons in $S\_1$.
+Thirty-five quotient chapters ascend from basal physics ($S\_1$) to polycentric commons ($S\_7$) along the acyclic graph $\mathcal{G}\_1$, yet upper political-economic rules bend lower substrates downward. Financial leverage in $S\_6$ (macro-finance and endogenous risk), forensic accounting, and tort liability reshape lower physical systems directly. Those downward pressures steer resource extraction, macro-coupled network topologies, and geophysical forecast horizons in $S\_1$.
 
 Clinical prescribing rules in $S\_4$ similarly shift microbial selection pressures in $S\_3$. Meanwhile, distributed fault-tolerant consensus, urban and biospheric commons, and archival law shape deep-time stratigraphy and taphonomic records. Downward causation acts inside dynamics below without rewriting $\mathcal{G}\_1$ or adding a fourth plane beyond World $P\_1$, Archive $P\_2$, and Institution $P\_3$.
 
@@ -26,7 +26,7 @@ Under mid-flight superposition $T\_4 \oplus T\_3 \oplus T\_5 \oplus T\_6$ on $(t
 
 ## 1. From Acyclic Ancestor Cones to Recurrent Coupled Maps
 
-Cumulative cone evaluation $\mathcal{H}(L\_i) = \min\_{L\_j \in \mathrm{Cone}(L\_i)} M\_{\mathrm{Leontief}}(L\_j)$ presupposes acyclic $\mathcal{G}\_1$: strict upward dependencies extinguish basal shocks in finitely many steps ($M\_{\mathrm{DAG}}^m = 0$), whereas a single downward loop closes a cycle where shocks echo indefinitely.
+Cumulative cone evaluation $\mathcal{H}(Q\_i) = \min\_{Q\_j \in \mathrm{Cone}(Q\_i)} M\_{\mathrm{Leontief}}(Q\_j)$ presupposes acyclic $\mathcal{G}\_1$: strict upward dependencies extinguish basal shocks in finitely many steps ($M\_{\mathrm{DAG}}^m = 0$), whereas a single downward loop closes a cycle where shocks echo indefinitely.
 
 Picture just two strata: lower substrate $A$ sends upward strain $c\_1 > 0$ to upper rule $B$, and $B$ sends downward pressure $g\_{\mathrm{down}}$ back to $A$. Without that return arrow ($g\_{\mathrm{down}} = 0$), a shock at $A$ hits $B$ once and vanishes ($M\_{\mathrm{DAG}}^2 = 0$); with the return arrow $A \to B \to A$, each two-step loop multiplies the shock by $g\_{\mathrm{down}} c\_1$, keeping an echo alive with per-step loop gain $\sqrt{g\_{\mathrm{down}} c\_1}$ ($\ell = 2$). Ordering $m \ge 2$ strata upward with strictly sub-diagonal upward couplings $c\_1, \dots, c\_{m-1} > 0$ forms nilpotent matrix $M\_{\mathrm{DAG}}$ ($\det(\lambda I - M\_{\mathrm{DAG}}) = \lambda^m$, $\rho(M\_{\mathrm{DAG}}) = 0$). Adding one downward edge $g\_{\mathrm{down}} > 0$ from upper stratum $j$ to lower stratum $i$ ($1 \le i < j \le m$, loop length $\ell = j - i + 1 \ge 2$) produces cyclic matrix $M\_{\mathrm{cyc}}$ with:
 

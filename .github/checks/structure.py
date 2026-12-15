@@ -233,6 +233,42 @@ def check_links() -> None:
                 continue
             if urllib.parse.unquote(fragment) not in anchors(resolved):
                 fail("links", f"{rel(path)}: #{fragment} names no heading or id in {rel(resolved)}")
+        if path.startswith(os.path.join(ROOT, "book-src") + os.sep):
+            text_no_code = FENCE.sub("", read(path))
+            for match in re.finditer(
+                r"""\bhref\s*=\s*(?:"([^"]*)"|'([^']*)'|([^\s"'=<>`]+))""",
+                text_no_code,
+                re.IGNORECASE,
+            ):
+                raw = next(g for g in match.groups() if g is not None).strip()
+                target, _, fragment = raw.partition("#")
+                scheme = target.lower()
+                if scheme.startswith(("http:", "https:", "mailto:")):
+                    continue
+                if scheme.startswith(("javascript:", "data:", "vbscript:")):
+                    fail("links", f"{rel(path)}: disallowed href scheme {raw}")
+                    continue
+                if target:
+                    resolved = os.path.normpath(
+                        os.path.join(os.path.dirname(path), urllib.parse.unquote(target))
+                    )
+                    md_alt = re.sub(r"\.html$", ".md", resolved)
+                    if os.path.isfile(resolved):
+                        anchor_src = resolved
+                    elif os.path.isfile(md_alt):
+                        anchor_src = md_alt
+                    else:
+                        fail("links", f"{rel(path)}: href={target} does not resolve")
+                        continue
+                else:
+                    anchor_src = path
+                if not fragment or not anchor_src.endswith(".md"):
+                    continue
+                if urllib.parse.unquote(fragment) not in anchors(anchor_src):
+                    fail(
+                        "links",
+                        f"{rel(path)}: href #{fragment} names no heading or id in {rel(anchor_src)}",
+                    )
 
 
 # ----------------------------------------------------------------- 4. figures

@@ -4,10 +4,10 @@ Read-only downstream **Medallion Lakehouse** (`Bronze` → `Silver` → `Gold`) 
 
 ## Architecture
 
-- **Bronze (`target/lakehouse/bronze/*.parquet`)** — Lossless raw snapshots of all 100 chapters (`00`–`99`), 35 Part V orders, 880 Appendix C sources, 313 Appendix D claims, 197 Appendix G.1 glossary terms, 50 Appendix G.2 symbols, and 11 Lean 4 theorems.
+- **Bronze (`target/lakehouse/bronze/*.parquet`)** — Lossless raw snapshots of all 100 chapters (`00`–`99`), 35 Part V quotients (245 configurations), 880 Appendix C sources, 313 Appendix D claims, 197 Appendix G.1 glossary terms, 50 Appendix G.2 symbols, and 11 Lean 4 theorems.
 - **Silver (`target/lakehouse/silver/*.parquet` + PostgreSQL `silver.*`)** — Normalized relational tables, `G1`/`J(7,3)` edge tables, and `silver.chunks` (`chapter`, `claim`, `glossary`) equipped with PostgreSQL `tsvector` GIN full-text search and `pgvector` HNSW (`halfvec(384)`) index (pass `--embed` to `build_lakehouse.py` for batch offline embedding generation).
 - **Gold (`target/lakehouse/gold/*.parquet` + PostgreSQL `gold.*`)** — Curated analytical marts (`leontief_orders`, `stratum_regime_mart`, `entry_door_mart`, `manuscript_parts_mart`, `bibliographic_decades_mart`, `top_sources_mart`, `audit_gates_mart`, `v_vector_readiness`, `v_topology_summary`).
-- **Graph (`catalog.duckdb` `graph.*` views)** — Read-only recursive SQL graph views (`v_topology_summary`, `v_g1_cone`, `v_j73_lateral_bridges`, `v_guard_site_coverage`, `v_leontief_entry_doors`, `v_theorem_traceability`) replacing Neo4j JVM for topology and `Cone(L_i)` traversals.
+- **Graph (`catalog.duckdb` `graph.*` views)** — Read-only recursive SQL graph views (`v_topology_summary`, `v_g1_cone`, `v_j73_lateral_bridges`, `v_guard_site_coverage`, `v_leontief_entry_doors`, `v_theorem_traceability`) replacing Neo4j JVM for topology and `Cone(Q_i)` traversals.
 - **DuckDB Catalog (`target/lakehouse/catalog.duckdb`)** — Embedded analytical database with all `bronze`, `silver`, `gold`, `graph`, and `meta.build_manifest` tables.
 - **Grafana (`127.0.0.1:3000`)** — Provisioned automatically with **PostgreSQL + pgvector** (`stochology-pg`) plus the home dashboard `Stochology Medallion Lakehouse & Multi-DB Monitor`.
 

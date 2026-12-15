@@ -250,7 +250,7 @@
 
     mdl.open(opener);
     if (state.data) { renderAll(); return; }
-    svgWrap.textContent = S.mt("atlasLoading", "Loading 35-order graph...");
+    svgWrap.textContent = S.mt("atlasLoading", "Loading 35-quotient graph...");
     S.fetchJson("atlas.json").then(function (d) {
       state.data = d;
       populateDoors(d);
