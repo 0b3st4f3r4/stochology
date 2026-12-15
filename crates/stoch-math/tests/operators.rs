@@ -115,11 +115,23 @@ fn the_meng_identity_holds_in_the_squared_domain() {
     let small = epistemic::meng_bias(epistemic::Nonresponse::new(HALF, 1000, UNIT).unwrap()).unwrap();
     assert_eq!(small, 0);
 
-    let ignorable = epistemic::Nonresponse::new(0, 1000, HALF).unwrap();
-    assert!(ignorable.ignorable());
-    assert_eq!(epistemic::meng_bias(ignorable).unwrap(), 0);
-    assert_eq!(epistemic::corrected_level(700_000, ignorable).unwrap(), 700_000);
-    assert_eq!(epistemic::data_defect_index(ignorable).unwrap(), 0);
+    let zero_defect = epistemic::Nonresponse::new(0, 1000, HALF).unwrap();
+    assert!(zero_defect.has_zero_defect_correlation());
+    assert_eq!(epistemic::meng_bias(zero_defect).unwrap(), 0);
+    assert_eq!(epistemic::corrected_level(700_000, zero_defect).unwrap(), 700_000);
+    assert_eq!(epistemic::data_defect_index(zero_defect).unwrap(), 0);
+
+    // Non-converse cases: nonzero rho can still produce zero truncated integer shift
+    // (small rho, zero sigma, or census f = UNIT).
+    let truncated_nonzero = epistemic::Nonresponse::new(1, 1000, HALF).unwrap();
+    assert!(!truncated_nonzero.has_zero_defect_correlation());
+    assert_eq!(epistemic::meng_bias(truncated_nonzero).unwrap(), 0);
+    assert_eq!(epistemic::corrected_level(700_000, truncated_nonzero).unwrap(), 700_000);
+
+    let zero_spread = epistemic::Nonresponse::new(HALF, 0, HALF).unwrap();
+    assert!(!zero_spread.has_zero_defect_correlation());
+    assert_eq!(epistemic::meng_bias(zero_spread).unwrap(), 0);
+    assert_eq!(epistemic::corrected_level(700_000, zero_spread).unwrap(), 700_000);
 
     let positive = epistemic::Nonresponse::new(HALF, 1000, HALF).unwrap();
     let negative = epistemic::Nonresponse::new(-HALF, 1000, HALF).unwrap();

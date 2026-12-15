@@ -159,14 +159,20 @@ first two clauses at compile time, and `tests/operators.rs` proves the last two 
 scanning the module's own code.
 
 - **I — epistemic** (`43`–`45`). `effective_sample` contracts by a design effect;
-  `compose_design_effects` composes several of them additively, `1 + Σ (d_k − 1)`;
-  `design_effect_product_bound` returns the effects multiplied, exposed *as a
-  bound* and not as the product: it truncates at every step, so it is an upper
-  bound on the additive composition and a lower approximation of the exact
-  product, never the product itself. It can still coincide with the composition
-  while more than one effect exceeds the unit, because the excess of the product
-  over the linear term is then smaller than the unit each division truncates away;
-  `[UNIT + 1, UNIT + 1]` is such a list — the excess is `1 / UNIT`.
+  `compose_design_effects` computes the additive composition arithmetic `1 + Σ (d_k − 1)`
+  (matching the exact real-valued cluster+weighting total variance DEFF, prior to
+  fixed-point scaling and upward rounding, under nonnegative two-component
+  random-effects equicorrelation iff either `rho_I = 0` or `rho_I > 0` with normalized
+  cross-product weight balance);
+  `design_effect_product_bound` multiplies and floors (truncates toward zero) at
+  each step in input slice order (so multi-step lists can depend on input order,
+  e.g. `[1_000_001, 1_500_000, 1_500_000]` folds to `2_250_001` or `2_250_002`).
+  The result is at most the exact scaled product of the supplied factors and at
+  least the additive arithmetic result `compose_design_effects` (not necessarily
+  a bound on arbitrary weighted physical variance). Equality with either comparator
+  is possible (for exact-division factors like `[2 * UNIT, 3 * UNIT]` it equals
+  the exact scaled product, while for `[UNIT + 1, UNIT + 1]` the excess is
+  `1 / UNIT` so per-step truncation makes it coincide with the additive result).
   `Nonresponse` is the declared non-response parameter (`rho`, `sigma`, response
   fraction), with `sigma` capped at the declared `SIGMA_CAP` (the core's absolute
   bound) so the squared identity cannot leave the wide range; `meng_bias_squared`
@@ -174,8 +180,11 @@ scanning the module's own code.
   chain, refuses a negative quotient, and truncates once; `meng_bias` takes the
   integer square root with the truncation declared
   (`bias² ≤ squared < (bias+1)²`), `signed_bias` carries the sign of `rho`, and
-  `corrected_level` subtracts it — the correction is the identity exactly when
-  `rho = 0`, which is what "ignorable" means here.
+  `corrected_level` subtracts it — the correction is the identity whenever
+  `rho = 0`, which is what zero declared data-defect correlation (`has_zero_defect_correlation`)
+  tests here (distinct from Rubin's missingness-mechanism ignorability; the converse
+  does not hold because `sigma = 0`, `f = UNIT`, or small nonzero `rho` whose squared
+  bias truncates to `0` in fixed-point units also yield zero bias shift).
 - **II — vital** (`46`–`47`). `volatility_drag` is `sigma² / 2`, the second-order
   term that separates the growth of one path (`time_growth`) from the growth of the
   cross-section (`ensemble_growth`); their difference is the non-ergodic gap, and

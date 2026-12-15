@@ -124,13 +124,25 @@ fn the_meng_identity_holds_in_the_squared_domain() {
         previous = bias;
     }
 
-    // Ignorable non-response is exactly the zero defect: no correction is owed,
-    // and the correction is the identity.
-    let ignorable = epistemic::Nonresponse::new(0, 1000, HALF).unwrap();
-    assert!(ignorable.ignorable());
-    assert_eq!(epistemic::meng_bias(ignorable).unwrap(), 0);
-    assert_eq!(epistemic::corrected_level(700_000, ignorable).unwrap(), 700_000);
-    assert_eq!(epistemic::data_defect_index(ignorable).unwrap(), 0);
+    // Zero declared defect correlation means no mean correction is owed,
+    // and the correction is the identity (without implying Rubin ignorability).
+    let zero_defect = epistemic::Nonresponse::new(0, 1000, HALF).unwrap();
+    assert!(zero_defect.has_zero_defect_correlation());
+    assert_eq!(epistemic::meng_bias(zero_defect).unwrap(), 0);
+    assert_eq!(epistemic::corrected_level(700_000, zero_defect).unwrap(), 700_000);
+    assert_eq!(epistemic::data_defect_index(zero_defect).unwrap(), 0);
+
+    // Non-converse cases: nonzero rho can still yield zero integer shift via
+    // fixed-point truncation, zero outcome spread, or full census (f = UNIT).
+    for non_converse in [
+        epistemic::Nonresponse::new(1, 1000, HALF).unwrap(),
+        epistemic::Nonresponse::new(HALF, 0, HALF).unwrap(),
+        epistemic::Nonresponse::new(HALF, 1000, UNIT).unwrap(),
+    ] {
+        assert!(!non_converse.has_zero_defect_correlation());
+        assert_eq!(epistemic::meng_bias(non_converse).unwrap(), 0);
+        assert_eq!(epistemic::corrected_level(700_000, non_converse).unwrap(), 700_000);
+    }
 
     // A negative defect corrects in the opposite direction, and the sign travels
     // with rho rather than with the magnitude.

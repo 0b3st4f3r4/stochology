@@ -31,11 +31,19 @@ pub fn effective_sample(size: i64, design_effect: i64) -> Result<i64, OperatorEr
     narrow_op(num / i128::from(design_effect))
 }
 
-/// The composition of several design effects.
+/// The additive design-effect composition `UNIT + sum(d_k - UNIT)`.
 ///
-/// Design effects compose additively as `UNIT + sum(d_k - UNIT)`. The product
-/// `prod(d_k)` is only an upper bound on it, and [`design_effect_product_bound`]
-/// returns that majorant — never the composition itself.
+/// Computes the linear sum of excess design effects above `UNIT`; for cluster
+/// and weighting components under nonnegative two-component random-effects
+/// equicorrelation (`rho_I in [0, 1]`), this matches the exact real-valued total
+/// variance design effect (prior to integer scaling and upward rounding in
+/// component operators) iff either `rho_I == 0` (where the cross-term vanishes
+/// regardless of weight balance) or `rho_I > 0` with normalized cross-product
+/// weight balance
+/// (`sum_c sum_{j != k} w_{cj} w_{ck} / (sum_i w_i)^2 = (m_tilde - 1) / n`).
+/// The product `prod(d_k)` is only an arithmetic upper bound on this additive
+/// sum, and [`design_effect_product_bound`] returns that majorant rather than a
+/// universal variance identity.
 pub fn compose_design_effects(effects: &[i64]) -> Result<i64, OperatorError> {
     if effects.is_empty() {
         return Err(OperatorError::Empty("design effects"));
@@ -52,12 +60,14 @@ pub fn compose_design_effects(effects: &[i64]) -> Result<i64, OperatorError> {
     Ok(composed)
 }
 
-/// The upper bound: the effects multiplied, never the composition itself.
+/// Multiplies and floors (truncates toward zero) at each step in input slice order:
+/// multi-step lists can depend on input order (for example,
+/// `[1_000_001, 1_500_000, 1_500_000]` folds to `2_250_001` or `2_250_002`).
 ///
-/// Scaled by the unit at every step and **truncating at every step** (declared):
-/// the result is an upper bound on the additive composition and at most the
-/// exact product, so it is a majorant of the composition and a lower
-/// approximation of the product — it is not the product.
+/// The result is at most the exact scaled product of the supplied factors and at least
+/// the additive arithmetic result [`compose_design_effects`] (not necessarily a bound on
+/// arbitrary weighted physical variance); equality with either comparator is possible
+/// (such as exact-product `[2 * UNIT, 3 * UNIT]` or equal-to-additive `[UNIT + 1, UNIT + 1]`).
 pub fn design_effect_product_bound(effects: &[i64]) -> Result<i64, OperatorError> {
     if effects.is_empty() {
         return Err(OperatorError::Empty("design effects"));
@@ -119,28 +129,37 @@ impl Nonresponse {
         })
     }
 
-    /// The data-defect correlation, scaled by [`UNIT`].
+    /// The declared data-defect correlation input, scaled by [`UNIT`].
+    ///
+    /// On census (`response_fraction == UNIT`) or constant-outcome (`sigma == 0`)
+    /// inputs, empirical finite-roster correlation is `0/0` undefined and this
+    /// stored scalar acts only as a placeholder ignored by the zero shift of
+    /// [`meng_bias`] and [`corrected_level`].
     pub const fn rho(self) -> i64 {
         self.rho
     }
 
-    /// The spread of the variable, in operator units.
+    /// The declared spread of the variable, in operator units.
     pub const fn sigma(self) -> i64 {
         self.sigma
     }
 
-    /// The respondent share, scaled by [`UNIT`].
+    /// The declared respondent share, scaled by [`UNIT`].
     pub const fn response_fraction(self) -> i64 {
         self.response_fraction
     }
 
-    /// Returns `true` iff non-response is ignorable (`rho == 0`).
-    pub const fn ignorable(self) -> bool {
+    /// Returns `true` iff the declared data-defect correlation input is zero (`rho == 0`),
+    /// without implying Rubin missingness-mechanism ignorability.
+    pub const fn has_zero_defect_correlation(self) -> bool {
         self.rho == 0
     }
 }
 
-/// The data-defect index `D = rho^2`, scaled by [`UNIT`] and **truncating**.
+/// The declared data-defect index `D = rho^2`, scaled by [`UNIT`] and **truncating**.
+///
+/// Evaluates on the declared `rho` input directly, including boundary
+/// census or zero-spread inputs where finite-roster correlation is `0/0` undefined.
 pub fn data_defect_index(parameter: Nonresponse) -> Result<i64, OperatorError> {
     let rho = i128::from(parameter.rho);
     narrow_op((rho * rho) / i128::from(UNIT))
@@ -197,7 +216,7 @@ pub fn signed_bias(parameter: Nonresponse) -> Result<i64, OperatorError> {
 
 /// The respondent level corrected for non-response: `respondent_level - signed_bias`.
 ///
-/// Equals `respondent_level` whenever `rho == 0` (ignorable non-response).
+/// Equals `respondent_level` whenever `rho == 0` (zero declared data-defect correlation).
 pub fn corrected_level(
     respondent_level: i64,
     parameter: Nonresponse,

@@ -3,6 +3,10 @@ import Stochology.MathEpistemicMoulton
 
 namespace Stochology
 
+/-- Declared non-response parameter tuple `(rho, sigma, responseFraction)`.
+    On census (`responseFraction = UNIT`) or constant-outcome (`sigma = 0`) inputs,
+    finite-roster correlation is `0/0` undefined and `rho` acts only as an ignored
+    placeholder for the zero mean-shift in `mengBias` and `correctedLevel`. -/
 structure Nonresponse where
   rho : Int
   sigma : Int
@@ -21,7 +25,7 @@ def Nonresponse.new (rho sigma responseFraction : Int) : Except OperatorError No
     .error (.outOfRange "response fraction outside (0, 1]")
   else .ok ⟨rho, sigma, responseFraction⟩
 
-def Nonresponse.ignorable (p : Nonresponse) : Bool := p.rho == 0
+def Nonresponse.hasZeroDefectCorrelation (p : Nonresponse) : Bool := p.rho == 0
 
 theorem nonresponse_new_valid {rho sigma f : Int} {p : Nonresponse}
     (h : Nonresponse.new rho sigma f = .ok p) : p.Valid := by
@@ -304,6 +308,10 @@ theorem widenBeforeSeal_domain_rejects (raw : Interval) (mb deff clm : Int)
   simp [widenBeforeSeal, hcond]
 
 
+/-- Truncated fixed-point Chao1 algebraic plug-in estimator (`f1^2 / (2 * f2)` for `f2 > 0`,
+    and `f1 * (f1 - 1) / 2` for `f2 == 0`), mirroring Rust `chao1_lower_bound`: truncation
+    toward zero bounds only the exact arithmetic ratio from below and is **not** a realized
+    sample lower bound on unseen units (legacy name preserved). -/
 def chao1LowerBound (f1 f2 : Int) : Except MathError Int := do
   if f1 < 0 || f2 < 0 then .error (.invalidDomain "negative count")
   else if f1 == 0 then .ok 0
@@ -317,6 +325,11 @@ def chao1LowerBound (f1 f2 : Int) : Except MathError Int := do
     let num ← checkedMul128 num0 UNIT
     narrow64 (Int.tdiv num 2)
 
+/-- Truncated fixed-point Chao2 two-list incidence algebraic plug-in estimator
+    (`f1^2 / (4 * m)` for `m > 0`, and `f1 * (f1 - 1) / 4` for `m == 0`), mirroring Rust
+    `chao2_two_list_lower_bound`: truncation toward zero bounds only the exact arithmetic ratio
+    from below and is **not** a realized sample lower bound on unseen units `n00` (e.g.,
+    `(1, 0, 1)` returns `UNIT / 4 > 0` even when `n00 = 0`; legacy name preserved). -/
 def chao2TwoListLowerBound (n10 n01 m : Int) : Except MathError Int := do
   if n10 < 0 || n01 < 0 || m < 0 then .error (.invalidDomain "negative count")
   else

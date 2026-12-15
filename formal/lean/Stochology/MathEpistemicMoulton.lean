@@ -13,6 +13,13 @@ def moultonAccum (n sumM2 mMax : Int) : List Int → Except MathError (Int × In
       let mm := if m > mMax then m else mMax
       moultonAccum n1 sm2 mm rest
 
+/-- Intentionally partial descriptive helper enforcing the strict positive lower
+    block-sum-eigenvalue guard `UNIT + (mMax - 1) * rhoClScaled > 0` alongside
+    `|rhoClScaled| <= UNIT`: permits the upper singular PSD boundary `rhoClScaled = +UNIT`,
+    intentionally excludes the entire lower singular PSD boundary `= 0` (including
+    unequal-size singular PSD configurations such as `[2, 1]` at `-UNIT` where aggregate
+    `DEFF_cluster > 0`), and leaves the nonnegative operational cap branch `rhoClScaled >= 0`
+    unchanged. -/
 def moultonClusterDeff (clusterSizes : List Int) (rhoClScaled : Int) : Except MathError Int := do
   if clusterSizes.isEmpty then .error (.invalidDomain "cluster_sizes cannot be empty")
   else if rhoClScaled < -UNIT || rhoClScaled > UNIT then
@@ -21,7 +28,7 @@ def moultonClusterDeff (clusterSizes : List Int) (rhoClScaled : Int) : Except Ma
     let (n, sumM2, mMax) ← moultonAccum 0 0 0 clusterSizes
     let mm1 ← checkedMul128 (mMax - 1) rhoClScaled
     let psdMargin ← checkedAdd128 UNIT mm1
-    if psdMargin ≤ 0 then .error (.invalidDomain "rho_cl violates cluster positive-semidefinite bound")
+    if psdMargin ≤ 0 then .error (.invalidDomain "rho_cl violates strict positive lower block-sum-eigenvalue bound")
     else
       let excessNum ← checkedMul128 (sumM2 - n) rhoClScaled
       let excess ← divCeilPosDen excessNum n

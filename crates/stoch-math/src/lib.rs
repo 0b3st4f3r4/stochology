@@ -380,10 +380,15 @@ pub fn kish_design_effect(weights_scaled: &[i64]) -> Result<i64, MathError> {
 /// using contractive cluster-size factor `m_tilde = sum(m_g^2) / sum(m_g)`
 /// (`DEFF_cluster = 1 + (m_tilde - 1) * rho_cl`), rounded conservatively upward.
 ///
-/// Validates `m_g >= 1`, `|rho_cl_scaled| <= UNIT`, and the cluster-matrix
-/// positive-semidefinite constraint `1 + (m_max - 1) * rho_cl > 0` (permitting negative
-/// `rho_cl` within that PSD bound, in contrast to [`combine_deff_additive`]'s `>= UNIT`
-/// random-effects composition floor).
+/// Intentionally partial descriptive helper enforcing the strict positive lower
+/// block-sum-eigenvalue guard `1 + (m_max - 1) * rho_cl > 0` alongside
+/// `|rho_cl_scaled| <= UNIT`: permits the upper singular PSD boundary
+/// `rho_cl = +UNIT` (`DEFF_cluster = m_tilde >= 1`), intentionally excludes the
+/// entire lower singular PSD boundary `1 + (m_max - 1) * rho_cl = 0` (including
+/// unequal-size singular PSD configurations such as `&[2, 1]` at `-UNIT` or
+/// `&[2, 11]` at `-100_000` where aggregate `DEFF_cluster > 0`), and leaves the
+/// nonnegative operational shared-shock cap branch `rho_cl >= 0` unchanged
+/// (contrast [`combine_deff_additive`]'s `>= UNIT` random-effects floor).
 pub fn moulton_cluster_deff(
     cluster_sizes: &[u64],
     rho_cl_scaled: i64,
@@ -417,7 +422,7 @@ pub fn moulton_cluster_deff(
         .ok_or(MathError::Overflow)?;
     if psd_margin <= 0 {
         return Err(MathError::InvalidDomain(
-            "rho_cl violates cluster positive-semidefinite bound",
+            "rho_cl violates strict positive lower block-sum-eigenvalue bound",
         ));
     }
     let excess_num = (sum_m2 - n)
@@ -431,9 +436,13 @@ pub fn moulton_cluster_deff(
     narrow(deff)
 }
 
-/// L09: Combines random-effects cluster and weighting design effects as
-/// `DEFF_cluster + DEFF_Kish - UNIT` under cluster-weight independence
-/// (`DEFF_cluster >= UNIT`, `DEFF_Kish >= UNIT`, harmonizing with [`epistemic::compose_design_effects`]).
+/// L09: Computes the additive design-effect arithmetic
+/// `DEFF_cluster + DEFF_Kish - UNIT` (harmonizing with
+/// [`epistemic::compose_design_effects`]). Under nonnegative two-component
+/// random-effects equicorrelation (`rho_I in [0, 1]`), matches the exact
+/// real-valued total variance DEFF (prior to integer scaling and upward rounding
+/// in component operators) iff either `rho_I == 0` (regardless of weights) or
+/// `rho_I > 0` with normalized cross-product weight balance.
 pub fn combine_deff_additive(
     deff_cluster_scaled: i64,
     deff_kish_scaled: i64,
@@ -445,11 +454,15 @@ pub fn combine_deff_additive(
     narrow(total)
 }
 
-/// L18/L23: Chao1 (Chao 1984; Chao & Colwell 2017) unseen-class lower bound scaled by [`UNIT`],
-/// truncated toward zero so integer rounding never overstates the floor.
+/// L18/L23: Truncated fixed-point Chao1 (Chao 1984; Chao & Colwell 2017) unseen-class
+/// algebraic plug-in estimator scaled by [`UNIT`].
 ///
-/// Computes `f1^2 / (2 * f2)` when `f2 > 0`, and bias-corrected `f1 * (f1 - 1) / 2`
-/// when `f2 == 0` (keeping finite bounds when no doubletons are observed).
+/// Computes the integer truncation toward zero of `f1^2 / (2 * f2)` when `f2 > 0`, and
+/// bias-corrected `f1 * (f1 - 1) / 2` when `f2 == 0` (keeping finite output when no
+/// doubletons are observed). Truncation toward zero bounds only the exact arithmetic
+/// ratio from below; it is **not** a realized sample-by-sample stochastic lower bound on
+/// true unseen units `n00` and never acts as an operational clearance gate (legacy
+/// function name preserved).
 pub fn chao1_lower_bound(f1: u64, f2: u64) -> Result<i64, MathError> {
     if f1 == 0 {
         return Ok(0);
@@ -473,11 +486,16 @@ pub fn chao1_lower_bound(f1: u64, f2: u64) -> Result<i64, MathError> {
     narrow(num / den)
 }
 
-/// L24: Chao2 (Chao 1989; Chao & Colwell 2017) two-list incidence unseen-unit lower bound
-/// scaled by [`UNIT`], truncated toward zero so integer rounding never exceeds the floor.
+/// L24: Truncated fixed-point Chao2 (Chao 1989; Chao & Colwell 2017) two-list incidence
+/// algebraic plug-in estimator scaled by [`UNIT`].
 ///
-/// With single-list counts `f1 = n10 + n01` and overlap `m = n11`, computes
-/// `f1^2 / (4 * m)` when `m > 0`, and bias-corrected `f1 * (f1 - 1) / 4` when `m == 0`.
+/// With single-list counts `f1 = n10 + n01` and overlap `m = n11`, computes the integer
+/// truncation toward zero of `f1^2 / (4 * m)` when `m > 0`, and bias-corrected
+/// `f1 * (f1 - 1) / 4` when `m == 0`. Truncation toward zero bounds only the exact
+/// arithmetic ratio from below; it is **not** a realized sample-by-sample stochastic
+/// lower bound on true unseen units `n00` and never acts as an operational clearance gate
+/// (for instance, `(n10=1, n01=0, m=1)` can occur with `n00=0` yet returns `Ok(UNIT / 4) > 0`;
+/// legacy function name preserved).
 pub fn chao2_two_list_lower_bound(n10: u64, n01: u64, m: u64) -> Result<i64, MathError> {
     let f1 = i128::from(n10) + i128::from(n01);
     if f1 == 0 {
@@ -609,9 +627,14 @@ mod tests {
         assert_eq!(moulton_cluster_deff(&[2, 6], 250_000), Ok(2_000_000));
         // Uniform unit clusters [1, 1, 1] => 1.0 even for positive rho.
         assert_eq!(moulton_cluster_deff(&[1, 1, 1], 500_000), Ok(UNIT));
-        // PSD bound rejection: 1 + (11 - 1) * (-0.1) = 0 <= 0.
+        // Intentionally excluded lower singular PSD boundary: 1 + (11 - 1) * (-0.1) = 0 <= 0,
+        // including unequal-size configurations where aggregate DEFF_cluster > 0.
         assert!(matches!(
             moulton_cluster_deff(&[2, 11], -100_000),
+            Err(MathError::InvalidDomain(_))
+        ));
+        assert!(matches!(
+            moulton_cluster_deff(&[2, 1], -UNIT),
             Err(MathError::InvalidDomain(_))
         ));
         assert!(matches!(moulton_cluster_deff(&[2, 0], 100_000), Err(MathError::InvalidDomain(_))));
@@ -642,6 +665,9 @@ mod tests {
         assert_eq!(chao2_two_list_lower_bound(1, 0, 0), Ok(0));
         // n10=3, n01=5, m=2 => f1=8, 64 / 8 = 8.0
         assert_eq!(chao2_two_list_lower_bound(3, 5, 2), Ok(8 * UNIT));
+        // Adversarial positive-overlap vector: (n10=1, n01=0, m=1) can occur with n00=0,
+        // yet the truncated algebraic plug-in returns UNIT/4 > 0 (not a realized guarantee).
+        assert_eq!(chao2_two_list_lower_bound(1, 0, 1), Ok(UNIT / 4));
         // n10=3, n01=2, m=0 => f1=5, 5*4 / 4 = 5.0
         assert_eq!(chao2_two_list_lower_bound(3, 2, 0), Ok(5 * UNIT));
         assert_eq!(chao1_lower_bound(u64::MAX, 1), Err(MathError::Overflow));

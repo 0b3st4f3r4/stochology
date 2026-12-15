@@ -232,7 +232,7 @@ The six strands of argument do not map one-to-one onto the seven parts; the tabl
 - **Bernard, C.** (1878). *Leçons sur les phénomènes de la vie communs aux animaux et aux végétaux*. J.-B. Baillière, Paris.
 - **Bernoulli, J.** (1713). *Ars Conjectandi*. Thurneysen Brothers, Basel.
 - **Bero, L., Anglemyer, A., Vesterinen, H., & Krauth, D.** (2016). The relationship between study sponsorship, risks of bias, and research outcomes in atrazine exposure studies conducted in non-human animals: Systematic review and meta-analysis. *Environment International*, 92–93, 597–604. <https://doi.org/10.1016/j.envint.2015.10.011>
-- **Bhaskar, R.** (1975). *A Realist Theory of Science*. Harvester Press.
+- **Bhaskar, R.** (1975). *A Realist Theory of Science*. Leeds Books Ltd. [2nd ed., Harvester Press, 1978.]
 - **Bhaskar, R.** (1993). *Dialectic: The Pulse of Freedom*. Verso.
 - **Biber, D.** (1988). *Variation Across Speech and Writing*. Cambridge University Press.
 - **BIPM** (2019). *The International System of Units (SI)* (9th ed.; V4.01 June 2026). Bureau International des Poids et Mesures. <https://doi.org/10.59161/AUEZ1291>
@@ -624,6 +624,7 @@ The six strands of argument do not map one-to-one onto the seven parts; the tabl
 - **Kornai, J.** (1986). The soft budget constraint. *Kyklos*, 39(1), 3–30.
 - **Kornbluth, Y., Cwilich, G., Buldyrev, S. V., Soltan, S., & Zussman, G.** (2021). Distribution of blackouts in the power grid and the Motter and Lai model. *Physical Review E*, 103(3), 032309 (preprint arXiv:2008.01141v1). <https://doi.org/10.1103/physreve.103.032309>
 - **Korotkova, N.** (2020). Evidential meaning and (not-)at-issueness. *Semantics and Pragmatics*, 13(4), 1–26. <https://doi.org/10.3765/sp.13.4>
+- **Koselleck, R.** (1985 [1979]). *Futures Past: On the Semantics of Historical Time* (*Vergangene Zukunft: Zur Semantik geschichtlicher Zeiten*, Suhrkamp, 1979; K. Tribe, Trans.). MIT Press.
 - **Koselleck, R.** (2006). *Begriffsgeschichten: Studien zur Semantik und Pragmatik der politischen und sozialen Sprache*. Suhrkamp.
 - **Kraft, P.** (2008). Curses—winner's and otherwise—in genetic epidemiology. *Epidemiology*, 19(5), 649–651.
 - **Kramers, H. A.** (1940). Brownian motion in a field of force and the diffusion model of chemical reactions. *Physica*, 7(4), 284–304. <https://doi.org/10.1016/S0031-8914(40)90098-2>
