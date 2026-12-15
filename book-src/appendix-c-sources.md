@@ -333,6 +333,7 @@ The six strands of argument do not map one-to-one onto the seven parts; the tabl
 - **Cox, R. T.** (1946). Probability, frequency and reasonable expectation. *American Journal of Physics*, 14(1), 1–13.
 - **Cramér, H.** (1930). *On the Mathematical Theory of Risk*. Skandia Jubilee Volume, Stockholm.
 - **Cronbach, L. J., & Meehl, P. E.** (1955). Construct validity in psychological tests. *Psychological Bulletin*, 52(4), 281–302.
+- **Croushore, D., & Stark, T.** (1999). A real-time data set for macroeconomists. Federal Reserve Bank of Philadelphia Working Paper No. 99-4.
 - **Croushore, D., & Stark, T.** (2001). A real-time data set for macroeconomists. *Journal of Econometrics*, 105(1), 111–130. [Precursor: Federal Reserve Bank of Philadelphia Working Paper No. 99-4, 1999.]
 - **Cunningham, M., Gupta, R., & Butler, M.** (2024). Checkpoint inhibitor hepatotoxicity: Pathogenesis and management. *Hepatology*, 79(1), 198–212. <https://doi.org/10.1097/HEP.0000000000000045>
 - **da Costa, N. C. A.** (1974). On the theory of inconsistent formal systems. *Notre Dame Journal of Formal Logic*, 15(4), 497–510.
