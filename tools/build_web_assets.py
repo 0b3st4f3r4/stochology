@@ -1027,9 +1027,9 @@ def build_companion_json(prov_data: dict) -> dict:
     }
 
 
-def _copy_if_dir(src: Path, dst: Path) -> None:
+def _copy_if_dir(src: Path, dst: Path, ignore=None) -> None:
     if src.is_dir():
-        shutil.copytree(src, dst, dirs_exist_ok=True)
+        shutil.copytree(src, dst, dirs_exist_ok=True, ignore=ignore)
 
 
 def _compact_css(text: str) -> str:
@@ -1221,25 +1221,24 @@ def _write_compact_json(path: Path, payload: object) -> None:
     path.write_text(json.dumps(payload, separators=(",", ":"), ensure_ascii=False), encoding="utf-8")
 
 
-def main() -> int:
-    parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("out_dir", nargs="?", default="book", help="Built HTML directory (default: book)")
-    parser.add_argument("--build-wasm", action="store_true", help="Compile stoch-abi to wasm32 before copying")
-    args = parser.parse_args()
-
-    out = (ROOT / args.out_dir).resolve()
+def hydrate_book(out_dir: Path, *, build_wasm: bool = False, optimize_plates: bool = True) -> dict[str, int]:
+    """Hydrate a rendered mdBook directory with shell assets, modules, JSON indexes, and WASM."""
+    out = out_dir.resolve()
     out.mkdir(parents=True, exist_ok=True)
 
     # 1. Stable shell assets + vendored MathJax + PWA shell at root
     if (ROOT / "mathjax.js").is_file():
         shutil.copy2(ROOT / "mathjax.js", out / "mathjax.js")
-    if (THEME_DIR / "book.css").is_file():
+    if (THEME_DIR / "tokens.css").is_file() or (THEME_DIR / "book.css").is_file():
         (out / "theme").mkdir(parents=True, exist_ok=True)
+    if (THEME_DIR / "tokens.css").is_file():
+        shutil.copy2(THEME_DIR / "tokens.css", out / "theme" / "tokens.css")
+    if (THEME_DIR / "book.css").is_file():
         shutil.copy2(THEME_DIR / "book.css", out / "theme" / "book.css")
     if (THEME_DIR / "favicon.svg").is_file():
         shutil.copy2(THEME_DIR / "favicon.svg", out / "favicon.svg")
     _copy_if_dir(THEME_DIR / "mathjax", out / "mathjax")
-    _copy_if_dir(THEME_DIR / "pwa", out)
+    _copy_if_dir(THEME_DIR / "pwa", out, ignore=shutil.ignore_patterns("EGM.md"))
 
     # 2. Lazy-loaded interactive JS modules
     modules_out = out / "assets" / "modules"
@@ -1260,7 +1259,7 @@ def main() -> int:
     _write_compact_json(data_out / "companion.json", build_companion_json(prov_data))
 
     # 4. Normative WASM binary (shipped-shape stripped symbols, <= 16 KiB)
-    if args.build_wasm or not WASM_TARGET.is_file() or WASM_TARGET.stat().st_size > WASM_BUDGET:
+    if build_wasm or not WASM_TARGET.is_file() or WASM_TARGET.stat().st_size > WASM_BUDGET:
         env = os.environ.copy()
         env["CARGO_PROFILE_RELEASE_STRIP"] = "symbols"
         subprocess.run(
@@ -1278,7 +1277,8 @@ def main() -> int:
 
     # 4b. Safe CSS compaction + responsive WebP plates (before offline-manifest scan)
     _compact_theme_css(out / "theme")
-    _optimize_plates(out)
+    if optimize_plates:
+        _optimize_plates(out)
 
     # 5. Offline PWA asset manifest so "Save book offline" caches MathJax, plates, figures, fonts, modules, WASM
     assets: list[str] = []
@@ -1300,7 +1300,30 @@ def main() -> int:
         for wf in sorted(mj_fonts.glob("*.woff*")):
             assets.append(wf.relative_to(out).as_posix())
     _write_compact_json(out / "assets" / "offline-manifest.json", {"assets": assets})
-    print(f"build_web_assets: ok ({out.name}, wasm={wasm_size}B, offline_assets={len(assets)})")
+    return {"wasm_size": wasm_size, "offline_assets": len(assets)}
+
+
+def main(argv: list[str] | None = None) -> int:
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("out_dir", nargs="?", default="book", help="Built HTML directory (default: book)")
+    parser.add_argument("--build-wasm", action="store_true", help="Compile stoch-abi to wasm32 before copying")
+    parser.add_argument(
+        "--no-optimize-plates",
+        action="store_true",
+        help="Skip converting plates/*.jpg to WebP and rewriting <picture> tags",
+    )
+    args = parser.parse_args(argv)
+
+    out = (ROOT / args.out_dir).resolve()
+    stats = hydrate_book(
+        out,
+        build_wasm=args.build_wasm,
+        optimize_plates=not args.no_optimize_plates,
+    )
+    print(
+        f"build_web_assets: ok ({out.name}, wasm={stats['wasm_size']}B, "
+        f"offline_assets={stats['offline_assets']})"
+    )
     return 0
 
 

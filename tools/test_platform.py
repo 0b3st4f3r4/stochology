@@ -2186,5 +2186,166 @@ class TestPagesRollback(unittest.TestCase):
         self.assertEqual(rb_deploy["with"]["artifact_name"], "github-pages-rollback")
 
 
+class TestServeBookAndAssets(unittest.TestCase):
+    @classmethod
+    def setUpClass(cls) -> None:
+        cls.bwa = _load_module("test_build_web_assets_mod", TOOLS_DIR / "build_web_assets.py")
+        cls.sb = _load_module("test_serve_book_mod", TOOLS_DIR / "serve_book.py")
+
+    def test_hydrate_book_copies_all_assets_and_excludes_egm(self) -> None:
+        import json
+        import tempfile
+
+        with tempfile.TemporaryDirectory() as tmp:
+            out = Path(tmp) / "book-out"
+            stats = self.bwa.hydrate_book(out, build_wasm=False, optimize_plates=False)
+            self.assertGreater(stats["wasm_size"], 0)
+            self.assertGreater(stats["offline_assets"], 0)
+
+            expected_files = [
+                "mathjax.js",
+                "theme/tokens.css",
+                "theme/book.css",
+                "favicon.svg",
+                "spectrum.js",
+                "sw.js",
+                "manifest.webmanifest",
+                "offline.html",
+                "icons/icon-192.png",
+                "icons/apple-touch-icon.png",
+                "mathjax/tex-chtml.js",
+                "assets/stoch_abi.wasm",
+                "assets/modules/i18n.js",
+                "assets/data/atlas.json",
+                "assets/data/provenance.json",
+                "assets/data/companion.json",
+                "assets/data/lean-proofs.json",
+                "assets/offline-manifest.json",
+            ]
+            for rel in expected_files:
+                self.assertTrue((out / rel).is_file(), f"Missing hydrated asset: {rel}")
+
+            self.assertFalse((out / "EGM.md").exists(), "theme/pwa/EGM.md must not leak to web root")
+            manifest = json.loads((out / "assets" / "offline-manifest.json").read_text(encoding="utf-8"))
+            self.assertIn("spectrum.js", manifest["assets"])
+            self.assertIn("assets/stoch_abi.wasm", manifest["assets"])
+            self.assertIn("mathjax/tex-chtml.js", manifest["assets"])
+
+    def test_serve_cmd_and_env_propagation(self) -> None:
+        parser = self.sb.build_parser()
+        args = parser.parse_args(
+            [
+                "-n",
+                "0.0.0.0",
+                "-p",
+                "4321",
+                "-d",
+                "custom-book",
+                "-o",
+                "--watcher",
+                "native",
+                "--build-wasm",
+                "--langs",
+                "pt-BR,es",
+                "--no-pdf",
+                "--no-optimize-plates",
+            ]
+        )
+        cmd = self.sb.build_serve_cmd(args)
+        self.assertEqual(
+            cmd,
+            ["mdbook", "serve", "-n", "0.0.0.0", "-p", "4321", "-d", "custom-book", "--watcher", "native", "--open"],
+        )
+
+        env = self.sb.build_serve_env(args, base_env={"PATH": "/usr/bin"})
+        self.assertEqual(env["PATH"], "/usr/bin")
+        backend_cmd = env[self.sb.BACKEND_ENV_KEY]
+        self.assertIn(str((TOOLS_DIR / "serve_book.py").resolve()), backend_cmd)
+        self.assertIn("--backend", backend_cmd)
+        self.assertEqual(env["STOCH_SERVE_BUILD_WASM"], "1")
+        self.assertEqual(env["STOCH_SERVE_NO_PDF"], "1")
+        self.assertEqual(env["STOCH_SERVE_NO_OPTIMIZE_PLATES"], "1")
+        self.assertEqual(env["STOCH_SERVE_LANGS"], "pt-BR,es")
+
+    def test_serve_port_resolution_and_validation(self) -> None:
+        parser = self.sb.build_parser()
+
+        # Positional port
+        pos_cmd = self.sb.build_serve_cmd(parser.parse_args(["4000"]), env={})
+        self.assertEqual(pos_cmd[:6], ["mdbook", "serve", "-n", "localhost", "-p", "4000"])
+
+        # -p / --port flag overrides $PORT
+        flag_cmd = self.sb.build_serve_cmd(parser.parse_args(["-p", "4321"]), env={"PORT": "5050"})
+        self.assertEqual(flag_cmd[:6], ["mdbook", "serve", "-n", "localhost", "-p", "4321"])
+
+        # Positional port also overrides $PORT
+        pos_override_cmd = self.sb.build_serve_cmd(parser.parse_args(["4100"]), env={"PORT": "5050"})
+        self.assertEqual(pos_override_cmd[:6], ["mdbook", "serve", "-n", "localhost", "-p", "4100"])
+
+        # $PORT env fallback when neither flag nor positional is passed
+        env_cmd = self.sb.build_serve_cmd(parser.parse_args([]), env={"PORT": "5050"})
+        self.assertEqual(env_cmd[:6], ["mdbook", "serve", "-n", "localhost", "-p", "5050"])
+
+        # Default 3000 when nothing is passed and $PORT is unset
+        default_cmd = self.sb.build_serve_cmd(parser.parse_args([]), env={})
+        self.assertEqual(default_cmd[:6], ["mdbook", "serve", "-n", "localhost", "-p", "3000"])
+
+        # Conflicting positional vs --port and invalid/out-of-range ports
+        with self.assertRaises(ValueError):
+            self.sb.resolve_port(parser.parse_args(["4000", "-p", "4001"]), env={})
+        for bad_args, bad_env in (
+            (["0"], {}),
+            (["70000"], {}),
+            (["-p", "0"], {}),
+            ([], {"PORT": "notaport"}),
+            ([], {"PORT": "70000"}),
+        ):
+            with self.assertRaises(ValueError):
+                self.sb.resolve_port(parser.parse_args(bad_args), env=bad_env)
+
+    def test_run_backend_hydrates_html_dir_and_pdf(self) -> None:
+        import io
+        import json
+        import os
+        import tempfile
+        from unittest import mock
+
+        with tempfile.TemporaryDirectory() as tmp:
+            tmp_root = Path(tmp)
+            fake_root = tmp_root / "repo"
+            fake_root.mkdir()
+            (fake_root / "stochology.pdf").write_bytes(b"%PDF-1.4\n%test\n")
+
+            book_dir = tmp_root / "book"
+            html_dir = book_dir / "html"
+            backend_dest = book_dir / "web-assets"
+            html_dir.mkdir(parents=True)
+            backend_dest.mkdir(parents=True)
+
+            ctx_stream = io.StringIO(
+                json.dumps(
+                    {
+                        "root": str(fake_root),
+                        "destination": str(backend_dest),
+                    }
+                )
+            )
+            env_patch = {
+                "STOCH_SERVE_BUILD_WASM": "0",
+                "STOCH_SERVE_NO_PDF": "0",
+                "STOCH_SERVE_NO_OPTIMIZE_PLATES": "1",
+                "STOCH_SERVE_LANGS": "",
+            }
+            with mock.patch.dict(os.environ, env_patch):
+                rc = self.sb.run_backend(ctx_stream)
+
+            self.assertEqual(rc, 0)
+            self.assertTrue((html_dir / "theme" / "tokens.css").is_file())
+            self.assertTrue((html_dir / "theme" / "book.css").is_file())
+            self.assertTrue((html_dir / "assets" / "stoch_abi.wasm").is_file())
+            self.assertTrue((html_dir / "stochology.pdf").is_file())
+            self.assertFalse((html_dir / "EGM.md").exists())
+
+
 if __name__ == "__main__":
     unittest.main()
