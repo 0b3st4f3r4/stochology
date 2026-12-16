@@ -2,7 +2,7 @@
 name: cross-check-stratum
 description: >-
   Run Phase 3 cross-boundary and Part V stratum audits in Stochology. Supports
-  Stratum Mode (S1-S7: all 5 orders + Cone(L_i) + linked Part IV theory via
+  Stratum Mode (S1-S7: all 5 quotients + Cone(Q_i) + linked Part IV theory via
   run_workflow) and Boundary Pair Mode (adjacent specialists hunting
   interdisciplinary translation errors). Invoke via /cross-check-stratum.
 ---
@@ -18,7 +18,7 @@ Implements **Phase 3 (Cross-Boundary Audit)** across adjacent disciplinary inter
      ```bash
      python3 .agents/scripts/check_graphs.py --stratum <Sk> --markdown
      ```
-   - Load the 5 Part V orders of `<Sk>`, `book-src/stratum-<roman>-opening.md`, and the paired Part IV theoretical chapters:
+   - Load the 5 Part V quotients of `<Sk>`, `book-src/stratum-<roman>-opening.md`, and the paired Part IV theoretical chapters:
      - `S1` (`51`–`55`): Chs. `46`, `47`
      - `S2` (`56`–`60`): Chs. `43`, `44`, `45`, `App. B.1`
      - `S3` (`61`–`65`): Chs. `46`, `47`, `24`–`26`
@@ -29,8 +29,8 @@ Implements **Phase 3 (Cross-Boundary Audit)** across adjacent disciplinary inter
 2. **Parallel Workflow Fan-Out (`run_workflow`):**
    - Read the built-in `run-workflow` skill first before authoring the Python workflow script.
    - Fan out via `parallel(...)` across:
-     - `orders-homomorphism`: audits $\mathcal{G}_1$ zero-axis inheritance in `Cone(L_i)`, `J(7,3)` dualities, and `[Forced-Analogy]` risks across all 5 orders.
-     - `redteam-gov`: stress-tests operational/institutional realism and capture vectors across the 5 orders vs Part IV safeguards.
+     - `orders-homomorphism`: audits $\mathcal{G}_1$ zero-axis inheritance in `Cone(Q_i)`, `J(7,3)` dualities, and `[Forced-Analogy]` risks across all 5 quotients.
+     - `redteam-gov`: stress-tests operational/institutional realism and capture vectors across the 5 quotients vs Part IV safeguards.
      - **Stratum technical specialist** (`logic-systems` for `S1`/`S2`/`S3`/`S7`; `formal-stat` for `S4`/`S6`; `philosophy-sources` for `S5`): audits technical derivations, `crates/` parity (for `S1`/`S2`/`S3`/`S4`/`S6`/`S7`), or external primary sources (`S5`).
 3. **Cross-Boundary Reconciliation:**
    - Synthesize interdisciplinary discrepancies into `reports/reviews/stratum-<Sk>/boundary-synthesis-YYYYMMDD-HHMM.md`, paying special attention to any mismatch between Part IV theory and Part V operationalization.

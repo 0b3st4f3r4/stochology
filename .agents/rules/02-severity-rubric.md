@@ -15,7 +15,7 @@ Every row in a specialist's findings table MUST carry exactly one primary tag:
 | :--- | :--- |
 | `[Formal/Proof]` | Mathematical error, invalid statistical hypothesis, unstated domain condition, logical contradiction, broken LL(1) / 5-stage predicate or graph invariant |
 | `[Citation/Source]` | Misattribution, strawman of cited author, altered/rounded/unwarranted literature numeral (§IV violation), missing Appendix C/D alignment, or failed external verification |
-| `[Forced-Analogy]` | Superficial Part V domain mapping where `{T_i,T_j,T_k}`, `(E,V,G)`, or `Cone(L_i)` fails to model genuine domain collapse dynamics |
+| `[Forced-Analogy]` | Superficial Part V domain mapping where `{T_i,T_j,T_k}`, `(E,V,G)`, or `Cone(Q_i)` fails to model genuine domain collapse dynamics |
 | `[Notation]` | Symbol collision without local disambiguation, MathJax/CommonMark defect, or §V-9 concordance violation |
 | `[Practical-Viability]` | Unmitigated governance capture, incentive incompatibility, Compliance DoS breach, or operational implausibility |
 | `[Style/Clarity]` | Redundancy across parts, unclear pedagogical progression, weak `Bridge` handoff, or mismatch with `By the end of this chapter you can` |
@@ -29,7 +29,7 @@ Every row in a specialist's findings table MUST carry exactly one primary tag:
   - Internal contradiction or violation of `AGENTS.md` §I–§IV or §V-9 Concordance.
   - Verified `[Citation/Source]` distortion or invented/altered empirical value.
   - Any `crates/` test failure or normative discrepancy between `book-src/` and `crates/` (`[Core-Drift]`).
-  - Broken $\mathcal{G}_1$ acyclicity, wrong $J(7,3)$ degree, missing `Cone(L_i)` axial coverage without domain justification, or Layer 0 structural check failure.
+  - Broken $\mathcal{G}_1$ acyclicity, wrong $J(7,3)$ degree, missing `Cone(Q_i)` axial coverage without domain justification, or Layer 0 structural check failure.
 - **`Level 2 (Structural)`** — Requires substantive argument revision (`STRUCTURAL-REVISION`):
   - Unstated necessary hypothesis or domain boundary (e.g., forgetting $f \in (0,1)$, $\alpha > 1$, or finite-variance assumptions).
   - Missing critical counterexample, omitted strongest philosophical/disciplinary objection, or interdisciplinary translation mismatch between math and institutional norm.

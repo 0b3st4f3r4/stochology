@@ -651,7 +651,7 @@ def validate_markdown_file(
                     )
                     break
 
-    # 7. Part V > Layer NN and chapter spine
+    # 7. Part V > Quotient SiRj and chapter spine
     check_part_v_and_spine(rel_path, src_text, tgt_text, report)
 
     # 8. Bibliography verbatim check for appendix-c-sources.md

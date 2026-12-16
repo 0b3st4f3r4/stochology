@@ -42,7 +42,7 @@ Default `<hostDataRoot>`: `${XDG_DATA_HOME:-~/.local/share}/stochology-stack` on
 
 - Zero secrets are stored in Git. `deploy.sh up` loads `~/.openclaw/gateway.systemd.env` into Kubernetes Secret `stochology/openclaw-env` at deploy time.
 - All data/observability `hostPort` listeners bind strictly to `hostIP: "127.0.0.1"`. OpenClaw defaults to `hostPID: true` and `hostNetwork: true` (`dnsPolicy: ClusterFirstWithHostNet`) so host `openclaw-node.service` and host `openclaw` CLI pass OpenClaw's Linux gateway-lock (`host` + `pidNsInode`) check on the shared `~/.openclaw` bind mount; set `openclaw.hostNetwork=false` to restrict OpenClaw to `127.0.0.1` `hostPort` when a host node is not used.
-- `configure_openclaw.py` preserves all 7 Stochology agents, models, credentials, and plugins while keeping `plugins.allow` unset.
+- `configure_openclaw.py` preserves all 12 Stochology agents, models, credentials, and plugins while keeping `plugins.allow` unset.
 - `sync_openclaw_ops.py` reads OpenClaw SQLite stores strictly read-only (`mode=ro`) and redacts tokens/keys before populating `ops.*` in PostgreSQL.
 - `migrate_blackboard_to_pg.py` reads `~/stochology-review/blackboard/book_review.sqlite` strictly read-only (`mode=ro` + `PRAGMA quick_check`) and atomically mirrors `review.*` tables into PostgreSQL for MVCC-safe analytical queries.
 

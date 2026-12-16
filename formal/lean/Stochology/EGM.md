@@ -2,7 +2,7 @@
 
 ## Overview
 
-Core executable and proof-bearing Lean 4 library (zero-Mathlib) formalizing Stochology's non-compensatory Leontief acceptance and diagnostic operators, 5-stage non-commutation, LL(1) trajectory grammar, pre-outcome basin routing, 35-order Part V cone/J(7,3) topology, CRDT capability/rehabilitation/witness reconciliation lattices, fixed-point epistemic and vital arithmetic, paraconsistent Filter I / LFI / operational bridge logic, measurement scale invariants, Part VI/VII reopening/sunset/basin models, and 60 conformance vectors across 39 `.lean` modules.
+Core executable and proof-bearing Lean 4 library (zero-Mathlib) formalizing Stochology's non-compensatory Leontief acceptance and diagnostic operators, 5-stage non-commutation, LL(1) trajectory grammar, pre-outcome basin routing, 35-quotient Part V cone/J(7,3) topology, CRDT capability/rehabilitation/witness reconciliation lattices, fixed-point epistemic and vital arithmetic, paraconsistent Filter I / LFI / operational bridge logic, measurement scale invariants, Part VI/VII reopening/sunset/basin models, and 60 conformance vectors across 39 `.lean` modules.
 
 ## Interface
 

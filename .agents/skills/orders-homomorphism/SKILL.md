@@ -53,4 +53,4 @@ Evaluate every Part V quotient chapter against four tests designed to catch `[Fo
 ## 5. Output Discipline
 
 - Write findings exclusively using the canonical template in `.agents/rules/02-severity-rubric.md` to the path assigned by the orchestrator (or `reports/reviews/chXX/orders-homomorphism-YYYYMMDD-HHMM.md`).
-- Cite exact `file:line` locations and reference the verified `Cone(L_i)` / `J(7,3)` facts from `check_graphs.py`.
+- Cite exact `file:line` locations and reference the verified `Cone(Q_i)` / `J(7,3)` facts from `check_graphs.py`.

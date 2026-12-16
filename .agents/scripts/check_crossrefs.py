@@ -227,7 +227,7 @@ def format_markdown(report: dict) -> str:
 
 _SUITE_GATES: tuple[tuple[str, tuple[str, ...], str], ...] = (
     (".github/checks/structure.py", (), "CI gates (§V-1..§V-10, math, links, B.1, ledger, concordance)"),
-    (".agents/scripts/check_graphs.py", ("--markdown",), "`G1` DAG acyclicity, `Cone(L_i)`, zero-axis inheritance, `J(7,3)`"),
+    (".agents/scripts/check_graphs.py", ("--markdown",), "`G1` DAG acyclicity, `Cone(Q_i)`, zero-axis inheritance, `J(7,3)`"),
     (".agents/scripts/check_notation.py", ("--markdown",), "13 symbol-collision families & LaTeX macro hygiene"),
     (".agents/scripts/check_symbolic_math.py", ("--markdown",), "SymPy/NumPy symbolic proofs for 13 core mathematical claims"),
     (".agents/scripts/check_style_and_citations.py", ("--markdown",), "Running-prose em-dashes, invisible watermarks, DOI/arXiv syntax"),

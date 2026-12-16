@@ -11,7 +11,7 @@ five exports into named results.
 Two files, no dependencies, no build step: Node 22+ strips the types and runs them.
 
 ```
-node --test adapters/ts/adapter.test.ts      # 16 tests, one per divergence point, handshake, and ESC-03 extensions
+node --test adapters/ts/adapter.test.ts      # 19 tests covering divergence points, handshake, and ESC-03 extensions
 ```
 
 ## What it does not do

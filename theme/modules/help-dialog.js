@@ -54,7 +54,7 @@
     var archList = S.makeEl("ul");
     [
       ["helpArchPrologue", "Prologue 00 — Aim Among Mirrors: historical ground and the weakest link."],
-      ["helpArchParts", "Parts I–VII (Chapters 01–99) — Intuitive entry, mathematical/philosophical/natural bases, foundations, running framework, 35-order multilayer architecture, laminar trajectory, and superposed aim."],
+      ["helpArchParts", "Parts I–VII (Chapters 01–99) — Intuitive entry, mathematical/philosophical/natural bases, foundations, running framework, 35-quotient multilayer architecture, laminar trajectory, and superposed aim."],
       ["helpArchApp", "Appendices A–G — Quantitative derivations, grammar & Table B.1, primary sources, claim ledger, lexicon, audit map, and glossary."]
     ].forEach(function (ak) { archList.appendChild(S.makeEl("li", null, null, S.mt(ak[0], ak[1]))); });
     pGuide.appendChild(archList);
