@@ -734,13 +734,17 @@ jobs:
             ~/.kani
             ~/.cargo/bin/cargo-kani
             ~/.cargo/bin/kani
-          key: kani-0.68.0-${{ runner.os }}-x64
+            ~/.rustup/toolchains/nightly-*
+          key: kani-0.68.0-v2-${{ runner.os }}-x64
 
-      - name: install kani verifier (pinned 0.68.0)
-        if: steps.kani-cache.outputs.cache-hit != 'true'
+      - name: ensure kani verifier and toolchain (pinned 0.68.0)
         run: |
-          cargo install --locked kani-verifier --version 0.68.0
-          cargo kani setup
+          if ! command -v cargo-kani >/dev/null 2>&1; then
+            cargo install --locked kani-verifier --version 0.68.0
+          fi
+          if [ ! -x "$HOME/.kani/kani-0.68.0/toolchain/bin/cargo" ]; then
+            cargo kani setup
+          fi
 
       - name: verify pure-tcb harnesses offline
         env:
@@ -779,13 +783,17 @@ jobs:
             ~/.kani
             ~/.cargo/bin/cargo-kani
             ~/.cargo/bin/kani
-          key: kani-0.68.0-${{ runner.os }}-x64
+            ~/.rustup/toolchains/nightly-*
+          key: kani-0.68.0-v2-${{ runner.os }}-x64
 
-      - name: install kani verifier (pinned 0.68.0)
-        if: steps.kani-cache.outputs.cache-hit != 'true'
+      - name: ensure kani verifier and toolchain (pinned 0.68.0)
         run: |
-          cargo install --locked kani-verifier --version 0.68.0
-          cargo kani setup
+          if ! command -v cargo-kani >/dev/null 2>&1; then
+            cargo install --locked kani-verifier --version 0.68.0
+          fi
+          if [ ! -x "$HOME/.kani/kani-0.68.0/toolchain/bin/cargo" ]; then
+            cargo kani setup
+          fi
 
       - name: vendor locked host-workspace dependencies
         run: cargo vendor --locked --manifest-path crates/host-workspace/Cargo.toml vendor-host
@@ -795,7 +803,7 @@ jobs:
         env:
           CARGO_NET_OFFLINE: "true"
         run: |
-          cargo kani --manifest-path Cargo.toml -p stoch-host --features simulated-hsm-ffi \
+          cargo kani -p stoch-host --features simulated-hsm-ffi \
             --harness verify_hsm_null_and_length_guards \
             --harness verify_hsm_slot_lifecycle_and_fault_glitch
 
