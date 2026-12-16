@@ -2193,3 +2193,191 @@ test("mathjax.js drainMathTypesetQueue watchdog unlocks stalled background job s
   ]);
   assert.deepEqual(executed, ["stalled", "urgent-prov"]);
 });
+
+test("wasm-lab.js enforces ABI v2, basin_unverified (T7), i32 bounds, and diagnose MAX_STEPS", async () => {
+  const code = await readFile(join(root, "theme/modules/wasm-lab.js"), "utf8");
+  const ab = wasmBytes.buffer.slice(wasmBytes.byteOffset, wasmBytes.byteOffset + wasmBytes.byteLength);
+  let registered = null;
+  const fakeEl = (tag, cls, attrs, text) => {
+    const el = {
+      tag,
+      cls: cls || "",
+      attrs: { ...(attrs || {}) },
+      children: [],
+      listeners: {},
+      value: attrs && attrs.value !== undefined ? String(attrs.value) : "",
+      disabled: false,
+      _text: text !== undefined && text !== null ? String(text) : "",
+      appendChild(child) {
+        this.children.push(child);
+        return child;
+      },
+      setAttribute(k, v) {
+        this.attrs[k] = String(v);
+      },
+      addEventListener(type, fn) {
+        (this.listeners[type] ||= []).push(fn);
+      },
+    };
+    Object.defineProperty(el, "innerHTML", {
+      get() { return ""; },
+      set(val) { if (val === "") this.children = []; },
+    });
+    Object.defineProperty(el, "textContent", {
+      get() { return this._text; },
+      set(val) { this._text = String(val); },
+    });
+    return el;
+  };
+  let probePanel = null;
+  const ctx = vm.createContext({
+    Array,
+    BigInt,
+    DataView,
+    Error,
+    JSON,
+    Math,
+    Number,
+    Object,
+    Promise,
+    Uint8Array,
+    WebAssembly,
+    parseInt,
+    setTimeout,
+    clearTimeout,
+    window: {
+      __stochShell: {
+        getSiteRoot: () => "/",
+        bytesToHex: (buf) => Buffer.from(buf).toString("hex"),
+        mt: (_k, fallback, v) => (v !== undefined ? String(fallback).replace("{v}", String(v)) : fallback),
+        makeEl: fakeEl,
+        copyText: async () => {},
+        createTabbedModal: (opts) => {
+          const panels = {};
+          for (const [id] of opts.tabs) panels[id] = fakeEl("div");
+          probePanel = panels.probe;
+          return { mdl: { open: () => {} }, panels };
+        },
+        registerFeature: (name, mod) => {
+          if (name === "wasm-lab") registered = mod;
+        },
+      },
+      fetch: async (url) => {
+        assert.equal(url, "/assets/stoch_abi.wasm");
+        return { ok: true, status: 200, arrayBuffer: async () => ab };
+      },
+    },
+  });
+  vm.runInContext(code, ctx);
+  assert.ok(registered && typeof registered.loadWasmCore === "function");
+
+  const core = await registered.loadWasmCore();
+  assert.ok(core.sizeBytes > 0 && core.sizeBytes <= 16384);
+  assert.ok(core.exports.includes("accept_sentence"));
+  assert.equal(core.digestHex().length, 64);
+
+  const interior = {
+    instrument: 0,
+    missingSlot: 0,
+    l: 0,
+    u: 1400,
+    c: 400,
+    b: 0,
+    r: 0,
+    tts: 11,
+    ttrEff: 10,
+    nEff: 1000,
+    defect: 0,
+    reversible: 1,
+    govCorrupt: 0,
+    vitalFloor: 0,
+    govFloor: 0,
+    tape: 1,
+    site: 0,
+    acceptThreshold: 100000,
+    bandWidth: 50000,
+    guard: [500000, 500000, 500000, 500000, 500000, 500000, 500000],
+    budget: 1000,
+    elapsed: 10,
+    proposition: 0,
+    stepIndex: -1,
+    lethalOmission: 0,
+    reopenSealed: 0,
+    clocksMissing: 0,
+    basinUnverified: 0,
+  };
+  const okRes = core.evalState(interior);
+  assert.equal(okRes.verdict, "Interior");
+  assert.equal(okRes.regime, "ReversibleFractionalProbe");
+
+  const { basinUnverified: _omitted, ...legacyState } = interior;
+  const legacyRes = core.evalState(legacyState);
+  assert.equal(legacyRes.verdict, "Interior");
+  assert.equal(legacyRes.regime, "ReversibleFractionalProbe");
+
+  const t7Res = core.evalState({ ...interior, basinUnverified: 1 });
+  assert.equal(t7Res.regime, "Quarantine");
+  assert.equal(t7Res.payload1, 7);
+
+  const invalidFlagRes = core.evalState({ ...interior, basinUnverified: 2 });
+  assert.equal(invalidFlagRes.rTag, -14);
+  assert.equal(invalidFlagRes.aTag, -14);
+
+  assert.throws(() => core.evalState({ ...interior, site: 2147483648 }), /Invalid integer for i32/);
+  assert.throws(() => core.evalState({ ...interior, tape: "0" }), /Invalid integer for i32/);
+  assert.throws(() => core.evalState({ ...interior, site: null }), /Invalid integer for i32/);
+  assert.throws(
+    () => core.diagnose([{ e: (1n << 64n) + 520000n, v: 410000, g: 600000, theta: 450000, absorbed: 0, reserve: 120 }]),
+    /Invalid integer for i64/,
+  );
+  assert.throws(
+    () => core.diagnose([{ e: "", v: 410000, g: 600000, theta: 450000, absorbed: 0, reserve: 120 }]),
+    /Invalid integer for i64/,
+  );
+  assert.throws(
+    () => core.diagnose([{ e: 520000, v: 410000, g: 600000, theta: 450000, absorbed: 0, reserve: 4294967297 }]),
+    /Invalid integer for i32/,
+  );
+
+  const validStep = { e: 520000, v: 410000, g: 600000, theta: 450000, absorbed: 0, reserve: 120 };
+  assert.equal(core.diagnose(new Array(2)).err, -14);
+  assert.equal(core.diagnose([validStep, ,]).err, -14);
+  assert.equal(core.diagnose(new Array(1025)).err, -14);
+  assert.equal(
+    core.diagnose([{ e: 520000, v: 410000, g: 600000, theta: 450000, absorbed: 2, reserve: 120 }]).err,
+    -14,
+  );
+
+  const diag = core.diagnose([
+    validStep,
+    { e: 480000, v: 260000, g: 590000, theta: 180000, absorbed: 0, reserve: 95 },
+  ]);
+  assert.equal(diag.bindingAxis, "Vital (V)");
+
+  registered.openWasmLab(null);
+  await new Promise((r) => setTimeout(r, 15));
+  const collectText = (node) => [
+    node._text || "",
+    ...(node.children || []).map(collectText),
+  ].join(" ");
+  const findByAttr = (node, k, v) => {
+    if (node.attrs && node.attrs[k] === v) return node;
+    for (const ch of node.children || []) {
+      const hit = findByAttr(ch, k, v);
+      if (hit) return hit;
+    }
+    return null;
+  };
+  const outBox = probePanel.children.find((ch) => ch.cls === "stoch-wasm-out");
+  assert.ok(outBox, "expected stoch-wasm-out in probe panel");
+  assert.equal(outBox.attrs["data-verdict"], "interior");
+  const initialText = collectText(outBox);
+  assert.match(initialText, /accept\(\): Interior/);
+  assert.match(initialText, /step\(\): ReversibleFractionalProbe/);
+
+  const t7Btn = findByAttr(probePanel, "title", "basin_unverified");
+  assert.ok(t7Btn && t7Btn.listeners.click, "expected basin_unverified toggle button");
+  t7Btn.listeners.click[0]();
+  const toggledText = collectText(outBox);
+  assert.match(toggledText, /step\(\): Quarantine/);
+});

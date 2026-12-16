@@ -9,7 +9,7 @@
   var AXES = ["None", "Epistemic (E)", "Vital (V)", "Governance (G)"];
 
   var PRESETS = {
-    interior: { label: "Interior", instrument: 0, missingSlot: 0, l: 0, u: 1400, c: 400, b: 0, r: 0, tts: 10, ttrEff: 10, nEff: 1000, defect: 0, reversible: 1, govCorrupt: 0, vitalFloor: 0, govFloor: 0, tape: 1, site: 0, acceptThreshold: 100000, bandWidth: 50000, guard: [500000, 500000, 500000, 500000, 500000, 500000, 500000], budget: 1000, elapsed: 10, proposition: 0, stepIndex: -1, lethalOmission: 0, reopenSealed: 0, clocksMissing: 0 },
+    interior: { label: "Interior", instrument: 0, missingSlot: 0, l: 0, u: 1400, c: 400, b: 0, r: 0, tts: 11, ttrEff: 10, nEff: 1000, defect: 0, reversible: 1, govCorrupt: 0, vitalFloor: 0, govFloor: 0, tape: 1, site: 0, acceptThreshold: 100000, bandWidth: 50000, guard: [500000, 500000, 500000, 500000, 500000, 500000, 500000], budget: 1000, elapsed: 10, proposition: 0, stepIndex: -1, lethalOmission: 0, reopenSealed: 0, clocksMissing: 0, basinUnverified: 0 },
     boundary: { label: "Boundary", site: 1, guard: [120000, 500000, 500000, 500000, 500000, 500000, 500000] },
     collapse: { label: "Collapse", proposition: 1, site: 1, stepIndex: 0, guard: [50000, 500000, 500000, 500000, 500000, 500000, 500000] },
     unparsableMissing: { label: "Missing Axis (-1)", instrument: 1, missingSlot: 1, guard: [-1, -1, -1, 500000, 500000, 500000, 500000] },
@@ -25,14 +25,36 @@
     ["104..119", "accept_threshold, band_width (2×i64)", "Stages 4 & 5 frontier"],
     ["120..175", "guard[0..6] (7×i64)", "Sites T1..T7 (-1 = Missing)"],
     ["176..211", "budget, elapsed, proposition, step_index, lethal_omission, reopen_sealed, clocks_missing", "Grammar guards & attestation"],
+    ["212..215", "basin_unverified (i32)", "T7 pre-outcome basin attestation (1 = unverified)"],
+    ["216..255", "reserved1 (40×u8)", "Zero-filled reserved tail"],
     ["— (none)", "ContingencyTape (skopós)", "ARCHITECTURALLY ABSENT — ContingencyTape::new(0) in accept()"]
   ];
 
+  var I64_MIN = typeof BigInt === "function" ? -(BigInt(1) << BigInt(63)) : null;
+  var I64_MAX = typeof BigInt === "function" ? (BigInt(1) << BigInt(63)) - BigInt(1) : null;
+
   function toI64(val) {
-    if (typeof val === "bigint") return val;
-    var n = Number(val);
-    if (!Number.isSafeInteger(n)) throw new Error("Invalid integer for i64: " + val);
-    return BigInt(n);
+    if (typeof val === "bigint") {
+      if (val < I64_MIN || val > I64_MAX) throw new Error("Invalid integer for i64: " + val);
+      return val;
+    }
+    if (typeof val !== "number" || !Number.isSafeInteger(val)) {
+      throw new Error("Invalid integer for i64: " + val);
+    }
+    return BigInt(val);
+  }
+
+  function toI32(val) {
+    if (typeof val !== "number" || !Number.isInteger(val) || val < -2147483648 || val > 2147483647) {
+      throw new Error("Invalid integer for i32: " + val);
+    }
+    return val;
+  }
+
+  function toFlagI32(val, optional) {
+    if (optional && val === undefined) return 0;
+    if (typeof val === "boolean") return val ? 1 : 0;
+    return toI32(val);
   }
 
   var corePromise = null;
@@ -51,7 +73,7 @@
         return WebAssembly.instantiate(bytes, {}).then(function (inst) {
           var ex = inst.instance.exports;
           if (WebAssembly.Module.imports(inst.module).length !== 0) throw new Error("Unexpected imports");
-          if (ex.abi_version() !== BigInt(1)) throw new Error("ABI != 1");
+          if (ex.abi_version() !== BigInt(2)) throw new Error("ABI != 2");
           var view = new DataView(ex.memory.buffer);
           var floor = ex.memory.buffer.byteLength;
           function refresh() {
@@ -68,15 +90,21 @@
             return m - bytesNeed - ((m - bytesNeed) % 8);
           }
           var REC_I32 = [[0, "instrument"], [4, "missingSlot"], [100, "site"], [192, "proposition"], [196, "stepIndex"]];
-          var REC_B32 = [[80, "reversible"], [84, "govCorrupt"], [88, "vitalFloor"], [92, "govFloor"], [96, "tape"], [200, "lethalOmission"], [204, "reopenSealed"], [208, "clocksMissing"]];
+          var REC_B32 = [
+            [80, "reversible", false], [84, "govCorrupt", false], [88, "vitalFloor", false],
+            [92, "govFloor", false], [96, "tape", false], [200, "lethalOmission", false],
+            [204, "reopenSealed", false], [208, "clocksMissing", true], [212, "basinUnverified", true]
+          ];
           var REC_I64 = [[8, "l"], [16, "u"], [24, "c"], [32, "b"], [40, "r"], [48, "tts"], [56, "ttrEff"], [64, "nEff"], [72, "defect"], [104, "acceptThreshold"], [112, "bandWidth"], [176, "budget"], [184, "elapsed"]];
           function writeRec(at, st) {
+            if (!st || typeof st !== "object" || !Array.isArray(st.guard) || st.guard.length !== 7) {
+              throw new Error("Invalid StateRec");
+            }
             var v = refresh(), k;
-            for (k = 0; k < REC_I32.length; k++) v.setInt32(at + REC_I32[k][0], st[REC_I32[k][1]] | 0, true);
-            for (k = 0; k < REC_B32.length; k++) v.setInt32(at + REC_B32[k][0], st[REC_B32[k][1]] ? 1 : 0, true);
+            for (k = 0; k < REC_I32.length; k++) v.setInt32(at + REC_I32[k][0], toI32(st[REC_I32[k][1]]), true);
+            for (k = 0; k < REC_B32.length; k++) v.setInt32(at + REC_B32[k][0], toFlagI32(st[REC_B32[k][1]], REC_B32[k][2]), true);
             for (k = 0; k < REC_I64.length; k++) v.setBigInt64(at + REC_I64[k][0], toI64(st[REC_I64[k][1]]), true);
             for (k = 0; k < 7; k++) v.setBigInt64(at + 120 + k * 8, toI64(st.guard[k]), true);
-            v.setInt32(at + 212, 0, true);
             for (var p = 216; p < 256; p += 8) v.setBigInt64(at + p, BigInt(0), true);
           }
           return {
@@ -106,13 +134,19 @@
               };
             },
             diagnose: function (triples) {
+              if (!Array.isArray(triples) || triples.length > 1024) return { err: -14 };
+              for (var i = 0; i < triples.length; i++) {
+                if (!(i in triples) || !triples[i] || typeof triples[i] !== "object") {
+                  return { err: -14 };
+                }
+              }
               var at = ensure(triples.length), out = at + 384, stride = at + 472, v = refresh();
-              triples.forEach(function (tr, i) {
-                var off = stride + i * 40;
+              for (var j = 0; j < triples.length; j++) {
+                var tr = triples[j], off = stride + j * 40;
                 v.setBigInt64(off + 0, toI64(tr.e), true); v.setBigInt64(off + 8, toI64(tr.v), true);
                 v.setBigInt64(off + 16, toI64(tr.g), true); v.setBigInt64(off + 24, toI64(tr.theta), true);
-                v.setInt32(off + 32, tr.absorbed ? 1 : 0, true); v.setInt32(off + 36, tr.reserve | 0, true);
-              });
+                v.setInt32(off + 32, toFlagI32(tr.absorbed, false), true); v.setInt32(off + 36, toI32(tr.reserve), true);
+              }
               var rc = ex.diagnose(stride, triples.length, out);
               v = refresh();
               if (rc !== 0) return { err: rc };
@@ -219,7 +253,8 @@
       ["reopenSealed", "reopen_sealed", S.mt("wasmFlagReopen", "Reopen sealed")],
       ["clocksMissing", "clocks_missing", S.mt("wasmFlagClocks", "Clocks missing")],
       ["govCorrupt", "gov_corrupt", S.mt("wasmFlagGov", "Governance corrupt")],
-      ["vitalFloor", "vital_floor", S.mt("wasmFlagVital", "Vital floor breach")]
+      ["vitalFloor", "vital_floor", S.mt("wasmFlagVital", "Vital floor breach")],
+      ["basinUnverified", "basin_unverified", S.mt("wasmSiteT7", "T7 Liab.") + " · basin_unverified"]
     ].forEach(function (fl) {
       var cb = S.makeEl("button", "stoch-quote-seg-btn", { type: "button", "aria-pressed": "false", title: fl[1] }, fl[2]);
       cb.addEventListener("click", function () {
