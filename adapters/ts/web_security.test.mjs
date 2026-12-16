@@ -2096,3 +2096,100 @@ test("quote-bookmarks.js selection bar renders icon-only card button and positio
   assert.ok(zoomLeft >= 108 && zoomLeft + 204 <= 312);
   assert.ok(zoomTop >= 88 && zoomTop + 84 <= 392);
 });
+
+test("mathjax.js ensureMathJaxConfig preloads unicode/boldsymbol and pageReady resolves injectMathJaxScript without s.onload", async () => {
+  const mathSrc = await readFile(join(root, "mathjax.js"), "utf8");
+  const mBlock = mathSrc.match(/var mathJaxLoadingPromise = null;[\s\S]*?function bootMathJaxIfNeeded/);
+  assert.ok(mBlock, "Expected MathJax loader block in mathjax.js");
+  const snippet = mBlock[0].replace(/function bootMathJaxIfNeeded$/, "");
+
+  const appended = [];
+  const ctx = vm.createContext({
+    Promise, Array, Error, setTimeout, clearTimeout,
+    window: {},
+    finishMathPass: () => {},
+    collectMathCandidates: () => [],
+    hasMathDelimiters: () => false,
+    runPageTypesetPass: () => Promise.resolve(),
+    getSiteRoot: () => "/sub/",
+    domPreparedPromise: Promise.resolve(),
+    document: {
+      querySelector: () => ({ id: "main" }),
+      getElementById: () => null,
+      createElement: () => ({}),
+      head: { appendChild: (el) => { appended.push(el); } },
+      body: {},
+    },
+  });
+  vm.runInContext(snippet, ctx);
+
+  // Trigger injectMathJaxScript(false) without firing s.onload
+  const mjPromise = ctx.injectMathJaxScript(false);
+  assert.equal(appended.length, 1);
+  assert.equal(appended[0].src, "/sub/mathjax/tex-chtml.js");
+  assert.equal(ctx.window.MathJax.loader.paths.mathjax, "/sub/mathjax");
+  assert.deepEqual(Array.from(ctx.window.MathJax.loader.load), ["[tex]/unicode", "[tex]/boldsymbol"]);
+  assert.deepEqual(Array.from(ctx.window.MathJax.tex.packages["[+]"]), ["unicode", "boldsymbol"]);
+
+  // Simulate MathJax startup defining typesetPromise + defaultPageReady and invoking pageReady() directly
+  ctx.window.MathJax.typesetPromise = () => Promise.resolve();
+  ctx.window.MathJax.typesetClear = () => {};
+  ctx.window.MathJax.startup.defaultPageReady = () => Promise.resolve();
+  await ctx.window.MathJax.startup.pageReady();
+
+  const resolvedMj = await Promise.race([
+    mjPromise,
+    new Promise((_, rej) => setTimeout(() => rej(new Error("injectMathJaxScript did not settle via pageReady")), 50)),
+  ]);
+  assert.equal(resolvedMj, ctx.window.MathJax);
+});
+
+test("mathjax.js drainMathTypesetQueue watchdog unlocks stalled background job so urgent modal typesetMath finishes", async () => {
+  const mathSrc = await readFile(join(root, "mathjax.js"), "utf8");
+  const mBlock = mathSrc.match(/var mathJaxLoadingPromise = null;[\s\S]*?function bootMathJaxIfNeeded/);
+  assert.ok(mBlock, "Expected MathJax queue block in mathjax.js");
+  const snippet = mBlock[0].replace(/function bootMathJaxIfNeeded$/, "");
+
+  const executed = [];
+  const fakeMj = {
+    typesetClear: () => {},
+    typesetPromise: (els) => {
+      const tag = els && els[0] && els[0]._tag ? els[0]._tag : "unknown";
+      executed.push(tag);
+      if (tag === "stalled") return new Promise(() => {}); // Never settles
+      return Promise.resolve();
+    },
+  };
+  const ctx = vm.createContext({
+    Promise, Array, Error, setTimeout, clearTimeout,
+    window: { MathJax: fakeMj },
+    finishMathPass: () => {},
+    collectMathCandidates: () => [],
+    hasMathDelimiters: () => false,
+    runPageTypesetPass: () => Promise.resolve(),
+    getSiteRoot: () => "/",
+    domPreparedPromise: Promise.resolve(),
+    document: {
+      querySelector: () => ({ id: "main" }),
+      getElementById: () => null,
+      createElement: () => ({}),
+      head: { appendChild: () => {} },
+      body: {},
+    },
+  });
+  vm.runInContext(snippet, ctx);
+  vm.runInContext("mathJaxJobTimeoutMs = 25;", ctx);
+
+  const stalledJob = ctx.enqueueMathTypeset(
+    () => fakeMj.typesetPromise([{ _tag: "stalled" }]),
+    false,
+  );
+  const urgentJob = ctx.typesetMath([{ isConnected: true, _tag: "urgent-prov" }]);
+
+  await assert.rejects(stalledJob, /MathJax typeset timeout/);
+  await Promise.race([
+    urgentJob,
+    new Promise((_, rej) => setTimeout(() => rej(new Error("urgent typesetMath remained blocked after timeout")), 100)),
+  ]);
+  assert.deepEqual(executed, ["stalled", "urgent-prov"]);
+});

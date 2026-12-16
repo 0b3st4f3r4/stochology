@@ -521,79 +521,98 @@
   function enhanceResponsiveMath(root) {
     if (!root || typeof root.querySelectorAll !== "function") return;
     var containers = root.querySelectorAll('mjx-container[jax="CHTML"]');
+    var hostWidths = typeof Map === "function" ? new Map() : null;
+    var plans = [];
+    // Read phase: measure all container/host widths before applying DOM writes to avoid layout thrashing.
     for (var i = 0; i < containers.length; i++) {
       var el = containers[i];
       var isDisplay = el.getAttribute("display") === "true";
       if (isDisplay) {
         var overflows = (el.clientWidth || 0) > 0 && (el.scrollWidth || 0) > el.clientWidth + 2;
-        if (el.classList && typeof el.classList.toggle === "function") {
-          el.classList.toggle("stoch-math-overflow", overflows);
-        }
-        if (overflows) {
-          if (!el.hasAttribute("tabindex")) {
-            el.setAttribute("tabindex", "0");
-            el.setAttribute("data-stoch-math-tabindex", "true");
-          }
-          if (!el.hasAttribute("role")) {
-            el.setAttribute("role", "region");
-            el.setAttribute("data-stoch-math-role", "true");
-          }
-          if (!el.hasAttribute("aria-label") && !el.hasAttribute("aria-labelledby")) {
-            el.setAttribute("aria-label", "Scrollable equation");
-            el.setAttribute("data-stoch-math-label", "true");
-          }
-          bindMathScrollWatcher(el);
-          updateMathScrollState(el);
-        } else {
-          el.removeAttribute("data-scroll-left");
-          el.removeAttribute("data-scroll-right");
-          if (el.getAttribute("data-stoch-math-tabindex") === "true") {
-            el.removeAttribute("tabindex");
-            el.removeAttribute("data-stoch-math-tabindex");
-          }
-          if (el.getAttribute("data-stoch-math-role") === "true") {
-            el.removeAttribute("role");
-            el.removeAttribute("data-stoch-math-role");
-          }
-          if (el.getAttribute("data-stoch-math-label") === "true") {
-            el.removeAttribute("aria-label");
-            el.removeAttribute("data-stoch-math-label");
-          }
-        }
+        plans.push({ el: el, isDisplay: true, overflows: overflows });
       } else {
         if (typeof el.closest === "function" && el.closest("table")) {
-          if (el.classList && typeof el.classList.remove === "function") {
-            el.classList.remove("stoch-math-inline-scroll");
-          }
-          el.removeAttribute("data-scroll-left");
-          el.removeAttribute("data-scroll-right");
+          plans.push({ el: el, isDisplay: false, inTable: true, needsScroll: false });
           continue;
         }
         var host = (typeof el.closest === "function" &&
           el.closest("p, li, blockquote, dd, dt, figcaption, h1, h2, h3, h4, h5, h6, main")) || root;
-        var hostW = getHostInnerWidth(host);
+        var hostW = hostWidths && hostWidths.has(host) ? hostWidths.get(host) : undefined;
+        if (hostW === undefined) {
+          hostW = getHostInnerWidth(host);
+          if (hostWidths) hostWidths.set(host, hostW);
+        }
         var inner = typeof el.querySelector === "function" ? (el.querySelector("mjx-math") || el) : el;
         var rectW = typeof inner.getBoundingClientRect === "function"
           ? (inner.getBoundingClientRect().width || 0)
           : 0;
         var mathW = rectW > 0 ? rectW : (el.scrollWidth || 0);
         var needsScroll = hostW > 0 && mathW > hostW - 4;
-        if (el.classList && typeof el.classList.toggle === "function") {
-          el.classList.toggle("stoch-math-inline-scroll", needsScroll);
+        plans.push({ el: el, isDisplay: false, inTable: false, needsScroll: needsScroll });
+      }
+    }
+    // Write phase: mutate classes and accessibility attributes without intervening layout reads.
+    for (var j = 0; j < plans.length; j++) {
+      var plan = plans[j];
+      var target = plan.el;
+      if (plan.isDisplay) {
+        if (target.classList && typeof target.classList.toggle === "function") {
+          target.classList.toggle("stoch-math-overflow", plan.overflows);
         }
-        if (needsScroll) {
-          if (!el.hasAttribute("tabindex")) {
-            el.setAttribute("tabindex", "0");
-            el.setAttribute("data-stoch-math-tabindex", "true");
+        if (plan.overflows) {
+          if (!target.hasAttribute("tabindex")) {
+            target.setAttribute("tabindex", "0");
+            target.setAttribute("data-stoch-math-tabindex", "true");
           }
-          bindMathScrollWatcher(el);
-          updateMathScrollState(el);
+          if (!target.hasAttribute("role")) {
+            target.setAttribute("role", "region");
+            target.setAttribute("data-stoch-math-role", "true");
+          }
+          if (!target.hasAttribute("aria-label") && !target.hasAttribute("aria-labelledby")) {
+            target.setAttribute("aria-label", "Scrollable equation");
+            target.setAttribute("data-stoch-math-label", "true");
+          }
+          bindMathScrollWatcher(target);
+          updateMathScrollState(target);
         } else {
-          el.removeAttribute("data-scroll-left");
-          el.removeAttribute("data-scroll-right");
-          if (el.getAttribute("data-stoch-math-tabindex") === "true") {
-            el.removeAttribute("tabindex");
-            el.removeAttribute("data-stoch-math-tabindex");
+          if (target.hasAttribute("data-scroll-left")) target.removeAttribute("data-scroll-left");
+          if (target.hasAttribute("data-scroll-right")) target.removeAttribute("data-scroll-right");
+          if (target.getAttribute("data-stoch-math-tabindex") === "true") {
+            target.removeAttribute("tabindex");
+            target.removeAttribute("data-stoch-math-tabindex");
+          }
+          if (target.getAttribute("data-stoch-math-role") === "true") {
+            target.removeAttribute("role");
+            target.removeAttribute("data-stoch-math-role");
+          }
+          if (target.getAttribute("data-stoch-math-label") === "true") {
+            target.removeAttribute("aria-label");
+            target.removeAttribute("data-stoch-math-label");
+          }
+        }
+      } else if (plan.inTable) {
+        if (target.classList && typeof target.classList.remove === "function") {
+          target.classList.remove("stoch-math-inline-scroll");
+        }
+        if (target.hasAttribute("data-scroll-left")) target.removeAttribute("data-scroll-left");
+        if (target.hasAttribute("data-scroll-right")) target.removeAttribute("data-scroll-right");
+      } else {
+        if (target.classList && typeof target.classList.toggle === "function") {
+          target.classList.toggle("stoch-math-inline-scroll", plan.needsScroll);
+        }
+        if (plan.needsScroll) {
+          if (!target.hasAttribute("tabindex")) {
+            target.setAttribute("tabindex", "0");
+            target.setAttribute("data-stoch-math-tabindex", "true");
+          }
+          bindMathScrollWatcher(target);
+          updateMathScrollState(target);
+        } else {
+          if (target.hasAttribute("data-scroll-left")) target.removeAttribute("data-scroll-left");
+          if (target.hasAttribute("data-scroll-right")) target.removeAttribute("data-scroll-right");
+          if (target.getAttribute("data-stoch-math-tabindex") === "true") {
+            target.removeAttribute("tabindex");
+            target.removeAttribute("data-stoch-math-tabindex");
           }
         }
       }
@@ -4377,6 +4396,8 @@
   var mathJaxUrgentQueue = [];
   var mathJaxNormalQueue = [];
   var mathJaxRunning = false;
+  var mathJaxJobTimeoutMs = 8000;
+  var resolveMathJaxReady = null;
   var pendingPageTypeset = false;
   var pageTypesetStarted = false;
 
@@ -4385,15 +4406,33 @@
     var item = mathJaxUrgentQueue.length ? mathJaxUrgentQueue.shift() : mathJaxNormalQueue.shift();
     if (!item) return;
     mathJaxRunning = true;
+    var settled = false;
+    var hasTimers = typeof setTimeout === "function" && typeof clearTimeout === "function";
+    var timer = null;
+    if (hasTimers && mathJaxJobTimeoutMs > 0) {
+      timer = setTimeout(function () {
+        if (settled) return;
+        settled = true;
+        mathJaxRunning = false;
+        item.reject(new Error("MathJax typeset timeout"));
+        drainMathTypesetQueue();
+      }, mathJaxJobTimeoutMs);
+    }
     Promise.resolve()
       .then(item.fn)
       .then(
         function (val) {
+          if (settled) return;
+          settled = true;
+          if (timer !== null) clearTimeout(timer);
           mathJaxRunning = false;
           item.resolve(val);
           drainMathTypesetQueue();
         },
         function (err) {
+          if (settled) return;
+          settled = true;
+          if (timer !== null) clearTimeout(timer);
           mathJaxRunning = false;
           item.reject(err);
           drainMathTypesetQueue();
@@ -4507,7 +4546,12 @@
     if (window.MathJax && typeof window.MathJax.typesetPromise === "function") return;
     if (window.MathJax && window.MathJax.startup) return;
     window.MathJax = {
+      loader: {
+        paths: { mathjax: getSiteRoot() + "mathjax" },
+        load: ["[tex]/unicode", "[tex]/boldsymbol"]
+      },
       tex: {
+        packages: { "[+]": ["unicode", "boldsymbol"] },
         inlineMath: [["$", "$"], ["\\(", "\\)"]],
         displayMath: [["$$", "$$"], ["\\[", "\\]"]],
         processEscapes: true
@@ -4523,6 +4567,9 @@
               return window.MathJax.startup.defaultPageReady();
             })
             .then(function () {
+              if (resolveMathJaxReady && window.MathJax && typeof window.MathJax.typesetPromise === "function") {
+                resolveMathJaxReady(window.MathJax);
+              }
               var root = document.querySelector("main") || document.body;
               if (!pendingPageTypeset || !root || typeof window.MathJax.typesetPromise !== "function") {
                 if (!pageTypesetStarted) finishMathPass(root);
@@ -4553,23 +4600,25 @@
     }
     ensureMathJaxConfig();
     mathJaxLoadingPromise = new Promise(function (resolve) {
+      var settled = false;
+      function settle(val) {
+        if (settled) return;
+        settled = true;
+        resolveMathJaxReady = null;
+        if (!val || typeof val.typesetPromise !== "function") mathJaxLoadingPromise = null;
+        resolve(val && typeof val.typesetPromise === "function" ? val : null);
+      }
+      resolveMathJaxReady = settle;
       function waitReady() {
         var mj = window.MathJax;
         if (mj && mj.startup && mj.startup.promise && typeof mj.startup.promise.then === "function") {
           mj.startup.promise.then(function () {
-            if (window.MathJax && typeof window.MathJax.typesetPromise === "function") {
-              resolve(window.MathJax);
-            } else {
-              mathJaxLoadingPromise = null;
-              resolve(null);
-            }
+            settle(window.MathJax);
           }).catch(function () {
-            mathJaxLoadingPromise = null;
-            resolve(window.MathJax && typeof window.MathJax.typesetPromise === "function" ? window.MathJax : null);
+            settle(window.MathJax);
           });
         } else {
-          if (!mj || typeof mj.typesetPromise !== "function") mathJaxLoadingPromise = null;
-          resolve(mj && typeof mj.typesetPromise === "function" ? mj : null);
+          settle(mj);
         }
       }
       // MathJax is vendored beside the theme, fonts included, so the algebra on the page does not
@@ -4580,11 +4629,14 @@
       s.async = true;
       s.onload = waitReady;
       s.onerror = function () {
+        if (window.MathJax && window.MathJax.loader && window.MathJax.loader.paths) {
+          window.MathJax.loader.paths.mathjax = "https://cdn.jsdelivr.net/npm/mathjax@3.2.2/es5";
+        }
         var fallback = document.createElement("script");
         fallback.src = "https://cdn.jsdelivr.net/npm/mathjax@3.2.2/es5/tex-chtml.js";
         fallback.async = true;
         fallback.onload = waitReady;
-        fallback.onerror = function () { mathJaxLoadingPromise = null; resolve(null); };
+        fallback.onerror = function () { settle(null); };
         document.head.appendChild(fallback);
       };
       document.head.appendChild(s);

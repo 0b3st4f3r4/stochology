@@ -858,8 +858,10 @@ def _open_page(
     try:
         client.navigate(target)
     except (MarionetteError, CdpError) as exc:
-        if server is None and "timeout" in str(exc).lower():
+        if "timeout" in str(exc).lower():
             time.sleep(1.0)
+            if server is not None:
+                server.reset_log()
             client.navigate(target)
         else:
             raise
@@ -1377,6 +1379,9 @@ def _tc_atlas_provenance_anagnorisis_help_dialogs(
               hasC2: !!(d && (d.textContent || "").includes("contingency := c2")),
               mainMjx: document.querySelectorAll("main mjx-container").length,
               hasTP: !!(window.MathJax && window.MathJax.typesetPromise),
+              mjRes: performance.getEntriesByType("resource")
+                .filter((r) => String(r.name || "").includes("mathjax"))
+                .map((r) => String(r.name).split("/").slice(-2).join("/") + ":" + (r.responseStatus ?? "?")),
               toast: document.getElementById("stoch-status-toast")?.textContent || "",
               errs: (window.__stochE2eErrors || []).slice(),
             };

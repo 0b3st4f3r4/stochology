@@ -1304,6 +1304,10 @@ def hydrate_book(out_dir: Path, *, build_wasm: bool = False, optimize_plates: bo
     mj_main = out / "mathjax" / "tex-chtml.js"
     if mj_main.is_file():
         assets.append("mathjax/tex-chtml.js")
+    mj_ext_dir = out / "mathjax" / "input" / "tex" / "extensions"
+    for ext_name in ("unicode.js", "boldsymbol.js"):
+        if (mj_ext_dir / ext_name).is_file():
+            assets.append(f"mathjax/input/tex/extensions/{ext_name}")
     mj_fonts = out / "mathjax" / "output" / "chtml" / "fonts" / "woff-v2"
     if mj_fonts.is_dir():
         for wf in sorted(mj_fonts.glob("*.woff*")):

@@ -2252,8 +2252,21 @@ class TestPagesRollback(unittest.TestCase):
 class TestServeBookAndAssets(unittest.TestCase):
     @classmethod
     def setUpClass(cls) -> None:
+        import tempfile
+        from unittest import mock
+
         cls.bwa = _load_module("test_build_web_assets_mod", TOOLS_DIR / "build_web_assets.py")
         cls.sb = _load_module("test_serve_book_mod", TOOLS_DIR / "serve_book.py")
+        cls._wasm_tmp = tempfile.TemporaryDirectory(prefix="stoch-test-wasm-")
+        cls.addClassCleanup(cls._wasm_tmp.cleanup)
+        fake_wasm = Path(cls._wasm_tmp.name) / "stoch_abi.wasm"
+        fake_wasm.write_bytes(b"\x00asm\x01\x00\x00\x00")
+        wasm_patch = mock.patch.object(cls.bwa, "WASM_TARGET", fake_wasm)
+        wasm_patch.start()
+        cls.addClassCleanup(wasm_patch.stop)
+        mod_patch = mock.patch.dict(sys.modules, {"build_web_assets": cls.bwa})
+        mod_patch.start()
+        cls.addClassCleanup(mod_patch.stop)
 
     def test_hydrate_book_copies_all_assets_and_excludes_egm(self) -> None:
         import json
@@ -2293,6 +2306,8 @@ class TestServeBookAndAssets(unittest.TestCase):
             self.assertIn("spectrum.js", manifest["assets"])
             self.assertIn("assets/stoch_abi.wasm", manifest["assets"])
             self.assertIn("mathjax/tex-chtml.js", manifest["assets"])
+            self.assertIn("mathjax/input/tex/extensions/unicode.js", manifest["assets"])
+            self.assertIn("mathjax/input/tex/extensions/boldsymbol.js", manifest["assets"])
 
     def test_serve_cmd_and_env_propagation(self) -> None:
         parser = self.sb.build_parser()
