@@ -29,6 +29,12 @@ pub const REOPEN_COUNTS: TableDefinition<'static, u64, &'static [u8; 40]> =
 /// Authenticated metadata pointers tracking active heads and total immutable seal counts.
 pub const META: TableDefinition<'static, &'static str, &'static [u8]> =
     TableDefinition::new("custody_meta");
+/// Authenticated external reception-basin non-export receipts (`G_basin(t)` / `FPIC`).
+pub const BASIN_RECEIPTS: TableDefinition<'static, &'static [u8; 32], &'static [u8]> =
+    TableDefinition::new("basin_receipts");
+/// Durable sequential frontline contestation records (`delta_status_zero == true`).
+pub const CONTESTATIONS: TableDefinition<'static, u64, &'static [u8]> =
+    TableDefinition::new("contestations");
 
 pub(crate) const META_HEADS_KEY: &str = "heads_v1";
 
@@ -41,3 +47,5 @@ pub(crate) const DOMAIN_R2_REFUSAL: &[u8] = b"stoch-custody/r2-refusal/v1";
 pub(crate) const DOMAIN_DELEG_SEQ: &[u8] = b"stoch-custody/deleg-seq/v1";
 pub(crate) const DOMAIN_SNAPSHOT: &[u8] = b"stoch-custody/r0-snapshot/v1";
 pub(crate) const DOMAIN_META: &[u8] = b"stoch-custody/meta-heads/v1";
+pub(crate) const DOMAIN_BASIN_RECEIPT: &[u8] = b"stoch-custody/basin-receipt/v1";
+pub(crate) const DOMAIN_CONTESTATION_LOG: &[u8] = b"stoch-custody/contestation-log/v1";

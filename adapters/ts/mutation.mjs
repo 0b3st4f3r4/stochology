@@ -132,6 +132,20 @@ const MUTATIONS = [
     from: "    if (payload1 < 0 || payload1 > 1) {",
     to: "    if (false) {",
   },
+  {
+    point: "D15",
+    pattern: "D15 ",
+    why: "acceptSentence writes every step at stride+0, allowing later valid steps to overwrite earlier Unparsable steps",
+    from: "        writeStateAt(stride + i * STATE_REC_BYTES, states[i]);",
+    to: "        writeStateAt(stride, states[i]);",
+  },
+  {
+    point: "D16",
+    pattern: "D16 ",
+    why: "acceptSentence drops negative return codes instead of throwing E_CORE",
+    from: '      if (tag < 0) core(tag, "accept_sentence");',
+    to: '      if (tag < -100) core(tag, "accept_sentence");',
+  },
 ];
 
 function run(pattern, file) {

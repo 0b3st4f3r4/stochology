@@ -71,8 +71,8 @@ export const ARENA_STEP_BYTES = cfg.arena_step_bytes;
 export const ARENA_HEADER_BYTES = cfg.arena_header_bytes;
 export const MAX_STEPS = cfg.max_steps;
 
-if (ABI_VERSION !== 1n) {
-  throw new Error(`ABI_VERSION must equal 1n, got ${ABI_VERSION}`);
+if (ABI_VERSION !== 2n) {
+  throw new Error(`ABI_VERSION must equal 2n, got ${ABI_VERSION}`);
 }
 
 export class AbiError extends Error {
@@ -434,6 +434,7 @@ const REQUIRED_EXPORTS = [
   "vectors_hash",
   "step",
   "accept",
+  "accept_sentence",
   "diagnose",
 ];
 
@@ -527,8 +528,7 @@ function openInWorker(bytes, expectedVersion = ABI_VERSION) {
     return base;
   };
 
-  const write = (state) => {
-    const offset = ensure(1);
+  const writeStateAt = (offset, state) => {
     for (const [at, is64, key, wire] of STATE_FIELDS) {
       const val = state[key] ?? 0;
       if (is64) view.setBigInt64(offset + at, i64(val, wire), true);
@@ -541,8 +541,22 @@ function openInWorker(bytes, expectedVersion = ABI_VERSION) {
       view.setBigInt64(offset + 120 + k * 8, i64(state.guard[k], `guard[${k}]`), true);
     }
     new Uint8Array(view.buffer, offset + 216, STATE_REC_BYTES - 216).fill(0);
+  };
+
+  const write = (state) => {
+    const offset = ensure(1);
+    writeStateAt(offset, state);
     return offset;
   };
+
+  const readVerdictAt = (tag, out) =>
+    decodeVerdict(tag, {
+      proposition: view.getInt32(out, true),
+      site: view.getInt32(out + 4, true),
+      margin: view.getBigInt64(out + 8, true),
+      atStep: view.getBigInt64(out + 16, true),
+      reason: view.getInt32(out + 24, true),
+    });
 
   ensure(1);
 
@@ -585,13 +599,29 @@ function openInWorker(bytes, expectedVersion = ABI_VERSION) {
       const tag = live.accept(at, out);
       if (tag < 0) core(tag, "accept");
       refresh();
-      return decodeVerdict(tag, {
-        proposition: view.getInt32(out, true),
-        site: view.getInt32(out + 4, true),
-        margin: view.getBigInt64(out + 8, true),
-        atStep: view.getBigInt64(out + 16, true),
-        reason: view.getInt32(out + 24, true),
-      });
+      return readVerdictAt(tag, out);
+    },
+    acceptSentence(states) {
+      assertOpen();
+      if (!Array.isArray(states)) {
+        throw new AbiError("E_CORE", "acceptSentence requires an array of StateRecord");
+      }
+      if (states.length > MAX_STEPS) {
+        throw new AbiError("E_ARENA_OVERFLOW", `${states.length} steps exceeds ${MAX_STEPS}`);
+      }
+      for (let i = 0; i < states.length; i += 1) {
+        assertControlInput(states[i], "acceptSentence");
+      }
+      const at = ensure(states.length);
+      const out = at + VERDICT_OUT_AT;
+      const stride = at + ARENA_HEADER_BYTES;
+      for (let i = 0; i < states.length; i += 1) {
+        writeStateAt(stride + i * STATE_REC_BYTES, states[i]);
+      }
+      const tag = live.accept_sentence(stride, states.length, out);
+      if (tag < 0) core(tag, "accept_sentence");
+      refresh();
+      return readVerdictAt(tag, out);
     },
     diagnose(triples) {
       assertOpen();
@@ -713,6 +743,8 @@ if (!isMainThread && parentPort) {
         result = assertInitialized().step(payload.state);
       } else if (op === "accept") {
         result = assertInitialized().accept(payload.state);
+      } else if (op === "acceptSentence") {
+        result = assertInitialized().acceptSentence(payload.states);
       } else if (op === "diagnose") {
         result = assertInitialized().diagnose(payload.triples);
       } else if (op === "bindingSetWithin") {
@@ -852,6 +884,15 @@ export async function openWorker(wasmBytes, options = {}) {
     async accept(state) {
       assertControlInput(state, "accept");
       return await call("accept", { state });
+    },
+    async acceptSentence(states) {
+      if (!Array.isArray(states)) {
+        throw new AbiError("E_CORE", "acceptSentence requires an array of StateRecord");
+      }
+      for (const s of states) {
+        assertControlInput(s, "acceptSentence");
+      }
+      return await call("acceptSentence", { states });
     },
     async diagnose(triples) {
       const raw = await call("diagnose", { triples });

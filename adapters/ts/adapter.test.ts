@@ -179,10 +179,10 @@ test("D11 — the module declares no import, and instantiates against {}", () =>
   assert.deepEqual(WebAssembly.Module.imports(module), []);
   const core = open(bytes);
   const names = core.exportNames();
-  for (const name of ["memory", "abi_version", "vectors_hash", "step", "accept", "diagnose"]) {
+  for (const name of ["memory", "abi_version", "vectors_hash", "step", "accept", "accept_sentence", "diagnose"]) {
     assert.ok(names.includes(name), `missing export ${name}`);
   }
-  assert.equal(names.length, 6);
+  assert.equal(names.length, 7);
   core.close();
 });
 
@@ -304,12 +304,14 @@ test("FWER bindingMask and bindingSetWithin handle exact ties, bands, absorption
 });
 
 test("the handshake refuses another ABI version by name", () => {
+  const wrongVersion = ABI_VERSION + 1n;
   assert.throws(
-    () => open(bytes, 2n),
+    () => open(bytes, wrongVersion),
     (error: unknown) =>
       error instanceof AbiError &&
       error.abiCode === "E_ABI_VERSION" &&
-      /ABI 1n.*ABI 2n|1.*2/.test((error as Error).message),
+      error.message.includes(`module speaks ABI ${ABI_VERSION}`) &&
+      error.message.includes(`speaks ${wrongVersion}`),
   );
 });
 
@@ -415,7 +417,7 @@ test("open(), step(), and diagnose() enforce WASM contract, memory limits, and a
   // Types: (0) () -> i32; (1) (i32) -> i32; (2) (i32, i32) -> i32; (3) (i32, i32, i32) -> i32
   const buildSyntheticModule = (abiReturnsI64: boolean, maxPages: number): Uint8Array => {
     const abiRet = abiReturnsI64 ? 0x7e : 0x7f;
-    const abiBody = abiReturnsI64 ? [0x42, 0x01, 0x0b] : [0x41, 0x01, 0x0b];
+    const abiBody = abiReturnsI64 ? [0x42, Number(ABI_VERSION), 0x0b] : [0x41, Number(ABI_VERSION), 0x0b];
     const zeroBody = [0x41, 0x00, 0x0b];
     const types = [
       4,
@@ -424,20 +426,22 @@ test("open(), step(), and diagnose() enforce WASM contract, memory limits, and a
       0x60, 2, 0x7f, 0x7f, 1, 0x7f,
       0x60, 3, 0x7f, 0x7f, 0x7f, 1, 0x7f,
     ];
-    const funcs = [5, 0, 1, 2, 2, 3];
+    const funcs = [6, 0, 1, 2, 2, 3, 3];
     const mem = [1, 0x01, ...wasmUleb(1), ...wasmUleb(maxPages)];
     const exports = [
-      6,
+      7,
       ...wasmStr("memory"), 0x02, 0,
       ...wasmStr("abi_version"), 0x00, 0,
       ...wasmStr("vectors_hash"), 0x00, 1,
       ...wasmStr("step"), 0x00, 2,
       ...wasmStr("accept"), 0x00, 2,
-      ...wasmStr("diagnose"), 0x00, 3,
+      ...wasmStr("accept_sentence"), 0x00, 3,
+      ...wasmStr("diagnose"), 0x00, 4,
     ];
     const bodies = [
-      5,
+      6,
       ...wasmUleb(abiBody.length + 1), 0, ...abiBody,
+      ...wasmUleb(zeroBody.length + 1), 0, ...zeroBody,
       ...wasmUleb(zeroBody.length + 1), 0, ...zeroBody,
       ...wasmUleb(zeroBody.length + 1), 0, ...zeroBody,
       ...wasmUleb(zeroBody.length + 1), 0, ...zeroBody,
@@ -470,4 +474,46 @@ test("open(), step(), and diagnose() enforce WASM contract, memory limits, and a
     reserve: 0,
   });
   assertAbiError(() => core.diagnose(overMax), "E_ARENA_OVERFLOW");
+});
+
+test("D15 — acceptSentence enforces Pass 1 preemption across multi-step strides and empty skeleton", () => {
+  const core = getCore();
+  const empty = core.acceptSentence([]);
+  assert.equal(empty.tag, 3);
+  assert.equal(empty.reason, 1);
+
+  const boundaryFirst = state({
+    stepIndex: 0,
+    site: 1,
+    guard: [149_999n, 500_000n, 500_000n, 500_000n, 500_000n, 500_000n, 500_000n],
+  });
+  const missingSecond = state({
+    stepIndex: 1,
+    site: 1,
+    guard: [-1n, -1n, -1n, 500_000n, 500_000n, 500_000n, 500_000n],
+  });
+  const preemptedLater = core.acceptSentence([boundaryFirst, missingSecond]);
+  assert.equal(preemptedLater.tag, 3);
+  assert.equal(preemptedLater.reason, 2);
+
+  const missingFirst = state({
+    stepIndex: 0,
+    site: 1,
+    guard: [-1n, -1n, -1n, 500_000n, 500_000n, 500_000n, 500_000n],
+  });
+  const interiorSecond = state({
+    stepIndex: 1,
+    site: 1,
+    guard: [500_000n, 500_000n, 500_000n, 500_000n, 500_000n, 500_000n, 500_000n],
+  });
+  const preemptedEarlier = core.acceptSentence([missingFirst, interiorSecond]);
+  assert.equal(preemptedEarlier.tag, 3);
+  assert.equal(preemptedEarlier.reason, 2);
+});
+
+test("D16 — acceptSentence refuses > MAX_STEPS and surfaces negative core refusals", () => {
+  const core = getCore();
+  const overMaxStates = new Array(MAX_STEPS + 1).fill(state());
+  assertAbiError(() => core.acceptSentence(overMaxStates), "E_ARENA_OVERFLOW");
+  assertAbiError(() => core.acceptSentence([state({ site: 1, proposition: 2 })]), "E_CORE", -11);
 });

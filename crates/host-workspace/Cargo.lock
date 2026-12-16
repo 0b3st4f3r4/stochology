@@ -1228,6 +1228,7 @@ dependencies = [
  "frost-ed25519",
  "rand_chacha",
  "stoch-core",
+ "stoch-crdt",
  "stoch-custody",
  "stoch-math",
  "zeroize",
@@ -1236,6 +1237,19 @@ dependencies = [
 [[package]]
 name = "stoch-math"
 version = "0.1.0"
+
+[[package]]
+name = "stoch-membrane-daemon"
+version = "0.1.0"
+dependencies = [
+ "ed25519-dalek",
+ "rustix",
+ "stoch-core",
+ "stoch-crdt",
+ "stoch-custody",
+ "stoch-host",
+ "stoch-math",
+]
 
 [[package]]
 name = "stoch-proptest"

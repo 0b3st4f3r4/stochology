@@ -398,13 +398,13 @@ async function assertAbiErrorAsync(fn, abiCode, coreCode) {
 // ---- boundary, AxisMask, and ex-post isolation assertions ----------------
 
 async function verifyWorkerIsolation(worker, digest) {
-  assert.equal(ABI_VERSION, 1n);
-  assert.equal(worker.version, 1n);
+  assert.equal(ABI_VERSION, 2n);
+  assert.equal(worker.version, 2n);
   assert.equal("memory" in worker, false, "linear memory must not be exposed on worker client");
   assert.equal("buffer" in worker, false, "linear buffer must not be exposed on worker client");
 
   const info = await worker.info();
-  assert.equal(info.version, 1n);
+  assert.equal(info.version, 2n);
   assert.equal("memory" in info, false);
   assert.equal("buffer" in info, false);
   for (const val of Object.values(info)) {
@@ -414,7 +414,7 @@ async function verifyWorkerIsolation(worker, digest) {
   }
   assert.deepEqual(
     [...info.exportNames].sort(),
-    ["abi_version", "accept", "diagnose", "memory", "step", "vectors_hash"],
+    ["abi_version", "accept", "accept_sentence", "diagnose", "memory", "step", "vectors_hash"],
   );
 
   assert.equal(await worker.digestHex(), digest);
@@ -519,7 +519,7 @@ const vectorsRaw = readFileSync(vectorsPath);
 const digest = createHash("sha256").update(vectorsRaw).digest("hex");
 
 // Verify wrong ABI version and digest mismatch are refused across the worker handshake.
-await assertAbiErrorAsync(() => openWorker(bytes, { expectedVersion: 2n }), "E_ABI_VERSION");
+await assertAbiErrorAsync(() => openWorker(bytes, { expectedVersion: ABI_VERSION + 1n }), "E_ABI_VERSION");
 await assertAbiErrorAsync(
   () => openWorker(bytes, { expectedDigest: "0".repeat(64) }),
   "E_DIGEST_MISMATCH",
@@ -578,7 +578,29 @@ try {
 
   await verifyAxisMaskParity(worker);
   await verifyExPostIsolation(worker);
-  console.log("AxisMask/bindingSetWithin parity and ex-post isolation verified across worker boundary");
+  const emptySentence = await worker.acceptSentence([]);
+  assert.equal(emptySentence.tag, 3);
+  assert.equal(emptySentence.reason, 1);
+  const stepBoundary = {
+    ...BASE,
+    l: 200n,
+    u: 400n,
+    c: 120n,
+    tts: 20n,
+    ttrEff: 10n,
+    site: 1,
+    stepIndex: 0,
+    guard: [149_999n, 500_000n, 500_000n, 500_000n, 500_000n, 500_000n, 500_000n],
+  };
+  const stepMissing = {
+    ...stepBoundary,
+    stepIndex: 1,
+    guard: [-1n, -1n, -1n, 500_000n, 500_000n, 500_000n, 500_000n],
+  };
+  const preemptedSentence = await worker.acceptSentence([stepBoundary, stepMissing]);
+  assert.equal(preemptedSentence.tag, 3);
+  assert.equal(preemptedSentence.reason, 2);
+  console.log("AxisMask/bindingSetWithin parity, acceptSentence, and ex-post isolation verified across worker boundary");
 } finally {
   await worker.close();
 }

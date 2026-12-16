@@ -92,10 +92,16 @@ def _render_obj(obj: Any, variables: dict[str, str]) -> Any:
 def _deep_merge_preserve_secrets(existing: dict[str, Any], template_cfg: dict[str, Any]) -> dict[str, Any]:
     merged: dict[str, Any] = json.loads(json.dumps(existing))
 
-    # Tools top-level profile
+    # Tools top-level profile (preserve unknown nested keys under codeMode, agentToAgent, sessions)
     if "tools" in template_cfg:
         cur_tools = merged.get("tools") if isinstance(merged.get("tools"), dict) else {}
-        merged["tools"] = {**cur_tools, **template_cfg["tools"]}
+        tpl_tools = template_cfg["tools"]
+        new_tools = {**cur_tools, **tpl_tools}
+        for sub_key in ("codeMode", "agentToAgent", "sessions"):
+            if isinstance(tpl_tools.get(sub_key), dict):
+                prev_sub = cur_tools.get(sub_key) if isinstance(cur_tools.get(sub_key), dict) else {}
+                new_tools[sub_key] = {**prev_sub, **tpl_tools[sub_key]}
+        merged["tools"] = new_tools
 
     # Agents (merge defaults + entries preserving unknown local fields)
     tpl_agents = template_cfg.get("agents", {})
@@ -243,6 +249,11 @@ def run_bootstrap(
         if not dry_run:
             _atomic_write_text(dst, rendered, mode)
         written_files.append(str(dst))
+
+    if not dry_run:
+        run_dir = openclaw_dir / "run"
+        run_dir.mkdir(parents=True, exist_ok=True)
+        os.chmod(run_dir, 0o700)
 
     config_path = openclaw_dir / "openclaw.json"
     merged_status = "skipped"

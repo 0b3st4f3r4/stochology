@@ -2,7 +2,43 @@
 
 use alloc::collections::BTreeSet;
 
-use crate::JoinSemilattice;
+use crate::{CrdtError, JoinSemilattice};
+
+/// Domain-separation prefix for host-signed epoch transition certificates (`19` bytes).
+pub const DOMAIN_EPOCH_CERT: &[u8] = b"STOCH_EPOCH_CERT_V1";
+
+/// Quorum-signed certificate authorizing an epoch advance on [`LeontiefEpochState`].
+///
+/// `stoch-crdt` remains `#![no_std]` with zero cryptographic dependencies: the host layer
+/// verifies `quorum_sig` over [`EpochTransitionCert::canonical_payload`] against the active
+/// group key before passing `epoch_verified = true` to [`LeontiefEpochState::join_if_authorized`].
+#[derive(Clone, Copy, PartialEq, Eq, Debug)]
+pub struct EpochTransitionCert {
+    /// Epoch being closed.
+    pub from_epoch: u64,
+    /// Target causal epoch (`to_epoch > from_epoch`).
+    pub to_epoch: u64,
+    /// Hash digest of the active FROST / quorum verifying key package.
+    pub group_vk_digest: [u8; 32],
+    /// Custody transaction timestamp authorizing the epoch transition.
+    pub tx_ts: u64,
+    /// Ed25519 / FROST threshold signature bytes verified by the host layer.
+    pub quorum_sig: [u8; 64],
+}
+
+impl EpochTransitionCert {
+    /// Serializes the canonical 75-byte signing preimage (`DOMAIN_EPOCH_CERT || fields`).
+    #[must_use]
+    pub fn canonical_payload(&self) -> [u8; 75] {
+        let mut out = [0u8; 75];
+        out[0..19].copy_from_slice(DOMAIN_EPOCH_CERT);
+        out[19..27].copy_from_slice(&self.from_epoch.to_le_bytes());
+        out[27..35].copy_from_slice(&self.to_epoch.to_le_bytes());
+        out[35..67].copy_from_slice(&self.group_vk_digest);
+        out[67..75].copy_from_slice(&self.tx_ts.to_le_bytes());
+        out
+    }
+}
 
 /// Grow-only set of consumed linear authorization identifiers (`G-Set`).
 ///
@@ -91,6 +127,25 @@ impl LeontiefEpochState {
     pub fn leontief_floor(&self) -> i64 {
         self.min_s_epi.min(self.min_s_vital).min(self.min_s_gov)
     }
+
+    /// Merges `other` into `self` while blocking unauthenticated epoch jumps.
+    ///
+    /// When `other.epoch > self.epoch`, `epoch_verified` must be `true` (established by host
+    /// verification of an [`EpochTransitionCert`]); otherwise `self` is left untouched and
+    /// `Err(CrdtError::QuorumViolation)` is returned, preventing Byzantine epoch-reset attacks.
+    pub fn join_if_authorized(
+        &mut self,
+        other: &Self,
+        epoch_verified: bool,
+    ) -> Result<(), CrdtError> {
+        if other.epoch > self.epoch && !epoch_verified {
+            return Err(CrdtError::QuorumViolation(
+                "unauthenticated epoch advance rejected",
+            ));
+        }
+        self.join(other);
+        Ok(())
+    }
 }
 
 impl JoinSemilattice for LeontiefEpochState {
@@ -150,5 +205,41 @@ mod tests {
         assert!(ab.spent_capabilities.is_spent(&id(1)));
         assert!(ab.spent_capabilities.is_spent(&id(2)));
         assert!(ab.spent_capabilities.is_spent(&id(3)));
+    }
+
+    #[test]
+    fn join_if_authorized_blocks_forged_epoch_reset_and_preserves_same_epoch() {
+        let mut local = LeontiefEpochState::new(3, 400_000, 600_000, 800_000);
+        let forged = LeontiefEpochState::new(u64::MAX, 1_000_000, 1_000_000, 1_000_000);
+        assert_eq!(
+            local.join_if_authorized(&forged, false),
+            Err(CrdtError::QuorumViolation(
+                "unauthenticated epoch advance rejected"
+            ))
+        );
+        assert_eq!(local.epoch, 3);
+        assert_eq!(local.min_s_epi, 400_000);
+
+        let same_epoch = LeontiefEpochState::new(3, 300_000, 700_000, 750_000);
+        assert_eq!(local.join_if_authorized(&same_epoch, false), Ok(()));
+        assert_eq!(local.min_s_epi, 300_000);
+        assert_eq!(local.min_s_gov, 750_000);
+
+        let certified = LeontiefEpochState::new(4, 900_000, 900_000, 900_000);
+        assert_eq!(local.join_if_authorized(&certified, true), Ok(()));
+        assert_eq!(local.epoch, 4);
+        assert_eq!(local.leontief_floor(), 900_000);
+
+        let cert = EpochTransitionCert {
+            from_epoch: 3,
+            to_epoch: 4,
+            group_vk_digest: [0xAB; 32],
+            tx_ts: 1234,
+            quorum_sig: [0xCD; 64],
+        };
+        let payload = cert.canonical_payload();
+        assert_eq!(&payload[0..19], DOMAIN_EPOCH_CERT);
+        assert_eq!(&payload[19..27], &3_u64.to_le_bytes());
+        assert_eq!(&payload[27..35], &4_u64.to_le_bytes());
     }
 }

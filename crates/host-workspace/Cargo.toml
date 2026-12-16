@@ -1,6 +1,6 @@
 [workspace]
 resolver = "2"
-members = ["stoch-proptest", "stoch-custody", "stoch-host", "stoch-aot"]
+members = ["stoch-proptest", "stoch-custody", "stoch-host", "stoch-aot", "stoch-membrane-daemon"]
 
 [workspace.package]
 version = "0.1.0"

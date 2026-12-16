@@ -21,5 +21,28 @@
     "profiles": {
       "allow": ["coding"]
     }
+  },
+  "membrane": {
+    "enabled": true,
+    "failClosedOnSidecarUnavailable": true,
+    "requireSignedEnvelopes": true,
+    "abiVersion": 2,
+    "supportedAbiVersions": [1, 2],
+    "cognitiveCeilingBitsPerSec": 10,
+    "sandbox": {
+      "requireForExternalChannels": true,
+      "requireForA2AInbound": true
+    },
+    "oracleInvariant": {
+      "blindOracleAgents": [
+        "formal-auditor",
+        "redteam-auditor",
+        "citation-auditor",
+        "ai-pattern-auditor",
+        "system-1",
+        "system-2"
+      ],
+      "enforcedDenyTools": ["edit", "apply_patch"]
+    }
   }
 }

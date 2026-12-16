@@ -79,8 +79,8 @@ mod abi;
 mod codec;
 
 pub use abi::{
-    abi_version, accept, accept_at, diagnose, diagnose_at, step, step_at, store_overlaps,
-    store_span, vectors_hash, vectors_hash_at,
+    abi_version, accept, accept_at, accept_sentence, accept_sentence_at, diagnose, diagnose_at,
+    step, step_at, store_overlaps, store_span, vectors_hash, vectors_hash_at,
 };
 pub use codec::{
     DiagnosisOut, RegimeOut, StateRec, StepTriple, VerdictOut, ABI_VERSION, ARENA_STEP_BYTES,

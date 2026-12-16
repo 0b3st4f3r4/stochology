@@ -19,8 +19,8 @@ use std::process::Command;
 
 use common::{buffered_record, diagnosis_out, regime_out, triple, verdict_out};
 use stoch_abi::{
-    accept_at, diagnose_at, step_at, vectors_hash_at, DiagnosisOut, RegimeOut, StateRec, StepTriple,
-    VerdictOut, ARENA_STEP_BYTES, E_CALLER_CONTRACT, MAX_STEPS,
+    accept_at, accept_sentence_at, diagnose_at, step_at, vectors_hash_at, DiagnosisOut, RegimeOut,
+    StateRec, StepTriple, VerdictOut, ARENA_STEP_BYTES, E_CALLER_CONTRACT, MAX_STEPS,
 };
 
 // ---------------------------------------------------------------------------
@@ -553,4 +553,88 @@ fn vectors_hash_is_the_digest_of_the_fixture_on_disk() {
     let text = String::from_utf8(output.stdout).expect("hex is ASCII");
     assert_ne!(&text[..16], hex, "a changed byte changes the digest");
     assert_ne!(&mutated, &bytes);
+}
+
+#[test]
+fn accept_sentence_enforces_two_pass_preemption_bounds_and_disjoint_output() {
+    let mut out = verdict_out();
+
+    // Empty sentence -> Unparsable(Skeleton) (tag=3, reason=1).
+    // SAFETY: `out` is a valid aligned local VerdictOut; len=0 never reads `recs`.
+    let tag_empty = unsafe { accept_sentence_at(core::ptr::null(), 0, &mut out) };
+    assert_eq!(tag_empty, 3);
+    assert_eq!(out.reason, 1);
+
+    // Negative or > MAX_STEPS length -> E_CALLER_CONTRACT leaving `out` untouched.
+    let sentinel = verdict_out();
+    let mut out_bad = sentinel;
+    let rec = buffered_record();
+    // SAFETY: invalid length refused before reading `rec` or writing `out_bad`.
+    assert_eq!(
+        unsafe { accept_sentence_at(&rec, -1, &mut out_bad) },
+        E_CALLER_CONTRACT
+    );
+    assert_eq!(out_bad.reason, sentinel.reason);
+    // SAFETY: length > MAX_STEPS refused before reading `rec` or writing `out_bad`.
+    assert_eq!(
+        unsafe { accept_sentence_at(&rec, (MAX_STEPS as i32) + 1, &mut out_bad) },
+        E_CALLER_CONTRACT
+    );
+    assert_eq!(out_bad.reason, sentinel.reason);
+
+    // Pass 1 fault at step 1 (reopen_sealed -> CounterInductiveReopen reason=5) preempts
+    // Collapse at step 0.
+    let mut step0_collapse = buffered_record();
+    step0_collapse.accept_threshold = 500_000;
+    step0_collapse.guard = [900_000, 900_000, 900_000, 900_000, 900_000, 50_000, 900_000];
+    step0_collapse.proposition = 3;
+    step0_collapse.site = 6;
+    step0_collapse.step_index = 0;
+
+    let mut step1_reopen = buffered_record();
+    step1_reopen.reopen_sealed = 1;
+
+    let sentence = [step0_collapse, step1_reopen];
+    let mut out_preempt = verdict_out();
+    // SAFETY: `sentence` holds 2 aligned StateRec items disjoint from `out_preempt`.
+    let tag_preempt =
+        unsafe { accept_sentence_at(sentence.as_ptr(), sentence.len() as i32, &mut out_preempt) };
+    assert_eq!(tag_preempt, 3, "Unparsable preempts earlier Collapse");
+    assert_eq!(out_preempt.reason, 5, "CounterInductiveReopen");
+
+    // Pass 2: Boundary selection picks minimal margin (and earliest step on ties).
+    let mut b0 = buffered_record();
+    b0.accept_threshold = 500_000;
+    b0.band_width = 100_000;
+    b0.guard = [580_000, 900_000, 900_000, 900_000, 900_000, 900_000, 900_000];
+    b0.site = 1;
+
+    let mut b1 = buffered_record();
+    b1.accept_threshold = 500_000;
+    b1.band_width = 100_000;
+    b1.guard = [900_000, 900_000, 900_000, 520_000, 900_000, 900_000, 900_000];
+    b1.site = 4;
+
+    let boundaries = [b0, b1];
+    let mut out_boundary = verdict_out();
+    // SAFETY: `boundaries` holds 2 aligned StateRec items disjoint from `out_boundary`.
+    let tag_boundary = unsafe {
+        accept_sentence_at(
+            boundaries.as_ptr(),
+            boundaries.len() as i32,
+            &mut out_boundary,
+        )
+    };
+    assert_eq!(tag_boundary, 1);
+    assert_eq!(out_boundary.site, 4);
+    assert_eq!(out_boundary.margin, 520_000);
+
+    // Overlapping `out` inside `recs` range must be refused with E_CALLER_CONTRACT.
+    let overlap_recs = [buffered_record()];
+    let out_overlapping = overlap_recs.as_ptr() as *mut VerdictOut;
+    // SAFETY: pointer is aligned in stack array; overlap check refuses before read/write.
+    assert_eq!(
+        unsafe { accept_sentence_at(overlap_recs.as_ptr(), 1, out_overlapping) },
+        E_CALLER_CONTRACT
+    );
 }

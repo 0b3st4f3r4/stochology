@@ -17,8 +17,8 @@ mod common;
 
 use common::{buffered_record, diagnosis_out, regime_out, triple, verdict_out};
 use stoch_abi::{
-    accept_at, diagnose_at, step_at, store_overlaps, store_span, vectors_hash_at, DiagnosisOut,
-    RegimeOut, StateRec, StepTriple, E_CALLER_CONTRACT, MAX_STEPS,
+    accept_at, accept_sentence_at, diagnose_at, step_at, store_overlaps, store_span,
+    vectors_hash_at, DiagnosisOut, RegimeOut, StateRec, StepTriple, E_CALLER_CONTRACT, MAX_STEPS,
 };
 
 /// The bytes the store occupies, as the module computes them (`MAX_STEPS` slots of 80 bytes).
@@ -104,6 +104,9 @@ fn accept_refuses_a_record_that_overlaps_the_store() {
     // SAFETY: `start` is 8-aligned inside the static guard and refused before dereference.
     let answer = unsafe { accept_at(start as *const StateRec, &mut out) };
     assert_eq!(answer, E_CALLER_CONTRACT);
+    // SAFETY: `start` is 8-aligned inside the static guard and refused before dereference.
+    let sentence_answer = unsafe { accept_sentence_at(start as *const StateRec, 1, &mut out) };
+    assert_eq!(sentence_answer, E_CALLER_CONTRACT);
 }
 
 #[test]

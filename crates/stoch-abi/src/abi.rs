@@ -1,8 +1,8 @@
 //! The one module that touches a caller's memory.
 //!
 //! Everything in this file is the linear boundary of the archived design document
-//! (`02-arquitetura.md` §2): the pointer gates, the five exports and their pointer
-//! forms. Nothing outside this file may reach a raw pointer, which is what the
+//! (`02-arquitetura.md` §2): the pointer gates, the six function exports (seven including
+//! linear memory) and their pointer forms. Nothing outside this file may reach a raw pointer, which is what the
 //! crate-level `deny` and the single `allow` below make checkable rather than
 //! conventional: a second boundary would need a second `allow`, and a second `allow`
 //! is what the boundary test refuses.
@@ -16,10 +16,11 @@
 use core::mem::{align_of, size_of};
 use core::sync::atomic::AtomicU64;
 
-use stoch_core::{DiagnosisFold, StepReading};
+use stoch_core::{DiagnosisFold, Site, StepReading, UnparsableReason, Verdict};
 
 use crate::codec::{
-    accept_record, diagnosis_to_wire, step_record, triple_to_reading, DiagnosisOut, RegimeOut,
+    accept_record, accept_step_stages_1_3_record, accept_step_stages_4_5_record,
+    diagnosis_to_wire, encode_verdict, step_record, triple_to_reading, DiagnosisOut, RegimeOut,
     StateRec, StepTriple, VerdictOut, ABI_VERSION, E_CALLER_CONTRACT, MAX_STEPS,
 };
 
@@ -92,6 +93,21 @@ pub fn store_overlaps(ptr: usize, len: usize) -> bool {
     }
 }
 
+/// Whether `[a_start, a_start + a_len)` and `[b_start, b_start + b_len)` intersect.
+#[inline]
+fn ranges_overlap(a_start: usize, a_len: usize, b_start: usize, b_len: usize) -> bool {
+    if a_len == 0 || b_len == 0 {
+        return false;
+    }
+    let Some(a_end) = a_start.checked_add(a_len) else {
+        return true;
+    };
+    let Some(b_end) = b_start.checked_add(b_len) else {
+        return true;
+    };
+    a_start < b_end && b_start < a_end
+}
+
 /// Whether a record pointer may be read or written: non-null, aligned, in memory,
 /// and not inside the module's own static guard.
 #[inline]
@@ -162,6 +178,28 @@ pub unsafe extern "C" fn accept(rec: i32, out: i32) -> i32 {
     unsafe {
         accept_at(
             rec as usize as *const StateRec,
+            out as usize as *mut VerdictOut,
+        )
+    }
+}
+
+/// Judge an ordered N-step sentence under Appendix B.1 two-pass semantics.
+///
+/// Returns the verdict tag `0 ..= 3`, or a negative code. On any negative return
+/// `out` is untouched.
+///
+/// # Safety
+///
+/// `recs` must point to `len` readable [`StateRec`] records and `out` to a disjoint
+/// writable [`VerdictOut`] in linear memory, or invalid pointers/lengths (which are
+/// refused with [`E_CALLER_CONTRACT`]).
+#[no_mangle]
+pub unsafe extern "C" fn accept_sentence(recs: i32, len: i32, out: i32) -> i32 {
+    // SAFETY: all three arguments are validated inside `accept_sentence_at`.
+    unsafe {
+        accept_sentence_at(
+            recs as usize as *const StateRec,
+            len,
             out as usize as *mut VerdictOut,
         )
     }
@@ -277,6 +315,103 @@ pub unsafe fn accept_at(rec: *const StateRec, out: *mut VerdictOut) -> i32 {
     tag
 }
 
+/// The pointer form of [`accept_sentence`].
+///
+/// Executes Pass 1 (`Stages 1–3`) across all `len` records before Pass 2 (`Stages 4–5`)
+/// in `O(1)` stack space, matching `stoch_core::accept_sentence`.
+///
+/// # Safety
+///
+/// `recs` must point to `len` readable [`StateRec`] records and `out` to a disjoint
+/// writable [`VerdictOut`] inside this module's memory; `len` must satisfy `0 ..= MAX_STEPS`.
+pub unsafe fn accept_sentence_at(recs: *const StateRec, len: i32, out: *mut VerdictOut) -> i32 {
+    if !admissible(out as usize, size_of::<VerdictOut>(), align_of::<VerdictOut>()) {
+        return E_CALLER_CONTRACT;
+    }
+    if len < 0 {
+        return E_CALLER_CONTRACT;
+    }
+    let len = len as usize;
+    if len > MAX_STEPS {
+        return E_CALLER_CONTRACT;
+    }
+    if len == 0 {
+        let (tag, written) = encode_verdict(Verdict::Unparsable {
+            reason: UnparsableReason::Skeleton,
+        });
+        // SAFETY: `out` was checked non-null, aligned, in range, and clear of the guard.
+        unsafe { core::ptr::write(out, written) };
+        return tag;
+    }
+
+    let Some(in_bytes) = len.checked_mul(size_of::<StateRec>()) else {
+        return E_CALLER_CONTRACT;
+    };
+    if !admissible(recs as usize, in_bytes, align_of::<StateRec>())
+        || ranges_overlap(
+            recs as usize,
+            in_bytes,
+            out as usize,
+            size_of::<VerdictOut>(),
+        )
+    {
+        return E_CALLER_CONTRACT;
+    }
+
+    // Pass 1: Stages 1–3 across all steps before any Stage 4 fold.
+    let mut index = 0usize;
+    while index < len {
+        // SAFETY: `[recs, recs + len)` is aligned, in range, and disjoint from `out`.
+        let record = unsafe { core::ptr::read(recs.add(index)) };
+        match accept_step_stages_1_3_record(&record) {
+            Ok(Some(early)) => {
+                let (tag, written) = encode_verdict(early);
+                // SAFETY: `out` was checked writable for 64 bytes and disjoint from `recs`.
+                unsafe { core::ptr::write(out, written) };
+                return tag;
+            }
+            Ok(None) => {}
+            Err(code) => return code,
+        }
+        index += 1;
+    }
+
+    // Pass 2: Stages 4–5 step by step, halting on earliest Unparsable/Collapse.
+    let mut best_boundary: Option<(Site, i64)> = None;
+    let mut index = 0usize;
+    while index < len {
+        // SAFETY: `[recs, recs + len)` is aligned, in range, and disjoint from `out`.
+        let record = unsafe { core::ptr::read(recs.add(index)) };
+        let verdict = match accept_step_stages_4_5_record(&record) {
+            Ok(v) => v,
+            Err(code) => return code,
+        };
+        match verdict {
+            v @ (Verdict::Unparsable { .. } | Verdict::Collapse { .. }) => {
+                let (tag, written) = encode_verdict(v);
+                // SAFETY: `out` was checked writable for 64 bytes and disjoint from `recs`.
+                unsafe { core::ptr::write(out, written) };
+                return tag;
+            }
+            Verdict::Boundary { site, margin } => match best_boundary {
+                Some((_, best_margin)) if margin >= best_margin => {}
+                _ => best_boundary = Some((site, margin)),
+            },
+            Verdict::Interior => {}
+        }
+        index += 1;
+    }
+
+    let final_verdict = match best_boundary {
+        Some((site, margin)) => Verdict::Boundary { site, margin },
+        None => Verdict::Interior,
+    };
+    let (tag, written) = encode_verdict(final_verdict);
+    // SAFETY: `out` was checked writable for 64 bytes and disjoint from `recs`.
+    unsafe { core::ptr::write(out, written) };
+    tag
+}
+
 /// The pointer form of [`diagnose`].
 ///
 /// # Safety
@@ -337,9 +472,9 @@ mod port_tests {
     use super::*;
 
     #[test]
-    fn the_version_is_one_and_never_zero() {
-        assert_eq!(abi_version(), 1);
-        assert_eq!(ABI_VERSION, 1);
+    fn the_version_is_two_and_never_zero() {
+        assert_eq!(abi_version(), 2);
+        assert_eq!(ABI_VERSION, 2);
     }
 
     #[test]
@@ -349,11 +484,16 @@ mod port_tests {
             assert_eq!(vectors_hash_at(core::ptr::null_mut()), E_CALLER_CONTRACT);
             assert_eq!(step_at(core::ptr::null(), core::ptr::null_mut()), E_CALLER_CONTRACT);
             assert_eq!(accept_at(core::ptr::null(), core::ptr::null_mut()), E_CALLER_CONTRACT);
+            assert_eq!(
+                accept_sentence_at(core::ptr::null(), 0, core::ptr::null_mut()),
+                E_CALLER_CONTRACT
+            );
             assert_eq!(diagnose_at(core::ptr::null(), 0, core::ptr::null_mut()), E_CALLER_CONTRACT);
 
             assert_eq!(vectors_hash(0), E_CALLER_CONTRACT);
             assert_eq!(step(0, 0), E_CALLER_CONTRACT);
             assert_eq!(accept(0, 0), E_CALLER_CONTRACT);
+            assert_eq!(accept_sentence(0, 0, 0), E_CALLER_CONTRACT);
             assert_eq!(diagnose(0, 0, 0), E_CALLER_CONTRACT);
         }
         assert!(store_overlaps(usize::MAX, 1));

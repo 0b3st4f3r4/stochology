@@ -242,6 +242,7 @@ static const char *const REQUIRED_SYMBOLS[] = {
     "vectors_hash",
     "step",
     "accept",
+    "accept_sentence",
     "diagnose",
 };
 
@@ -266,16 +267,17 @@ static int load_abi(const char *so_path, stoch_abi_syms_t *syms) {
     }
     syms->dl_handle = handle;
 
-    void *dests[5] = {
+    void *dests[6] = {
         &syms->abi_version,
         &syms->vectors_hash,
         &syms->step,
         &syms->accept,
+        &syms->accept_sentence,
         &syms->diagnose,
     };
     size_t n_syms = sizeof(REQUIRED_SYMBOLS) / sizeof(REQUIRED_SYMBOLS[0]);
     for (size_t i = 0; i < n_syms; i++) {
-        if (i >= 5 || load_symbol(handle, REQUIRED_SYMBOLS[i], dests[i]) != 0) {
+        if (i >= 6 || load_symbol(handle, REQUIRED_SYMBOLS[i], dests[i]) != 0) {
             dlclose(handle);
             syms->dl_handle = NULL;
             return -1;
@@ -1040,9 +1042,10 @@ static int verify_caller_contract_and_d1_d14(
     CHECK(arena->verdict_out->site == 1);
     CHECK(arena->verdict_out->margin == INT64_C(149999));
 
-    /* D11 + D12: 5 closed exports loaded and SHA-256 fixture parity */
+    /* D11 + D12: 6 closed exports loaded and SHA-256 fixture parity */
     CHECK(syms->abi_version != NULL && syms->vectors_hash != NULL &&
-          syms->step != NULL && syms->accept != NULL && syms->diagnose != NULL);
+          syms->step != NULL && syms->accept != NULL &&
+          syms->accept_sentence != NULL && syms->diagnose != NULL);
     int32_t dig_ptr = arena_ptr_i32(arena, arena->digest, STOCH_DIGEST_BYTES);
     CHECK(syms->vectors_hash(dig_ptr) == 0);
     CHECK(memcmp(arena->digest, disk_digest, STOCH_DIGEST_BYTES) == 0);
@@ -1074,6 +1077,29 @@ static int verify_caller_contract_and_d1_d14(
     CHECK(stoch_decode_verdict(STOCH_VERDICT_UNPARSABLE, &bad_ver, &ver_dec) == STOCH_E_UNKNOWN_PAYLOAD);
     bad_ver.reason = 1;
     CHECK(stoch_decode_verdict(STOCH_VERDICT_INTERIOR, &bad_ver, &ver_dec) == STOCH_E_UNKNOWN_PAYLOAD);
+
+    /* ABI v2 accept_sentence: empty skeleton, Pass 1 preemption, and E_CALLER_CONTRACT */
+    CHECK(syms->accept_sentence(0, 0, ver_ptr) == STOCH_VERDICT_UNPARSABLE);
+    CHECK(arena->verdict_out->reason == 1);
+    stoch_state_rec_t *sent_recs = (stoch_state_rec_t *)(void *)arena->triples;
+    int32_t sent_ptr = arena_ptr_i32(arena, sent_recs, 2 * sizeof(stoch_state_rec_t));
+    sent_recs[0] = make_base_state();
+    sent_recs[0].l = 200; sent_recs[0].u = 400; sent_recs[0].c = 120;
+    sent_recs[0].tts = 20; sent_recs[0].ttr_eff = 10;
+    sent_recs[0].site = 1; sent_recs[0].step_index = 0;
+    for (size_t i = 0; i < 7; i++) sent_recs[0].guard[i] = 500000;
+    sent_recs[0].guard[0] = 149999; /* Stage 4 Boundary on step 0 */
+    sent_recs[1] = sent_recs[0];
+    sent_recs[1].step_index = 1;
+    sent_recs[1].guard[0] = STOCH_SCORE_MISSING;
+    sent_recs[1].guard[1] = STOCH_SCORE_MISSING;
+    sent_recs[1].guard[2] = STOCH_SCORE_MISSING; /* Stage 2 epistemic AxialCoverage on step 1 preempts */
+    CHECK(syms->accept_sentence(sent_ptr, 2, ver_ptr) == STOCH_VERDICT_UNPARSABLE);
+    CHECK(arena->verdict_out->reason == 2);
+    CHECK(syms->accept_sentence(0, 1, ver_ptr) == STOCH_E_CALLER_CONTRACT);
+    CHECK(syms->accept_sentence(sent_ptr + 1, 2, ver_ptr) == STOCH_E_CALLER_CONTRACT);
+    CHECK(syms->accept_sentence(sent_ptr, -1, ver_ptr) == STOCH_E_CALLER_CONTRACT);
+    CHECK(syms->accept_sentence(sent_ptr, 1, 0) == STOCH_E_CALLER_CONTRACT);
 
     return 0;
 }

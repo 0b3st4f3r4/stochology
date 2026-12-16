@@ -446,6 +446,7 @@ type Exports = {
   vectors_hash: (out: number) => number;
   step: (rec: number, out: number) => number;
   accept: (rec: number, out: number) => number;
+  accept_sentence: (recs: number, len: number, out: number) => number;
   diagnose: (triples: number, len: number, out: number) => number;
 };
 
@@ -459,6 +460,7 @@ export interface Core {
   digestHex(): string;
   step(state: StateRecord): Regime;
   accept(state: StateRecord): Verdict;
+  acceptSentence(states: readonly StateRecord[]): Verdict;
   diagnose(triples: StepTriple[]): DiagnosisOut;
   /** Grows the module's memory so `steps` strides fit, and returns the new page count. */
   reserve(steps: number): number;
@@ -473,6 +475,7 @@ const REQUIRED_EXPORTS = [
   "vectors_hash",
   "step",
   "accept",
+  "accept_sentence",
   "diagnose",
 ] as const;
 
@@ -573,8 +576,7 @@ export function open(
     return base;
   };
 
-  const write = (state: StateRecord): number => {
-    const offset = ensure(1);
+  const writeStateAt = (offset: number, state: StateRecord): void => {
     for (const [at, is64, key, wire] of STATE_FIELDS) {
       const val = state[key] ?? 0;
       if (is64) view.setBigInt64(offset + at, i64(val, wire), true);
@@ -587,8 +589,22 @@ export function open(
       view.setBigInt64(offset + 120 + k * 8, i64(state.guard[k], `guard[${k}]`), true);
     }
     new Uint8Array(view.buffer, offset + 216, STATE_REC_BYTES - 216).fill(0);
+  };
+
+  const write = (state: StateRecord): number => {
+    const offset = ensure(1);
+    writeStateAt(offset, state);
     return offset;
   };
+
+  const readVerdictAt = (tag: number, out: number): Verdict =>
+    decodeVerdict(tag, {
+      proposition: view.getInt32(out, true),
+      site: view.getInt32(out + 4, true),
+      margin: view.getBigInt64(out + 8, true),
+      atStep: view.getBigInt64(out + 16, true),
+      reason: view.getInt32(out + 24, true),
+    });
 
   ensure(1);
 
@@ -629,13 +645,23 @@ export function open(
       const tag = live.accept(at, out);
       if (tag < 0) core(tag, "accept");
       refresh();
-      return decodeVerdict(tag, {
-        proposition: view.getInt32(out, true),
-        site: view.getInt32(out + 4, true),
-        margin: view.getBigInt64(out + 8, true),
-        atStep: view.getBigInt64(out + 16, true),
-        reason: view.getInt32(out + 24, true),
-      });
+      return readVerdictAt(tag, out);
+    },
+    acceptSentence(states: readonly StateRecord[]): Verdict {
+      assertOpen();
+      if (states.length > MAX_STEPS) {
+        throw new AbiError("E_ARENA_OVERFLOW", `${states.length} steps exceeds ${MAX_STEPS}`);
+      }
+      const at = ensure(states.length);
+      const out = at + VERDICT_OUT_AT;
+      const stride = at + ARENA_HEADER_BYTES;
+      for (let i = 0; i < states.length; i += 1) {
+        writeStateAt(stride + i * STATE_REC_BYTES, states[i]);
+      }
+      const tag = live.accept_sentence(stride, states.length, out);
+      if (tag < 0) core(tag, "accept_sentence");
+      refresh();
+      return readVerdictAt(tag, out);
     },
     diagnose(triples: StepTriple[]): DiagnosisOut {
       assertOpen();

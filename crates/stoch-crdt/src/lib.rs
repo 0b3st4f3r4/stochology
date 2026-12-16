@@ -34,14 +34,14 @@ mod rehab;
 mod witness;
 
 pub use degree::DegreeLieProof;
-pub use dtn::{StoreCarryBundle, StoreCarryQueue};
-pub use epoch::{LeontiefEpochState, SpentCapabilities};
+pub use dtn::{BundlePriority, PriorityBundle, StoreCarryBundle, StoreCarryQueue};
+pub use epoch::{EpochTransitionCert, LeontiefEpochState, SpentCapabilities, DOMAIN_EPOCH_CERT};
 pub use rehab::{ExilePhase, RehabLattice, RehabPolicy};
 pub use witness::{
     cross_witness_median, cross_witness_reconcile, cross_witness_reconcile_audited,
     cross_witness_reconcile_quorum, cross_witness_reconcile_quorum_audited,
     EquivocationCertificate, SignedWitness, WitnessAuditReport, WitnessDiscard,
-    WitnessDiscardReason, WitnessOutcome,
+    WitnessDiscardReason, WitnessOutcome, WITNESS_PAYLOAD_LEN,
 };
 
 /// Fixed-point unit corresponding to `1.0` in millionths.

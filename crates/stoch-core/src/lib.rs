@@ -130,8 +130,8 @@ mod sha256;
 mod step;
 
 pub use accept::{
-    accept, accept_sentence, Assessment, AxialReadings, AxisReading, Budget, Declared, Sentence,
-    Transcript, UnparsableReason, Verdict,
+    accept, accept_sentence, accept_step_stages_1_3, accept_step_stages_4_5, Assessment,
+    AxialReadings, AxisReading, Budget, Declared, Sentence, Transcript, UnparsableReason, Verdict,
 };
 pub use diagnose::{
     diagnose, AxisMask, Diagnosis, DiagnosisFold, DiagnosisView, StepReading, Trajectory,

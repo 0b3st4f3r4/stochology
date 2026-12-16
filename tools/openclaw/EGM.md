@@ -2,7 +2,7 @@
 
 ## Overview
 
-Bootstrap utility (`bootstrap.py`) for rendering and installing OpenClaw workspace templates (`stochology-contract.md`, `workspace/policy.jsonc`, and twelve role-specific `AGENTS.md` files), merging deterministic harness/agent/plugin settings into `~/.openclaw/openclaw.json` without overwriting existing secrets, and launching an on-demand loopback Serena Rust LSP MCP server (`serena_mcp.sh`).
+Bootstrap utility (`bootstrap.py`) for rendering and installing OpenClaw workspace templates (`stochology-contract.md`, `workspace/policy.jsonc`, and twelve role-specific `AGENTS.md` files), merging deterministic harness/agent/plugin settings (`stochology-harness`, `stochology-membrane`) into `~/.openclaw/openclaw.json` without overwriting existing secrets, provisioning the `0o700` `run/` socket directory, and launching an on-demand loopback Serena Rust LSP MCP server (`serena_mcp.sh`). Companion plugin package `tools/openclaw/membrane/` implements the zero-import WASM + UDS sidecar (`stoch-membrane-daemon`) Gateway membrane.
 
 ## Interface
 
@@ -28,7 +28,7 @@ Bootstrap utility (`bootstrap.py`) for rendering and installing OpenClaw workspa
 
 ## Invariants
 
-- `_deep_merge_preserve_secrets` deep-merges template tools, agents (defaults and entries), and `plugins.entries` into existing `openclaw.json` while preserving unknown local fields/secrets and explicitly removing `plugins.allow` (`[bootstrap.py:_deep_merge_preserve_secrets]`).
+- `_deep_merge_preserve_secrets` deep-merges template tools (`codeMode`, `agentToAgent`, `sessions`), agents (defaults and entries), and `plugins.entries` into existing `openclaw.json` while preserving unknown local fields/secrets and explicitly removing `plugins.allow` (`[bootstrap.py:_deep_merge_preserve_secrets]`).
 - `_atomic_write_text` writes UTF-8 with LF newlines to a temporary file in the target parent directory, applies explicit permissions (`0o644` for rendered markdown/policy files, `0o600` for `openclaw.json`), swaps atomically via `os.replace`, and cleans up temporary files on exit (`[bootstrap.py:_atomic_write_text]`).
 - `run_bootstrap` records any remaining `{{[A-Z0-9_]+}}` tokens in `unresolved_placeholders`; `main` returns exit code `1` when `unresolved_placeholders` is non-empty (`[bootstrap.py:run_bootstrap]`, `[bootstrap.py:main]`).
 - When `dry_run=True`, no files are written or backed up; when `skip_config=True`, `openclaw.json` is neither read nor modified (`[bootstrap.py:run_bootstrap]`).
@@ -38,7 +38,7 @@ Bootstrap utility (`bootstrap.py`) for rendering and installing OpenClaw workspa
 
 - `detect_paired_host_node` spawns subprocess `['openclaw', 'nodes', 'status', '--json']` with `timeout=6` when `openclaw` is on `PATH` (`[bootstrap.py:detect_paired_host_node]`).
 - `run_bootstrap` reads template files from `TEMPLATES_DIR` and existing `openclaw.json` from `openclaw_dir` (`[bootstrap.py:run_bootstrap]`).
-- `_atomic_write_text` creates parent directories and atomically writes `stochology-contract.md`, `workspace/policy.jsonc`, 12 workspace `AGENTS.md` files (`0o644`), and `openclaw.json` (`0o600`) when `dry_run=False` (`[bootstrap.py:_atomic_write_text]`).
+- `_atomic_write_text` creates parent directories and atomically writes `stochology-contract.md`, `workspace/policy.jsonc`, 12 workspace `AGENTS.md` files (`0o644`), and `openclaw.json` (`0o600`), while `run_bootstrap` ensures `openclaw_dir/run` (`0o700`) exists when `dry_run=False` (`[bootstrap.py:_atomic_write_text]`, `[bootstrap.py:run_bootstrap]`).
 - `run_bootstrap` backs up existing `openclaw.json` to `openclaw.json.bak-bootstrap` via `shutil.copy2` before overwriting when `dry_run=False` and `skip_config=False` (`[bootstrap.py:run_bootstrap]`).
 - `main` prints a JSON summary to stdout (`[bootstrap.py:main]`).
 - `serena_mcp.sh` sets `GIT_GUARD` and replaces the shell process (`exec uvx`) with `serena start-mcp-server` on the repository root (`[serena_mcp.sh:REPO_ROOT]`).

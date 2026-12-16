@@ -407,6 +407,11 @@ impl RehabLattice {
 }
 
 impl JoinSemilattice for RehabLattice {
+    /// Merges two [`RehabLattice`] states; protocol callers MUST use [`RehabLattice::join_checked`].
+    ///
+    /// Note: on `subject_id` mismatch this trait impl picks the smaller `subject_id` only to
+    /// satisfy total lattice axioms in homogeneous algebraic property tests; host callers
+    /// must invoke [`RehabLattice::join_checked`] so cross-subject merges fail closed.
     fn join(&mut self, other: &Self) {
         if self.subject_id != other.subject_id {
             if other.subject_id < self.subject_id {

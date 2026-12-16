@@ -237,9 +237,9 @@ class TestDivergencePoints(unittest.TestCase):
     def test_D11_required_exports_and_cdylib_surface(self) -> None:
         with open_core() as isolated:
             names = isolated.export_names()
-            for name in ("abi_version", "vectors_hash", "step", "accept", "diagnose"):
+            for name in ("abi_version", "vectors_hash", "step", "accept", "accept_sentence", "diagnose"):
                 self.assertIn(name, names)
-            self.assertEqual(len(names), 5)
+            self.assertEqual(len(names), 6)
 
     def test_D12_vectors_hash_matches_fixture_on_disk(self) -> None:
         fixture = find_repo_root() / "crates" / "stoch-core" / "vectors.kv"
@@ -389,13 +389,43 @@ class TestCodecsParityAndSeparation(unittest.TestCase):
             with self.assertRaises(AbiError) as err_accept:
                 core.accept(view)  # type: ignore[arg-type]
             self.assertEqual(err_accept.exception.abi_code, "E_EX_POST_SEPARATION")
+            with self.assertRaises(AbiError) as err_accept_sentence:
+                core.accept_sentence([view])  # type: ignore[list-item]
+            self.assertEqual(err_accept_sentence.exception.abi_code, "E_EX_POST_SEPARATION")
             with self.assertRaises(AbiError) as err_encode:
                 encode_state_rec(view)  # type: ignore[arg-type]
             self.assertEqual(err_encode.exception.abi_code, "E_EX_POST_SEPARATION")
 
+    def test_accept_sentence_preemption_and_bounds(self) -> None:
+        with open_core() as core:
+            empty = core.accept_sentence([])
+            self.assertEqual((empty.tag, empty.reason), (3, 1))
+
+            boundary_first = base_state(
+                step_index=0,
+                site=1,
+                guard=(149_999, 500_000, 500_000, 500_000, 500_000, 500_000, 500_000),
+            )
+            missing_second = base_state(
+                step_index=1,
+                site=1,
+                guard=(-1, -1, -1, 500_000, 500_000, 500_000, 500_000),
+            )
+            preempted_later = core.accept_sentence([boundary_first, missing_second])
+            self.assertEqual((preempted_later.tag, preempted_later.reason), (3, 2))
+
+            over = [base_state()] * (MAX_STEPS + 1)
+            with self.assertRaises(AbiError) as err_over:
+                core.accept_sentence(over)
+            self.assertEqual(err_over.exception.abi_code, "E_ARENA_OVERFLOW")
+
+            with self.assertRaises(AbiError) as err_core:
+                core.accept_sentence([base_state(site=1, proposition=2)])
+            self.assertEqual((err_core.exception.abi_code, err_core.exception.core_code), ("E_CORE", -11))
+
     def test_handshake_close_and_verdict_decoding(self) -> None:
         with self.assertRaises(AbiError) as err_ver:
-            open_core(expected_version=2)
+            open_core(expected_version=ABI_VERSION + 1)
         self.assertEqual(err_ver.exception.abi_code, "E_ABI_VERSION")
 
         with self.assertRaises(AbiError) as err_path:

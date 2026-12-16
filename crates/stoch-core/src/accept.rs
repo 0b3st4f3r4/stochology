@@ -511,6 +511,22 @@ pub fn accept(transcript: &Transcript) -> Result<Verdict, Error> {
     judge_stages_4_5(transcript)
 }
 
+/// Evaluates Stages 1–3 structural admissibility for one step of a streaming sentence.
+///
+/// Used by two-pass streaming adapters (such as linear-memory WASM bounds) that must
+/// complete Pass 1 across all steps in `O(1)` stack before running Pass 2 (`Stages 4–5`).
+pub fn accept_step_stages_1_3(transcript: &Transcript) -> Result<Option<Verdict>, Error> {
+    check_structural_stages(transcript)
+}
+
+/// Evaluates Stages 4–5 (Leontief fold and frontier band) for one step transcript.
+///
+/// Callers invoking this inside [`accept_sentence`]-equivalent two-pass streaming must
+/// ensure [`accept_step_stages_1_3`] returned `Ok(None)` across every step first.
+pub fn accept_step_stages_4_5(transcript: &Transcript) -> Result<Verdict, Error> {
+    judge_stages_4_5(transcript)
+}
+
 /// Evaluates an ordered N-step sentence sequentially under Appendix B.1 two-pass semantics.
 ///
 /// An empty sentence is quarantined as [`UnparsableReason::Skeleton`]. Pass 1 runs Stages 1-3

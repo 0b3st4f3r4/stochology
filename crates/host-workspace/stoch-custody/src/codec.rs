@@ -3,7 +3,8 @@
 use crate::error::CustodyError;
 use crate::hmac_sha256::{ct_eq, HmacKey};
 use crate::tables::{
-    DOMAIN_DELEG_SEQ, DOMAIN_META, DOMAIN_REOPEN, DOMAIN_REOPEN_COUNT, DOMAIN_SNAPSHOT,
+    DOMAIN_BASIN_RECEIPT, DOMAIN_CONTESTATION_LOG, DOMAIN_DELEG_SEQ, DOMAIN_META,
+    DOMAIN_REOPEN, DOMAIN_REOPEN_COUNT, DOMAIN_SNAPSHOT,
 };
 
 /// Decoded and HMAC-SHA256-verified entry on either [`crate::CONTROL_TAPE`] or [`crate::CONTINGENCY_TAPE`].
@@ -611,4 +612,336 @@ fn read_u32(slice: &[u8]) -> Result<u32, CustodyError> {
         .try_into()
         .map_err(|_| CustodyError::IntegrityCorruption("malformed u32 field"))?;
     Ok(u32::from_le_bytes(arr))
+}
+
+fn read_i64(slice: &[u8]) -> Result<i64, CustodyError> {
+    let arr: [u8; 8] = slice
+        .try_into()
+        .map_err(|_| CustodyError::IntegrityCorruption("malformed i64 field"))?;
+    Ok(i64::from_le_bytes(arr))
+}
+
+/// Caller-supplied parameters for recording an external reception-basin non-export receipt (`T7`).
+#[derive(Clone, Copy, PartialEq, Eq, Debug)]
+pub struct BasinAttestationInput {
+    /// Unique 32-byte receipt identifier.
+    pub receipt_id: [u8; 32],
+    /// Monotonic trajectory step sequence bound by this receipt.
+    pub step_seq: u64,
+    /// External receiver/community verifying public key (`!= custodian_pk`).
+    pub issuer_pk: [u8; 32],
+    /// Whether Free, Prior, and Informed Consent (`FPIC`) / non-export consent holds.
+    pub fpic_granted: bool,
+    /// Zero status-discounting flag (`delta_status == 0`, required `true`).
+    pub delta_status_zero: bool,
+    /// Content digest of the target control envelope being attested.
+    pub envelope_digest: [u8; 32],
+    /// World validity timestamp (`valid_ts <= tx_ts`).
+    pub valid_ts: u64,
+    /// Ledger transaction timestamp (`expires_at_ts > tx_ts`).
+    pub tx_ts: u64,
+    /// Expiration timestamp after which `is_basin_attested` returns `false`.
+    pub expires_at_ts: u64,
+    /// Optional ex-post `theta_basin` reading in millionths (`-1` when ex ante).
+    pub theta_basin_millionths: i64,
+    /// External issuer's 64-byte Ed25519 signature bytes over the canonical signing preimage.
+    pub issuer_sig: [u8; 64],
+}
+
+/// Decoded and `HMAC-SHA256`-verified reception-basin attestation record from [`crate::BASIN_RECEIPTS`].
+#[derive(Clone, Copy, PartialEq, Eq, Debug)]
+pub struct BasinAttestationRecord {
+    /// Unique 32-byte receipt identifier.
+    pub receipt_id: [u8; 32],
+    /// Trajectory step sequence bound by this receipt.
+    pub step_seq: u64,
+    /// External receiver/community public key (`!= custodian_pk`).
+    pub issuer_pk: [u8; 32],
+    /// Whether `FPIC` / non-export consent holds.
+    pub fpic_granted: bool,
+    /// Zero status-discounting flag (`true`).
+    pub delta_status_zero: bool,
+    /// Target control envelope digest.
+    pub envelope_digest: [u8; 32],
+    /// World validity timestamp.
+    pub valid_ts: u64,
+    /// Ledger transaction timestamp.
+    pub tx_ts: u64,
+    /// Receipt expiration timestamp.
+    pub expires_at_ts: u64,
+    /// Optional `theta_basin` reading in millionths (`-1` if unprovided ex ante).
+    pub theta_basin_millionths: i64,
+    /// External issuer's Ed25519 signature bytes.
+    pub issuer_sig: [u8; 64],
+    /// Domain-separated `RFC 2104 HMAC-SHA256` seal tag.
+    pub seal_hash: [u8; 32],
+}
+
+/// Canonical 168-byte preimage signed by the external basin issuer (`DOMAIN_BASIN_RECEIPT || fields`).
+#[must_use]
+pub fn canonical_basin_signing_payload(input: &BasinAttestationInput) -> [u8; 168] {
+    let mut out = [0_u8; 168];
+    out[0..30].copy_from_slice(DOMAIN_BASIN_RECEIPT);
+    out[30..62].copy_from_slice(&input.receipt_id);
+    out[62..70].copy_from_slice(&input.step_seq.to_le_bytes());
+    out[70..102].copy_from_slice(&input.issuer_pk);
+    out[102] = u8::from(input.fpic_granted);
+    out[103] = u8::from(input.delta_status_zero);
+    out[104..136].copy_from_slice(&input.envelope_digest);
+    out[136..144].copy_from_slice(&input.valid_ts.to_le_bytes());
+    out[144..152].copy_from_slice(&input.tx_ts.to_le_bytes());
+    out[152..160].copy_from_slice(&input.expires_at_ts.to_le_bytes());
+    out[160..168].copy_from_slice(&input.theta_basin_millionths.to_le_bytes());
+    out
+}
+
+pub(crate) fn build_basin_receipt(
+    mac_key: &HmacKey,
+    input: &BasinAttestationInput,
+) -> Result<BasinAttestationRecord, CustodyError> {
+    let preimage = canonical_basin_signing_payload(input);
+    let seal_hash = mac_key.mac(&[&preimage, &input.issuer_sig])?;
+    Ok(BasinAttestationRecord {
+        receipt_id: input.receipt_id,
+        step_seq: input.step_seq,
+        issuer_pk: input.issuer_pk,
+        fpic_granted: input.fpic_granted,
+        delta_status_zero: input.delta_status_zero,
+        envelope_digest: input.envelope_digest,
+        valid_ts: input.valid_ts,
+        tx_ts: input.tx_ts,
+        expires_at_ts: input.expires_at_ts,
+        theta_basin_millionths: input.theta_basin_millionths,
+        issuer_sig: input.issuer_sig,
+        seal_hash,
+    })
+}
+
+pub(crate) fn encode_basin_receipt(rec: &BasinAttestationRecord) -> [u8; 234] {
+    let mut out = [0_u8; 234];
+    out[0..32].copy_from_slice(&rec.receipt_id);
+    out[32..40].copy_from_slice(&rec.step_seq.to_le_bytes());
+    out[40..72].copy_from_slice(&rec.issuer_pk);
+    out[72] = u8::from(rec.fpic_granted);
+    out[73] = u8::from(rec.delta_status_zero);
+    out[74..106].copy_from_slice(&rec.envelope_digest);
+    out[106..114].copy_from_slice(&rec.valid_ts.to_le_bytes());
+    out[114..122].copy_from_slice(&rec.tx_ts.to_le_bytes());
+    out[122..130].copy_from_slice(&rec.expires_at_ts.to_le_bytes());
+    out[130..138].copy_from_slice(&rec.theta_basin_millionths.to_le_bytes());
+    out[138..202].copy_from_slice(&rec.issuer_sig);
+    out[202..234].copy_from_slice(&rec.seal_hash);
+    out
+}
+
+pub(crate) fn decode_basin_receipt(
+    mac_key: &HmacKey,
+    expected_id: &[u8; 32],
+    bytes: &[u8],
+) -> Result<BasinAttestationRecord, CustodyError> {
+    if bytes.len() != 234 {
+        return Err(CustodyError::IntegrityCorruption("invalid basin receipt length"));
+    }
+    let receipt_id: [u8; 32] = bytes[0..32]
+        .try_into()
+        .map_err(|_| CustodyError::IntegrityCorruption("basin receipt_id width"))?;
+    if &receipt_id != expected_id {
+        return Err(CustodyError::IntegrityCorruption("basin receipt_id mismatch"));
+    }
+    let fpic_granted = match bytes[72] {
+        0 => false,
+        1 => true,
+        _ => return Err(CustodyError::IntegrityCorruption("invalid basin fpic flag")),
+    };
+    let delta_status_zero = match bytes[73] {
+        0 => false,
+        1 => true,
+        _ => return Err(CustodyError::IntegrityCorruption("invalid basin delta_status flag")),
+    };
+    let input = BasinAttestationInput {
+        receipt_id,
+        step_seq: read_u64(&bytes[32..40])?,
+        issuer_pk: bytes[40..72]
+            .try_into()
+            .map_err(|_| CustodyError::IntegrityCorruption("basin issuer_pk width"))?,
+        fpic_granted,
+        delta_status_zero,
+        envelope_digest: bytes[74..106]
+            .try_into()
+            .map_err(|_| CustodyError::IntegrityCorruption("basin envelope_digest width"))?,
+        valid_ts: read_u64(&bytes[106..114])?,
+        tx_ts: read_u64(&bytes[114..122])?,
+        expires_at_ts: read_u64(&bytes[122..130])?,
+        theta_basin_millionths: read_i64(&bytes[130..138])?,
+        issuer_sig: bytes[138..202]
+            .try_into()
+            .map_err(|_| CustodyError::IntegrityCorruption("basin issuer_sig width"))?,
+    };
+    ensure_bitemporal(input.valid_ts, input.tx_ts)
+        .map_err(|_| CustodyError::IntegrityCorruption("basin receipt bitemporal invariant broken"))?;
+    if input.expires_at_ts <= input.tx_ts || !input.delta_status_zero {
+        return Err(CustodyError::IntegrityCorruption("basin receipt invariant broken on disk"));
+    }
+    let expected = build_basin_receipt(mac_key, &input)?;
+    let stored_hash: [u8; 32] = bytes[202..234]
+        .try_into()
+        .map_err(|_| CustodyError::IntegrityCorruption("basin seal_hash width"))?;
+    if !ct_eq(&stored_hash, &expected.seal_hash) {
+        return Err(CustodyError::IntegrityCorruption("basin receipt HMAC mismatch"));
+    }
+    Ok(BasinAttestationRecord {
+        seal_hash: stored_hash,
+        ..expected
+    })
+}
+
+/// Verified frontline contestation payload submitted to [`crate::CONTESTATIONS`].
+#[derive(Clone, PartialEq, Eq, Debug)]
+pub struct ContestationLogInput {
+    /// Signing frontline observer/custodian public key.
+    pub issuer_pk: [u8; 32],
+    /// Epoch in which the contestation is filed.
+    pub epoch: u64,
+    /// `HMAC-SHA256` seal tag of the contested record or directive.
+    pub target_seal_hash: [u8; 32],
+    /// Zero status-discounting guarantee (`true` required).
+    pub delta_status_zero: bool,
+    /// Non-empty contestation statement bytes.
+    pub statement: Vec<u8>,
+    /// Ed25519 signature verified by the host caller ahead of persistence.
+    pub signature: [u8; 64],
+}
+
+/// Persisted and `HMAC-SHA256`-authenticated contestation entry in [`crate::CONTESTATIONS`].
+#[derive(Clone, PartialEq, Eq, Debug)]
+pub struct ContestationLogRecord {
+    /// Monotonic 1-based sequence number in `CONTESTATIONS`.
+    pub seq: u64,
+    /// Signing frontline observer/custodian public key.
+    pub issuer_pk: [u8; 32],
+    /// Epoch in which the contestation is filed.
+    pub epoch: u64,
+    /// Contested record seal tag.
+    pub target_seal_hash: [u8; 32],
+    /// Zero status-discounting guarantee (`true`).
+    pub delta_status_zero: bool,
+    /// Contestation statement bytes.
+    pub statement: Vec<u8>,
+    /// Issuer Ed25519 signature bytes.
+    pub signature: [u8; 64],
+    /// Domain-separated `RFC 2104 HMAC-SHA256` storage seal tag.
+    pub seal_hash: [u8; 32],
+}
+
+pub(crate) fn build_contestation_record(
+    mac_key: &HmacKey,
+    seq: u64,
+    input: &ContestationLogInput,
+) -> Result<ContestationLogRecord, CustodyError> {
+    if !input.delta_status_zero || input.statement.is_empty() {
+        return Err(CustodyError::IntegrityCorruption(
+            "contestation requires delta_status_zero == true and non-empty statement",
+        ));
+    }
+    let stmt_len = u32::try_from(input.statement.len()).map_err(|_| CustodyError::Overflow)?;
+    let seal_hash = mac_key.mac(&[
+        DOMAIN_CONTESTATION_LOG,
+        &seq.to_le_bytes(),
+        &input.issuer_pk,
+        &input.epoch.to_le_bytes(),
+        &input.target_seal_hash,
+        &[u8::from(input.delta_status_zero)],
+        &input.signature,
+        &stmt_len.to_le_bytes(),
+        &input.statement,
+    ])?;
+    Ok(ContestationLogRecord {
+        seq,
+        issuer_pk: input.issuer_pk,
+        epoch: input.epoch,
+        target_seal_hash: input.target_seal_hash,
+        delta_status_zero: input.delta_status_zero,
+        statement: input.statement.clone(),
+        signature: input.signature,
+        seal_hash,
+    })
+}
+
+pub(crate) fn encode_contestation_record(rec: &ContestationLogRecord) -> Result<Vec<u8>, CustodyError> {
+    let stmt_len = u32::try_from(rec.statement.len()).map_err(|_| CustodyError::Overflow)?;
+    let total_len = 149_usize
+        .checked_add(rec.statement.len())
+        .and_then(|n| n.checked_add(32))
+        .ok_or(CustodyError::Overflow)?;
+    let mut out = Vec::with_capacity(total_len);
+    out.extend_from_slice(&rec.seq.to_le_bytes());
+    out.extend_from_slice(&rec.issuer_pk);
+    out.extend_from_slice(&rec.epoch.to_le_bytes());
+    out.extend_from_slice(&rec.target_seal_hash);
+    out.push(u8::from(rec.delta_status_zero));
+    out.extend_from_slice(&rec.signature);
+    out.extend_from_slice(&stmt_len.to_le_bytes());
+    out.extend_from_slice(&rec.statement);
+    out.extend_from_slice(&rec.seal_hash);
+    Ok(out)
+}
+
+pub(crate) fn decode_contestation_record(
+    mac_key: &HmacKey,
+    expected_seq: u64,
+    bytes: &[u8],
+) -> Result<ContestationLogRecord, CustodyError> {
+    if bytes.len() < 182 {
+        return Err(CustodyError::IntegrityCorruption("truncated contestation record"));
+    }
+    let seq = read_u64(&bytes[0..8])?;
+    if seq != expected_seq {
+        return Err(CustodyError::IntegrityCorruption("contestation seq mismatch"));
+    }
+    let issuer_pk: [u8; 32] = bytes[8..40]
+        .try_into()
+        .map_err(|_| CustodyError::IntegrityCorruption("contestation issuer_pk width"))?;
+    let epoch = read_u64(&bytes[40..48])?;
+    let target_seal_hash: [u8; 32] = bytes[48..80]
+        .try_into()
+        .map_err(|_| CustodyError::IntegrityCorruption("contestation target_seal_hash width"))?;
+    let delta_status_zero = bytes[80] == 1;
+    if !delta_status_zero {
+        return Err(CustodyError::IntegrityCorruption("invalid contestation delta_status_zero"));
+    }
+    let signature: [u8; 64] = bytes[81..145]
+        .try_into()
+        .map_err(|_| CustodyError::IntegrityCorruption("contestation signature width"))?;
+    let stmt_len = usize::try_from(read_u32(&bytes[145..149])?).map_err(|_| CustodyError::Overflow)?;
+    if stmt_len == 0 {
+        return Err(CustodyError::IntegrityCorruption("empty contestation statement"));
+    }
+    let stmt_end = 149_usize.checked_add(stmt_len).ok_or(CustodyError::Overflow)?;
+    let expected_total = stmt_end.checked_add(32).ok_or(CustodyError::Overflow)?;
+    if bytes.len() != expected_total {
+        return Err(CustodyError::IntegrityCorruption("contestation record length mismatch"));
+    }
+    let statement = bytes[149..stmt_end].to_vec();
+    let stored_hash: [u8; 32] = bytes[stmt_end..expected_total]
+        .try_into()
+        .map_err(|_| CustodyError::IntegrityCorruption("contestation seal_hash width"))?;
+    let expected = build_contestation_record(
+        mac_key,
+        seq,
+        &ContestationLogInput {
+            issuer_pk,
+            epoch,
+            target_seal_hash,
+            delta_status_zero,
+            statement,
+            signature,
+        },
+    )?;
+    if !ct_eq(&stored_hash, &expected.seal_hash) {
+        return Err(CustodyError::IntegrityCorruption("contestation HMAC mismatch"));
+    }
+    Ok(ContestationLogRecord {
+        seal_hash: stored_hash,
+        ..expected
+    })
 }

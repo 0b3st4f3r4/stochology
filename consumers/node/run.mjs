@@ -438,4 +438,35 @@ if (lost.length !== 0 || grown.length !== 0) {
   process.exit(1);
 }
 if (diverged.length !== 0) process.exit(1);
+
+// Verify ABI v2 `accept_sentence` Pass 1 preemption and empty skeleton parity.
+const emptySentence = core.acceptSentence([]);
+if (emptySentence.tag !== 3 || emptySentence.reason !== 1) {
+  console.error(`acceptSentence([]) unexpected verdict: tag=${emptySentence.tag} reason=${emptySentence.reason}`);
+  process.exit(1);
+}
+const stepBoundary = {
+  ...BASE,
+  l: 200n,
+  u: 400n,
+  c: 120n,
+  tts: 20n,
+  ttrEff: 10n,
+  site: 1,
+  stepIndex: 0,
+  guard: [149_999n, 500_000n, 500_000n, 500_000n, 500_000n, 500_000n, 500_000n],
+};
+const stepMissing = {
+  ...stepBoundary,
+  stepIndex: 1,
+  guard: [-1n, -1n, -1n, 500_000n, 500_000n, 500_000n, 500_000n],
+};
+const preemptedSentence = core.acceptSentence([stepBoundary, stepMissing]);
+if (preemptedSentence.tag !== 3 || preemptedSentence.reason !== 2) {
+  console.error(
+    `acceptSentence preemption unexpected verdict: tag=${preemptedSentence.tag} reason=${preemptedSentence.reason}`,
+  );
+  process.exit(1);
+}
+
 console.log("consumer A agrees with the normative vectors");

@@ -21,16 +21,21 @@ use std::path::Path;
 use redb::{Database, Durability, ReadableTable, ReadableTableMetadata};
 use zeroize::Zeroizing;
 
-pub use crate::codec::{CounterInductiveReopen, CustodyHeads, TapeRecord};
+pub use crate::codec::{
+    canonical_basin_signing_payload, BasinAttestationInput, BasinAttestationRecord,
+    ContestationLogInput, ContestationLogRecord, CounterInductiveReopen, CustodyHeads, TapeRecord,
+};
 pub use crate::error::CustodyError;
 pub use crate::tables::{
-    CONTINGENCY_TAPE, CONTROL_TAPE, DELEGATION_SEQS, META, R0_SNAPSHOTS, REFUSED_R2_TARGETS,
-    REOPEN_COUNTS, REOPEN_LOG, SPENT_UCANS,
+    BASIN_RECEIPTS, CONTESTATIONS, CONTINGENCY_TAPE, CONTROL_TAPE, DELEGATION_SEQS, META,
+    R0_SNAPSHOTS, REFUSED_R2_TARGETS, REOPEN_COUNTS, REOPEN_LOG, SPENT_UCANS,
 };
 
 use crate::codec::{
-    build_reopen_record, build_tape_record, compute_key_tag, decode_heads, decode_reopen_count,
-    decode_reopen_record, decode_snapshot, decode_tape_record, encode_deleg_seq, encode_heads,
+    build_basin_receipt, build_contestation_record, build_reopen_record, build_tape_record,
+    compute_key_tag, decode_basin_receipt, decode_contestation_record, decode_heads,
+    decode_reopen_count, decode_reopen_record, decode_snapshot, decode_tape_record,
+    encode_basin_receipt, encode_contestation_record, encode_deleg_seq, encode_heads,
     encode_reopen_count, encode_reopen_record, encode_snapshot, encode_tape_record,
     ensure_bitemporal, verify_deleg_seq, verify_prev_link, verify_tag, SnapshotRecord,
 };
@@ -81,6 +86,8 @@ impl CustodyLedger {
                 let _ = tx.open_table(REFUSED_R2_TARGETS).map_err(map_storage)?;
                 let _ = tx.open_table(R0_SNAPSHOTS).map_err(map_storage)?;
                 let _ = tx.open_table(DELEGATION_SEQS).map_err(map_storage)?;
+                let _ = tx.open_table(BASIN_RECEIPTS).map_err(map_storage)?;
+                let _ = tx.open_table(CONTESTATIONS).map_err(map_storage)?;
                 let mut meta = tx.open_table(META).map_err(map_storage)?;
                 let existing = meta
                     .get(META_HEADS_KEY)
@@ -763,7 +770,147 @@ impl CustodyLedger {
             let _ = verify_deleg_seq(&self.mac_key, k.value(), v.value())?;
         }
 
+        let basin_receipts = tx.open_table(BASIN_RECEIPTS).map_err(map_storage)?;
+        for entry in basin_receipts.iter().map_err(map_storage)? {
+            let (k, v) = entry.map_err(map_storage)?;
+            let _ = decode_basin_receipt(&self.mac_key, k.value(), v.value())?;
+        }
+
+        let contestations = tx.open_table(CONTESTATIONS).map_err(map_storage)?;
+        let contest_count = contestations.len().map_err(map_storage)?;
+        for seq in 1..=contest_count {
+            let guard = contestations
+                .get(seq)
+                .map_err(map_storage)?
+                .ok_or(CustodyError::IntegrityCorruption("missing contestation sequence"))?;
+            let _ = decode_contestation_record(&self.mac_key, seq, guard.value())?;
+        }
+
         Ok(heads)
+    }
+
+    /// Persists an authenticated reception-basin non-export attestation (`G_basin(t)` / `FPIC`)
+    /// into [`BASIN_RECEIPTS`] with 2PC durability.
+    ///
+    /// Note: `stoch-custody` is symmetric-MAC storage only; host callers MUST cryptographically
+    /// verify `input.issuer_sig` over [`canonical_basin_signing_payload`] via
+    /// `stoch_host::verified_state::VerifiedStateBuilder::verify_and_record_basin_receipt`
+    /// before invoking this method.
+    ///
+    /// Rejects self-attestation (`issuer_pk == custodian_pk`), non-zero status discounting
+    /// (`!delta_status_zero`), expired windows (`expires_at_ts <= tx_ts`), bitemporal inversion
+    /// (`valid_ts > tx_ts`), and duplicate `receipt_id` replays.
+    pub fn record_basin_attestation(
+        &self,
+        custodian_pk: &[u8; 32],
+        input: &BasinAttestationInput,
+    ) -> Result<BasinAttestationRecord, CustodyError> {
+        ensure_bitemporal(input.valid_ts, input.tx_ts)?;
+        if &input.issuer_pk == custodian_pk {
+            return Err(CustodyError::IntegrityCorruption(
+                "basin receipt cannot be self-attested by custodian",
+            ));
+        }
+        if !input.delta_status_zero {
+            return Err(CustodyError::IntegrityCorruption(
+                "basin receipt requires delta_status_zero == true",
+            ));
+        }
+        if input.expires_at_ts <= input.tx_ts {
+            return Err(CustodyError::IntegrityCorruption(
+                "basin receipt expires_at_ts must exceed tx_ts",
+            ));
+        }
+
+        let tx = self.begin_durable_write()?;
+        let rec = {
+            let mut table = tx.open_table(BASIN_RECEIPTS).map_err(map_storage)?;
+            if let Some(existing) = table.get(&input.receipt_id).map_err(map_storage)? {
+                let _ = decode_basin_receipt(&self.mac_key, &input.receipt_id, existing.value())?;
+                return Err(CustodyError::ReplayRejected(input.receipt_id));
+            }
+            let rec = build_basin_receipt(&self.mac_key, input)?;
+            let encoded = encode_basin_receipt(&rec);
+            table
+                .insert(&input.receipt_id, encoded.as_slice())
+                .map_err(map_storage)?;
+            rec
+        };
+        tx.commit().map_err(map_storage)?;
+        Ok(rec)
+    }
+
+    /// Reads and `HMAC`-verifies a basin attestation receipt by `receipt_id`.
+    pub fn read_basin_attestation(
+        &self,
+        receipt_id: &[u8; 32],
+    ) -> Result<BasinAttestationRecord, CustodyError> {
+        let tx = self.db.begin_read().map_err(map_storage)?;
+        let table = tx.open_table(BASIN_RECEIPTS).map_err(map_storage)?;
+        let guard = table
+            .get(receipt_id)
+            .map_err(map_storage)?
+            .ok_or(CustodyError::MissingRecord("basin receipt absent"))?;
+        decode_basin_receipt(&self.mac_key, receipt_id, guard.value())
+    }
+
+    /// Returns `true` iff at least one `HMAC`-verified receipt in [`BASIN_RECEIPTS`] attests
+    /// `envelope_digest` with `fpic_granted == true`, `delta_status_zero == true`, and
+    /// active window `valid_ts <= now_ts < expires_at_ts`.
+    pub fn is_basin_attested(
+        &self,
+        envelope_digest: &[u8; 32],
+        now_ts: u64,
+    ) -> Result<bool, CustodyError> {
+        let tx = self.db.begin_read().map_err(map_storage)?;
+        let table = tx.open_table(BASIN_RECEIPTS).map_err(map_storage)?;
+        for entry in table.iter().map_err(map_storage)? {
+            let (k, v) = entry.map_err(map_storage)?;
+            let rec = decode_basin_receipt(&self.mac_key, k.value(), v.value())?;
+            if &rec.envelope_digest == envelope_digest
+                && rec.fpic_granted
+                && rec.delta_status_zero
+                && rec.valid_ts <= now_ts
+                && now_ts < rec.expires_at_ts
+            {
+                return Ok(true);
+            }
+        }
+        Ok(false)
+    }
+
+    /// Appends a verified frontline contestation entry into [`CONTESTATIONS`] with 2PC durability.
+    pub fn append_contestation(
+        &self,
+        input: &ContestationLogInput,
+    ) -> Result<ContestationLogRecord, CustodyError> {
+        let tx = self.begin_durable_write()?;
+        let rec = {
+            let mut table = tx.open_table(CONTESTATIONS).map_err(map_storage)?;
+            let next_seq = match table.last().map_err(map_storage)? {
+                Some((last_k, _)) => last_k.value().checked_add(1).ok_or(CustodyError::Overflow)?,
+                None => 1,
+            };
+            let rec = build_contestation_record(&self.mac_key, next_seq, input)?;
+            let encoded = encode_contestation_record(&rec)?;
+            table
+                .insert(next_seq, encoded.as_slice())
+                .map_err(map_storage)?;
+            rec
+        };
+        tx.commit().map_err(map_storage)?;
+        Ok(rec)
+    }
+
+    /// Reads and `HMAC`-verifies a contestation record by its 1-based sequence number.
+    pub fn read_contestation(&self, seq: u64) -> Result<ContestationLogRecord, CustodyError> {
+        let tx = self.db.begin_read().map_err(map_storage)?;
+        let table = tx.open_table(CONTESTATIONS).map_err(map_storage)?;
+        let guard = table
+            .get(seq)
+            .map_err(map_storage)?
+            .ok_or(CustodyError::MissingRecord("contestation record absent"))?;
+        decode_contestation_record(&self.mac_key, seq, guard.value())
     }
 
     /// Compacts the underlying `redb` database file to reclaim freelist pages after

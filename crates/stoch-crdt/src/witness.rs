@@ -5,6 +5,9 @@ use alloc::vec::Vec;
 
 use crate::{CrdtError, ExilePhase};
 
+/// Fixed canonical byte length of [`SignedWitness::canonical_payload`].
+pub const WITNESS_PAYLOAD_LEN: usize = 112;
+
 /// Signed neighbor health witness receipt excluding self-attestation.
 #[derive(Clone, Copy, PartialEq, Eq, Debug)]
 pub struct SignedWitness {
@@ -28,6 +31,18 @@ impl SignedWitness {
         } else {
             Ok(())
         }
+    }
+
+    /// Serializes the canonical 112-byte witness signing payload (`issuer || subject || epoch || conductance || digest`).
+    #[must_use]
+    pub fn canonical_payload(&self) -> [u8; WITNESS_PAYLOAD_LEN] {
+        let mut out = [0u8; WITNESS_PAYLOAD_LEN];
+        out[0..32].copy_from_slice(&self.issuer);
+        out[32..64].copy_from_slice(&self.subject);
+        out[64..72].copy_from_slice(&self.epoch.to_le_bytes());
+        out[72..80].copy_from_slice(&self.conductance_millionths.to_le_bytes());
+        out[80..112].copy_from_slice(&self.digest);
+        out
     }
 }
 
@@ -637,5 +652,12 @@ mod tests {
         ));
         assert_eq!(self_fail.discards.len(), 1);
         assert_eq!(self_fail.discards[0].reason, WitnessDiscardReason::WrongEpoch);
+
+        let payload = w_active.canonical_payload();
+        assert_eq!(&payload[0..32], &id(5));
+        assert_eq!(&payload[32..64], &target);
+        assert_eq!(&payload[64..72], &5_u64.to_le_bytes());
+        assert_eq!(&payload[72..80], &650_000_i64.to_le_bytes());
+        assert_eq!(&payload[80..112], &id(5));
     }
 }

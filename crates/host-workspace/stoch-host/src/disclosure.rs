@@ -1,7 +1,10 @@
 //! Two-level disclosure interface keeping synchronous operator cues strictly within 10 bits/s
 //! while relegating forensic ledger drilldowns to off-shift inspection.
 
-use stoch_core::{Axis, Regime};
+use std::collections::BTreeMap;
+
+use stoch_core::{Axis, Regime, SCALE};
+use stoch_crdt::{BundlePriority, CrdtError, PriorityBundle, StoreCarryQueue};
 use stoch_custody::CustodyHeads;
 use stoch_math::CoddValue;
 
@@ -188,4 +191,279 @@ pub struct Level2AuditDrilldown {
     pub retrospective_audit: RetrospectiveAudit,
     /// Lock-free host metrics snapshot.
     pub metrics: MetricsSnapshot,
+}
+
+/// Integer-only per-sender token bucket bounding discretionary alerts inside the
+/// `10 bits/s` (`8 bits/cue`) synchronous human deliberation ceiling (`Ch. 95`, `Frente E`).
+#[derive(Clone, Debug)]
+pub struct IssuerTokenBucket {
+    burst_cap_bits: u64,
+    refill_bits_per_sec: u64,
+    buckets: BTreeMap<[u8; 32], (u64, u64)>,
+}
+
+impl IssuerTokenBucket {
+    /// Creates a token bucket with `burst_cap_bits >= 8` and integer `refill_bits_per_sec <= 10`.
+    pub fn new(burst_cap_bits: u64, refill_bits_per_sec: u64) -> Result<Self, HostError> {
+        if burst_cap_bits < 8 || refill_bits_per_sec == 0 || refill_bits_per_sec > 10 {
+            return Err(HostError::InvalidConfiguration(
+                "IssuerTokenBucket requires burst_cap_bits >= 8 and 1 <= refill_bits_per_sec <= 10",
+            ));
+        }
+        Ok(Self {
+            burst_cap_bits,
+            refill_bits_per_sec,
+            buckets: BTreeMap::new(),
+        })
+    }
+
+    /// Consumes `cost_bits` (typically `8` for one [`Level1Cue`]) for `issuer` at `now_secs`.
+    /// Returns `true` if admitted and `false` if rate-shed.
+    pub fn try_consume(&mut self, issuer: [u8; 32], cost_bits: u64, now_secs: u64) -> bool {
+        let entry = self
+            .buckets
+            .entry(issuer)
+            .or_insert((self.burst_cap_bits, now_secs));
+        let (tokens, last_ts) = *entry;
+        let elapsed = now_secs.saturating_sub(last_ts);
+        let refilled = tokens
+            .saturating_add(elapsed.saturating_mul(self.refill_bits_per_sec))
+            .min(self.burst_cap_bits);
+        if refilled < cost_bits {
+            *entry = (refilled, now_secs.max(last_ts));
+            return false;
+        }
+        *entry = (refilled - cost_bits, now_secs.max(last_ts));
+        true
+    }
+}
+
+/// Integer-only fixed-point `e`-CUSUM sequential detector (`SCALE = 1_000_000`, zero floats).
+///
+/// Updates `S_t = max(SCALE, floor((S_{t-1} * e_t) / SCALE))` in checked `i128` arithmetic
+/// with zero status discounting (`delta_status == 0`) across discretionary alerts.
+#[derive(Clone, Copy, PartialEq, Eq, Debug)]
+pub struct FixedECusum {
+    stat_millionths: i64,
+    threshold_millionths: i64,
+}
+
+impl FixedECusum {
+    /// Creates a new `e`-CUSUM accumulator with trigger `threshold_millionths >= SCALE`.
+    pub fn new(threshold_millionths: i64) -> Result<Self, HostError> {
+        if threshold_millionths < SCALE {
+            return Err(HostError::InvalidConfiguration(
+                "FixedECusum requires threshold_millionths >= SCALE",
+            ));
+        }
+        Ok(Self {
+            stat_millionths: SCALE,
+            threshold_millionths,
+        })
+    }
+
+    /// Current `e`-CUSUM statistic in millionths (`>= SCALE`).
+    #[must_use]
+    pub const fn statistic(&self) -> i64 {
+        self.stat_millionths
+    }
+
+    /// Updates the sequential statistic with non-negative evidence multiplier `e_t_millionths`
+    /// (`SCALE = 1_000_000` is neutral) and returns `true` when `S_t >= threshold`.
+    pub fn update(&mut self, e_t_millionths: i64) -> Result<bool, HostError> {
+        if e_t_millionths < 0 {
+            return Err(HostError::InvalidConfiguration(
+                "FixedECusum requires non-negative e_t_millionths",
+            ));
+        }
+        let prod = (i128::from(self.stat_millionths) * i128::from(e_t_millionths)) / i128::from(SCALE);
+        let next = i64::try_from(prod).unwrap_or(i64::MAX).max(SCALE);
+        self.stat_millionths = next;
+        Ok(next >= self.threshold_millionths)
+    }
+
+    /// Resets `S_t` back to the neutral floor `SCALE`.
+    pub fn reset(&mut self) {
+        self.stat_millionths = SCALE;
+    }
+}
+
+/// Two-track algedonic dispatcher pairing [`IssuerTokenBucket`] + [`FixedECusum`] for
+/// discretionary alerts with direct non-preemptible bypass for [`BundlePriority::PhysicalSentinel`].
+pub struct AlgedonicDispatcher<T> {
+    bucket: IssuerTokenBucket,
+    ecusum: FixedECusum,
+    queue: StoreCarryQueue<T>,
+    last_human_cue_sec: Option<u64>,
+}
+
+impl<T> AlgedonicDispatcher<T> {
+    /// Constructs a dispatcher with a bounded [`StoreCarryQueue`] reserving `sentinel_reserve`
+    /// slots exclusively for physical sentinels (`TTS <= TTR_eff`).
+    pub fn new(
+        capacity: usize,
+        shed_threshold: usize,
+        sentinel_reserve: usize,
+        burst_cap_bits: u64,
+        refill_bits_per_sec: u64,
+        ecusum_threshold_millionths: i64,
+    ) -> Result<Self, HostError> {
+        Ok(Self {
+            bucket: IssuerTokenBucket::new(burst_cap_bits, refill_bits_per_sec)?,
+            ecusum: FixedECusum::new(ecusum_threshold_millionths)?,
+            queue: StoreCarryQueue::new_with_reserve(capacity, shed_threshold, sentinel_reserve)?,
+            last_human_cue_sec: None,
+        })
+    }
+
+    /// Submits a signal along the bifurcated two-track intake:
+    /// - [`BundlePriority::PhysicalSentinel`] bypasses bucket and `e`-CUSUM directly into the
+    ///   non-preemptible reserve.
+    /// - [`BundlePriority::DiscretionaryUrgent`] must pass [`IssuerTokenBucket`] and accumulate
+    ///   [`FixedECusum`] >= threshold before entering urgent custody.
+    /// - [`BundlePriority::Routine`] enters below `shed_threshold` without operator cueing.
+    pub fn submit(
+        &mut self,
+        issuer: [u8; 32],
+        priority: BundlePriority,
+        e_t_millionths: i64,
+        payload: T,
+        expiry_epoch: u64,
+        now_secs: u64,
+    ) -> Result<bool, HostError> {
+        match priority {
+            BundlePriority::PhysicalSentinel => {
+                self.queue.enqueue_priority(
+                    PriorityBundle {
+                        payload,
+                        expiry_epoch,
+                        priority,
+                    },
+                    now_secs,
+                )?;
+                self.last_human_cue_sec = Some(now_secs);
+                Ok(true)
+            }
+            BundlePriority::DiscretionaryUrgent => {
+                if !self.bucket.try_consume(issuer, 8, now_secs) {
+                    return Ok(false);
+                }
+                if !self.ecusum.update(e_t_millionths)? {
+                    return Ok(false);
+                }
+                if self.last_human_cue_sec == Some(now_secs)
+                    && !Level1Cue::within_throughput_ceiling(2)
+                {
+                    return Ok(false);
+                }
+                self.queue.enqueue_priority(
+                    PriorityBundle {
+                        payload,
+                        expiry_epoch,
+                        priority,
+                    },
+                    now_secs,
+                )?;
+                self.last_human_cue_sec = Some(now_secs);
+                Ok(true)
+            }
+            BundlePriority::Routine => {
+                self.queue.enqueue_priority(
+                    PriorityBundle {
+                        payload,
+                        expiry_epoch,
+                        priority,
+                    },
+                    now_secs,
+                )?;
+                Ok(false)
+            }
+        }
+    }
+
+    /// Pops the next ready custody bundle, always prioritizing [`BundlePriority::PhysicalSentinel`].
+    pub fn pop_ready(&mut self, now_secs: u64) -> Option<PriorityBundle<T>> {
+        self.queue.pop_ready_priority(now_secs)
+    }
+
+    /// Returns queue error directly if needed for testing capacity/reserve state.
+    pub fn queue_len(&self) -> usize {
+        self.queue.len()
+    }
+
+    /// Returns `true` when `cues_per_sec` respects `8 * cues_per_sec <= 10`.
+    #[must_use]
+    pub const fn within_human_ceiling(cues_per_sec: u32) -> bool {
+        Level1Cue::within_throughput_ceiling(cues_per_sec)
+    }
+}
+
+/// Maps a [`CrdtError`] explicitly when callers inspect queue backpressure.
+#[allow(dead_code)]
+fn _ensure_crdt_error_mapped(e: CrdtError) -> HostError {
+    HostError::Crdt(e)
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn algedonic_dispatcher_throttles_discretionary_bursts_while_preserving_physical_sentinel() {
+        let mut disp = AlgedonicDispatcher::<u8>::new(4, 2, 1, 8, 1, 2_000_000)
+            .expect("valid dispatcher");
+        let sender = [0x44; 32];
+
+        // Sub-threshold discretionary evidence (e_t = 1_500_000 -> S_t = 1_500_000 < 2_000_000)
+        // does not escalate yet.
+        assert!(!disp
+            .submit(
+                sender,
+                BundlePriority::DiscretionaryUrgent,
+                1_500_000,
+                1,
+                50,
+                10,
+            )
+            .expect("sub-threshold ok"));
+        // Same-second second burst is shed by IssuerTokenBucket (burst=8 bits, 1 bit/s refill).
+        assert!(!disp
+            .submit(
+                sender,
+                BundlePriority::DiscretionaryUrgent,
+                2_000_000,
+                2,
+                50,
+                10,
+            )
+            .expect("rate-shed ok"));
+        // 8 seconds later bucket refilled; S_t = floor(1.5 * 2.0) = 3.0 >= 2.0 -> escalates!
+        assert!(disp
+            .submit(
+                sender,
+                BundlePriority::DiscretionaryUrgent,
+                2_000_000,
+                3,
+                50,
+                18,
+            )
+            .expect("escalates ok"));
+
+        // Even inside the exact same second (now_secs=18), a PhysicalSentinel bypasses rate limit
+        // and e-CUSUM directly into the non-preemptible reserve!
+        assert!(disp
+            .submit(
+                [0x99; 32],
+                BundlePriority::PhysicalSentinel,
+                1_000_000,
+                255,
+                50,
+                18,
+            )
+            .expect("sentinel bypasses"));
+        assert_eq!(disp.pop_ready(18).map(|b| b.payload), Some(255));
+        assert_eq!(disp.pop_ready(18).map(|b| b.payload), Some(3));
+        assert!(AlgedonicDispatcher::<u8>::within_human_ceiling(1));
+        assert!(!AlgedonicDispatcher::<u8>::within_human_ceiling(2));
+    }
 }

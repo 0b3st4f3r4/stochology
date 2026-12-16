@@ -327,15 +327,15 @@ test("D10 — acceptance band is half-open: threshold+width is interior, one bel
   assert.equal(below.margin, 149_999n);
 });
 
-test("D11 — module declares no imports and exports exact 6 ABI symbols", async () => {
+test("D11 — module declares no imports and exports exact 7 ABI symbols", async () => {
   const module = new WebAssembly.Module(bytes);
   assert.deepEqual(WebAssembly.Module.imports(module), []);
   const worker = await openWorker(bytes);
   try {
-    for (const name of ["memory", "abi_version", "vectors_hash", "step", "accept", "diagnose"]) {
+    for (const name of ["memory", "abi_version", "vectors_hash", "step", "accept", "accept_sentence", "diagnose"]) {
       assert.ok(worker.exportNames.includes(name));
     }
-    assert.equal(worker.exportNames.length, 6);
+    assert.equal(worker.exportNames.length, 7);
   } finally {
     await worker.close();
   }

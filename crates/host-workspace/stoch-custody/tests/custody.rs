@@ -6,7 +6,10 @@ use std::path::PathBuf;
 use std::sync::atomic::{AtomicU64, Ordering};
 
 use redb::{Database, Durability, ReadableTable};
-use stoch_custody::{CustodyError, CustodyLedger, CONTROL_TAPE, REOPEN_COUNTS};
+use stoch_custody::{
+    BasinAttestationInput, ContestationLogInput, CustodyError, CustodyLedger, BASIN_RECEIPTS,
+    CONTESTATIONS, CONTROL_TAPE, REOPEN_COUNTS,
+};
 
 static SEQ: AtomicU64 = AtomicU64::new(0);
 
@@ -381,4 +384,150 @@ fn compact_preserves_authenticated_custody_chain() {
     let heads = reopened.verify_full_chain().expect("reopened chain verified");
     assert_eq!(heads.control_total_sealed, 1);
     assert_eq!(reopened.read_control(1).expect("read control 1").payload, b"seal-before-compact");
+}
+
+#[test]
+fn basin_receipts_enforce_non_self_fpic_bitemporal_window_and_hmac() {
+    let tmp = TempDb::new("basin");
+    let key = [0x3C_u8; 32];
+    let custodian_pk = [0x11_u8; 32];
+    let receiver_pk = [0x22_u8; 32];
+    let envelope_digest = [0x44_u8; 32];
+    let receipt_id = [0x55_u8; 32];
+
+    {
+        let ledger = CustodyLedger::open_with_key(&tmp.db_path, key).expect("open");
+        assert!(!ledger.is_basin_attested(&envelope_digest, 50).expect("empty"));
+
+        // Self-attestation by custodian must fail.
+        let self_input = BasinAttestationInput {
+            receipt_id,
+            step_seq: 1,
+            issuer_pk: custodian_pk,
+            fpic_granted: true,
+            delta_status_zero: true,
+            envelope_digest,
+            valid_ts: 10,
+            tx_ts: 20,
+            expires_at_ts: 100,
+            theta_basin_millionths: -1,
+            issuer_sig: [0xAA; 64],
+        };
+        assert!(matches!(
+            ledger.record_basin_attestation(&custodian_pk, &self_input),
+            Err(CustodyError::IntegrityCorruption(_))
+        ));
+
+        // Non-zero status discount must fail.
+        let discounted = BasinAttestationInput {
+            issuer_pk: receiver_pk,
+            delta_status_zero: false,
+            ..self_input
+        };
+        assert!(matches!(
+            ledger.record_basin_attestation(&custodian_pk, &discounted),
+            Err(CustodyError::IntegrityCorruption(_))
+        ));
+
+        // Valid external FPIC receipt commits and verifies across window [valid_ts, expires_at_ts).
+        let valid = BasinAttestationInput {
+            issuer_pk: receiver_pk,
+            delta_status_zero: true,
+            ..self_input
+        };
+        let rec = ledger
+            .record_basin_attestation(&custodian_pk, &valid)
+            .expect("record valid receipt");
+        assert_eq!(rec.receipt_id, receipt_id);
+        assert_eq!(ledger.read_basin_attestation(&receipt_id).expect("read"), rec);
+        assert!(ledger.is_basin_attested(&envelope_digest, 20).expect("active"));
+        assert!(!ledger.is_basin_attested(&envelope_digest, 100).expect("expired"));
+
+        // Duplicate receipt_id replay rejected.
+        assert!(matches!(
+            ledger.record_basin_attestation(&custodian_pk, &valid),
+            Err(CustodyError::ReplayRejected(_))
+        ));
+        ledger.verify_full_chain().expect("full chain verified with BASIN_RECEIPTS");
+    }
+
+    // Tampering BASIN_RECEIPTS directly on disk must be caught by verify_full_chain.
+    {
+        let db = Database::open(&tmp.db_path).expect("raw open");
+        let mut wtx = db.begin_write().expect("wtx");
+        wtx.set_durability(Durability::Immediate);
+        {
+            let mut tbl = wtx.open_table(BASIN_RECEIPTS).expect("open basin");
+            let mut raw = tbl
+                .get(&receipt_id)
+                .expect("get")
+                .expect("present")
+                .value()
+                .to_vec();
+            raw[10] ^= 0xFF;
+            tbl.insert(&receipt_id, raw.as_slice()).expect("corrupt");
+        }
+        wtx.commit().expect("commit");
+    }
+    let reopened = CustodyLedger::open_with_key(&tmp.db_path, key).expect("reopen");
+    assert!(matches!(
+        reopened.verify_full_chain(),
+        Err(CustodyError::IntegrityCorruption(_))
+    ));
+}
+
+#[test]
+fn contestations_persist_audit_and_reject_corruption() {
+    let tmp = TempDb::new("contestations");
+    let key = [0x4D_u8; 32];
+    {
+        let ledger = CustodyLedger::open_with_key(&tmp.db_path, key).expect("open");
+        assert!(matches!(
+            ledger.append_contestation(&ContestationLogInput {
+                issuer_pk: [0x11; 32],
+                epoch: 2,
+                target_seal_hash: [0x22; 32],
+                delta_status_zero: false,
+                statement: b"discounted".to_vec(),
+                signature: [0x33; 64],
+            }),
+            Err(CustodyError::IntegrityCorruption(_))
+        ));
+        let rec = ledger
+            .append_contestation(&ContestationLogInput {
+                issuer_pk: [0x11; 32],
+                epoch: 2,
+                target_seal_hash: [0x22; 32],
+                delta_status_zero: true,
+                statement: b"proxy gaming observed at S6".to_vec(),
+                signature: [0x33; 64],
+            })
+            .expect("append contestation");
+        assert_eq!(rec.seq, 1);
+        ledger.verify_full_chain().expect("full chain verified");
+    }
+
+    let reopened = CustodyLedger::open_with_key(&tmp.db_path, key).expect("reopen");
+    let loaded = reopened.read_contestation(1).expect("read contestation 1");
+    assert_eq!(loaded.statement, b"proxy gaming observed at S6");
+    reopened.verify_full_chain().expect("reopened full chain ok");
+    drop(reopened);
+
+    {
+        let db = Database::open(&tmp.db_path).expect("raw open");
+        let mut wtx = db.begin_write().expect("wtx");
+        wtx.set_durability(Durability::Immediate);
+        {
+            let mut tbl = wtx.open_table(CONTESTATIONS).expect("open contestations");
+            let mut raw = tbl.get(1).expect("get").expect("present").value().to_vec();
+            raw[10] ^= 0xFF;
+            tbl.insert(1, raw.as_slice()).expect("corrupt");
+        }
+        wtx.commit().expect("commit");
+    }
+    let tampered = CustodyLedger::open_with_key(&tmp.db_path, key).expect("reopen");
+    assert!(matches!(
+        tampered.verify_full_chain(),
+        Err(CustodyError::IntegrityCorruption(_))
+    ));
 }

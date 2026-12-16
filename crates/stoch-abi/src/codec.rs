@@ -6,10 +6,11 @@
 use core::mem::{align_of, size_of};
 
 use stoch_core::{
-    accept as accept_core, step as step_core, Assessment, AxisReading, AxialReadings, Bounds,
-    Budget, Capacity, ContingencyTape, ControlTape, Declared, DiagnosisView, Guards, Instrument,
-    MissingSlot, Params, Proposition, Regime, Score, Sentence, SevenReadings, Site, State,
-    StepReading, Thresholds, Transcript, Verdict, MAX_ABS, SCALE,
+    accept as accept_core, accept_step_stages_1_3, accept_step_stages_4_5, step as step_core,
+    Assessment, AxisReading, AxialReadings, Bounds, Budget, Capacity, ContingencyTape, ControlTape,
+    Declared, DiagnosisView, Guards, Instrument, MissingSlot, Params, Proposition, Regime, Score,
+    Sentence, SevenReadings, Site, State, StepReading, Thresholds, Transcript, Verdict, MAX_ABS,
+    SCALE,
 };
 
 const ABI_TOML: &str = include_str!("../abi.toml");
@@ -567,8 +568,8 @@ fn axis_reading(margins: &[i64; 7], first: usize, last: usize) -> Result<AxisRea
     Ok(AxisReading::new(count, weakest))
 }
 
-/// Rebuild the transcript from the record and judge it.
-pub(crate) fn verdict_from(rec: &StateRec) -> Result<Verdict, i32> {
+/// Rebuild and seal a [`Transcript`] from the wire [`StateRec`].
+pub(crate) fn transcript_from(rec: &StateRec) -> Result<Transcript, i32> {
     let (tape, missing) = validate_tape_and_instrument(rec)?;
     if let Some(slot) = missing {
         if rec.guard[slot.index()] != -1 {
@@ -603,14 +604,29 @@ pub(crate) fn verdict_from(rec: &StateRec) -> Result<Verdict, i32> {
         assessment,
     };
 
-    let transcript = Transcript::seal(sentence).map_err(|error| error.code())?;
+    Transcript::seal(sentence).map_err(|error| error.code())
+}
+
+/// Rebuild the transcript from the record and judge it.
+pub(crate) fn verdict_from(rec: &StateRec) -> Result<Verdict, i32> {
+    let transcript = transcript_from(rec)?;
     accept_core(&transcript).map_err(|error| error.code())
 }
 
-/// Evaluate `accept` over a validated [`StateRec`] and encode its [`VerdictOut`].
-pub(crate) fn accept_record(rec: &StateRec) -> Result<(i32, VerdictOut), i32> {
-    let verdict = verdict_from(rec)?;
+/// Evaluate Pass 1 (Stages 1–3) on one [`StateRec`] in a streaming sentence.
+pub(crate) fn accept_step_stages_1_3_record(rec: &StateRec) -> Result<Option<Verdict>, i32> {
+    let transcript = transcript_from(rec)?;
+    accept_step_stages_1_3(&transcript).map_err(|error| error.code())
+}
 
+/// Evaluate Pass 2 (Stages 4–5) on one [`StateRec`] in a streaming sentence.
+pub(crate) fn accept_step_stages_4_5_record(rec: &StateRec) -> Result<Verdict, i32> {
+    let transcript = transcript_from(rec)?;
+    accept_step_stages_4_5(&transcript).map_err(|error| error.code())
+}
+
+/// Encode a core [`Verdict`] into `(tag, VerdictOut)`.
+pub(crate) fn encode_verdict(verdict: Verdict) -> (i32, VerdictOut) {
     let (proposition_tag, site_tag, margin_val, at_step, reason_tag) = match verdict {
         Verdict::Interior => (0, 0, 0, -1, 0),
         Verdict::Boundary { site, margin } => (0, i32::from(site.code()), margin, -1, 0),
@@ -628,7 +644,7 @@ pub(crate) fn accept_record(rec: &StateRec) -> Result<(i32, VerdictOut), i32> {
         Verdict::Unparsable { reason } => (0, 0, 0, -1, i32::from(reason.code())),
     };
 
-    Ok((
+    (
         i32::from(verdict.tag()),
         VerdictOut {
             proposition: proposition_tag,
@@ -638,7 +654,13 @@ pub(crate) fn accept_record(rec: &StateRec) -> Result<(i32, VerdictOut), i32> {
             reason: reason_tag,
             reserved: [0u8; 36],
         },
-    ))
+    )
+}
+
+/// Evaluate `accept` over a validated [`StateRec`] and encode its [`VerdictOut`].
+pub(crate) fn accept_record(rec: &StateRec) -> Result<(i32, VerdictOut), i32> {
+    let verdict = verdict_from(rec)?;
+    Ok(encode_verdict(verdict))
 }
 
 /// Validate one wire [`StepTriple`] and convert it into a [`StepReading`].

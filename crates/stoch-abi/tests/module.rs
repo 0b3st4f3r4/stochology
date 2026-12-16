@@ -110,12 +110,13 @@ fn the_module_has_no_import_section_and_exactly_the_five_exports() {
         vec![
             "abi_version".to_string(),
             "accept".to_string(),
+            "accept_sentence".to_string(),
             "diagnose".to_string(),
             "memory".to_string(),
             "step".to_string(),
             "vectors_hash".to_string(),
         ],
-        "the closed surface of 02 §2.1: five functions and one memory, nothing else"
+        "the closed surface: six functions and one memory, nothing else"
     );
 
     let memory = sections

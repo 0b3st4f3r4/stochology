@@ -1,4 +1,4 @@
-"""Zero-dependency Python 3.12+ reference adapter for the Stochology ABI v1 cdylib."""
+"""Zero-dependency Python 3.12+ reference adapter for the Stochology ABI v2 cdylib."""
 
 from __future__ import annotations
 
@@ -26,7 +26,14 @@ ABI_KEYS: Final[tuple[str, ...]] = (
     "max_steps",
 )
 
-REQUIRED_EXPORTS: Final[tuple[str, ...]] = ("abi_version", "vectors_hash", "step", "accept", "diagnose")
+REQUIRED_EXPORTS: Final[tuple[str, ...]] = (
+    "abi_version",
+    "vectors_hash",
+    "step",
+    "accept",
+    "accept_sentence",
+    "diagnose",
+)
 
 REGIME_NAMES: Final[tuple[str, ...]] = (
     "BufferedAction",
@@ -820,6 +827,9 @@ def load_cdylib(lib_path: Path | None = None) -> ctypes.CDLL:
     lib.accept.argtypes = [ctypes.c_int32, ctypes.c_int32]
     lib.accept.restype = ctypes.c_int32
 
+    lib.accept_sentence.argtypes = [ctypes.c_int32, ctypes.c_int32, ctypes.c_int32]
+    lib.accept_sentence.restype = ctypes.c_int32
+
     lib.diagnose.argtypes = [ctypes.c_int32, ctypes.c_int32, ctypes.c_int32]
     lib.diagnose.restype = ctypes.c_int32
 
@@ -827,7 +837,7 @@ def load_cdylib(lib_path: Path | None = None) -> ctypes.CDLL:
 
 
 class Core:
-    """Live ABI v1 native `cdylib` handle with strict arena and ex-post isolation."""
+    """Live ABI v2 native `cdylib` handle with strict arena and ex-post isolation."""
 
     def __init__(self, lib: ctypes.CDLL, version: int) -> None:
         self._lib = lib
@@ -937,6 +947,33 @@ class Core:
         tag = self._lib.accept(base, base + _VERDICT_OUT_AT)
         if tag < 0:  # accept core refusal
             raise AbiError("E_CORE", f"accept refused with core code {tag}", tag)
+        out = decode_verdict_out(
+            self._arena.view[_VERDICT_OUT_AT : _VERDICT_OUT_AT + VERDICT_OUT_BYTES]
+        )
+        return decode_verdict(tag, out)
+
+    def accept_sentence(self, states: Sequence[StateRec]) -> Verdict:
+        """Evaluate 2-pass `accept_sentence` over sequential `StateRec` steps."""
+        self._assert_open()
+        count = len(states)
+        if count > MAX_STEPS:
+            raise AbiError("E_ARENA_OVERFLOW", f"{count} steps exceeds {MAX_STEPS}")
+        encoded_states: list[bytes] = []
+        for state in states:
+            if isinstance(state, DiagnosisView):
+                raise AbiError(
+                    "E_EX_POST_SEPARATION",
+                    "accept_sentence cannot accept DiagnosisView (strict ex-post separation)",
+                )
+            encoded_states.append(encode_state_rec(state))
+        base = self._arena.ensure(count)
+        stride_off = ARENA_HEADER_BYTES
+        for idx, encoded in enumerate(encoded_states):
+            offset = stride_off + idx * STATE_REC_BYTES
+            self._arena.view[offset : offset + STATE_REC_BYTES] = encoded
+        tag = self._lib.accept_sentence(base + stride_off, count, base + _VERDICT_OUT_AT)
+        if tag < 0:  # accept_sentence core refusal
+            raise AbiError("E_CORE", f"accept_sentence refused with core code {tag}", tag)
         out = decode_verdict_out(
             self._arena.view[_VERDICT_OUT_AT : _VERDICT_OUT_AT + VERDICT_OUT_BYTES]
         )

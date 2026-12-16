@@ -2,7 +2,7 @@
 # and the TypeScript adapter (`adapters/ts/adapter.ts`).
 
 [abi]
-abi_version = 1
+abi_version = 2
 e_caller_contract = -14
 state_rec_bytes = 256
 regime_out_bytes = 64

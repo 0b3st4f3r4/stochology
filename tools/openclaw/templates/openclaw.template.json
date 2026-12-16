@@ -46,7 +46,9 @@
       },
       "subagents": {
         "archiveAfterMinutes": 20,
-        "runTimeoutSeconds": 600
+        "runTimeoutSeconds": 600,
+        "maxSpawnDepth": 2,
+        "maxConcurrent": 4
       },
       "timeoutSeconds": 600,
       "experimental": {
@@ -840,6 +842,20 @@
       "stochology-harness": {
         "enabled": true
       },
+      "stochology-membrane": {
+        "enabled": true,
+        "config": {
+          "abiVersion": 2,
+          "supportedAbiVersions": [1, 2],
+          "wasmPath": "{{REPO_ROOT}}/target/wasm32-unknown-unknown/release/stoch_abi.wasm",
+          "abiTomlPath": "{{REPO_ROOT}}/crates/stoch-abi/abi.toml",
+          "sidecarSocket": "{{OPENCLAW_DIR}}/run/stoch-membrane.sock",
+          "failClosed": true,
+          "maxCognitiveBitsPerSec": 10,
+          "enforceTwoTapeIsolation": true,
+          "enforceBlindOracleReadOnly": true
+        }
+      },
       "tokenjuice": {
         "enabled": true
       },
@@ -866,6 +882,26 @@
       "executor": "quickjs",
       "timeoutMs": 10000,
       "memoryLimitBytes": 67108864
+    },
+    "agentToAgent": {
+      "enabled": true,
+      "allow": [
+        "main",
+        "system-1",
+        "system-2",
+        "rust-core",
+        "lean-formal",
+        "manuscript-editor",
+        "edition-translator",
+        "formal-auditor",
+        "citation-auditor",
+        "ai-pattern-auditor",
+        "redteam-auditor",
+        "ci-custody"
+      ]
+    },
+    "sessions": {
+      "visibility": "tree"
     }
   }
 }

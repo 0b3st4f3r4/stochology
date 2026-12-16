@@ -40,9 +40,9 @@ MUTATIONS: tuple[Mutation, ...] = (
     Mutation(
         point="D1",
         target="stoch_abi.h",
-        why="ABI version constant drifts from 1, violating handshake version check",
-        old_line="#define STOCH_ABI_VERSION          INT64_C(1)",
-        new_line="#define STOCH_ABI_VERSION          INT64_C(2)",
+        why="ABI version constant drifts from 2, violating handshake version check",
+        old_line="#define STOCH_ABI_VERSION          INT64_C(2)",
+        new_line="#define STOCH_ABI_VERSION          INT64_C(3)",
     ),
     Mutation(
         point="D2",

@@ -23,6 +23,7 @@
 pub mod config;
 pub mod disclosure;
 pub mod emergency;
+pub mod epoch_gate;
 pub mod frost;
 pub mod governance;
 pub mod hsm;
@@ -31,10 +32,13 @@ pub mod metrics;
 pub mod ocap;
 pub mod paraconsistent;
 pub mod solar;
+pub mod verified_state;
+pub mod witness_gate;
 
 pub use crate::governance::ForkLocalLineage;
 
 use stoch_core::{Axis, Diagnosis, DiagnosisView, Score};
+use stoch_crdt::CrdtError;
 use stoch_custody::CustodyError;
 
 use crate::frost::CeremonyKey;
@@ -64,11 +68,27 @@ pub enum HostError {
     InvalidCueEncoding(&'static str),
     /// Emergency lease sunset, external counter-signature, or contestation failure.
     LeaseViolation(&'static str),
+    /// Core formal refusal propagated from `stoch-core`.
+    Core(stoch_core::Error),
+    /// Distributed CRDT / quorum refusal propagated from `stoch-crdt`.
+    Crdt(CrdtError),
 }
 
 impl From<CustodyError> for HostError {
     fn from(err: CustodyError) -> Self {
         Self::Custody(Box::new(err))
+    }
+}
+
+impl From<stoch_core::Error> for HostError {
+    fn from(err: stoch_core::Error) -> Self {
+        Self::Core(err)
+    }
+}
+
+impl From<CrdtError> for HostError {
+    fn from(err: CrdtError) -> Self {
+        Self::Crdt(err)
     }
 }
 
@@ -90,6 +110,8 @@ impl core::fmt::Display for HostError {
             Self::InvalidConfiguration(msg) => write!(f, "invalid host config: {msg}"),
             Self::InvalidCueEncoding(msg) => write!(f, "invalid Level-1 cue byte: {msg}"),
             Self::LeaseViolation(msg) => write!(f, "lease or contestation failure: {msg}"),
+            Self::Core(err) => write!(f, "core error: {err}"),
+            Self::Crdt(err) => write!(f, "CRDT error: {err}"),
         }
     }
 }

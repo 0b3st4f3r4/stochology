@@ -389,6 +389,12 @@ def verify_ex_post_separation(core: Core) -> None:
             assert exc.abi_code == "E_EX_POST_SEPARATION", f"unexpected error code {exc.abi_code}"
         else:
             raise AssertionError(f"{fn.__name__} failed to reject DiagnosisView")
+    try:
+        core.accept_sentence([view])  # type: ignore[list-item]
+    except AbiError as exc:
+        assert exc.abi_code == "E_EX_POST_SEPARATION", f"unexpected error code {exc.abi_code}"
+    else:
+        raise AssertionError("accept_sentence failed to reject DiagnosisView")
 
 
 def run_consumer(vectors_path: Path | None = None, lib_path: Path | None = None) -> int:
@@ -451,6 +457,8 @@ def run_consumer(vectors_path: Path | None = None, lib_path: Path | None = None)
 
         verify_axis_mask_parity(core)
         verify_ex_post_separation(core)
+        empty_v = core.accept_sentence([])
+        assert (empty_v.tag, empty_v.reason) == (3, 1), f"unexpected empty accept_sentence: {empty_v}"
         print("AxisMask/binding_set_within parity: PASS")
         print("ex-post separation (DiagnosisView): PASS")
         print("consumer python agrees with the normative vectors")

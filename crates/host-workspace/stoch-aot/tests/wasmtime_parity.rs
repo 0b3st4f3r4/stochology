@@ -430,6 +430,7 @@ impl Port {
         let expected: BTreeSet<String> = [
             "abi_version",
             "accept",
+            "accept_sentence",
             "diagnose",
             "memory",
             "step",
@@ -475,6 +476,15 @@ impl Port {
             .expect("accept export");
         f.call(&mut self.store, (rec_ptr, out_ptr))
             .expect("call accept")
+    }
+
+    fn accept_sentence(&mut self, recs_ptr: i32, len: i32, out_ptr: i32) -> i32 {
+        let f = self
+            .instance
+            .get_typed_func::<(i32, i32, i32), i32>(&mut self.store, "accept_sentence")
+            .expect("accept_sentence export");
+        f.call(&mut self.store, (recs_ptr, len, out_ptr))
+            .expect("call accept_sentence")
     }
 
     fn diagnose(&mut self, triples_ptr: i32, len: i32, out_ptr: i32) -> i32 {
@@ -796,6 +806,41 @@ fn wasmtime_parity_matches_core_and_abi_contract() {
     assert_eq!(port.read_i32(diagnosis), 0);
     assert_eq!(port.read_i32(diagnosis + 4), 1);
     assert_eq!(port.read_i64(diagnosis + 32), 0);
+
+    // accept_sentence parity in Wasmtime: empty sentence -> Skeleton (tag=3, reason=1);
+    // step-1 reopen_sealed preempts step-0 Collapse (tag=3, reason=5).
+    assert_eq!(port.accept_sentence(0, 0, answer_i32), 3);
+    assert_eq!(port.read_i32(answer + 24), 1);
+    let recs_base = triples;
+    let recs_i32 = triples_i32;
+    port.write(
+        recs_base,
+        &encode_state(StateArgs {
+            c: 120,
+            r: 1000,
+            accept_threshold: 500_000,
+            guard: 50_000,
+            proposition: 3,
+            site: 6,
+            step_index: 0,
+            ..Default::default()
+        }),
+    );
+    port.write(
+        recs_base + STATE_REC_BYTES,
+        &encode_state(StateArgs {
+            c: 120,
+            r: 1000,
+            reopen_sealed: 1,
+            ..Default::default()
+        }),
+    );
+    assert_eq!(port.accept_sentence(recs_i32, 2, answer_i32), 3);
+    assert_eq!(port.read_i32(answer + 24), 5);
+    assert_eq!(
+        port.accept_sentence(recs_i32, 1, recs_i32),
+        E_CALLER_CONTRACT
+    );
 
     // Contract refusals on diagnose.
     port.write(triples, &encode_triple(1, 2, 3, 1, 0, -1));

@@ -13,7 +13,7 @@ extern "C" {
  * ABI v1 constants (pinned against crates/stoch-abi/abi.toml and stoch-core)
  * ------------------------------------------------------------------------- */
 
-#define STOCH_ABI_VERSION          INT64_C(1)
+#define STOCH_ABI_VERSION          INT64_C(2)
 #define STOCH_E_CALLER_CONTRACT    (-14)
 #define STOCH_E_SCALE_OVERFLOW     (-5)
 #define STOCH_E_UNKNOWN_TAG        (-101)
@@ -235,6 +235,7 @@ typedef int64_t (*stoch_abi_version_fn)(void);
 typedef int32_t (*stoch_vectors_hash_fn)(int32_t out_ptr);
 typedef int32_t (*stoch_step_fn)(int32_t rec_ptr, int32_t out_ptr);
 typedef int32_t (*stoch_accept_fn)(int32_t rec_ptr, int32_t out_ptr);
+typedef int32_t (*stoch_accept_sentence_fn)(int32_t recs_ptr, int32_t len, int32_t out_ptr);
 typedef int32_t (*stoch_diagnose_fn)(int32_t triples_ptr, int32_t len, int32_t out_ptr);
 
 typedef struct {
@@ -243,6 +244,7 @@ typedef struct {
     stoch_vectors_hash_fn vectors_hash;
     stoch_step_fn step;
     stoch_accept_fn accept;
+    stoch_accept_sentence_fn accept_sentence;
     stoch_diagnose_fn diagnose;
 } stoch_abi_syms_t;
 
