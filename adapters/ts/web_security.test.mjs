@@ -1897,3 +1897,202 @@ test("mathjax.js enhanceResponsiveMath marks overflowing display/inline math, sk
   await ctx.typesetMath([rootNode]);
   assert.equal(enhanceCalls, 1);
 });
+
+test("quote-bookmarks.js selection bar renders icon-only card button and positions responsively across mobile, stale-left, bottom-bar, and pinch-zoom viewports", async () => {
+  const code = await readFile(join(root, "theme/modules/quote-bookmarks.js"), "utf8");
+  const { ctx, doc } = makeShellSandbox();
+  const shell = ctx.window.__stochShell;
+  shell.normalizeMathText = (s) => String(s || "");
+  shell.extractRenderedText = (el) => String((el && el.textContent) || "");
+
+  const docListeners = {};
+  const vvListeners = {};
+  const measuredLefts = [];
+  let selRect = { left: 100, right: 260, top: 260, bottom: 280, width: 160, height: 20 };
+  let bottomBarRect = { top: 610, height: 50 };
+  const visualViewport = { width: 375, height: 667, offsetLeft: 0, offsetTop: 0 };
+
+  function makeRichEl(tag, cls = "", attrs = {}) {
+    const attrMap = new Map(Object.entries(attrs || {}));
+    const el = {
+      tagName: String(tag || "div").toUpperCase(),
+      nodeType: 1,
+      className: cls || "",
+      id: attrs && attrs.id ? String(attrs.id) : "",
+      title: attrs && attrs.title ? String(attrs.title) : "",
+      hidden: Boolean(attrs && Object.prototype.hasOwnProperty.call(attrs, "hidden")),
+      textContent: "",
+      children: [],
+      childNodes: [],
+      firstChild: null,
+      nextSibling: null,
+      parentNode: null,
+      parentElement: null,
+      style: {
+        setProperty(k, v) { this[k] = String(v); },
+      },
+      classList: {
+        add(c) { if (!el.className.split(/\s+/).includes(c)) el.className = (el.className ? el.className + " " : "") + c; },
+        remove(c) { el.className = el.className.split(/\s+/).filter((x) => x && x !== c).join(" "); },
+        toggle(c, force) {
+          const has = el.className.split(/\s+/).includes(c);
+          const next = force === undefined ? !has : Boolean(force);
+          if (next) this.add(c);
+          else this.remove(c);
+          return next;
+        },
+        contains(c) { return el.className.split(/\s+/).includes(c); },
+      },
+      setAttribute(k, v) { attrMap.set(k, String(v)); if (k === "title") this.title = String(v); },
+      getAttribute(k) { return attrMap.has(k) ? attrMap.get(k) : null; },
+      removeAttribute(k) { attrMap.delete(k); if (k === "title") this.title = ""; },
+      appendChild(c) {
+        if (this.children.length) this.children[this.children.length - 1].nextSibling = c;
+        else this.firstChild = c;
+        c.parentNode = this;
+        c.parentElement = this;
+        c.nextSibling = null;
+        this.children.push(c);
+        this.childNodes.push(c);
+        return c;
+      },
+      replaceChild(nextChild, oldChild) {
+        const idx = this.children.indexOf(oldChild);
+        if (idx === -1) return oldChild;
+        nextChild.parentNode = this;
+        nextChild.parentElement = this;
+        nextChild.nextSibling = oldChild.nextSibling || null;
+        if (idx === 0) this.firstChild = nextChild;
+        else this.children[idx - 1].nextSibling = nextChild;
+        this.children[idx] = nextChild;
+        this.childNodes[idx] = nextChild;
+        return oldChild;
+      },
+      contains(target) {
+        if (!target) return false;
+        if (target === this) return true;
+        for (const ch of this.children) {
+          if (ch.nodeType === 1 && ch.contains && ch.contains(target)) return true;
+        }
+        return false;
+      },
+      closest() { return null; },
+      querySelector(sel) {
+        if (sel === "svg") return this.children.find((c) => c.tagName === "SVG") || null;
+        return null;
+      },
+      querySelectorAll() { return []; },
+      addEventListener() {},
+      getBoundingClientRect() {
+        if (this.id === "stoch-quote-bar") {
+          measuredLefts.push(this.style.left || "");
+          if (parseFloat(this.style.left || "0") > 0) return { width: 120, height: 220 };
+          return { width: Math.min(260, parseFloat(this.style.maxInlineSize) || 260), height: 84 };
+        }
+        return { width: 0, height: 0, top: 0, bottom: 0, left: 0, right: 0 };
+      },
+    };
+    return el;
+  }
+
+  shell.makeEl = (tag, cls, attrs) => makeRichEl(tag, cls, attrs);
+  shell.svgEl = (tag, attrs) => makeRichEl(tag, "", attrs);
+
+  const mainEl = makeRichEl("main");
+  const pEl = makeRichEl("p");
+  const textNode = {
+    nodeType: 3,
+    nodeValue: "Epistemic and vital margins must stay intact under uncertainty.",
+    parentElement: pEl,
+    parentNode: pEl,
+  };
+  pEl.appendChild(textNode);
+  mainEl.appendChild(pEl);
+
+  doc.createElement = (t) => makeRichEl(t);
+  doc.querySelector = (sel) => (sel === "main" ? mainEl : null);
+  doc.getElementById = (id) => {
+    if (id === "mdbook-menu-bar") return { getBoundingClientRect: () => ({ bottom: 52 }) };
+    if (id === "stoch-bottom-bar") return { getBoundingClientRect: () => bottomBarRect };
+    return null;
+  };
+  doc.addEventListener = (ev, fn) => {
+    (docListeners[ev] = docListeners[ev] || []).push(fn);
+  };
+  ctx.window.document = doc;
+  ctx.window.getSelection = () => ({
+    isCollapsed: false,
+    rangeCount: 1,
+    getRangeAt: () => ({
+      startContainer: textNode,
+      endContainer: textNode,
+      getBoundingClientRect: () => selRect,
+      getClientRects: () => [selRect],
+      cloneContents: () => {
+        const frag = makeRichEl("span");
+        frag.appendChild({ nodeType: 3, nodeValue: textNode.nodeValue, parentElement: frag, parentNode: frag });
+        return frag;
+      },
+    }),
+  });
+  ctx.window.visualViewport = {
+    get width() { return visualViewport.width; },
+    get height() { return visualViewport.height; },
+    get offsetLeft() { return visualViewport.offsetLeft; },
+    get offsetTop() { return visualViewport.offsetTop; },
+    addEventListener(ev, fn) {
+      (vvListeners[ev] = vvListeners[ev] || []).push(fn);
+    },
+  };
+  ctx.setTimeout = (fn) => { fn(); return 1; };
+
+  vm.runInContext(code, ctx);
+
+  assert.ok(docListeners.mouseup && docListeners.mouseup.length > 0);
+  docListeners.mouseup[0]({ target: pEl });
+
+  const bar = doc.body.children.find((el) => el.id === "stoch-quote-bar");
+  assert.ok(bar, "#stoch-quote-bar must be mounted in document.body");
+  assert.equal(bar.hidden, false);
+
+  const cardBtn = bar.children.find((el) => el.className.includes("is-primary"));
+  assert.ok(cardBtn, "primary quote card button must exist");
+  assert.equal(cardBtn.title, "Quote Card");
+  assert.equal(cardBtn.getAttribute("aria-label"), "Quote Card");
+  assert.ok(cardBtn.children.some((c) => c.tagName === "SVG"));
+  assert.equal(cardBtn.children.some((c) => c.className.includes("stoch-quote-btn-label")), false);
+
+  assert.equal(bar.getAttribute("data-placement"), "bottom");
+  assert.equal(parseInt(bar.style.top, 10), 292);
+  const leftVal = parseInt(bar.style.left, 10);
+  assert.ok(leftVal >= 8 && leftVal <= 375 - 260 - 8);
+
+  // Stale left must be reset before getBoundingClientRect() so shrink-to-fit does not inflate height
+  bar.style.left = "240px";
+  vvListeners.resize[0]();
+  assert.equal(measuredLefts[measuredLefts.length - 1], "0px");
+  assert.equal(bar.getAttribute("data-placement"), "bottom");
+  assert.equal(parseInt(bar.style.top, 10), 292);
+
+  // Clamped fallback hides caret (data-placement="none") and clears #stoch-bottom-bar
+  selRect = { left: 40, right: 320, top: 48, bottom: 592, width: 280, height: 544 };
+  bottomBarRect = { top: 600, height: 50 };
+  vvListeners.resize[0]();
+  assert.equal(bar.getAttribute("data-placement"), "none");
+  const clampedTop = parseInt(bar.style.top, 10);
+  assert.ok(clampedTop >= 60 && clampedTop + 84 <= 592);
+
+  // Pinch-zoom uses visualViewport offsetLeft / offsetTop and shrinks maxInlineSize
+  visualViewport.width = 220;
+  visualViewport.height = 320;
+  visualViewport.offsetLeft = 100;
+  visualViewport.offsetTop = 80;
+  selRect = { left: 160, right: 240, top: 150, bottom: 170, width: 80, height: 20 };
+  bottomBarRect = { top: 610, height: 50 };
+  vvListeners.scroll[0]();
+  assert.equal(bar.style.maxInlineSize, "204px");
+  const zoomLeft = parseInt(bar.style.left, 10);
+  const zoomTop = parseInt(bar.style.top, 10);
+  assert.ok(zoomLeft >= 108 && zoomLeft + 204 <= 312);
+  assert.ok(zoomTop >= 88 && zoomTop + 84 <= 392);
+});

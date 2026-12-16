@@ -1611,6 +1611,69 @@ class TestTier0To3UiUxAndHygiene(unittest.TestCase):
                     doc.close()
 
 
+    def test_quote_selection_bar_mobile_responsive_and_icon_only(self) -> None:
+        qb = (ROOT / "theme" / "modules" / "quote-bookmarks.js").read_text(encoding="utf-8")
+        ensure_bar_src = qb.split("function ensureBar()", 1)[1].split("function hideBar()", 1)[0]
+        self.assertNotIn("stoch-quote-btn-label", ensure_bar_src)
+        self.assertIn('title: S.mt("quoteCard", "Quote Card")', ensure_bar_src)
+        self.assertIn('"aria-label": S.mt("quoteCard", "Quote Card")', ensure_bar_src)
+        self.assertIn('svgIcon("card")', ensure_bar_src)
+
+        render_bm_src = qb.split("function renderBmList()", 1)[1].split("\n  function ", 1)[0]
+        self.assertIn('S.mt("cardBtn", "Card")', render_bm_src)
+
+        pos_bar_src = qb.split("function posBar()", 1)[1].split("function init()", 1)[0]
+        for expected in (
+            "window.visualViewport",
+            "offsetLeft",
+            "offsetTop",
+            "bar.style.maxInlineSize",
+            "stoch-bottom-bar",
+            'pl = "none"',
+        ):
+            self.assertIn(expected, pos_bar_src)
+        self.assertLess(
+            pos_bar_src.index('bar.style.left = "0px"'),
+            pos_bar_src.index("bar.getBoundingClientRect()"),
+            "posBar() must reset bar.style.left before getBoundingClientRect() measurement",
+        )
+
+        init_src = qb.split("function init()", 1)[1]
+        self.assertIn('window.visualViewport.addEventListener("resize", posBar', init_src)
+        self.assertIn('window.visualViewport.addEventListener("scroll", posBar', init_src)
+
+        css = (ROOT / "theme" / "book.css").read_text(encoding="utf-8")
+        bar_m = re.search(r"(?m)^\.stoch-quote-bar\s*\{([^}]*)\}", css)
+        self.assertIsNotNone(bar_m)
+        assert bar_m is not None
+        bar_body = bar_m.group(1)
+        for pat in (
+            r"box-sizing:\s*border-box\s*;",
+            r"flex-wrap:\s*wrap\s*;",
+            r"justify-content:\s*center\s*;",
+            r"max-inline-size:\s*calc\(100vw\s*-\s*16px\)\s*;",
+        ):
+            self.assertRegex(bar_body, pat)
+
+        none_m = re.search(r'\.stoch-quote-bar\[data-placement="none"\]::after\s*\{([^}]*)\}', css)
+        self.assertIsNotNone(none_m)
+        assert none_m is not None
+        self.assertRegex(none_m.group(1), r"display:\s*none\s*;")
+
+        primary_m = re.search(r"\.stoch-quote-btn\.is-primary\s*\{([^}]*)\}", css)
+        self.assertIsNotNone(primary_m)
+        assert primary_m is not None
+        self.assertRegex(primary_m.group(1), r"padding:\s*0\s*;")
+
+        mobile_block = css.rsplit("@media (max-width: 640px)", 1)[1].split("@media (prefers-reduced-motion:", 1)[0]
+        self.assertNotRegex(mobile_block, r"\.stoch-quote-bar\s*\{")
+        self.assertRegex(
+            mobile_block,
+            r"\.stoch-quote-btn\s*\{[^}]*min-inline-size:\s*36px\s*;[^}]*block-size:\s*36px\s*;",
+        )
+        self.assertRegex(mobile_block, r"\.stoch-quote-sep\s*\{[^}]*display:\s*none\s*;")
+
+
 class TestH13EgmAndLakehouseRegression(unittest.TestCase):
     def test_egm_drift_check_passes(self) -> None:
         import subprocess
@@ -2626,7 +2689,6 @@ class TestServeBookAndAssets(unittest.TestCase):
             (ROOT / "tools" / "helm" / "stochology-stack" / "files" / "favicon.svg").read_bytes(),
             "theme/favicon.svg and hub favicon.svg must be byte-identical",
         )
-
 
 if __name__ == "__main__":
     unittest.main()

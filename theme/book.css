@@ -5496,8 +5496,12 @@ dialog#stoch-help-dialog.stoch-help-dialog {
 .stoch-quote-bar {
   position: fixed;
   z-index: 9985;
+  box-sizing: border-box;
   display: inline-flex;
+  flex-wrap: wrap;
+  justify-content: center;
   align-items: center;
+  max-inline-size: calc(100vw - 16px);
   gap: calc(var(--u) * 0.75);
   padding: calc(var(--u) * 1.25);
   border: var(--rule) solid var(--border);
@@ -5543,6 +5547,10 @@ dialog#stoch-help-dialog.stoch-help-dialog {
   border-block-start: var(--rule) solid var(--border);
 }
 
+.stoch-quote-bar[data-placement="none"]::after {
+  display: none;
+}
+
 .stoch-quote-btn {
   display: inline-flex;
   align-items: center;
@@ -5586,7 +5594,7 @@ dialog#stoch-help-dialog.stoch-help-dialog {
   background-color: var(--accent);
   border-color: var(--accent);
   color: var(--on-accent);
-  padding-inline: calc(var(--u) * 2.5);
+  padding: 0;
 }
 
 .stoch-quote-btn.is-primary:hover,
@@ -6402,6 +6410,14 @@ dialog#stoch-bookmarks-dialog.stoch-bookmarks-dialog {
 }
 
 @media (max-width: 640px) {
+  .stoch-quote-btn {
+    min-inline-size: 36px;
+    block-size: 36px;
+    padding: 0;
+  }
+  .stoch-quote-sep {
+    display: none;
+  }
   dialog:is(.stoch-modal, .stoch-svg-zoom-dialog, .stoch-help-dialog) {
     inline-size: calc(100vw - 16px);
     max-inline-size: calc(100vw - 16px);

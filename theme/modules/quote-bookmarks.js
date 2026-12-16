@@ -713,8 +713,8 @@
     var bar = S.makeEl("div", "stoch-quote-bar", { id: "stoch-quote-bar", role: "toolbar", "aria-label": S.mt("barAria", "Share selected excerpt"), hidden: "hidden" });
     bar.addEventListener("mousedown", function (e) { e.preventDefault(); });
 
-    var cardBtn = S.makeEl("button", "stoch-quote-btn is-primary", { type: "button", title: S.mt("quoteCard", "Card"), "aria-label": S.mt("quoteCard", "Card") });
-    cardBtn.appendChild(svgIcon("card")); cardBtn.appendChild(S.makeEl("span", "stoch-quote-btn-label", null, S.mt("cardBtn", "Card")));
+    var cardBtn = S.makeEl("button", "stoch-quote-btn is-primary", { type: "button", title: S.mt("quoteCard", "Quote Card"), "aria-label": S.mt("quoteCard", "Quote Card") });
+    cardBtn.appendChild(svgIcon("card"));
     cardBtn.addEventListener("click", function () { var s = state.activeQuote; hideBar(); launchCard("openCard", s, cardBtn); });
     bar.appendChild(cardBtn); bar.appendChild(S.makeEl("span", "stoch-quote-sep", { "aria-hidden": "true" }));
 
@@ -775,16 +775,38 @@
     var r = sel.getRangeAt(0).getBoundingClientRect();
     if (!r || (!r.width && !r.height)) { var rs = sel.getRangeAt(0).getClientRects(); r = rs && rs[0]; }
     if (!r || (!r.width && !r.height)) { hideBar(); return; }
-    var vw = document.documentElement.clientWidth || window.innerWidth, vh = window.innerHeight || document.documentElement.clientHeight;
-    var mb = document.getElementById("mdbook-menu-bar"), minT = (mb ? Math.max(52, mb.getBoundingClientRect().bottom) : 52) + 8;
-    if (r.bottom < minT - 24 || r.top > vh - 12) { hideBar(); return; }
-    var bw = bar.offsetWidth || 320, bh = bar.offsetHeight || 42, cx = r.left + r.width / 2;
-    var left = Math.max(8, Math.min(vw - bw - 8, Math.round(cx - bw / 2)));
-    var pl = "top", top = Math.round(r.top - bh - 10);
-    if (top < minT) { pl = "bottom"; top = Math.min(vh - bh - 8, Math.round(r.bottom + 10)); }
+    var vv = window.visualViewport;
+    var ox = Math.round(vv && vv.offsetLeft ? vv.offsetLeft : 0);
+    var oy = Math.round(vv && vv.offsetTop ? vv.offsetTop : 0);
+    var vw = Math.round(vv && vv.width ? vv.width : (document.documentElement.clientWidth || window.innerWidth));
+    var vh = Math.round(vv && vv.height ? vv.height : (window.innerHeight || document.documentElement.clientHeight));
+    var vBottom = oy + vh;
+    var mb = document.getElementById("mdbook-menu-bar");
+    var minT = Math.max(oy + 8, (mb ? Math.max(52, Math.round(mb.getBoundingClientRect().bottom)) : 52) + 8);
+    var bb = document.getElementById("stoch-bottom-bar"), bbR = bb ? bb.getBoundingClientRect() : null;
+    var maxB = (bbR && bbR.height > 0 && bbR.top > minT + 48 && bbR.top < vBottom) ? Math.round(bbR.top) - 8 : vBottom - 8;
+    if (r.bottom < minT - 24 || r.top > vBottom - 12) { hideBar(); return; }
+    bar.style.left = "0px";
+    bar.style.maxInlineSize = Math.max(120, vw - 16) + "px";
+    var rect = bar.getBoundingClientRect();
+    var bw = Math.ceil(rect.width) || bar.offsetWidth || 280, bh = Math.ceil(rect.height) || bar.offsetHeight || 42, cx = r.left + r.width / 2;
+    var minL = ox + 8, maxL = Math.max(minL, ox + vw - bw - 8);
+    var left = Math.max(minL, Math.min(maxL, Math.round(cx - bw / 2)));
+    var pl, top;
+    if (vw <= 640) {
+      pl = "bottom"; top = Math.round(r.bottom + 12);
+      if (top + bh > maxB) { pl = "top"; top = Math.round(r.top - bh - 10); }
+    } else {
+      pl = "top"; top = Math.round(r.top - bh - 10);
+      if (top < minT) { pl = "bottom"; top = Math.round(r.bottom + 10); }
+    }
+    if (top < minT || top + bh > maxB) {
+      pl = "none";
+      top = Math.max(minT, Math.min(Math.max(minT, maxB - bh), top));
+    }
     bar.setAttribute("data-placement", pl);
     bar.style.left = left + "px"; bar.style.top = top + "px";
-    bar.style.setProperty("--stoch-caret-x", Math.max(16, Math.min(bw - 16, Math.round(cx - left))) + "px");
+    bar.style.setProperty("--stoch-caret-x", Math.max(14, Math.min(Math.max(14, bw - 14), Math.round(cx - left))) + "px");
   }
 
   function init() {
@@ -805,6 +827,10 @@
     document.addEventListener("keydown", function (e) { if (e.key === "Escape" && !S.isAnyDialogOpen() && state.barEl && !state.barEl.hidden) hideBar(); }, true);
     window.addEventListener("scroll", function () { if (!raf && state.barEl && !state.barEl.hidden) { raf = true; requestAnimationFrame(function () { raf = false; posBar(); }); } }, { passive: true });
     window.addEventListener("resize", function () { posBar(); }, { passive: true });
+    if (window.visualViewport) {
+      window.visualViewport.addEventListener("resize", posBar, { passive: true });
+      window.visualViewport.addEventListener("scroll", posBar, { passive: true });
+    }
     applyPageHighlights();
     syncBmIndicators();
   }
