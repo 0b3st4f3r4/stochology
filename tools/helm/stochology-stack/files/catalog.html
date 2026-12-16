@@ -1,12 +1,13 @@
 <!DOCTYPE html>
-<html lang="pt-BR" data-theme="light">
+<html lang="en" dir="ltr" data-theme="light">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<title>Stochology · Catálogo de Dados &amp; Gateway SQL</title>
+<title>Stochology · Data Catalog &amp; Federated Query Gateway</title>
 <link rel="icon" href="/assets/favicon.svg" type="image/svg+xml">
 <link rel="stylesheet" href="/assets/tokens.css">
 <link rel="stylesheet" href="/assets/ui.css">
+<script src="/assets/i18n.js"></script>
 <script src="/assets/ui.js"></script>
 </head>
 <body class="page-catalog" data-mobile-pane="catalog">
@@ -15,12 +16,12 @@
 
   <div class="topbar cockpit-peripheral">
     <div class="topbar-id">
-      <span id="topLabel">STOCHOLOGY &middot; CATÁLOGO DE DADOS</span>
-      <span class="pill-ro" id="pillRo">SOMENTE-LEITURA</span>
-      <span id="clipboardNotice" class="meta-line" aria-live="polite">PRONTO</span>
+      <span id="topLabel">STOCHOLOGY &middot; DATA CATALOG</span>
+      <span class="pill-ro" id="pillRo">READ-ONLY</span>
+      <span id="clipboardNotice" class="meta-line" aria-live="polite">READY</span>
     </div>
     <div class="topbar-nav">
-      <a class="hub-pill" id="hubBackLink" href="/">&larr; Central de Serviços</a>
+      <a class="hub-pill" id="hubBackLink" href="/">&larr; Services Hub</a>
       <div class="endpoint-links">
         <a href="/catalog.json" target="_blank" rel="noopener noreferrer">catalog.json</a>
         <a href="/catalogs" target="_blank" rel="noopener noreferrer">/catalogs</a>
@@ -35,62 +36,62 @@
 
   <header class="hero">
     <div>
-      <h1 id="heroTitle">Catálogo de Dados &amp; Gateway SQL Federado</h1>
-      <div class="sub" id="heroSub">DuckDB somente-leitura (<code>lh.*</code>, <code>pg.*</code>, <code>review.*</code>, Parquet) &middot; Views de Grafo (<code>lh.graph.*</code>) &middot; Loki &amp; VictoriaMetrics</div>
+      <h1 id="heroTitle">Data Catalog &amp; Federated Query Gateway</h1>
+      <div class="sub" id="heroSub">Read-only DuckDB (<code>lh.*</code>, <code>pg.*</code>, <code>review.*</code>, Parquet) &middot; Graph Views (<code>lh.graph.*</code>) &middot; Loki &amp; VictoriaMetrics</div>
     </div>
-    <div class="authority" id="authority">Autoridade: book-src/ governa todos os artefatos derivados.</div>
+    <div class="authority" id="authority">Authority Rule: book-src/ governs all derived artifacts.</div>
   </header>
 
-  <section class="kpis" id="kpis" aria-label="Resumo em frequência natural"></section>
+  <section class="kpis" id="kpis" aria-label="Natural-frequency summary"></section>
 
-  <div class="mobile-view-tabs" id="mobileViewTabs" role="tablist" aria-label="Alternar painel">
-    <button type="button" role="tab" aria-selected="true" class="mobile-view-tab" data-pane="catalog" id="mobTabCatalog">Catálogo</button>
+  <div class="mobile-view-tabs" id="mobileViewTabs" role="tablist" aria-label="Switch panel">
+    <button type="button" role="tab" aria-selected="true" class="mobile-view-tab" data-pane="catalog" id="mobTabCatalog">Catalog</button>
     <button type="button" role="tab" aria-selected="false" class="mobile-view-tab" data-pane="sql" id="mobTabSql">SQL Workbench</button>
   </div>
 
   <main>
-    <section class="panel--explorer" aria-label="Explorador do Catálogo">
+    <section class="panel--explorer" aria-label="Catalog Explorer">
       <div class="section-head">
-        <h2 id="explorerTitle">Explorador por Camada</h2>
-        <span id="matchCount" class="meta-line" aria-live="polite">Carregando catálogo…</span>
+        <h2 id="explorerTitle">Layer Explorer</h2>
+        <span id="matchCount" class="meta-line" aria-live="polite">Loading catalog…</span>
       </div>
-      <div class="layer-tabs" id="layerTabs" role="tablist" aria-label="Camadas Medallion"></div>
+      <div class="layer-tabs" id="layerTabs" role="tablist" aria-label="Medallion layers"></div>
       <div class="controls">
         <div class="search-wrap">
-          <label for="searchInput" class="sr-only" id="searchLabel">Buscar datasets, colunas, tags ou linhagem</label>
-          <input type="search" id="searchInput" placeholder="Buscar datasets, colunas, tags, linhagem (ex: leontief, pgvector, graph)…" autocomplete="off">
+          <label for="searchInput" class="sr-only" id="searchLabel">Search datasets, columns, tags, lineage</label>
+          <input type="search" id="searchInput" placeholder="Search datasets, columns, tags, lineage (e.g. leontief, pgvector, graph)…" autocomplete="off">
           <span class="keycap">/</span>
         </div>
-        <label for="sourceFilter" class="sr-only" id="sourceLabel">Filtrar por fonte</label>
-        <select id="sourceFilter" aria-label="Fonte"><option value="">Todas as Fontes</option></select>
-        <label for="layerFilter" class="sr-only" id="layerLabel">Filtrar por camada</label>
-        <select id="layerFilter" aria-label="Camada"><option value="">Todas as Camadas</option></select>
-        <label for="tagFilter" class="sr-only" id="tagLabel">Filtrar por tag</label>
-        <select id="tagFilter" aria-label="Tag"><option value="">Todas as Tags</option></select>
+        <label for="sourceFilter" class="sr-only" id="sourceLabel">Filter by source</label>
+        <select id="sourceFilter" aria-label="Source"><option value="">All Sources</option></select>
+        <label for="layerFilter" class="sr-only" id="layerLabel">Filter by layer</label>
+        <select id="layerFilter" aria-label="Layer"><option value="">All Layers</option></select>
+        <label for="tagFilter" class="sr-only" id="tagLabel">Filter by tag</label>
+        <select id="tagFilter" aria-label="Tag"><option value="">All Tags</option></select>
       </div>
       <div class="dataset-frame" id="datasetList"></div>
       <div class="pager-bar" id="pagerBar" hidden></div>
     </section>
 
-    <section class="panel--playground" aria-label="SQL Workbench Federado">
+    <section class="panel--playground" aria-label="Federated SQL Workbench">
       <div class="section-head section-head--epi">
-        <h2 id="sqlTitle">SQL Workbench Federado</h2>
-        <span class="meta-line" id="sqlHint">Ctrl+Enter para executar</span>
+        <h2 id="sqlTitle">Federated SQL Workbench</h2>
+        <span class="meta-line" id="sqlHint">Ctrl+Enter to run</span>
       </div>
       <div class="tabs">
-        <button type="button" class="tab active" id="tabSql">SQL Federado (DuckDB)</button>
+        <button type="button" class="tab active" id="tabSql">Federated SQL (DuckDB)</button>
       </div>
-      <label for="queryInput" class="sr-only" id="queryLabel">Consulta SQL somente-leitura</label>
-      <textarea id="queryInput" aria-label="Consulta SQL somente-leitura">SELECT o.id, o.ch, o.stratum, o.regime, o.sig_min, o.binding_axes,
+      <label for="queryInput" class="sr-only" id="queryLabel">Read-only SQL query</label>
+      <textarea id="queryInput" aria-label="Read-only SQL query">SELECT o.id, o.ch, o.stratum, o.regime, o.sig_min, o.binding_axes,
        (SELECT COUNT(*) FROM pg.ops.agents) AS openclaw_agents
 FROM lh.gold.leontief_orders o
 ORDER BY o.sig_min ASC, o.id ASC
 LIMIT 15</textarea>
       <div class="controls" style="margin-top:12px;">
-        <button type="button" class="action-btn" id="runQueryBtn">Executar SQL</button>
-        <button type="button" class="secondary" id="exFedBtn">Join Cross-DB</button>
-        <button type="button" class="secondary" id="exGraphBtn">Cone Causal G1</button>
-        <button type="button" class="secondary" id="openVaultBtn" hidden>Cofre Forense (Tier 3)</button>
+        <button type="button" class="action-btn" id="runQueryBtn">Run SQL</button>
+        <button type="button" class="secondary" id="exFedBtn">Cross-DB Join</button>
+        <button type="button" class="secondary" id="exGraphBtn">Graph Causal Cone</button>
+        <button type="button" class="secondary" id="openVaultBtn" hidden>Forensic Vault (Tier 3)</button>
         <span id="queryStatus" class="meta-line" style="margin-left:auto;" aria-live="polite"></span>
       </div>
       <div id="resultBox" aria-live="polite"></div>
@@ -98,8 +99,8 @@ LIMIT 15</textarea>
   </main>
 
   <footer class="colophon-bottom cockpit-peripheral">
-    <div id="footerAuth">Autoridade: <code>book-src/</code> governa todos os artefatos derivados &middot; Gateway estritamente somente-leitura</div>
-    <div>ESCALA T7 (666 nm) &middot; M<sub>Leontief</sub> = min(E, V, G)</div>
+    <div id="footerAuth">Authority: <code>book-src/</code> governs all derived artifacts &middot; Strictly read-only gateway</div>
+    <div>T7 SCALE (666 nm) &middot; M<sub>Leontief</sub> = min(E, V, G)</div>
   </footer>
 </div>
 
@@ -108,7 +109,7 @@ LIMIT 15</textarea>
   <aside id="datasetDrawer" class="stoch-drawer" role="dialog" aria-modal="true" aria-labelledby="dsDrawerTitle">
     <div class="stoch-drawer-head">
       <div>
-        <div class="readout-label" id="dsDrawerKicker">ESQUEMA &amp; LINHAGEM · TIER 2</div>
+        <div class="readout-label" id="dsDrawerKicker">SCHEMA &amp; LINEAGE · TIER 2</div>
         <h2 class="stoch-drawer-title" id="dsDrawerTitle">—</h2>
       </div>
       <button type="button" class="ctrl-pill" id="dsDrawerCloseBtn">Esc</button>
@@ -122,14 +123,14 @@ LIMIT 15</textarea>
   <div id="vaultModal" class="stoch-modal" role="dialog" aria-modal="true" aria-labelledby="vaultTitle">
     <div class="stoch-modal-head">
       <div>
-        <div class="readout-label" id="vaultKicker">COFRE FORENSE · TIER 3 OFF-SHIFT</div>
+        <div class="readout-label" id="vaultKicker">FORENSIC VAULT · TIER 3 OFF-SHIFT</div>
         <h2 class="stoch-drawer-title" id="vaultTitle">—</h2>
       </div>
       <div class="shell-controls">
-        <button type="button" class="secondary" id="vaultTabTableBtn">Tabela</button>
-        <button type="button" class="secondary" id="vaultTabJsonBtn">JSON</button>
-        <button type="button" class="secondary" id="vaultCopyJsonBtn">Copiar JSON</button>
-        <button type="button" class="secondary" id="vaultExportCsvBtn">Exportar CSV</button>
+        <button type="button" class="secondary" id="vaultTabTableBtn">Full Table</button>
+        <button type="button" class="secondary" id="vaultTabJsonBtn">Raw JSON</button>
+        <button type="button" class="secondary" id="vaultCopyJsonBtn">Copy JSON</button>
+        <button type="button" class="secondary" id="vaultExportCsvBtn">Export CSV</button>
         <button type="button" class="ctrl-pill" id="vaultCloseBtn">Esc</button>
       </div>
     </div>
@@ -138,7 +139,8 @@ LIMIT 15</textarea>
 </div>
 
 <script>
-const { $, esc, fetchJson, renderTable, initShell, copyText, getLang } = window.StochUI;
+const { $, esc, fmt, fetchJson, renderTable, initShell, copyText, getLang } = window.StochUI;
+const I18N = window.StochHubI18n;
 
 const PAGE_SIZE = 15;
 const INLINE_PREVIEW_LIMIT = 25;
@@ -175,147 +177,8 @@ const EXAMPLES = {
   ]
 };
 
-const CAT_STR = {
-  'pt-BR': {
-    docTitle: 'Stochology · Catálogo de Dados & Gateway SQL',
-    topLabel: 'STOCHOLOGY · CATÁLOGO DE DADOS',
-    pillRo: 'SOMENTE-LEITURA',
-    hubBack: '← Central de Serviços',
-    heroTitle: 'Catálogo de Dados & Gateway SQL Federado',
-    heroSub: 'DuckDB somente-leitura (<code>lh.*</code>, <code>pg.*</code>, <code>review.*</code>, Parquet) &middot; Views de Grafo (<code>lh.graph.*</code>) &middot; Loki &amp; VictoriaMetrics',
-    authPrefix: 'Autoridade: ',
-    mobCatalog: 'Catálogo',
-    mobSql: 'SQL Workbench',
-    explorerTitle: 'Explorador por Camada',
-    loading: 'Carregando catálogo…',
-    loadErr: (m) => 'Falha ao carregar catálogo: ' + m,
-    retry: 'Tentar novamente',
-    searchPh: 'Buscar datasets, colunas, tags, linhagem (ex: leontief, pgvector, graph)…',
-    allSources: 'Todas as Fontes',
-    allLayers: 'Todas as Camadas',
-    allTags: 'Todas as Tags',
-    allLayerTab: 'Todas',
-    showing: (from, to, tot, totalAll, pg, pages) => 'Mostrando ' + from + '–' + to + ' de ' + tot + ' (' + totalAll + ' total) · Pág. ' + pg + '/' + pages,
-    noMatch: 'Nenhum dataset corresponde aos filtros ativos.',
-    clearFilters: 'Limpar filtros',
-    prevPage: '← Anterior',
-    nextPage: 'Próxima →',
-    inspect: 'Inspecionar',
-    loadSql: 'SQL',
-    copyFqn: 'Copiar FQN',
-    copySql: 'Copiar SQL',
-    runSql: 'Executar SQL',
-    sqlTitle: 'SQL Workbench Federado',
-    sqlHint: 'Ctrl+Enter para executar',
-    tabSql: 'SQL Federado (DuckDB)',
-    running: 'Executando…',
-    exFed: 'Join Cross-DB',
-    exGraph: 'Cone Causal G1',
-    vaultBtn: 'Cofre Forense (Tier 3)',
-    vaultKicker: 'COFRE FORENSE · TIER 3 OFF-SHIFT',
-    vaultTitle: (n, ms) => 'Resultado Integral (' + n + ' linhas · ' + ms + ' ms)',
-    vaultTabTable: 'Tabela Completa',
-    vaultTabJson: 'JSON Bruto',
-    vaultCopyJson: 'Copiar JSON',
-    vaultExportCsv: 'Exportar CSV',
-    previewNote: (shown, total, trunc) => 'Prévia inline: ' + shown + ' de ' + total + ' linhas' + (trunc ? ' (limite 500)' : '') + ' · Abra o Cofre Forense para tabela completa / JSON / CSV.',
-    rowsInMs: (n, ms, trunc) => n + ' linhas em ' + ms + ' ms' + (trunc ? ' (truncado em 500)' : ''),
-    reqErr: 'Falha na consulta',
-    kpiCats: 'Catálogos DuckDB',
-    kpiCatsAlert: 'ALERTA: <3 anexados',
-    kpiLeontief: 'Ordens sig_min=0',
-    kpiVectors: 'Chunks Vetorizados',
-    kpiDatasets: 'Datasets & Linhagem',
-    kpiHead: 'Revisão & UTC',
-    drawerKicker: 'ESQUEMA & LINHAGEM · TIER 2',
-    schemaTitle: 'Esquema de Colunas',
-    colName: 'Nome',
-    colType: 'Tipo',
-    colNull: 'Nulo',
-    yes: 'SIM',
-    no: 'NÃO',
-    lineageTitle: 'Linhagem & Grafo do Catálogo',
-    upstream: 'Montante',
-    downstream: 'Jusante',
-    samplesTitle: 'Consultas de Exemplo',
-    rowsLbl: 'Linhas',
-    sizeLbl: 'Tamanho',
-    colsLbl: 'colunas',
-    footerAuth: 'Autoridade: <code>book-src/</code> governa todos os artefatos derivados &middot; Gateway estritamente somente-leitura',
-    ready: 'PRONTO'
-  },
-  en: {
-    docTitle: 'Stochology · Data Catalog & Federated Query Gateway',
-    topLabel: 'STOCHOLOGY · DATA CATALOG',
-    pillRo: 'READ-ONLY',
-    hubBack: '← Services Hub',
-    heroTitle: 'Data Catalog & Federated Query Gateway',
-    heroSub: 'Read-only DuckDB (<code>lh.*</code>, <code>pg.*</code>, <code>review.*</code>, Parquet) &middot; Graph Views (<code>lh.graph.*</code>) &middot; Loki &amp; VictoriaMetrics',
-    authPrefix: 'Authority Rule: ',
-    mobCatalog: 'Catalog',
-    mobSql: 'SQL Workbench',
-    explorerTitle: 'Layer Explorer',
-    loading: 'Loading catalog…',
-    loadErr: (m) => 'Failed to load catalog: ' + m,
-    retry: 'Retry',
-    searchPh: 'Search datasets, columns, tags, lineage (e.g. leontief, pgvector, graph)…',
-    allSources: 'All Sources',
-    allLayers: 'All Layers',
-    allTags: 'All Tags',
-    allLayerTab: 'All',
-    showing: (from, to, tot, totalAll, pg, pages) => 'Showing ' + from + '–' + to + ' of ' + tot + ' (' + totalAll + ' total) · Page ' + pg + '/' + pages,
-    noMatch: 'No datasets match the active filters.',
-    clearFilters: 'Clear filters',
-    prevPage: '← Previous',
-    nextPage: 'Next →',
-    inspect: 'Inspect',
-    loadSql: 'SQL',
-    copyFqn: 'Copy FQN',
-    copySql: 'Copy SQL',
-    runSql: 'Run SQL',
-    sqlTitle: 'Federated SQL Workbench',
-    sqlHint: 'Ctrl+Enter to run',
-    tabSql: 'Federated SQL (DuckDB)',
-    running: 'Running…',
-    exFed: 'Cross-DB Join',
-    exGraph: 'Graph Causal Cone',
-    vaultBtn: 'Forensic Vault (Tier 3)',
-    vaultKicker: 'FORENSIC VAULT · TIER 3 OFF-SHIFT',
-    vaultTitle: (n, ms) => 'Full Result (' + n + ' rows · ' + ms + ' ms)',
-    vaultTabTable: 'Full Table',
-    vaultTabJson: 'Raw JSON',
-    vaultCopyJson: 'Copy JSON',
-    vaultExportCsv: 'Export CSV',
-    previewNote: (shown, total, trunc) => 'Inline preview: ' + shown + ' of ' + total + ' rows' + (trunc ? ' (500 limit)' : '') + ' · Open Forensic Vault for full table / JSON / CSV.',
-    rowsInMs: (n, ms, trunc) => n + ' rows in ' + ms + ' ms' + (trunc ? ' (truncated at 500)' : ''),
-    reqErr: 'Request failed',
-    kpiCats: 'DuckDB Catalogs',
-    kpiCatsAlert: 'ALERT: <3 attached',
-    kpiLeontief: 'sig_min=0 Orders',
-    kpiVectors: 'Embedded Chunks',
-    kpiDatasets: 'Datasets & Lineage',
-    kpiHead: 'Git Head & UTC',
-    drawerKicker: 'SCHEMA & LINEAGE · TIER 2',
-    schemaTitle: 'Column Schema',
-    colName: 'Name',
-    colType: 'Type',
-    colNull: 'Nullable',
-    yes: 'YES',
-    no: 'NO',
-    lineageTitle: 'Lineage & Catalog Graph',
-    upstream: 'Upstream',
-    downstream: 'Downstream',
-    samplesTitle: 'Sample Queries',
-    rowsLbl: 'Rows',
-    sizeLbl: 'Size',
-    colsLbl: 'cols',
-    footerAuth: 'Authority: <code>book-src/</code> governs all derived artifacts &middot; Strictly read-only gateway',
-    ready: 'READY'
-  }
-};
-
 function t() {
-  return CAT_STR[getLang()] || CAT_STR['pt-BR'];
+  return I18N.getPack('CATALOG', getLang());
 }
 
 function setMobilePane(pane) {
@@ -356,13 +219,12 @@ function applyStaticChrome() {
   $('vaultCopyJsonBtn').textContent = dict.vaultCopyJson;
   $('vaultExportCsvBtn').textContent = dict.vaultExportCsv;
   $('footerAuth').innerHTML = dict.footerAuth;
-  if ($('clipboardNotice').textContent === 'PRONTO' || $('clipboardNotice').textContent === 'READY') {
-    $('clipboardNotice').textContent = dict.ready;
+  const noticeEl = $('clipboardNotice');
+  if (noticeEl && !noticeEl.dataset.notice) {
+    noticeEl.textContent = dict.ready;
   }
   if (CATALOG) {
-    $('authority').textContent = getLang() === 'pt-BR'
-      ? 'Autoridade: book-src/ governa todos os artefatos derivados (Lakehouse, Postgres, Grafana e este catálogo).'
-      : dict.authPrefix + (CATALOG.authority_rule || 'book-src/ governs all derived artifacts.');
+    $('authority').textContent = dict.authorityFull || (dict.authPrefix + (CATALOG.authority_rule || 'book-src/ governs all derived artifacts.'));
     renderKpis();
     renderLayerTabs();
     renderList();
@@ -448,7 +310,7 @@ function renderQueryPreview(data) {
     return;
   }
   const previewRows = rows.slice(0, INLINE_PREVIEW_LIMIT);
-  const note = '<div class="result-bar"><span>' + esc(dict.previewNote(previewRows.length, rows.length, data.truncated)) + '</span></div>';
+  const note = '<div class="result-bar"><span>' + esc(fmt(dict.previewNote, previewRows.length, rows.length, data.truncated ? dict.previewTrunc : '')) + '</span></div>';
   box.innerHTML = note + renderTable(cols, buildRowsHtml(cols, previewRows));
 }
 
@@ -469,7 +331,7 @@ async function runQuery() {
       body: JSON.stringify({ sql: q, limit: 500 })
     });
     LAST_QUERY_RESULT = data;
-    setQueryStatus(t().rowsInMs(data.row_count, data.duration_ms, data.truncated), 'status-ok');
+    setQueryStatus(fmt(t().rowsInMs, data.row_count, data.duration_ms, data.truncated ? t().rowsTrunc : ''), 'status-ok');
     renderQueryPreview(data);
   } catch (err) {
     LAST_QUERY_RESULT = null;
@@ -486,7 +348,7 @@ async function runQuery() {
 function renderVaultContent() {
   if (!LAST_QUERY_RESULT) return;
   const dict = t();
-  $('vaultTitle').textContent = dict.vaultTitle(LAST_QUERY_RESULT.row_count, LAST_QUERY_RESULT.duration_ms);
+  $('vaultTitle').textContent = fmt(dict.vaultTitle, LAST_QUERY_RESULT.row_count, LAST_QUERY_RESULT.duration_ms);
   const body = $('vaultBody');
   if (VAULT_MODE === 'json') {
     body.innerHTML = '<pre>' + esc(JSON.stringify(LAST_QUERY_RESULT, null, 2)) + '</pre>';
@@ -668,7 +530,7 @@ function renderList(resetPage = false) {
   if (CURRENT_PAGE < 1) CURRENT_PAGE = 1;
   const start = (CURRENT_PAGE - 1) * PAGE_SIZE;
   const pageItems = filtered.slice(start, start + PAGE_SIZE);
-  $('matchCount').textContent = dict.showing(start + 1, start + pageItems.length, filtered.length, all.length, CURRENT_PAGE, totalPages);
+  $('matchCount').textContent = fmt(dict.showing, start + 1, start + pageItems.length, filtered.length, all.length, CURRENT_PAGE, totalPages);
 
   container.innerHTML = pageItems.map((ds) => {
     const active = ds.id === SELECTED_DATASET_ID ? ' active' : '';
@@ -704,7 +566,7 @@ function renderList(resetPage = false) {
   if (totalPages > 1) {
     pager.hidden = false;
     pager.innerHTML =
-      '<span>' + esc(dict.showing(start + 1, start + pageItems.length, filtered.length, all.length, CURRENT_PAGE, totalPages)) + '</span>' +
+      '<span>' + esc(fmt(dict.showing, start + 1, start + pageItems.length, filtered.length, all.length, CURRENT_PAGE, totalPages)) + '</span>' +
       '<div class="pager-btns">' +
         '<button type="button" class="secondary" id="prevPageBtn"' + (CURRENT_PAGE <= 1 ? ' disabled' : '') + '>' + esc(dict.prevPage) + '</button>' +
         '<button type="button" class="secondary" id="nextPageBtn"' + (CURRENT_PAGE >= totalPages ? ' disabled' : '') + '>' + esc(dict.nextPage) + '</button>' +
@@ -924,9 +786,7 @@ async function init() {
     DIGEST = digest;
 
     const dict = t();
-    $('authority').textContent = getLang() === 'pt-BR'
-      ? 'Autoridade: book-src/ governa todos os artefatos derivados (Lakehouse, Postgres, Grafana e este catálogo).'
-      : dict.authPrefix + (CATALOG.authority_rule || 'book-src/ governs all derived artifacts.');
+    $('authority').textContent = dict.authorityFull || (dict.authPrefix + (CATALOG.authority_rule || 'book-src/ governs all derived artifacts.'));
 
     const datasets = CATALOG.datasets || [];
     const sources = [...new Set(datasets.map((d) => d.source))].sort();
@@ -977,7 +837,7 @@ async function init() {
   } catch (err) {
     const dict = t();
     $('matchCount').innerHTML =
-      '<span class="status-err">' + esc(dict.loadErr(err.message || err)) + '</span> ' +
+      '<span class="status-err">' + esc(fmt(dict.loadErr, err.message || err)) + '</span> ' +
       '<button type="button" class="secondary" id="retryInitBtn">' + esc(dict.retry) + '</button>';
     const rbtn = $('retryInitBtn');
     if (rbtn) rbtn.addEventListener('click', () => { $('matchCount').textContent = t().loading; init(); });

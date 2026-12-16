@@ -1,12 +1,13 @@
 <!DOCTYPE html>
-<html lang="pt-BR" data-theme="light">
+<html lang="en" dir="ltr" data-theme="light">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<title>Stochology · Central de Serviços</title>
+<title>Stochology · Services Hub</title>
 <link rel="icon" href="/assets/favicon.svg" type="image/svg+xml">
 <link rel="stylesheet" href="/assets/tokens.css">
 <link rel="stylesheet" href="/assets/ui.css">
+<script src="/assets/i18n.js"></script>
 <script src="/assets/ui.js"></script>
 </head>
 <body class="page-hub">
@@ -19,10 +20,10 @@
       <span class="colophon-sep">|</span>
       <span>K3S &middot; NAMESPACE STOCHOLOGY</span>
       <span class="colophon-sep">|</span>
-      <span id="topCommit">REVISÃO ATIVA</span>
+      <span id="topCommit">CLUSTER ACTIVE</span>
     </div>
     <div class="colophon-meta">
-      <span id="clipboardNotice" aria-live="polite">PRONTO</span>
+      <span id="clipboardNotice" aria-live="polite">READY</span>
       <div id="shellControls" class="shell-controls"></div>
       <div class="theme-picker" id="themePicker"></div>
     </div>
@@ -34,86 +35,86 @@
         <img src="/assets/favicon.svg" alt="" width="48" height="48">
       </div>
       <div>
-        <div class="brand-kicker" id="brandKicker">TRÍADE NUCLEAR &middot; SENTINELA DARK COCKPIT</div>
-        <h1 id="pageTitle">Central de Serviços</h1>
-        <p class="subtitle" id="pageSubtitle">Cockpit operacional de exceção para painéis, catálogo federado DuckDB/PostgreSQL, OpenClaw e telemetria k3s.</p>
+        <div class="brand-kicker" id="brandKicker">NUCLEAR TRIAD &middot; DARK COCKPIT SENTINEL</div>
+        <h1 id="pageTitle">Services Hub</h1>
+        <p class="subtitle" id="pageSubtitle">Exception-first operational cockpit for dashboards, federated DuckDB/PostgreSQL catalog, OpenClaw, and k3s telemetry.</p>
       </div>
     </div>
 
     <div class="controls-bar">
-      <a class="ctrl" id="navCatalogLink" href="/catalog">Catálogo &amp; SQL &rarr;</a>
+      <a class="ctrl" id="navCatalogLink" href="/catalog">Catalog &amp; SQL &rarr;</a>
       <div class="launcher-wrap">
-        <button type="button" class="ctrl-btn primary" id="launcherBtn" aria-haspopup="menu" aria-expanded="false" aria-controls="launcherMenu">Acessos Rápidos &#9662;</button>
+        <button type="button" class="ctrl-btn primary" id="launcherBtn" aria-haspopup="menu" aria-expanded="false" aria-controls="launcherMenu">Quick Launch &#9662;</button>
         <div id="launcherMenu" class="launcher-menu" role="menu" hidden></div>
       </div>
-      <button type="button" class="ctrl-btn" id="pauseToggleBtn" aria-pressed="false">Ao Vivo · 30s</button>
-      <button type="button" class="ctrl-btn" id="refreshBtn" title="Atualizar sondagem (r)">Atualizar [r]</button>
+      <button type="button" class="ctrl-btn" id="pauseToggleBtn" aria-pressed="false">Live &middot; 30s</button>
+      <button type="button" class="ctrl-btn" id="refreshBtn" title="Refresh [r]">Refresh [r]</button>
     </div>
   </header>
 
   <section id="sentinelBanner" class="sentinel-banner" data-regime="NOMINAL" aria-live="polite">
     <div class="sentinel-main">
       <div class="sentinel-title-row">
-        <span class="state-tag nominal" id="sentinelTag">SILÊNCIO NOMINAL</span>
-        <span id="sentinelHeadline">Aguardando sondagem do cluster…</span>
+        <span class="state-tag nominal" id="sentinelTag">NOMINAL SILENCE</span>
+        <span id="sentinelHeadline">Probing cluster services…</span>
       </div>
-      <div class="sentinel-detail" id="sentinelDetail">Monitoramento não compensatório (M_Leontief) com atualização calma a cada 30s e pausa sob foco.</div>
+      <div class="sentinel-detail" id="sentinelDetail">Non-compensatory monitoring (M_Leontief) with calm 30s cadence (pauses on focus).</div>
     </div>
     <div class="nf-digest" id="nfDigest"></div>
   </section>
 
-  <section class="readout-strip" id="readoutStrip" aria-label="Leitura do cluster">
+  <section class="readout-strip" id="readoutStrip" aria-label="Cluster readout">
     <div class="readout-cell">
-      <div class="readout-label" id="lblAvail">01 &middot; DISPONIBILIDADE</div>
+      <div class="readout-label" id="lblAvail">01 &middot; AVAILABILITY</div>
       <div class="readout-value-row">
         <span class="readout-value" id="onlineCountVal">— / —</span>
-        <span class="state-tag nominal" id="onlineStateTag">SONDANDO</span>
+        <span class="state-tag nominal" id="onlineStateTag">PROBING</span>
       </div>
-      <div class="readout-foot" id="onlineFoot">Verificação não compensatória dos serviços</div>
+      <div class="readout-foot" id="onlineFoot">Non-compensatory service probe</div>
     </div>
 
-    <div class="readout-cell" id="latencyCell" title="Escala real 0–1000 ms (incluindo falhas/timeouts)">
-      <div class="readout-label" id="lblLatency">02 &middot; PIOR LATÊNCIA (0–1000 MS)</div>
+    <div class="readout-cell" id="latencyCell" title="True 0–1000 ms scale (including faults/timeouts)">
+      <div class="readout-label" id="lblLatency">02 &middot; WORST LATENCY (0–1000 MS)</div>
       <div class="readout-value-row">
         <span class="readout-value" id="maxLatencyVal">—</span>
       </div>
       <div class="lat-track" aria-hidden="true"><div class="lat-fill" id="maxLatencyFill" style="width:0%"></div></div>
-      <div class="readout-foot" id="latencyFoot">Limite superior em sondagem paralela</div>
+      <div class="readout-foot" id="latencyFoot">Upper bound across parallel probes</div>
     </div>
 
     <a class="readout-cell" href="/catalog" id="digestLinkCell">
-      <div class="readout-label" id="lblDigest">03 &middot; DIGEST LEONTIEF &amp; VETORES</div>
+      <div class="readout-label" id="lblDigest">03 &middot; LEONTIEF DIGEST &amp; VECTORS</div>
       <div class="readout-value-row">
         <span class="readout-value" id="datasetsVal">—</span>
       </div>
-      <div class="readout-foot" id="digestFoot">Frequências naturais de prontidão &rarr;</div>
+      <div class="readout-foot" id="digestFoot">Natural-frequency readiness &rarr;</div>
     </a>
 
     <div class="readout-cell">
-      <div class="readout-label" id="lblUtc">04 &middot; SONDAGEM UTC</div>
+      <div class="readout-label" id="lblUtc">04 &middot; UTC PROBE</div>
       <div class="readout-value-row">
         <span class="readout-value" id="checkedTimeVal">—</span>
       </div>
-      <div class="readout-foot" id="topologyFoot">Cadência calma: 30s (pausa sob foco)</div>
+      <div class="readout-foot" id="topologyFoot">Live &middot; 30s</div>
     </div>
   </section>
 
-  <section class="index-bar" aria-label="Filtro e categorias">
+  <section class="index-bar" aria-label="Filter and categories">
     <div class="search-field">
-      <label for="hubSearch" class="sr-only" id="hubSearchLabel">Filtrar serviços por nome, porta, URL ou painel</label>
-      <input type="search" id="hubSearch" placeholder="Filtrar por serviço, porta, URL ou painel…" autocomplete="off">
+      <label for="hubSearch" class="sr-only" id="hubSearchLabel">Filter services by name, port, URL, or dashboard</label>
+      <input type="search" id="hubSearch" placeholder="Filter by service, port, URL, or dashboard…" autocomplete="off">
       <span class="keycap">/</span>
     </div>
-    <div class="cat-tabs" id="categoryFilters" role="tablist" aria-label="Categorias de serviços"></div>
+    <div class="cat-tabs" id="categoryFilters" role="tablist" aria-label="Service categories"></div>
   </section>
 
   <div class="workspace-hub">
-    <main id="sections" aria-label="Registro de serviços"></main>
+    <main id="sections" aria-label="Service registry"></main>
   </div>
 
   <footer class="colophon-bottom cockpit-peripheral">
-    <div id="footerAuthority">Autoridade: <code>book-src/</code> governa todos os artefatos derivados &middot; Gateway somente-leitura</div>
-    <div>ESCALA T7 (666 nm) &middot; M<sub>Leontief</sub> = min(E, V, G)</div>
+    <div id="footerAuthority">Authority: <code>book-src/</code> governs all derived artifacts &middot; Strictly read-only gateway</div>
+    <div>T7 SCALE (666 nm) &middot; M<sub>Leontief</sub> = min(E, V, G)</div>
   </footer>
 </div>
 
@@ -122,7 +123,7 @@
   <aside id="serviceDrawer" class="stoch-drawer" role="dialog" aria-modal="true" aria-labelledby="drawerTitle">
     <div class="stoch-drawer-head">
       <div>
-        <div class="readout-label" id="drawerKicker">INSPEÇÃO TIER 2</div>
+        <div class="readout-label" id="drawerKicker">TIER 2 INSPECTOR</div>
         <h2 class="stoch-drawer-title" id="drawerTitle">—</h2>
       </div>
       <button type="button" class="ctrl-pill" id="drawerCloseBtn">Esc</button>
@@ -132,192 +133,37 @@
 </div>
 
 <script>
-const { $, esc, fetchJson, initShell, copyText, getLang } = window.StochUI;
+const { $, esc, fmt, fetchJson, initShell, copyText, getLang } = window.StochUI;
+const I18N = window.StochHubI18n;
 
 const SECTION_ORDER = [
-  { key: 'Dashboards & Observability', num: 'I', pt: 'Painéis & Observabilidade', en: 'Dashboards & Observability', accent: 'vital' },
-  { key: 'AI & Data Catalog', num: 'II', pt: 'IA & Catálogo de Dados', en: 'AI & Data Catalog', accent: 'epi' },
-  { key: 'Databases & Telemetry', num: 'III', pt: 'Bancos de Dados & Telemetria', en: 'Databases & Telemetry', accent: 'gov' }
+  { key: 'Dashboards & Observability', num: 'I', keyName: 'secDash', accent: 'vital' },
+  { key: 'AI & Data Catalog', num: 'II', keyName: 'secAi', accent: 'epi' },
+  { key: 'Databases & Telemetry', num: 'III', keyName: 'secDb', accent: 'gov' }
 ];
 
-const PT_DESC = {
-  grafana: '3 painéis provisionados (Lakehouse, OpenClaw Logs & Ops, Otimização k3s & Host).',
-  openclaw: 'Gateway OpenClaw 2026.12.8 (7 agentes Stochology, .agents/skills, Portals e nó de execução no host).',
-  loki: 'Agregação de logs recebendo registros JSONL redigidos do OpenClaw via Alloy (consulta pelo Grafana Explore).',
-  postgres: 'postgresql://stochology@127.0.0.1:5432/stochology (silver.*, gold.*, meta.*, ops.*, review.*, lake.*, pgvector HNSW e GIN FTS).'
-};
-
-const EN_DESC = {
-  grafana: '3 provisioned dashboards (Lakehouse, OpenClaw Logs & Ops, k3s & Host Optimization).',
-  openclaw: 'OpenClaw 2026.12.8 Gateway (7 Stochology agents, .agents/skills, Portals, paired host execution node).',
-  loki: 'Log aggregation backend receiving redacted OpenClaw JSONL logs from Alloy (query via Grafana Explore).',
-  postgres: 'postgresql://stochology@127.0.0.1:5432/stochology (silver.*, gold.*, meta.*, ops.*, review.*, lake.*, pgvector HNSW & GIN FTS).'
-};
-
-const PT_LINKS = {
-  'Home': 'Início',
-  'Lakehouse': 'Lakehouse',
-  'OpenClaw Ops': 'OpenClaw Ops',
-  'k3s Optimization': 'Otimização k3s',
-  'Control UI': 'Painel de Controle',
-  'Healthz': 'Saúde (/healthz)',
-  'Data Catalog UI': 'Catálogo Web',
-  'catalog.json': 'catalog.json',
-  'OpenAPI 3.1': 'OpenAPI 3.1',
-  'vmui': 'Consola vmui',
-  'Graph UI': 'Consola PromQL',
-  'Targets': 'Alvos (Targets)',
-  'Ready': 'Prontidão (/ready)',
-  'Grafana Explore': 'Grafana Explore',
-  'Inspect via Catalog': 'Inspecionar no Catálogo'
-};
-
-const EN_LINKS = {
-  'Home': 'Home',
-  'Lakehouse': 'Lakehouse',
-  'OpenClaw Ops': 'OpenClaw Ops',
-  'k3s Optimization': 'k3s Optimization',
-  'Control UI': 'Control UI',
-  'Healthz': 'Healthz',
-  'Data Catalog UI': 'Data Catalog UI',
-  'catalog.json': 'catalog.json',
-  'OpenAPI 3.1': 'OpenAPI 3.1',
-  'vmui': 'vmui Console',
-  'Graph UI': 'Graph UI',
-  'Targets': 'Targets',
-  'Ready': 'Ready',
-  'Grafana Explore': 'Grafana Explore',
-  'Inspect via Catalog': 'Inspect via Catalog'
+const LINK_KEY_MAP = {
+  'Home': 'link_Home',
+  'k3s Optimization': 'link_k3s',
+  'Control UI': 'link_ControlUI',
+  'Healthz': 'link_Healthz',
+  'Data Catalog UI': 'link_DataCatalog',
+  'vmui': 'link_vmui',
+  'Graph UI': 'link_GraphUI',
+  'Targets': 'link_Targets',
+  'Ready': 'link_Ready',
+  'Inspect via Catalog': 'link_InspectCatalog'
 };
 
 const LAUNCHER_LINKS = [
-  { pt: 'Grafana · Lakehouse', en: 'Grafana · Lakehouse', meta: ':3000', url: 'http://127.0.0.1:3000/d/stochology-lakehouse', ext: true },
-  { pt: 'Grafana · OpenClaw Ops', en: 'Grafana · OpenClaw Ops', meta: ':3000', url: 'http://127.0.0.1:3000/d/stochology-openclaw-ops', ext: true },
-  { pt: 'Grafana · k3s & Host', en: 'Grafana · k3s & Host', meta: ':3000', url: 'http://127.0.0.1:3000/d/k3s-host-optimization', ext: true },
-  { pt: 'VictoriaMetrics · vmui', en: 'VictoriaMetrics · vmui', meta: ':9090', url: 'http://127.0.0.1:9090/vmui/', ext: true },
-  { pt: 'OpenClaw Control UI', en: 'OpenClaw Control UI', meta: ':18789', url: 'http://127.0.0.1:18789/', ext: true },
-  { pt: 'Catálogo & SQL', en: 'Data Catalog & SQL', meta: '/catalog', url: '/catalog', ext: false },
-  { pt: 'Livro Stochology', en: 'Stochology Book', meta: 'web', url: 'https://stochology.org/', ext: true }
+  { label: 'Grafana · Lakehouse', meta: ':3000', url: 'http://127.0.0.1:3000/d/stochology-lakehouse', ext: true },
+  { label: 'Grafana · OpenClaw Ops', meta: ':3000', url: 'http://127.0.0.1:3000/d/stochology-openclaw-ops', ext: true },
+  { label: 'Grafana · k3s & Host', meta: ':3000', url: 'http://127.0.0.1:3000/d/k3s-host-optimization', ext: true },
+  { label: 'VictoriaMetrics · vmui', meta: ':9090', url: 'http://127.0.0.1:9090/vmui/', ext: true },
+  { label: 'OpenClaw Control UI', meta: ':18789', url: 'http://127.0.0.1:18789/', ext: true },
+  { keyName: 'launch_catalog', meta: '/catalog', url: '/catalog', ext: false },
+  { keyName: 'launch_book', meta: 'web', url: 'https://stochology.org/', ext: true }
 ];
-
-const HUB_STR = {
-  'pt-BR': {
-    docTitle: 'Stochology · Central de Serviços',
-    topBrand: 'STOCHOLOGY · COCKPIT :8088',
-    kicker: 'TRÍADE NUCLEAR · SENTINELA DARK COCKPIT',
-    title: 'Central de Serviços',
-    subtitle: 'Cockpit operacional de exceção para painéis, catálogo federado DuckDB/PostgreSQL, OpenClaw e telemetria k3s.',
-    navCatalog: 'Catálogo & SQL →',
-    launcherBtn: 'Acessos Rápidos ▾',
-    live: 'Ao Vivo · 30s',
-    paused: 'Pausado',
-    pausedFocus: 'Pausado (foco)',
-    refresh: 'Atualizar [r]',
-    probing: 'Sondando…',
-    ready: 'PRONTO',
-    lblAvail: '01 · DISPONIBILIDADE',
-    lblLatency: '02 · PIOR LATÊNCIA (0–1000 MS)',
-    lblDigest: '03 · DIGEST LEONTIEF & VETORES',
-    lblUtc: '04 · SONDAGEM UTC',
-    availFoot: (n) => 'Verificação não compensatória dos ' + n + ' serviços',
-    latFootNominal: 'Escala real 0–1000 ms (pior caso)',
-    latFootBinding: (id) => 'Eixo vinculante: ' + id,
-    digestFoot: 'Frequências naturais de prontidão →',
-    searchLabel: 'Filtrar serviços por nome, porta, URL ou painel',
-    searchPh: 'Filtrar por serviço, porta, URL ou painel…',
-    allTab: 'Todos',
-    svcSingular: 'serviço',
-    svcPlural: 'serviços',
-    nominalTag: 'SILÊNCIO NOMINAL',
-    nominalHeadline: (on, tot) => 'Silêncio Nominal · ' + on + '/' + tot + ' serviços operacionais',
-    nominalDetail: (cats, totCats) => 'Estado saudável monocromático (zero green-washing). Catálogos conectados: ' + cats + '/' + totCats + '.',
-    degradedTag: 'DEGRADADO',
-    iiiATag: 'REGIME III-A',
-    iiiBTag: 'REGIME III-B · PARADA',
-    exceptionHeadline: (reg, bind) => reg + ' · Serviço vinculante: ' + (bind || 'desconhecido'),
-    exceptionDetail: (on, tot, lat, cats, totCats) => 'Causa: falha/latência em ' + (bind || 'nó') + ' · Consequência: ' + on + '/' + tot + ' ativos, ' + cats + '/' + totCats + ' catálogos, pior latência ' + lat + ' ms · Ação: inspecionar serviço.',
-    inspectBindingBtn: 'Inspecionar vinculante',
-    nfOrders: (z, t) => z + '/' + t + ' ordens sig_min=0',
-    nfVec: (e, t) => e + '/' + t + ' chunks vetorizados',
-    nfCats: (a, t) => a + '/' + t + ' catálogos DuckDB',
-    inspectBtn: 'Inspecionar',
-    openBtn: 'Abrir',
-    copyBtn: 'Copiar',
-    directLocal: 'Loopback local',
-    failTag: 'FALHA',
-    probeErr: 'Falha na sondagem: ',
-    emptyTitle: 'Nenhum serviço corresponde ao filtro atual',
-    emptySub: 'Limpe a busca ou retorne à visão completa do registro.',
-    clearBtn: 'Limpar filtros',
-    drawerKicker: 'INSPEÇÃO TIER 2 · SERVIÇO',
-    drawerStatus: 'Estado de Sondagem',
-    drawerEndpoints: 'Endereços & Portas',
-    drawerLinks: 'Interfaces & Rotas Secundárias',
-    drawerDsns: 'Conexões & Descoberta de Dados',
-    drawerShortcuts: 'Atalhos do Cockpit',
-    footerAuth: 'Autoridade: <code>book-src/</code> governa todos os artefatos derivados · Gateway somente-leitura',
-    commitActive: 'CLUSTER ATIVO',
-    commitPrefix: 'COMMIT '
-  },
-  en: {
-    docTitle: 'Stochology · Services Hub',
-    topBrand: 'STOCHOLOGY · COCKPIT :8088',
-    kicker: 'NUCLEAR TRIAD · DARK COCKPIT SENTINEL',
-    title: 'Services Hub',
-    subtitle: 'Exception-first operational cockpit for dashboards, federated DuckDB/PostgreSQL catalog, OpenClaw, and k3s telemetry.',
-    navCatalog: 'Catalog & SQL →',
-    launcherBtn: 'Quick Launch ▾',
-    live: 'Live · 30s',
-    paused: 'Paused',
-    pausedFocus: 'Paused (focus)',
-    refresh: 'Refresh [r]',
-    probing: 'Probing…',
-    ready: 'READY',
-    lblAvail: '01 · AVAILABILITY',
-    lblLatency: '02 · WORST LATENCY (0–1000 MS)',
-    lblDigest: '03 · LEONTIEF DIGEST & VECTORS',
-    lblUtc: '04 · UTC PROBE',
-    availFoot: (n) => 'Non-compensatory check across ' + n + ' services',
-    latFootNominal: 'True 0–1000 ms scale (worst case)',
-    latFootBinding: (id) => 'Binding service: ' + id,
-    digestFoot: 'Natural-frequency readiness →',
-    searchLabel: 'Filter services by name, port, URL, or dashboard',
-    searchPh: 'Filter by service, port, URL, or dashboard…',
-    allTab: 'All',
-    svcSingular: 'service',
-    svcPlural: 'services',
-    nominalTag: 'NOMINAL SILENCE',
-    nominalHeadline: (on, tot) => 'Nominal Silence · ' + on + '/' + tot + ' services operational',
-    nominalDetail: (cats, totCats) => 'Monochrome calm baseline (zero green-washing). Attached catalogs: ' + cats + '/' + totCats + '.',
-    degradedTag: 'DEGRADED',
-    iiiATag: 'REGIME III-A',
-    iiiBTag: 'REGIME III-B · HALT',
-    exceptionHeadline: (reg, bind) => reg + ' · Binding service: ' + (bind || 'unknown'),
-    exceptionDetail: (on, tot, lat, cats, totCats) => 'Cause: fault/latency in ' + (bind || 'node') + ' · Consequence: ' + on + '/' + tot + ' active, ' + cats + '/' + totCats + ' catalogs, worst latency ' + lat + ' ms · Action: inspect binding service.',
-    inspectBindingBtn: 'Inspect binding',
-    nfOrders: (z, t) => z + '/' + t + ' orders sig_min=0',
-    nfVec: (e, t) => e + '/' + t + ' embedded chunks',
-    nfCats: (a, t) => a + '/' + t + ' DuckDB catalogs',
-    inspectBtn: 'Inspect',
-    openBtn: 'Open',
-    copyBtn: 'Copy',
-    directLocal: 'Local loopback',
-    failTag: 'FAULT',
-    probeErr: 'Probe failed: ',
-    emptyTitle: 'No service matches the active filter',
-    emptySub: 'Clear search or reset category filters.',
-    clearBtn: 'Clear filters',
-    drawerKicker: 'TIER 2 INSPECTOR · SERVICE',
-    drawerStatus: 'Live Probe Status',
-    drawerEndpoints: 'Endpoints & Ports',
-    drawerLinks: 'Interfaces & Secondary Routes',
-    drawerDsns: 'Data Connections & Discovery',
-    drawerShortcuts: 'Cockpit Shortcuts',
-    footerAuth: 'Authority: <code>book-src/</code> governs all derived artifacts · Strictly read-only gateway',
-    commitActive: 'CLUSTER ACTIVE',
-    commitPrefix: 'COMMIT '
-  }
-};
 
 let LAST_DATA = null;
 let LAST_DIGEST = null;
@@ -331,28 +177,28 @@ let RENDERED_SECTIONS_KEY = '';
 let RENDERED_FILTERS_KEY = '';
 
 function t() {
-  return HUB_STR[getLang()] || HUB_STR['pt-BR'];
+  return I18N.getPack('HUB', getLang());
 }
 
 function getDescription(svc) {
-  const lang = getLang();
+  const dict = t();
   if (svc.id === 'query-gateway') {
-    const count = LAST_DATA && LAST_DATA.dataset_count != null ? LAST_DATA.dataset_count : 97;
-    return lang === 'en'
-      ? 'Data Catalog (' + count + ' datasets) and read-only DuckDB SQL playground (Bronze/Silver/Gold/Graph/PostgreSQL).'
-      : 'Catálogo de Dados (' + count + ' datasets) e playground federado somente-leitura em DuckDB SQL (Bronze/Silver/Gold/Graph/PostgreSQL).';
+    const count = LAST_DATA && LAST_DATA.dataset_count != null ? LAST_DATA.dataset_count : 96;
+    return fmt(dict.desc_query_gateway, count);
   }
-  const map = lang === 'en' ? EN_DESC : PT_DESC;
-  return map[svc.id] || svc.description || '';
+  const key = 'desc_' + svc.id;
+  return dict[key] || svc.description || '';
 }
 
 function linkLabel(lbl) {
-  const map = getLang() === 'en' ? EN_LINKS : PT_LINKS;
-  return map[lbl] || lbl;
+  const dict = t();
+  const k = LINK_KEY_MAP[lbl];
+  return (k && dict[k]) || lbl;
 }
 
 function sectionTitle(sec) {
-  return getLang() === 'en' ? sec.en : sec.pt;
+  const dict = t();
+  return (sec.keyName && dict[sec.keyName]) || sec.key;
 }
 
 function extAttr(url) {
@@ -367,11 +213,11 @@ function latencyBarPct(svc) {
 }
 
 function renderLauncherMenu() {
-  const lang = getLang();
+  const dict = t();
   const menu = $('launcherMenu');
   if (!menu) return;
   menu.innerHTML = LAUNCHER_LINKS.map((lk) => {
-    const lbl = lang === 'en' ? lk.en : lk.pt;
+    const lbl = lk.keyName ? dict[lk.keyName] : lk.label;
     const ext = lk.ext ? ' target="_blank" rel="noopener noreferrer"' : '';
     const arrow = lk.ext ? ' ↗' : ' →';
     return '<a class="launcher-item" role="menuitem" href="' + esc(lk.url) + '"' + ext + '>' +
@@ -406,8 +252,9 @@ function applyStaticChrome() {
   $('hubSearch').placeholder = dict.searchPh;
   $('footerAuthority').innerHTML = dict.footerAuth;
   $('drawerKicker').textContent = dict.drawerKicker;
-  if ($('clipboardNotice').textContent === 'PRONTO' || $('clipboardNotice').textContent === 'READY') {
-    $('clipboardNotice').textContent = dict.ready;
+  const noticeEl = $('clipboardNotice');
+  if (noticeEl && !noticeEl.dataset.notice) {
+    noticeEl.textContent = dict.ready;
   }
   updatePauseUi();
   renderLauncherMenu();
@@ -651,36 +498,36 @@ function renderSentinelAndReadouts(data, digest) {
     banner.classList.add('regime-halt-banner');
     sTag.className = 'state-tag halt';
     sTag.textContent = dict.iiiBTag;
-    sHead.textContent = dict.exceptionHeadline('Regime III-B', binding);
-    sDet.textContent = dict.exceptionDetail(online, total, maxLat.toFixed(1), attachedCats, totalCats);
+    sHead.textContent = fmt(dict.exceptionHeadline, 'Regime III-B', binding || 'unknown');
+    sDet.textContent = fmt(dict.exceptionDetail, binding || 'node', online, total, attachedCats, totalCats, maxLat.toFixed(1));
   } else if (regime === 'REGIME_III_A' || regime === 'DEGRADED') {
     banner.setAttribute('data-regime', regime);
     banner.classList.add('regime-warn-banner');
     sTag.className = 'state-tag warn';
     sTag.textContent = regime === 'REGIME_III_A' ? dict.iiiATag : dict.degradedTag;
-    sHead.textContent = dict.exceptionHeadline(regime === 'REGIME_III_A' ? 'Regime III-A' : dict.degradedTag, binding);
-    sDet.textContent = dict.exceptionDetail(online, total, maxLat.toFixed(1), attachedCats, totalCats);
+    sHead.textContent = fmt(dict.exceptionHeadline, regime === 'REGIME_III_A' ? 'Regime III-A' : dict.degradedTag, binding || 'unknown');
+    sDet.textContent = fmt(dict.exceptionDetail, binding || 'node', online, total, attachedCats, totalCats, maxLat.toFixed(1));
   } else {
     banner.setAttribute('data-regime', 'NOMINAL');
     sTag.className = 'state-tag nominal';
     sTag.textContent = dict.nominalTag;
-    sHead.textContent = dict.nominalHeadline(online, total);
-    sDet.textContent = dict.nominalDetail(attachedCats, totalCats);
+    sHead.textContent = fmt(dict.nominalHeadline, online, total);
+    sDet.textContent = fmt(dict.nominalDetail, attachedCats, totalCats);
   }
 
   // Natural-frequency epistemic digest chips
   const chips = [];
   if (digest && digest.sig_min_zero_orders != null && digest.total_orders != null) {
     const cls = digest.sig_min_zero_orders > 0 ? 'nf-chip nf-chip--warn' : 'nf-chip';
-    chips.push('<span class="' + cls + '">' + esc(dict.nfOrders(digest.sig_min_zero_orders, digest.total_orders)) + '</span>');
+    chips.push('<span class="' + cls + '">' + esc(fmt(dict.nfOrders, digest.sig_min_zero_orders, digest.total_orders)) + '</span>');
   }
   if (digest && digest.embedded_chunks != null && digest.total_chunks != null) {
     const cls = digest.embedded_chunks === 0 && digest.total_chunks > 0 ? 'nf-chip nf-chip--warn' : 'nf-chip';
-    chips.push('<span class="' + cls + '">' + esc(dict.nfVec(digest.embedded_chunks, digest.total_chunks)) + '</span>');
+    chips.push('<span class="' + cls + '">' + esc(fmt(dict.nfVec, digest.embedded_chunks, digest.total_chunks)) + '</span>');
   }
   if (digest && digest.attached_catalogs != null) {
     const cls = digest.attached_catalogs < totalCats ? 'nf-chip nf-chip--warn' : 'nf-chip';
-    chips.push('<span class="' + cls + '">' + esc(dict.nfCats(digest.attached_catalogs, totalCats)) + '</span>');
+    chips.push('<span class="' + cls + '">' + esc(fmt(dict.nfCats, digest.attached_catalogs, totalCats)) + '</span>');
   }
   if (regime !== 'NOMINAL' && binding && LAST_SERVICES.some((s) => s.id === binding)) {
     chips.push('<button type="button" class="inspect-btn" data-inspect-svc="' + esc(binding) + '">' + esc(dict.inspectBindingBtn) + '</button>');
@@ -689,7 +536,7 @@ function renderSentinelAndReadouts(data, digest) {
 
   // Readout cells (monochrome nominal, true 0-1000ms latency scale)
   $('onlineCountVal').textContent = online + ' / ' + total;
-  $('onlineFoot').textContent = dict.availFoot(total);
+  $('onlineFoot').textContent = fmt(dict.availFoot, total);
   const tag = $('onlineStateTag');
   if (regime === 'REGIME_III_B') {
     tag.textContent = dict.iiiBTag;
@@ -707,7 +554,7 @@ function renderSentinelAndReadouts(data, digest) {
   const maxPct = Math.min(100, Math.max(maxLat > 0 ? 2 : 0, Math.round((maxLat / 1000) * 100)));
   fill.style.width = maxPct + '%';
   fill.className = 'lat-fill' + (regime === 'REGIME_III_B' ? ' halt' : (regime !== 'NOMINAL' || maxLat >= 500 ? ' warn' : ''));
-  $('latencyFoot').textContent = binding ? dict.latFootBinding(binding) : dict.latFootNominal;
+  $('latencyFoot').textContent = binding ? fmt(dict.latFootBinding, binding) : dict.latFootNominal;
 
   const dsCount = data.dataset_count ?? (digest && digest.dataset_count) ?? '—';
   $('datasetsVal').textContent = String(dsCount) + ' datasets';
@@ -779,12 +626,11 @@ function populateServiceDrawer(svc) {
     '<div class="drawer-section">' +
       '<h3>' + esc(dict.drawerShortcuts) + '</h3>' +
       '<div class="drawer-shortcuts">' +
-        '<div><span class="keycap">/</span> ' + esc(getLang() === 'en' ? 'filter' : 'filtrar') + '</div>' +
-        '<div><span class="keycap">r</span> ' + esc(getLang() === 'en' ? 'probe now' : 'sondar') + '</div>' +
-        '<div><span class="keycap">f</span> ' + esc(getLang() === 'en' ? 'focus mode' : 'modo foco') + '</div>' +
-        '<div><span class="keycap">t</span> ' + esc(getLang() === 'en' ? 'theme' : 'tema') + '</div>' +
-        '<div><span class="keycap">Cmd/Ctrl+K</span> ' + esc(getLang() === 'en' ? 'commands' : 'comandos') + '</div>' +
-        '<div><span class="keycap">Esc</span> ' + esc(getLang() === 'en' ? 'close / clear' : 'fechar / limpar') + '</div>' +
+        '<div><span class="keycap">/</span> ' + esc(dict.sc_filter) + '</div>' +
+        '<div><span class="keycap">r</span> ' + esc(dict.sc_probe) + '</div>' +
+        '<div><span class="keycap">t</span> ' + esc(dict.sc_theme) + '</div>' +
+        '<div><span class="keycap">Cmd/Ctrl+K</span> ' + esc(dict.sc_cmdk) + '</div>' +
+        '<div><span class="keycap">Esc</span> ' + esc(dict.sc_esc) + '</div>' +
       '</div>' +
     '</div>';
 }
@@ -886,8 +732,8 @@ initShell({
     if (LAST_DATA) renderHub(LAST_DATA, LAST_DIGEST);
     renderRows(true);
   },
-  getPaletteItems: (lang) => LAST_SERVICES.map((s) => ({
-    label: (lang === 'en' ? 'Inspect: ' : 'Inspecionar: ') + s.name,
+  getPaletteItems: () => LAST_SERVICES.map((s) => ({
+    label: t().inspectBtn + ': ' + s.name,
     meta: s.port || s.id,
     action: () => openServiceDrawer(s.id)
   })),

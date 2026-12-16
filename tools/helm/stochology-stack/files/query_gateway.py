@@ -1122,6 +1122,7 @@ _STATIC_DIR = Path(__file__).resolve().parent
 _STATIC_ASSETS: dict[str, tuple[str, str]] = {
     "/assets/tokens.css": ("tokens.css", "text/css; charset=utf-8"),
     "/assets/ui.css": ("ui.css", "text/css; charset=utf-8"),
+    "/assets/i18n.js": ("i18n.js", "application/javascript; charset=utf-8"),
     "/assets/ui.js": ("ui.js", "application/javascript; charset=utf-8"),
     "/assets/favicon.svg": ("favicon.svg", "image/svg+xml; charset=utf-8"),
 }

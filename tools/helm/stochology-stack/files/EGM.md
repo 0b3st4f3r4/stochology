@@ -2,7 +2,7 @@
 
 ## Overview
 
-Read-only federated SQL gateway (`query_gateway.py`) and browser-based Hub / Data Catalog explorer (`ui.js`, `hub.html`, `catalog.html`, `tokens.css`, `ui.css`, `favicon.svg`) mounted into the `stochology-stack` Helm deployment. The gateway exposes an HTTP server over DuckDB (attaching the local Parquet/DuckDB lakehouse, read-only PostgreSQL, and optional SQLite review blackboard), probes stack services (`grafana`, `openclaw`, `query-gateway`, `prometheus`/`victoriametrics`, `loki`, `postgres`), serves OpenAPI metadata, Leontief cluster digests, and catalog search endpoints, and delivers the static Hub UI.
+Read-only federated SQL gateway (`query_gateway.py`) and browser-based Hub / Data Catalog explorer (`i18n.js`, `ui.js`, `hub.html`, `catalog.html`, `tokens.css`, `ui.css`, `favicon.svg`) mounted into the `stochology-stack` Helm deployment. The gateway exposes an HTTP server over DuckDB (attaching the local Parquet/DuckDB lakehouse, read-only PostgreSQL, and optional SQLite review blackboard), probes stack services (`grafana`, `openclaw`, `query-gateway`, `prometheus`/`victoriametrics`, `loki`, `postgres`), serves OpenAPI metadata, Leontief cluster digests, and catalog search endpoints, and delivers the static Hub UI.
 
 ## Interface
 
@@ -23,12 +23,13 @@ Read-only federated SQL gateway (`query_gateway.py`) and browser-based Hub / Dat
   - `build_openapi_spec() -> dict[str, Any]` (`[query_gateway.py:build_openapi_spec]`).
   - `QueryGatewayHandler(BaseHTTPRequestHandler)` (`do_OPTIONS`, `do_GET`, `do_POST`, `log_message`) and `main() -> int` (`[query_gateway.py:QueryGatewayHandler]`, `[query_gateway.py:main]`).
 - HTTP endpoints (`[query_gateway.py:_STATIC_ASSETS]`, `[query_gateway.py:_GET_JSON_ROUTES]`, `[query_gateway.py:build_openapi_spec]`, `[query_gateway.py:QueryGatewayHandler]`):
-  - `GET /`, `/hub` (`302` redirect to `/`), `/services`, `/health`, `/digest`, `/catalogs`, `/catalog`, `/catalog.json`, `/catalog/search`, `/catalog/{dataset_id}`, `/openapi.json`, `/assets/tokens.css`, `/assets/ui.css`, `/assets/ui.js`, `/assets/favicon.svg`.
+  - `GET /`, `/hub` (`302` redirect to `/`), `/services`, `/health`, `/digest`, `/catalogs`, `/catalog`, `/catalog.json`, `/catalog/search`, `/catalog/{dataset_id}`, `/openapi.json`, `/assets/tokens.css`, `/assets/ui.css`, `/assets/i18n.js`, `/assets/ui.js`, `/assets/favicon.svg`.
   - `POST /query`.
-- Browser UI (`ui.js`, `catalog.html`, `hub.html`):
-  - `window.StochUI` exporting `{ $, esc, fetchJson, renderTable, initShell }` (`[ui.js:window.StochUI]`).
+- Browser UI (`i18n.js`, `ui.js`, `catalog.html`, `hub.html`):
+  - `window.StochHubI18n` exposing `{ DEFAULT_LANG, LANGS, SHELL, HUB, CATALOG, isSupported, getMeta, fmt, getPack }` for 12 languages (`en` default + `pt-BR`, `es`, `zh-CN`, `hi`, `ru`, `ar` RTL, `af`, `fr`, `it`, `de`, `ja`) (`[i18n.js:window.StochHubI18n]`).
+  - `window.StochUI` exporting `{ $, esc, fmt, fetchJson, renderTable, initShell, copyText, getLang, setLang, nextLanguage, openPalette, closePalette, announce }` (`[ui.js:window.StochUI]`).
   - Catalog SQL playground (`EXAMPLES`, `setQueryStatus`, `runSample`, `loadExample`, `runQuery`, `renderList`) (`[catalog.html:EXAMPLES]`, `[catalog.html:runQuery]`).
-  - Hub service directory (`SECTION_ORDER`, `PT_DESC`, `PT_LINKS`, `renderFilters`, `getDescription`) (`[hub.html:SECTION_ORDER]`, `[hub.html:getDescription]`).
+  - Hub service directory (`SECTION_ORDER`, `LINK_KEY_MAP`, `renderFilters`, `getDescription`) (`[hub.html:SECTION_ORDER]`, `[hub.html:getDescription]`).
 
 ## Invariants
 
@@ -41,7 +42,7 @@ Read-only federated SQL gateway (`query_gateway.py`) and browser-based Hub / Dat
 - `QueryGatewayHandler._read_json_body` requires `1 <= Content-Length <= MAX_BODY_BYTES` and a JSON object payload; `do_POST` maps malformed/oversized bodies to `400`, query timeouts to `504`, `ValueError`/`TypeError`/`duckdb.Error` to `400`, and unknown paths to `404` (`[query_gateway.py:QueryGatewayHandler]`).
 - `_CatalogCache.get` synchronizes reloads by `st_mtime` and falls back to an inline catalog dict carrying `'authority_rule': 'book-src/ governs all derived artifacts.'` if `data-catalog.json` is missing (`[query_gateway.py:_CatalogCache]`).
 - `_http_probe` bypasses HTTP proxies via `_NO_PROXY_OPENER` and marks `ok` when `200 <= code < 400`; `_TTLCache` synchronizes entries with `PROBE_CACHE_TTL_SECONDS` (`[query_gateway.py:_http_probe]`, `[query_gateway.py:_TTLCache]`).
-- `ui.js` constrains theme selection to `'auto' | 'light' | 'dark'`, ignores `/` and `t`/`T` shortcuts when focus is inside `INPUT`, `TEXTAREA`, or `SELECT`, and closes `#themeMenu` on `Escape` before running `onEscape` (`[ui.js:applyThemeMode]`, `[ui.js:initShell]`).
+- `ui.js` & `i18n.js` default to `'en'`, support all 12 Stochology edition languages (`ar` switches `dir="rtl"`), constrain theme selection to `'auto' | 'light' | 'dark'`, ignore `/` and `t`/`T` shortcuts when focus is inside `INPUT`, `TEXTAREA`, or `SELECT`, and close `#langMenu`/`#themeMenu` on `Escape` before running `onEscape` (`[i18n.js:LANGS]`, `[ui.js:applyThemeMode]`, `[ui.js:initShell]`).
 - `catalog.html` rejects non-SQL sample executions (`lang !== 'sql'`) and HTML-escapes rendered table cells and errors via `esc()` (`[catalog.html:runSample]`, `[catalog.html:runQuery]`).
 
 ## Side Effects

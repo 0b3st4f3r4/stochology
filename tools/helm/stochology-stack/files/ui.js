@@ -1,4 +1,14 @@
 (() => {
+  const I18N = window.StochHubI18n || {
+    DEFAULT_LANG: 'en',
+    LANGS: [{ code: 'en', short: 'EN', name: 'English', dir: 'ltr' }],
+    SHELL: { en: { themes: { auto: 'Auto', light: 'Light', dark: 'Dark' }, groups: {}, items: {} } },
+    isSupported: (c) => c === 'en',
+    getMeta: () => ({ code: 'en', short: 'EN', name: 'English', dir: 'ltr' }),
+    fmt: (tpl, ...args) => String(tpl ?? '').replace(/\{(\d+)\}/g, (_, i) => (args[i] !== undefined ? String(args[i]) : '')),
+    getPack: (name, lang) => ((window.StochHubI18n && window.StochHubI18n[name] && window.StochHubI18n[name][lang]) || {})
+  };
+
   const THEME_ICONS = {
     auto: '<svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.4" aria-hidden="true"><circle cx="8" cy="8" r="5.5"/><path d="M8 2.5a5.5 5.5 0 0 1 0 11V2.5z" fill="currentColor" stroke="none"/></svg>',
     light: '<svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" aria-hidden="true"><circle cx="8" cy="8" r="3.2"/><path d="M8 1.5v1.6M8 12.9v1.6M1.5 8h1.6M12.9 8h1.6M3.4 3.4l1.1 1.1M11.5 11.5l1.1 1.1M12.6 3.4l-1.1 1.1M4.5 11.5l-1.1 1.1"/></svg>',
@@ -8,93 +18,7 @@
   const ESC_MAP = { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' };
   const STORAGE_THEME = 'stochology-hub-theme';
   const STORAGE_LANG = 'stochology-hub-lang';
-  const STORAGE_FOCUS = 'stochology-hub-focus';
   const STORAGE_SPECTRUM = 'stochology-spectrum';
-
-  const SHELL_I18N = {
-    'pt-BR': {
-      themeLabel: 'Tema',
-      themes: { auto: 'Auto', light: 'Claro', dark: 'Escuro' },
-      focusLabel: 'Foco',
-      focusTitle: 'Alternar Modo Foco [f]',
-      langTitle: 'Alternar idioma (pt-BR / en)',
-      cmdkBtn: 'Comandos',
-      cmdkPlaceholder: 'Ir para serviço, camada do catálogo, painel ou ação…',
-      cmdkEmpty: 'Nenhum comando encontrado.',
-      cmdkFooter: '↑↓ navegar · Enter abrir · Esc fechar',
-      cmdkCount: (n) => n + (n === 1 ? ' item' : ' itens'),
-      copied: 'Copiado',
-      copiedNotice: 'COPIADO: ',
-      copyFailed: 'Falhou',
-      copyFailedNotice: 'FALHA AO COPIAR — selecione manualmente',
-      groups: {
-        page: 'Nesta página',
-        nav: 'Navegação & Camadas',
-        stack: 'Ecossistema & Painéis',
-        prefs: 'Preferências do Cockpit'
-      },
-      items: {
-        hub: 'Central de Serviços (/)',
-        catalog: 'Catálogo de Dados & SQL (/catalog)',
-        layerGold: 'Camada Gold · Marts Leontief',
-        layerSilver: 'Camada Silver · Ordens & Fontes',
-        layerBronze: 'Camada Bronze · Extrações Brutas',
-        layerGraph: 'Camada Graph · Cones G1 & J(7,3)',
-        layerOps: 'Camada Ops · Agentes OpenClaw',
-        layerReview: 'Camada Review · Blackboard',
-        grafanaLake: 'Grafana · Lakehouse Overview',
-        grafanaOps: 'Grafana · OpenClaw Ops',
-        grafanaK3s: 'Grafana · k3s & Host',
-        vmui: 'VictoriaMetrics · PromQL (vmui)',
-        openclaw: 'OpenClaw · Control UI',
-        book: 'Livro Stochology (stochology.org)',
-        toggleFocus: 'Alternar Modo Foco [f]',
-        cycleTheme: 'Alternar Tema (Auto / Claro / Escuro) [t]',
-        toggleLang: 'Mudar idioma para English (en)'
-      }
-    },
-    en: {
-      themeLabel: 'Theme',
-      themes: { auto: 'Auto', light: 'Light', dark: 'Dark' },
-      focusLabel: 'Focus',
-      focusTitle: 'Toggle Focus Mode [f]',
-      langTitle: 'Switch language (pt-BR / en)',
-      cmdkBtn: 'Commands',
-      cmdkPlaceholder: 'Jump to service, catalog layer, dashboard, or action…',
-      cmdkEmpty: 'No matching commands.',
-      cmdkFooter: '↑↓ navigate · Enter open · Esc close',
-      cmdkCount: (n) => n + (n === 1 ? ' item' : ' items'),
-      copied: 'Copied',
-      copiedNotice: 'COPIED: ',
-      copyFailed: 'Failed',
-      copyFailedNotice: 'COPY FAILED — copy manually',
-      groups: {
-        page: 'On This Page',
-        nav: 'Navigation & Layers',
-        stack: 'Ecosystem & Dashboards',
-        prefs: 'Cockpit Preferences'
-      },
-      items: {
-        hub: 'Services Hub (/)',
-        catalog: 'Data Catalog & SQL (/catalog)',
-        layerGold: 'Gold Layer · Leontief Marts',
-        layerSilver: 'Silver Layer · Orders & Sources',
-        layerBronze: 'Bronze Layer · Raw Extracts',
-        layerGraph: 'Graph Layer · G1 Cones & J(7,3)',
-        layerOps: 'Ops Layer · OpenClaw Agents',
-        layerReview: 'Review Layer · Blackboard',
-        grafanaLake: 'Grafana · Lakehouse Overview',
-        grafanaOps: 'Grafana · OpenClaw Ops',
-        grafanaK3s: 'Grafana · k3s & Host',
-        vmui: 'VictoriaMetrics · PromQL (vmui)',
-        openclaw: 'OpenClaw · Control UI',
-        book: 'Stochology Book (stochology.org)',
-        toggleFocus: 'Toggle Focus Mode [f]',
-        cycleTheme: 'Cycle Theme (Auto / Light / Dark) [t]',
-        toggleLang: 'Switch language to Português (pt-BR)'
-      }
-    }
-  };
 
   const $ = (id) => document.getElementById(id);
 
@@ -123,9 +47,9 @@
   function readSavedLang() {
     try {
       const saved = localStorage.getItem(STORAGE_LANG);
-      if (saved === 'en' || saved === 'pt-BR') return saved;
+      if (saved && I18N.isSupported(saved)) return saved;
     } catch (_) {}
-    return 'pt-BR';
+    return I18N.DEFAULT_LANG;
   }
 
   let currentLang = readSavedLang();
@@ -137,7 +61,13 @@
   }
 
   function str() {
-    return SHELL_I18N[currentLang] || SHELL_I18N['pt-BR'];
+    return I18N.getPack('SHELL', currentLang);
+  }
+
+  function applyLangMeta(code) {
+    const meta = I18N.getMeta(code);
+    document.documentElement.lang = meta.code;
+    document.documentElement.dir = meta.dir || 'ltr';
   }
 
   function applySpectrum() {
@@ -147,31 +77,6 @@
       if (/^T[1-7]$/.test(saved || '')) spec = saved;
     } catch (_) {}
     document.documentElement.setAttribute('data-stoch-spectrum', spec);
-  }
-
-  function readSavedFocus() {
-    try {
-      return localStorage.getItem(STORAGE_FOCUS) === 'on';
-    } catch (_) {}
-    return false;
-  }
-
-  function applyFocusMode(on) {
-    const active = Boolean(on);
-    document.documentElement.setAttribute('data-stoch-focus', active ? 'on' : 'off');
-    try { localStorage.setItem(STORAGE_FOCUS, active ? 'on' : 'off'); } catch (_) {}
-    const btn = $('focusBtn');
-    if (btn) {
-      btn.setAttribute('aria-pressed', active ? 'true' : 'false');
-      btn.textContent = str().focusLabel + (active ? ' · ON' : '');
-      btn.title = str().focusTitle;
-    }
-  }
-
-  function toggleFocus() {
-    const on = document.documentElement.getAttribute('data-stoch-focus') !== 'on';
-    applyFocusMode(on);
-    return on;
   }
 
   function resolveTheme(mode) {
@@ -184,26 +89,25 @@
     const m = (mode === 'light' || mode === 'dark') ? mode : 'auto';
     document.documentElement.setAttribute('data-theme', resolveTheme(m));
     document.documentElement.setAttribute('data-theme-mode', m);
-    try {
-      localStorage.setItem(STORAGE_THEME, m);
-      localStorage.removeItem('stochology-hub-polarity');
-    } catch (_) {}
+    try { localStorage.setItem(STORAGE_THEME, m); } catch (_) {}
+
     const dict = str();
-    const lbl = dict.themes[m] || dict.themes.auto;
     const btn = $('themeBtn');
     if (btn) {
-      btn.innerHTML = THEME_ICONS[m] || THEME_ICONS.auto;
-      btn.setAttribute('aria-label', dict.themeLabel + ': ' + lbl);
-      btn.title = dict.themeLabel + ': ' + lbl + ' [t]';
+      btn.innerHTML = THEME_ICONS[m];
+      const lbl = dict.themeLabel + ': ' + (dict.themes && dict.themes[m] ? dict.themes[m] : m) + ' [t]';
+      btn.title = lbl;
+      btn.setAttribute('aria-label', lbl);
     }
     const menu = $('themeMenu');
-    if (menu) menu.setAttribute('aria-label', dict.themeLabel);
-    document.querySelectorAll('#themeMenu .theme-opt').forEach((opt) => {
-      const choice = opt.dataset.themeChoice || 'auto';
-      opt.setAttribute('aria-checked', choice === m ? 'true' : 'false');
-      const span = opt.querySelector('span');
-      if (span) span.textContent = dict.themes[choice] || choice;
-    });
+    if (menu) {
+      menu.querySelectorAll('.theme-opt').forEach((opt) => {
+        const choice = opt.dataset.themeChoice;
+        opt.setAttribute('aria-checked', choice === m ? 'true' : 'false');
+        const sp = opt.querySelector('span');
+        if (sp && dict.themes && dict.themes[choice]) sp.textContent = dict.themes[choice];
+      });
+    }
   }
 
   function openThemeMenu(open) {
@@ -212,6 +116,21 @@
     if (!btn || !menu) return;
     menu.hidden = !open;
     btn.setAttribute('aria-expanded', open ? 'true' : 'false');
+    if (open) openLangMenu(false);
+  }
+
+  function openLangMenu(open) {
+    const btn = $('langBtn');
+    const menu = $('langMenu');
+    if (!btn || !menu) return;
+    menu.hidden = !open;
+    btn.setAttribute('aria-expanded', open ? 'true' : 'false');
+    if (open) {
+      const tbtn = $('themeBtn');
+      const tmenu = $('themeMenu');
+      if (tmenu) tmenu.hidden = true;
+      if (tbtn) tbtn.setAttribute('aria-expanded', 'false');
+    }
   }
 
   function cycleThemeMode() {
@@ -231,22 +150,27 @@
   }
 
   function setLang(lang) {
-    const next = lang === 'en' ? 'en' : 'pt-BR';
+    const next = I18N.isSupported(lang) ? lang : I18N.DEFAULT_LANG;
     currentLang = next;
-    document.documentElement.lang = next;
+    applyLangMeta(next);
     try { localStorage.setItem(STORAGE_LANG, next); } catch (_) {}
     refreshShellChrome();
     if (typeof langCallback === 'function') langCallback(next);
     window.dispatchEvent(new CustomEvent('stoch-lang-change', { detail: { lang: next } }));
   }
 
-  function toggleLang() {
-    setLang(currentLang === 'pt-BR' ? 'en' : 'pt-BR');
+  function nextLanguage() {
+    const idx = I18N.LANGS.findIndex((l) => l.code === currentLang);
+    const next = I18N.LANGS[(idx + 1) % I18N.LANGS.length];
+    setLang(next.code);
   }
 
   function announce(msg) {
     const notice = $('clipboardNotice') || $('stochLiveRegion');
-    if (notice) notice.textContent = msg;
+    if (notice) {
+      notice.dataset.notice = '1';
+      notice.textContent = msg;
+    }
   }
 
   async function copyText(text, btn) {
@@ -286,10 +210,11 @@
   }
 
   // Apply immediately in <head> before paint
-  document.documentElement.lang = currentLang;
+  applyLangMeta(currentLang);
   applySpectrum();
   applyThemeMode(readSavedTheme());
-  applyFocusMode(readSavedFocus());
+  document.documentElement.removeAttribute('data-stoch-focus');
+  try { localStorage.removeItem('stochology-hub-focus'); } catch (_) {}
 
   // --- Command Palette (Cmd/Ctrl+K) ---
   let paletteMounted = false;
@@ -328,11 +253,19 @@
     ];
     stack.forEach((it) => items.push({ group: dict.groups.stack, ...it }));
 
+    const nextIdx = (I18N.LANGS.findIndex((l) => l.code === currentLang) + 1) % I18N.LANGS.length;
+    const nextMeta = I18N.LANGS[nextIdx];
     const prefs = [
-      { label: dict.items.toggleFocus, meta: '[f]', action: () => toggleFocus() },
       { label: dict.items.cycleTheme, meta: '[t]', action: () => cycleThemeMode() },
-      { label: dict.items.toggleLang, meta: currentLang === 'pt-BR' ? 'EN' : 'PT', action: () => toggleLang() }
+      { label: I18N.fmt(dict.items.nextLang, nextMeta.name), meta: nextMeta.short, action: () => setLang(nextMeta.code) }
     ];
+    I18N.LANGS.forEach((l) => {
+      prefs.push({
+        label: l.name + ' (' + l.code + ')',
+        meta: l.code === currentLang ? '✓' : l.short,
+        action: () => setLang(l.code)
+      });
+    });
     prefs.forEach((it) => items.push({ group: dict.groups.prefs, ...it }));
 
     const hintEl = $('cmdkKeyHint');
@@ -414,7 +347,10 @@
     if (paletteActiveIdx >= paletteItems.length) paletteActiveIdx = 0;
 
     const countEl = $('cmdkCount');
-    if (countEl) countEl.textContent = dict.cmdkCount(paletteItems.length);
+    if (countEl) {
+      const tpl = paletteItems.length === 1 ? dict.cmdkCountOne : dict.cmdkCountMany;
+      countEl.textContent = I18N.fmt(tpl, paletteItems.length);
+    }
     const foot = $('cmdkFoot');
     if (foot) foot.textContent = dict.cmdkFooter;
     if (inp) {
@@ -491,11 +427,33 @@
       controlsHost.dataset.mounted = '1';
       controlsHost.innerHTML =
         '<button type="button" id="cmdkTriggerBtn" class="ctrl-pill cmdk-trigger"></button>' +
-        '<button type="button" id="focusBtn" class="ctrl-pill focus-btn" aria-pressed="false"></button>' +
-        '<button type="button" id="langBtn" class="ctrl-pill lang-btn"></button>';
+        '<div id="langPicker" class="lang-picker">' +
+          '<button type="button" id="langBtn" class="ctrl-pill lang-btn" aria-haspopup="menu" aria-expanded="false" aria-controls="langMenu"></button>' +
+          '<div id="langMenu" class="lang-menu" role="menu" hidden>' +
+            I18N.LANGS.map((l) =>
+              '<button type="button" class="lang-opt" role="menuitemradio" data-lang-choice="' + esc(l.code) + '">' +
+                '<span class="lang-badge">' + esc(l.short) + '</span>' +
+                '<span class="lang-name">' + esc(l.name) + '</span>' +
+              '</button>'
+            ).join('') +
+          '</div>' +
+        '</div>';
       $('cmdkTriggerBtn').addEventListener('click', openPalette);
-      $('focusBtn').addEventListener('click', toggleFocus);
-      $('langBtn').addEventListener('click', toggleLang);
+      $('langBtn').addEventListener('click', (ev) => {
+        ev.stopPropagation();
+        const menu = $('langMenu');
+        openLangMenu(menu ? menu.hidden : false);
+      });
+      $('langMenu').addEventListener('click', (ev) => {
+        const opt = ev.target.closest('.lang-opt');
+        if (!opt) return;
+        setLang(opt.dataset.langChoice || I18N.DEFAULT_LANG);
+        openLangMenu(false);
+        $('langBtn').focus();
+      });
+      document.addEventListener('click', (ev) => {
+        if (!ev.target.closest('#langPicker')) openLangMenu(false);
+      });
     }
 
     const themeHost = $('themePicker');
@@ -536,6 +494,7 @@
 
   function refreshShellChrome() {
     const dict = str();
+    const meta = I18N.getMeta(currentLang);
     const kTrigger = $('cmdkTriggerBtn');
     if (kTrigger) {
       const span = kTrigger.querySelector('span');
@@ -543,11 +502,16 @@
     }
     const langBtn = $('langBtn');
     if (langBtn) {
-      langBtn.textContent = currentLang === 'pt-BR' ? 'PT' : 'EN';
+      langBtn.textContent = meta.short + ' ▾';
       langBtn.title = dict.langTitle;
-      langBtn.setAttribute('aria-label', dict.langTitle);
+      langBtn.setAttribute('aria-label', dict.langTitle + ' · ' + meta.name);
     }
-    applyFocusMode(document.documentElement.getAttribute('data-stoch-focus') === 'on');
+    const langMenu = $('langMenu');
+    if (langMenu) {
+      langMenu.querySelectorAll('.lang-opt').forEach((opt) => {
+        opt.setAttribute('aria-checked', opt.dataset.langChoice === currentLang ? 'true' : 'false');
+      });
+    }
     applyThemeMode(document.documentElement.getAttribute('data-theme-mode') || readSavedTheme());
     const backdrop = $('cmdkBackdrop');
     if (backdrop && !backdrop.hidden) renderPaletteList();
@@ -569,8 +533,7 @@
 
     window.addEventListener('storage', (ev) => {
       if (ev.key === STORAGE_THEME) applyThemeMode(ev.newValue || 'auto');
-      else if (ev.key === STORAGE_FOCUS) applyFocusMode(ev.newValue === 'on');
-      else if (ev.key === STORAGE_LANG) setLang(ev.newValue || 'pt-BR');
+      else if (ev.key === STORAGE_LANG) setLang(ev.newValue || I18N.DEFAULT_LANG);
     });
 
     document.addEventListener('keydown', (ev) => {
@@ -591,6 +554,12 @@
         if (el) el.focus();
       } else if (ev.key === 'Escape') {
         if (closePalette()) return;
+        const lmenu = $('langMenu');
+        if (lmenu && !lmenu.hidden) {
+          openLangMenu(false);
+          $('langBtn').focus();
+          return;
+        }
         const menu = $('themeMenu');
         if (menu && !menu.hidden) {
           openThemeMenu(false);
@@ -600,7 +569,6 @@
         if (onEscape) onEscape();
       } else if (!typing && !ev.ctrlKey && !ev.metaKey && !ev.altKey) {
         if (ev.key === 't' || ev.key === 'T') cycleThemeMode();
-        else if (ev.key === 'f' || ev.key === 'F') toggleFocus();
         else if (onKey) onKey(ev);
       }
     });
@@ -609,13 +577,14 @@
   window.StochUI = {
     $,
     esc,
+    fmt: I18N.fmt,
     fetchJson,
     renderTable,
     initShell,
     copyText,
     getLang,
     setLang,
-    toggleFocus,
+    nextLanguage,
     openPalette,
     closePalette,
     announce

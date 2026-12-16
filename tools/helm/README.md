@@ -1,6 +1,6 @@
 # Stochology Unified k3s Helm Stack
 
-Single Helm chart (`tools/helm/stochology-stack/`) uniting Stochology's data, observability, and agent services in Kubernetes namespace `stochology`.
+Single Helm chart (`tools/helm/stochology-stack/`) uniting Stochology's data, observability, and agent services in Kubernetes namespace `stochology`. For a complete tour of the Services Hub UI (`http://127.0.0.1:8088/`), 12-language cockpit controls, Data Catalog, and federated SQL API, see [`HUB.md`](./HUB.md).
 
 The chart deploys the **consolidated profile** using DuckDB `graph.*` views, PostgreSQL 17 + `pgvector` (`silver.*`, `gold.*`, `meta.*`, `ops.*`, `review.*`, `lake.*`), and VictoriaMetrics.
 
@@ -55,7 +55,7 @@ tools/helm/deploy.sh lint
 # Full cutover, Helm install/upgrade, Lakehouse + ops.* seed, host node reconnect, and open Services Hub in default browser
 tools/helm/deploy.sh up
 
-# Open the Services Hub (http://127.0.0.1:8088/) or every primary UI tab ('all') in default browser
+# Open the Services Hub (http://127.0.0.1:8088/) or every primary UI tab ('all') in default browser (see HUB.md)
 tools/helm/deploy.sh open
 tools/helm/deploy.sh open all
 
