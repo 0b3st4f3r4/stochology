@@ -2129,6 +2129,9 @@ def convert_html_chapter(
     return render_node(parser.root), chapter_meta
 
 
+_NUMBERED_CHAPTER_SLUG_RE = re.compile(r"^\d{2}-")
+
+
 def compute_pdf_ruler_plan(
     dest_pages: dict[str, int],
     total_pages: int,
@@ -2136,8 +2139,8 @@ def compute_pdf_ruler_plan(
     spine: list[TocEntry],
     *,
     has_presentation_plate: bool = True,
-) -> tuple[set[int], dict[int, tuple[int, int]]]:
-    """Compute excluded ceremonial/full-bleed pages and 0-to-1 book ruler indices (Ch. 00..Part VII)."""
+) -> tuple[set[int], dict[int, tuple[int, int]], dict[int, tuple[int, int]]]:
+    """Compute excluded pages, inner chapter (0..1) indices, and outer Ch. 00..99 (0..1) indices."""
     excluded: set[int] = set()
     if total_pages >= 1:
         excluded.add(1)
@@ -2180,22 +2183,64 @@ def compute_pdf_ruler_plan(
         else:
             excluded.add(div_p)
 
-    book_start: int | None = None
+    # Inner margin ruler: per-chapter / per-section 0-to-1 progress
+    starts_raw: set[int] = set()
     for entry in spine:
-        if not entry.slug.startswith("appendix-"):
+        p = dest_pages.get(f"doc-{entry.slug}")
+        if p is not None and 1 <= p <= total_pages:
+            starts_raw.add(p)
+    pres_p = dest_pages.get("front-presentation")
+    if pres_p is not None and 1 <= pres_p <= total_pages:
+        starts_raw.add(pres_p)
+    toc_start = (epig_p + 1) if epig_p is not None else 2
+    if 1 <= toc_start <= total_pages and toc_start not in excluded and (not starts_raw or toc_start < min(starts_raw)):
+        starts_raw.add(toc_start)
+
+    chapter_index: dict[int, tuple[int, int]] = {}
+    starts = sorted(starts_raw)
+    for i, start_p in enumerate(starts):
+        end_p = starts[i + 1] if i + 1 < len(starts) else total_pages + 1
+        sec_pages = [p for p in range(start_p, min(end_p, total_pages + 1)) if p not in excluded]
+        total_sec = len(sec_pages)
+        for idx, p in enumerate(sec_pages):
+            chapter_index[p] = (idx, total_sec)
+
+    # Outer margin ruler: 0 at start of Ch. 00 to 1 at end of Ch. 99
+    numbered: list[tuple[int, int]] = []
+    for i, entry in enumerate(spine):
+        if _NUMBERED_CHAPTER_SLUG_RE.match(entry.slug):
             cand = dest_pages.get(f"doc-{entry.slug}")
             if cand is not None:
-                book_start = cand
-                break
+                numbered.append((i, cand))
 
-    book_end: int | None = dest_pages.get("part-appendices")
-    if book_end is None:
+    book_start: int | None = None
+    book_end: int | None = None
+    if numbered:
+        book_start = numbered[0][1]
+        last_i = numbered[-1][0]
+        for after_entry in spine[last_i + 1 :]:
+            cand = dest_pages.get(f"doc-{after_entry.slug}")
+            if cand is not None:
+                book_end = cand
+                break
+        if book_end is None:
+            book_end = dest_pages.get("part-appendices")
+    else:
         for entry in spine:
-            if entry.slug.startswith("appendix-"):
+            if not entry.slug.startswith("appendix-"):
                 cand = dest_pages.get(f"doc-{entry.slug}")
                 if cand is not None:
-                    book_end = cand
+                    book_start = cand
                     break
+        book_end = dest_pages.get("part-appendices")
+        if book_end is None:
+            for entry in spine:
+                if entry.slug.startswith("appendix-"):
+                    cand = dest_pages.get(f"doc-{entry.slug}")
+                    if cand is not None:
+                        book_end = cand
+                        break
+
     if book_end is None:
         book_end = max(1, total_pages - 1) if total_pages >= 3 else total_pages + 1
 
@@ -2206,7 +2251,7 @@ def compute_pdf_ruler_plan(
         for idx, p in enumerate(book_pages):
             book_index[p] = (idx, total_book)
 
-    return excluded, book_index
+    return excluded, chapter_index, book_index
 
 
 def build_pdf(
@@ -2388,7 +2433,7 @@ def build_pdf(
     if margin_rulers:
         with open(abs_out, "rb") as fh:
             _, _, _, pmap = _load_pdf_catalog_and_pages(fh.read(), abs_out)
-        excluded_pages, book_index = compute_pdf_ruler_plan(
+        excluded_pages, chapter_index, book_index = compute_pdf_ruler_plan(
             final_dest_pages,
             len(pmap),
             parts,
@@ -2398,6 +2443,7 @@ def build_pdf(
         r_pages, r_book = _apply_margin_rulers(
             abs_out,
             excluded_pages=excluded_pages,
+            chapter_index=chapter_index,
             book_index=book_index,
             is_rtl=is_rtl,
         )
@@ -2434,7 +2480,7 @@ def main(argv: list[str]) -> int:
     parser.add_argument(
         "--no-margin-rulers",
         action="store_true",
-        help="Disable mirrored 0-to-1 page and proportional 0-to-1 book margin rulers.",
+        help="Disable inner 0-to-1 chapter and outer 0-to-1 all-chapters (Ch. 00..99) margin rulers.",
     )
     args = parser.parse_args(argv[1:])
 

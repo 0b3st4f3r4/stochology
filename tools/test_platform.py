@@ -1336,7 +1336,7 @@ class TestTier0To3UiUxAndHygiene(unittest.TestCase):
         self.assertIn('<script src="{{ path_to_root }}spectrum.js"></script>', hbs)
 
     def test_pdf_margin_ruler_plan_and_labels(self) -> None:
-        """Verify PDF margin-ruler page exclusion, 0-to-1 book arc indexing, and label continuity."""
+        """Verify PDF margin-ruler exclusions, inner chapter (0..1) and outer Ch. 00..99 (0..1) indexing."""
         checks_dir = str(ROOT / ".github" / "checks")
         if checks_dir not in sys.path:
             sys.path.insert(0, checks_dir)
@@ -1350,13 +1350,16 @@ class TestTier0To3UiUxAndHygiene(unittest.TestCase):
         e_prol = TocEntry("00 — Prologue", "00-preface", "00-preface.html", "front", "Front Matter", None)
         e_p1_i = TocEntry("Part I — Introduction", "part-i-introduction", "part-i-introduction.html", "part-i", "Part I", None)
         e_ch01 = TocEntry("01 — Deciding", "01-deciding", "01-deciding.html", "part-i", "Part I", None)
+        e_ch99 = TocEntry("99 — Unsealing", "99-unsealing", "99-unsealing.html", "part-vii", "Part VII", None)
+        e_p7_c = TocEntry("Part VII — Conclusion", "part-vii-conclusion", "part-vii-conclusion.html", "part-vii", "Part VII", None)
         e_appa = TocEntry("Appendix A", "appendix-a-mathematics", "appendix-a-mathematics.html", "appendices", "Appendices", None)
         parts = [
             TocPart("Front Matter", "front", [TocSubgroup(None, [e_prol])]),
             TocPart("Part I", "part-i", [TocSubgroup(None, [e_p1_i, e_ch01])]),
+            TocPart("Part VII", "part-vii", [TocSubgroup(None, [e_ch99, e_p7_c])]),
             TocPart("Appendices", "appendices", [TocSubgroup(None, [e_appa])]),
         ]
-        spine = [e_prol, e_p1_i, e_ch01, e_appa]
+        spine = [e_prol, e_p1_i, e_ch01, e_ch99, e_p7_c, e_appa]
         dest_pages = {
             "front-epigraph": 4,
             "front-presentation": 7,
@@ -1364,16 +1367,58 @@ class TestTier0To3UiUxAndHygiene(unittest.TestCase):
             "part-part-i": 12,
             "doc-part-i-introduction": 14,
             "doc-01-deciding": 15,
-            "part-appendices": 17,
-            "doc-appendix-a-mathematics": 18,
+            "part-part-vii": 17,
+            "doc-99-unsealing": 19,
+            "doc-part-vii-conclusion": 21,
+            "part-appendices": 22,
+            "doc-appendix-a-mathematics": 23,
         }
-        excluded, book_idx = build_pdf.compute_pdf_ruler_plan(dest_pages, 21, parts, spine)
-        # Cover(1), open plate(2), title(3), epig(4), pres plate(9), P1 div(12), P1 plate(13), App div(17), close plate(20), back(21)
-        self.assertEqual(excluded, {1, 2, 3, 4, 9, 12, 13, 17, 20, 21})
-        # Book arc spans Ch. 00 through Part I content pages only (excludes TOC 5-6, Pres 7-8, App A 18-19).
-        self.assertEqual(book_idx, {10: (0, 5), 11: (1, 5), 14: (2, 5), 15: (3, 5), 16: (4, 5)})
+        excluded, chap_idx, book_idx = build_pdf.compute_pdf_ruler_plan(dest_pages, 26, parts, spine)
+        # Cover(1), open plate(2), title(3), epig(4), pres plate(9), P1 div(12), P1 plate(13), P7 div(17), P7 plate(18), App div(22), close plate(25), back(26)
+        self.assertEqual(excluded, {1, 2, 3, 4, 9, 12, 13, 17, 18, 22, 25, 26})
+        # Inner chapter/section ruler spans each section independently 0 -> 1
+        self.assertEqual(
+            chap_idx,
+            {
+                5: (0, 2),
+                6: (1, 2),
+                7: (0, 2),
+                8: (1, 2),
+                10: (0, 2),
+                11: (1, 2),
+                14: (0, 1),
+                15: (0, 2),
+                16: (1, 2),
+                19: (0, 2),
+                20: (1, 2),
+                21: (0, 1),
+                23: (0, 2),
+                24: (1, 2),
+            },
+        )
+        # Outer all-chapters ruler spans Ch. 00 through Ch. 99 only (excludes TOC, Pres, Part VII Conclusion, App A).
+        self.assertEqual(
+            book_idx,
+            {10: (0, 7), 11: (1, 7), 14: (2, 7), 15: (3, 7), 16: (4, 7), 19: (5, 7), 20: (6, 7)},
+        )
 
-        # Label boundary, out-of-range guard, and inter-page continuity checks
+        # Chapter label boundary, precision tiers (1 / 3 / 4 decimals), out-of-range guard, and continuity checks
+        self.assertEqual(pdf_bin._compute_ruler_chapter_labels(0, 0), [])
+        self.assertEqual(pdf_bin._compute_ruler_chapter_labels(-1, 4), [])
+        self.assertEqual(pdf_bin._compute_ruler_chapter_labels(4, 4), [])
+        c1 = pdf_bin._compute_ruler_chapter_labels(0, 1)
+        self.assertEqual((c1[0], c1[5], c1[10]), ("0", "0.5", "1"))
+        c4_0 = pdf_bin._compute_ruler_chapter_labels(0, 4)
+        c4_1 = pdf_bin._compute_ruler_chapter_labels(1, 4)
+        c4_3 = pdf_bin._compute_ruler_chapter_labels(3, 4)
+        self.assertEqual(c4_0[0], "0")
+        self.assertEqual(c4_0[-1], "0.250")
+        self.assertEqual(c4_0[-1], c4_1[0])
+        self.assertEqual(c4_3[-1], "1")
+        c120 = pdf_bin._compute_ruler_chapter_labels(1, 120)
+        self.assertEqual(len(c120[0]), 6)  # 4-decimal string '0.0083'
+
+        # Book label boundary, out-of-range guard, and inter-page continuity checks
         self.assertEqual(pdf_bin._compute_ruler_book_labels(0, 0), [])
         self.assertEqual(pdf_bin._compute_ruler_book_labels(-1, 5), [])
         self.assertEqual(pdf_bin._compute_ruler_book_labels(5, 5), [])
@@ -1389,15 +1434,16 @@ class TestTier0To3UiUxAndHygiene(unittest.TestCase):
         self.assertEqual(p4[-1], "1")
 
         # Edge case: no presentation art plate must NOT exclude the last page of Presentation
-        ex_no_plate, bk_no_plate = build_pdf.compute_pdf_ruler_plan(
-            dest_pages, 21, parts, spine, has_presentation_plate=False
+        ex_no_plate, ch_no_plate, bk_no_plate = build_pdf.compute_pdf_ruler_plan(
+            dest_pages, 26, parts, spine, has_presentation_plate=False
         )
         self.assertNotIn(9, ex_no_plate)
+        self.assertEqual(ch_no_plate[9], (2, 3))
         self.assertEqual(bk_no_plate, book_idx)
 
         # Edge case: explicit art-plate-presentation destination overrides heuristic
-        ex_explicit, _ = build_pdf.compute_pdf_ruler_plan(
-            {**dest_pages, "art-plate-presentation": 8}, 21, parts, spine, has_presentation_plate=False
+        ex_explicit, _, _ = build_pdf.compute_pdf_ruler_plan(
+            {**dest_pages, "art-plate-presentation": 8}, 26, parts, spine, has_presentation_plate=False
         )
         self.assertIn(8, ex_explicit)
         self.assertNotIn(9, ex_explicit)
@@ -1414,16 +1460,23 @@ class TestTier0To3UiUxAndHygiene(unittest.TestCase):
         self.assertIn("@bottom-left { content: counter(page);", m_toc_left.group(1))
         self.assertIn("@bottom-right { content: counter(page);", m_toc_right.group(1))
 
-        # Edge case: no appendices falls back cleanly before closing plate & back cover
-        no_app_parts = parts[:-1]
-        no_app_spine = spine[:-1]
-        no_app_dests = {k: v for k, v in dest_pages.items() if "appendix" not in k and "appendices" not in k}
-        ex2, bk2 = build_pdf.compute_pdf_ruler_plan(no_app_dests, 18, no_app_parts, no_app_spine)
+        # Edge case: no appendices and no post-Ch.99 conclusion falls back cleanly before closing plate & back cover
+        no_app_parts = [parts[0], parts[1]]
+        no_app_spine = [e_prol, e_p1_i, e_ch01]
+        no_app_dests = {
+            "front-epigraph": 4,
+            "front-presentation": 7,
+            "doc-00-preface": 10,
+            "part-part-i": 12,
+            "doc-part-i-introduction": 14,
+            "doc-01-deciding": 15,
+        }
+        ex2, _, bk2 = build_pdf.compute_pdf_ruler_plan(no_app_dests, 18, no_app_parts, no_app_spine)
         self.assertEqual(ex2, {1, 2, 3, 4, 9, 12, 13, 17, 18})
         self.assertEqual(bk2, {10: (0, 5), 11: (1, 5), 14: (2, 5), 15: (3, 5), 16: (4, 5)})
 
     def test_pdf_margin_rulers_binary_stamp_ltr_rtl_and_grain_chain(self) -> None:
-        """Verify _apply_margin_rulers stamps LTR/RTL vector rulers cleanly and chains with ink grain."""
+        """Verify _apply_margin_rulers places chapter ruler on inner gutter & book ruler on outer edge in LTR/RTL."""
         import tempfile
 
         pdf_bin = _load_module("test_pdf_binary_stamp_mod", ROOT / ".github" / "checks" / "_pdf_binary.py")
@@ -1466,10 +1519,15 @@ class TestTier0To3UiUxAndHygiene(unittest.TestCase):
                 pdf_path = Path(tmpdir) / f"sample_{'rtl' if is_rtl else 'ltr'}.pdf"
                 _make_synthetic_pdf(pdf_path, page_count=6, shared_parent_resources=shared_res)
 
-                # Page 1: excluded cover; Page 2: TOC (page ruler only); Pages 3-5: main book; Page 6: Appendix (page ruler only)
+                # Page 1: excluded cover
+                # Page 2 (even): 1-page TOC (inner chapter ruler only, 0..0.5..1)
+                # Pages 3-4 (odd, even): 2-page chapter within 3-page Ch.00..99 book (inner 0..0.500..1, outer 4-dec)
+                # Page 5 (odd): 1-page chapter at end of Ch.00..99 book (inner 0..0.5..1, outer 0.6667..1)
+                # Page 6 (even): 1-page Appendix (inner section ruler only, no 4-decimal outer book ruler)
                 stamped, book_stamped = pdf_bin._apply_margin_rulers(
                     str(pdf_path),
                     excluded_pages={1},
+                    chapter_index={2: (0, 1), 3: (0, 2), 4: (1, 2), 5: (0, 1), 6: (0, 1)},
                     book_index={3: (0, 3), 4: (1, 3), 5: (2, 3)},
                     is_rtl=is_rtl,
                 )
@@ -1494,36 +1552,58 @@ class TestTier0To3UiUxAndHygiene(unittest.TestCase):
                     self.assertEqual(len(doc), 6)
                     # Page 1 (excluded cover) has no ruler text
                     self.assertEqual(doc[0].get_text("text").strip(), "")
-                    # Page 2 (page ruler only): has 0..1 labels, no 4-decimal book labels
+
+                    # Page 2 (even, inner-only): LTR inner is right (>350pt); RTL inner is left (<100pt)
                     p2_words = doc[1].get_text("words")
                     p2_texts = {w[4] for w in p2_words}
                     self.assertTrue({"0", "0.5", "1"}.issubset(p2_texts))
                     self.assertFalse(any(len(t) == 6 and t.startswith("0.") for t in p2_texts))
-                    # Verify LTR puts page ruler on left (<100pt) and RTL puts page ruler on right (>350pt)
                     p2_xs = [w[0] for w in p2_words if w[4] == "0.5"]
                     self.assertTrue(p2_xs)
                     if is_rtl:
-                        self.assertGreater(p2_xs[0], 350.0)
-                    else:
                         self.assertLess(p2_xs[0], 100.0)
+                    else:
+                        self.assertGreater(p2_xs[0], 350.0)
 
-                    # Page 3 (first main-book page): has page ruler + book ruler starting at 0, ending at 0.3333
+                    # Page 3 (odd, first page of 2-page chapter and 3-page book):
+                    # Inner chapter label 0.250 on left (<100pt) in LTR, right (>350pt) in RTL
+                    # Outer book label 0.3333 on right (>350pt) in LTR, left (<100pt) in RTL
                     p3_words = doc[2].get_text("words")
                     p3_texts = {w[4] for w in p3_words}
+                    self.assertIn("0.250", p3_texts)
+                    self.assertIn("0.500", p3_texts)
                     self.assertIn("0.3333", p3_texts)
+                    p3_chap_xs = [w[0] for w in p3_words if w[4] == "0.250"]
                     p3_book_xs = [w[0] for w in p3_words if w[4] == "0.3333"]
-                    self.assertTrue(p3_book_xs)
+                    self.assertTrue(p3_chap_xs and p3_book_xs)
                     if is_rtl:
+                        self.assertGreater(p3_chap_xs[0], 350.0)
                         self.assertLess(p3_book_xs[0], 100.0)
                     else:
+                        self.assertLess(p3_chap_xs[0], 100.0)
                         self.assertGreater(p3_book_xs[0], 350.0)
 
-                    # Page 5 (last main-book page): has 0.6667 at top and 1 at bottom on book side
+                    # Page 4 (even, second page of 2-page chapter and 3-page book): flips inner/outer sides!
+                    p4_words = doc[3].get_text("words")
+                    p4_texts = {w[4] for w in p4_words}
+                    self.assertIn("0.750", p4_texts)
+                    self.assertIn("0.6667", p4_texts)
+                    p4_chap_xs = [w[0] for w in p4_words if w[4] == "0.750"]
+                    p4_book_xs = [w[0] for w in p4_words if w[4] == "0.6667"]
+                    self.assertTrue(p4_chap_xs and p4_book_xs)
+                    if is_rtl:
+                        self.assertLess(p4_chap_xs[0], 100.0)
+                        self.assertGreater(p4_book_xs[0], 350.0)
+                    else:
+                        self.assertGreater(p4_chap_xs[0], 350.0)
+                        self.assertLess(p4_book_xs[0], 100.0)
+
+                    # Page 5 (odd, last main-book page): has 0.6667 at top and 1 at bottom on outer side
                     p5_texts = {w[4] for w in doc[4].get_text("words")}
                     self.assertIn("0.6667", p5_texts)
                     self.assertIn("1", p5_texts)
 
-                    # Page 6 (Appendix): page ruler only, no 4-decimal book labels
+                    # Page 6 (even, Appendix): inner section ruler only, no 4-decimal outer labels
                     p6_texts = {w[4] for w in doc[5].get_text("words")}
                     self.assertTrue({"0", "0.5", "1"}.issubset(p6_texts))
                     self.assertFalse(any(len(t) == 6 and t.startswith("0.") for t in p6_texts))

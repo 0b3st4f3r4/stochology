@@ -374,6 +374,22 @@ _PAGE_RULER_LABELS: tuple[str, ...] = tuple(
 )
 
 
+def _compute_ruler_chapter_labels(chap_idx: int, chap_total: int) -> list[str]:
+    """Compute the 11 proportional 0-to-1 chapter/section ruler labels for page `chap_idx` of `chap_total`."""
+    if chap_total <= 0 or chap_idx < 0 or chap_idx >= chap_total:
+        return []
+    decimals = 1 if chap_total == 1 else (3 if chap_total <= 100 else 4)
+    labels: list[str] = []
+    for step in range(11):
+        if chap_idx == 0 and step == 0:
+            labels.append("0")
+        elif chap_idx == chap_total - 1 and step == 10:
+            labels.append("1")
+        else:
+            labels.append(f"{(chap_idx + step / 10.0) / chap_total:.{decimals}f}")
+    return labels
+
+
 def _compute_ruler_book_labels(book_idx: int, book_total: int) -> list[str]:
     """Compute the 11 proportional 0-to-1 book ruler labels for page `book_idx` of `book_total`."""
     if book_total <= 0 or book_idx < 0 or book_idx >= book_total:
@@ -491,10 +507,11 @@ def _apply_margin_rulers(
     pdf_path: str,
     *,
     excluded_pages: set[int] | None = None,
+    chapter_index: dict[int, tuple[int, int]] | None = None,
     book_index: dict[int, tuple[int, int]] | None = None,
     is_rtl: bool = False,
 ) -> tuple[int, int]:
-    """Stamp mirrored 0-to-1 page and proportional 0-to-1 book margin rulers onto content pages."""
+    """Stamp inner chapter (0..1) and outer all-chapters (0..1) margin rulers onto content pages."""
     with open(pdf_path, "rb") as handle:
         data = handle.read()
 
@@ -506,6 +523,7 @@ def _apply_margin_rulers(
 
     offsets, root_obj, _, page_map = _load_pdf_catalog_and_pages(data, pdf_path)
     excluded = excluded_pages or set()
+    chapter_map = chapter_index or {}
     book_map = book_index or {}
 
     target_pages = [(p_obj, p_num) for p_obj, p_num in page_map.items() if p_num not in excluded]
@@ -532,9 +550,11 @@ def _apply_margin_rulers(
 
     mediabox_cache: dict[int, tuple[float, float, float, float]] = {}
     box_ids: dict[tuple[float, float, float, float], int] = {}
-    # Cache per (box_id, is_recto): (page_form_name, page_form_obj, book_form_name, book_form_obj, geom)
-    form_cache: dict[tuple[int, bool], tuple[bytes, int, bytes, int, tuple[float, float, float, float]]] = {}
-    page_only_ov_cache: dict[tuple[int, bool], int] = {}
+    # Cache per (box_id, is_recto): (i_form_name, i_form_obj, o_form_name, o_form_obj, inner_geom, outer_geom)
+    form_cache: dict[
+        tuple[int, bool],
+        tuple[bytes, int, bytes, int, tuple[float, int, float, float], tuple[float, int, float, float]],
+    ] = {}
 
     stamped_pages = 0
     book_ruler_pages = 0
@@ -558,103 +578,112 @@ def _apply_margin_rulers(
             x_left, x_right, y_top, y_bot = _ruler_axis_geometry(
                 box_key[0], box_key[1], box_key[2], box_key[3], is_recto=is_recto, is_rtl=is_rtl
             )
-            page_x, page_dir = (x_right, -1) if is_rtl else (x_left, +1)
-            book_x, book_dir = (x_left, +1) if is_rtl else (x_right, -1)
+            left_is_inner = is_recto != is_rtl
+            if left_is_inner:
+                inner_x, inner_dir = x_left, +1
+                outer_x, outer_dir = x_right, -1
+            else:
+                inner_x, inner_dir = x_right, -1
+                outer_x, outer_dir = x_left, +1
             side_tag = b"R" if is_recto else b"V"
-            p_form_name = b"StochRulerP" + side_tag + str(b_id).encode("ascii")
-            b_form_name = b"StochRulerB" + side_tag + str(b_id).encode("ascii")
+            i_form_name = b"StochRulerI" + side_tag + str(b_id).encode("ascii")
+            o_form_name = b"StochRulerO" + side_tag + str(b_id).encode("ascii")
 
-            p_stream_raw = _build_ruler_ticks_ops(page_x, y_top, y_bot, page_dir) + _build_ruler_labels_ops(
-                page_x, y_top, y_bot, page_dir, _PAGE_RULER_LABELS, 4.8
-            )
-            p_comp = zlib.compress(p_stream_raw, level=9)
-            p_form_obj = next_obj
+            i_stream_raw = _build_ruler_ticks_ops(inner_x, y_top, y_bot, inner_dir)
+            i_comp = zlib.compress(i_stream_raw, level=9)
+            i_form_obj = next_obj
             next_obj += 1
-            new_objs[p_form_obj] = (
-                f"<< /Type /XObject /Subtype /Form /FormType 1 "
-                f"/BBox [{box_key[0]:.4f} {box_key[1]:.4f} {box_key[2]:.4f} {box_key[3]:.4f}] "
-                f"/Resources << /Font << /StochRulerFont {font_reg_obj} 0 R "
-                f"/StochRulerFontBold {font_bold_obj} 0 R >> >> "
-                f"/Filter /FlateDecode /Length {len(p_comp)} >>\nstream\n".encode("ascii")
-                + p_comp
-                + b"\nendstream"
-            )
-
-            b_stream_raw = _build_ruler_ticks_ops(book_x, y_top, y_bot, book_dir)
-            b_comp = zlib.compress(b_stream_raw, level=9)
-            b_form_obj = next_obj
-            next_obj += 1
-            new_objs[b_form_obj] = (
+            new_objs[i_form_obj] = (
                 f"<< /Type /XObject /Subtype /Form /FormType 1 "
                 f"/BBox [{box_key[0]:.4f} {box_key[1]:.4f} {box_key[2]:.4f} {box_key[3]:.4f}] "
                 f"/Resources << >> "
-                f"/Filter /FlateDecode /Length {len(b_comp)} >>\nstream\n".encode("ascii")
-                + b_comp
+                f"/Filter /FlateDecode /Length {len(i_comp)} >>\nstream\n".encode("ascii")
+                + i_comp
                 + b"\nendstream"
             )
 
-            cached = (p_form_name, p_form_obj, b_form_name, b_form_obj, (book_x, float(book_dir), y_top, y_bot))
+            o_stream_raw = _build_ruler_ticks_ops(outer_x, y_top, y_bot, outer_dir)
+            o_comp = zlib.compress(o_stream_raw, level=9)
+            o_form_obj = next_obj
+            next_obj += 1
+            new_objs[o_form_obj] = (
+                f"<< /Type /XObject /Subtype /Form /FormType 1 "
+                f"/BBox [{box_key[0]:.4f} {box_key[1]:.4f} {box_key[2]:.4f} {box_key[3]:.4f}] "
+                f"/Resources << >> "
+                f"/Filter /FlateDecode /Length {len(o_comp)} >>\nstream\n".encode("ascii")
+                + o_comp
+                + b"\nendstream"
+            )
+
+            cached = (
+                i_form_name,
+                i_form_obj,
+                o_form_name,
+                o_form_obj,
+                (inner_x, inner_dir, y_top, y_bot),
+                (outer_x, outer_dir, y_top, y_bot),
+            )
             form_cache[fkey] = cached
 
-        p_form_name, p_form_obj, b_form_name, b_form_obj, (book_x, book_dir_f, y_top, y_bot) = cached
-        book_entry = book_map.get(page_num)
+        i_form_name, i_form_obj, o_form_name, o_form_obj, inner_geom, outer_geom = cached
+        inner_x, inner_dir, y_top, y_bot = inner_geom
+        outer_x, outer_dir, _, _ = outer_geom
 
+        chap_entry = chapter_map.get(page_num)
+        if chap_entry is not None and chap_entry[1] > 0:
+            inner_labels: list[str] | tuple[str, ...] = _compute_ruler_chapter_labels(chap_entry[0], chap_entry[1])
+        else:
+            inner_labels = _PAGE_RULER_LABELS
+        inner_label_ops = _build_ruler_labels_ops(inner_x, y_top, y_bot, inner_dir, inner_labels, 4.5)
+
+        book_entry = book_map.get(page_num)
         if book_entry is not None and book_entry[1] > 0:
             book_idx, book_total = book_entry
-            book_labels = _compute_ruler_book_labels(book_idx, book_total)
-            label_ops = _build_ruler_labels_ops(
-                book_x, y_top, y_bot, int(book_dir_f), book_labels, 4.5
-            )
+            outer_labels = _compute_ruler_book_labels(book_idx, book_total)
+            outer_label_ops = _build_ruler_labels_ops(outer_x, y_top, y_bot, outer_dir, outer_labels, 4.5)
             ov_raw = (
                 b"Q\nq /Artifact << /Type /Pagination >> BDC /"
-                + p_form_name
+                + i_form_name
                 + b" Do /"
-                + b_form_name
+                + o_form_name
                 + b" Do\n"
-                + label_ops
+                + inner_label_ops
+                + outer_label_ops
                 + b"EMC Q\n"
             )
-            ov_comp = zlib.compress(ov_raw, level=9)
-            ov_obj = next_obj
-            next_obj += 1
-            new_objs[ov_obj] = (
-                f"<< /Filter /FlateDecode /Length {len(ov_comp)} >>\nstream\n".encode("ascii")
-                + ov_comp
-                + b"\nendstream"
+            page_body = _inject_resource_entry_on_page_or_parent(
+                p_obj, page_body, b"XObject", i_form_name, f"{i_form_obj} 0 R".encode("ascii"), data, offsets, new_objs
             )
             page_body = _inject_resource_entry_on_page_or_parent(
-                p_obj, page_body, b"XObject", p_form_name, f"{p_form_obj} 0 R".encode("ascii"), data, offsets, new_objs
-            )
-            page_body = _inject_resource_entry_on_page_or_parent(
-                p_obj, page_body, b"XObject", b_form_name, f"{b_form_obj} 0 R".encode("ascii"), data, offsets, new_objs
-            )
-            page_body = _inject_resource_entry_on_page_or_parent(
-                p_obj, page_body, b"Font", b"StochRulerFont", f"{font_reg_obj} 0 R".encode("ascii"), data, offsets, new_objs
-            )
-            page_body = _inject_resource_entry_on_page_or_parent(
-                p_obj, page_body, b"Font", b"StochRulerFontBold", f"{font_bold_obj} 0 R".encode("ascii"), data, offsets, new_objs
+                p_obj, page_body, b"XObject", o_form_name, f"{o_form_obj} 0 R".encode("ascii"), data, offsets, new_objs
             )
             book_ruler_pages += 1
         else:
-            ov_obj = page_only_ov_cache.get(fkey)
-            if ov_obj is None:
-                ov_raw = (
-                    b"Q\nq /Artifact << /Type /Pagination >> BDC /"
-                    + p_form_name
-                    + b" Do EMC Q\n"
-                )
-                ov_comp = zlib.compress(ov_raw, level=9)
-                ov_obj = next_obj
-                next_obj += 1
-                page_only_ov_cache[fkey] = ov_obj
-                new_objs[ov_obj] = (
-                    f"<< /Filter /FlateDecode /Length {len(ov_comp)} >>\nstream\n".encode("ascii")
-                    + ov_comp
-                    + b"\nendstream"
-                )
-            page_body = _inject_resource_entry_on_page_or_parent(
-                p_obj, page_body, b"XObject", p_form_name, f"{p_form_obj} 0 R".encode("ascii"), data, offsets, new_objs
+            ov_raw = (
+                b"Q\nq /Artifact << /Type /Pagination >> BDC /"
+                + i_form_name
+                + b" Do\n"
+                + inner_label_ops
+                + b"EMC Q\n"
             )
+            page_body = _inject_resource_entry_on_page_or_parent(
+                p_obj, page_body, b"XObject", i_form_name, f"{i_form_obj} 0 R".encode("ascii"), data, offsets, new_objs
+            )
+
+        ov_comp = zlib.compress(ov_raw, level=9)
+        ov_obj = next_obj
+        next_obj += 1
+        new_objs[ov_obj] = (
+            f"<< /Filter /FlateDecode /Length {len(ov_comp)} >>\nstream\n".encode("ascii")
+            + ov_comp
+            + b"\nendstream"
+        )
+        page_body = _inject_resource_entry_on_page_or_parent(
+            p_obj, page_body, b"Font", b"StochRulerFont", f"{font_reg_obj} 0 R".encode("ascii"), data, offsets, new_objs
+        )
+        page_body = _inject_resource_entry_on_page_or_parent(
+            p_obj, page_body, b"Font", b"StochRulerFontBold", f"{font_bold_obj} 0 R".encode("ascii"), data, offsets, new_objs
+        )
 
         page_body = _wrap_page_contents(page_body, q_obj, ov_obj, p_obj)
         new_objs[p_obj] = page_body
