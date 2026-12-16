@@ -110,8 +110,10 @@ OPS_DESCRIPTIONS: dict[str, str] = {
     "ops.audit_events": "Sanitized OpenClaw tool and control-plane audit event log (tokens/secrets redacted at ingestion).",
     "ops.gateway_boots": "OpenClaw gateway lifecycle boot records (PID, startup/completion times, outcomes).",
     "ops.log_summary": "Daily aggregate OpenClaw log counts grouped by level, subsystem, and agent_id.",
-    "ops.provider_usage": "Aggregated OpenClaw token, runtime, abort, and estimated-cost telemetry per provider and model.",
+    "ops.provider_usage": "Aggregated OpenClaw token, runtime, abort, billing-mode, and estimated-cost telemetry per provider and model.",
+    "ops.daily_usage": "Daily per-agent, per-provider, and per-model OpenClaw LLM turn, token, billing-mode, and cost rollups decoded from transcript events.",
     "ops.provider_quotas": "Unified provider quota/billing windows (SuperGrok/OpenRouter live windows plus Google AI Ultra and OpenAI Codex local telemetry).",
+    "ops.audit_summary": "Daily aggregated counts and durations of OpenClaw audit events by agent, kind, action, status, and error code.",
     "ops.sync_runs": "Watermark audit log of each sync_openclaw_ops.py execution into PostgreSQL.",
 }
 

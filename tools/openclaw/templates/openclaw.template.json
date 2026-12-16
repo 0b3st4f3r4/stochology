@@ -803,6 +803,19 @@
       "memory-wiki": {
         "enabled": true
       },
+      "memory-core": {
+        "enabled": true,
+        "config": {
+          "dreaming": {
+            "model": "google/gemini-3.5-flash-lite",
+            "execution": {
+              "defaults": {
+                "model": "google/gemini-3.5-flash-lite"
+              }
+            }
+          }
+        }
+      },
       "onnx": {
         "enabled": true
       },
@@ -814,6 +827,15 @@
       },
       "policy": {
         "enabled": true
+      },
+      "skill-workshop": {
+        "enabled": true,
+        "config": {
+          "autonomous": {
+            "mode": "off",
+            "channelNotices": false
+          }
+        }
       },
       "stochology-harness": {
         "enabled": true

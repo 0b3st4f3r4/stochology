@@ -12,11 +12,13 @@ Reads:
 from __future__ import annotations
 
 import argparse
+import ctypes
 import datetime as dt
 import glob
 import json
 import os
 import re
+import shutil
 import sqlite3
 import subprocess
 import sys
@@ -85,10 +87,13 @@ ALTER TABLE ops.sessions ADD COLUMN IF NOT EXISTS total_tokens BIGINT NOT NULL D
 ALTER TABLE ops.sessions ADD COLUMN IF NOT EXISTS cache_read_tokens BIGINT NOT NULL DEFAULT 0;
 ALTER TABLE ops.sessions ADD COLUMN IF NOT EXISTS estimated_cost_usd DOUBLE PRECISION NOT NULL DEFAULT 0;
 ALTER TABLE ops.sessions ADD COLUMN IF NOT EXISTS runtime_ms BIGINT;
+ALTER TABLE ops.sessions ADD COLUMN IF NOT EXISTS llm_turns BIGINT NOT NULL DEFAULT 0;
 
 CREATE TABLE IF NOT EXISTS ops.provider_usage (
     provider           TEXT NOT NULL,
     model              TEXT NOT NULL,
+    billing_mode       TEXT NOT NULL DEFAULT 'other',
+    turns_count        BIGINT NOT NULL DEFAULT 0,
     sessions_count     INTEGER NOT NULL DEFAULT 0,
     input_tokens       BIGINT NOT NULL DEFAULT 0,
     output_tokens      BIGINT NOT NULL DEFAULT 0,
@@ -100,6 +105,36 @@ CREATE TABLE IF NOT EXISTS ops.provider_usage (
     last_used_at       TIMESTAMPTZ,
     updated_at         TIMESTAMPTZ NOT NULL DEFAULT NOW(),
     PRIMARY KEY (provider, model)
+);
+
+ALTER TABLE ops.provider_usage ADD COLUMN IF NOT EXISTS billing_mode TEXT NOT NULL DEFAULT 'other';
+ALTER TABLE ops.provider_usage ADD COLUMN IF NOT EXISTS turns_count BIGINT NOT NULL DEFAULT 0;
+
+CREATE TABLE IF NOT EXISTS ops.daily_usage (
+    usage_date         DATE NOT NULL,
+    agent_id           TEXT NOT NULL,
+    provider           TEXT NOT NULL,
+    model              TEXT NOT NULL,
+    billing_mode       TEXT NOT NULL DEFAULT 'other',
+    turns_count        BIGINT NOT NULL DEFAULT 0,
+    input_tokens       BIGINT NOT NULL DEFAULT 0,
+    output_tokens      BIGINT NOT NULL DEFAULT 0,
+    cache_read_tokens  BIGINT NOT NULL DEFAULT 0,
+    total_tokens       BIGINT NOT NULL DEFAULT 0,
+    estimated_cost_usd DOUBLE PRECISION NOT NULL DEFAULT 0,
+    PRIMARY KEY (usage_date, agent_id, provider, model)
+);
+
+CREATE TABLE IF NOT EXISTS ops.audit_summary (
+    audit_date        DATE NOT NULL,
+    agent_id          TEXT NOT NULL,
+    kind              TEXT NOT NULL,
+    action            TEXT NOT NULL,
+    status            TEXT NOT NULL,
+    error_code        TEXT NOT NULL DEFAULT '',
+    event_count       INTEGER NOT NULL DEFAULT 0,
+    total_duration_ms BIGINT NOT NULL DEFAULT 0,
+    PRIMARY KEY (audit_date, agent_id, kind, action, status, error_code)
 );
 
 CREATE TABLE IF NOT EXISTS ops.provider_quotas (
@@ -251,6 +286,94 @@ def _split_provider_model(raw_model: str | None, raw_provider: str | None) -> tu
     return (prov or "unknown", mod or "unknown")
 
 
+def _classify_billing_mode(provider: str) -> str:
+    """Classify provider pricing/quota model for honest FinOps reporting."""
+    prov = (provider or "").strip().lower()
+    if prov == "openrouter":
+        return "variable_api"
+    if prov in ("xai", "openai"):
+        return "subscription_priced"
+    if prov == "google":
+        return "subscription_unpriced"
+    return "other"
+
+
+_ZSTD_LIB: Any = None
+_ZSTD_CHECKED = False
+
+
+def _get_libzstd() -> Any:
+    """Lazily load system libzstd via ctypes when Python zstandard is absent."""
+    global _ZSTD_LIB, _ZSTD_CHECKED
+    if _ZSTD_CHECKED:
+        return _ZSTD_LIB
+    _ZSTD_CHECKED = True
+    for name in ("libzstd.so.1", "libzstd.so", "libzstd.dylib"):
+        try:
+            lib = ctypes.CDLL(name)
+            lib.ZSTD_getFrameContentSize.argtypes = [ctypes.c_void_p, ctypes.c_size_t]
+            lib.ZSTD_getFrameContentSize.restype = ctypes.c_ulonglong
+            lib.ZSTD_decompress.argtypes = [ctypes.c_void_p, ctypes.c_size_t, ctypes.c_void_p, ctypes.c_size_t]
+            lib.ZSTD_decompress.restype = ctypes.c_size_t
+            lib.ZSTD_isError.argtypes = [ctypes.c_size_t]
+            lib.ZSTD_isError.restype = ctypes.c_uint
+            _ZSTD_LIB = lib
+            return lib
+        except (OSError, AttributeError):
+            continue
+    return None
+
+
+def _decompress_zstd(blob: bytes | bytearray | memoryview | None, expected_len: int | None = None) -> bytes | None:
+    """Decompress a Zstandard blob without requiring external Python packages."""
+    if not blob:
+        return None
+    raw_bytes = bytes(blob)
+    try:
+        import zstandard  # type: ignore[import-not-found]
+
+        dctx = zstandard.ZstdDecompressor()
+        with dctx.stream_reader(raw_bytes) as reader:
+            return reader.read()
+    except ImportError:
+        pass
+    except Exception:
+        return None
+
+    lib = _get_libzstd()
+    if lib is not None:
+        try:
+            frame_sz = int(lib.ZSTD_getFrameContentSize(raw_bytes, len(raw_bytes)))
+            if frame_sz < (1 << 64) - 2 and frame_sz > 0:
+                candidates = [frame_sz]
+            else:
+                base = expected_len if (expected_len and expected_len > 0) else max(4096, len(raw_bytes) * 8)
+                candidates = [base, base * 4, base * 16]
+            for cap in candidates:
+                buf = ctypes.create_string_buffer(cap)
+                res = lib.ZSTD_decompress(buf, cap, raw_bytes, len(raw_bytes))
+                if not lib.ZSTD_isError(res):
+                    return buf.raw[:res]
+        except (OSError, ValueError, TypeError, ctypes.ArgumentError) as exc:
+            print(f"Warning: libzstd decompress fallback triggered: {exc}", file=sys.stderr)
+
+    zstd_bin = shutil.which("zstd")
+    if zstd_bin:
+        try:
+            proc = subprocess.run(
+                [zstd_bin, "-dc"],
+                input=raw_bytes,
+                capture_output=True,
+                timeout=5,
+                check=False,
+            )
+            if proc.returncode == 0:
+                return proc.stdout
+        except (OSError, subprocess.SubprocessError):
+            pass
+    return None
+
+
 def _connect_sqlite_ro(path: Path) -> sqlite3.Connection | None:
     if not path.is_file():
         return None
@@ -273,10 +396,11 @@ def _fetch_sqlite_rows(
     sql: str,
     errors: list[str],
     *,
+    params: tuple[Any, ...] = (),
     fatal: bool = True,
 ) -> list[sqlite3.Row]:
     try:
-        return con.execute(sql).fetchall()
+        return con.execute(sql, params).fetchall()
     except sqlite3.Error as exc:
         level = "Error" if fatal else "Warning"
         print(f"{level}: failed reading {table} from {db_path}: {exc}", file=sys.stderr)
@@ -396,7 +520,27 @@ def _collect_provider_quotas(
     return quota_rows
 
 
-def collect_snapshot(openclaw_dir: Path, *, include_live_usage: bool = True) -> dict[str, Any]:
+def _new_provider_acc() -> dict[str, Any]:
+    return {
+        "sessions_count": 0,
+        "turns_count": 0,
+        "input_tokens": 0,
+        "output_tokens": 0,
+        "total_tokens": 0,
+        "cache_read_tokens": 0,
+        "estimated_cost_usd": 0.0,
+        "total_runtime_ms": 0,
+        "aborted_runs": 0,
+        "last_used_at": None,
+    }
+
+
+def collect_snapshot(
+    openclaw_dir: Path,
+    *,
+    include_live_usage: bool = True,
+    audit_since_sequence: int = 0,
+) -> dict[str, Any]:
     cfg_path = openclaw_dir / "openclaw.json"
     cfg: dict[str, Any] = {}
     if cfg_path.is_file():
@@ -416,6 +560,7 @@ def collect_snapshot(openclaw_dir: Path, *, include_live_usage: bool = True) -> 
     db_sizes: dict[str, int] = {}
     cron_rows: list[tuple[Any, ...]] = []
     audit_rows: list[tuple[Any, ...]] = []
+    audit_summary_acc: dict[tuple[dt.date, str, str, str, str, str], list[int]] = defaultdict(lambda: [0, 0])
     boot_rows: list[tuple[Any, ...]] = []
     extraction_errors: list[str] = []
 
@@ -468,8 +613,9 @@ def collect_snapshot(openclaw_dir: Path, *, include_live_usage: bool = True) -> 
                     con, state_db, "audit_events",
                     "SELECT sequence, event_id, occurred_at, kind, action, status, "
                     "error_code, agent_id, tool_name, duration_ms "
-                    "FROM audit_events ORDER BY sequence DESC LIMIT 500",
+                    "FROM audit_events WHERE sequence > ? ORDER BY sequence ASC",
                     extraction_errors,
+                    params=(int(audit_since_sequence),),
                 ):
                     audit_rows.append(
                         (
@@ -485,6 +631,27 @@ def collect_snapshot(openclaw_dir: Path, *, include_live_usage: bool = True) -> 
                             int(row["duration_ms"]) if row["duration_ms"] is not None else None,
                         )
                     )
+
+                for srow in _fetch_sqlite_rows(
+                    con, state_db, "audit_events_summary",
+                    "SELECT occurred_at, agent_id, kind, action, status, error_code, duration_ms "
+                    "FROM audit_events",
+                    extraction_errors,
+                ):
+                    ots = _ms_to_ts(srow["occurred_at"])
+                    adate = ots.date() if ots is not None else dt.date(1970, 1, 1)
+                    akey = (
+                        adate,
+                        _sanitize_text(srow["agent_id"], 80) or "gateway",
+                        _sanitize_text(srow["kind"], 80) or "unknown",
+                        _sanitize_text(srow["action"], 120) or "unknown",
+                        _sanitize_text(srow["status"], 64) or "unknown",
+                        _sanitize_text(srow["error_code"], 80) or "",
+                    )
+                    bucket = audit_summary_acc[akey]
+                    bucket[0] += 1
+                    if srow["duration_ms"] is not None:
+                        bucket[1] += max(0, int(srow["duration_ms"]))
 
                 for row in _fetch_sqlite_rows(
                     con, state_db, "gateway_boot_lifecycle",
@@ -508,6 +675,7 @@ def collect_snapshot(openclaw_dir: Path, *, include_live_usage: bool = True) -> 
     agent_rows: list[tuple[Any, ...]] = []
     session_map: dict[tuple[str, str], tuple[Any, ...]] = {}
     provider_usage_acc: dict[tuple[str, str], dict[str, Any]] = {}
+    daily_usage_acc: dict[tuple[dt.date, str, str, str], dict[str, Any]] = {}
 
     for agent_id, entry in entries.items():
         if not isinstance(entry, dict):
@@ -535,13 +703,25 @@ def collect_snapshot(openclaw_dir: Path, *, include_live_usage: bool = True) -> 
                 extraction_errors.append(f"failed to open {agent_db}")
             else:
                 try:
+                    sw_cols = {
+                        str(r[1])
+                        for r in _fetch_sqlite_rows(
+                            acon, agent_db, "pragma_session_windows",
+                            "PRAGMA table_info(session_windows)",
+                            extraction_errors, fatal=False,
+                        )
+                    }
                     model_by_key: dict[str, str | None] = {}
+                    sid_to_sk: dict[str, str] = {}
+                    sw_sid_expr = "session_id" if "session_id" in sw_cols else "NULL AS session_id"
                     for wrow in _fetch_sqlite_rows(
                         acon, agent_db, "session_windows",
-                        "SELECT session_key, model, model_provider FROM session_windows ORDER BY updated_at DESC",
+                        f"SELECT session_key, model, model_provider, {sw_sid_expr} FROM session_windows ORDER BY updated_at DESC",
                         extraction_errors, fatal=False,
                     ):
                         sk = str(wrow["session_key"])
+                        if wrow["session_id"] is not None:
+                            sid_to_sk.setdefault(str(wrow["session_id"]), sk)
                         if sk not in model_by_key:
                             m = wrow["model"]
                             mp = wrow["model_provider"]
@@ -556,12 +736,125 @@ def collect_snapshot(openclaw_dir: Path, *, include_live_usage: bool = True) -> 
                         )
                     }
                     entry_expr = "entry_json" if "entry_json" in sn_cols else "NULL AS entry_json"
-                    for srow in _fetch_sqlite_rows(
+                    sn_rows = _fetch_sqlite_rows(
                         acon, agent_db, "session_nodes",
                         "SELECT session_key, current_session_id, status, display_name, "
                         f"created_at, updated_at, last_activity_at, {entry_expr} FROM session_nodes",
                         extraction_errors,
-                    ):
+                    )
+                    for srow in sn_rows:
+                        if srow["current_session_id"] is not None:
+                            sid_to_sk[str(srow["current_session_id"])] = str(srow["session_key"])
+
+                    te_cols = {
+                        str(r[1])
+                        for r in _fetch_sqlite_rows(
+                            acon, agent_db, "pragma_transcript_events",
+                            "PRAGMA table_info(transcript_events)",
+                            extraction_errors, fatal=False,
+                        )
+                    }
+                    tx_by_sk: dict[str, dict[str, Any]] = {}
+                    if {"session_id", "event_json", "message_role"}.issubset(te_cols):
+                        ca_expr = "created_at" if "created_at" in te_cols else "NULL AS created_at"
+                        ez_expr = "event_zstd" if "event_zstd" in te_cols else "NULL AS event_zstd"
+                        eb_expr = "event_utf8_bytes" if "event_utf8_bytes" in te_cols else "NULL AS event_utf8_bytes"
+                        for trow in _fetch_sqlite_rows(
+                            acon, agent_db, "transcript_events",
+                            f"SELECT session_id, {ca_expr}, event_json, {ez_expr}, {eb_expr} "
+                            "FROM transcript_events WHERE message_role = 'assistant'",
+                            extraction_errors, fatal=False,
+                        ):
+                            raw_txt = trow["event_json"]
+                            if not raw_txt and trow["event_zstd"] is not None:
+                                dec = _decompress_zstd(trow["event_zstd"], trow["event_utf8_bytes"])
+                                if dec is not None:
+                                    raw_txt = dec.decode("utf-8", errors="replace")
+                            if not raw_txt:
+                                continue
+                            try:
+                                obj = json.loads(raw_txt)
+                            except json.JSONDecodeError:
+                                continue
+                            if not isinstance(obj, dict):
+                                continue
+                            msg = obj.get("message", obj)
+                            if not isinstance(msg, dict):
+                                continue
+                            if msg.get("provider") == "openclaw" and msg.get("model") == "delivery-mirror":
+                                continue
+
+                            raw_prov = str(msg.get("provider")) if msg.get("provider") else None
+                            raw_mod = str(msg.get("model")) if msg.get("model") else None
+                            prov_id, full_model = _split_provider_model(raw_mod, raw_prov)
+                            usage = msg.get("usage") if isinstance(msg.get("usage"), dict) else {}
+                            in_tok = _safe_int(usage.get("input"))
+                            out_tok = _safe_int(usage.get("output"))
+                            cache_read = _safe_int(usage.get("cacheRead"))
+                            cache_write = _safe_int(usage.get("cacheWrite"))
+                            tot_tok = _safe_int(usage.get("totalTokens"))
+                            if tot_tok == 0:
+                                tot_tok = in_tok + out_tok + cache_read + cache_write
+                            cost_obj = usage.get("cost") if isinstance(usage.get("cost"), dict) else {}
+                            cost_usd = _safe_float(cost_obj.get("total"))
+                            t_ts = _ms_to_ts(trow["created_at"]) or _ms_to_ts(msg.get("timestamp")) or _iso_to_ts(obj.get("timestamp"))
+
+                            sid_str = str(trow["session_id"])
+                            raw_sk = sid_to_sk.get(sid_str, f"session:{sid_str}")
+                            safe_sk = _sanitize_text(raw_sk, 180) or raw_sk
+                            sk_acc = tx_by_sk.get(safe_sk)
+                            if sk_acc is None:
+                                sk_acc = {
+                                    "turns": 0,
+                                    "input_tokens": 0,
+                                    "output_tokens": 0,
+                                    "total_tokens": 0,
+                                    "cache_read_tokens": 0,
+                                    "estimated_cost_usd": 0.0,
+                                }
+                                tx_by_sk[safe_sk] = sk_acc
+                            sk_acc["turns"] += 1
+                            sk_acc["input_tokens"] += in_tok
+                            sk_acc["output_tokens"] += out_tok
+                            sk_acc["total_tokens"] += tot_tok
+                            sk_acc["cache_read_tokens"] += cache_read
+                            sk_acc["estimated_cost_usd"] += cost_usd
+
+                            ukey = (prov_id[:64], full_model[:120])
+                            pacc = provider_usage_acc.get(ukey)
+                            if pacc is None:
+                                pacc = _new_provider_acc()
+                                provider_usage_acc[ukey] = pacc
+                            pacc["turns_count"] += 1
+                            pacc["input_tokens"] += in_tok
+                            pacc["output_tokens"] += out_tok
+                            pacc["total_tokens"] += tot_tok
+                            pacc["cache_read_tokens"] += cache_read
+                            pacc["estimated_cost_usd"] += cost_usd
+                            if t_ts is not None and (pacc["last_used_at"] is None or t_ts > pacc["last_used_at"]):
+                                pacc["last_used_at"] = t_ts
+
+                            udate = t_ts.astimezone(dt.timezone.utc).date() if t_ts is not None else dt.date(1970, 1, 1)
+                            dkey = (udate, agent_id, prov_id[:64], full_model[:120])
+                            dacc = daily_usage_acc.get(dkey)
+                            if dacc is None:
+                                dacc = {
+                                    "turns_count": 0,
+                                    "input_tokens": 0,
+                                    "output_tokens": 0,
+                                    "cache_read_tokens": 0,
+                                    "total_tokens": 0,
+                                    "estimated_cost_usd": 0.0,
+                                }
+                                daily_usage_acc[dkey] = dacc
+                            dacc["turns_count"] += 1
+                            dacc["input_tokens"] += in_tok
+                            dacc["output_tokens"] += out_tok
+                            dacc["cache_read_tokens"] += cache_read
+                            dacc["total_tokens"] += tot_tok
+                            dacc["estimated_cost_usd"] += cost_usd
+
+                    for srow in sn_rows:
                         sess_count += 1
                         sk = str(srow["session_key"])
                         safe_sk = _sanitize_text(sk, 180) or sk
@@ -581,11 +874,22 @@ def collect_snapshot(openclaw_dir: Path, *, include_live_usage: bool = True) -> 
                             str(raw_model) if raw_model else None,
                             str(entry_obj.get("modelProvider")) if entry_obj.get("modelProvider") else None,
                         )
-                        in_tok = _safe_int(entry_obj.get("inputTokens"))
-                        out_tok = _safe_int(entry_obj.get("outputTokens"))
-                        tot_tok = _safe_int(entry_obj.get("totalTokens"))
-                        cache_tok = _safe_int(entry_obj.get("cacheRead"))
-                        cost_usd = _safe_float(entry_obj.get("estimatedCostUsd"))
+                        tx_agg = tx_by_sk.get(safe_sk)
+                        if tx_agg and tx_agg["turns"] > 0:
+                            in_tok = tx_agg["input_tokens"]
+                            out_tok = tx_agg["output_tokens"]
+                            tot_tok = tx_agg["total_tokens"]
+                            cache_tok = tx_agg["cache_read_tokens"]
+                            cost_usd = round(tx_agg["estimated_cost_usd"], 8)
+                            llm_turns = tx_agg["turns"]
+                        else:
+                            in_tok = _safe_int(entry_obj.get("inputTokens"))
+                            out_tok = _safe_int(entry_obj.get("outputTokens"))
+                            tot_tok = _safe_int(entry_obj.get("totalTokens"))
+                            cache_tok = _safe_int(entry_obj.get("cacheRead"))
+                            cost_usd = _safe_float(entry_obj.get("estimatedCostUsd"))
+                            llm_turns = 0
+
                         run_ms = _safe_nullable_int(entry_obj.get("runtimeMs"))
                         aborted = 1 if entry_obj.get("abortedLastRun") else 0
                         created_ts = _ms_to_ts(srow["created_at"])
@@ -609,29 +913,21 @@ def collect_snapshot(openclaw_dir: Path, *, include_live_usage: bool = True) -> 
                             created_ts,
                             updated_ts,
                             last_act_ts,
+                            llm_turns,
                         )
 
                         ukey = (prov_id[:64], full_model[:120])
                         acc = provider_usage_acc.get(ukey)
                         if acc is None:
-                            acc = {
-                                "sessions_count": 0,
-                                "input_tokens": 0,
-                                "output_tokens": 0,
-                                "total_tokens": 0,
-                                "cache_read_tokens": 0,
-                                "estimated_cost_usd": 0.0,
-                                "total_runtime_ms": 0,
-                                "aborted_runs": 0,
-                                "last_used_at": None,
-                            }
+                            acc = _new_provider_acc()
                             provider_usage_acc[ukey] = acc
                         acc["sessions_count"] += 1
-                        acc["input_tokens"] += in_tok
-                        acc["output_tokens"] += out_tok
-                        acc["total_tokens"] += tot_tok
-                        acc["cache_read_tokens"] += cache_tok
-                        acc["estimated_cost_usd"] += cost_usd
+                        if not (tx_agg and tx_agg["turns"] > 0):
+                            acc["input_tokens"] += in_tok
+                            acc["output_tokens"] += out_tok
+                            acc["total_tokens"] += tot_tok
+                            acc["cache_read_tokens"] += cache_tok
+                            acc["estimated_cost_usd"] += cost_usd
                         if run_ms is not None and run_ms > 0:
                             acc["total_runtime_ms"] += run_ms
                         acc["aborted_runs"] += aborted
@@ -718,8 +1014,30 @@ def collect_snapshot(openclaw_dir: Path, *, include_live_usage: bool = True) -> 
             acc["total_runtime_ms"],
             acc["aborted_runs"],
             acc["last_used_at"],
+            acc["turns_count"],
+            _classify_billing_mode(prov),
         )
         for (prov, mod), acc in sorted(provider_usage_acc.items())
+    ]
+    daily_usage_rows = [
+        (
+            udate,
+            aid,
+            prov,
+            mod,
+            _classify_billing_mode(prov),
+            dacc["turns_count"],
+            dacc["input_tokens"],
+            dacc["output_tokens"],
+            dacc["cache_read_tokens"],
+            dacc["total_tokens"],
+            round(dacc["estimated_cost_usd"], 8),
+        )
+        for (udate, aid, prov, mod), dacc in sorted(daily_usage_acc.items())
+    ]
+    audit_summary_rows = [
+        (adate, aid, kind, action, status, err, cnt, dur)
+        for (adate, aid, kind, action, status, err), (cnt, dur) in sorted(audit_summary_acc.items())
     ]
     provider_quota_rows = _collect_provider_quotas(
         cfg, provider_usage_rows, include_live_usage=include_live_usage
@@ -729,9 +1047,11 @@ def collect_snapshot(openclaw_dir: Path, *, include_live_usage: bool = True) -> 
         "agents": agent_rows,
         "sessions": list(session_map.values()),
         "provider_usage": provider_usage_rows,
+        "daily_usage": daily_usage_rows,
         "provider_quotas": provider_quota_rows,
         "cron_jobs": cron_rows,
         "audit_events": audit_rows,
+        "audit_summary": audit_summary_rows,
         "gateway_boots": boot_rows,
         "log_summary": log_summary_rows,
         "log_lines_scanned": scanned_lines,
@@ -755,7 +1075,7 @@ _OPS_INSERT_SPECS: tuple[tuple[str, str, str], ...] = (
             "agent_id, session_key, session_id, status, display_name, "
             "model, model_provider, input_tokens, output_tokens, total_tokens, "
             "cache_read_tokens, estimated_cost_usd, runtime_ms, "
-            "created_at, updated_at, last_activity_at"
+            "created_at, updated_at, last_activity_at, llm_turns"
         ),
     ),
     (
@@ -764,7 +1084,15 @@ _OPS_INSERT_SPECS: tuple[tuple[str, str, str], ...] = (
         (
             "provider, model, sessions_count, input_tokens, output_tokens, "
             "total_tokens, cache_read_tokens, estimated_cost_usd, "
-            "total_runtime_ms, aborted_runs, last_used_at"
+            "total_runtime_ms, aborted_runs, last_used_at, turns_count, billing_mode"
+        ),
+    ),
+    (
+        "daily_usage",
+        "ops.daily_usage",
+        (
+            "usage_date, agent_id, provider, model, billing_mode, turns_count, "
+            "input_tokens, output_tokens, cache_read_tokens, total_tokens, estimated_cost_usd"
         ),
     ),
     (
@@ -785,16 +1113,44 @@ _OPS_INSERT_SPECS: tuple[tuple[str, str, str], ...] = (
         ),
     ),
     (
-        "audit_events",
-        "ops.audit_events",
+        "audit_summary",
+        "ops.audit_summary",
         (
-            "sequence, event_id, occurred_at, kind, action, status, "
-            "error_code, agent_id, tool_name, duration_ms"
+            "audit_date, agent_id, kind, action, status, error_code, event_count, total_duration_ms"
         ),
     ),
     ("gateway_boots", "ops.gateway_boots", "boot_id, pid, started_at, completed_at, outcome, reason"),
     ("log_summary", "ops.log_summary", "log_date, level, subsystem, agent_id, line_count, latest_at"),
 )
+
+
+def _get_max_audit_sequence(host: str, port: int, dbname: str, user: str, password: str) -> int:
+    try:
+        conn = connect_pg(host, port, dbname, user, password, connect_timeout=5)
+    except Exception:
+        return 0
+    try:
+        with conn.cursor() as cur:
+            if not _pg_table_exists(cur, "ops", "audit_events"):
+                return 0
+            cur.execute("SELECT COALESCE(MIN(sequence), 0), COALESCE(MAX(sequence), 0), COUNT(*) FROM ops.audit_events")
+            row = cur.fetchone()
+            if not row:
+                return 0
+            min_seq, max_seq, cnt = int(row[0] or 0), int(row[1] or 0), int(row[2] or 0)
+            if cnt == 0 or min_seq > 1:
+                return 0
+            return max_seq
+    except Exception:
+        return 0
+    finally:
+        conn.close()
+
+
+def _pg_table_exists(cur: Any, schema: str, table: str) -> bool:
+    cur.execute("SELECT to_regclass(%s) IS NOT NULL", (f"{schema}.{table}",))
+    row = cur.fetchone()
+    return bool(row and row[0])
 
 
 def write_to_postgres(snapshot: dict[str, Any], host: str, port: int, dbname: str, user: str, password: str) -> None:
@@ -811,12 +1167,21 @@ def write_to_postgres(snapshot: dict[str, Any], host: str, port: int, dbname: st
         with conn, conn.cursor() as cur:
             cur.execute(DDL_SQL)
             cur.execute(
-                "TRUNCATE TABLE ops.agents, ops.sessions, ops.provider_usage, ops.provider_quotas, "
-                "ops.cron_jobs, ops.audit_events, ops.gateway_boots, ops.log_summary;"
+                "TRUNCATE TABLE ops.agents, ops.sessions, ops.provider_usage, ops.daily_usage, "
+                "ops.provider_quotas, ops.cron_jobs, ops.audit_summary, ops.gateway_boots, ops.log_summary;"
             )
             for key, table, cols in _OPS_INSERT_SPECS:
                 if snapshot[key]:
                     execute_values(cur, f"INSERT INTO {table} ({cols}) VALUES %s", snapshot[key])
+            if snapshot["audit_events"]:
+                execute_values(
+                    cur,
+                    "INSERT INTO ops.audit_events (sequence, event_id, occurred_at, kind, action, status, "
+                    "error_code, agent_id, tool_name, duration_ms) VALUES %s ON CONFLICT (sequence) DO NOTHING",
+                    snapshot["audit_events"],
+                )
+            cur.execute("SELECT COUNT(*) FROM ops.audit_events")
+            total_audit_count = int(cur.fetchone()[0])
             cur.execute(
                 """
                 INSERT INTO ops.sync_runs (
@@ -828,7 +1193,7 @@ def write_to_postgres(snapshot: dict[str, Any], host: str, port: int, dbname: st
                     len(snapshot["agents"]),
                     len(snapshot["sessions"]),
                     len(snapshot["cron_jobs"]),
-                    len(snapshot["audit_events"]),
+                    total_audit_count,
                     len(snapshot["gateway_boots"]),
                     snapshot["log_lines_scanned"],
                 ),
@@ -845,14 +1210,26 @@ def main() -> int:
     parser.add_argument("--no-live-usage", action="store_true")
     args = parser.parse_args()
 
-    snapshot = collect_snapshot(args.openclaw_dir, include_live_usage=not args.no_live_usage)
+    audit_since = 0
+    if not args.dry_run:
+        audit_since = _get_max_audit_sequence(
+            args.pg_host, args.pg_port, args.pg_db, args.pg_user, args.pg_password
+        )
+
+    snapshot = collect_snapshot(
+        args.openclaw_dir,
+        include_live_usage=not args.no_live_usage,
+        audit_since_sequence=audit_since,
+    )
     summary = {
         "agents": len(snapshot["agents"]),
         "sessions": len(snapshot["sessions"]),
         "provider_usage": len(snapshot["provider_usage"]),
+        "daily_usage": len(snapshot["daily_usage"]),
         "provider_quotas": len(snapshot["provider_quotas"]),
         "cron_jobs": len(snapshot["cron_jobs"]),
-        "audit_events": len(snapshot["audit_events"]),
+        "audit_events_delta": len(snapshot["audit_events"]),
+        "audit_summary_buckets": len(snapshot["audit_summary"]),
         "gateway_boots": len(snapshot["gateway_boots"]),
         "log_summary_buckets": len(snapshot["log_summary"]),
         "log_lines_scanned": snapshot["log_lines_scanned"],

@@ -715,6 +715,250 @@ class TestDatabaseConsolidation(unittest.TestCase):
             self.assertEqual(set(quotas.keys()), {"google", "openai", "xai", "openrouter"})
             self.assertEqual(quotas["google"][6], "local_telemetry")
 
+    def test_sync_openclaw_ops_transcript_zstd_daily_and_audit(self) -> None:
+        import json
+        import shutil
+        import sqlite3
+        import subprocess
+        import tempfile
+
+        ops_mod = _load_module("test_sync_ops_tx_mod", TOOLS_DIR / "helm" / "sync_openclaw_ops.py")
+        with tempfile.TemporaryDirectory() as tmpdir:
+            oc_dir = Path(tmpdir)
+            (oc_dir / "openclaw.json").write_text(
+                json.dumps(
+                    {
+                        "agents": {
+                            "defaults": {"model": {"primary": "google/gemini-4-hydrogen"}},
+                            "entries": {
+                                "main": {"model": {"primary": "google/gemini-4-hydrogen"}},
+                                "redteam-auditor": {
+                                    "model": {"primary": "xai/grok-4.7"},
+                                    "tools": {"deny": ["edit", "apply_patch"]},
+                                },
+                            },
+                        }
+                    }
+                ),
+                encoding="utf-8",
+            )
+
+            # State DB with 3 audit_events across 2 sequences/actions
+            state_db = oc_dir / "state" / "openclaw.sqlite"
+            state_db.parent.mkdir(parents=True, exist_ok=True)
+            scon = sqlite3.connect(str(state_db))
+            scon.execute(
+                "CREATE TABLE audit_events (sequence INTEGER PRIMARY KEY, event_id TEXT, occurred_at INTEGER, "
+                "kind TEXT, action TEXT, status TEXT, error_code TEXT, agent_id TEXT, tool_name TEXT, duration_ms INTEGER)"
+            )
+            scon.execute(
+                "CREATE TABLE cron_jobs (job_id TEXT PRIMARY KEY, name TEXT, declaration_key TEXT, owner_agent_id TEXT, "
+                "agent_id TEXT, enabled INTEGER, payload_kind TEXT, job_json TEXT, state_json TEXT, updated_at INTEGER)"
+            )
+            scon.execute(
+                "CREATE TABLE gateway_boot_lifecycle (boot_id TEXT PRIMARY KEY, pid INTEGER, started_at_ms INTEGER, "
+                "completed_at_ms INTEGER, outcome TEXT, reason TEXT)"
+            )
+            scon.executemany(
+                "INSERT INTO audit_events VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)",
+                [
+                    (10, "e1", 1797379200000, "hook", "skill-workshop-review", "ok", None, "redteam-auditor", None, 1500),
+                    (11, "e2", 1797379260000, "llm", "embedded_run", "error", "context_overflow", "redteam-auditor", None, 2500),
+                    (12, "e3", 1797379320000, "tool", "read", "ok", None, "main", "read", 200),
+                ],
+            )
+            scon.commit()
+            scon.close()
+
+            # Redteam DB with full transcript_events (multi-run, delivery-mirror, unavailable entry_json, optional zstd)
+            rt_db = oc_dir / "agents" / "redteam-auditor" / "agent" / "openclaw-agent.sqlite"
+            rt_db.parent.mkdir(parents=True, exist_ok=True)
+            rcon = sqlite3.connect(str(rt_db))
+            rcon.execute("CREATE TABLE session_windows (session_id TEXT, session_key TEXT, model TEXT, model_provider TEXT, updated_at INTEGER)")
+            rcon.execute(
+                "CREATE TABLE session_nodes (session_key TEXT PRIMARY KEY, current_session_id TEXT, status TEXT, "
+                "display_name TEXT, created_at INTEGER, updated_at INTEGER, last_activity_at INTEGER, entry_json TEXT)"
+            )
+            rcon.execute(
+                "CREATE TABLE transcript_events (session_id TEXT, seq INTEGER, created_at INTEGER, "
+                "message_role TEXT, event_json TEXT, event_zstd BLOB, event_utf8_bytes INTEGER)"
+            )
+            rcon.execute(
+                "INSERT INTO session_nodes VALUES (?, ?, ?, ?, ?, ?, ?, ?)",
+                (
+                    "agent:redteam-auditor:main",
+                    "sid-rt-2",
+                    "done",
+                    "main",
+                    1797379200000,
+                    1797379260000,
+                    1797379260000,
+                    # entry_json overwritten by latest run with usageReport=unavailable -> 0 cost
+                    json.dumps(
+                        {
+                            "modelProvider": "xai",
+                            "model": "grok-4.7",
+                            "inputTokens": 10,
+                            "outputTokens": 5,
+                            "totalTokens": 15,
+                            "cacheRead": 0,
+                            "estimatedCostUsd": None,
+                        }
+                    ),
+                ),
+            )
+            rcon.execute(
+                "INSERT INTO session_windows VALUES (?, ?, ?, ?, ?)",
+                ("sid-rt-1", "agent:redteam-auditor:main", "grok-4.7", "xai", 1797379200000),
+            )
+
+            turn1 = json.dumps(
+                {
+                    "message": {
+                        "role": "assistant",
+                        "provider": "xai",
+                        "model": "grok-4.7",
+                        "usage": {
+                            "input": 1000,
+                            "output": 200,
+                            "cacheRead": 500,
+                            "totalTokens": 1700,
+                            "cost": {"total": 0.50},
+                        },
+                    }
+                }
+            )
+            turn2 = json.dumps(
+                {
+                    "message": {
+                        "role": "assistant",
+                        "provider": "google",
+                        "model": "gemini-4-neon",
+                        "usage": {
+                            "input": 2000,
+                            "output": 400,
+                            "cacheRead": 1000,
+                            "totalTokens": 3400,
+                            "cost": {"total": 0.0},
+                        },
+                    }
+                }
+            )
+            mirror_turn = json.dumps(
+                {
+                    "message": {
+                        "role": "assistant",
+                        "provider": "openclaw",
+                        "model": "delivery-mirror",
+                        "usage": {"input": 999, "output": 999, "totalTokens": 1998, "cost": {"total": 99.0}},
+                    }
+                }
+            )
+            rcon.execute(
+                "INSERT INTO transcript_events VALUES (?, ?, ?, ?, ?, ?, ?)",
+                ("sid-rt-1", 1, 1797379200000, "assistant", turn1, None, None),
+            )
+            rcon.execute(
+                "INSERT INTO transcript_events VALUES (?, ?, ?, ?, ?, ?, ?)",
+                ("sid-rt-2", 2, 1797379260000, "assistant", mirror_turn, None, None),
+            )
+
+            zstd_bin = shutil.which("zstd")
+            if zstd_bin:
+                zblob = subprocess.run([zstd_bin, "-c"], input=turn2.encode("utf-8"), capture_output=True, check=True).stdout
+                rcon.execute(
+                    "INSERT INTO transcript_events VALUES (?, ?, ?, ?, ?, ?, ?)",
+                    ("sid-rt-2", 3, 1797379270000, "assistant", None, zblob, len(turn2.encode("utf-8"))),
+                )
+            else:
+                rcon.execute(
+                    "INSERT INTO transcript_events VALUES (?, ?, ?, ?, ?, ?, ?)",
+                    ("sid-rt-2", 3, 1797379270000, "assistant", turn2, None, None),
+                )
+            rcon.commit()
+            rcon.close()
+
+            snap = ops_mod.collect_snapshot(oc_dir, include_live_usage=False, audit_since_sequence=10)
+            self.assertEqual(snap["extraction_errors"], [])
+            # audit_since_sequence=10 filters out sequence 10, keeping 11 and 12
+            self.assertEqual([r[0] for r in snap["audit_events"]], [11, 12])
+            # audit_summary covers all 3 events
+            self.assertEqual(sum(r[6] for r in snap["audit_summary"]), 3)
+
+            # Session row sums both runs (1700 + 3400 = 5100 tokens, $0.50 cost, 2 LLM turns; excludes delivery-mirror)
+            sess_by_key = {r[1]: r for r in snap["sessions"]}
+            rt_sess = sess_by_key["agent:redteam-auditor:main"]
+            self.assertEqual(rt_sess[9], 5100)
+            self.assertAlmostEqual(rt_sess[11], 0.50, places=6)
+            self.assertEqual(rt_sess[16], 2)
+
+            usage = {(r[0], r[1]): r for r in snap["provider_usage"]}
+            self.assertEqual(usage[("xai", "xai/grok-4.7")][11], 1)
+            self.assertEqual(usage[("xai", "xai/grok-4.7")][12], "subscription_priced")
+            self.assertAlmostEqual(usage[("xai", "xai/grok-4.7")][7], 0.50, places=6)
+            self.assertEqual(usage[("google", "google/gemini-4-neon")][11], 1)
+            self.assertEqual(usage[("google", "google/gemini-4-neon")][12], "subscription_unpriced")
+            self.assertNotIn(("openclaw", "openclaw/delivery-mirror"), usage)
+            self.assertEqual(len(snap["daily_usage"]), 2)
+
+    def test_ingest_findings_memory_parser(self) -> None:
+        import tempfile
+
+        ingest_mod = _load_module("test_ingest_findings_mod", TOOLS_DIR / "lakehouse" / "ingest_findings_memory.py")
+        with tempfile.TemporaryDirectory() as tmpdir:
+            rev = Path(tmpdir)
+            (rev / "attested").mkdir(parents=True)
+            (rev / "ch06").mkdir(parents=True)
+            (rev / "ch24").mkdir(parents=True)
+
+            (rev / "attested" / "rodada6-ch06-20261215.md").write_text(
+                "# Review Report — Commit `deadbeef`\n\n"
+                "- **Specialist:** `openclaw-blind-triad`\n"
+                "- **Target File(s):** `book-src/06-who-is-missing-from-the-table.md`\n"
+                "- **Leontief Verdict:** `CLEAN`\n\n"
+                "## Audited Central Thesis\n\nClosed chapter 06 clean.\n",
+                encoding="utf-8",
+            )
+            (rev / "ch06" / "formal-auditor-20261215-w1.md").write_text(
+                "Specialist: formal-auditor\nLeontief Verdict: CLEAN\n\n## Findings\nNone.\n",
+                encoding="utf-8",
+            )
+            (rev / "ch06" / "formal-auditor-20261215-w2.md").write_text(
+                "Specialist: formal-auditor\nLeontief Verdict: CLEAN\n\n## Findings\nNone.\n",
+                encoding="utf-8",
+            )
+            (rev / "ch06" / "system-1-20261215-w1.md").write_text(
+                "Specialist: system-1\nLeontief Verdict: EDITORIAL-ONLY\n"
+                "FIRST_IMPRESSION:\n- Attention-drop cliff on dense legal clauses.\n",
+                encoding="utf-8",
+            )
+            (rev / "ch24" / "redteam-auditor-20261216-w1.md").write_text(
+                "# Review Report — Chapter 24 (Wave 1)\n\n"
+                "- **Specialist:** `redteam-gov`\n"
+                "- **Leontief Verdict:** `STRUCTURAL-REVISION`\n\n"
+                "## Findings\n\n"
+                "| ID | Severity | Tag | Location | Defect |\n"
+                "| :--- | :--- | :--- | :--- | :--- |\n"
+                "| `F1` | `Level 2` | `[Practical-Viability]` | `book-src/24-foo.md:12` | Missing boundary check. |\n",
+                encoding="utf-8",
+            )
+
+            records = ingest_mod.collect_findings_records(rev)
+            ids = {r["finding_id"]: r for r in records}
+            # Attested closure present
+            self.assertIn("oc:ch06:rodada6-ch06-20261215:summary", ids)
+            self.assertEqual(ids["oc:ch06:rodada6-ch06-20261215:summary"]["status"], "verified_clean")
+            self.assertEqual(ids["oc:ch06:rodada6-ch06-20261215:summary"]["remediation_commit"], "deadbeef")
+            # Latest CLEAN wave kept, earlier intermediate CLEAN wave deduplicated
+            self.assertIn("oc:ch06:formal-auditor-20261215-w2:summary", ids)
+            self.assertNotIn("oc:ch06:formal-auditor-20261215-w1:summary", ids)
+            # system-1 retained
+            self.assertIn("oc:ch06:system-1-20261215-w1:summary", ids)
+            # ch24 has no attested closure -> finding stays open
+            self.assertIn("oc:ch24:redteam-auditor-20261216-w1:F1", ids)
+            self.assertEqual(ids["oc:ch24:redteam-auditor-20261216-w1:F1"]["status"], "open")
+            self.assertEqual(ids["oc:ch24:redteam-auditor-20261216-w1:F1"]["severity"], "major")
+
 
 class TestPortabilityGuardrails(unittest.TestCase):
     def test_no_hardcoded_user_paths_or_machine_ids_in_tools(self) -> None:
@@ -846,6 +1090,14 @@ class TestPortabilityGuardrails(unittest.TestCase):
             self.assertEqual(
                 set(merged["plugins"]["entries"]["agent-guidance"]["config"]["agents"]),
                 set(boot_mod.AGENT_WORKSPACES),
+            )
+            self.assertEqual(
+                merged["plugins"]["entries"]["skill-workshop"]["config"]["autonomous"]["mode"],
+                "off",
+            )
+            self.assertEqual(
+                merged["plugins"]["entries"]["memory-core"]["config"]["dreaming"]["model"],
+                "google/gemini-3.5-flash-lite",
             )
 
             contract = (fake_oc / "shared-guidance" / "stochology-contract.md").read_text(encoding="utf-8")

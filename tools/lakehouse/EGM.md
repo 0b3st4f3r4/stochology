@@ -2,7 +2,7 @@
 
 ## Overview
 
-Medallion Lakehouse builder (`build_lakehouse.py`), Docker/PostgreSQL/Grafana orchestration script (`lakehouse.sh`), and analytical SQL library (`queries.sql`). Extracts manuscript chapters, Dual Atlas topology (`G1` and `J(7,3)`), provenance ledger, symbols, and theorems into DuckDB + ZSTD Parquet (`bronze`, `silver`, `gold`, `graph`, `meta`), optionally computes vector embeddings for `silver.chunks`, and emits PostgreSQL/pgvector DDL and CSV load artifacts.
+Medallion Lakehouse builder (`build_lakehouse.py`), offline `BAAI/bge-m3` review-findings ingester (`ingest_findings_memory.py`), Docker/PostgreSQL/Grafana orchestration script (`lakehouse.sh`), and analytical SQL library (`queries.sql`). Extracts manuscript chapters, Dual Atlas topology (`G1` and `J(7,3)`), provenance ledger, symbols, and theorems into DuckDB + ZSTD Parquet (`bronze`, `silver`, `gold`, `graph`, `meta`), optionally computes vector embeddings for `silver.chunks`, and emits PostgreSQL/pgvector DDL and CSV load artifacts.
 
 ## Interface
 
@@ -17,6 +17,8 @@ Medallion Lakehouse builder (`build_lakehouse.py`), Docker/PostgreSQL/Grafana or
     - `gold`: `leontief_orders`, `stratum_regime_mart`, `entry_door_mart`, `manuscript_parts_mart`, `bibliographic_decades_mart`, `top_sources_mart`, `audit_gates_mart`, plus views `v_vector_readiness`, `v_topology_summary`, `v_lake_vector_summary`.
     - `graph` (DuckDB views): `v_topology_summary`, `v_g1_cone`, `v_j73_lateral_bridges`, `v_guard_site_coverage`, `v_leontief_entry_doors`, `v_theorem_traceability`.
     - `meta`: `build_manifest`.
+- `ingest_findings_memory.py`:
+  - Core functions: `parse_review_file`, `collect_findings_records`, `sync_findings_to_pg`, `main` with `--reports-dir`, `--model`, `--batch-size`, `--device`, `--dry-run`, and `add_pg_args` flags (`[ingest_findings_memory.py:parse_review_file]`, `[ingest_findings_memory.py:collect_findings_records]`, `[ingest_findings_memory.py:sync_findings_to_pg]`).
 - `lakehouse.sh`:
   - CLI subcommands (`usage`): `build`, `seed`, `up`, `down`, `reset`, `status`, `logs [postgres|grafana]`, `psql [file.sql]`, `duckdb [sql]`, `help|-h|--help` (`[lakehouse.sh:usage]`).
   - Environment overrides: `LAKEHOUSE_NET`, `PG_CONTAINER`, `PG_IMAGE`, `PG_PORT`, `PG_DB`, `PG_USER`, `PG_PASSWORD`, `GRAFANA_CONTAINER`, `GRAFANA_IMAGE`, `GRAFANA_PORT`, `DATA_ROOT`, `AUTO_SEED` (`[lakehouse.sh:LAKEHOUSE_NET]`, `[lakehouse.sh:PG_CONTAINER]`, `[lakehouse.sh:DATA_ROOT]`).
@@ -31,6 +33,7 @@ Medallion Lakehouse builder (`build_lakehouse.py`), Docker/PostgreSQL/Grafana or
 - `_split_chapter_sections` splits only on unfenced `## ` headings (preserving `Overview` for leading text and dropping empty sections); `_write_parquet_and_manifest` writes ZSTD Parquet to `<out_dir>/<layer>/<layer>_<table_name>.parquet`; DuckDB is built in `catalog.duckdb.tmp` and promoted atomically via `os.replace` (`[build_lakehouse.py:_split_chapter_sections]`, `[build_lakehouse.py:_write_parquet_and_manifest]`, `[build_lakehouse.py:build_lakehouse]`).
 - `_postgres_schema_sql` enforces `PRIMARY KEY`/`NOT NULL` constraints, generates stored English `tsvector` on `silver.chunks.tsv`, alters `silver.chunks.embedding` when vector type/dimension changes, and guards `gold.v_lake_vector_summary` with `to_regclass` checks across all four `lake.*` tables (`[build_lakehouse.py:_postgres_schema_sql]`).
 - `_compute_chunk_embeddings` raises `ValueError` if any returned vector length differs from `embed_dim` (`[build_lakehouse.py:_compute_chunk_embeddings]`).
+- `ingest_findings_memory.py` sets `HF_HUB_OFFLINE=1`, loads `SentenceTransformer(..., local_files_only=True)` (`1024-d` `BAAI/bge-m3`, CUDA half-precision with CPU OOM fallback), preserves legacy `2026-11-23` rows in `lake.findings_memory`, deduplicates by `(finding_id, section_id)`, and upserts only rows whose `content_sha256` is new or changed (`[ingest_findings_memory.py:collect_findings_records]`, `[ingest_findings_memory.py:sync_findings_to_pg]`).
 - `lakehouse.sh` runs under `set -euo pipefail`, binds container ports exclusively to `127.0.0.1`, guards `cmd_reset` with `assert_safe_data_root "$DATA_ROOT" "$REPO_ROOT"`, seeds PostgreSQL inside `--single-transaction` with `ON_ERROR_STOP=1`, and opens `catalog.duckdb` in `read_only=True` mode in `cmd_duckdb` (`[lakehouse.sh:set]`, `[lakehouse.sh:cmd_seed]`, `[lakehouse.sh:cmd_reset]`, `[lakehouse.sh:cmd_duckdb]`).
 
 ## Side Effects
