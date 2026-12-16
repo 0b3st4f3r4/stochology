@@ -18,42 +18,48 @@
 
 ## Assembling the mediation circuit
 
-Non-substitutable safeguards and mathematical, philosophical, and scientific tools (bounds, convexity, measure, warrant, consent, entropy, buffers, selection, and feedback) now come together into one working architecture. Over fifteen chapters, the mediation circuit connects its three planes, fixes seven guard sites, and closes on a retrospective diagnostic pair that evaluates completed trajectories without steering live moves.
+Part II forged separate tools inside mathematics, philosophy, and the natural sciences. Part III now wires those separate parts into a working circuit of judgment before outcomes unfold.
+
+Across fifteen chapters, every consequential choice travels through three arenas: the physical world ($P\_1$) where shocks land, the archive ($P\_2$) of records and models built from imperfect observations, and the institution ($P\_3$) that holds authority and answers for losses. Each chapter anchors checkpoints (called **guard sites**) safeguarding either a transfer between two arenas or the loop closing around all three, and the part closes on a retrospective co-diagnostic pair that audits finished trajectories without ever steering live moves.
 
 ## Judging, and its contrast
 
-[Chapter 27](27-what-judging-is.md) recovers *stókhos*: reasoned aim before an outcome arrives. Drawing on Plato, Hippocratic medicine, Galen, Antipater, Sophocles, and parallel traditions across continents, it separates human judgment from routine measurement or hindsight optimization.
+[Chapter 27](27-what-judging-is.md) recovers the classical standard of reasoned aim (*stókhos*) before outcomes are known. Drawing on Plato, Hippocratic medicine, treatises preserved under Galen's name, Antipater, Sophocles, and parallel traditions across continents, it separates disciplined judgment under uncertainty from exact counting and from hindsight grading.
 
-[Chapter 28](28-the-machine-and-the-deception.md) sets predictive machines against that standard. A statistical or simulation model compresses a historical archive or closed ruleset. Without world-grounding or personal liability, it becomes vulnerable to fluent wrongness, opaque correctness, metric capture, authority laundering, and confident extrapolation.
+[Chapter 28](28-the-machine-and-the-deception.md) measures automated prediction against that standard. Whether compressing past records, optimizing closed rules, or propagating physical assumptions forward, a model depends completely on its inputs: it may influence choices, yet it cannot establish causal truth, authorize action, or carry legal responsibility. Left unguarded, it exposes decisions to fluent wrongness, opaque correctness, metric capture, authority laundering, and confident extrapolation.
 
-Together, these terms fix the ground of judgment: accountable aim belongs to an author who answers for consequences, never to a machine.
+Accountable aim therefore rests on human judgment and institutional answerability, never on a predictive screen.
 
 ## The circuit and the guard sites
 
-[Chapter 29](29-aim-and-the-three-planes.md) unveils the full mediation circuit across three planes: World, Archive, and Institution. Six ordered crossings between distinct planes plus one integral closure fix $n = P(P - 1) + 1 = 7$ guard sites, partitioned three, two, and two across the safeguards.
+[Chapter 29](29-aim-and-the-three-planes.md) lays out the mediation circuit across $P = 3$ arenas: World ($P\_1$), Archive ($P\_2$), and Institution ($P\_3$). Counting the $P(P - 1) = 6$ directional transfers between distinct arenas plus one overall loop closure fixes $n = P(P - 1) + 1 = 7$ guard sites, which Ch. 29 then assigns across the three safeguards (`3`, `2`, and `2`) by structural role rather than from the integer $7$ alone.
 
-[Chapter 30](30-probability-as-language.md) builds the archive's plural language of probability, measurement scales, and anytime-valid evidence accumulation (*e*-processes). [Chapter 31](31-distribution-and-moment.md) maps heavy-tailed risk across four moment-existence regimes, explaining tail estimators, proper scoring, Jensen's convexity gap, and competing-risk bounds.
+To prepare the archive before data enter, [Chapter 30](30-probability-as-language.md) asks what evidence survives repeated looks, building plural probability rules, measurement scales, and anytime-valid *e*-processes while noting that monitoring still inherits any bias in the underlying gauge. [Chapter 31](31-distribution-and-moment.md) then asks when rare extremes break everyday averages, mapping four heavy-tailed moment regimes alongside tail estimators, proper scoring, Jensen's convexity gap, and competing-risk bounds.
 
 ## From the world to the archive
 
-[Chapter 32](32-the-question-before-the-data.md) examines how questions are framed before data arrive, guarding against Type III framing errors and post-hoc cherry-picking. [Chapter 33](33-measuring-and-erring.md) separates statistical scatter from unshrinkable non-statistical uncertainty floors, protects scale invariance, and distinguishes true zero from missingness.
+Good formulas still fail if measurements are warped before entering the ledger. Four chapters therefore guard how facts move from the world into written records, stating plainly what each filter catches and what can remain uncertain.
 
-[Chapter 34](34-sample-population-archive.md) traces how selection bias, clustering, and uneven weights deflate large datasets into small effective samples, while bounding unseen records via capture–recapture. [Chapter 35](35-inference-and-evidence.md) turns incomplete archives into honest partial-identification intervals, sensitivity bounds, and individualized evidential weight.
+[Chapter 32](32-the-question-before-the-data.md) asks whether inquiry solves the right problem before collection begins, guarding against Type III framing errors (solving the wrong question cleanly) and post-hoc cherry-picking. [Chapter 33](33-measuring-and-erring.md) distinguishes sampling scatter that shrinks with more data from stubborn non-statistical uncertainty floors, protects measurement scales, and separates true zeros from missing records.
 
-Together, these four stages construct the **epistemic axis**. Rather than forcing fake point certainty, they publish bounded intervals showing exactly what the archive can and cannot identify.
+[Chapter 34](34-sample-population-archive.md) asks how many effective observations a big file actually contains, showing how skewed selection, clustering, and uneven weights shrink large tables while capture-recapture bounds unseen gaps under explicit assumptions. [Chapter 35](35-inference-and-evidence.md) translates incomplete archives into partial-identification intervals, sensitivity bounds, and evidential weight, acknowledging that when assumptions stay thin, an honest bound can stay wide rather than pretending to settle a narrow answer.
+
+This four-chapter chain builds the **epistemic axis**: rather than issuing fake point certainty, the archive reports what evidence settles and what stays open.
 
 ## Decision, model, time, cause
 
-[Chapter 36](36-decision-loss-threshold.md) connects intervals to action through asymmetric loss thresholds, live cognitive alert limits, and reversible minimax-regret probing. [Chapter 37](37-model-fit-and-error.md) separates estimation noise, data leakage, performative drift, and structural model discrepancy from apparent in-sample fit.
+Once intervals are honest, action still confronts irreversible clocks and contested responsibility. [Chapter 36](36-decision-loss-threshold.md) asks what can be tested without irreversible loss, linking uncertain ranges to action via asymmetric loss thresholds, human attention limits, and reversible minimax-regret probes. [Chapter 37](37-model-fit-and-error.md) asks why strong in-sample fits fail in deployment, separating estimation noise, data leakage, performative drift, and structural discrepancy.
 
-[Chapter 38](38-time-and-dependence.md) turns to irreversible time, building the **vital axis** around non-ergodicity, absorbing ruin barriers, queueing congestion, and the survival-versus-recovery clock. [Chapter 39](39-cause-intervention-counterfactual.md) separates correlation from causal intervention and counterfactual responsibility, while banning status discounting of frontline warnings before entering institutional design.
+[Chapter 38](38-time-and-dependence.md) builds the **vital axis**, tracking whether survival reserves outlast recovery latency across non-ergodic timelines, absorbing ruin barriers, and queueing congestion. [Chapter 39](39-cause-intervention-counterfactual.md) separates correlation from causal intervention and counterfactual responsibility, imposing zero status discounting of frontline warnings as a causal-reporting condition whose institutional enforcement is developed in [Chapter 40](40-institution-incentive-metric.md).
 
-With time horizons beside evidential limits, inquiry asks not just what fits past rows, but what survives a shock and whose warning is heard.
+Bringing time limits beside evidence ranges clarifies what inquiry must answer: not only what fits past rows, but what endures a shock and whose warning reaches decision-makers in time.
 
 ## The institution, and the minimum
 
-[Chapter 40](40-institution-incentive-metric.md) builds the institutional safeguard: aligning liability with power, protecting metric integrity, keeping frontline distress channels open, and sealing commitments before outcomes unfold. Its load-bearing claim is that the governance coordinate is not one reading among three; it fixes the sign of the competitive differential on which the other two are priced.
+[Chapter 40](40-institution-incentive-metric.md) builds the institutional safeguard: matching authority with liability, shielding metrics from gaming, keeping frontline distress channels open, and sealing commitments before outcomes unfold. Institutional rules shape whether cautious reserves or margin-stripping shortcuts earn a payoff advantage, conditioning how the other two safeguards hold under competition.
 
-[Chapter 41](41-the-triad-and-the-minimum.md) brings all fifteen foundations together in a co-diagnostic pair, uniting the non-compensatory Leontief minimum with the reception-basin fold for external spillover. It states the three collapse propositions, defends ordinal comparability across axes, sets four reflexive brakes against gaming, and partitions per-step action into three ordered regimes, preparing five empirical falsifiers designed for pre-registration. Throughout, the diagnostic verdict remains strictly retrospective; per-step action belongs solely to the canonical operator.
+[Chapter 41](41-the-triad-and-the-minimum.md) distinguishes live action from after-the-fact evaluation across all fifteen foundations. At live steps, the canonical three-regime operator reads current *ex-ante* evidence, survival margins, and authority constraints to permit, probe, or halt action; only after execution finishes does the retrospective co-diagnostic pair combine the weakest calibrated safeguard (the Leontief minimum) with the separate reception-basin fold. Because ranking axes against one another requires a common scale, Ch. 41 defends cross-axis calibration alongside the three collapse propositions and four reflexive brakes. Those boundaries lay the groundwork for the five empirical falsifiers designed for pre-registration that [Chapter 50](50-methodological-families-reflexivity.md) enumerates.
 
-Every chapter in Part III follows the same Brunerian spiral: it starts from a lived decision dilemma in the world ($P\_1$) before presenting formal rules, frames its three outcomes across world ($P\_1$), archive ($P\_2$), and institution ($P\_3$), pairs dense equations with plain-words bridges, marks its domain boundary, and closes with an ungraded practice audit.
+## How to read Part III
+
+Every chapter in Part III follows a spiral rhythm (inspired by Jerome Bruner): it opens inside a lived decision dilemma in the world ($P\_1$) before introducing equations, and lists three outcomes spanning world ($P\_1$), archive ($P\_2$), and institution ($P\_3$). It then pairs formal derivations with plain-language explanations, marks where the model breaks in practice, and closes with an ungraded practice audit before its Bridge.
