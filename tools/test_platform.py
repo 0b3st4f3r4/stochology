@@ -1516,6 +1516,52 @@ class TestTier0To3UiUxAndHygiene(unittest.TestCase):
         self.assertIn(".stoch-gesture-hud", css)
         self.assertIn(".stoch-help-gesture-chip", css)
 
+    def test_focus_mode_exit_button(self) -> None:
+        css = (ROOT / "theme" / "book.css").read_text(encoding="utf-8")
+        for tok in (
+            "#stoch-focus-exit {",
+            'html[data-stoch-focus="on"] #stoch-focus-exit',
+            "#stoch-focus-exit[hidden]",
+            "inset-inline-end:",
+            "@media (hover: hover)",
+            "html[data-stoch-focus=\"on\"] #mdbook-menu-bar:has(:focus-visible, [aria-haspopup][aria-expanded=\"true\"], :popover-open)",
+        ):
+            self.assertIn(tok, css)
+        self.assertNotIn('html[data-stoch-focus="on"] #mdbook-menu-bar:is(:hover, :focus-within)', css)
+        self.assertNotRegex(css, r":has\([^)]*:has\(")
+        print_block = css[css.rfind("@media print"):]
+        self.assertIn("#stoch-focus-exit", print_block)
+
+        mj = (ROOT / "mathjax.js").read_text(encoding="utf-8")
+        for tok in (
+            "injectFocusExitButton",
+            "syncFocusExitButton",
+            "updateFocusExitLabel",
+            "blurMenuBarFocus",
+            "closeAllMenus()",
+            'document.getElementById("stoch-focus-exit")',
+            'mt("exitFocusMode", "Exit focus mode")',
+        ):
+            self.assertIn(tok, mj)
+
+        i18n_js = (ROOT / "theme" / "modules" / "i18n.js").read_text(encoding="utf-8")
+        self.assertIn('"exitFocusMode"', i18n_js)
+        for localized in (
+            "Exit focus mode",
+            "Sair do modo foco",
+            "Salir del modo enfoque",
+            "退出专注模式",
+            "फ़ोकस मोड से बाहर निकलें",
+            "Выйти из режима фокуса",
+            "الخروج من وضع التركيز",
+            "Verlaat fokusmodus",
+            "Quitter le mode focus",
+            "Esci dalla modalità focus",
+            "Fokusmodus beenden",
+            "集中モードを終了",
+        ):
+            self.assertIn(f'"{localized}"', i18n_js)
+
     def test_hero_svg_aligned_to_h1_and_deduplicated(self) -> None:
         import html
         import re

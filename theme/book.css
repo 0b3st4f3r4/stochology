@@ -5060,19 +5060,167 @@ html[data-stoch-focus="on"] #mdbook-menu-bar {
 html[data-stoch-focus="on"] #mdbook-menu-bar :is(.left-buttons, .right-buttons, .stoch-bar-title) {
   pointer-events: none;
 }
-html[data-stoch-focus="on"] #mdbook-menu-bar-hover-placeholder:hover + #mdbook-menu-bar,
-html[data-stoch-focus="on"] #mdbook-menu-bar:is(:hover, :focus-within),
-html[data-stoch-focus="on"] #mdbook-menu-bar:has([aria-haspopup][aria-expanded="true"], :popover-open) {
+html[data-stoch-focus="on"] #mdbook-menu-bar:has(:focus-visible, [aria-haspopup][aria-expanded="true"], :popover-open) {
   opacity: 1;
   pointer-events: auto;
 }
-html[data-stoch-focus="on"] #mdbook-menu-bar-hover-placeholder:hover + #mdbook-menu-bar :is(.left-buttons, .right-buttons, .stoch-bar-title),
-html[data-stoch-focus="on"] #mdbook-menu-bar:is(:hover, :focus-within) :is(.left-buttons, .right-buttons, .stoch-bar-title),
-html[data-stoch-focus="on"] #mdbook-menu-bar:has([aria-haspopup][aria-expanded="true"], :popover-open) :is(.left-buttons, .right-buttons, .stoch-bar-title) {
+html[data-stoch-focus="on"] #mdbook-menu-bar:has(:focus-visible, [aria-haspopup][aria-expanded="true"], :popover-open) :is(.left-buttons, .right-buttons, .stoch-bar-title) {
   pointer-events: auto;
+}
+@media (hover: hover) {
+  html[data-stoch-focus="on"] #mdbook-menu-bar-hover-placeholder:hover + #mdbook-menu-bar,
+  html[data-stoch-focus="on"] #mdbook-menu-bar:hover {
+    opacity: 1;
+    pointer-events: auto;
+  }
+  html[data-stoch-focus="on"] #mdbook-menu-bar-hover-placeholder:hover + #mdbook-menu-bar :is(.left-buttons, .right-buttons, .stoch-bar-title),
+  html[data-stoch-focus="on"] #mdbook-menu-bar:hover :is(.left-buttons, .right-buttons, .stoch-bar-title) {
+    pointer-events: auto;
+  }
 }
 html[data-stoch-focus="on"] :is(.stoch-circuit-minimap, .stoch-door-bar) { opacity: 0.45; transition: opacity 0.2s ease; }
 html[data-stoch-focus="on"] :is(.stoch-circuit-minimap, .stoch-door-bar):is(:hover, :focus-within) { opacity: 1; }
+
+#stoch-focus-exit {
+  display: none;
+  position: fixed;
+  inset-block-start: max(calc(var(--u) * 2.5), env(safe-area-inset-top, 0px));
+  inset-inline-end: max(calc(var(--u) * 3.5), env(safe-area-inset-right, 0px));
+  z-index: 103;
+  box-sizing: border-box;
+  align-items: center;
+  gap: calc(var(--u) * 1.5);
+  min-block-size: calc(var(--u) * 9.5);
+  padding: calc(var(--u) * 1.25) calc(var(--u) * 2.75);
+  border: var(--rule) solid color-mix(in oklab, var(--border) 78%, transparent);
+  border-radius: 0;
+  background-color: color-mix(in oklab, var(--surface) 78%, transparent);
+  -webkit-backdrop-filter: saturate(170%) blur(18px);
+  backdrop-filter: saturate(170%) blur(18px);
+  box-shadow:
+    0 1px 0 0 color-mix(in oklab, var(--canvas) 45%, transparent) inset,
+    0 10px 24px -14px color-mix(in oklab, var(--shadow-ink) 50%, transparent);
+  color: var(--ink);
+  font-family: var(--font-label);
+  font-size: 0.78em;
+  font-weight: 600;
+  line-height: 1;
+  white-space: nowrap;
+  cursor: pointer;
+  opacity: 0.78;
+  transition: opacity 0.2s ease, background-color 0.15s ease, border-color 0.15s ease, color 0.15s ease;
+}
+
+#stoch-focus-exit[hidden] {
+  display: none !important;
+}
+
+html[data-stoch-focus="on"] #stoch-focus-exit {
+  display: inline-flex;
+}
+
+#stoch-focus-exit:is(:hover, :focus-visible) {
+  opacity: 1;
+  background-color: var(--state-hover);
+  border-color: var(--accent);
+  color: var(--ink);
+}
+
+#stoch-focus-exit:focus-visible {
+  outline: var(--focus-ring);
+  outline-offset: 2px;
+}
+
+#stoch-focus-exit:active {
+  background-color: color-mix(in oklab, var(--silver) 12%, var(--state-hover));
+}
+
+#stoch-focus-exit .stoch-focus-exit-icon {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  inline-size: 15px;
+  block-size: 15px;
+  flex: 0 0 auto;
+}
+
+#stoch-focus-exit .stoch-focus-exit-icon svg {
+  display: block;
+  inline-size: 15px;
+  block-size: 15px;
+}
+
+html[data-stoch-focus="on"]:has(
+  #mdbook-menu-bar :focus-visible,
+  #mdbook-menu-bar [aria-haspopup][aria-expanded="true"],
+  #mdbook-menu-bar :popover-open
+) #stoch-focus-exit:not(:hover):not(:focus-visible) {
+  opacity: 0;
+  pointer-events: none;
+}
+
+@media (hover: hover) {
+  html[data-stoch-focus="on"]:has(
+    #mdbook-menu-bar-hover-placeholder:hover + #mdbook-menu-bar,
+    #mdbook-menu-bar:hover
+  ) #stoch-focus-exit:not(:hover):not(:focus-visible) {
+    opacity: 0;
+    pointer-events: none;
+  }
+}
+
+html[data-stoch-contrast="high"] #stoch-focus-exit {
+  opacity: 1;
+  background-color: var(--canvas);
+  border-color: var(--ink);
+}
+
+@supports not ((-webkit-backdrop-filter: blur(1px)) or (backdrop-filter: blur(1px))) {
+  #stoch-focus-exit {
+    background-color: var(--surface);
+  }
+}
+
+@media (prefers-reduced-transparency: reduce) {
+  #stoch-focus-exit {
+    background-color: var(--surface);
+    -webkit-backdrop-filter: none;
+    backdrop-filter: none;
+  }
+}
+
+@media (forced-colors: active) {
+  #stoch-focus-exit {
+    opacity: 1;
+    background-color: ButtonFace;
+    border-color: ButtonText;
+    color: ButtonText;
+    -webkit-backdrop-filter: none;
+    backdrop-filter: none;
+    box-shadow: none;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  #stoch-focus-exit {
+    transition: none;
+  }
+}
+
+@media (max-width: 640px) {
+  #stoch-focus-exit {
+    inset-block-start: max(10px, env(safe-area-inset-top, 0px));
+    inset-inline-end: max(12px, env(safe-area-inset-right, 0px));
+    min-block-size: 40px;
+    padding: calc(var(--u) * 1.25) calc(var(--u) * 2.25);
+  }
+}
+
+@media (pointer: coarse) {
+  #stoch-focus-exit {
+    min-block-size: 44px;
+  }
+}
 
 html.stoch-help-ready #mdbook-help-container { display: none !important; }
 
@@ -6454,6 +6602,7 @@ dialog#stoch-bookmarks-dialog.stoch-bookmarks-dialog {
   .stoch-gesture-hud,
   dialog:is(.stoch-modal, .stoch-help-dialog),
   #stoch-bottom-bar,
+  #stoch-focus-exit,
   #stoch-bookmarks-toggle,
   #stoch-tools-toggle,
   .stoch-eq-tools,

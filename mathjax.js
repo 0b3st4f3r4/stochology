@@ -934,7 +934,9 @@
           event.preventDefault();
           event.stopPropagation();
           entry.close();
-          focusVisibleToggle(entry.toggle);
+          if (document.documentElement.getAttribute("data-stoch-focus") !== "on") {
+            focusVisibleToggle(entry.toggle);
+          }
           return;
         }
       }
@@ -950,6 +952,10 @@
     function closeMenu() {
       hideMenu(menu);
       toggle.setAttribute("aria-expanded", "false");
+      if (document.documentElement.getAttribute("data-stoch-focus") === "on") {
+        blurMenuBarFocus();
+        setTimeout(blurMenuBarFocus, 0);
+      }
     }
 
     registerMenuEntry(toggle, menu, closeMenu);
@@ -983,7 +989,13 @@
       menu.addEventListener("toggle", function (event) {
         var open = event.newState === "open";
         toggle.setAttribute("aria-expanded", open ? "true" : "false");
-        if (!open) return;
+        if (!open) {
+          if (document.documentElement.getAttribute("data-stoch-focus") === "on") {
+            blurMenuBarFocus();
+            setTimeout(blurMenuBarFocus, 0);
+          }
+          return;
+        }
         if (onOpen) onOpen();
         positionMenu(toggle, menu);
       });
@@ -1338,6 +1350,58 @@
     root.setAttribute("data-stoch-focus", state.focus);
     root.setAttribute("data-stoch-rulers", state.rulers || "off");
     root.setAttribute("data-stoch-contrast", state.contrast);
+    syncFocusExitButton(state.focus === "on");
+  }
+
+  function syncFocusExitButton(isOn) {
+    if (typeof document === "undefined") return;
+    var btn = document.getElementById("stoch-focus-exit");
+    if (btn) btn.hidden = !isOn;
+  }
+
+  function blurMenuBarFocus() {
+    if (typeof document === "undefined") return;
+    var bar = document.getElementById("mdbook-menu-bar");
+    var ae = document.activeElement;
+    if (bar && ae && bar.contains(ae) && typeof ae.blur === "function") {
+      ae.blur();
+    }
+  }
+
+  function updateFocusExitLabel(btn) {
+    if (!btn) return;
+    var label = mt("exitFocusMode", "Exit focus mode");
+    btn.title = isTouchUI() ? label : (label + " (F)");
+    btn.setAttribute("aria-label", label);
+    var span = btn.querySelector(".stoch-focus-exit-label");
+    if (span) span.textContent = label;
+  }
+
+  function injectFocusExitButton() {
+    if (typeof document === "undefined" || !document.body || document.getElementById("stoch-focus-exit")) return;
+    var btn = makeEl("button", "stoch-focus-exit", {
+      type: "button",
+      id: "stoch-focus-exit",
+      "aria-keyshortcuts": "f"
+    });
+    var icon = makeEl("span", "stoch-focus-exit-icon", { "aria-hidden": "true" });
+    icon.innerHTML =
+      '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" aria-hidden="true" focusable="false">' +
+      '<path d="M8 3v3a2 2 0 0 1-2 2H3M21 8h-3a2 2 0 0 1-2-2V3M3 16h3a2 2 0 0 1 2 2v3M16 21v-3a2 2 0 0 1 2-2h3" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"/>' +
+      "</svg>";
+    btn.appendChild(icon);
+    btn.appendChild(makeEl("span", "stoch-focus-exit-label"));
+    updateFocusExitLabel(btn);
+    btn.hidden = document.documentElement.getAttribute("data-stoch-focus") !== "on";
+    btn.addEventListener("click", function (event) {
+      event.preventDefault();
+      setFocusModeActive(false);
+      if (event && event.detail === 0) {
+        var studioToggle = document.getElementById("stoch-font-toggle");
+        if (studioToggle && typeof studioToggle.focus === "function") studioToggle.focus();
+      }
+    });
+    document.body.appendChild(btn);
   }
 
   var syncingFocusSidebar = false;
@@ -1415,6 +1479,12 @@
     var val = nextOn ? "on" : "off";
     writeStudioOption(FOCUS_KEY, val);
     document.documentElement.setAttribute("data-stoch-focus", val);
+    syncFocusExitButton(nextOn);
+    if (nextOn) {
+      closeAllMenus();
+      blurMenuBarFocus();
+      setTimeout(blurMenuBarFocus, 0);
+    }
     syncFocusSidebar(nextOn);
     var rs = stochFeatures["reading-studio"];
     if (rs && rs.syncUI) rs.syncUI();
@@ -2467,6 +2537,7 @@
       injectPdfDownloadButton();
       initThemeLabels();
       injectReadingStudio();
+      injectFocusExitButton();
       injectLanguageSwitcher();
 
       var root = document.querySelector("main") || document.body;
@@ -4176,6 +4247,8 @@
       }
       var bb = document.getElementById("stoch-bottom-bar");
       if (bb) bb.setAttribute("aria-label", mt("bottomBarAria", "Chapter tools and navigation"));
+      var fe = document.getElementById("stoch-focus-exit");
+      if (fe) updateFocusExitLabel(fe);
       loadModule("quote-bookmarks");
       loadModule("scholar-tools");
       loadModule("provenance");

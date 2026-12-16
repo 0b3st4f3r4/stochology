@@ -1088,14 +1088,20 @@ def _tc_reading_studio_warm_open_race(
             );
             const expanded = toggle.getAttribute("aria-expanded");
             if (panel && isOpen && expanded === "true") {
+              const panelHeight = Math.round(panel.getBoundingClientRect().height);
               const incBtn = panel.querySelector('[data-scale-dir="1"]');
               const beforeScale = panel.querySelector(".stoch-studio-scale-badge")?.textContent;
               if (incBtn) incBtn.click();
               const afterScale = panel.querySelector(".stoch-studio-scale-badge")?.textContent;
 
+              const menuBar = document.getElementById("mdbook-menu-bar");
               const focusBtn = document.getElementById("stoch-focus-switch");
               if (focusBtn) focusBtn.click();
               const focusOn = document.documentElement.getAttribute("data-stoch-focus");
+              const studioClosedOnFocus = toggle.getAttribute("aria-expanded") === "false" && !(panel.matches && panel.matches(":popover-open"));
+              const focusOutsideBar = !(menuBar && document.activeElement && menuBar.contains(document.activeElement));
+              const focusExitBtn = document.getElementById("stoch-focus-exit");
+              const focusExitShown = Boolean(focusExitBtn && focusExitBtn.hidden === false);
 
               const contrastBtn = document.getElementById("stoch-contrast-switch");
               if (contrastBtn) contrastBtn.click();
@@ -1105,6 +1111,12 @@ def _tc_reading_studio_warm_open_race(
               if (resetBtn) resetBtn.click();
               const resetFocus = document.documentElement.getAttribute("data-stoch-focus");
               const resetContrast = document.documentElement.getAttribute("data-stoch-contrast");
+              const resetExitHidden = Boolean(focusExitBtn && focusExitBtn.hidden === true);
+
+              window.__stochShell.setFocusModeActive(true);
+              const reEntered = document.documentElement.getAttribute("data-stoch-focus") === "on" && Boolean(focusExitBtn && focusExitBtn.hidden === false);
+              if (focusExitBtn) focusExitBtn.click();
+              const exitedViaBtn = document.documentElement.getAttribute("data-stoch-focus") === "off" && Boolean(focusExitBtn && focusExitBtn.hidden === true);
 
               done({
                 toastAfterWarm,
@@ -1112,10 +1124,16 @@ def _tc_reading_studio_warm_open_race(
                 beforeScale,
                 afterScale,
                 focusOn,
+                studioClosedOnFocus,
+                focusOutsideBar,
+                focusExitShown,
                 contrastHigh,
                 resetFocus,
                 resetContrast,
-                height: Math.round(panel.getBoundingClientRect().height),
+                resetExitHidden,
+                reEntered,
+                exitedViaBtn,
+                height: panelHeight,
               });
               return;
             }
@@ -1133,8 +1151,14 @@ def _tc_reading_studio_warm_open_race(
     assert res["expanded"] == "true", f"aria-expanded expected 'true', got {res['expanded']!r}"
     assert res["beforeScale"] != res["afterScale"], f"Scale did not change: {res}"
     assert res["focusOn"] == "on", f"Focus mode did not activate: {res}"
+    assert res["studioClosedOnFocus"] is True, f"Studio popover remained open after enabling focus mode: {res}"
+    assert res["focusOutsideBar"] is True, f"Top bar retained focus after enabling focus mode: {res}"
+    assert res["focusExitShown"] is True, f"Focus exit button not shown when focus mode is active: {res}"
     assert res["contrastHigh"] == "high", f"High contrast did not activate: {res}"
     assert res["resetFocus"] != "on" and res["resetContrast"] != "high", f"Reset failed: {res}"
+    assert res["resetExitHidden"] is True, f"Focus exit button stayed visible after reset: {res}"
+    assert res["reEntered"] is True, f"Focus exit button did not show on setFocusModeActive(true): {res}"
+    assert res["exitedViaBtn"] is True, f"Clicking #stoch-focus-exit did not exit focus mode: {res}"
     _assert_clean_page(client, server, "reading_studio_warm_open_race", base_url)
     return f"scale {res['beforeScale']}->{res['afterScale']} h={res['height']}px reset=ok"
 
