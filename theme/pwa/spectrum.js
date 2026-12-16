@@ -9,7 +9,7 @@
 
   var MIN = 0;
   var MAX = 340;
-  var DEFAULT_POS = 215;
+  var DEFAULT_POS = 306;
   var STORAGE_KEY = "stoch-spectrum";
   var STOPS = [
     [0, 312], [25, 294], [50, 276], [85, 256], [125, 198],

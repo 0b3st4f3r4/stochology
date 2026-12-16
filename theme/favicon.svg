@@ -1,8 +1,8 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 128 128" fill="none" role="img" aria-labelledby="stochology-favicon-title stochology-favicon-desc">
   <title id="stochology-favicon-title">Stochology — Nuclear Triad &amp; Stókhos Emblem</title>
-  <desc id="stochology-favicon-desc">The Stochology Nuclear Triad emblem in the T5 spectral default triad (575 nm, OKLCH 90°): World and Vital Margin (S_vital), Archive and Epistemic Margin (S_epi), and Institution and Governance (S_gov) linked around the non-substitutable Leontief triangle M_Leontief = min(S_epi, S_vital, S_gov), a heavy-tailed Pareto density, and the unified metallic silver Stókhos reticle.</desc>
+  <desc id="stochology-favicon-desc">The Stochology Nuclear Triad emblem in the T7 spectral default triad (666 nm, OKLCH 36.9°): World and Vital Margin (S_vital), Archive and Epistemic Margin (S_epi), and Institution and Governance (S_gov) linked around the non-substitutable Leontief triangle M_Leontief = min(S_epi, S_vital, S_gov), a heavy-tailed Pareto density, and the unified metallic silver Stókhos reticle.</desc>
   <defs>
-    <!-- 1. Atmospheric T5 Field -->
+    <!-- 1. Atmospheric T7 Field -->
     <radialGradient id="core-glow" cx="52%" cy="52%" r="50%">
       <stop offset="0%" stop-color="var(--fav-gold)" stop-opacity="0.24"/>
       <stop offset="48%" stop-color="var(--fav-blue)" stop-opacity="0.14"/>
@@ -119,10 +119,10 @@
         --fav-frame: #bcc4cf;
         --fav-node-bg: #ffffff;
         --fav-well-hi: #eceff3;
-        --fav-blue: #8c2e87;
-        --fav-green: #006876;
-        --fav-crimson: #715900;
-        --fav-gold: #715900;
+        --fav-blue: #494cb6;
+        --fav-green: #006e41;
+        --fav-crimson: #a22d00;
+        --fav-gold: #a22d00;
       }
       @media (prefers-color-scheme: dark) {
         :root {
@@ -131,10 +131,10 @@
           --fav-frame: #323b48;
           --fav-node-bg: #000000;
           --fav-well-hi: #181d24;
-          --fav-blue: #e98ce1;
-          --fav-green: #00c9e1;
-          --fav-crimson: #d9ad09;
-          --fav-gold: #d9ad09;
+          --fav-blue: #9fabff;
+          --fav-green: #48cf8a;
+          --fav-crimson: #ff906f;
+          --fav-gold: #ff906f;
         }
       }
     </style>

@@ -26,7 +26,7 @@
           var pos = Math.max(0, Math.min(340, Math.round(Number(rawPos))));
           if (isFinite(pos)) {
             var stops = [[0,312],[25,294],[50,276],[85,256],[125,198],[165,148],[205,98],[235,74],[280,46],[340,25]];
-            var H = 90;
+            var H = 36.9;
             for (var i = 0; i < stops.length - 1; i++) {
               if (pos <= stops[i + 1][0]) {
                 H = stops[i][1] + ((pos - stops[i][0]) / (stops[i + 1][0] - stops[i][0])) * (stops[i + 1][1] - stops[i][1]);
@@ -60,14 +60,14 @@
       --muted: #4e5866;
       --border: #bcc4cf;
       --hairline: #dde2e8;
-      --accent: #715900;
-      --on-accent: #fdfcf8;
+      --accent: #a22d00;
+      --on-accent: #fffbf9;
       --fav-ink: #11151c;
       --fav-node-bg: #f6f7f9;
-      --fav-blue: #8c2e87;
-      --fav-green: #006876;
-      --fav-crimson: #715900;
-      --fav-gold: #715900;
+      --fav-blue: #494cb6;
+      --fav-green: #006e41;
+      --fav-crimson: #a22d00;
+      --fav-gold: #a22d00;
       --fav-silver: #cbd5e1;
     }
     html[data-theme="dark"] {
@@ -78,14 +78,14 @@
       --muted: #9aa5b4;
       --border: #323b48;
       --hairline: #1f252e;
-      --accent: #d9ad09;
-      --on-accent: #110d02;
+      --accent: #ff906f;
+      --on-accent: #160906;
       --fav-ink: #e6eaf0;
       --fav-node-bg: #0f1216;
-      --fav-blue: #e98ce1;
-      --fav-green: #00c9e1;
-      --fav-crimson: #d9ad09;
-      --fav-gold: #d9ad09;
+      --fav-blue: #9fabff;
+      --fav-green: #48cf8a;
+      --fav-crimson: #ff906f;
+      --fav-gold: #ff906f;
     }
     @supports (color: light-dark(#000, #fff)) {
       :root {
@@ -95,14 +95,14 @@
         --muted: light-dark(#4e5866, #9aa5b4);
         --border: light-dark(#bcc4cf, #323b48);
         --hairline: light-dark(#dde2e8, #1f252e);
-        --accent: light-dark(#715900, #d9ad09);
-        --on-accent: light-dark(#fdfcf8, #110d02);
+        --accent: light-dark(#a22d00, #ff906f);
+        --on-accent: light-dark(#fffbf9, #160906);
         --fav-ink: light-dark(#11151c, #e6eaf0);
         --fav-node-bg: light-dark(#f6f7f9, #0f1216);
-        --fav-blue: light-dark(#8c2e87, #e98ce1);
-        --fav-green: light-dark(#006876, #00c9e1);
-        --fav-crimson: light-dark(#715900, #d9ad09);
-        --fav-gold: light-dark(#715900, #d9ad09);
+        --fav-blue: light-dark(#494cb6, #9fabff);
+        --fav-green: light-dark(#006e41, #48cf8a);
+        --fav-crimson: light-dark(#a22d00, #ff906f);
+        --fav-gold: light-dark(#a22d00, #ff906f);
       }
       html[data-theme="light"] { color-scheme: light; }
       html[data-theme="dark"] { color-scheme: dark; }

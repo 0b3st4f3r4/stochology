@@ -141,7 +141,7 @@
   }
 
   function applySpectrum() {
-    let spec = 'T5';
+    let spec = 'T7';
     try {
       const saved = localStorage.getItem(STORAGE_SPECTRUM);
       if (/^T[1-7]$/.test(saved || '')) spec = saved;

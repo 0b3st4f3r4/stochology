@@ -1176,12 +1176,14 @@ def _optimize_plates(out: Path) -> None:
     if not dims:
         return
 
-    def _rewrite_plate_tag(match: re.Match[str]) -> str:
+    def _rewrite_plate_tag(match: re.Match[str], html_dir: Path) -> str:
         raw = match.group(0)
         if raw.lstrip()[:8].lower() == "<picture":
             return raw
         prefix, stem = match.group(1), match.group(2)
         if stem not in dims:
+            return raw
+        if not (html_dir / f"{prefix}plates" / f"{stem}.webp").is_file():
             return raw
         orig_w, orig_h = dims[stem]
         img_tag = raw
@@ -1212,7 +1214,11 @@ def _optimize_plates(out: Path) -> None:
         src_text = html_path.read_text(encoding="utf-8")
         if "plates/" not in src_text:
             continue
-        rewritten = PLATE_IMG_OR_PICTURE_RE.sub(_rewrite_plate_tag, src_text)
+        html_dir = html_path.parent
+        rewritten = PLATE_IMG_OR_PICTURE_RE.sub(
+            lambda m, d=html_dir: _rewrite_plate_tag(m, d),
+            src_text,
+        )
         if rewritten != src_text:
             html_path.write_text(rewritten, encoding="utf-8")
 
@@ -1239,6 +1245,9 @@ def hydrate_book(out_dir: Path, *, build_wasm: bool = False, optimize_plates: bo
         shutil.copy2(THEME_DIR / "favicon.svg", out / "favicon.svg")
     _copy_if_dir(THEME_DIR / "mathjax", out / "mathjax")
     _copy_if_dir(THEME_DIR / "pwa", out, ignore=shutil.ignore_patterns("EGM.md"))
+    stale_egm = out / "EGM.md"
+    if stale_egm.is_symlink() or stale_egm.is_file():
+        stale_egm.unlink()
 
     # 2. Lazy-loaded interactive JS modules
     modules_out = out / "assets" / "modules"

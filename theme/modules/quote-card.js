@@ -4,10 +4,10 @@
   if (!S) return;
 
   var SURFACES = {
-    sienna: { canvas: "#ffffff", surface: "#f6f7f9", ink: "#11151c", muted: "#4e5866", border: "#bcc4cf", hairline: "#dde2e8", accent: "#715900", planeE: "#8c2e87", planeV: "#006876", planeG: "#715900" },
-    ember: { canvas: "#000000", surface: "#0f1216", ink: "#e6eaf0", muted: "#9aa4b2", border: "#323b48", hairline: "#212731", accent: "#d9ad09", planeE: "#e98ce1", planeV: "#00c9e1", planeG: "#d9ad09" },
-    porcelain: { canvas: "#f6f7f9", surface: "#ffffff", ink: "#11151c", muted: "#475569", border: "#bcc4cf", hairline: "#dde2e8", accent: "#006876", planeE: "#8c2e87", planeV: "#006876", planeG: "#715900" },
-    malachite: { canvas: "#0f1216", surface: "#181d24", ink: "#e6eaf0", muted: "#9aa4b2", border: "#323b48", hairline: "#212731", accent: "#e98ce1", planeE: "#e98ce1", planeV: "#00c9e1", planeG: "#d9ad09" }
+    sienna: { canvas: "#ffffff", surface: "#f6f7f9", ink: "#11151c", muted: "#4e5866", border: "#bcc4cf", hairline: "#dde2e8", accent: "#a22d00", planeE: "#494cb6", planeV: "#006e41", planeG: "#a22d00" },
+    ember: { canvas: "#000000", surface: "#0f1216", ink: "#e6eaf0", muted: "#9aa4b2", border: "#323b48", hairline: "#212731", accent: "#ff906f", planeE: "#9fabff", planeV: "#48cf8a", planeG: "#ff906f" },
+    porcelain: { canvas: "#f6f7f9", surface: "#ffffff", ink: "#11151c", muted: "#475569", border: "#bcc4cf", hairline: "#dde2e8", accent: "#006e41", planeE: "#494cb6", planeV: "#006e41", planeG: "#a22d00" },
+    malachite: { canvas: "#0f1216", surface: "#181d24", ink: "#e6eaf0", muted: "#9aa4b2", border: "#323b48", hairline: "#212731", accent: "#9fabff", planeE: "#9fabff", planeV: "#48cf8a", planeG: "#ff906f" }
   };
 
   var FORMATS = {
@@ -82,8 +82,8 @@
       canvas: ["--canvas", "#ffffff"], surface: ["--surface", "#f6f7f9"],
       ink: ["--ink", "#11151c"], muted: ["--muted", "#4e5866"],
       border: ["--border", "#bcc4cf"], hairline: ["--hairline", "#dde2e8"],
-      accent: ["--accent", "#715900"], planeE: ["--plane-e", "#8c2e87"],
-      planeV: ["--plane-v", "#006876"], planeG: ["--plane-g", "#715900"]
+      accent: ["--accent", "#a22d00"], planeE: ["--plane-e", "#494cb6"],
+      planeV: ["--plane-v", "#006e41"], planeG: ["--plane-g", "#a22d00"]
     });
   }
 
@@ -240,7 +240,7 @@
 
     var surfG = S.makeEl("div", "stoch-quote-ctrl-group");
     surfG.appendChild(S.makeEl("span", "stoch-quote-ctrl-label", null, S.mt("surfaceLabel", "Surface")));
-    var surfDefs = [["current", S.mt("surfCurrent", "Current"), null], ["sienna", "Paper T5", "#f6f7f9/#715900"], ["ember", "Obsidian T5", "#0f1216/#d9ad09"], ["porcelain", "Silver Teal", "#ffffff/#006876"], ["malachite", "Slate Violet", "#181d24/#e98ce1"]];
+    var surfDefs = [["current", S.mt("surfCurrent", "Current"), null], ["sienna", "Paper T7", "#f6f7f9/#a22d00"], ["ember", "Obsidian T7", "#0f1216/#ff906f"], ["porcelain", "Silver Teal", "#ffffff/#006e41"], ["malachite", "Slate Violet", "#181d24/#9fabff"]];
     var surfSeg = S.makeSegRow({
       btnCls: "stoch-quote-seg-btn stoch-quote-surf-btn",
       items: surfDefs.map(function (sp) { return [sp[0], null, { "data-surface": sp[0] }]; }),

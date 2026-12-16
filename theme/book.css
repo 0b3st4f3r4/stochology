@@ -14,16 +14,16 @@
         plate has a frame, never a lift; only the modal zoom dialog is allowed to
         sit above the page, because it genuinely is a layer.
      3. Semantics own the colour. The triad rotates on an equilateral OKLCH circle
-        (`0° / +120° / +240°`) from the active spectrum stop, defaulting to **T5**
-        (`575 nm · Yellow`, `H = 90°`: `#715900` / `#006876` / `#8c2e87` Light on
-        `#ffffff`; `#d9ad09` / `#00c9e1` / `#e98ce1` Dark on `#000000`) for background
+        (`0° / +120° / +240°`) from the active spectrum stop, defaulting to **T7**
+        (`666 nm · Red`, `H = 36.9°`: `#a22d00` / `#006e41` / `#494cb6` Light on
+        `#ffffff`; `#ff906f` / `#48cf8a` / `#9fabff` Dark on `#000000`) for background
         grain, prominent highlights, and triad accents, while neutral chrome and
         structural instrument details stay fixed metallic silver (`--silver`: `#475569`
         Light, `#cbd5e1` Dark).
 
    theme/index.hbs publishes Auto / Light / Dark polarity alongside a continuous
    Red-to-Ultraviolet light-spectrum color selector (700 nm–360 nm, 7 stops T1–T7,
-   defaulting to T5 / 575 nm, mirrored in book.toml). The pre-paint script writes `--sp-*`
+   defaulting to T7 / 666 nm, mirrored in book.toml). The pre-paint script writes `--sp-*`
    tokens onto `<html>` with spectrum-rotated highlights/triad accents alongside fixed
    silver neutral chrome and instrument details; `.light` and `.dark` bind those tokens
    into the semantic palette contract so high-contrast mode and `@media print` still
@@ -3339,13 +3339,13 @@ html.js .stoch-home-epigraph:not([data-epigraph-ready="1"]) .stoch-epigraph-slid
     color-scheme: light;
     --canvas: #ffffff; --surface: #ffffff; --elevated: #fafafa;
     --ink: #0a0a0a; --muted: #424242; --border: #bdbdbd; --hairline: #dcdcdc;
-    --accent: #715900; --accent-2: #006876; --accent-3: #8c2e87; --on-accent: #ffffff;
-    --plane-e: #8c2e87; --plane-v: #006876; --plane-g: #715900; --silver: #475569;
+    --accent: #a22d00; --accent-2: #006e41; --accent-3: #494cb6; --on-accent: #ffffff;
+    --plane-e: #494cb6; --plane-v: #006e41; --plane-g: #a22d00; --silver: #475569;
     --code-bg: #fafafa; --code-border: #c4c4c4; --code-ink: #121212;
-    --sky: #8c2e87; --sky-bg: #ffffff;
-    --emerald: #006876; --emerald-bg: #ffffff;
-    --amber: #715900; --amber-bg: #ffffff;
-    --rose: #715900; --rose-bg: #ffffff;
+    --sky: #494cb6; --sky-bg: #ffffff;
+    --emerald: #006e41; --emerald-bg: #ffffff;
+    --amber: #a22d00; --amber-bg: #ffffff;
+    --rose: #a22d00; --rose-bg: #ffffff;
     --scroll-thumb: #bdbdbd;
     --shadow: none; --shadow-lift: none; --state-hover: #fafafa;
     --site-on: #ffffff;

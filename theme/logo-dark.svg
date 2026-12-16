@@ -1,53 +1,53 @@
 <svg xmlns="http://www.w3.org/2000/svg" width="632" height="132" viewBox="0 0 632 132" fill="none" role="img" aria-labelledby="stochology-logo-title stochology-logo-desc">
   <title id="stochology-logo-title">Stochology — Theory &amp; Ethics of Aim Under Uncertainty</title>
-  <desc id="stochology-logo-desc">The Stochology emblem and wordmark in the T5 spectral Dark palette (575 nm, OKLCH 90° triad): a sequential mediation circuit across World and Vital Margin (S_vital, Cyan-Teal #00c9e1), Mutilated Archive and Epistemic Margin (S_epi, Orchid #e98ce1), and Institution and Governance (S_gov, Solar Ochre #d9ad09), enclosing the non-substitutable Leontief Nuclear Triad M_Leontief = min(S_epi, S_vital, S_gov), a heavy-tailed Pareto density (alpha &lt; 2), and the metallic silver Stókhos reticle at the intersection of the severe epistemic threshold p* = C / (eta_eff * L_inst) and the vital survival floor (TTS_survival &gt;= TTR_recovery).</desc>
+  <desc id="stochology-logo-desc">The Stochology emblem and wordmark in the T7 spectral Dark palette (666 nm, OKLCH 36.9° triad): a sequential mediation circuit across World and Vital Margin (S_vital, Cyan-Teal #48cf8a), Mutilated Archive and Epistemic Margin (S_epi, Orchid #9fabff), and Institution and Governance (S_gov, Solar Ochre #ff906f), enclosing the non-substitutable Leontief Nuclear Triad M_Leontief = min(S_epi, S_vital, S_gov), a heavy-tailed Pareto density (alpha &lt; 2), and the metallic silver Stókhos reticle at the intersection of the severe epistemic threshold p* = C / (eta_eff * L_inst) and the vital survival floor (TTS_survival &gt;= TTR_recovery).</desc>
   <defs>
     <!-- Wordmark Divider Progression: Epistemic Margin [S_epi] -> Vital Margin [S_vital] -> Governance [S_gov] -->
     <linearGradient id="logo-ring" x1="2" y1="86" x2="468" y2="86" gradientUnits="userSpaceOnUse">
-      <stop offset="0%" stop-color="#e98ce1"/>
-      <stop offset="50%" stop-color="#00c9e1"/>
-      <stop offset="100%" stop-color="#d9ad09"/>
+      <stop offset="0%" stop-color="#9fabff"/>
+      <stop offset="50%" stop-color="#48cf8a"/>
+      <stop offset="100%" stop-color="#ff906f"/>
     </linearGradient>
 
-    <!-- 1. Atmospheric T3 Field -->
+    <!-- 1. Atmospheric T7 Field -->
     <radialGradient id="logo-glow" cx="52%" cy="52%" r="50%">
-      <stop offset="0%" stop-color="#d9ad09" stop-opacity="0.22"/>
-      <stop offset="48%" stop-color="#e98ce1" stop-opacity="0.15"/>
-      <stop offset="80%" stop-color="#00c9e1" stop-opacity="0.10"/>
+      <stop offset="0%" stop-color="#ff906f" stop-opacity="0.22"/>
+      <stop offset="48%" stop-color="#9fabff" stop-opacity="0.15"/>
+      <stop offset="80%" stop-color="#48cf8a" stop-opacity="0.10"/>
       <stop offset="100%" stop-color="#000000" stop-opacity="0"/>
     </radialGradient>
 
     <!-- 2. Bridge Gradients: Full Mediation Circuit Across World, Archive, and Institution -->
     <linearGradient id="logo-bridge-l1-l2" x1="23" y1="74" x2="51" y2="26" gradientUnits="userSpaceOnUse">
       <stop offset="0%" stop-color="#008699"/>
-      <stop offset="55%" stop-color="#00c9e1"/>
-      <stop offset="100%" stop-color="#e98ce1"/>
+      <stop offset="55%" stop-color="#48cf8a"/>
+      <stop offset="100%" stop-color="#9fabff"/>
     </linearGradient>
 
     <linearGradient id="logo-bridge-l2-l3" x1="78" y1="26" x2="105" y2="75" gradientUnits="userSpaceOnUse">
-      <stop offset="0%" stop-color="#e98ce1"/>
-      <stop offset="52%" stop-color="#d9ad09"/>
-      <stop offset="100%" stop-color="#d9ad09"/>
+      <stop offset="0%" stop-color="#9fabff"/>
+      <stop offset="52%" stop-color="#ff906f"/>
+      <stop offset="100%" stop-color="#ff906f"/>
     </linearGradient>
 
     <linearGradient id="logo-bridge-l3-l1" x1="91" y1="98" x2="36" y2="98" gradientUnits="userSpaceOnUse">
-      <stop offset="0%" stop-color="#d9ad09"/>
+      <stop offset="0%" stop-color="#ff906f"/>
       <stop offset="50%" stop-color="#f0c83d"/>
-      <stop offset="100%" stop-color="#00c9e1"/>
+      <stop offset="100%" stop-color="#48cf8a"/>
     </linearGradient>
 
     <!-- 3. Non-Substitutable Leontief Triad Skeleton Gradient (M_Leontief = min(S_epi, S_vital, S_gov)) -->
     <linearGradient id="logo-prism-grad" x1="64" y1="24" x2="64" y2="87" gradientUnits="userSpaceOnUse">
-      <stop offset="0%" stop-color="#e98ce1" stop-opacity="0.78"/>
-      <stop offset="50%" stop-color="#d9ad09" stop-opacity="0.85"/>
+      <stop offset="0%" stop-color="#9fabff" stop-opacity="0.78"/>
+      <stop offset="50%" stop-color="#ff906f" stop-opacity="0.85"/>
       <stop offset="100%" stop-color="#323b48" stop-opacity="0.85"/>
     </linearGradient>
 
     <!-- 4. Heavy-Tailed Stochastic Density Gradient (alpha < 2) -->
     <linearGradient id="logo-tail" x1="31" y1="86" x2="96" y2="48" gradientUnits="userSpaceOnUse">
-      <stop offset="0%" stop-color="#e98ce1" stop-opacity="0.42"/>
-      <stop offset="45%" stop-color="#00c9e1" stop-opacity="0.40"/>
-      <stop offset="100%" stop-color="#d9ad09" stop-opacity="0.46"/>
+      <stop offset="0%" stop-color="#9fabff" stop-opacity="0.42"/>
+      <stop offset="45%" stop-color="#48cf8a" stop-opacity="0.40"/>
+      <stop offset="100%" stop-color="#ff906f" stop-opacity="0.46"/>
     </linearGradient>
 
     <!-- Heavy-Tailed Curve Contour Gradient -->
@@ -82,45 +82,45 @@
       <stop offset="100%" stop-color="#cbd5e1"/>
     </radialGradient>
 
-    <!-- 6. 3D Spherical Gradients for the Three Nuclear Triad Nodes (T3 Dark Triad) -->
+    <!-- 6. 3D Spherical Gradients for the Three Nuclear Triad Nodes (T7 Dark Triad) -->
     <radialGradient id="logo-node-well" cx="38%" cy="35%" r="65%">
       <stop offset="0%" stop-color="#181d24"/>
       <stop offset="100%" stop-color="#0f1216"/>
     </radialGradient>
 
-    <!-- Axis 1 (Top): Archive & Epistemic Margin [S_epi] #e98ce1 -->
+    <!-- Axis 1 (Top): Archive & Epistemic Margin [S_epi] #9fabff -->
     <linearGradient id="logo-ring-l2" x1="55" y1="15" x2="73" y2="33" gradientUnits="userSpaceOnUse">
       <stop offset="0%" stop-color="#f8ccf5"/>
-      <stop offset="50%" stop-color="#e98ce1"/>
+      <stop offset="50%" stop-color="#9fabff"/>
       <stop offset="100%" stop-color="#ab4fa3"/>
     </linearGradient>
     <radialGradient id="logo-core-l2" cx="35%" cy="35%" r="65%">
       <stop offset="0%" stop-color="#fce3fa"/>
-      <stop offset="45%" stop-color="#e98ce1"/>
+      <stop offset="45%" stop-color="#9fabff"/>
       <stop offset="100%" stop-color="#ab4fa3"/>
     </radialGradient>
 
-    <!-- Axis 2 (Bottom-Left): World & Vital Margin [S_vital] #00c9e1 -->
+    <!-- Axis 2 (Bottom-Left): World & Vital Margin [S_vital] #48cf8a -->
     <linearGradient id="logo-ring-l1" x1="18" y1="78" x2="37" y2="96" gradientUnits="userSpaceOnUse">
       <stop offset="0%" stop-color="#80eeff"/>
-      <stop offset="50%" stop-color="#00c9e1"/>
+      <stop offset="50%" stop-color="#48cf8a"/>
       <stop offset="100%" stop-color="#008699"/>
     </linearGradient>
     <radialGradient id="logo-core-l1" cx="35%" cy="35%" r="65%">
       <stop offset="0%" stop-color="#b3f5ff"/>
-      <stop offset="45%" stop-color="#00c9e1"/>
+      <stop offset="45%" stop-color="#48cf8a"/>
       <stop offset="100%" stop-color="#008699"/>
     </radialGradient>
 
-    <!-- Axis 3 (Bottom-Right): Institution & Governance [S_gov] #d9ad09 -->
+    <!-- Axis 3 (Bottom-Right): Institution & Governance [S_gov] #ff906f -->
     <linearGradient id="logo-ring-l3" x1="91" y1="78" x2="110" y2="96" gradientUnits="userSpaceOnUse">
       <stop offset="0%" stop-color="#fde68a"/>
-      <stop offset="50%" stop-color="#d9ad09"/>
+      <stop offset="50%" stop-color="#ff906f"/>
       <stop offset="100%" stop-color="#9a7704"/>
     </linearGradient>
     <radialGradient id="logo-core-l3" cx="35%" cy="35%" r="65%">
       <stop offset="0%" stop-color="#fef0b5"/>
-      <stop offset="45%" stop-color="#d9ad09"/>
+      <stop offset="45%" stop-color="#ff906f"/>
       <stop offset="100%" stop-color="#9a7704"/>
     </radialGradient>
   </defs>

@@ -1068,7 +1068,7 @@
   function syncSpectrumUI(list) {
     var dark = isDarkThemeActive();
     var spec = typeof window !== "undefined" ? window.__stochSpectrum : null;
-    var pos = spec ? spec.readPos() : 215;
+    var pos = spec ? spec.readPos() : 306;
     var tok = spec ? spec.apply(pos, dark) : { pos: pos, nm: 360 + pos, accent: "" };
     var siteKey = siteKeyForNm(tok.nm);
     var labelText = formatSpectrumLabel(tok.nm);

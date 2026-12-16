@@ -1222,7 +1222,7 @@ class TestTier0To3UiUxAndHygiene(unittest.TestCase):
 
         self.assertFalse((ROOT / "tools" / "neo4j").exists(), "Retired tools/neo4j/ directory must not exist")
 
-        # T5 (575 nm) and Part V S1R1-S7R5 taxonomy hygiene
+        # T7 (666 nm) and Part V S1R1-S7R5 taxonomy hygiene
         quote_card = (ROOT / "theme" / "modules" / "quote-card.js").read_text(encoding="utf-8")
         self.assertNotIn("Paper T3", quote_card)
         self.assertNotIn("Obsidian T3", quote_card)
@@ -2345,6 +2345,287 @@ class TestServeBookAndAssets(unittest.TestCase):
             self.assertTrue((html_dir / "assets" / "stoch_abi.wasm").is_file())
             self.assertTrue((html_dir / "stochology.pdf").is_file())
             self.assertFalse((html_dir / "EGM.md").exists())
+
+    def test_stale_egm_cleanup_optimize_plates_and_cli_no_optimize(self) -> None:
+        import tempfile
+
+        try:
+            from PIL import Image
+        except ImportError:
+            Image = None
+
+        with tempfile.TemporaryDirectory() as tmp:
+            out = Path(tmp) / "book-out"
+            out.mkdir(parents=True)
+            (out / "EGM.md").write_text("stale", encoding="utf-8")
+
+            stats = self.bwa.hydrate_book(out, build_wasm=False, optimize_plates=False)
+            self.assertGreater(stats["wasm_size"], 0)
+            self.assertFalse((out / "EGM.md").exists(), "stale EGM.md must be unlinked")
+
+            if Image is not None:
+                plates_dir = out / "plates"
+                plates_dir.mkdir()
+                img = Image.new("RGB", (64, 64), color=(120, 80, 40))
+                img.save(plates_dir / "opening-plate.jpg", format="JPEG")
+
+                (out / "index.html").write_text(
+                    '<img src="plates/opening-plate.jpg" alt="Opening">',
+                    encoding="utf-8",
+                )
+                pt_dir = out / "pt-BR"
+                pt_dir.mkdir()
+                (pt_dir / "index.html").write_text(
+                    '<img src="plates/opening-plate.jpg" alt="Abertura">',
+                    encoding="utf-8",
+                )
+
+                rc = self.bwa.main([str(out), "--no-optimize-plates"])
+                self.assertEqual(rc, 0)
+                self.assertFalse((plates_dir / "opening-plate.webp").exists())
+
+                self.bwa.hydrate_book(out, build_wasm=False, optimize_plates=True)
+                self.assertTrue((plates_dir / "opening-plate.webp").is_file())
+                self.assertIn("<picture>", (out / "index.html").read_text(encoding="utf-8"))
+                self.assertNotIn("<picture>", (pt_dir / "index.html").read_text(encoding="utf-8"))
+
+    def test_port_bool_digit_validation_and_validate_langs(self) -> None:
+        import argparse
+
+        for bad_val in (True, False):
+            with self.assertRaises(ValueError):
+                self.sb.resolve_port(argparse.Namespace(port=bad_val, port_pos=None), env={})
+            with self.assertRaises(ValueError):
+                self.sb.resolve_port(argparse.Namespace(port=None, port_pos=bad_val), env={})
+
+        for bad_env in ("3_000", "+3000", "٣٠٠٠"):
+            with self.assertRaises(ValueError):
+                self.sb.resolve_port(argparse.Namespace(port=None, port_pos=None), env={"PORT": bad_env})
+
+        self.assertEqual(self.sb.validate_langs(""), "")
+        self.assertEqual(self.sb.validate_langs(" ALL "), "all")
+        self.assertEqual(self.sb.validate_langs("pt-BR, es, pt-BR"), "pt-BR,es")
+        for bad_langs in ("xx", "pt-BR,", ",es"):
+            with self.assertRaises(ValueError):
+                self.sb.validate_langs(bad_langs)
+
+    def test_build_serve_env_whitespace_roundtrip(self) -> None:
+        import shlex
+        import tempfile
+        from unittest import mock
+
+        parser = self.sb.build_parser()
+        args = parser.parse_args([])
+        with tempfile.TemporaryDirectory() as tmp:
+            spaced = Path(tmp) / "dir with spaces" / "serve_book.py"
+            with mock.patch.object(self.sb, "__file__", str(spaced)):
+                env = self.sb.build_serve_env(args, base_env={})
+            tokens = shlex.split(env[self.sb.BACKEND_ENV_KEY])
+            self.assertEqual(tokens, [sys.executable, str(spaced.resolve()), "--backend"])
+
+    def test_hydrate_translations_strips_env_and_skips_symlinks(self) -> None:
+        import os
+        import tempfile
+        from unittest import mock
+
+        with tempfile.TemporaryDirectory() as tmp:
+            tmp_root = Path(tmp)
+            fake_root = tmp_root / "repo"
+            (fake_root / "translations" / "editions").mkdir(parents=True)
+            (fake_root / "translations" / "editions" / "pt-BR.tar.xz").write_bytes(b"")
+            (fake_root / "translations" / "editions" / "es.tar.xz").write_bytes(b"")
+            (fake_root / "theme" / "pwa" / "icons").mkdir(parents=True)
+            (fake_root / "theme" / "pwa" / "manifest.webmanifest").write_text("{}", encoding="utf-8")
+            (fake_root / "theme" / "pwa" / "spectrum.js").write_text("1;", encoding="utf-8")
+            (fake_root / "theme" / "favicon.svg").write_text("<svg/>", encoding="utf-8")
+            (fake_root / "theme" / "pwa" / "icons" / "icon-192.png").write_bytes(b"png")
+
+            html_dir = tmp_root / "html"
+            real_lang = html_dir / "pt-BR"
+            real_lang.mkdir(parents=True)
+            (real_lang / "index.html").write_text("<html></html>", encoding="utf-8")
+
+            outside_dir = tmp_root / "outside"
+            outside_dir.mkdir()
+            (outside_dir / "index.html").write_text("<html></html>", encoding="utf-8")
+            os.symlink(outside_dir, html_dir / "es")
+
+            captured: dict[str, object] = {}
+
+            def fake_run(cmd, *, cwd=None, env=None, check=False):
+                captured["cmd"] = list(cmd)
+                captured["cwd"] = cwd
+                captured["env"] = dict(env or {})
+                captured["check"] = check
+
+            env_patch = {
+                self.sb.BACKEND_ENV_KEY: "python3 tools/serve_book.py --backend",
+                "STOCH_SERVE_LANGS": "pt-BR,es",
+                "STOCH_SERVE_NO_PDF": "1",
+                "KEEP_ME": "yes",
+            }
+            with (
+                mock.patch.dict(os.environ, env_patch),
+                mock.patch.object(self.sb.subprocess, "run", side_effect=fake_run),
+            ):
+                self.sb._hydrate_translations(fake_root, html_dir, "pt-BR, es")
+
+            self.assertIn("--langs=pt-BR,es", captured["cmd"])
+            child_env = captured["env"]
+            assert isinstance(child_env, dict)
+            self.assertNotIn(self.sb.BACKEND_ENV_KEY, child_env)
+            self.assertFalse(any(k.startswith("STOCH_SERVE_") for k in child_env))
+            self.assertEqual(child_env.get("KEEP_ME"), "yes")
+
+            self.assertTrue((real_lang / "manifest.webmanifest").is_file())
+            self.assertTrue((real_lang / "spectrum.js").is_file())
+            self.assertTrue((real_lang / "favicon.svg").is_file())
+            self.assertTrue((real_lang / "icons" / "icon-192.png").is_file())
+            self.assertFalse((outside_dir / "manifest.webmanifest").exists())
+
+    def test_pdf_link_copy_fallback_stale_cleanup_and_self_guard(self) -> None:
+        import os
+        import tempfile
+        from unittest import mock
+
+        with tempfile.TemporaryDirectory() as tmp:
+            tmp_root = Path(tmp)
+            repo_dir = tmp_root / "repo"
+            html_dir = tmp_root / "html"
+            repo_dir.mkdir()
+            html_dir.mkdir()
+            src_pdf = repo_dir / "stochology.pdf"
+            src_pdf.write_bytes(b"%PDF-1.4\n%v1\n")
+
+            prev_cwd = Path.cwd()
+            try:
+                os.chdir(tmp_root)
+                ok = self.sb._link_or_copy_pdf(Path("repo"), Path("html"))
+            finally:
+                os.chdir(prev_cwd)
+
+            self.assertTrue(ok)
+            dst_pdf = html_dir / "stochology.pdf"
+            self.assertTrue(dst_pdf.is_symlink())
+            self.assertEqual(dst_pdf.resolve(), src_pdf.resolve())
+
+            # Copy fallback on OSError
+            with mock.patch.object(self.sb.os, "symlink", side_effect=OSError("no symlink")):
+                ok_copy = self.sb._link_or_copy_pdf(repo_dir, html_dir)
+            self.assertTrue(ok_copy)
+            self.assertFalse(dst_pdf.is_symlink())
+            self.assertEqual(dst_pdf.read_bytes(), b"%PDF-1.4\n%v1\n")
+
+            # Same source and destination guard does not unlink src
+            self.assertTrue(self.sb._link_or_copy_pdf(repo_dir, repo_dir))
+            self.assertTrue(src_pdf.is_file())
+
+            # Missing source removes stale destination PDF
+            src_pdf.unlink()
+            self.assertFalse(self.sb._link_or_copy_pdf(repo_dir, html_dir))
+            self.assertFalse(dst_pdf.exists())
+
+            # --no-pdf removes stale destination PDF in run_backend
+            (html_dir / "stochology.pdf").write_bytes(b"stale")
+            backend_dest = tmp_root / "web-assets"
+            backend_dest.mkdir()
+            import io
+            import json
+
+            ctx_stream = io.StringIO(json.dumps({"root": str(repo_dir), "destination": str(backend_dest)}))
+            with mock.patch.dict(
+                os.environ,
+                {
+                    "STOCH_SERVE_BUILD_WASM": "0",
+                    "STOCH_SERVE_NO_PDF": "1",
+                    "STOCH_SERVE_NO_OPTIMIZE_PLATES": "1",
+                    "STOCH_SERVE_LANGS": "",
+                },
+            ):
+                rc = self.sb.run_backend(ctx_stream)
+            self.assertEqual(rc, 0)
+            self.assertFalse((html_dir / "stochology.pdf").exists())
+
+    def test_run_backend_missing_html_dir_and_main_lifecycle(self) -> None:
+        import io
+        import json
+        import signal
+        import subprocess
+        import tempfile
+        import threading
+        from unittest import mock
+
+        with tempfile.TemporaryDirectory() as tmp:
+            missing_dest = Path(tmp) / "book" / "web-assets"
+            missing_dest.mkdir(parents=True)
+            ctx_stream = io.StringIO(json.dumps({"root": str(ROOT), "destination": str(missing_dest)}))
+            with self.assertRaises(FileNotFoundError):
+                self.sb.run_backend(ctx_stream)
+
+        with mock.patch.object(self.sb.shutil, "which", return_value=None):
+            self.assertEqual(self.sb.main([]), 2)
+
+        with self.assertRaises(SystemExit) as bad_lang_exc:
+            self.sb.main(["--langs", "xx"])
+        self.assertEqual(bad_lang_exc.exception.code, 2)
+
+        with self.assertRaises(SystemExit) as bad_port_exc:
+            self.sb.main(["0"])
+        self.assertEqual(bad_port_exc.exception.code, 2)
+
+        # Worker-thread execution + negative signal exit-code normalization (-15 -> 143)
+        fake_proc = mock.MagicMock()
+        fake_proc.poll.return_value = 0
+        fake_proc.wait.return_value = -signal.SIGTERM
+        thread_rcs: list[int] = []
+
+        def _run_in_thread() -> None:
+            with (
+                mock.patch.object(self.sb.shutil, "which", return_value="/usr/bin/mdbook"),
+                mock.patch.object(self.sb.subprocess, "Popen", return_value=fake_proc),
+            ):
+                thread_rcs.append(self.sb.main([]))
+
+        t = threading.Thread(target=_run_in_thread)
+        t.start()
+        t.join(timeout=5)
+        self.assertEqual(thread_rcs, [143])
+
+        # _terminate_process escalates SIGTERM -> SIGKILL when child ignores SIGTERM
+        stub_proc = mock.MagicMock()
+        stub_proc.pid = 424242
+        stub_proc.poll.side_effect = [None, None]
+        stub_proc.wait.side_effect = [subprocess.TimeoutExpired(cmd="mdbook", timeout=0.05), -signal.SIGKILL]
+        with (
+            mock.patch.object(self.sb.os, "killpg") as mock_killpg,
+            mock.patch.object(self.sb.os, "name", "posix"),
+        ):
+            self.sb._terminate_process(stub_proc, use_pgroup=True, timeout_s=0.05)
+        self.assertEqual(
+            mock_killpg.call_args_list,
+            [
+                mock.call(424242, signal.SIGTERM),
+                mock.call(424242, signal.SIGKILL),
+            ],
+        )
+
+    def test_default_spectrum_666_nm_consistency(self) -> None:
+        spectrum_js = (ROOT / "theme" / "pwa" / "spectrum.js").read_text(encoding="utf-8")
+        self.assertIn("var DEFAULT_POS = 306;", spectrum_js)
+
+        hbs = (ROOT / "theme" / "index.hbs").read_text(encoding="utf-8")
+        self.assertIn('id="stoch-spectrum-value">666 nm · Red · T7<', hbs)
+        self.assertIn('id="stoch-spectrum-slider" class="stoch-spectrum-slider" min="0" max="340" step="1" value="306"', hbs)
+
+        tokens_css = (ROOT / "theme" / "tokens.css").read_text(encoding="utf-8")
+        self.assertIn("#a22d00", tokens_css)
+        self.assertIn("#ff906f", tokens_css)
+
+        self.assertEqual(
+            (ROOT / "theme" / "favicon.svg").read_bytes(),
+            (ROOT / "tools" / "helm" / "stochology-stack" / "files" / "favicon.svg").read_bytes(),
+            "theme/favicon.svg and hub favicon.svg must be byte-identical",
+        )
 
 
 if __name__ == "__main__":

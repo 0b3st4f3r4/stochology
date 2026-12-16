@@ -61,7 +61,7 @@
         [640, 200],
         function (st, info, ctx) {
           var leo = Math.min(st.E, st.V, st.G), mean = (st.E + st.V + st.G) / 3, geom = Math.pow(st.E * st.V * st.G, 1 / 3), vol = Math.pow(1 - st.tau, 3);
-          var c = S.readCssTokens({ E: ["--plane-e", "#8c2e87"], V: ["--plane-v", "#006876"], G: ["--plane-g", "#715900"], acc: ["--accent", "#715900"], track: ["--hairline", "#dde2e8"], ink: ["--ink", "#11151c"] });
+          var c = S.readCssTokens({ E: ["--plane-e", "#494cb6"], V: ["--plane-v", "#006e41"], G: ["--plane-g", "#a22d00"], acc: ["--accent", "#a22d00"], track: ["--hairline", "#dde2e8"], ink: ["--ink", "#11151c"] });
           ctx.clearRect(0, 0, 640, 200);
           [["S_epi", st.E, c.E, 22], ["S_vital", st.V, c.V, 62], ["S_gov", st.G, c.G, 102], ["M_Leontief", leo, c.acc, 150]].forEach(function (b) {
             ctx.fillStyle = c.track; ctx.fillRect(110, b[3], 420, 24);
@@ -106,7 +106,7 @@
           var sick = Math.round(1000 * st.prev), tp = Math.round(sick * st.sens), fn = sick - tp;
           var healthy = 1000 - sick, fp = Math.round(healthy * st.fpRate), alerts = tp + fp;
           var ppv = alerts ? (100 * tp / alerts) : 0;
-          var c = S.readCssTokens({ tp: ["--plane-v", "#006876"], fn: ["--accent", "#715900"], fp: ["--plane-e", "#8c2e87"], tn: ["--hairline", "#dde2e8"] });
+          var c = S.readCssTokens({ tp: ["--plane-v", "#006e41"], fn: ["--accent", "#a22d00"], fp: ["--plane-e", "#494cb6"], tn: ["--hairline", "#dde2e8"] });
           ctx.clearRect(0, 0, 500, 210);
           for (var i = 0; i < 1000; i++) {
             var col = i % 50, row = Math.floor(i / 50);

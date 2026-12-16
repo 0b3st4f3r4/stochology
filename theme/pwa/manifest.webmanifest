@@ -11,7 +11,7 @@
   "display_override": ["window-controls-overlay", "standalone", "minimal-ui"],
   "orientation": "any",
   "background_color": "#ffffff",
-  "theme_color": "#715900",
+  "theme_color": "#a22d00",
   "categories": ["books", "education", "reference"],
   "icons": [
     {

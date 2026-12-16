@@ -7,7 +7,7 @@
      1. One unit: --u: 4px. Instrument corners are cut (--radius: 3px), not pillowed.
      2. Rules, not shadows: 1px hairlines & borders; lift only for genuine modal layers.
      3. Semantics own color: OKLCH triad (--plane-e / --plane-v / --plane-g) anchored
-        on T5 (575 nm · Yellow, H = 90°) with fixed metallic silver (--silver) neutrals.
+        on T7 (666 nm · Red, H = 36.9°) with fixed metallic silver (--silver) neutrals.
      4. Dark Cockpit: nominal state stays quiet monochrome; --state-ok is Tier 2+
         only; --state-halt (Regime III-B) preempts Focus Mode and never dims.
    ========================================================================== */
@@ -49,7 +49,7 @@
   accent-color: var(--accent);
 }
 
-/* Light — T5 (575 nm) fallback + live --sp-* OKLCH spectrum binding */
+/* Light — T7 (666 nm) fallback + live --sp-* OKLCH spectrum binding */
 :root,
 html[data-theme="light"],
 .light {
@@ -62,11 +62,11 @@ html[data-theme="light"],
   --border: var(--sp-border, #bcc4cf);
   --hairline: var(--sp-hairline, #dde2e8);
   --silver: #475569;
-  --accent: var(--sp-accent, #715900);
+  --accent: var(--sp-accent, #a22d00);
   --triad-1: var(--accent);
-  --accent-2: var(--sp-accent-2, #006876);
-  --accent-3: var(--sp-accent-3, #8c2e87);
-  --on-accent: var(--sp-on-accent, #fdfcf8);
+  --accent-2: var(--sp-accent-2, #006e41);
+  --accent-3: var(--sp-accent-3, #494cb6);
+  --on-accent: var(--sp-on-accent, #fffbf9);
   --code-bg: var(--sp-code-bg, #f2f4f7);
   --code-border: var(--sp-code-border, #c5ccd6);
   --code-ink: var(--sp-code-ink, #161c26);
@@ -117,7 +117,7 @@ html[data-theme="light"],
   --paper-grain: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='220' height='220' viewBox='0 0 220 220'%3E%3Cfilter id='n' x='0' y='0' width='100%25' height='100%25' color-interpolation-filters='sRGB'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.75' numOctaves='2' stitchTiles='stitch' seed='7'/%3E%3CfeColorMatrix type='matrix' values='0 0 0 0 1 0 0 0 0 1 0 0 0 0 1 3.4 0 0 0 -1.25'/%3E%3C/filter%3E%3Crect width='220' height='220' filter='url(%23n)'/%3E%3C/svg%3E");
 }
 
-/* Dark — T5 (575 nm) fallback + live --sp-* OKLCH spectrum binding */
+/* Dark — T7 (666 nm) fallback + live --sp-* OKLCH spectrum binding */
 html[data-theme="dark"],
 .dark {
   color-scheme: dark;
@@ -129,11 +129,11 @@ html[data-theme="dark"],
   --border: var(--sp-border, #323b48);
   --hairline: var(--sp-hairline, #1f252e);
   --silver: #cbd5e1;
-  --accent: var(--sp-accent, #d9ad09);
+  --accent: var(--sp-accent, #ff906f);
   --triad-1: var(--accent);
-  --accent-2: var(--sp-accent-2, #00c9e1);
-  --accent-3: var(--sp-accent-3, #e98ce1);
-  --on-accent: var(--sp-on-accent, #110d02);
+  --accent-2: var(--sp-accent-2, #48cf8a);
+  --accent-3: var(--sp-accent-3, #9fabff);
+  --on-accent: var(--sp-on-accent, #160906);
   --code-bg: var(--sp-code-bg, #11151b);
   --code-border: var(--sp-code-border, #2e3744);
   --code-ink: var(--sp-code-ink, #dce3ec);

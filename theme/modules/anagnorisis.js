@@ -618,7 +618,7 @@
       if (!ctx) return;
       var W = 640, H = 220, padL = 44, padR = 16, padT = 22, padB = 28;
       var pw = W - padL - padR, ph = H - padT - padB;
-      var c = S.readCssTokens({ grid: ["--hairline", "#dde2e8"], mean: ["--silver", "#64748b"], theta: ["--plane-v", "#006876"], leo: ["--accent", "#715900"], miss: ["--plane-e", "#8c2e87"], ink: ["--ink", "#11151c"] });
+      var c = S.readCssTokens({ grid: ["--hairline", "#dde2e8"], mean: ["--silver", "#64748b"], theta: ["--plane-v", "#006e41"], leo: ["--accent", "#a22d00"], miss: ["--plane-e", "#494cb6"], ink: ["--ink", "#11151c"] });
       ctx.clearRect(0, 0, W, H);
       ctx.strokeStyle = c.grid; ctx.lineWidth = 1;
       for (var gy = 0; gy <= 4; gy++) {
