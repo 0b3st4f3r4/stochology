@@ -706,3 +706,172 @@ jobs:
         run: |
           export PATH="$HOME/.elan/bin:$PATH"
           cd formal/lean-mathlib && lake exe cache get && lake build --wfail && lake env lean CheckAxiomsMathlib.lean
+
+  kani-pure-tcb:
+    name: kani formal verification (pure-tcb)
+    if: github.event_name != 'schedule' && github.event_name != 'pull_request_review'
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+        with:
+          persist-credentials: false
+
+      - uses: dtolnay/rust-toolchain@d915a31d3cb64096b97269d1c7dd6373c82e7d31 # master
+        with:
+          toolchain: stable
+
+      - name: temporary directory on disk
+        run: |
+          mkdir -p "$RUNNER_TEMP/rs-tmp"
+          echo "TMPDIR=$RUNNER_TEMP/rs-tmp" >> "$GITHUB_ENV"
+
+      - name: cache kani verifier toolchain
+        id: kani-cache
+        uses: actions/cache@0057852bfaa89a56745cba8c7296529d2fc39830 # v4
+        with:
+          path: |
+            ~/.kani
+            ~/.cargo/bin/cargo-kani
+            ~/.cargo/bin/kani
+          key: kani-0.68.0-${{ runner.os }}-x64
+
+      - name: install kani verifier (pinned 0.68.0)
+        if: steps.kani-cache.outputs.cache-hit != 'true'
+        run: |
+          cargo install --locked kani-verifier --version 0.68.0
+          cargo kani setup
+
+      - name: verify pure-tcb harnesses offline
+        env:
+          CARGO_NET_OFFLINE: "true"
+        run: |
+          cargo kani -p stoch-core --harness verify_probe_fraction_total_and_bounded
+          cargo kani -p stoch-abi \
+            --harness verify_admissible_rejects_null_misaligned_and_guard_overlap \
+            --harness verify_step_at_null_and_valid_roundtrip \
+            --harness verify_diagnose_at_length_bounds
+
+  kani-host-ffi:
+    name: kani formal verification (host-ffi)
+    if: github.event_name != 'schedule' && github.event_name != 'pull_request_review'
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+        with:
+          persist-credentials: false
+
+      - uses: dtolnay/rust-toolchain@d915a31d3cb64096b97269d1c7dd6373c82e7d31 # master
+        with:
+          toolchain: stable
+
+      - name: temporary directory on disk
+        run: |
+          mkdir -p "$RUNNER_TEMP/rs-tmp"
+          echo "TMPDIR=$RUNNER_TEMP/rs-tmp" >> "$GITHUB_ENV"
+
+      - name: cache kani verifier toolchain
+        id: kani-cache
+        uses: actions/cache@0057852bfaa89a56745cba8c7296529d2fc39830 # v4
+        with:
+          path: |
+            ~/.kani
+            ~/.cargo/bin/cargo-kani
+            ~/.cargo/bin/kani
+          key: kani-0.68.0-${{ runner.os }}-x64
+
+      - name: install kani verifier (pinned 0.68.0)
+        if: steps.kani-cache.outputs.cache-hit != 'true'
+        run: |
+          cargo install --locked kani-verifier --version 0.68.0
+          cargo kani setup
+
+      - name: vendor locked host-workspace dependencies
+        run: cargo vendor --locked --manifest-path crates/host-workspace/Cargo.toml vendor-host
+
+      - name: verify HSM FFI boundary harnesses offline with SlotKey abstraction
+        working-directory: crates/host-workspace
+        env:
+          CARGO_NET_OFFLINE: "true"
+        run: |
+          cargo kani --manifest-path Cargo.toml -p stoch-host --features simulated-hsm-ffi \
+            --harness verify_hsm_null_and_length_guards \
+            --harness verify_hsm_slot_lifecycle_and_fault_glitch
+
+  categorical-mutants:
+    name: categorical mutation audit (schedule)
+    if: github.event_name == 'schedule' || github.event_name == 'workflow_dispatch'
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+        with:
+          persist-credentials: false
+
+      - uses: dtolnay/rust-toolchain@d915a31d3cb64096b97269d1c7dd6373c82e7d31 # master
+        with:
+          toolchain: stable
+
+      - uses: taiki-e/install-action@062d82859d20a0f57c83c675991076a8024f2d02 # v2
+        with:
+          tool: cargo-mutants
+
+      - name: temporary directory on disk
+        run: |
+          mkdir -p "$RUNNER_TEMP/rs-tmp"
+          echo "TMPDIR=$RUNNER_TEMP/rs-tmp" >> "$GITHUB_ENV"
+
+      - name: vendor locked host-workspace dependencies
+        run: cargo vendor --locked --manifest-path crates/host-workspace/Cargo.toml vendor-host
+
+      - name: run categorical mutation audit without scalar scores
+        run: |
+          mkdir -p mutants-out-pure mutants-out-host
+          set +e
+          cargo mutants --offline -j 2 \
+            -f crates/stoch-math/src/paraconsistent.rs \
+            -f crates/stoch-crdt/src/witness.rs \
+            --exclude-re 'kani_proofs' \
+            --output mutants-out-pure
+          pure_rc=$?
+          (
+            cd crates/host-workspace && \
+            cargo mutants --offline --locked -j 2 \
+              -p stoch-host --features simulated-hsm-ffi \
+              -f stoch-host/src/hsm.rs \
+              --exclude-re 'kani_proofs' \
+              --output ../../mutants-out-host
+          )
+          host_rc=$?
+          set -e
+          echo "=== Surviving (missed) mutants — categorical list (zero scalar score) ==="
+          for f in mutants-out-pure/mutants.out/missed.txt mutants-out-host/mutants.out/missed.txt; do
+            if [ -f "$f" ]; then
+              echo "--- $f ---"
+              cat "$f"
+            fi
+          done
+          for f in mutants-out-pure/mutants.out/timeout.txt mutants-out-host/mutants.out/timeout.txt; do
+            if [ -f "$f" ]; then
+              echo "--- $f ---"
+              cat "$f"
+            fi
+          done
+          if [ -s mutants-out-pure/mutants.out/missed.txt ] || [ -s mutants-out-host/mutants.out/missed.txt ]; then
+            echo "ERROR: named surviving mutants detected (Leontief fail)" >&2
+            exit 1
+          fi
+          if [ "$pure_rc" -ne 0 ] || [ "$host_rc" -ne 0 ]; then
+            echo "ERROR: cargo-mutants exited with pure_rc=$pure_rc host_rc=$host_rc" >&2
+            exit 1
+          fi
+
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
+        if: always()
+        with:
+          name: categorical-mutants-report
+          path: |
+            mutants-out-pure/mutants.out
+            mutants-out-host/mutants.out
+          retention-days: 7

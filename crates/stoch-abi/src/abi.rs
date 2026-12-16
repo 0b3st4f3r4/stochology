@@ -359,3 +359,122 @@ mod port_tests {
         assert!(store_overlaps(usize::MAX, 1));
     }
 }
+
+#[cfg(kani)]
+mod kani_proofs {
+    use super::*;
+
+    #[kani::proof]
+    fn verify_admissible_rejects_null_misaligned_and_guard_overlap() {
+        assert!(!admissible(0, 8, 8));
+        let (start, end) = store_span();
+        assert!(start < end);
+        assert!(store_overlaps(start, 1));
+        assert!(store_overlaps(end - 1, 1));
+        assert!(!store_overlaps(end, 1));
+        assert!(!store_overlaps(start, 0));
+        assert!(store_overlaps(usize::MAX, 1));
+        assert!(!admissible(start, 8, 8));
+
+        let addr: usize = kani::any();
+        let len: usize = kani::any();
+        kani::assume(len > 0);
+        if admissible(addr, len, 8) {
+            assert!(addr != 0);
+            assert!(addr % 8 == 0);
+            assert!(!store_overlaps(addr, len));
+        }
+    }
+
+    #[kani::proof]
+    fn verify_step_at_null_and_valid_roundtrip() {
+        let mut out = RegimeOut {
+            payload_0: 111,
+            payload_1: 222,
+            payload_2: 333,
+            reserved: [9; 48],
+        };
+        let sentinel = out;
+        // SAFETY: passing null `rec` explicitly tests caller-contract refusal.
+        let rc_null = unsafe { step_at(core::ptr::null(), &raw mut out) };
+        assert_eq!(rc_null, E_CALLER_CONTRACT);
+        assert_eq!(out, sentinel);
+
+        let rec = StateRec {
+            instrument: 1,
+            missing_slot: 0,
+            l: kani::any(),
+            u: kani::any(),
+            c: kani::any(),
+            b: kani::any(),
+            r: kani::any(),
+            tts: kani::any(),
+            ttr_eff: kani::any(),
+            n_eff: kani::any(),
+            defect: 0,
+            reversible: kani::any(),
+            gov_corrupt: kani::any(),
+            vital_floor: kani::any(),
+            gov_floor: kani::any(),
+            tape: kani::any(),
+            site: 0,
+            accept_threshold: 0,
+            band_width: 0,
+            guard: [500_000; 7],
+            budget: 0,
+            elapsed: 0,
+            proposition: 0,
+            step_index: -1,
+            lethal_omission: kani::any(),
+            reopen_sealed: kani::any(),
+            clocks_missing: kani::any(),
+            basin_unverified: kani::any(),
+            reserved1: [0; 40],
+        };
+        let mut out_sym = sentinel;
+        // SAFETY: `rec` and `out_sym` are aligned stack values of exact struct sizes.
+        let rc = unsafe { step_at(&raw const rec, &raw mut out_sym) };
+        if rc < 0 {
+            assert_eq!(out_sym, sentinel);
+        } else {
+            assert!((0..=5).contains(&rc));
+        }
+    }
+
+    #[kani::proof]
+    #[kani::unwind(6)]
+    fn verify_diagnose_at_length_bounds() {
+        let mut out = DiagnosisOut {
+            binding_axis: 7,
+            absorbed: 0,
+            s_epi: -1,
+            s_vital: -1,
+            s_gov: -1,
+            ruin_step: -1,
+            terminal_reserve: 0,
+            theta_basin: -1,
+        };
+        let bad_len: i32 = kani::any();
+        kani::assume(bad_len < 0 || (bad_len as usize) > MAX_STEPS);
+        let dummy = StepTriple {
+            s_epi: 500_000,
+            s_vital: 500_000,
+            s_gov: 500_000,
+            theta_basin: 500_000,
+            absorbed: 0,
+            reserve: 100,
+        };
+        let before = out;
+        // SAFETY: `dummy` and `out` are valid aligned stack structs.
+        let rc_bad = unsafe { diagnose_at(&raw const dummy, bad_len, &raw mut out) };
+        assert_eq!(rc_bad, E_CALLER_CONTRACT);
+        assert_eq!(out, before);
+
+        let triples = [dummy; 2];
+        let small_len: i32 = kani::any();
+        kani::assume((0..=2).contains(&small_len));
+        // SAFETY: `triples` spans 2 valid aligned `StepTriple` items and `small_len in 0..=2`.
+        let rc_ok = unsafe { diagnose_at(triples.as_ptr(), small_len, &raw mut out) };
+        assert_eq!(rc_ok, 0);
+    }
+}

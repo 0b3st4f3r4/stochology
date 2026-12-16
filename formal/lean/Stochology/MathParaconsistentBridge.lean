@@ -10,33 +10,80 @@ namespace Stochology
 
 /-! ## 1. LPA2v → FDE / Filter1Claim Projection (`paraconsistent.rs`) -/
 
+/-- Fine-grained `LPA2v` projection outcome sitting above `FdeState` without altering Belnap--Dunn `FOUR`. -/
+inductive Lpa2vProjection
+  | true
+  | false
+  | both
+  | subThresholdOverdetermined
+  | saturatedTie
+  | bilateralUnderdetermined
+  | pureGap
+  deriving DecidableEq, Repr
+
+/-- Conservative forgetful map from `Lpa2vProjection` into `(FdeState, LocalConsistency)`. -/
+def Lpa2vProjection.toFdePair : Lpa2vProjection → FdeState × LocalConsistency
+  | .true => (.true, .consistent)
+  | .false => (.false, .consistent)
+  | .both | .subThresholdOverdetermined => (.both, .contested)
+  | .saturatedTie | .bilateralUnderdetermined => (.neither, .contested)
+  | .pureGap => (.neither, .consistent)
+
 namespace AnnotatedEvidence
 
-/-- Projects `LPA2v` coordinates onto `(FdeState, LocalConsistency)` under thresholds in `[0, scale]`. -/
-def projectFde (e : AnnotatedEvidence) (certaintyThreshold contradictionThreshold : Int) :
-    Except MathError (FdeState × LocalConsistency) :=
+/-- Classifies `LPA2v` coordinates under thresholds in `[0, scale]`, enforcing
+`G_ct ≥ contradictionThreshold ∧ G_ct > 0` for `.both` and isolating sub-threshold gluts,
+saturated ties, bilateral underdetermination, and pure gaps. -/
+def projectLpa2v (e : AnnotatedEvidence) (certaintyThreshold contradictionThreshold : Int) :
+    Except MathError Lpa2vProjection :=
   if certaintyThreshold < 0 || certaintyThreshold > scale ||
      contradictionThreshold < 0 || contradictionThreshold > scale then
     .error (.invalidDomain "LPA2v projection thresholds must lie in [0, UNIT]")
-  else if e.contradictionDegree > contradictionThreshold then
-    .ok (.both, .contested)
+  else if e.contradictionDegree ≥ contradictionThreshold && e.contradictionDegree > 0 then
+    .ok .both
+  else if e.contradictionDegree > 0 then
+    .ok .subThresholdOverdetermined
   else if e.certaintyDegree ≥ certaintyThreshold && e.certaintyDegree > 0 then
-    .ok (.true, .consistent)
+    .ok .true
   else if e.certaintyDegree ≤ -certaintyThreshold && e.certaintyDegree < 0 then
-    .ok (.false, .consistent)
+    .ok .false
+  else if e.certaintyDegree == 0 && e.contradictionDegree == 0 then
+    .ok .saturatedTie
+  else if e.mu > 0 && e.lambda > 0 then
+    .ok .bilateralUnderdetermined
   else
-    .ok (.neither, .contested)
+    .ok .pureGap
 
-/-- Projects `LPA2v` coordinates into a pre-decisional `Filter1Claim`. -/
-def toFilter1Claim (e : AnnotatedEvidence) (knownValue certaintyThreshold contradictionThreshold : Int) :
-    Except MathError Filter1Claim :=
-  match e.projectFde certaintyThreshold contradictionThreshold with
+/-- Projects `LPA2v` coordinates onto `(FdeState, LocalConsistency)` via `projectLpa2v`. -/
+def projectFde (e : AnnotatedEvidence) (certaintyThreshold contradictionThreshold : Int) :
+    Except MathError (FdeState × LocalConsistency) :=
+  match e.projectLpa2v certaintyThreshold contradictionThreshold with
   | .error err => .error err
-  | .ok (fde, consistency) =>
-    let val := match fde with
-      | .true | .false => CoddValue.known knownValue
-      | .both | .neither => CoddValue.applicableUnknown
-    .ok { value := val, fde := fde, consistency := consistency }
+  | .ok proj => .ok proj.toFdePair
+
+/-- Projects `LPA2v` coordinates into a pre-decisional `Filter1Claim` with explicit polarity:
+`.true` seals `.known affirmativeValue`, `.false` seals `.known neg` only when `negativeValue = some neg`,
+and all overdetermined, tied, or gap outcomes stay unsealable. -/
+def toFilter1ClaimPolarized (e : AnnotatedEvidence) (affirmativeValue : Int)
+    (negativeValue : Option Int) (certaintyThreshold contradictionThreshold : Int) :
+    Except MathError Filter1Claim :=
+  match e.projectLpa2v certaintyThreshold contradictionThreshold with
+  | .error err => .error err
+  | .ok proj =>
+    let claim : Filter1Claim := match proj with
+      | .true => ⟨.known affirmativeValue, .true, .consistent⟩
+      | .false => match negativeValue with
+        | some neg => ⟨.known neg, .false, .consistent⟩
+        | none => ⟨.applicableUnknown, .false, .contested⟩
+      | .both | .subThresholdOverdetermined => ⟨.applicableUnknown, .both, .contested⟩
+      | .saturatedTie | .bilateralUnderdetermined => ⟨.applicableUnknown, .neither, .contested⟩
+      | .pureGap => ⟨.applicableUnknown, .neither, .consistent⟩
+    .ok claim
+
+/-- Projects `LPA2v` coordinates into a pre-decisional `Filter1Claim` without an explicit negative payload. -/
+def toFilter1Claim (e : AnnotatedEvidence) (affirmativeValue certaintyThreshold contradictionThreshold : Int) :
+    Except MathError Filter1Claim :=
+  e.toFilter1ClaimPolarized affirmativeValue none certaintyThreshold contradictionThreshold
 
 theorem projectFde_invalid_domain (e : AnnotatedEvidence)
     (certaintyThreshold contradictionThreshold : Int)
@@ -44,7 +91,7 @@ theorem projectFde_invalid_domain (e : AnnotatedEvidence)
             contradictionThreshold < 0 ∨ contradictionThreshold > scale) :
     e.projectFde certaintyThreshold contradictionThreshold =
       .error (.invalidDomain "LPA2v projection thresholds must lie in [0, UNIT]") := by
-  unfold projectFde
+  unfold projectFde projectLpa2v
   have hcond :
       (certaintyThreshold < 0 || certaintyThreshold > scale ||
        contradictionThreshold < 0 || contradictionThreshold > scale) = true := by
@@ -58,45 +105,97 @@ private theorem threshold_cond_false {cThresh ctThresh : Int}
   simp [show ¬(cThresh < 0) by omega, show ¬(cThresh > scale) by omega,
         show ¬(ctThresh < 0) by omega, show ¬(ctThresh > scale) by omega]
 
-/-- Overdetermination (`G_ct > contradictionThreshold`) always projects to `(both, contested)` and blocks sealing. -/
+/-- Overdetermination (`G_ct ≥ contradictionThreshold ∧ G_ct > 0`) projects to `.both` and blocks sealing. -/
 theorem overdetermined_projects_both_cannot_seal
     (e : AnnotatedEvidence) (knownValue certaintyThreshold contradictionThreshold : Int)
     (hDom : 0 ≤ certaintyThreshold ∧ certaintyThreshold ≤ scale ∧
             0 ≤ contradictionThreshold ∧ contradictionThreshold ≤ scale)
-    (hOver : e.contradictionDegree > contradictionThreshold) :
+    (hOver : e.contradictionDegree ≥ contradictionThreshold ∧ e.contradictionDegree > 0) :
+    e.projectLpa2v certaintyThreshold contradictionThreshold = .ok .both ∧
     e.projectFde certaintyThreshold contradictionThreshold = .ok (.both, .contested) ∧
     e.toFilter1Claim knownValue certaintyThreshold contradictionThreshold =
       .ok ⟨.applicableUnknown, .both, .contested⟩ ∧
     ∀ c, e.toFilter1Claim knownValue certaintyThreshold contradictionThreshold = .ok c →
       c.canSeal = false := by
   have hcond := threshold_cond_false hDom
+  have hproj : e.projectLpa2v certaintyThreshold contradictionThreshold = .ok .both := by
+    unfold projectLpa2v
+    simp [hcond, hOver.1, hOver.2]
   have hp : e.projectFde certaintyThreshold contradictionThreshold = .ok (.both, .contested) := by
-    unfold projectFde
-    simp [hcond, hOver]
+    simp [projectFde, hproj, Lpa2vProjection.toFdePair]
   have hc : e.toFilter1Claim knownValue certaintyThreshold contradictionThreshold =
       .ok ⟨.applicableUnknown, .both, .contested⟩ := by
-    simp [toFilter1Claim, hp]
-  refine ⟨hp, hc, ?_⟩
+    simp [toFilter1Claim, toFilter1ClaimPolarized, hproj]
+  refine ⟨hproj, hp, hc, ?_⟩
   intro c hEq
   rw [hc] at hEq
   cases hEq
   decide
 
-/-- When contradiction is bounded and net certainty fails threshold (gap / zero certainty), projection yields `(neither, contested)` and blocks sealing. -/
-theorem underdetermined_projects_neither_cannot_seal
-    (e : AnnotatedEvidence) (knownValue certaintyThreshold contradictionThreshold : Int)
+/-- Sub-threshold overdetermination (`0 < G_ct < contradictionThreshold`) never drops into `neither` and never seals. -/
+theorem subthreshold_overdetermined_cannot_seal
+    (e : AnnotatedEvidence) (affirmativeValue : Int) (negativeValue : Option Int)
+    (certaintyThreshold contradictionThreshold : Int)
     (hDom : 0 ≤ certaintyThreshold ∧ certaintyThreshold ≤ scale ∧
             0 ≤ contradictionThreshold ∧ contradictionThreshold ≤ scale)
-    (hNotOver : e.contradictionDegree ≤ contradictionThreshold)
-    (hGap : ¬(certaintyThreshold ≤ e.certaintyDegree ∧ 0 < e.certaintyDegree) ∧
-            ¬(e.certaintyDegree ≤ -certaintyThreshold ∧ e.certaintyDegree < 0)) :
-    e.projectFde certaintyThreshold contradictionThreshold = .ok (.neither, .contested) ∧
-    e.toFilter1Claim knownValue certaintyThreshold contradictionThreshold =
-      .ok ⟨.applicableUnknown, .neither, .contested⟩ ∧
-    ∀ c, e.toFilter1Claim knownValue certaintyThreshold contradictionThreshold = .ok c →
+    (hSub : 0 < e.contradictionDegree ∧ e.contradictionDegree < contradictionThreshold) :
+    e.projectLpa2v certaintyThreshold contradictionThreshold = .ok .subThresholdOverdetermined ∧
+    e.projectFde certaintyThreshold contradictionThreshold = .ok (.both, .contested) ∧
+    e.toFilter1ClaimPolarized affirmativeValue negativeValue certaintyThreshold contradictionThreshold =
+      .ok ⟨.applicableUnknown, .both, .contested⟩ ∧
+    ∀ c, e.toFilter1ClaimPolarized affirmativeValue negativeValue certaintyThreshold contradictionThreshold = .ok c →
       c.canSeal = false := by
   have hcond := threshold_cond_false hDom
-  have hnotOver' : ¬(e.contradictionDegree > contradictionThreshold) := by omega
+  have hNotGe : ¬(e.contradictionDegree ≥ contradictionThreshold) := by omega
+  have hproj : e.projectLpa2v certaintyThreshold contradictionThreshold = .ok .subThresholdOverdetermined := by
+    unfold projectLpa2v
+    simp [hcond, hNotGe, hSub.1]
+  have hp : e.projectFde certaintyThreshold contradictionThreshold = .ok (.both, .contested) := by
+    simp [projectFde, hproj, Lpa2vProjection.toFdePair]
+  have hc : e.toFilter1ClaimPolarized affirmativeValue negativeValue certaintyThreshold contradictionThreshold =
+      .ok ⟨.applicableUnknown, .both, .contested⟩ := by
+    simp [toFilter1ClaimPolarized, hproj]
+  refine ⟨hproj, hp, hc, ?_⟩
+  intro c hEq
+  rw [hc] at hEq
+  cases hEq
+  decide
+
+/-- Any strictly positive contradiction (`G_ct > 0`) maps to `(.both, .contested)` and blocks sealing. -/
+theorem any_overdetermined_cannot_seal
+    (e : AnnotatedEvidence) (affirmativeValue : Int) (negativeValue : Option Int)
+    (certaintyThreshold contradictionThreshold : Int)
+    (hDom : 0 ≤ certaintyThreshold ∧ certaintyThreshold ≤ scale ∧
+            0 ≤ contradictionThreshold ∧ contradictionThreshold ≤ scale)
+    (hPos : e.contradictionDegree > 0) :
+    e.projectFde certaintyThreshold contradictionThreshold = .ok (.both, .contested) ∧
+    e.toFilter1ClaimPolarized affirmativeValue negativeValue certaintyThreshold contradictionThreshold =
+      .ok ⟨.applicableUnknown, .both, .contested⟩ ∧
+    ∀ c, e.toFilter1ClaimPolarized affirmativeValue negativeValue certaintyThreshold contradictionThreshold = .ok c →
+      c.canSeal = false := by
+  by_cases hGe : e.contradictionDegree ≥ contradictionThreshold
+  · have hRes := overdetermined_projects_both_cannot_seal e affirmativeValue certaintyThreshold contradictionThreshold hDom ⟨hGe, hPos⟩
+    have hproj := hRes.1
+    refine ⟨hRes.2.1, ?_, ?_⟩
+    · simp [toFilter1ClaimPolarized, hproj]
+    · intro c hc; simp [toFilter1ClaimPolarized, hproj] at hc; subst hc; decide
+  · have hLt : e.contradictionDegree < contradictionThreshold := by omega
+    have hRes := subthreshold_overdetermined_cannot_seal e affirmativeValue negativeValue certaintyThreshold contradictionThreshold hDom ⟨hPos, hLt⟩
+    exact ⟨hRes.2.1, hRes.2.2⟩
+
+private theorem lpa2v_under_or_gap_proj
+    (e : AnnotatedEvidence) (certaintyThreshold contradictionThreshold : Int)
+    (hDom : 0 ≤ certaintyThreshold ∧ certaintyThreshold ≤ scale ∧
+            0 ≤ contradictionThreshold ∧ contradictionThreshold ≤ scale)
+    (hNotOver : e.contradictionDegree ≤ 0)
+    (hGap : ¬(certaintyThreshold ≤ e.certaintyDegree ∧ 0 < e.certaintyDegree) ∧
+            ¬(e.certaintyDegree ≤ -certaintyThreshold ∧ e.certaintyDegree < 0)) :
+    e.projectLpa2v certaintyThreshold contradictionThreshold =
+      if e.certaintyDegree == 0 && e.contradictionDegree == 0 then .ok .saturatedTie
+      else if e.mu > 0 && e.lambda > 0 then .ok .bilateralUnderdetermined
+      else .ok .pureGap := by
+  have hcond := threshold_cond_false hDom
+  have hNotGt0 : ¬(e.contradictionDegree > 0) := by omega
   have hPos : (decide (e.certaintyDegree ≥ certaintyThreshold) && decide (e.certaintyDegree > 0)) = false := by
     rw [Bool.and_eq_false_iff]
     by_cases h1 : certaintyThreshold ≤ e.certaintyDegree
@@ -107,30 +206,79 @@ theorem underdetermined_projects_neither_cannot_seal
     by_cases h1 : e.certaintyDegree ≤ -certaintyThreshold
     · right; apply decide_eq_false; intro h2; exact hGap.2 ⟨h1, h2⟩
     · left; apply decide_eq_false; omega
-  have hp : e.projectFde certaintyThreshold contradictionThreshold = .ok (.neither, .contested) := by
-    unfold projectFde
-    simp only [hcond, Bool.false_eq_true, ↓reduceIte, hnotOver']
-    rw [hPos]
-    simp only [Bool.false_eq_true, ↓reduceIte]
-    rw [hNeg]
-    simp
-  have hc : e.toFilter1Claim knownValue certaintyThreshold contradictionThreshold =
-      .ok ⟨.applicableUnknown, .neither, .contested⟩ := by
-    simp [toFilter1Claim, hp]
-  refine ⟨hp, hc, ?_⟩
-  intro c hEq
-  rw [hc] at hEq
-  cases hEq
-  decide
+  unfold projectLpa2v
+  simp only [hcond, Bool.false_eq_true, ↓reduceIte, hNotGt0]
+  rw [hPos]
+  simp only [Bool.false_eq_true, ↓reduceIte]
+  rw [hNeg]
+  simp only [Bool.false_eq_true, ↓reduceIte]
+  by_cases hTie : e.certaintyDegree == 0 && e.contradictionDegree == 0
+  · simp [hTie]
+  · by_cases hBi : e.mu > 0 && e.lambda > 0
+    · simp [hTie, hBi]
+    · simp [hTie, hBi]
 
-/-- Strong underdetermination (`mu + lambda < certaintyThreshold`) implies an unsealable `(neither, contested)` gap. -/
+/-- When contradiction is bounded (`G_ct ≤ 0`) and certainty fails threshold, projection yields `.neither` and blocks sealing, distinguishing pure gaps from bilateral/saturated ties. -/
+theorem underdetermined_projects_neither_cannot_seal
+    (e : AnnotatedEvidence) (knownValue certaintyThreshold contradictionThreshold : Int)
+    (hDom : 0 ≤ certaintyThreshold ∧ certaintyThreshold ≤ scale ∧
+            0 ≤ contradictionThreshold ∧ contradictionThreshold ≤ scale)
+    (hNotOver : e.contradictionDegree ≤ 0)
+    (hGap : ¬(certaintyThreshold ≤ e.certaintyDegree ∧ 0 < e.certaintyDegree) ∧
+            ¬(e.certaintyDegree ≤ -certaintyThreshold ∧ e.certaintyDegree < 0)) :
+    ∃ cons : LocalConsistency,
+      (cons = .consistent ↔ e.mu = 0 ∨ e.lambda = 0) ∧
+      e.projectFde certaintyThreshold contradictionThreshold = .ok (.neither, cons) ∧
+      e.toFilter1Claim knownValue certaintyThreshold contradictionThreshold =
+        .ok ⟨.applicableUnknown, .neither, cons⟩ ∧
+      ∀ c, e.toFilter1Claim knownValue certaintyThreshold contradictionThreshold = .ok c →
+        c.canSeal = false := by
+  have hProj := lpa2v_under_or_gap_proj e certaintyThreshold contradictionThreshold hDom hNotOver hGap
+  have hmu := e.mu_nonneg
+  have hlam := e.lambda_nonneg
+  by_cases hTie : e.certaintyDegree == 0 && e.contradictionDegree == 0
+  · have hTie' : e.certaintyDegree = 0 ∧ e.contradictionDegree = 0 := by
+      simp only [Bool.and_eq_true, beq_iff_eq] at hTie; exact hTie
+    have hMuLam : e.mu ≠ 0 ∧ e.lambda ≠ 0 := by
+      unfold certaintyDegree contradictionDegree at hTie'
+      have hsc : scale = 1000000 := rfl
+      omega
+    refine ⟨.contested, ?_, ?_, ?_, ?_⟩
+    · constructor
+      · intro h; cases h
+      · intro h; exfalso; rcases h with h | h <;> simp_all
+    · simp [projectFde, hProj, hTie, Lpa2vProjection.toFdePair]
+    · simp [toFilter1Claim, toFilter1ClaimPolarized, hProj, hTie]
+    · intro c hc; simp [toFilter1Claim, toFilter1ClaimPolarized, hProj, hTie] at hc; subst hc; decide
+  · by_cases hBi : e.mu > 0 && e.lambda > 0
+    · have hBi' : 0 < e.mu ∧ 0 < e.lambda := by
+        simp only [Bool.and_eq_true, decide_eq_true_eq] at hBi; exact hBi
+      refine ⟨.contested, ?_, ?_, ?_, ?_⟩
+      · constructor
+        · intro h; cases h
+        · intro h; exfalso; rcases h with h | h <;> omega
+      · simp [projectFde, hProj, hTie, hBi, Lpa2vProjection.toFdePair]
+      · simp [toFilter1Claim, toFilter1ClaimPolarized, hProj, hTie, hBi]
+      · intro c hc; simp [toFilter1Claim, toFilter1ClaimPolarized, hProj, hTie, hBi] at hc; subst hc; decide
+    · have hPure : e.mu = 0 ∨ e.lambda = 0 := by
+        simp only [Bool.and_eq_true, decide_eq_true_eq, not_and] at hBi
+        by_cases hm : e.mu > 0
+        · right; have := hBi hm; omega
+        · left; omega
+      refine ⟨.consistent, ?_, ?_, ?_, ?_⟩
+      · exact ⟨fun _ => hPure, fun _ => rfl⟩
+      · simp [projectFde, hProj, hTie, hBi, Lpa2vProjection.toFdePair]
+      · simp [toFilter1Claim, toFilter1ClaimPolarized, hProj, hTie, hBi]
+      · intro c hc; simp [toFilter1Claim, toFilter1ClaimPolarized, hProj, hTie, hBi] at hc; subst hc; decide
+
+/-- Strong underdetermination (`mu + lambda < certaintyThreshold`) implies an unsealable `.neither` gap. -/
 theorem total_evidence_below_threshold_projects_neither
     (e : AnnotatedEvidence) (knownValue certaintyThreshold contradictionThreshold : Int)
     (hDom : 0 ≤ certaintyThreshold ∧ certaintyThreshold ≤ scale ∧
             0 ≤ contradictionThreshold ∧ contradictionThreshold ≤ scale)
     (hLow : e.mu + e.lambda < certaintyThreshold) :
     e.isUnderdetermined = true ∧
-    e.projectFde certaintyThreshold contradictionThreshold = .ok (.neither, .contested) ∧
+    (∃ cons, e.projectFde certaintyThreshold contradictionThreshold = .ok (.neither, cons)) ∧
     ∀ c, e.toFilter1Claim knownValue certaintyThreshold contradictionThreshold = .ok c →
       c.canSeal = false := by
   have hmu := e.mu_nonneg
@@ -138,33 +286,169 @@ theorem total_evidence_below_threshold_projects_neither
   have hUnder : e.isUnderdetermined = true := by
     rw [isUnderdetermined_iff]
     omega
-  have hNotOver : e.contradictionDegree ≤ contradictionThreshold := by
+  have hNotOver : e.contradictionDegree ≤ 0 := by
     unfold contradictionDegree
     omega
   have hGap : ¬(certaintyThreshold ≤ e.certaintyDegree ∧ 0 < e.certaintyDegree) ∧
               ¬(e.certaintyDegree ≤ -certaintyThreshold ∧ e.certaintyDegree < 0) := by
     unfold certaintyDegree
     omega
-  have hRes := underdetermined_projects_neither_cannot_seal
+  obtain ⟨cons, _, hFde, _, hSeal⟩ := underdetermined_projects_neither_cannot_seal
     e knownValue certaintyThreshold contradictionThreshold hDom hNotOver hGap
-  exact ⟨hUnder, hRes.1, hRes.2.2⟩
+  exact ⟨hUnder, ⟨cons, hFde⟩, hSeal⟩
 
-/-- Even at `certaintyThreshold = 0`, zero certainty (`G_c = 0`) stays `(neither, contested)` and cannot seal. -/
+/-- Even at `certaintyThreshold = 0`, zero certainty (`G_c = 0`) with `G_ct ≤ 0` stays `.neither` and cannot seal, isolating `(0, 0)` from `(scale/2, scale/2)`. -/
 theorem zero_certainty_at_zero_threshold_projects_neither
     (e : AnnotatedEvidence) (knownValue contradictionThreshold : Int)
     (hCtDom : 0 ≤ contradictionThreshold ∧ contradictionThreshold ≤ scale)
-    (hNotOver : e.contradictionDegree ≤ contradictionThreshold)
+    (hNotOver : e.contradictionDegree ≤ 0)
     (hZero : e.certaintyDegree = 0) :
-    e.projectFde 0 contradictionThreshold = .ok (.neither, .contested) ∧
-    ∀ c, e.toFilter1Claim knownValue 0 contradictionThreshold = .ok c → c.canSeal = false := by
+    ∃ cons : LocalConsistency,
+      (cons = .consistent ↔ e.mu = 0 ∧ e.lambda = 0) ∧
+      e.projectFde 0 contradictionThreshold = .ok (.neither, cons) ∧
+      ∀ c, e.toFilter1Claim knownValue 0 contradictionThreshold = .ok c → c.canSeal = false := by
   have hDom : 0 ≤ (0 : Int) ∧ (0 : Int) ≤ scale ∧ 0 ≤ contradictionThreshold ∧ contradictionThreshold ≤ scale :=
     ⟨Int.le_refl 0, by decide, hCtDom.1, hCtDom.2⟩
   have hGap : ¬((0 : Int) ≤ e.certaintyDegree ∧ 0 < e.certaintyDegree) ∧
               ¬(e.certaintyDegree ≤ -(0 : Int) ∧ e.certaintyDegree < 0) := by
     omega
-  have hRes := underdetermined_projects_neither_cannot_seal
+  obtain ⟨cons, hCons, hFde, _, hSeal⟩ := underdetermined_projects_neither_cannot_seal
     e knownValue 0 contradictionThreshold hDom hNotOver hGap
-  exact ⟨hRes.1, hRes.2.2⟩
+  refine ⟨cons, ?_, hFde, hSeal⟩
+  have hEq : e.mu = e.lambda := by unfold certaintyDegree at hZero; omega
+  constructor
+  · intro hc; have hOr := hCons.mp hc; omega
+  · intro ⟨h1, _⟩; exact hCons.mpr (Or.inl h1)
+
+/-- `5B`: Pure one-sided or `(0, 0)` gaps project cleanly to `.pureGap` and `(.neither, .consistent)`. -/
+theorem pure_gap_projects_neither_consistent
+    (e : AnnotatedEvidence) (knownValue certaintyThreshold contradictionThreshold : Int)
+    (hDom : 0 ≤ certaintyThreshold ∧ certaintyThreshold ≤ scale ∧
+            0 ≤ contradictionThreshold ∧ contradictionThreshold ≤ scale)
+    (hNotOver : e.contradictionDegree ≤ 0)
+    (hGap : ¬(certaintyThreshold ≤ e.certaintyDegree ∧ 0 < e.certaintyDegree) ∧
+            ¬(e.certaintyDegree ≤ -certaintyThreshold ∧ e.certaintyDegree < 0))
+    (hPure : e.mu = 0 ∨ e.lambda = 0) :
+    e.projectLpa2v certaintyThreshold contradictionThreshold = .ok .pureGap ∧
+    e.projectFde certaintyThreshold contradictionThreshold = .ok (.neither, .consistent) ∧
+    e.toFilter1Claim knownValue certaintyThreshold contradictionThreshold =
+      .ok ⟨.applicableUnknown, .neither, .consistent⟩ ∧
+    ∀ c, e.toFilter1Claim knownValue certaintyThreshold contradictionThreshold = .ok c → c.canSeal = false := by
+  have hProj := lpa2v_under_or_gap_proj e certaintyThreshold contradictionThreshold hDom hNotOver hGap
+  have hNotTie : (e.certaintyDegree == 0 && e.contradictionDegree == 0) = false := by
+    rw [Bool.and_eq_false_iff, beq_eq_false_iff_ne, beq_eq_false_iff_ne]
+    unfold certaintyDegree contradictionDegree
+    have hsc : scale = 1000000 := rfl
+    by_cases h1 : e.mu - e.lambda = 0
+    · right; rcases hPure with h | h <;> omega
+    · left; exact h1
+  have hNotBi : (e.mu > 0 && e.lambda > 0) = false := by
+    rw [Bool.and_eq_false_iff]
+    rcases hPure with h | h
+    · left; apply decide_eq_false; omega
+    · right; apply decide_eq_false; omega
+  have hPureP : e.projectLpa2v certaintyThreshold contradictionThreshold = .ok .pureGap := by
+    rw [hProj, hNotTie, hNotBi]; rfl
+  refine ⟨hPureP, ?_, ?_, ?_⟩
+  · simp [projectFde, hPureP, Lpa2vProjection.toFdePair]
+  · simp [toFilter1Claim, toFilter1ClaimPolarized, hPureP]
+  · intro c hc; simp [toFilter1Claim, toFilter1ClaimPolarized, hPureP] at hc; subst hc; decide
+
+/-- `5B`: Saturated `(scale/2, scale/2)` ties project to `.saturatedTie` and `(.neither, .contested)`. -/
+theorem saturated_tie_projects_neither_contested
+    (e : AnnotatedEvidence) (knownValue certaintyThreshold contradictionThreshold : Int)
+    (hDom : 0 ≤ certaintyThreshold ∧ certaintyThreshold ≤ scale ∧
+            0 ≤ contradictionThreshold ∧ contradictionThreshold ≤ scale)
+    (hTie : e.certaintyDegree = 0 ∧ e.contradictionDegree = 0) :
+    e.projectLpa2v certaintyThreshold contradictionThreshold = .ok .saturatedTie ∧
+    e.projectFde certaintyThreshold contradictionThreshold = .ok (.neither, .contested) ∧
+    e.toFilter1Claim knownValue certaintyThreshold contradictionThreshold =
+      .ok ⟨.applicableUnknown, .neither, .contested⟩ ∧
+    ∀ c, e.toFilter1Claim knownValue certaintyThreshold contradictionThreshold = .ok c → c.canSeal = false := by
+  have hNotOver : e.contradictionDegree ≤ 0 := by omega
+  have hGap : ¬(certaintyThreshold ≤ e.certaintyDegree ∧ 0 < e.certaintyDegree) ∧
+              ¬(e.certaintyDegree ≤ -certaintyThreshold ∧ e.certaintyDegree < 0) := by omega
+  have hProj := lpa2v_under_or_gap_proj e certaintyThreshold contradictionThreshold hDom hNotOver hGap
+  have hTieB : (e.certaintyDegree == 0 && e.contradictionDegree == 0) = true := by
+    simp [hTie.1, hTie.2]
+  have hSat : e.projectLpa2v certaintyThreshold contradictionThreshold = .ok .saturatedTie := by
+    rw [hProj, hTieB]; rfl
+  refine ⟨hSat, ?_, ?_, ?_⟩
+  · simp [projectFde, hSat, Lpa2vProjection.toFdePair]
+  · simp [toFilter1Claim, toFilter1ClaimPolarized, hSat]
+  · intro c hc; simp [toFilter1Claim, toFilter1ClaimPolarized, hSat] at hc; subst hc; decide
+
+/-- `5B`: Sub-saturated bilateral underdetermination (`mu > 0, lambda > 0, G_ct < 0`) projects to `.bilateralUnderdetermined` and `(.neither, .contested)`. -/
+theorem bilateral_underdetermined_projects_neither_contested
+    (e : AnnotatedEvidence) (knownValue certaintyThreshold contradictionThreshold : Int)
+    (hDom : 0 ≤ certaintyThreshold ∧ certaintyThreshold ≤ scale ∧
+            0 ≤ contradictionThreshold ∧ contradictionThreshold ≤ scale)
+    (hUnder : e.contradictionDegree < 0)
+    (hPos : 0 < e.mu ∧ 0 < e.lambda)
+    (hGap : ¬(certaintyThreshold ≤ e.certaintyDegree ∧ 0 < e.certaintyDegree) ∧
+            ¬(e.certaintyDegree ≤ -certaintyThreshold ∧ e.certaintyDegree < 0)) :
+    e.projectLpa2v certaintyThreshold contradictionThreshold = .ok .bilateralUnderdetermined ∧
+    e.projectFde certaintyThreshold contradictionThreshold = .ok (.neither, .contested) ∧
+    ∀ c, e.toFilter1Claim knownValue certaintyThreshold contradictionThreshold = .ok c → c.canSeal = false := by
+  have hNotOver : e.contradictionDegree ≤ 0 := by omega
+  have hProj := lpa2v_under_or_gap_proj e certaintyThreshold contradictionThreshold hDom hNotOver hGap
+  have hNotTie : (e.certaintyDegree == 0 && e.contradictionDegree == 0) = false := by
+    rw [Bool.and_eq_false_iff, beq_eq_false_iff_ne, beq_eq_false_iff_ne]; right; omega
+  have hBiB : (e.mu > 0 && e.lambda > 0) = true := by
+    simp [hPos.1, hPos.2]
+  have hRes : e.projectLpa2v certaintyThreshold contradictionThreshold = .ok .bilateralUnderdetermined := by
+    rw [hProj, hNotTie, hBiB]; rfl
+  refine ⟨hRes, ?_, ?_⟩
+  · simp [projectFde, hRes, Lpa2vProjection.toFdePair]
+  · intro c hc; simp [toFilter1Claim, toFilter1ClaimPolarized, hRes] at hc; subst hc; decide
+
+/-- `4A` polarity guard: a refutation (`proj = .false`) without an explicit negative witness never wraps the affirmative payload as sealable `known`. -/
+theorem false_without_negative_payload_cannot_seal
+    (e : AnnotatedEvidence) (affirmativeValue certaintyThreshold contradictionThreshold : Int)
+    (hDom : 0 ≤ certaintyThreshold ∧ certaintyThreshold ≤ scale ∧
+            0 ≤ contradictionThreshold ∧ contradictionThreshold ≤ scale)
+    (hNotOver : e.contradictionDegree ≤ 0)
+    (hNeg : e.certaintyDegree ≤ -certaintyThreshold ∧ e.certaintyDegree < 0) :
+    e.projectLpa2v certaintyThreshold contradictionThreshold = .ok .false ∧
+    e.toFilter1Claim affirmativeValue certaintyThreshold contradictionThreshold =
+      .ok ⟨.applicableUnknown, .false, .contested⟩ ∧
+    ∀ c, e.toFilter1Claim affirmativeValue certaintyThreshold contradictionThreshold = .ok c →
+      c.canSeal = false := by
+  have hcond := threshold_cond_false hDom
+  have hNotGt0 : ¬(e.contradictionDegree > 0) := by omega
+  have hPos : (decide (e.certaintyDegree ≥ certaintyThreshold) && decide (e.certaintyDegree > 0)) = false := by
+    rw [Bool.and_eq_false_iff]; right; apply decide_eq_false; omega
+  have hNegB : (decide (e.certaintyDegree ≤ -certaintyThreshold) && decide (e.certaintyDegree < 0)) = true := by
+    simp [hNeg.1, hNeg.2]
+  have hRes : e.projectLpa2v certaintyThreshold contradictionThreshold = .ok .false := by
+    unfold projectLpa2v
+    simp only [hcond, Bool.false_eq_true, ↓reduceIte, hNotGt0]
+    rw [hPos]
+    simp only [Bool.false_eq_true, ↓reduceIte]
+    rw [hNegB]
+    simp
+  have hc : e.toFilter1Claim affirmativeValue certaintyThreshold contradictionThreshold =
+      .ok ⟨.applicableUnknown, .false, .contested⟩ := by
+    simp [toFilter1Claim, toFilter1ClaimPolarized, hRes]
+  refine ⟨hRes, hc, ?_⟩
+  intro c hEq; rw [hc] at hEq; cases hEq; decide
+
+/-- Every `Filter1Claim` emitted by `toFilter1ClaimPolarized` satisfies `1A-tight` `isCanonical`. -/
+theorem toFilter1Claim_isCanonical
+    (e : AnnotatedEvidence) (affirmativeValue : Int) (negativeValue : Option Int)
+    (certaintyThreshold contradictionThreshold : Int) (c : Filter1Claim)
+    (hOk : e.toFilter1ClaimPolarized affirmativeValue negativeValue certaintyThreshold contradictionThreshold = .ok c) :
+    c.isCanonical := by
+  unfold toFilter1ClaimPolarized at hOk
+  cases h : e.projectLpa2v certaintyThreshold contradictionThreshold with
+  | error err => simp [h] at hOk
+  | ok proj =>
+    simp [h] at hOk
+    subst hOk
+    cases proj with
+    | false =>
+      cases negativeValue <;> simp [Filter1Claim.isCanonical, CoddValue.isKnown]
+    | _ => simp [Filter1Claim.isCanonical, CoddValue.isKnown]
 
 end AnnotatedEvidence
 
@@ -218,15 +502,19 @@ theorem overdetermined_evidence_triggers_reopen
     (claim : Filter1Claim) (c : ReopenContract)
     (hDom : 0 ≤ certaintyThreshold ∧ certaintyThreshold ≤ scale ∧
             0 ≤ contradictionThreshold ∧ contradictionThreshold ≤ scale)
-    (hOver : e.contradictionDegree > contradictionThreshold)
+    (hOver : e.contradictionDegree > 0)
     (hClaim : e.toFilter1Claim knownValue certaintyThreshold contradictionThreshold = .ok claim) :
     claim.canSeal = false ∧ (claim.gateReopen c).canRelease = false := by
-  have hNoSeal := (AnnotatedEvidence.overdetermined_projects_both_cannot_seal
-    e knownValue certaintyThreshold contradictionThreshold hDom hOver).2.2 claim hClaim
+  have hNoSeal := (AnnotatedEvidence.any_overdetermined_cannot_seal
+    e knownValue none certaintyThreshold contradictionThreshold hDom hOver).2.2 claim hClaim
   exact ⟨hNoSeal, (unsealable_claim_triggers_reopen_quarantine claim c hNoSeal).2.2.2.2⟩
 
 
-/-! ## 3. Logics of Formal Inconsistency (`LFI` / `mbC`) -/
+/-! ## 3. Logics of Formal Inconsistency (`LFI` / `mbC`)
+
+`MbcValuation` models local consistency containment (`neg_law` and `cons_law`) over `LfiForm`.
+Open formal obligation: a formal semantic embedding theorem linking `FdeState` directly to
+`MbcValuation` remains tracked outside this module alongside the `stoch-host` operational boundary. -/
 
 inductive LfiForm where
   | atom (n : Nat)
@@ -311,20 +599,37 @@ theorem mbc_local_classicality_under_circ (v : MbcValuation) (a : LfiForm)
   | true => rw [v.cons_law a hcons ha]; rfl
 
 
-/-! ## 4. Paraconsistent Operational Coupling (`FdeState` × `Accept` / `Step`) -/
+/-! ## 4. Paraconsistent Operational Coupling (`FdeState` × `Accept` / `Step`)
+
+Boundary declaration: `stoch-core::step` remains Pure-TCB and dependency-free (`gate_c5`);
+the operational wrappers `acceptTxParaconsistent`, `acceptTxWithClaim`, `stepParaconsistent`,
+and `stepWithClaim` mirror the Rust implementation in `crates/host-workspace/stoch-host/src/paraconsistent.rs`. -/
 
 inductive ParaconsistentVerdict where
   | classical (out : Out)
+  | classicalNegative (out : Out)
   | quarantineGap
   | quarantineGlut
+  | quarantineContested
   deriving DecidableEq
 
-/-- Pre-decisional Filter I wrapper around `accept` using Belnap--Dunn `FdeState`. -/
+/-- Pre-decisional Filter I wrapper around `accept` separating affirmative (`.true`) from
+refutation (`.false`) classical verdicts (`4A`). -/
 def acceptTxParaconsistent (tx : Tx) (epistemicState : FdeState) : ParaconsistentVerdict :=
   match epistemicState with
   | .neither => .quarantineGap
   | .both    => .quarantineGlut
-  | .true | .false => .classical (accept tx)
+  | .true    => .classical (accept tx)
+  | .false   => .classicalNegative (accept tx)
+
+/-- Coupled Filter I `accept` gate enforcing `Filter1Claim.canSeal` before any classical dispatch. -/
+def acceptTxWithClaim (tx : Tx) (claim : Filter1Claim) : ParaconsistentVerdict :=
+  match claim.fde with
+  | .both    => .quarantineGlut
+  | .neither => .quarantineGap
+  | .true | .false =>
+    if claim.canSeal then acceptTxParaconsistent tx claim.fde
+    else .quarantineContested
 
 /-- Fuses deterministic-pole and stochological-pole `FdeState` testimony via information-order join. -/
 def fusePoles (detPole stochPole : FdeState) : FdeState :=
@@ -340,20 +645,60 @@ theorem glut_and_gap_block_interior_approval (tx : Tx) :
     acceptTxParaconsistent tx .neither ≠ .classical (.ok .interior) := by
   constructor <;> simp [acceptTxParaconsistent]
 
-/-- Regime operator coupled with `FdeState`: vital preemption (`tts ≤ ttrEff`) precedes conflict quarantine. -/
+/-- `4A`: Refutation testimony (`.false`) produces `.classicalNegative`, never affirmative `.classical (.ok .interior)`. -/
+theorem false_produces_classicalNegative_not_affirmative (tx : Tx) :
+    acceptTxParaconsistent tx .false = .classicalNegative (accept tx) ∧
+    acceptTxParaconsistent tx .false ≠ .classical (.ok .interior) := by
+  simp [acceptTxParaconsistent]
+
+/-- Any unsealable `Filter1Claim` blocks both `.classical` and `.classicalNegative` dispatch. -/
+theorem unsealable_claim_blocks_classical_accept (tx : Tx) (claim : Filter1Claim)
+    (hNoSeal : claim.canSeal = false) :
+    ∀ out, acceptTxWithClaim tx claim ≠ .classical out ∧
+           acceptTxWithClaim tx claim ≠ .classicalNegative out := by
+  intro out
+  rcases claim with ⟨v, f, k⟩
+  cases f <;> simp [acceptTxWithClaim, hNoSeal]
+
+/-- Regime operator coupled with `FdeState` (`4A`): delegates to `step s`, keeps vital/channel/T5
+preemption ahead of `.both`/`.neither`, and under `.false` reduces post-guard Q3 action regimes
+(`bufferedAction`, `reversibleFractionalProbe`, `irreversibleProbeRefused`, `probeUnderflow`)
+to `.noAction` while preserving `T5`, `incomplete`, `reopenSealed`, floors, `T7`, and `lethalOmission`. -/
 def stepParaconsistent (s : State) (epistemicState : FdeState) : Except CoreError Regime :=
-  if s.params.clocksMissing || s.params.tts < 0 || s.params.ttrEff < 0 then
-    if s.params.govCorrupt then .ok (.algedonicHalt .governanceChannel)
-    else .ok (.quarantine .t5)
-  else if s.params.tts ≤ s.params.ttrEff then
-    if s.params.govCorrupt then .ok (.algedonicHalt .survivalAndGovernance)
-    else .ok (.algedonicHalt .survivalLatency)
-  else if s.params.govCorrupt then
-    .ok (.algedonicHalt .governanceChannel)
-  else match epistemicState with
-    | .both => .ok (.quarantine .t1)
-    | .neither => .ok (.quarantine .t2)
-    | .true | .false => step s
+  let base := step s
+  match epistemicState with
+  | .true => base
+  | .false =>
+    match base with
+    | .ok .bufferedAction
+    | .ok (.reversibleFractionalProbe _)
+    | .ok (.algedonicHalt .irreversibleProbeRefused)
+    | .ok .noAction
+    | .error .probeUnderflow => .ok .noAction
+    | other => other
+  | .both =>
+    match base with
+    | .ok (.algedonicHalt .survivalLatency)
+    | .ok (.algedonicHalt .survivalAndGovernance)
+    | .ok (.algedonicHalt .governanceChannel)
+    | .ok (.quarantine .t5) => base
+    | _ => .ok (.quarantine .t1)
+  | .neither =>
+    match base with
+    | .ok (.algedonicHalt .survivalLatency)
+    | .ok (.algedonicHalt .survivalAndGovernance)
+    | .ok (.algedonicHalt .governanceChannel)
+    | .ok (.quarantine .t5) => base
+    | _ => .ok (.quarantine .t2)
+
+/-- Coupled Regime operator enforcing `Filter1Claim.canSeal` before executing classical actions. -/
+def stepWithClaim (s : State) (claim : Filter1Claim) : Except CoreError Regime :=
+  match claim.fde with
+  | .both => stepParaconsistent s .both
+  | .neither => stepParaconsistent s .neither
+  | .true | .false =>
+    if claim.canSeal then stepParaconsistent s claim.fde
+    else stepParaconsistent s .both
 
 /-- Vital preemption (`tts ≤ ttrEff`) overrides any epistemic state, including active `both` glut. -/
 theorem vital_preemption_overrides_glut (s : State) (st : FdeState)
@@ -363,20 +708,78 @@ theorem vital_preemption_overrides_glut (s : State) (st : FdeState)
       .ok (.algedonicHalt (if s.params.govCorrupt then .survivalAndGovernance else .survivalLatency)) := by
   have hb : (s.params.clocksMissing || s.params.tts < 0 || s.params.ttrEff < 0) = false := by
     simp [hclk.1, show ¬(s.params.tts < 0) by omega, show ¬(s.params.ttrEff < 0) by omega]
-  unfold stepParaconsistent
-  simp [hb, hruin]
-  cases s.params.govCorrupt <;> rfl
+  have hstep : step s = .ok (.algedonicHalt (if s.params.govCorrupt then .survivalAndGovernance else .survivalLatency)) := by
+    unfold step
+    simp [hb, hruin]
+    cases s.params.govCorrupt <;> rfl
+  cases st <;> cases hgov : s.params.govCorrupt <;> simp_all [stepParaconsistent]
 
 /-- Under active glut (`both`), ordinary external actions (`bufferedAction`, `reversibleFractionalProbe`) are blocked. -/
 theorem glut_quarantines_ordinary_action (s : State) :
     stepParaconsistent s .both ≠ .ok .bufferedAction ∧
     ∀ q, stepParaconsistent s .both ≠ .ok (.reversibleFractionalProbe q) := by
   unfold stepParaconsistent
-  split
-  · split <;> simp
-  · split
-    · split <;> simp
-    · split <;> simp
+  cases step s with
+  | error e => simp
+  | ok r =>
+    cases r with
+    | algedonicHalt cause => cases cause <;> simp
+    | quarantine slot => cases slot <;> simp
+    | _ => simp
+
+/-- `4A`: Under refutation (`.false`), ordinary external actions are blocked while all pre-Q3
+safety, floor, quarantine, and lethal-omission guards remain intact, and `.bufferedAction` folds to `.noAction`. -/
+theorem false_returns_noAction_after_safety_guards (s : State) :
+    (stepParaconsistent s .false ≠ .ok .bufferedAction ∧
+      ∀ q, stepParaconsistent s .false ≠ .ok (.reversibleFractionalProbe q)) ∧
+    ((∀ slot, step s = .ok (.quarantine slot) → stepParaconsistent s .false = .ok (.quarantine slot)) ∧
+     (∀ c, step s = .ok (.inwardAction c) → stepParaconsistent s .false = .ok (.inwardAction c)) ∧
+     (step s = .ok (.algedonicHalt .lethalOmissionImpasse) →
+       stepParaconsistent s .false = .ok (.algedonicHalt .lethalOmissionImpasse)) ∧
+     (step s = .ok .bufferedAction → stepParaconsistent s .false = .ok .noAction)) := by
+  refine ⟨?_, ?_, ?_, ?_, ?_⟩
+  · constructor
+    · unfold stepParaconsistent
+      cases step s with
+      | error e => cases e <;> simp
+      | ok r =>
+        cases r with
+        | algedonicHalt cause => cases cause <;> simp
+        | _ => simp
+    · intro q
+      unfold stepParaconsistent
+      cases step s with
+      | error e => cases e <;> simp
+      | ok r =>
+        cases r with
+        | algedonicHalt cause => cases cause <;> simp
+        | _ => simp
+  · intro slot h; simp [stepParaconsistent, h]
+  · intro c h; simp [stepParaconsistent, h]
+  · intro h; simp [stepParaconsistent, h]
+  · intro h; simp [stepParaconsistent, h]
+
+/-- Unsealable `Filter1Claim` values block ordinary actions (`bufferedAction`, `reversibleFractionalProbe`). -/
+theorem stepWithClaim_unsealable_blocks_ordinary_action (s : State) (claim : Filter1Claim)
+    (hNoSeal : claim.canSeal = false) :
+    stepWithClaim s claim ≠ .ok .bufferedAction ∧
+    ∀ q, stepWithClaim s claim ≠ .ok (.reversibleFractionalProbe q) := by
+  have hNeither : stepParaconsistent s .neither ≠ .ok .bufferedAction ∧
+      ∀ q, stepParaconsistent s .neither ≠ .ok (.reversibleFractionalProbe q) := by
+    unfold stepParaconsistent
+    cases step s with
+    | error e => simp
+    | ok r =>
+      cases r with
+      | algedonicHalt cause => cases cause <;> simp
+      | quarantine slot => cases slot <;> simp
+      | _ => simp
+  rcases claim with ⟨v, f, k⟩
+  cases f <;> simp only [stepWithClaim, hNoSeal, Bool.false_eq_true, ↓reduceIte]
+  · exact hNeither
+  · exact glut_quarantines_ordinary_action s
+  · exact glut_quarantines_ordinary_action s
+  · exact glut_quarantines_ordinary_action s
 
 
 /-! ## 5. Limit Clause Contract Theorems (Koopman, Closed Stochastics, Leontief, OLC, MNAR) -/

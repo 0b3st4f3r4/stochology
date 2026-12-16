@@ -59,3 +59,13 @@ def allowedAxioms : List Name :=
 #print axioms Stochology.compensatory_mean_hides_collapse
 #print axioms Stochology.uncalibrated_charts_flip_bottleneck
 #print axioms Stochology.mnar_archive_hides_true_loss
+#print axioms Stochology.Filter1Claim.mergeClaim_no_seal_from_unsealable
+#print axioms Stochology.Filter1Claim.notAskable_plus_glut_preserves_notAskable_and_glut
+#print axioms Stochology.AnnotatedEvidence.subthreshold_overdetermined_cannot_seal
+#print axioms Stochology.AnnotatedEvidence.pure_gap_projects_neither_consistent
+#print axioms Stochology.AnnotatedEvidence.saturated_tie_projects_neither_contested
+#print axioms Stochology.AnnotatedEvidence.false_without_negative_payload_cannot_seal
+#print axioms Stochology.false_produces_classicalNegative_not_affirmative
+#print axioms Stochology.unsealable_claim_blocks_classical_accept
+#print axioms Stochology.false_returns_noAction_after_safety_guards
+#print axioms Stochology.stepWithClaim_unsealable_blocks_ordinary_action

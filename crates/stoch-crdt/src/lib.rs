@@ -38,8 +38,10 @@ pub use dtn::{StoreCarryBundle, StoreCarryQueue};
 pub use epoch::{LeontiefEpochState, SpentCapabilities};
 pub use rehab::{ExilePhase, RehabLattice, RehabPolicy};
 pub use witness::{
-    cross_witness_median, cross_witness_reconcile, cross_witness_reconcile_quorum,
-    EquivocationCertificate, SignedWitness, WitnessOutcome,
+    cross_witness_median, cross_witness_reconcile, cross_witness_reconcile_audited,
+    cross_witness_reconcile_quorum, cross_witness_reconcile_quorum_audited,
+    EquivocationCertificate, SignedWitness, WitnessAuditReport, WitnessDiscard,
+    WitnessDiscardReason, WitnessOutcome,
 };
 
 /// Fixed-point unit corresponding to `1.0` in millionths.

@@ -295,4 +295,498 @@ theorem isotonicProjection_block_sum_zero {n : ℕ} {y xhat : EuclideanSpace ℝ
     rw [← hunion, Finset.sum_union hdisj, add_sub_cancel_right]
   rw [hsplit, htailA, htailB, sub_zero]
 
+section PreorderCone
+
+/-- The preorder-isotonic cone induced by a tie-bearing score vector `p : Fin n → ℝ`:
+every `x ∈ preorderCone p` respects `p i ≤ p j → x i ≤ x j` (and hence collapses ties `p i = p j → x i = x j`). -/
+def preorderCone {n : ℕ} (p : Fin n → ℝ) : Set (EuclideanSpace ℝ (Fin n)) :=
+  {x | ∀ i j : Fin n, p i ≤ p j → x.ofLp i ≤ x.ofLp j}
+
+/-- The polar cone of `preorderCone p`. -/
+def polarPreorderCone {n : ℕ} (p : Fin n → ℝ) : Set (EuclideanSpace ℝ (Fin n)) :=
+  {u | ∀ z ∈ preorderCone p, inner ℝ u z ≤ 0}
+
+/-- Indicator vector `1_S` in `EuclideanSpace ℝ (Fin n)`. -/
+def indicatorVec {n : ℕ} (S : Finset (Fin n)) : EuclideanSpace ℝ (Fin n) :=
+  WithLp.toLp 2 (fun j => if j ∈ S then (1 : ℝ) else 0)
+
+/-- `U` is upward-closed under the preorder induced by `p`. -/
+def isPreorderUpper {n : ℕ} (p : Fin n → ℝ) (U : Finset (Fin n)) : Prop :=
+  ∀ i j : Fin n, i ∈ U → p i ≤ p j → j ∈ U
+
+/-- `L` is downward-closed under the preorder induced by `p`. -/
+def isPreorderLower {n : ℕ} (p : Fin n → ℝ) (L : Finset (Fin n)) : Prop :=
+  ∀ i j : Fin n, j ∈ L → p i ≤ p j → i ∈ L
+
+/-- Upper level-set indicator `1_{t ≤ p j}` in `EuclideanSpace ℝ (Fin n)`. -/
+noncomputable def upperLevelVec {n : ℕ} (p : Fin n → ℝ) (t : ℝ) : EuclideanSpace ℝ (Fin n) :=
+  WithLp.toLp 2 (fun j => if t ≤ p j then (1 : ℝ) else 0)
+
+/-- `preorderCone p` bundled as a `ConvexCone ℝ`. -/
+def preorderConvexCone {n : ℕ} (p : Fin n → ℝ) : ConvexCone ℝ (EuclideanSpace ℝ (Fin n)) where
+  carrier := preorderCone p
+  smul_mem' _ hc _ hx i j hij := mul_le_mul_of_nonneg_left (hx i j hij) (le_of_lt hc)
+  add_mem' _ hx _ hy i j hij := add_le_add (hx i j hij) (hy i j hij)
+
+lemma preorderCone_tie_eq {n : ℕ} {p : Fin n → ℝ} {x : EuclideanSpace ℝ (Fin n)}
+    (hx : x ∈ preorderCone p) {i j : Fin n} (htie : p i = p j) : x.ofLp i = x.ofLp j :=
+  le_antisymm (hx i j htie.le) (hx j i htie.symm.le)
+
+/-- `CE-5`: `isotonicCone 2` is strictly larger than `preorderCone p` when `p` has ties (`p = ![0, 0]`). -/
+theorem isotonicCone_strictly_larger_than_preorderCone_tie :
+    let p : Fin 2 → ℝ := ![0, 0]
+    let x : EuclideanSpace ℝ (Fin 2) := WithLp.toLp 2 ![0, 1]
+    x ∈ isotonicCone 2 ∧ x ∉ preorderCone p := by
+  refine ⟨?_, ?_⟩
+  · intro i j hij
+    fin_cases i <;> fin_cases j <;> simp_all
+  · intro hx
+    have h10 : (WithLp.toLp 2 (![0, 1] : Fin 2 → ℝ)).ofLp 1 ≤
+        (WithLp.toLp 2 (![0, 1] : Fin 2 → ℝ)).ofLp 0 :=
+      hx 1 0 (by simp)
+    norm_num at h10
+
+lemma zero_mem_preorderCone {n : ℕ} (p : Fin n → ℝ) :
+    (0 : EuclideanSpace ℝ (Fin n)) ∈ preorderCone p :=
+  fun _ _ _ => le_rfl
+
+lemma constVec_mem_preorderCone {n : ℕ} (p : Fin n → ℝ) (c : ℝ) :
+    constVec n c ∈ preorderCone p :=
+  fun _ _ _ => le_rfl
+
+lemma indicatorVec_mem_preorderCone_of_upper {n : ℕ} {p : Fin n → ℝ} {U : Finset (Fin n)}
+    (hU : isPreorderUpper p U) : indicatorVec U ∈ preorderCone p := by
+  intro i j hij
+  dsimp [indicatorVec]
+  split_ifs with hi hj hj
+  · exact le_rfl
+  · exact absurd (hU i j hi hij) hj
+  · exact zero_le_one
+  · exact le_rfl
+
+lemma upperLevelVec_mem_preorderCone {n : ℕ} (p : Fin n → ℝ) (t : ℝ) :
+    upperLevelVec p t ∈ preorderCone p := by
+  intro i j hij
+  dsimp [upperLevelVec]
+  split_ifs with hi hj hj
+  · exact le_rfl
+  · exact absurd (le_trans hi hij) hj
+  · exact zero_le_one
+  · exact le_rfl
+
+lemma preorderCone_nonempty {n : ℕ} (p : Fin n → ℝ) : (preorderCone p).Nonempty :=
+  ⟨0, zero_mem_preorderCone p⟩
+
+lemma preorderCone_convex {n : ℕ} (p : Fin n → ℝ) : Convex ℝ (preorderCone p) :=
+  (preorderConvexCone p).convex
+
+lemma preorderCone_isClosed {n : ℕ} (p : Fin n → ℝ) : IsClosed (preorderCone p) := by
+  have hEq : preorderCone p =
+      ⋂ (i : Fin n) (j : Fin n) (_ : p i ≤ p j),
+        {x : EuclideanSpace ℝ (Fin n) | x.ofLp i ≤ x.ofLp j} := by
+    ext x
+    simp [preorderCone]
+  rw [hEq]
+  refine isClosed_iInter fun i => isClosed_iInter fun j => isClosed_iInter fun _ => ?_
+  exact isClosed_le (PiLp.continuous_apply 2 (fun _ => ℝ) i)
+    (PiLp.continuous_apply 2 (fun _ => ℝ) j)
+
+lemma preorderCone_isComplete {n : ℕ} (p : Fin n → ℝ) : IsComplete (preorderCone p) :=
+  (preorderCone_isClosed p).isComplete
+
+/-- Existence of the Euclidean projection onto `preorderCone p`. -/
+theorem exists_preorderProjection {n : ℕ} (p : Fin n → ℝ) (y : EuclideanSpace ℝ (Fin n)) :
+    ∃ xhat ∈ preorderCone p, ‖y - xhat‖ = ⨅ w : preorderCone p, ‖y - w‖ :=
+  exists_norm_eq_iInf_of_complete_convex (preorderCone_nonempty p)
+    (preorderCone_isComplete p) (preorderCone_convex p) y
+
+/-- Variational inequality characterizing the `preorderCone p` projection. -/
+theorem preorderProjection_iff_inner_le_zero {n : ℕ} {p : Fin n → ℝ}
+    {y xhat : EuclideanSpace ℝ (Fin n)} (hx : xhat ∈ preorderCone p) :
+    (‖y - xhat‖ = ⨅ w : preorderCone p, ‖y - w‖) ↔
+      ∀ z ∈ preorderCone p, inner ℝ (y - xhat) (z - xhat) ≤ 0 :=
+  norm_eq_iInf_iff_real_inner_le_zero (preorderCone_convex p) hx
+
+/-- Uniqueness of the `preorderCone p` Euclidean projection. -/
+theorem preorderProjection_unique {n : ℕ} {p : Fin n → ℝ}
+    {y x₁ x₂ : EuclideanSpace ℝ (Fin n)} (hx₁ : x₁ ∈ preorderCone p) (hx₂ : x₂ ∈ preorderCone p)
+    (h₁ : ∀ z ∈ preorderCone p, inner ℝ (y - x₁) (z - x₁) ≤ 0)
+    (h₂ : ∀ z ∈ preorderCone p, inner ℝ (y - x₂) (z - x₂) ≤ 0) : x₁ = x₂ :=
+  have ha : inner ℝ (y - x₁) (x₂ - x₁) ≤ 0 := h₁ x₂ hx₂
+  have hb : inner ℝ (y - x₂) (x₁ - x₂) ≤ 0 := h₂ x₁ hx₁
+  have hsq : ‖x₁ - x₂‖ ^ 2 ≤ 0 := by
+    have hsum : inner ℝ (y - x₁) (x₂ - x₁) + inner ℝ (y - x₂) (x₁ - x₂) = ‖x₁ - x₂‖ ^ 2 := by
+      have hneg : x₁ - x₂ = -(x₂ - x₁) := by abel
+      have h1 : (y - x₁) - (y - x₂) = x₂ - x₁ := by abel
+      rw [hneg, inner_neg_right, ← sub_eq_add_neg, ← inner_sub_left, h1,
+        real_inner_self_eq_norm_sq, norm_neg]
+    linarith
+  sub_eq_zero.mp (norm_eq_zero.mp (sq_eq_zero_iff.mp (le_antisymm hsq (sq_nonneg _))))
+
+/-- Moreau/KKT characterization of the `preorderCone p` projection:
+`∀ z ∈ K_p, ⟪y - xhat, z - xhat⟫ ≤ 0` iff `y - xhat ∈ K_p°` and `⟪y - xhat, xhat⟫ = 0`. -/
+theorem preorderProjection_iff_moreau {n : ℕ} {p : Fin n → ℝ}
+    {y xhat : EuclideanSpace ℝ (Fin n)} (hx : xhat ∈ preorderCone p) :
+    (∀ z ∈ preorderCone p, inner ℝ (y - xhat) (z - xhat) ≤ 0) ↔
+      (y - xhat ∈ polarPreorderCone p ∧ inner ℝ (y - xhat) xhat = 0) := by
+  constructor
+  · intro h
+    have h0 : inner ℝ (y - xhat) (-xhat) ≤ 0 := by
+      simpa using h 0 (zero_mem_preorderCone p)
+    have hge : 0 ≤ inner ℝ (y - xhat) xhat := by
+      rw [inner_neg_right] at h0; linarith
+    have h2 : (2 : ℝ) • xhat ∈ preorderCone p :=
+      (preorderConvexCone p).smul_mem zero_lt_two hx
+    have hle : inner ℝ (y - xhat) xhat ≤ 0 := by
+      have h2' := h ((2 : ℝ) • xhat) h2
+      have heq : (2 : ℝ) • xhat - xhat = xhat := by rw [two_smul, add_sub_cancel_right]
+      simpa [heq] using h2'
+    have horth : inner ℝ (y - xhat) xhat = 0 := le_antisymm hle hge
+    refine ⟨fun z hz => ?_, horth⟩
+    have hz' := h z hz
+    rw [inner_sub_right, horth, sub_zero] at hz'
+    exact hz'
+  · rintro ⟨hpol, horth⟩ z hz
+    rw [inner_sub_right, horth, sub_zero]
+    exact hpol z hz
+
+/-- Polar residuals of `preorderCone p` sum to zero. -/
+lemma preorder_polar_sum_eq_zero {n : ℕ} {p : Fin n → ℝ}
+    {u : EuclideanSpace ℝ (Fin n)} (hu : u ∈ polarPreorderCone p) :
+    ∑ i : Fin n, u.ofLp i = 0 := by
+  have hpos : inner ℝ u (constVec n 1) ≤ 0 := hu _ (constVec_mem_preorderCone p 1)
+  have hneg : inner ℝ u (constVec n (-1)) ≤ 0 := hu _ (constVec_mem_preorderCone p (-1))
+  rw [PiLp.inner_apply] at hpos hneg
+  simp only [constVec, RCLike.inner_apply, conj_trivial] at hpos hneg
+  have h1 : (∑ i : Fin n, u.ofLp i) ≤ 0 := by simpa using hpos
+  have h2 : -(∑ i : Fin n, u.ofLp i) ≤ 0 := by simpa [Finset.sum_neg_distrib] using hneg
+  linarith
+
+private lemma inner_indicatorVec_eq {n : ℕ} (u : EuclideanSpace ℝ (Fin n)) (S : Finset (Fin n)) :
+    inner ℝ u (indicatorVec S) = ∑ j ∈ S, u.ofLp j := by
+  rw [PiLp.inner_apply]
+  simp only [indicatorVec, RCLike.inner_apply, conj_trivial, ite_mul, one_mul, zero_mul,
+    Finset.sum_ite_mem, Finset.univ_inter]
+
+/-- KKT upper-set inequality: for every `p`-upper set `U`, `∑ j ∈ U, (y j - xhat j) ≤ 0`. -/
+theorem preorderProjection_upperSet_sum_nonpos {n : ℕ} {p : Fin n → ℝ}
+    {y xhat : EuclideanSpace ℝ (Fin n)} (hx : xhat ∈ preorderCone p)
+    (hproj : ∀ z ∈ preorderCone p, inner ℝ (y - xhat) (z - xhat) ≤ 0)
+    {U : Finset (Fin n)} (hU : isPreorderUpper p U) :
+    ∑ j ∈ U, (y.ofLp j - xhat.ofLp j) ≤ 0 := by
+  have hpol : y - xhat ∈ polarPreorderCone p := ((preorderProjection_iff_moreau hx).mp hproj).1
+  have hle := hpol (indicatorVec U) (indicatorVec_mem_preorderCone_of_upper hU)
+  simpa [inner_indicatorVec_eq] using hle
+
+/-- Upper level sets `{j | t ≤ p j}` are `p`-upper, so `∑_{t ≤ p j} (y j - xhat j) ≤ 0`. -/
+theorem preorderProjection_upperLevel_sum_nonpos {n : ℕ} {p : Fin n → ℝ}
+    {y xhat : EuclideanSpace ℝ (Fin n)} (hx : xhat ∈ preorderCone p)
+    (hproj : ∀ z ∈ preorderCone p, inner ℝ (y - xhat) (z - xhat) ≤ 0) (t : ℝ) :
+    ∑ j ∈ Finset.univ.filter (fun j => t ≤ p j), (y.ofLp j - xhat.ofLp j) ≤ 0 := by
+  refine preorderProjection_upperSet_sum_nonpos hx hproj ?_
+  intro i j hi hij
+  simp only [Finset.mem_filter, Finset.mem_univ, true_and] at hi ⊢
+  exact le_trans hi hij
+
+/-- Dual KKT lower-set inequality: for every `p`-lower set `L`, `0 ≤ ∑ j ∈ L, (y j - xhat j)`. -/
+theorem preorderProjection_lowerSet_sum_nonneg {n : ℕ} {p : Fin n → ℝ}
+    {y xhat : EuclideanSpace ℝ (Fin n)} (hx : xhat ∈ preorderCone p)
+    (hproj : ∀ z ∈ preorderCone p, inner ℝ (y - xhat) (z - xhat) ≤ 0)
+    {L : Finset (Fin n)} (hL : isPreorderLower p L) :
+    0 ≤ ∑ j ∈ L, (y.ofLp j - xhat.ofLp j) := by
+  have hU : isPreorderUpper p (Finset.univ \ L) := by
+    intro i j hi hij
+    simp only [Finset.mem_sdiff, Finset.mem_univ, true_and] at hi ⊢
+    intro hj
+    exact hi (hL i j hj hij)
+  have hup := preorderProjection_upperSet_sum_nonpos hx hproj hU
+  have hpol : y - xhat ∈ polarPreorderCone p := ((preorderProjection_iff_moreau hx).mp hproj).1
+  have htot : ∑ j : Fin n, (y.ofLp j - xhat.ofLp j) = 0 := by
+    simpa using preorder_polar_sum_eq_zero hpol
+  have hsplit : ∑ j ∈ Finset.univ \ L, (y.ofLp j - xhat.ofLp j) +
+      ∑ j ∈ L, (y.ofLp j - xhat.ofLp j) = ∑ j : Fin n, (y.ofLp j - xhat.ofLp j) :=
+    Finset.sum_sdiff (Finset.subset_univ L)
+  linarith
+
+private lemma level_gap_pos {n : ℕ} (xhat : EuclideanSpace ℝ (Fin n)) (c : ℝ) :
+    ∃ ε : ℝ, 0 < ε ∧ ∀ j : Fin n, xhat.ofLp j ≠ c → 2 * ε ≤ |xhat.ofLp j - c| := by
+  let diffs := Finset.univ.filter (fun j : Fin n => xhat.ofLp j ≠ c)
+  by_cases hne : diffs.Nonempty
+  · let δ := diffs.inf' hne (fun j => |xhat.ofLp j - c|)
+    have hδ : 0 < δ := (Finset.lt_inf'_iff hne).mpr fun j hj => by
+      have hne_c : xhat.ofLp j ≠ c := (Finset.mem_filter.mp hj).2
+      exact abs_pos.mpr (sub_ne_zero.mpr hne_c)
+    refine ⟨δ / 2, by linarith, fun j hj => ?_⟩
+    have hj_mem : j ∈ diffs := Finset.mem_filter.mpr ⟨Finset.mem_univ j, hj⟩
+    have hle : δ ≤ |xhat.ofLp j - c| := Finset.inf'_le (fun k => |xhat.ofLp k - c|) hj_mem
+    linarith
+  · refine ⟨1 / 2, by norm_num, fun j hj => ?_⟩
+    exact absurd ⟨j, Finset.mem_filter.mpr ⟨Finset.mem_univ j, hj⟩⟩ hne
+
+/-- PAV level-block zero-sum: on any level block `S = {j | xhat j = c}`, the residual sum vanishes. -/
+theorem preorderProjection_level_block_sum_zero {n : ℕ} {p : Fin n → ℝ}
+    {y xhat : EuclideanSpace ℝ (Fin n)} (hx : xhat ∈ preorderCone p)
+    (hproj : ∀ z ∈ preorderCone p, inner ℝ (y - xhat) (z - xhat) ≤ 0) (c : ℝ) :
+    ∑ j ∈ Finset.univ.filter (fun j => xhat.ofLp j = c), (y.ofLp j - xhat.ofLp j) = 0 := by
+  let S := Finset.univ.filter (fun j : Fin n => xhat.ofLp j = c)
+  obtain ⟨ε, hε, hgap⟩ := level_gap_pos xhat c
+  have hmem_plus : xhat + ε • indicatorVec S ∈ preorderCone p := by
+    intro i j hij
+    have hxij : xhat.ofLp i ≤ xhat.ofLp j := hx i j hij
+    simp only [PiLp.add_apply, PiLp.smul_apply, smul_eq_mul, indicatorVec]
+    split_ifs with hi hj hj
+    · linarith
+    · have hi_eq : xhat.ofLp i = c := (Finset.mem_filter.mp hi).2
+      have hj_ne : xhat.ofLp j ≠ c := fun h => hj (Finset.mem_filter.mpr ⟨Finset.mem_univ j, h⟩)
+      have hj_gt : c < xhat.ofLp j := lt_of_le_of_ne (hi_eq ▸ hxij) hj_ne.symm
+      have hg := hgap j hj_ne
+      rw [abs_of_pos (sub_pos.mpr hj_gt)] at hg
+      linarith
+    · have hj_eq : xhat.ofLp j = c := (Finset.mem_filter.mp hj).2
+      have hi_ne : xhat.ofLp i ≠ c := fun h => hi (Finset.mem_filter.mpr ⟨Finset.mem_univ i, h⟩)
+      have hi_lt : xhat.ofLp i < c := lt_of_le_of_ne (hj_eq ▸ hxij) hi_ne
+      have hg := hgap i hi_ne
+      rw [abs_of_neg (sub_neg.mpr hi_lt)] at hg
+      linarith
+    · simpa using hxij
+  have hmem_minus : xhat - ε • indicatorVec S ∈ preorderCone p := by
+    intro i j hij
+    have hxij : xhat.ofLp i ≤ xhat.ofLp j := hx i j hij
+    simp only [PiLp.sub_apply, PiLp.smul_apply, smul_eq_mul, indicatorVec]
+    split_ifs with hi hj hj
+    · linarith
+    · have hi_eq : xhat.ofLp i = c := (Finset.mem_filter.mp hi).2
+      have hj_ne : xhat.ofLp j ≠ c := fun h => hj (Finset.mem_filter.mpr ⟨Finset.mem_univ j, h⟩)
+      have hj_gt : c < xhat.ofLp j := lt_of_le_of_ne (hi_eq ▸ hxij) hj_ne.symm
+      have hg := hgap j hj_ne
+      rw [abs_of_pos (sub_pos.mpr hj_gt)] at hg
+      linarith
+    · have hj_eq : xhat.ofLp j = c := (Finset.mem_filter.mp hj).2
+      have hi_ne : xhat.ofLp i ≠ c := fun h => hi (Finset.mem_filter.mpr ⟨Finset.mem_univ i, h⟩)
+      have hi_lt : xhat.ofLp i < c := lt_of_le_of_ne (hj_eq ▸ hxij) hi_ne
+      have hg := hgap i hi_ne
+      rw [abs_of_neg (sub_neg.mpr hi_lt)] at hg
+      linarith
+    · simpa using hxij
+  have hplus := hproj (xhat + ε • indicatorVec S) hmem_plus
+  have hminus := hproj (xhat - ε • indicatorVec S) hmem_minus
+  rw [add_sub_cancel_left, inner_smul_right, inner_indicatorVec_eq] at hplus
+  rw [sub_sub_cancel_left, inner_neg_right, inner_smul_right, inner_indicatorVec_eq] at hminus
+  simp only [PiLp.sub_apply] at hplus hminus
+  have hle0 : ∑ j ∈ S, (y.ofLp j - xhat.ofLp j) ≤ 0 := nonpos_of_mul_nonpos_right hplus hε
+  have hge0 : 0 ≤ ∑ j ∈ S, (y.ofLp j - xhat.ofLp j) := by
+    have hnn : 0 ≤ ε * ∑ j ∈ S, (y.ofLp j - xhat.ofLp j) := by linarith
+    exact nonneg_of_mul_nonneg_right hnn hε
+  exact le_antisymm hle0 hge0
+
+/-- Block-average constancy: every non-empty PAV level block `S = {j | xhat j = c}` satisfies
+`c = (∑ j ∈ S, y j) / |S|`. -/
+theorem preorderProjection_level_block_average {n : ℕ} {p : Fin n → ℝ}
+    {y xhat : EuclideanSpace ℝ (Fin n)} (hx : xhat ∈ preorderCone p)
+    (hproj : ∀ z ∈ preorderCone p, inner ℝ (y - xhat) (z - xhat) ≤ 0) (c : ℝ)
+    (hne : (Finset.univ.filter (fun j => xhat.ofLp j = c)).Nonempty) :
+    c = (∑ j ∈ Finset.univ.filter (fun j => xhat.ofLp j = c), y.ofLp j) /
+      ((Finset.univ.filter (fun j => xhat.ofLp j = c)).card : ℝ) := by
+  let S := Finset.univ.filter (fun j : Fin n => xhat.ofLp j = c)
+  have hzero := preorderProjection_level_block_sum_zero hx hproj c
+  have hsum_eq : ∑ j ∈ S, xhat.ofLp j = ∑ j ∈ S, y.ofLp j := by
+    have hsub : ∑ j ∈ S, y.ofLp j - ∑ j ∈ S, xhat.ofLp j = 0 := by
+      simpa [Finset.sum_sub_distrib] using hzero
+    linarith
+  have hx_const : ∑ j ∈ S, xhat.ofLp j = (S.card : ℝ) * c := by
+    calc ∑ j ∈ S, xhat.ofLp j
+        = ∑ _j ∈ S, c := Finset.sum_congr rfl fun j hj => (Finset.mem_filter.mp hj).2
+      _ = (S.card : ℝ) * c := by simp [nsmul_eq_mul]
+  have hcard : (0 : ℝ) < (S.card : ℝ) := Nat.cast_pos.mpr hne.card_pos
+  rw [eq_div_iff hcard.ne']
+  linarith
+
+/-- Strict upper/weak-upper level cuts of `xhat` (`{j | c < xhat j}` and `{j | c ≤ xhat j}`) have zero residual sum. -/
+theorem preorderProjection_strictUpper_sum_zero {n : ℕ} {p : Fin n → ℝ}
+    {y xhat : EuclideanSpace ℝ (Fin n)} (hx : xhat ∈ preorderCone p)
+    (hproj : ∀ z ∈ preorderCone p, inner ℝ (y - xhat) (z - xhat) ≤ 0) (c : ℝ) :
+    ∑ j ∈ Finset.univ.filter (fun j => c < xhat.ofLp j), (y.ofLp j - xhat.ofLp j) = 0 ∧
+    ∑ j ∈ Finset.univ.filter (fun j => c ≤ xhat.ofLp j), (y.ofLp j - xhat.ofLp j) = 0 := by
+  let Ugt := Finset.univ.filter (fun j : Fin n => c < xhat.ofLp j)
+  let S := Finset.univ.filter (fun j : Fin n => xhat.ofLp j = c)
+  let Uge := Finset.univ.filter (fun j : Fin n => c ≤ xhat.ofLp j)
+  obtain ⟨ε, hε, hgap⟩ := level_gap_pos xhat c
+  have hmem_plus : xhat + ε • indicatorVec Ugt ∈ preorderCone p := by
+    intro i j hij
+    have hxij : xhat.ofLp i ≤ xhat.ofLp j := hx i j hij
+    simp only [PiLp.add_apply, PiLp.smul_apply, smul_eq_mul, indicatorVec]
+    split_ifs with hi hj hj
+    · linarith
+    · have hi_gt : c < xhat.ofLp i := (Finset.mem_filter.mp hi).2
+      have hj_le : xhat.ofLp j ≤ c :=
+        le_of_not_gt fun h => hj (Finset.mem_filter.mpr ⟨Finset.mem_univ j, h⟩)
+      linarith
+    · linarith
+    · simpa using hxij
+  have hmem_minus : xhat - ε • indicatorVec Ugt ∈ preorderCone p := by
+    intro i j hij
+    have hxij : xhat.ofLp i ≤ xhat.ofLp j := hx i j hij
+    simp only [PiLp.sub_apply, PiLp.smul_apply, smul_eq_mul, indicatorVec]
+    split_ifs with hi hj hj
+    · linarith
+    · have hi_gt : c < xhat.ofLp i := (Finset.mem_filter.mp hi).2
+      have hj_le : xhat.ofLp j ≤ c :=
+        le_of_not_gt fun h => hj (Finset.mem_filter.mpr ⟨Finset.mem_univ j, h⟩)
+      linarith
+    · have hj_gt : c < xhat.ofLp j := (Finset.mem_filter.mp hj).2
+      have hi_le : xhat.ofLp i ≤ c :=
+        le_of_not_gt fun h => hi (Finset.mem_filter.mpr ⟨Finset.mem_univ i, h⟩)
+      have hj_ne : xhat.ofLp j ≠ c := ne_of_gt hj_gt
+      have hg := hgap j hj_ne
+      rw [abs_of_pos (sub_pos.mpr hj_gt)] at hg
+      linarith
+    · simpa using hxij
+  have hplus := hproj (xhat + ε • indicatorVec Ugt) hmem_plus
+  have hminus := hproj (xhat - ε • indicatorVec Ugt) hmem_minus
+  rw [add_sub_cancel_left, inner_smul_right, inner_indicatorVec_eq] at hplus
+  rw [sub_sub_cancel_left, inner_neg_right, inner_smul_right, inner_indicatorVec_eq] at hminus
+  simp only [PiLp.sub_apply] at hplus hminus
+  have hgt_sum : ∑ j ∈ Ugt, (y.ofLp j - xhat.ofLp j) = 0 := by
+    have hle0 : ∑ j ∈ Ugt, (y.ofLp j - xhat.ofLp j) ≤ 0 := nonpos_of_mul_nonpos_right hplus hε
+    have hge0 : 0 ≤ ∑ j ∈ Ugt, (y.ofLp j - xhat.ofLp j) := by
+      have hnn : 0 ≤ ε * ∑ j ∈ Ugt, (y.ofLp j - xhat.ofLp j) := by linarith
+      exact nonneg_of_mul_nonneg_right hnn hε
+    exact le_antisymm hle0 hge0
+  have hS_sum : ∑ j ∈ S, (y.ofLp j - xhat.ofLp j) = 0 :=
+    preorderProjection_level_block_sum_zero hx hproj c
+  have hdisj : Disjoint Ugt S := by
+    rw [Finset.disjoint_left]
+    intro j hj1 hj2
+    have h1 : c < xhat.ofLp j := (Finset.mem_filter.mp hj1).2
+    have h2 : xhat.ofLp j = c := (Finset.mem_filter.mp hj2).2
+    linarith
+  have hunion : Ugt ∪ S = Uge := by
+    ext j
+    simp only [Finset.mem_union, Finset.mem_filter, Finset.mem_univ, true_and, Ugt, S, Uge]
+    constructor
+    · rintro (h | h) <;> linarith
+    · intro h
+      rcases lt_or_eq_of_le h with hlt | heq
+      · exact Or.inl hlt
+      · exact Or.inr heq.symm
+  refine ⟨hgt_sum, ?_⟩
+  change ∑ j ∈ Uge, (y.ofLp j - xhat.ofLp j) = 0
+  rw [← hunion, Finset.sum_union hdisj, hgt_sum, hS_sum, add_zero]
+
+/-- PAV max-min / min-max characterization over `(U*, L*)` and arbitrary `p`-lower / `p`-upper cuts:
+1. Fixing `U* = {j | xhat i ≤ xhat j}` (`isPreorderUpper p U*`), for every `p`-lower set `L`,
+   `|U* ∩ L| * xhat i ≤ ∑_{U* ∩ L} y j` (and hence `xhat i ≤ avg(U* ∩ L)` whenever `U* ∩ L` is nonempty).
+2. Fixing `L* = {j | xhat j ≤ xhat i}` (`isPreorderLower p L*`), for every `p`-upper set `U`,
+   `∑_{U ∩ L*} y j ≤ |U ∩ L*| * xhat i` (and hence `avg(U ∩ L*) ≤ xhat i` whenever `U ∩ L*` is nonempty).
+3. At `(U*, L*)`, the saddle interval `U* ∩ L*` equals the tie-block `{j | xhat j = xhat i}` and attains equality `xhat i = avg(U* ∩ L*)`. -/
+theorem preorderProjection_maxmin_bounds {n : ℕ} {p : Fin n → ℝ}
+    {y xhat : EuclideanSpace ℝ (Fin n)} (hx : xhat ∈ preorderCone p)
+    (hproj : ∀ z ∈ preorderCone p, inner ℝ (y - xhat) (z - xhat) ≤ 0) (i : Fin n) :
+    let Ustar := Finset.univ.filter (fun j : Fin n => xhat.ofLp i ≤ xhat.ofLp j)
+    let Lstar := Finset.univ.filter (fun j : Fin n => xhat.ofLp j ≤ xhat.ofLp i)
+    isPreorderUpper p Ustar ∧ isPreorderLower p Lstar ∧ i ∈ Ustar ∧ i ∈ Lstar ∧
+    (∀ L : Finset (Fin n), isPreorderLower p L →
+      ((Ustar ∩ L).card : ℝ) * xhat.ofLp i ≤ ∑ j ∈ Ustar ∩ L, y.ofLp j) ∧
+    (∀ U : Finset (Fin n), isPreorderUpper p U →
+      ∑ j ∈ U ∩ Lstar, y.ofLp j ≤ ((U ∩ Lstar).card : ℝ) * xhat.ofLp i) ∧
+    (Ustar ∩ Lstar = Finset.univ.filter (fun j : Fin n => xhat.ofLp j = xhat.ofLp i) ∧
+      xhat.ofLp i = (∑ j ∈ Ustar ∩ Lstar, y.ofLp j) / ((Ustar ∩ Lstar).card : ℝ)) := by
+  let c := xhat.ofLp i
+  let Ustar := Finset.univ.filter (fun j : Fin n => c ≤ xhat.ofLp j)
+  let Lstar := Finset.univ.filter (fun j : Fin n => xhat.ofLp j ≤ c)
+  obtain ⟨ε, hε, hgap⟩ := level_gap_pos xhat c
+  have hUstar : isPreorderUpper p Ustar := by
+    intro a b ha hab
+    have hca : c ≤ xhat.ofLp a := (Finset.mem_filter.mp ha).2
+    exact Finset.mem_filter.mpr ⟨Finset.mem_univ b, le_trans hca (hx a b hab)⟩
+  have hLstar : isPreorderLower p Lstar := by
+    intro a b hb hab
+    have hbc : xhat.ofLp b ≤ c := (Finset.mem_filter.mp hb).2
+    exact Finset.mem_filter.mpr ⟨Finset.mem_univ a, le_trans (hx a b hab) hbc⟩
+  have hiU : i ∈ Ustar := Finset.mem_filter.mpr ⟨Finset.mem_univ i, le_rfl⟩
+  have hiL : i ∈ Lstar := Finset.mem_filter.mpr ⟨Finset.mem_univ i, le_rfl⟩
+  have hlower : ∀ L : Finset (Fin n), isPreorderLower p L →
+      ((Ustar ∩ L).card : ℝ) * c ≤ ∑ j ∈ Ustar ∩ L, y.ofLp j := by
+    intro L hL
+    let A := Ustar ∩ L
+    have hmem : xhat - ε • indicatorVec A ∈ preorderCone p := by
+      intro a b hab
+      have hxab : xhat.ofLp a ≤ xhat.ofLp b := hx a b hab
+      simp only [PiLp.sub_apply, PiLp.smul_apply, smul_eq_mul, indicatorVec]
+      split_ifs with ha hb hb
+      · linarith
+      · linarith
+      · have hbU : b ∈ Ustar := (Finset.mem_inter.mp hb).1
+        have hbL : b ∈ L := (Finset.mem_inter.mp hb).2
+        have haL : a ∈ L := hL a b hbL hab
+        have ha_notU : a ∉ Ustar := fun haU => ha (Finset.mem_inter.mpr ⟨haU, haL⟩)
+        have ha_lt : xhat.ofLp a < c :=
+          lt_of_not_ge fun h => ha_notU (Finset.mem_filter.mpr ⟨Finset.mem_univ a, h⟩)
+        have hb_ge : c ≤ xhat.ofLp b := (Finset.mem_filter.mp hbU).2
+        have hg := hgap a (ne_of_lt ha_lt)
+        rw [abs_of_neg (sub_neg.mpr ha_lt)] at hg
+        linarith
+      · simpa using hxab
+    have hle := hproj (xhat - ε • indicatorVec A) hmem
+    rw [sub_sub_cancel_left, inner_neg_right, inner_smul_right, inner_indicatorVec_eq] at hle
+    simp only [PiLp.sub_apply] at hle
+    have hres : 0 ≤ ∑ j ∈ A, (y.ofLp j - xhat.ofLp j) := by
+      have hnn : 0 ≤ ε * ∑ j ∈ A, (y.ofLp j - xhat.ofLp j) := by linarith
+      exact nonneg_of_mul_nonneg_right hnn hε
+    have hcard_le : (A.card : ℝ) * c ≤ ∑ j ∈ A, xhat.ofLp j := by
+      calc (A.card : ℝ) * c
+          = ∑ _j ∈ A, c := by simp [nsmul_eq_mul]
+        _ ≤ ∑ j ∈ A, xhat.ofLp j :=
+            Finset.sum_le_sum fun j hj => (Finset.mem_filter.mp (Finset.mem_inter.mp hj).1).2
+    have hsum_le : ∑ j ∈ A, xhat.ofLp j ≤ ∑ j ∈ A, y.ofLp j := by
+      rw [Finset.sum_sub_distrib] at hres; linarith
+    exact hcard_le.trans hsum_le
+  have hupper : ∀ U : Finset (Fin n), isPreorderUpper p U →
+      ∑ j ∈ U ∩ Lstar, y.ofLp j ≤ ((U ∩ Lstar).card : ℝ) * c := by
+    intro U hU
+    let B := U ∩ Lstar
+    have hmem : xhat + ε • indicatorVec B ∈ preorderCone p := by
+      intro a b hab
+      have hxab : xhat.ofLp a ≤ xhat.ofLp b := hx a b hab
+      simp only [PiLp.add_apply, PiLp.smul_apply, smul_eq_mul, indicatorVec]
+      split_ifs with ha hb hb
+      · linarith
+      · have haU : a ∈ U := (Finset.mem_inter.mp ha).1
+        have haL : a ∈ Lstar := (Finset.mem_inter.mp ha).2
+        have hbU : b ∈ U := hU a b haU hab
+        have hb_notL : b ∉ Lstar := fun hbL => hb (Finset.mem_inter.mpr ⟨hbU, hbL⟩)
+        have hb_gt : c < xhat.ofLp b :=
+          lt_of_not_ge fun h => hb_notL (Finset.mem_filter.mpr ⟨Finset.mem_univ b, h⟩)
+        have ha_le : xhat.ofLp a ≤ c := (Finset.mem_filter.mp haL).2
+        have hg := hgap b (ne_of_gt hb_gt)
+        rw [abs_of_pos (sub_pos.mpr hb_gt)] at hg
+        linarith
+      · linarith
+      · simpa using hxab
+    have hle := hproj (xhat + ε • indicatorVec B) hmem
+    rw [add_sub_cancel_left, inner_smul_right, inner_indicatorVec_eq] at hle
+    have hres : ∑ j ∈ B, (y.ofLp j - xhat.ofLp j) ≤ 0 := nonpos_of_mul_nonpos_right hle hε
+    have hsum_le : ∑ j ∈ B, y.ofLp j ≤ ∑ j ∈ B, xhat.ofLp j := by
+      rw [Finset.sum_sub_distrib] at hres; linarith
+    have hle_card : ∑ j ∈ B, xhat.ofLp j ≤ (B.card : ℝ) * c := by
+      calc ∑ j ∈ B, xhat.ofLp j
+          ≤ ∑ _j ∈ B, c :=
+            Finset.sum_le_sum fun j hj => (Finset.mem_filter.mp (Finset.mem_inter.mp hj).2).2
+        _ = (B.card : ℝ) * c := by simp [nsmul_eq_mul]
+    exact hsum_le.trans hle_card
+  have hEqBlock : Ustar ∩ Lstar = Finset.univ.filter (fun j : Fin n => xhat.ofLp j = c) := by
+    ext j
+    simp only [Finset.mem_inter, Finset.mem_filter, Finset.mem_univ, true_and, Ustar, Lstar]
+    constructor
+    · rintro ⟨h1, h2⟩; exact le_antisymm h2 h1
+    · intro h; exact ⟨h.symm.le, h.le⟩
+  have hne : (Finset.univ.filter (fun j : Fin n => xhat.ofLp j = c)).Nonempty :=
+    ⟨i, Finset.mem_filter.mpr ⟨Finset.mem_univ i, rfl⟩⟩
+  have havg := preorderProjection_level_block_average hx hproj c hne
+  refine ⟨hUstar, hLstar, hiU, hiL, hlower, hupper, hEqBlock, ?_⟩
+  rw [hEqBlock]
+  exact havg
+
+end PreorderCone
+
 end StochologyMathlib.Isotonic

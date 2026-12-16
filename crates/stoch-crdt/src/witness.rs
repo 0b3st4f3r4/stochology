@@ -110,6 +110,40 @@ pub enum WitnessOutcome {
     },
 }
 
+/// Cause recorded when a candidate witness receipt is excluded from active quorum folding.
+#[derive(Clone, Copy, PartialEq, Eq, PartialOrd, Ord, Debug)]
+pub enum WitnessDiscardReason {
+    /// Receipt targets a subject different from the reconciliation target.
+    WrongSubject,
+    /// Receipt pertains to an epoch different from the queried epoch.
+    WrongEpoch,
+    /// Issuer currently lacks active witness power under the rehabilitation lattice.
+    InactivePhase(ExilePhase),
+}
+
+/// Explicit record of a discarded candidate witness receipt.
+#[derive(Clone, Copy, PartialEq, Eq, Debug)]
+pub struct WitnessDiscard {
+    /// Issuer identifier on the discarded receipt.
+    pub issuer: [u8; 32],
+    /// Subject identifier on the discarded receipt.
+    pub subject: [u8; 32],
+    /// Epoch on the discarded receipt.
+    pub epoch: u64,
+    /// Deterministic reason the receipt was excluded from active folding.
+    pub reason: WitnessDiscardReason,
+}
+
+/// Complete audit output of cross-witness reconciliation, pairing the outcome
+/// with every non-silent receipt exclusion record.
+#[derive(Clone, PartialEq, Eq, Debug)]
+pub struct WitnessAuditReport {
+    /// Quorum-checked reconciliation outcome (`Consistent`, `Conflicted`, or `Err`).
+    pub outcome: Result<WitnessOutcome, CrdtError>,
+    /// Ordered log of excluded receipts (wrong subject, wrong epoch, or inactive phase).
+    pub discards: Vec<WitnessDiscard>,
+}
+
 enum IssuerClaims {
     Single(i64, [u8; 32]),
     Multi(BTreeSet<(i64, [u8; 32])>),
@@ -132,19 +166,46 @@ impl IssuerClaims {
     }
 }
 
-fn reconcile_with_quorum(
+fn reconcile_with_quorum_audited(
     subject: &[u8; 32],
     epoch: u64,
     min_issuers: usize,
     receipts: &[(&SignedWitness, ExilePhase)],
-) -> Result<WitnessOutcome, CrdtError> {
+) -> WitnessAuditReport {
+    let mut discards = Vec::new();
     let mut per_issuer: BTreeMap<[u8; 32], IssuerClaims> = BTreeMap::new();
     for (receipt, issuer_phase) in receipts {
-        if receipt.subject != *subject || receipt.epoch != epoch {
+        if receipt.subject != *subject {
+            discards.push(WitnessDiscard {
+                issuer: receipt.issuer,
+                subject: receipt.subject,
+                epoch: receipt.epoch,
+                reason: WitnessDiscardReason::WrongSubject,
+            });
             continue;
         }
-        receipt.ensure_non_self()?;
+        if receipt.epoch != epoch {
+            discards.push(WitnessDiscard {
+                issuer: receipt.issuer,
+                subject: receipt.subject,
+                epoch: receipt.epoch,
+                reason: WitnessDiscardReason::WrongEpoch,
+            });
+            continue;
+        }
+        if let Err(err) = receipt.ensure_non_self() {
+            return WitnessAuditReport {
+                outcome: Err(err),
+                discards,
+            };
+        }
         if !issuer_phase.has_witness_power() {
+            discards.push(WitnessDiscard {
+                issuer: receipt.issuer,
+                subject: receipt.subject,
+                epoch: receipt.epoch,
+                reason: WitnessDiscardReason::InactivePhase(*issuer_phase),
+            });
             continue;
         }
         let claim = (receipt.conductance_millionths, receipt.digest);
@@ -156,14 +217,20 @@ fn reconcile_with_quorum(
         }
     }
     if per_issuer.is_empty() && min_issuers <= 1 {
-        return Err(CrdtError::QuorumViolation(
-            "no active cross-witness receipts available",
-        ));
+        return WitnessAuditReport {
+            outcome: Err(CrdtError::QuorumViolation(
+                "no active cross-witness receipts available",
+            )),
+            discards,
+        };
     }
     if per_issuer.len() < min_issuers {
-        return Err(CrdtError::QuorumViolation(
-            "active neighbor witness count below 2f + 1",
-        ));
+        return WitnessAuditReport {
+            outcome: Err(CrdtError::QuorumViolation(
+                "active neighbor witness count below 2f + 1",
+            )),
+            discards,
+        };
     }
 
     let mut certificates = Vec::new();
@@ -184,25 +251,44 @@ fn reconcile_with_quorum(
                     global_min = global_min.min(first.0);
                     for &other in iter {
                         global_min = global_min.min(other.0);
-                        certificates.push(EquivocationCertificate::from_claims(
+                        match EquivocationCertificate::from_claims(
                             *issuer, *subject, epoch, first, other,
-                        )?);
+                        ) {
+                            Ok(cert) => certificates.push(cert),
+                            Err(err) => {
+                                return WitnessAuditReport {
+                                    outcome: Err(err),
+                                    discards,
+                                }
+                            }
+                        }
                     }
                 }
             }
         }
     }
 
-    if !certificates.is_empty() {
-        return Ok(WitnessOutcome::Conflicted {
+    let outcome = if !certificates.is_empty() {
+        Ok(WitnessOutcome::Conflicted {
             conservative_min_millionths: global_min,
             certificates,
-        });
-    }
+        })
+    } else {
+        let mid = (values.len() - 1) / 2;
+        let (_, &mut median_millionths, _) = values.select_nth_unstable(mid);
+        Ok(WitnessOutcome::Consistent { median_millionths })
+    };
 
-    let mid = (values.len() - 1) / 2;
-    let (_, &mut median_millionths, _) = values.select_nth_unstable(mid);
-    Ok(WitnessOutcome::Consistent { median_millionths })
+    WitnessAuditReport { outcome, discards }
+}
+
+fn reconcile_with_quorum(
+    subject: &[u8; 32],
+    epoch: u64,
+    min_issuers: usize,
+    receipts: &[(&SignedWitness, ExilePhase)],
+) -> Result<WitnessOutcome, CrdtError> {
+    reconcile_with_quorum_audited(subject, epoch, min_issuers, receipts).outcome
 }
 
 /// Reconciles neighbor health receipts for `(subject, epoch)` without erasing dissent.
@@ -234,6 +320,31 @@ pub fn cross_witness_reconcile_quorum(
         .and_then(|v| v.checked_add(1))
         .ok_or(CrdtError::InvalidDomain("witness quorum overflow"))?;
     reconcile_with_quorum(subject, epoch, required, receipts)
+}
+
+/// Audited variant of [`cross_witness_reconcile`] returning every excluded receipt alongside the outcome.
+pub fn cross_witness_reconcile_audited(
+    subject: &[u8; 32],
+    epoch: u64,
+    receipts: &[(&SignedWitness, ExilePhase)],
+) -> WitnessAuditReport {
+    reconcile_with_quorum_audited(subject, epoch, 1, receipts)
+}
+
+/// Audited variant of [`cross_witness_reconcile_quorum`] returning every excluded receipt alongside the quorum outcome.
+pub fn cross_witness_reconcile_quorum_audited(
+    subject: &[u8; 32],
+    epoch: u64,
+    max_byzantine: usize,
+    receipts: &[(&SignedWitness, ExilePhase)],
+) -> WitnessAuditReport {
+    let Some(required) = max_byzantine.checked_mul(2).and_then(|v| v.checked_add(1)) else {
+        return WitnessAuditReport {
+            outcome: Err(CrdtError::InvalidDomain("witness quorum overflow")),
+            discards: Vec::new(),
+        };
+    };
+    reconcile_with_quorum_audited(subject, epoch, required, receipts)
 }
 
 /// Computes the lower median conductance for `subject` at `epoch` from neighbor receipts.
@@ -397,5 +508,134 @@ mod tests {
             equal.verify(),
             Err(CrdtError::QuorumViolation(_))
         ));
+    }
+
+    #[test]
+    fn audited_reconcile_records_all_discard_reasons_without_silently_dropping() {
+        let target = id(10);
+        let other = id(99);
+        let w_wrong_subject = SignedWitness {
+            issuer: id(1),
+            subject: other,
+            epoch: 5,
+            conductance_millionths: 900_000,
+            digest: id(1),
+        };
+        let w_wrong_epoch = SignedWitness {
+            issuer: id(2),
+            subject: target,
+            epoch: 4,
+            conductance_millionths: 900_000,
+            digest: id(2),
+        };
+        let w_inactive_canary = SignedWitness {
+            issuer: id(3),
+            subject: target,
+            epoch: 5,
+            conductance_millionths: 50_000,
+            digest: id(3),
+        };
+        let w_inactive_quarantined = SignedWitness {
+            issuer: id(4),
+            subject: target,
+            epoch: 5,
+            conductance_millionths: 10_000,
+            digest: id(4),
+        };
+        let w_active = SignedWitness {
+            issuer: id(5),
+            subject: target,
+            epoch: 5,
+            conductance_millionths: 650_000,
+            digest: id(5),
+        };
+
+        let report = cross_witness_reconcile_audited(
+            &target,
+            5,
+            &[
+                (&w_wrong_subject, ExilePhase::Active),
+                (&w_wrong_epoch, ExilePhase::Active),
+                (&w_inactive_canary, ExilePhase::Canary),
+                (&w_inactive_quarantined, ExilePhase::Quarantined),
+                (&w_active, ExilePhase::Active),
+            ],
+        );
+        assert_eq!(
+            report.outcome,
+            Ok(WitnessOutcome::Consistent {
+                median_millionths: 650_000,
+            })
+        );
+        assert_eq!(
+            report.discards,
+            alloc::vec![
+                WitnessDiscard {
+                    issuer: id(1),
+                    subject: other,
+                    epoch: 5,
+                    reason: WitnessDiscardReason::WrongSubject,
+                },
+                WitnessDiscard {
+                    issuer: id(2),
+                    subject: target,
+                    epoch: 4,
+                    reason: WitnessDiscardReason::WrongEpoch,
+                },
+                WitnessDiscard {
+                    issuer: id(3),
+                    subject: target,
+                    epoch: 5,
+                    reason: WitnessDiscardReason::InactivePhase(ExilePhase::Canary),
+                },
+                WitnessDiscard {
+                    issuer: id(4),
+                    subject: target,
+                    epoch: 5,
+                    reason: WitnessDiscardReason::InactivePhase(ExilePhase::Quarantined),
+                },
+            ]
+        );
+
+        let quorum_fail = cross_witness_reconcile_quorum_audited(
+            &target,
+            5,
+            1,
+            &[
+                (&w_inactive_canary, ExilePhase::Pharmacovigilance),
+                (&w_active, ExilePhase::Active),
+            ],
+        );
+        assert!(matches!(
+            quorum_fail.outcome,
+            Err(CrdtError::QuorumViolation(_))
+        ));
+        assert_eq!(quorum_fail.discards.len(), 1);
+        assert_eq!(
+            quorum_fail.discards[0].reason,
+            WitnessDiscardReason::InactivePhase(ExilePhase::Pharmacovigilance)
+        );
+
+        let w_self = SignedWitness {
+            issuer: target,
+            subject: target,
+            epoch: 5,
+            conductance_millionths: 999_999,
+            digest: id(6),
+        };
+        let self_fail = cross_witness_reconcile_audited(
+            &target,
+            5,
+            &[
+                (&w_wrong_epoch, ExilePhase::Active),
+                (&w_self, ExilePhase::Quarantined),
+            ],
+        );
+        assert!(matches!(
+            self_fail.outcome,
+            Err(CrdtError::QuorumViolation(_))
+        ));
+        assert_eq!(self_fail.discards.len(), 1);
+        assert_eq!(self_fail.discards[0].reason, WitnessDiscardReason::WrongEpoch);
     }
 }

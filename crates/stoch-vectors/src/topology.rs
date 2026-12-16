@@ -220,9 +220,12 @@ pub fn parse_anchors(text: &str) -> Result<Vec<Anchor>, String> {
             .map(str::trim)
             .collect();
         if cells.len() < 2 {
-            continue;
+            return Err(format!(
+                "line {line_no}: expected >= 2 columns, found {}",
+                cells.len()
+            ));
         }
-        let stratum = parse_site_or_stratum(cells[0], 'S')
+        let stratum = parse_leading_stratum(cells[0])
             .ok_or_else(|| format!("line {line_no}: malformed stratum {:?}", cells[0]))?;
         let anchor = parse_site_or_stratum(cells[1], 'T')
             .ok_or_else(|| format!("line {line_no}: malformed anchor site {:?}", cells[1]))?;
@@ -235,16 +238,25 @@ pub fn parse_anchors(text: &str) -> Result<Vec<Anchor>, String> {
     Ok(anchors)
 }
 
+fn parse_leading_stratum(cell: &str) -> Option<u8> {
+    let head = cell.split('·').next()?.trim();
+    let token = head.split_whitespace().next()?;
+    parse_site_or_stratum(token, 'S')
+}
+
 fn parse_site_or_stratum(cell: &str, prefix: char) -> Option<u8> {
-    let stripped: String = cell
-        .chars()
-        .filter(|&c| c.is_ascii_alphanumeric())
-        .collect();
-    let rest = stripped.strip_prefix(prefix)?;
-    if rest.as_bytes().get(1).is_some_and(u8::is_ascii_digit) {
+    let mut cleaned = String::new();
+    for ch in cell.trim().chars() {
+        if matches!(ch, '`' | '$' | '\\' | '_' | '{' | '}' | '*') || ch.is_whitespace() {
+            continue;
+        }
+        cleaned.push(ch);
+    }
+    let bytes = cleaned.as_bytes();
+    if bytes.len() != 2 || bytes[0] != prefix as u8 {
         return None;
     }
-    let d = rest.chars().next()?.to_digit(10)? as u8;
+    let d = (bytes[1] as char).to_digit(10)? as u8;
     if (1..=7).contains(&d) {
         Some(d)
     } else {
@@ -536,6 +548,13 @@ mod tests {
 
         assert_eq!(parse_site_or_stratum("S12", 'S'), None);
         assert_eq!(parse_site_or_stratum("S8", 'S'), None);
+        assert_eq!(parse_site_or_stratum("S1R1", 'S'), None);
+        assert_eq!(parse_site_or_stratum("S1foo", 'S'), None);
+        assert_eq!(parse_site_or_stratum("T5bar", 'T'), None);
+        assert_eq!(parse_site_or_stratum("$T\\_5$", 'T'), Some(5));
+        assert_eq!(parse_site_or_stratum("`T7*`", 'T'), Some(7));
+        assert_eq!(parse_leading_stratum("`S1` · [*Substrate*](x.md)"), Some(1));
+        assert_eq!(parse_leading_stratum("`S1R1` · [*Bad*](x.md)"), None);
         assert_eq!(parse_quotient_code("S8R1"), None);
         assert_eq!(parse_quotient_code("S1R6"), None);
         assert_eq!(parse_quotient_code("bad"), None);
@@ -555,7 +574,8 @@ mod tests {
         assert!(parse_table("| `S1R1` | 51 | `S1` | `T5` | Trans-Triadic Keystone | `(bad)` | `12 (5/7)` |\n").is_err());
         assert!(parse_table("| `S1R1` | 51 | `S1` | `T5` | Trans-Triadic Keystone | `(1,1,1)` | `bad` |\n").is_err());
 
-        assert_eq!(parse_anchors("| `S1` |\n").unwrap().len(), 0);
+        assert!(parse_anchors("| `S1` |\n").is_err());
+        assert!(parse_anchors("| `S1R1` · [*Bad*](x.md) | `T5` |\n").is_err());
         assert!(parse_anchors("| `S9` | `T5` |\n").is_err());
         assert!(parse_anchors("| `S1` | `T9` |\n").is_err());
     }

@@ -47,6 +47,15 @@ STRATUM_ANCHORS = {
 }
 ROMAN_TO_STRATUM = {"I": "S1", "II": "S2", "III": "S3", "IV": "S4", "V": "S5", "VI": "S6", "VII": "S7"}
 EXPECTED_SINKS = {"S1R3", "S3R3", "S4R4", "S4R5", "S5R4", "S7R2", "S7R4", "S7R5"}
+EXPECTED_CONE_SIZES: dict[str, int] = {
+    "S1R1": 1, "S1R2": 2, "S1R3": 2, "S1R4": 2, "S1R5": 2,
+    "S2R1": 3, "S2R2": 5, "S2R3": 4, "S2R4": 4, "S2R5": 5,
+    "S3R1": 4, "S3R2": 7, "S3R3": 6, "S3R4": 5, "S3R5": 7,
+    "S4R1": 5, "S4R2": 6, "S4R3": 9, "S4R4": 7, "S4R5": 9,
+    "S5R1": 8, "S5R2": 11, "S5R3": 15, "S5R4": 11, "S5R5": 12,
+    "S6R1": 9, "S6R2": 12, "S6R3": 14, "S6R4": 11, "S6R5": 14,
+    "S7R1": 12, "S7R2": 14, "S7R3": 21, "S7R4": 16, "S7R5": 24,
+}
 
 REGIME_SPECS = {
     "Trans-Triadic Keystone": (12, {(1, 1, 1)}),
@@ -196,30 +205,81 @@ def validate_graphs() -> dict:
     if (total_fib, total_endo, total_exo) != (245, 105, 140):
         blocking.append(f"Global product counts {(total_fib, total_endo, total_exo)} != (245, 105, 140)")
 
-    # G1 DAG checks
+    g1 = audit_g1_topology(chs, all_triples, blocking)
+
+    return {
+        "summary": {
+            "status": "PASS" if not blocking else "FAIL",
+            "quotients": len(g1["nodes"]),
+            "configurations": total_fib,
+            "endogenous": total_endo,
+            "exogenous": total_exo,
+            "g1_edges": g1["edge_count"],
+            "roots": g1["roots"],
+            "sinks": g1["sinks"],
+            "cone_s7r1": len(g1["cones"].get("S7R1", set())),
+            "cone_s7r5": len(g1["cone_s7r5"]),
+            "external_nodes": g1["external_nodes"],
+            "j73_edges": g1["j73_edges"],
+            "p7_j73_edges": g1["p7_j73_edges"],
+            "k7_j73_edges": g1["k7_j73_edges"],
+            "blocking_count": len(blocking),
+        },
+        "blocking": blocking,
+        "zero_axis_inheritance": g1["zero_axis_audit"],
+        "quotients": g1["records"],
+    }
+
+
+def _nonzero_upstream_path(
+    node: str,
+    axis: str,
+    valid_parents: dict[str, list[str]],
+    chs: dict[str, dict],
+) -> tuple[list[str], bool]:
+    """Return non-zero ancestors reachable from `node` strictly along non-zero edges and whether `S1R1` is reached."""
+    nz_parents = [p for p in valid_parents[node] if axis not in REGIME_ZERO_AXES.get(chs[p]["regime"], ())]
+    vis: set[str] = set(nz_parents)
+    dq = deque(nz_parents)
+    while dq:
+        cur = dq.popleft()
+        for p in valid_parents[cur]:
+            if p not in vis and axis not in REGIME_ZERO_AXES.get(chs[p]["regime"], ()):
+                vis.add(p)
+                dq.append(p)
+    return sorted(vis, key=quotient_idx), "S1R1" in vis
+
+
+def audit_g1_topology(chs: dict[str, dict], all_triples: list[frozenset[str]], blocking: list[str]) -> dict:
+    """Audit G1 DAG topology, stratum monotonicity, full 35-cone coverage, continuous non-zero paths, and product counts."""
     nodes = sorted(chs.keys(), key=quotient_idx)
     children: dict[str, list[str]] = {n: [] for n in nodes}
-    parents_map: dict[str, list[str]] = {n: list(chs[n]["parents"]) for n in nodes}
+    valid_parents: dict[str, list[str]] = {n: [] for n in nodes}
     edge_count = 0
     for qid in nodes:
         seen_p: set[str] = set()
-        for p in parents_map[qid]:
+        for p in chs[qid]["parents"]:
             if p not in chs:
                 blocking.append(f"{qid}: unknown parent {p}")
                 continue
             if p == qid:
                 blocking.append(f"{qid}: self-loop in G1")
+                continue
             if p in seen_p:
                 blocking.append(f"{qid}: duplicate parent {p} in blockquote")
+                continue
+            if int(p[1]) > int(qid[1]):
+                blocking.append(f"{qid}: non-monotone stratum parent {p} (stratum {p[1]} > {qid[1]})")
             seen_p.add(p)
+            valid_parents[qid].append(p)
             children[p].append(qid)
             edge_count += 1
 
     if edge_count != 83:
         blocking.append(f"G1 edge count is {edge_count}, expected 83.")
 
-    # Topological sort for acyclicity
-    in_deg = {n: len(parents_map[n]) for n in nodes}
+    # Topological sort for acyclicity using strictly validated parents
+    in_deg = {n: len(valid_parents[n]) for n in nodes}
     q = deque([n for n in nodes if in_deg[n] == 0])
     topo_order: list[str] = []
     while q:
@@ -232,45 +292,43 @@ def validate_graphs() -> dict:
     if len(topo_order) != len(nodes):
         blocking.append(f"G1 contains a cycle (toposorted {len(topo_order)}/{len(nodes)} nodes).")
 
-    roots = sorted(n for n in nodes if not parents_map[n])
+    roots = sorted(n for n in nodes if not valid_parents[n])
     if roots != ["S1R1"]:
         blocking.append(f"G1 roots {roots} != ['S1R1']")
     sinks = sorted(n for n in nodes if not children[n])
     if set(sinks) != EXPECTED_SINKS:
         blocking.append(f"G1 sinks {sinks} != {sorted(EXPECTED_SINKS)}")
 
-    # Compute Cone(Q_i)
+    # Compute Cone(Q_i) and verify all 35 cones + S1R1 reachability
     cones: dict[str, set[str]] = {}
     for n in nodes:
         vis = {n}
         dq = deque([n])
         while dq:
             cur = dq.popleft()
-            for p in parents_map.get(cur, []):
+            for p in valid_parents[cur]:
                 if p not in vis:
                     vis.add(p)
                     dq.append(p)
         cones[n] = vis
+        if "S1R1" not in vis:
+            blocking.append(f"Cone({n}) does not reach root S1R1")
+        if n in EXPECTED_CONE_SIZES and len(vis) != EXPECTED_CONE_SIZES[n]:
+            blocking.append(f"|Cone({n})| = {len(vis)}, expected {EXPECTED_CONE_SIZES[n]}")
 
-    if "S7R1" in cones and len(cones["S7R1"]) != 12:
-        blocking.append(f"|Cone(S7R1)| = {len(cones['S7R1'])}, expected 12")
-    if "S7R5" in cones and len(cones["S7R5"]) != 24:
-        blocking.append(f"|Cone(S7R5)| = {len(cones['S7R5'])}, expected 24")
-
-    # Zero-axis upstream inheritance
+    # Zero-axis upstream inheritance via continuous non-zero paths to S1R1
     zero_axis_audit: list[dict] = []
     for n in nodes:
         reg = chs[n]["regime"]
-        zero_axes = REGIME_ZERO_AXES[reg]
+        zero_axes = REGIME_ZERO_AXES.get(reg, ())
         if not zero_axes:
             continue
-        ancs = cones[n] - {n}
         suppliers: dict[str, list[str]] = {}
         for ax in zero_axes:
-            supp = sorted((a for a in ancs if ax not in REGIME_ZERO_AXES[chs[a]["regime"]]), key=quotient_idx)
+            supp, reaches_root = _nonzero_upstream_path(n, ax, valid_parents, chs)
             suppliers[ax] = supp
-            if not supp:
-                blocking.append(f"{n} ({reg}) lacks upstream supplier in Cone({n}) for zero axis {ax}")
+            if not supp or not reaches_root:
+                blocking.append(f"{n} ({reg}) lacks non-zero upstream path to S1R1 for zero axis {ax}")
         zero_axis_audit.append({"quotient": n, "zero_axes": list(zero_axes), "cone_size": len(cones[n]), "suppliers": suppliers})
 
     # External nodes relative to Cone(S7R5)
@@ -279,7 +337,7 @@ def validate_graphs() -> dict:
     if len(external_nodes) != 11:
         blocking.append(f"External nodes outside Cone(S7R5) = {len(external_nodes)}, expected 11")
     for ext in external_nodes:
-        in_cone_parents = [p for p in parents_map[ext] if p in cone_s7r5]
+        in_cone_parents = [p for p in valid_parents[ext] if p in cone_s7r5]
         if not in_cone_parents:
             blocking.append(f"External node {ext} has no parent inside Cone(S7R5)")
 
@@ -288,8 +346,13 @@ def validate_graphs() -> dict:
     j73_degs = {sum(1 for b in all_triples if len(a & b) == 2) for a in all_triples}
     if j73_edges != 210 or j73_degs != {12}:
         blocking.append(f"J(7,3) invariants broken: edges={j73_edges}, degrees={j73_degs}")
+    j73_deg = next(iter(j73_degs)) if len(j73_degs) == 1 else -1
     p7_j73_edges = 7 * j73_edges + 6 * len(all_triples)
-    k7_j73_edges = (245 * (12 + 6)) // 2
+    k7_j73_edges = (7 * len(all_triples) * (j73_deg + 6)) // 2 if j73_deg >= 0 else -1
+    if p7_j73_edges != 1680:
+        blocking.append(f"P_7 □ J(7,3) edge count = {p7_j73_edges}, expected 1680")
+    if k7_j73_edges != 2205:
+        blocking.append(f"K_7 □ J(7,3) edge count = {k7_j73_edges}, expected 2205")
 
     records: dict[str, dict] = {}
     for n in nodes:
@@ -301,26 +364,18 @@ def validate_graphs() -> dict:
         }
 
     return {
-        "summary": {
-            "status": "PASS" if not blocking else "FAIL",
-            "quotients": len(nodes),
-            "configurations": total_fib,
-            "endogenous": total_endo,
-            "exogenous": total_exo,
-            "g1_edges": edge_count,
-            "roots": roots,
-            "sinks": sinks,
-            "cone_s7r1": len(cones.get("S7R1", set())),
-            "cone_s7r5": len(cone_s7r5),
-            "external_nodes": external_nodes,
-            "j73_edges": j73_edges,
-            "p7_j73_edges": p7_j73_edges,
-            "k7_j73_edges": k7_j73_edges,
-            "blocking_count": len(blocking),
-        },
-        "blocking": blocking,
-        "zero_axis_inheritance": zero_axis_audit,
-        "quotients": records,
+        "nodes": nodes,
+        "edge_count": edge_count,
+        "roots": roots,
+        "sinks": sinks,
+        "cones": cones,
+        "cone_s7r5": cone_s7r5,
+        "external_nodes": external_nodes,
+        "zero_axis_audit": zero_axis_audit,
+        "j73_edges": j73_edges,
+        "p7_j73_edges": p7_j73_edges,
+        "k7_j73_edges": k7_j73_edges,
+        "records": records,
     }
 
 

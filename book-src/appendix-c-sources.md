@@ -357,7 +357,9 @@ The six strands of argument do not map one-to-one onto the seven parts; the tabl
 - **Debreu, G.** (1959). *Theory of Value: An Axiomatic Analysis of Economic Equilibrium*. John Wiley & Sons.
 - **Deckert, J., Myagkov, M., & Ordeshook, P. C.** (2011). Benford's law and the detection of election fraud. *Political Analysis*, 19(3), 245–268.
 - **Dehejia, R. H., & Wahba, S.** (1999). Causal effects in nonexperimental studies: Reevaluating the evaluation of training programs. *Journal of the American Statistical Association*, 94(448), 1053–1062.
+- **Dejours, C.** (1980/1993). *Travail, usure mentale: De la psychopathologie à la psychodynamique du travail* (1st ed., Maloine, 1980; revised and expanded ed., Bayard, 1993).
 - **Deleuze, G.** (1968). *Différence et répétition*. Presses Universitaires de France.
+- **Deming, W. E.** (1986). *Out of the Crisis*. MIT Center for Advanced Engineering Study, Cambridge, MA.
 - **Denning, P. J.** (1968). The working set model for program behavior. *Communications of the ACM*, 11(5), 323–333. <https://doi.org/10.1145/363095.363141>
 - **Desrosières, A.** (1993). *La Politique des grands nombres: Histoire de la raison statistique*. La Découverte.
 - **Detienne, M., & Vernant, J.-P.** (1974). *Les ruses de l'intelligence: la mètis des Grecs*. Flammarion, Paris. [English ed.: *Cunning Intelligence in Greek Culture and Society* (J. Lloyd, Trans.). Harvester Press, Hassocks, 1978.] The term *mētis* as this book uses it.
@@ -510,6 +512,7 @@ The six strands of argument do not map one-to-one onto the seven parts; the tabl
 - **Hernán, M. A., & VanderWeele, T. J.** (2011). Compound treatments and transportability of causal inference. *Epidemiology*, 22(3), 368–377. <https://pmc.ncbi.nlm.nih.gov/articles/PMC3805254/>
 - **Herrmann, M., Draissi, O., Niesler, C., Sadeghi, A.-R., & Davi, L.** (2026). Towards remote attestation of microarchitectural attacks: The case of Rowhammer. *arXiv:2603.24172v2* (v1 25 March 2026; v2 26 March 2026). <https://arxiv.org/abs/2603.24172>
 - **Hersbach, H.** (2000). Decomposition of the continuous ranked probability score for ensemble prediction systems. *Weather and Forecasting*, 15(5), 559–570.
+- **Hespanha, J. P., & Morse, A. S.** (1999). Stability of switched systems with average dwell-time. In *Proceedings of the 38th IEEE Conference on Decision and Control (CDC)*, Vol. 3, 2655–2660. <https://doi.org/10.1109/CDC.1999.831330>
 - **Heuer, R. J., Jr.** (1999). *Psychology of Intelligence Analysis*. Center for the Study of Intelligence.
 - **Higgins, M. C., Dobrow, S. R., Weiner, J. M., & Liu, H.** (2022). When is psychological safety helpful in organizations? A longitudinal study. *Academy of Management Discoveries*, 8(1), 77–102.
 - **Higham, N. J.** (2002). *Accuracy and Stability of Numerical Algorithms* (2nd ed.). Society for Industrial and Applied Mathematics. <https://doi.org/10.1137/1.9780898718027>
@@ -663,6 +666,7 @@ The six strands of argument do not map one-to-one onto the seven parts; the tabl
 - **Leveson, N. G.** (2011). *Engineering a Safer World: Systems Thinking Applied to Safety*. MIT Press.
 - **Lewis, P., Perez, E., Piktus, A., Petroni, F., Karpukhin, V., Goyal, N., Küttler, H., Lewis, M., Yih, W.-t., Rocktäschel, T., Riedel, S., & Kiela, D.** (2020). Retrieval-augmented generation for knowledge-intensive NLP tasks. *Advances in Neural Information Processing Systems (NeurIPS)*, 33, 9459–9474.
 - **Li, P., Yang, J., Islam, M. A., & Ren, S.** (2025). Making AI less 'thirsty'. *Communications of the ACM*, 68(7), 54–61 (preprint arXiv:2304.03271v5). <https://doi.org/10.1145/3724499>
+- **Liberzon, D.** (2003). *Switching in Systems and Control*. Birkhäuser, Boston. <https://doi.org/10.1007/978-1-4612-0017-8>
 - **Lichtheim, M.** (1973). *Ancient Egyptian Literature, Volume I: The Old and Middle Kingdoms* (*The Instruction of Ptahhotep*). University of California Press, Berkeley.
 - **Liddell, H. G., Scott, R., & Jones, H. S.** (1940). *A Greek-English Lexicon* (9th ed.). Clarendon Press, Oxford.
 - **Liddell, T. M., & Kruschke, J. K.** (2018). Analyzing ordinal data with metric models: What could possibly go wrong? *Journal of Experimental Social Psychology*, 79, 328–348. <https://doi.org/10.1016/j.jesp.2018.08.009> [Accepted manuscript at <https://osf.io/9h3et/download> (<https://doi.org/10.31219/osf.io/9h3et>).]
@@ -795,6 +799,7 @@ The six strands of argument do not map one-to-one onto the seven parts; the tabl
 - **Neustadt, R. E., & Fineberg, H. V.** (1978). *The Swine Flu Affair: Decision-Making on a Slippery Disease*. U.S. Department of Health, Education, and Welfare.
 - **Newcomb, S.** (1881). Note on the frequency of use of the different digits in natural numbers. *American Journal of Mathematics*, 4(1), 39–40.
 - **Newell, A., & Simon, H. A.** (1956). The logic theory machine: A complex information processing system. *IRE Transactions on Information Theory*, IT-2(3), 61–79.
+- **Newhouse, S., Ruelle, D., & Takens, F.** (1978). Occurrence of strange Axiom A attractors near quasi periodic flows on $T^m$, $m \ge 3$. *Communications in Mathematical Physics*, 64(1), 35–40. <https://doi.org/10.1007/BF01940759>
 - **Neyman, J.** (1923/1990). On the application of probability theory to agricultural experiments: Essay on principles (Section 9). *Statistical Science*, 5(4), 465–472.
 - **Nigrini, M. J.** (2012). *Benford's Law: Applications for Forensic Accounting, Auditing, and Fraud Detection*. John Wiley & Sons. <https://doi.org/10.1002/9781119203094>
 - **Ninio, J.** (1975). Kinetic amplification of enzyme discrimination. *Biochimie*, 57(5), 587–595.
@@ -813,6 +818,7 @@ The six strands of argument do not map one-to-one onto the seven parts; the tabl
 - **Ódor, G., & Hartmann, B.** (2020). Power-law distributions of dynamic cascade failures in power-grid models. *Entropy*, 22(6), 666 (PMCID PMC7517205; preprint arXiv:2005.03458v3). <https://doi.org/10.3390/e22060666>
 - **Odlyzko, A. M.** (1987). On the distribution of spacings between zeros of the zeta function. *Mathematics of Computation*, 48(177), 273–308.
 - **Office of Qualifications and Examinations Regulation (Ofqual)** (2020). *Awarding GCSE, AS, A level, advanced extension awards and extended project qualifications in summer 2020: interim report* (`Ofqual/20/6656/1`, 13 August 2020) and *Statement from Roger Taylor, Chair, Ofqual* (17 August 2020). GOV.UK / Ofqual.
+- **Ohno, T.** (1988 [1978]). *Toyota Production System: Beyond Large-Scale Production* (original Japanese ed., Diamond, 1978; English trans., Productivity Press, 1988).
 - **Ollman, B.** (1993). *Dialectical Investigations*. Routledge, New York.
 - **O'Neil, P., Cheng, E., Gawlick, D., & O'Neil, E.** (1996). The log-structured merge-tree (LSM-tree). *Acta Informatica*, 33(4), 351–385 (author manuscript: <https://www.cs.umb.edu/~poneil/lsmtree.pdf>). <https://doi.org/10.1007/s002360050048>
 - **Open Science Collaboration** (2015). Estimating the reproducibility of psychological science. *Science*, 349(6251), aac4716.
@@ -959,6 +965,7 @@ The six strands of argument do not map one-to-one onto the seven parts; the tabl
 - **Shen, H., & Huang, J. Z.** (2008). Interday forecasting and intraday updating of call center arrivals. *Manufacturing & Service Operations Management*, 10(3), 391–410.
 - **Shen, K., Crossley, J. N., & Lun, A. W.-C.** (1999). *The Nine Chapters on the Mathematical Art: Companion and Commentary*. Oxford University Press, Oxford, and Science Press, Beijing.
 - **Sherwood, S. C., & Huber, M.** (2010). An adaptability limit to climate change due to heat stress. *Proceedings of the National Academy of Sciences*, 107(21), 9552–9555.
+- **Shewhart, W. A.** (1931). *Economic Control of Quality of Manufactured Product*. D. Van Nostrand Company, New York.
 - **Shumailov, I., Shumaylov, Z., Zhao, Y., Papernot, N., Anderson, R., & Gal, Y.** (2024). AI models collapse when trained on recursively generated data. *Nature*, 631(8022), 755–759. <https://doi.org/10.1038/s41586-024-07566-y>
 - **Signor, P. W., III, & Lipps, J. H.** (1982). Sampling bias, gradual extinction patterns, and catastrophes in the fossil record. *Geological Society of America Special Paper*, 190, 291–296.
 - **Silver, D., Huang, A., Maddison, C. J., Guez, A., Sifre, L., van den Driessche, G., Schrittwieser, J., Antonoglou, I., Panneershelvam, V., Lanctot, M., Dieleman, S., Grewe, D., Nham, J., Kalchbrenner, N., Sutskever, I., Lillicrap, T., Leach, M., Kavukcuoglu, K., Graepel, T., & Hassabis, D.** (2016). Mastering the game of Go with deep neural networks and tree search. *Nature*, 529(7587), 484–489. <https://doi.org/10.1038/nature16961>
@@ -1026,6 +1033,7 @@ The six strands of argument do not map one-to-one onto the seven parts; the tabl
 - **Tversky, A., & Kahneman, D.** (1974). Judgment under uncertainty: Heuristics and biases. *Science*, 185(4157), 1124–1131. <https://www.jstor.org/stable/1738360>
 - **Ulery, B. T., Hicklin, R. A., Buscaglia, J., & Roberts, M. A.** (2011). Accuracy and reliability of forensic latent fingerprint decisions. *Proceedings of the National Academy of Sciences (PNAS)*, 108(19), 7733–7738.
 - **Ulrich, M.** (2017). Addressing cascading failures (Chapter 22). In *Site Reliability Engineering*. Google, Inc. / O'Reilly Media.
+- **Ulrich, W.** (1983). *Critical Heuristics of Social Planning: A New Approach to Practical Philosophy*. Paul Haupt, Bern and Stuttgart [paperback reprint, John Wiley & Sons, Chichester, 1994].
 - **Urton, G.** (2003). *Signs of the Inka Khipu: Binary Coding in the Andean Knotted-String Records*. University of Texas Press, Austin.
 - **U.S. Securities and Exchange Commission (SEC)** (2013). *In the Matter of Knight Capital Americas LLC*, Order Instituting Administrative and Cease-and-Desist Proceedings, Release No. 34-70694, File No. 3-15570 (16 October 2013).
 - **Valdrighi, G., Valera, I., & Raimundo, M. M.** (2026). Performative prediction with selective labels. *arXiv:2610.08272v2* (v1 6 October 2026; v2 6 November 2026; accepted at *NeurIPS 2026*, camera-ready version). <https://arxiv.org/abs/2610.08272>
@@ -1067,6 +1075,7 @@ The six strands of argument do not map one-to-one onto the seven parts; the tabl
 - **Williamson, O. E.** (1985). *The Economic Institutions of Capitalism: Firms, Markets, Relational Contracting*. Free Press, New York; Collier Macmillan, London.
 - **Williamson, V., Lamb, D., Hotopf, M., Raine, R., Stevelink, S., Wessely, S., Docherty, M. J., Madan, I., Murphy, D., & Greenberg, N.** (2023). Moral injury and psychological wellbeing in UK healthcare staff. *Journal of Mental Health*, 32(5), 890–898. <https://doi.org/10.1080/09638237.2023.2182414> [UCL Discovery OA PDF: <https://discovery.ucl.ac.uk/id/eprint/10167422/>.]
 - **Wiredu, K.** (1996). *Cultural Universals and Particulars: An African Perspective*. Indiana University Press, Bloomington.
+- **Wisner, A.** (1995). *Réflexions sur l'ergonomie (1962–1995)*. Octarès Éditions, Toulouse.
 - **Wittgenstein, L.** (1921). *Tractatus Logico-Philosophicus*. Annalen der Naturphilosophie, 14.
 - **Wolfram, S.** (2002). *A New Kind of Science*. Wolfram Media, Champaign, IL.
 - **Wolpert, L.** (1969). Positional information and the spatial pattern of cellular differentiation. *Journal of Theoretical Biology*, 25(1), 1–47. <https://doi.org/10.1016/S0022-5193(69)80016-0>

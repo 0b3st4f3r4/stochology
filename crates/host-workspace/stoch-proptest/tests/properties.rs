@@ -20,8 +20,13 @@ use stoch_crdt::{
 use stoch_host::disclosure::{BindingAxisTag, CoddStatusTag, Level1Cue, RegimeTag};
 use stoch_host::hyparview::HyParViewOverlay;
 use stoch_host::metrics::LockFreeMetrics;
+use stoch_host::paraconsistent::{
+    accept_tx_with_claim, step_paraconsistent, step_with_claim, ParaconsistentVerdict,
+};
 use stoch_host::solar::{SolarReading, SolarWatchdogConfig, SolarWatchdogEngine};
-use stoch_math::paraconsistent::{AnnotatedEvidence, FdeState, Filter1Claim, LocalConsistency};
+use stoch_math::paraconsistent::{
+    AnnotatedEvidence, FdeState, Filter1Claim, LocalConsistency, Lpa2vProjection,
+};
 use stoch_math::{
     chao1_lower_bound, chao2_two_list_lower_bound, combine_deff_additive, epistemic, governance,
     integer_root, kish_design_effect, moulton_cluster_deff, thm3_max_delay, widen_before_seal,
@@ -999,9 +1004,16 @@ proptest! {
         let c2 = Filter1Claim::new(map_codd(kind2, v2), b, LocalConsistency::Consistent);
         let merged = c1.merge_claim(c2);
 
+        if !c1.can_seal() && !c2.can_seal() {
+            prop_assert!(!merged.can_seal());
+        }
         if matches!(c1.value, CoddValue::NotAskable) || matches!(c2.value, CoddValue::NotAskable) {
             prop_assert_eq!(merged.value, CoddValue::NotAskable);
             prop_assert!(!merged.can_seal());
+            if c1.value != c2.value && (!a.is_gap() || !b.is_gap() || !matches!(c1.value, CoddValue::NotAskable | CoddValue::ApplicableUnknown) || !matches!(c2.value, CoddValue::NotAskable | CoddValue::ApplicableUnknown)) {
+                prop_assert_eq!(merged.fde, FdeState::Both);
+                prop_assert_eq!(merged.consistency, LocalConsistency::Contested);
+            }
         }
         if merged.fde.is_gap() || merged.fde.is_glut() || !merged.value.is_known() {
             prop_assert!(!merged.can_seal());
@@ -1019,6 +1031,8 @@ proptest! {
     fn prop_lpa2v_certainty_and_contradiction_within_unit_bounds(
         mu in 0i64..=UNIT,
         lambda in 0i64..=UNIT,
+        c_th in 0i64..=UNIT,
+        ct_th in 0i64..=UNIT,
     ) {
         let ev = AnnotatedEvidence::new(mu, lambda).expect("mu and lambda inside [0, UNIT]");
         let gc = ev.certainty_degree();
@@ -1027,6 +1041,44 @@ proptest! {
         prop_assert!((-UNIT..=UNIT).contains(&gct));
         prop_assert_eq!(ev.is_overdetermined(), mu + lambda > UNIT);
         prop_assert_eq!(ev.is_underdetermined(), mu + lambda < UNIT);
+
+        let proj = ev.project_lpa2v(c_th, ct_th).expect("thresholds inside [0, UNIT]");
+        let (fde, cons) = ev.project_fde(c_th, ct_th).expect("thresholds inside [0, UNIT]");
+        prop_assert_eq!(proj.to_fde_pair(), (fde, cons));
+
+        let unpol = ev.to_filter1_claim(1, c_th, ct_th).expect("valid unpolarized claim");
+        let pol = ev
+            .to_filter1_claim_polarized(1, Some(-1), c_th, ct_th)
+            .expect("valid polarized claim");
+
+        if gct > 0 {
+            if gct >= ct_th {
+                prop_assert_eq!(proj, Lpa2vProjection::Both);
+            } else {
+                prop_assert_eq!(proj, Lpa2vProjection::SubThresholdOverdetermined);
+            }
+            prop_assert_eq!((fde, cons), (FdeState::Both, LocalConsistency::Contested));
+            prop_assert!(!unpol.can_seal());
+            prop_assert!(!pol.can_seal());
+        } else if proj == Lpa2vProjection::False {
+            prop_assert!(!unpol.can_seal());
+            prop_assert!(pol.can_seal());
+            prop_assert_eq!(pol.value, CoddValue::Known(-1));
+        } else if proj == Lpa2vProjection::True {
+            prop_assert!(unpol.can_seal());
+            prop_assert_eq!(unpol.value, CoddValue::Known(1));
+        } else {
+            prop_assert!(!unpol.can_seal());
+            prop_assert!(!pol.can_seal());
+        }
+        if mu == 0 && lambda == 0 {
+            prop_assert_eq!(proj, Lpa2vProjection::PureGap);
+            prop_assert_eq!((fde, cons), (FdeState::Neither, LocalConsistency::Consistent));
+        }
+        if mu == UNIT / 2 && lambda == UNIT / 2 {
+            prop_assert_eq!(proj, Lpa2vProjection::SaturatedTie);
+            prop_assert_eq!((fde, cons), (FdeState::Neither, LocalConsistency::Contested));
+        }
     }
 
     #[test]
@@ -1183,5 +1235,125 @@ proptest! {
         prop_assert_eq!(view.binding_mask, alt_view.binding_mask);
         prop_assert_eq!(view.binding_set_within(b1), alt_view.binding_set_within(b1));
         prop_assert_eq!(view.binding_set_within(b2), alt_view.binding_set_within(b2));
+    }
+
+    #[test]
+    fn prop_host_paraconsistent_step_and_claim_coupling(
+        l in 0i64..=1_000,
+        span in 1i64..=1_000,
+        c in 1i64..=2_000,
+        tts in -10i64..=200,
+        ttr_eff in -10i64..=200,
+        reversible in any::<bool>(),
+        vital_floor in any::<bool>(),
+        gov_floor in any::<bool>(),
+        gov_corrupt in any::<bool>(),
+        lethal_omission in any::<bool>(),
+        clocks_missing in any::<bool>(),
+        reopen_sealed in any::<bool>(),
+        basin_unverified in any::<bool>(),
+        fde_idx in 0u8..=3u8,
+        val in -100i64..=100i64,
+        consistent in any::<bool>(),
+    ) {
+        let u = l + span;
+        let instrument = Instrument::Sealed(SevenReadings::new([500_000; 7]));
+        let params = Params::new(
+            tts,
+            ttr_eff,
+            reversible,
+            vital_floor,
+            gov_floor,
+            gov_corrupt,
+            Thresholds::new(100_000, 50_000),
+        )
+        .with_lethal_omission(lethal_omission)
+        .with_clocks_missing(clocks_missing)
+        .with_reopen_sealed(reopen_sealed)
+        .with_basin_unverified(basin_unverified);
+        let state = State::seal(
+            ControlTape::Attested,
+            Bounds::new(l, u, 1_000, 0),
+            Capacity::new(c, 0, 1_000),
+            Guards::new(instrument),
+            params,
+        )
+        .expect("bounded test state seals");
+
+        let fde = match fde_idx {
+            0 => FdeState::Neither,
+            1 => FdeState::True,
+            2 => FdeState::False,
+            _ => FdeState::Both,
+        };
+        let cons = if consistent {
+            LocalConsistency::Consistent
+        } else {
+            LocalConsistency::Contested
+        };
+        let claim = Filter1Claim::new(CoddValue::Known(val), fde, cons);
+
+        // Preemption invariants
+        if !clocks_missing && tts >= 0 && ttr_eff >= 0 && tts <= ttr_eff {
+            let expected = Regime::AlgedonicHalt {
+                cause: if gov_corrupt {
+                    HaltCause::SurvivalAndGovernance
+                } else {
+                    HaltCause::SurvivalLatency
+                },
+            };
+            prop_assert_eq!(step_paraconsistent(&state, fde), Ok(expected));
+            prop_assert_eq!(step_with_claim(&state, claim), Ok(expected));
+        }
+
+        // Unsealable claims never execute ordinary BufferedAction or ReversibleFractionalProbe
+        if !claim.can_seal() {
+            let res = step_with_claim(&state, claim);
+            let is_ordinary = matches!(
+                res,
+                Ok(Regime::BufferedAction) | Ok(Regime::ReversibleFractionalProbe { .. })
+            );
+            prop_assert!(!is_ordinary);
+        }
+
+        // False refutation never dispatches BufferedAction or ReversibleFractionalProbe
+        let neg_res = step_paraconsistent(&state, FdeState::False);
+        let neg_ordinary = matches!(
+            neg_res,
+            Ok(Regime::BufferedAction) | Ok(Regime::ReversibleFractionalProbe { .. })
+        );
+        prop_assert!(!neg_ordinary);
+        if matches!(
+            step(&state),
+            Ok(Regime::AlgedonicHalt {
+                cause: HaltCause::LethalOmissionImpasse
+            })
+        ) {
+            prop_assert_eq!(neg_res, step(&state));
+        }
+
+        // Unsealable claims never authorize Classical or ClassicalNegative acceptance
+        let axes = AxialReadings::new(
+            AxisReading::new(1, Score::Present(SCALE)),
+            AxisReading::new(1, Score::Present(SCALE)),
+            AxisReading::new(1, Score::Present(SCALE)),
+        );
+        let sentence = Sentence::new(
+            ControlTape::Attested,
+            ContingencyTape::new(0),
+            Bounds::new(400, 800, 1000, 0),
+            Capacity::new(200, 0, 1000),
+            Budget::new(10, 10),
+            axes,
+            Declared::none(),
+            Assessment::new(500_000, 100_000),
+        );
+        let tx = Transcript::seal(sentence).expect("valid sentence");
+        if !claim.can_seal() {
+            prop_assert!(!matches!(
+                accept_tx_with_claim(&tx, claim),
+                ParaconsistentVerdict::Classical(_) | ParaconsistentVerdict::ClassicalNegative(_)
+            ));
+        }
     }
 }

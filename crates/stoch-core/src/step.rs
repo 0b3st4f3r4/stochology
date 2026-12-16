@@ -1002,3 +1002,31 @@ mod grid_tests {
         );
     }
 }
+
+#[cfg(kani)]
+mod kani_proofs {
+    use super::*;
+
+    #[kani::proof]
+    fn verify_probe_fraction_total_and_bounded() {
+        // Explicit 64-bit extreme & underflow boundaries: total Result return, never panics.
+        assert_eq!(
+            probe_fraction(Bounds::new(i64::MIN, i64::MAX, 1, 0), 0),
+            Err(Error::ScaleOverflow)
+        );
+        assert_eq!(
+            probe_fraction(Bounds::new(0, 1_000_000_000, 1, 0), 999_999_999),
+            Err(Error::ProbeUnderflow)
+        );
+
+        // Symbolic exhaustive check across signed ordering & scaling regimes without 64-bit divider blowup.
+        let l: i16 = kani::any();
+        let u: i16 = kani::any();
+        let c: i16 = kani::any();
+        let (li, ui, ci) = (i64::from(l), i64::from(u), i64::from(c));
+        if let Ok(q) = probe_fraction(Bounds::new(li, ui, 1, 0), ci) {
+            assert!(li < ci && ci < ui);
+            assert!(1 <= q && q < SCALE);
+        }
+    }
+}

@@ -4,6 +4,7 @@ public import Mathlib.Analysis.Calculus.Deriv.MeanValue
 public import Mathlib.Analysis.Real.Pi.Bounds
 public import Mathlib.Analysis.SpecialFunctions.Sqrt
 public import Mathlib.MeasureTheory.Integral.IntervalIntegral.FundThmCalculus
+public import StochologyMathlib.Spectral
 
 /-!
 # Refined Wirtinger Inequality and Coupled Wirtinger–RCC Delay–Jitter Stability
@@ -500,5 +501,180 @@ theorem coupledLK_contractive_monotone {V E : Type*} [Fintype V] [DecidableEq V]
       ⟨c, hc, Finset.sum_pos' (fun _ _ => sq_nonneg _) ⟨e, Finset.mem_univ e, sq_pos_of_ne_zero hne⟩⟩
   linarith [hle_fn t₁ t₂ hlt.le, mul_pos hk0 hint_pos]
 end CoupledGraphLK
+
+section SpectralBridge
+
+open SimpleGraph
+
+/-- `(u, v)` is a faithful 1-to-1 orientation of the undirected edges of `G`:
+every edge index `e : E` joins adjacent vertices `G.Adj (u e) (v e)`, and every adjacent
+pair `(i, j)` arises from a unique `e : E` in either direction. -/
+def IsGraphOrientation {V E : Type*} (G : SimpleGraph V) (u v : E → V) : Prop :=
+  (∀ e : E, G.Adj (u e) (v e)) ∧
+  (∀ i j : V, G.Adj i j → ∃! e : E, (u e = i ∧ v e = j) ∨ (u e = j ∧ v e = i))
+
+private lemma sum_adjPairs_swap {V : Type*} [Fintype V] [DecidableEq V]
+    (G : SimpleGraph V) [DecidableRel G.Adj] (f : V → V → ℝ) :
+    ∑ p ∈ (Finset.univ : Finset (V × V)).filter (fun p => G.Adj p.1 p.2), f p.1 p.2 =
+      ∑ p ∈ (Finset.univ : Finset (V × V)).filter (fun p => G.Adj p.1 p.2), f p.2 p.1 := by
+  refine Finset.sum_bij (fun p _ => (p.2, p.1)) ?_ ?_ ?_ ?_
+  · intro p hp
+    simp only [Finset.mem_filter, Finset.mem_univ, true_and] at hp ⊢
+    exact hp.symm
+  · intro p₁ _ p₂ _ h
+    ext
+    · exact congrArg Prod.snd h
+    · exact congrArg Prod.fst h
+  · intro q hq
+    refine ⟨(q.2, q.1), ?_, rfl⟩
+    simp only [Finset.mem_filter, Finset.mem_univ, true_and] at hq ⊢
+    exact hq.symm
+  · intro _ _
+    rfl
+
+private lemma sum_adjPairs_eq_nested {V : Type*} [Fintype V] [DecidableEq V]
+    (G : SimpleGraph V) [DecidableRel G.Adj] (f : V → V → ℝ) :
+    ∑ p ∈ (Finset.univ : Finset (V × V)).filter (fun p => G.Adj p.1 p.2), f p.1 p.2 =
+      ∑ i : V, ∑ j ∈ G.neighborFinset i, f i j := by
+  rw [Finset.sum_filter, Fintype.sum_prod_type]
+  refine Finset.sum_congr rfl fun i _ => ?_
+  rw [← Finset.sum_filter]
+  refine Finset.sum_congr ?_ fun _ _ => rfl
+  ext j
+  simp [G.mem_neighborFinset]
+
+theorem lapMatrix_quad_eq_half_sum_adj_sq {V : Type*} [Fintype V] [DecidableEq V]
+    (G : SimpleGraph V) [DecidableRel G.Adj] (y : V → ℝ) :
+    2 * (y ⬝ᵥ (G.lapMatrix ℝ *ᵥ y)) =
+      ∑ p ∈ (Finset.univ : Finset (V × V)).filter (fun p => G.Adj p.1 p.2), (y p.1 - y p.2) ^ 2 := by
+  let E2 := (Finset.univ : Finset (V × V)).filter (fun p => G.Adj p.1 p.2)
+  have h1 : y ⬝ᵥ (G.lapMatrix ℝ *ᵥ y) = ∑ p ∈ E2, y p.1 * (y p.1 - y p.2) := by
+    simp only [dotProduct, G.lapMatrix_mulVec_apply', Finset.mul_sum]
+    exact (sum_adjPairs_eq_nested G (fun i j => y i * (y i - y j))).symm
+  have h2 : ∑ p ∈ E2, y p.1 * (y p.1 - y p.2) = ∑ p ∈ E2, y p.2 * (y p.2 - y p.1) :=
+    sum_adjPairs_swap G (fun i j => y i * (y i - y j))
+  calc 2 * (y ⬝ᵥ (G.lapMatrix ℝ *ᵥ y))
+      = ∑ p ∈ E2, y p.1 * (y p.1 - y p.2) + ∑ p ∈ E2, y p.2 * (y p.2 - y p.1) := by linarith
+    _ = ∑ p ∈ E2, (y p.1 * (y p.1 - y p.2) + y p.2 * (y p.2 - y p.1)) :=
+        (Finset.sum_add_distrib).symm
+    _ = ∑ p ∈ E2, (y p.1 - y p.2) ^ 2 :=
+        Finset.sum_congr rfl fun p _ => by ring
+
+/-- Exact equivalence between oriented incidence edge-difference energy `∑ e, edgeDiff u v y e ^ 2`
+and the undirected graph Laplacian quadratic form `y ⬝ᵥ (G.lapMatrix ℝ *ᵥ y)`. -/
+theorem simpleGraph_edgeDiff_sq_eq_lapMatrix_quad {V E : Type*}
+    [Fintype V] [DecidableEq V] [Fintype E]
+    (G : SimpleGraph V) [DecidableRel G.Adj] {u v : E → V}
+    (hor : IsGraphOrientation G u v) (y : V → ℝ) :
+    ∑ e : E, edgeDiff u v y e ^ 2 = y ⬝ᵥ (G.lapMatrix ℝ *ᵥ y) := by
+  let E2 := (Finset.univ : Finset (V × V)).filter (fun p => G.Adj p.1 p.2)
+  let toPair : E ⊕ E → V × V
+    | Sum.inl e => (u e, v e)
+    | Sum.inr e => (v e, u e)
+  have hbij :
+      ∑ x : E ⊕ E, (y (toPair x).1 - y (toPair x).2) ^ 2 =
+        ∑ p ∈ E2, (y p.1 - y p.2) ^ 2 := by
+    refine Finset.sum_bij (fun x _ => toPair x) ?_ ?_ ?_ ?_
+    · intro x _
+      rcases x with e | e <;> simp only [Finset.mem_filter, Finset.mem_univ, true_and, E2, toPair]
+      · exact hor.1 e
+      · exact (hor.1 e).symm
+    · intro x₁ _ x₂ _ heq
+      rcases x₁ with e₁ | e₁ <;> rcases x₂ with e₂ | e₂ <;> dsimp only [toPair] at heq
+      · have h12 : e₁ = e₂ := by
+          obtain ⟨e, _, he_uniq⟩ := hor.2 (u e₁) (v e₁) (hor.1 e₁)
+          exact (he_uniq e₁ (Or.inl ⟨rfl, rfl⟩)).trans
+            (he_uniq e₂ (Or.inl ⟨(congrArg Prod.fst heq).symm, (congrArg Prod.snd heq).symm⟩)).symm
+        exact congrArg Sum.inl h12
+      · have h12 : e₁ = e₂ := by
+          obtain ⟨e, _, he_uniq⟩ := hor.2 (u e₁) (v e₁) (hor.1 e₁)
+          exact (he_uniq e₁ (Or.inl ⟨rfl, rfl⟩)).trans
+            (he_uniq e₂ (Or.inr ⟨(congrArg Prod.snd heq).symm, (congrArg Prod.fst heq).symm⟩)).symm
+        subst h12
+        exact False.elim ((hor.1 e₁).ne (congrArg Prod.fst heq))
+      · have h12 : e₁ = e₂ := by
+          obtain ⟨e, _, he_uniq⟩ := hor.2 (u e₁) (v e₁) (hor.1 e₁)
+          exact (he_uniq e₁ (Or.inl ⟨rfl, rfl⟩)).trans
+            (he_uniq e₂ (Or.inr ⟨(congrArg Prod.fst heq).symm, (congrArg Prod.snd heq).symm⟩)).symm
+        subst h12
+        exact False.elim ((hor.1 e₁).ne (congrArg Prod.snd heq))
+      · have h12 : e₁ = e₂ := by
+          obtain ⟨e, _, he_uniq⟩ := hor.2 (u e₁) (v e₁) (hor.1 e₁)
+          exact (he_uniq e₁ (Or.inl ⟨rfl, rfl⟩)).trans
+            (he_uniq e₂ (Or.inl ⟨(congrArg Prod.snd heq).symm, (congrArg Prod.fst heq).symm⟩)).symm
+        exact congrArg Sum.inr h12
+    · intro p hp
+      simp only [Finset.mem_filter, Finset.mem_univ, true_and, E2] at hp
+      obtain ⟨e, he, _⟩ := hor.2 p.1 p.2 hp
+      rcases he with ⟨h1, h2⟩ | ⟨h1, h2⟩
+      · exact ⟨Sum.inl e, Finset.mem_univ _, by ext <;> simp [toPair, h1, h2]⟩
+      · exact ⟨Sum.inr e, Finset.mem_univ _, by ext <;> simp [toPair, h1, h2]⟩
+    · intro _ _
+      rfl
+  have hsum : ∑ x : E ⊕ E, (y (toPair x).1 - y (toPair x).2) ^ 2 = 2 * ∑ e : E, edgeDiff u v y e ^ 2 := by
+    rw [Fintype.sum_sum_type]
+    have hrev : ∀ e : E, (y (v e) - y (u e)) ^ 2 = edgeDiff u v y e ^ 2 := fun e => by
+      dsimp only [edgeDiff]; ring
+    simp only [toPair, edgeDiff] at hrev ⊢
+    have h2 : ∑ e : E, (y (v e) - y (u e)) ^ 2 = ∑ e : E, (y (u e) - y (v e)) ^ 2 :=
+      Finset.sum_congr rfl fun e _ => hrev e
+    linarith
+  have hquad := lapMatrix_quad_eq_half_sum_adj_sq G y
+  linarith
+
+/-- Composes `simpleGraph_edgeDiff_sq_eq_lapMatrix_quad` with `Spectral.anderson_morley_rayleigh`
+to instantiate the Wirtinger–RCC spectral bound `∑ e, edgeDiff u v y e ^ 2 ≤ max_{i~j} (d_i + d_j) * (y ⬝ᵥ y)`. -/
+theorem simpleGraph_edgeDiff_sq_le_anderson_morley {V E : Type*}
+    [Fintype V] [DecidableEq V] [Fintype E]
+    (G : SimpleGraph V) [DecidableRel G.Adj] {u v : E → V}
+    (hor : IsGraphOrientation G u v) (y : V → ℝ) :
+    ∑ e : E, edgeDiff u v y e ^ 2 ≤ StochologyMathlib.Spectral.maxAdjDegreeSum G * (y ⬝ᵥ y) := by
+  rw [simpleGraph_edgeDiff_sq_eq_lapMatrix_quad G hor y]
+  exact StochologyMathlib.Spectral.anderson_morley_rayleigh G y
+
+/-- Every nonempty oriented simple graph automatically has strictly positive Anderson–Morley ceiling `max_{i~j}(d_i + d_j) > 0`. -/
+theorem maxAdjDegreeSum_pos_of_orientation {V E : Type*}
+    [Fintype V] [DecidableEq V] [Nonempty E]
+    (G : SimpleGraph V) [DecidableRel G.Adj] {u v : E → V}
+    (hor : IsGraphOrientation G u v) :
+    0 < StochologyMathlib.Spectral.maxAdjDegreeSum G := by
+  let e0 : E := Classical.arbitrary E
+  have hadj : G.Adj (u e0) (v e0) := hor.1 e0
+  have hdeg : 0 < G.degree (u e0) := by
+    rw [← G.card_neighborFinset_eq_degree]
+    exact Finset.card_pos.mpr ⟨v e0, (G.mem_neighborFinset _ _).mpr hadj⟩
+  have hsum_pos : (0 : ℝ) < (G.degree (u e0) + G.degree (v e0) : ℝ) := by positivity
+  exact lt_of_lt_of_le hsum_pos (StochologyMathlib.Spectral.degree_add_le_maxAdjDegreeSum G hadj)
+
+/-- End-to-end contraction theorem linking `Spectral.lean` (Anderson–Morley degree-pair bound)
+to `coupledLK_contractive_monotone` for any oriented simple graph `(G, u, v)`. -/
+theorem coupledLK_contractive_monotone_simpleGraph {V E : Type*}
+    [Fintype V] [DecidableEq V] [Fintype E] [Nonempty E]
+    (G : SimpleGraph V) [DecidableRel G.Adj] {u v : E → V}
+    (hor : IsGraphOrientation G u v) (doppler : Bool)
+    {muPlus muMinus rhoSec gammaOsm gammaMax tauBar : ℝ}
+    (hmp0 : 0 ≤ muPlus) (hmp1 : muPlus < 1) (hmm : 0 ≤ muMinus)
+    (hgo : 0 < gammaOsm) (hgg : gammaOsm ≤ gammaMax) (hrho : rhoSec = gammaOsm / gammaMax)
+    (htb0 : 0 < tauBar)
+    (htb_ceil : tauBar < wirtingerRccCeiling doppler muPlus muMinus rhoSec gammaMax
+      (StochologyMathlib.Spectral.maxAdjDegreeSum G))
+    (x x' : ℝ → V → ℝ) (τ τ' : E → ℝ → ℝ) (ψ : E → ℝ → ℝ)
+    (hx : ∀ t i, HasDerivAt (fun s => x s i) (x' t i) t)
+    (hcx' : ∀ i, Continuous (fun t => x' t i))
+    (hτ : ∀ e t, 0 ≤ τ e t ∧ τ e t ≤ tauBar)
+    (hτd : ∀ e t, HasDerivAt (τ e) (τ' e t) t ∧ -muMinus ≤ τ' e t ∧ τ' e t ≤ muPlus)
+    (hode : ∀ t, x' t = -incidenceMulVec u v (fun e => ψ e (edgeDiff u v (x (t - τ e t)) e)))
+    (hsec : ∀ e z, 0 ≤ (ψ e z - gammaOsm * z) * (gammaMax * z - ψ e z)) :
+    ∃ q r κ : ℝ, 0 ≤ q ∧ q < r ∧ 0 < κ ∧
+      (∀ t, (1 / 2 : ℝ) * (∑ i : V, x t i ^ 2) ≤ coupledLK u v x x' τ q r tauBar t) ∧
+      (∀ t₁ t₂, t₁ ≤ t₂ → coupledLK u v x x' τ q r tauBar t₂ ≤
+        coupledLK u v x x' τ q r tauBar t₁ - κ * ∫ s in t₁..t₂, ∑ e : E, edgeDiff u v (x s) e ^ 2) ∧
+      (∀ t₁ t₂, t₁ < t₂ → (∃ c ∈ Set.Icc t₁ t₂, ∃ e : E, edgeDiff u v (x c) e ≠ 0) →
+        coupledLK u v x x' τ q r tauBar t₂ < coupledLK u v x x' τ q r tauBar t₁) :=
+  coupledLK_contractive_monotone u v (maxAdjDegreeSum_pos_of_orientation G hor)
+    (fun y => simpleGraph_edgeDiff_sq_le_anderson_morley G hor y)
+    doppler hmp0 hmp1 hmm hgo hgg hrho htb0 htb_ceil x x' τ τ' ψ hx hcx' hτ hτd hode hsec
+
+end SpectralBridge
 
 end StochologyMathlib.WirtingerRCC

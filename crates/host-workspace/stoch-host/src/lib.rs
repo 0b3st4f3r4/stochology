@@ -29,6 +29,7 @@ pub mod hsm;
 pub mod hyparview;
 pub mod metrics;
 pub mod ocap;
+pub mod paraconsistent;
 pub mod solar;
 
 pub use crate::governance::ForkLocalLineage;

@@ -284,37 +284,100 @@ namespace Filter1Claim
 def canSeal (c : Filter1Claim) : Bool :=
   c.value.isKnown && !c.fde.isGap && !c.fde.isGlut && (c.consistency == .consistent)
 
+def mergeCons : LocalConsistency → LocalConsistency → LocalConsistency
+  | .consistent, .consistent => .consistent
+  | _, _ => .contested
+
+theorem mergeCons_idem (a : LocalConsistency) : mergeCons a a = a := by
+  cases a <;> rfl
+
+theorem mergeCons_comm (a b : LocalConsistency) : mergeCons a b = mergeCons b a := by
+  cases a <;> cases b <;> rfl
+
+theorem mergeCons_assoc (a b c : LocalConsistency) :
+    mergeCons (mergeCons a b) c = mergeCons a (mergeCons b c) := by
+  cases a <;> cases b <;> cases c <;> rfl
+
+/-- `1A-tight` canonicalization: preserves `notAskable` alongside `both + contested`, normalizes
+non-`notAskable` gluts to `(applicableUnknown, both, contested)`, and forces `contested` on
+incoherent `(known _, neither)` and `(applicableUnknown, true | false)` pairs. -/
 def canonicalize (c : Filter1Claim) : Filter1Claim :=
-  match c.value with
-  | .notAskable => { value := .notAskable, fde := .neither, consistency := .consistent }
-  | _ => if c.fde.isGlut then { value := c.value, fde := .both, consistency := .contested } else c
+  match c.value, c.fde, c.consistency with
+  | .notAskable, .neither, k => { value := .notAskable, fde := .neither, consistency := k }
+  | .notAskable, _, _ => { value := .notAskable, fde := .both, consistency := .contested }
+  | _, .both, _ => { value := .applicableUnknown, fde := .both, consistency := .contested }
+  | .known x, .neither, _ => { value := .known x, fde := .neither, consistency := .contested }
+  | .applicableUnknown, .true, _ => { value := .applicableUnknown, fde := .true, consistency := .contested }
+  | .applicableUnknown, .false, _ => { value := .applicableUnknown, fde := .false, consistency := .contested }
+  | v, f, k => { value := v, fde := f, consistency := k }
+
+/-- Canonical Filter I invariant under `1A-tight`. -/
+def isCanonical (c : Filter1Claim) : Prop :=
+  (c.value = .notAskable → c.fde = .neither ∨ (c.fde = .both ∧ c.consistency = .contested)) ∧
+  (c.value ≠ .notAskable → c.fde = .both → c.value = .applicableUnknown ∧ c.consistency = .contested) ∧
+  (c.value.isKnown = true → c.fde = .neither → c.consistency = .contested) ∧
+  (c.value = .applicableUnknown → (c.fde = .true ∨ c.fde = .false) → c.consistency = .contested)
+
+private def isNotAskableOrUnknown : CoddValue → Bool
+  | .notAskable | .applicableUnknown => true
+  | _ => false
+
+def valJoin? : CoddValue → CoddValue → Option CoddValue
+  | .applicableUnknown, v => some v
+  | v, .applicableUnknown => some v
+  | .inapplicable, .inapplicable => some .inapplicable
+  | .known x, .known y => if x == y then some (.known x) else none
+  | _, _ => none
+
+private theorem valJoin?_comm (a b : CoddValue) : valJoin? a b = valJoin? b a := by
+  cases a <;> cases b <;> simp [valJoin?]
+  rename_i x y
+  by_cases hxy : x = y
+  · subst hxy; rfl
+  · simp [hxy, Ne.symm hxy]
+
+private theorem valJoin?_assoc (a b c : CoddValue) :
+    (valJoin? a b).bind (fun ab => valJoin? ab c) =
+      (valJoin? b c).bind (fun bc => valJoin? a bc) := by
+  cases a <;> cases b <;> cases c <;> simp [valJoin?]
+  case known.known.known x y z =>
+    by_cases hxy : x = y <;> by_cases hyz : y = z
+    · subst hxy; subst hyz; simp
+    · simp [hxy, hyz]
+    · subst hyz; simp [hxy]
+    · simp [hxy, hyz]
+  all_goals
+    rename_i x y
+    by_cases hxy : x = y <;> simp [hxy]
+
+/-- Core `1A-tight` semilattice join evaluated on canonicalized operands. -/
+def mergeCanonicalCore (a b : Filter1Claim) : Filter1Claim :=
+  let consJoin := mergeCons a.consistency b.consistency
+  match a.value, b.value with
+  | .notAskable, vb =>
+    if a.fde == .neither && b.fde == .neither && isNotAskableOrUnknown vb then
+      { value := .notAskable, fde := .neither, consistency := consJoin }
+    else
+      { value := .notAskable, fde := .both, consistency := .contested }
+  | va, .notAskable =>
+    if a.fde == .neither && b.fde == .neither && isNotAskableOrUnknown va then
+      { value := .notAskable, fde := .neither, consistency := consJoin }
+    else
+      { value := .notAskable, fde := .both, consistency := .contested }
+  | va, vb =>
+    let fdeJoin := a.fde.infoJoin b.fde
+    if fdeJoin == .both then
+      { value := .applicableUnknown, fde := .both, consistency := .contested }
+    else
+      match valJoin? va vb with
+      | some v => { value := v, fde := fdeJoin, consistency := consJoin }
+      | none => { value := .applicableUnknown, fde := .both, consistency := .contested }
 
 def mergeCanonical (a b : Filter1Claim) : Filter1Claim :=
-  match a.value, b.value with
-  | .notAskable, _ => { value := .notAskable, fde := .neither, consistency := .consistent }
-  | _, .notAskable => { value := .notAskable, fde := .neither, consistency := .consistent }
-  | _, _ =>
-    let fde0 := a.fde.infoJoin b.fde
-    let cons0 := match a.consistency, b.consistency with
-      | .consistent, .consistent => LocalConsistency.consistent
-      | _, _ => LocalConsistency.contested
-    let (value, fde1, cons1) := match a.value, b.value with
-      | .inapplicable, .inapplicable => (CoddValue.inapplicable, fde0, cons0)
-      | .known x, .known y =>
-        if x == y then (.known x, fde0, cons0)
-        else (.applicableUnknown, .both, .contested)
-      | .applicableUnknown, .applicableUnknown => (.applicableUnknown, fde0, cons0)
-      | _, _ => (.applicableUnknown, .both, .contested)
-    let cons2 := if fde1.isGlut then LocalConsistency.contested else cons1
-    { value := value, fde := fde1, consistency := cons2 }
+  mergeCanonicalCore a.canonicalize b.canonicalize
 
 def mergeClaim (a b : Filter1Claim) : Filter1Claim :=
-  if a == b then a else mergeCanonical a.canonicalize b.canonicalize
-
-/-- Canonical Filter I invariant: `notAskable` has `(neither, consistent)` and gluts (`both`) are `contested`. -/
-def isCanonical (c : Filter1Claim) : Prop :=
-  (c.value = .notAskable → c.fde = .neither ∧ c.consistency = .consistent) ∧
-  (c.fde = .both → c.consistency = .contested)
+  if a == b then a else mergeCanonical a b
 
 theorem canSeal_iff (c : Filter1Claim) :
     c.canSeal = true ↔
@@ -324,129 +387,248 @@ theorem canSeal_iff (c : Filter1Claim) :
 
 theorem canonicalize_isCanonical (c : Filter1Claim) : c.canonicalize.isCanonical := by
   rcases c with ⟨v, f, k⟩
-  cases v <;> cases f <;> cases k <;> simp [canonicalize, isCanonical, FdeState.isGlut]
+  cases v <;> cases f <;> cases k <;>
+    simp [canonicalize, isCanonical, CoddValue.isKnown]
 
 theorem canonicalize_eq_self {c : Filter1Claim} (hc : c.isCanonical) : c.canonicalize = c := by
   rcases c with ⟨v, f, k⟩
-  cases v <;> cases f <;> cases k <;> simp_all [canonicalize, isCanonical, FdeState.isGlut]
+  rcases hc with ⟨h1, h2, h3, h4⟩
+  cases v <;> cases f <;> cases k <;>
+    simp_all [canonicalize, CoddValue.isKnown]
 
-theorem mergeCanonical_isCanonical (a b : Filter1Claim) : (mergeCanonical a b).isCanonical := by
-  rcases a with ⟨va, fa, ca⟩; rcases b with ⟨vb, fb, cb⟩
-  cases va <;> cases vb <;> simp only [mergeCanonical, isCanonical]
-  all_goals try exact ⟨fun _ => ⟨rfl, rfl⟩, fun h => by cases h⟩
-  case known.known x y =>
-    by_cases h : x = y
-    · subst h; simp only [beq_self_eq_true, ↓reduceIte]
-      exact ⟨(fun h => by cases h), (fun h => by simp [(FdeState.isGlut_iff _).mpr h])⟩
-    · simp [beq_false_of_ne h, FdeState.isGlut]
+theorem canonicalize_idem (c : Filter1Claim) : c.canonicalize.canonicalize = c.canonicalize :=
+  canonicalize_eq_self (canonicalize_isCanonical c)
+
+theorem mergeCanonicalCore_isCanonical {a b : Filter1Claim} (ha : a.isCanonical) (hb : b.isCanonical) :
+    (mergeCanonicalCore a b).isCanonical := by
+  rcases a with ⟨va, fa, ca⟩
+  rcases b with ⟨vb, fb, cb⟩
+  rcases ha with ⟨ha1, ha2, ha3, ha4⟩
+  rcases hb with ⟨hb1, hb2, hb3, hb4⟩
+  cases va <;> cases vb <;> cases fa <;> cases fb <;> cases ca <;> cases cb <;>
+    simp_all [mergeCanonicalCore, mergeCons, isNotAskableOrUnknown, valJoin?, FdeState.infoJoin,
+      isCanonical, CoddValue.isKnown]
   all_goals
-    first
-    | (simp [FdeState.isGlut]; done)
-    | exact ⟨(fun h => by cases h), (fun h => by simp [(FdeState.isGlut_iff _).mpr h])⟩
+    try (rename_i x y; by_cases hxy : x = y <;> simp [hxy])
+
+theorem mergeCanonical_isCanonical (a b : Filter1Claim) : (mergeCanonical a b).isCanonical :=
+  mergeCanonicalCore_isCanonical (canonicalize_isCanonical a) (canonicalize_isCanonical b)
+
+theorem mergeCanonicalCore_idem {c : Filter1Claim} (hc : c.isCanonical) :
+    mergeCanonicalCore c c = c := by
+  rcases c with ⟨v, f, k⟩
+  rcases hc with ⟨h1, h2, h3, h4⟩
+  cases v <;> cases f <;> cases k <;>
+    simp_all [mergeCanonicalCore, mergeCons, isNotAskableOrUnknown, valJoin?, FdeState.infoJoin,
+      CoddValue.isKnown]
 
 theorem mergeCanonical_idem (c : Filter1Claim) (hc : c.isCanonical) : mergeCanonical c c = c := by
-  rcases c with ⟨v, f, k⟩
-  cases v <;> cases f <;> cases k <;> simp_all [mergeCanonical, isCanonical, FdeState.infoJoin, FdeState.isGlut]
+  simp only [mergeCanonical, canonicalize_eq_self hc]
+  exact mergeCanonicalCore_idem hc
 
-theorem mergeCanonical_comm (a b : Filter1Claim) : mergeCanonical a b = mergeCanonical b a := by
-  rcases a with ⟨va, fa, ca⟩; rcases b with ⟨vb, fb, cb⟩
-  cases va <;> cases vb <;> simp only [mergeCanonical]
-  case known.known x y =>
-    by_cases h : x = y
-    · subst h
-      simp only [beq_self_eq_true, ↓reduceIte, FdeState.infoJoin_comm fa fb]
-      cases ca <;> cases cb <;> rfl
-    · simp [beq_false_of_ne h, beq_false_of_ne (Ne.symm h), FdeState.isGlut]
+theorem mergeCanonicalCore_comm (a b : Filter1Claim) :
+    mergeCanonicalCore a b = mergeCanonicalCore b a := by
+  rcases a with ⟨va, fa, ca⟩
+  rcases b with ⟨vb, fb, cb⟩
+  cases va <;> cases vb <;>
+    simp only [mergeCanonicalCore, isNotAskableOrUnknown, mergeCons_comm, FdeState.infoJoin_comm, valJoin?_comm]
   all_goals
     first
-    | (simp [FdeState.isGlut]; done)
-    | (rw [FdeState.infoJoin_comm fa fb]; cases ca <;> cases cb <;> rfl)
+    | (rw [Bool.and_comm (fa == .neither) (fb == .neither)];
+       cases fa <;> cases fb <;> cases ca <;> cases cb <;> rfl)
+    | (case known.known x y =>
+        by_cases hxy : x = y
+        · subst hxy
+          cases fa <;> cases fb <;> cases ca <;> cases cb <;> rfl
+        · cases fa <;> cases fb <;> simp [beq_false_of_ne hxy, beq_false_of_ne (Ne.symm hxy), valJoin?, FdeState.infoJoin])
+    | (cases fa <;> cases fb <;> cases ca <;> cases cb <;> rfl)
 
-private theorem mergeCanonical_notAskable_left (a b : Filter1Claim) (h : a.value = .notAskable) :
-    mergeCanonical a b = ⟨.notAskable, .neither, .consistent⟩ := by
-  rcases a with ⟨va, _, _⟩; simp at h; subst h; simp [mergeCanonical]
+theorem mergeCanonical_comm (a b : Filter1Claim) : mergeCanonical a b = mergeCanonical b a :=
+  mergeCanonicalCore_comm a.canonicalize b.canonicalize
 
-private theorem mergeCanonical_notAskable_right (a b : Filter1Claim) (h : b.value = .notAskable) :
-    mergeCanonical a b = ⟨.notAskable, .neither, .consistent⟩ := by
-  rcases b with ⟨vb, _, _⟩; simp at h; subst h; cases va : a.value <;> simp [mergeCanonical, va]
+private theorem mergeCanonicalCore_top_left (b : Filter1Claim) :
+    mergeCanonicalCore ⟨.notAskable, .both, .contested⟩ b = ⟨.notAskable, .both, .contested⟩ := by
+  rcases b with ⟨vb, fb, cb⟩
+  cases vb <;> simp [mergeCanonicalCore]
 
-private theorem mergeCanonical_same_val {va vb : CoddValue} (hne : va ≠ .notAskable) (heq : va = vb)
-    (fa fb : FdeState) (ca cb : LocalConsistency) :
-    mergeCanonical ⟨va, fa, ca⟩ ⟨vb, fb, cb⟩ =
-      ⟨va, fa.infoJoin fb,
-        if (fa.infoJoin fb).isGlut then .contested
-        else match ca, cb with | .consistent, .consistent => .consistent | _, _ => .contested⟩ := by
-  subst heq; cases va with | notAskable => exact absurd rfl hne | _ => simp [mergeCanonical]
+private theorem mergeCanonicalCore_top_right (a : Filter1Claim) :
+    mergeCanonicalCore a ⟨.notAskable, .both, .contested⟩ = ⟨.notAskable, .both, .contested⟩ := by
+  rw [mergeCanonicalCore_comm]
+  exact mergeCanonicalCore_top_left a
 
-private theorem mergeCanonical_diff_val {va vb : CoddValue} (ha : va ≠ .notAskable) (hb : vb ≠ .notAskable)
-    (hdiff : va ≠ vb) (fa fb : FdeState) (ca cb : LocalConsistency) :
-    mergeCanonical ⟨va, fa, ca⟩ ⟨vb, fb, cb⟩ = ⟨.applicableUnknown, .both, .contested⟩ := by
-  cases va <;> cases vb <;> simp_all [mergeCanonical, FdeState.isGlut]
+private def isCleanGapU (c : Filter1Claim) : Bool :=
+  c.fde == .neither && isNotAskableOrUnknown c.value
 
-private theorem mergeCanonical_conflict_absorb (c : Filter1Claim) (hc : c.value ≠ .notAskable) :
-    mergeCanonical ⟨.applicableUnknown, .both, .contested⟩ c = ⟨.applicableUnknown, .both, .contested⟩ := by
-  rcases c with ⟨vc, _, _⟩
-  cases vc with
-  | notAskable => exact absurd rfl hc
-  | applicableUnknown => simp [mergeCanonical, FdeState.infoJoin_both_left, FdeState.isGlut]
-  | _ => simp [mergeCanonical, FdeState.isGlut]
+private theorem mergeCanonicalCore_notAskable_neither_left (ka : LocalConsistency) (b : Filter1Claim) :
+    mergeCanonicalCore ⟨.notAskable, .neither, ka⟩ b =
+      if isCleanGapU b then
+        ⟨.notAskable, .neither, mergeCons ka b.consistency⟩
+      else
+        ⟨.notAskable, .both, .contested⟩ := by
+  rcases b with ⟨vb, fb, cb⟩
+  cases vb <;> cases fb <;> cases ka <;> cases cb <;>
+    simp [mergeCanonicalCore, isCleanGapU, isNotAskableOrUnknown, mergeCons]
 
-private theorem isGlut_infoJoin_mono {x y : FdeState}
-    (h : x.isGlut = true ∨ y.isGlut = true) : (x.infoJoin y).isGlut = true := by
-  cases x <;> cases y <;> simp_all [FdeState.isGlut, FdeState.infoJoin]
+private theorem mergeCanonicalCore_notAskable_neither_right (a : Filter1Claim) (kb : LocalConsistency) :
+    mergeCanonicalCore a ⟨.notAskable, .neither, kb⟩ =
+      if isCleanGapU a then
+        ⟨.notAskable, .neither, mergeCons a.consistency kb⟩
+      else
+        ⟨.notAskable, .both, .contested⟩ := by
+  rw [mergeCanonicalCore_comm, mergeCanonicalCore_notAskable_neither_left, mergeCons_comm]
+
+private theorem isCleanGapU_mergeCanonicalCore (a b : Filter1Claim) :
+    isCleanGapU (mergeCanonicalCore a b) = (isCleanGapU a && isCleanGapU b) := by
+  rcases a with ⟨va, fa, ca⟩
+  rcases b with ⟨vb, fb, cb⟩
+  cases va <;> cases vb <;> cases fa <;> cases fb <;>
+    simp [mergeCanonicalCore, isCleanGapU, isNotAskableOrUnknown, valJoin?, FdeState.infoJoin]
+  all_goals
+    first
+    | decide
+    | (rename_i x y; by_cases hxy : x = y <;> simp [hxy])
+
+private theorem mergeCanonicalCore_cons_of_clean {x y : Filter1Claim}
+    (hx : isCleanGapU x = true) (hy : isCleanGapU y = true) :
+    (mergeCanonicalCore x y).consistency = mergeCons x.consistency y.consistency := by
+  rcases x with ⟨vx, fx, cx⟩
+  rcases y with ⟨vy, fy, cy⟩
+  cases vx <;> cases vy <;> cases fx <;> cases fy <;>
+    simp_all [isCleanGapU, isNotAskableOrUnknown, mergeCanonicalCore, valJoin?, FdeState.infoJoin]
+
+private theorem mergeCanonicalCore_no_notAskable_eq {a b : Filter1Claim}
+    (ha : a.value ≠ .notAskable) (hb : b.value ≠ .notAskable) :
+    mergeCanonicalCore a b =
+      if (a.fde.infoJoin b.fde) == .both then
+        ⟨.applicableUnknown, .both, .contested⟩
+      else
+        match valJoin? a.value b.value with
+        | some v => ⟨v, a.fde.infoJoin b.fde, mergeCons a.consistency b.consistency⟩
+        | none => ⟨.applicableUnknown, .both, .contested⟩ := by
+  rcases a with ⟨va, fa, ca⟩
+  rcases b with ⟨vb, fb, cb⟩
+  cases va with
+  | notAskable => exact absurd rfl ha
+  | _ => cases vb with
+    | notAskable => exact absurd rfl hb
+    | _ => simp [mergeCanonicalCore]
+
+private theorem infoJoin_eq_both_left {x y : FdeState} (h : x.infoJoin y = .both) (z : FdeState) :
+    (x.infoJoin y).infoJoin z = .both := by
+  rw [h]; cases z <;> rfl
+
+private theorem infoJoin_eq_both_right {y z : FdeState} (h : y.infoJoin z = .both) (x : FdeState) :
+    x.infoJoin (y.infoJoin z) = .both := by
+  rw [h]; cases x <;> rfl
+
+private theorem valJoin?_ne_notAskable {a b v : CoddValue}
+    (ha : a ≠ .notAskable) (hb : b ≠ .notAskable) (h : valJoin? a b = some v) :
+    v ≠ .notAskable := by
+  cases a <;> cases b <;> simp [valJoin?] at h <;>
+    intro hv <;> subst hv <;> simp_all
+
+private theorem mergeCanonicalCore_ne_notAskable {a b : Filter1Claim}
+    (ha : a.value ≠ .notAskable) (hb : b.value ≠ .notAskable) :
+    (mergeCanonicalCore a b).value ≠ .notAskable := by
+  rw [mergeCanonicalCore_no_notAskable_eq ha hb]
+  split
+  · simp
+  · cases h : valJoin? a.value b.value with
+    | none => simp
+    | some v => exact valJoin?_ne_notAskable ha hb h
+
+private theorem mergeCanonicalCore_assoc_no_notAskable {a b c : Filter1Claim}
+    (ha : a.value ≠ .notAskable) (hb : b.value ≠ .notAskable) (hc : c.value ≠ .notAskable) :
+    mergeCanonicalCore (mergeCanonicalCore a b) c = mergeCanonicalCore a (mergeCanonicalCore b c) := by
+  have hab_no : (mergeCanonicalCore a b).value ≠ .notAskable :=
+    mergeCanonicalCore_ne_notAskable ha hb
+  have hbc_no : (mergeCanonicalCore b c).value ≠ .notAskable :=
+    mergeCanonicalCore_ne_notAskable hb hc
+  rw [mergeCanonicalCore_no_notAskable_eq hab_no hc, mergeCanonicalCore_no_notAskable_eq ha hb,
+      mergeCanonicalCore_no_notAskable_eq ha hbc_no, mergeCanonicalCore_no_notAskable_eq hb hc]
+  by_cases hfab : a.fde.infoJoin b.fde = .both <;> by_cases hfbc : b.fde.infoJoin c.fde = .both
+  · have h1 : (a.fde.infoJoin b.fde).infoJoin c.fde = .both := infoJoin_eq_both_left hfab c.fde
+    have h2 : a.fde.infoJoin (b.fde.infoJoin c.fde) = .both := infoJoin_eq_both_right hfbc a.fde
+    simp [hfab, hfbc, FdeState.infoJoin_both_left, FdeState.infoJoin_both_right]
+  · have h1 : (a.fde.infoJoin b.fde).infoJoin c.fde = .both := infoJoin_eq_both_left hfab c.fde
+    have h2 : a.fde.infoJoin (b.fde.infoJoin c.fde) = .both := by
+      rw [← FdeState.infoJoin_assoc]; exact h1
+    cases hbcV : valJoin? b.value c.value <;>
+      simp [hfab, hfbc, h2, FdeState.infoJoin_both_left, FdeState.infoJoin_both_right]
+  · have h2 : a.fde.infoJoin (b.fde.infoJoin c.fde) = .both := infoJoin_eq_both_right hfbc a.fde
+    have h1 : (a.fde.infoJoin b.fde).infoJoin c.fde = .both := by
+      rw [FdeState.infoJoin_assoc]; exact h2
+    cases habV : valJoin? a.value b.value <;>
+      simp [hfab, hfbc, h1, FdeState.infoJoin_both_left, FdeState.infoJoin_both_right]
+  · have hbind := valJoin?_assoc a.value b.value c.value
+    cases habV : valJoin? a.value b.value <;> cases hbcV : valJoin? b.value c.value <;>
+      simp [hfab, hfbc, habV, hbcV, FdeState.infoJoin_assoc, mergeCons_assoc,
+        FdeState.infoJoin_both_left, FdeState.infoJoin_both_right] at hbind ⊢
+    · rw [← hbind]
+      simp
+    · rw [hbind]
+      simp
+    · rename_i vab vbc
+      rw [hbind]
+
+theorem mergeCanonicalCore_assoc {a b c : Filter1Claim}
+    (ha : a.isCanonical) (hb : b.isCanonical) (hc : c.isCanonical) :
+    mergeCanonicalCore (mergeCanonicalCore a b) c = mergeCanonicalCore a (mergeCanonicalCore b c) := by
+  by_cases haN : a.value = .notAskable
+  · rcases ha.1 haN with hfa | ⟨hfa, hca⟩
+    · rcases a with ⟨va, fa, ca⟩; simp at haN hfa; subst haN; subst hfa
+      rw [mergeCanonicalCore_notAskable_neither_left,
+          mergeCanonicalCore_notAskable_neither_left,
+          isCleanGapU_mergeCanonicalCore]
+      by_cases hbClean : isCleanGapU b <;> by_cases hcClean : isCleanGapU c <;>
+        simp [hbClean, hcClean, mergeCanonicalCore_top_left, mergeCanonicalCore_notAskable_neither_left,
+              mergeCanonicalCore_cons_of_clean, mergeCons_assoc]
+    · rcases a with ⟨va, fa, ca⟩; simp at haN hfa hca; subst haN; subst hfa; subst hca
+      rw [mergeCanonicalCore_top_left, mergeCanonicalCore_top_left, mergeCanonicalCore_top_left]
+  · by_cases hbN : b.value = .notAskable
+    · rcases hb.1 hbN with hfb | ⟨hfb, hcb⟩
+      · rcases b with ⟨vb, fb, cb⟩; simp at hbN hfb; subst hbN; subst hfb
+        rw [mergeCanonicalCore_notAskable_neither_right, mergeCanonicalCore_notAskable_neither_left]
+        by_cases haClean : isCleanGapU a <;> by_cases hcClean : isCleanGapU c <;>
+          simp [haClean, hcClean, mergeCanonicalCore_top_left, mergeCanonicalCore_top_right,
+                mergeCanonicalCore_notAskable_neither_left, mergeCanonicalCore_notAskable_neither_right,
+                mergeCons_assoc]
+      · rcases b with ⟨vb, fb, cb⟩; simp at hbN hfb hcb; subst hbN; subst hfb; subst hcb
+        simp [mergeCanonicalCore_top_left, mergeCanonicalCore_top_right]
+    · by_cases hcN : c.value = .notAskable
+      · rcases hc.1 hcN with hfc | ⟨hfc, hcc⟩
+        · rcases c with ⟨vc, fc, cc⟩; simp at hcN hfc; subst hcN; subst hfc
+          rw [mergeCanonicalCore_notAskable_neither_right,
+              mergeCanonicalCore_notAskable_neither_right,
+              isCleanGapU_mergeCanonicalCore]
+          by_cases haClean : isCleanGapU a <;> by_cases hbClean : isCleanGapU b <;>
+            simp [haClean, hbClean, mergeCanonicalCore_top_right,
+                  mergeCanonicalCore_notAskable_neither_right, mergeCanonicalCore_cons_of_clean,
+                  mergeCons_assoc]
+        · rcases c with ⟨vc, fc, cc⟩; simp at hcN hfc hcc; subst hcN; subst hfc; subst hcc
+          rw [mergeCanonicalCore_top_right, mergeCanonicalCore_top_right, mergeCanonicalCore_top_right]
+      · exact mergeCanonicalCore_assoc_no_notAskable haN hbN hcN
 
 theorem mergeCanonical_assoc (a b c : Filter1Claim) :
     mergeCanonical (mergeCanonical a b) c = mergeCanonical a (mergeCanonical b c) := by
-  by_cases ha : a.value = .notAskable
-  · have h1 := mergeCanonical_notAskable_left a b ha
-    rw [h1, mergeCanonical_notAskable_left _ c (by simp), mergeCanonical_notAskable_left a _ ha]
-  · by_cases hb : b.value = .notAskable
-    · have h1 := mergeCanonical_notAskable_right a b hb
-      have h2 := mergeCanonical_notAskable_left b c hb
-      rw [h1, h2, mergeCanonical_notAskable_left _ c (by simp),
-          mergeCanonical_notAskable_right a _ (by simp)]
-    · by_cases hc : c.value = .notAskable
-      · have h2 := mergeCanonical_notAskable_right b c hc
-        rw [h2, mergeCanonical_notAskable_right _ c hc,
-            mergeCanonical_notAskable_right a _ (by simp)]
-      · rcases a with ⟨va, fa, ca⟩; rcases b with ⟨vb, fb, cb⟩; rcases c with ⟨vc, fc, cc⟩
-        simp only at ha hb hc
-        by_cases hab : va = vb <;> by_cases hbc : vb = vc
-        · rw [mergeCanonical_same_val ha hab fa fb ca cb, mergeCanonical_same_val hb hbc fb fc cb cc,
-              mergeCanonical_same_val ha (hab.trans hbc) (fa.infoJoin fb) fc _ cc,
-              mergeCanonical_same_val ha hab fa (fb.infoJoin fc) ca _,
-              FdeState.infoJoin_assoc fa fb fc]
-          cases hab_g : (fa.infoJoin fb).isGlut
-          · cases hbc_g : (fb.infoJoin fc).isGlut
-            · cases ca <;> cases cb <;> cases cc <;> rfl
-            · have hg : (fa.infoJoin (fb.infoJoin fc)).isGlut = true :=
-                isGlut_infoJoin_mono (Or.inr hbc_g)
-              simp [hg]
-          · have hg : (fa.infoJoin (fb.infoJoin fc)).isGlut = true := by
-              rw [← FdeState.infoJoin_assoc]; exact isGlut_infoJoin_mono (Or.inl hab_g)
-            simp [hg]
-        · have hac : va ≠ vc := fun h => hbc (hab.symm.trans h)
-          rw [mergeCanonical_same_val ha hab fa fb ca cb, mergeCanonical_diff_val ha hc hac,
-              mergeCanonical_diff_val hb hc hbc,
-              mergeCanonical_comm ⟨va, fa, ca⟩ ⟨.applicableUnknown, .both, .contested⟩,
-              mergeCanonical_conflict_absorb ⟨va, fa, ca⟩ ha]
-        · rw [mergeCanonical_diff_val ha hb hab, mergeCanonical_conflict_absorb ⟨vc, fc, cc⟩ hc,
-              mergeCanonical_same_val hb hbc fb fc cb cc, mergeCanonical_diff_val ha hb hab]
-        · rw [mergeCanonical_diff_val ha hb hab, mergeCanonical_conflict_absorb ⟨vc, fc, cc⟩ hc,
-              mergeCanonical_diff_val hb hc hbc, mergeCanonical_comm ⟨va, fa, ca⟩ _,
-              mergeCanonical_conflict_absorb ⟨va, fa, ca⟩ ha]
+  simp only [mergeCanonical]
+  rw [canonicalize_eq_self (mergeCanonicalCore_isCanonical (canonicalize_isCanonical a) (canonicalize_isCanonical b)),
+      canonicalize_eq_self (mergeCanonicalCore_isCanonical (canonicalize_isCanonical b) (canonicalize_isCanonical c))]
+  exact mergeCanonicalCore_assoc (canonicalize_isCanonical a) (canonicalize_isCanonical b) (canonicalize_isCanonical c)
 
 private theorem mergeClaim_canL {a b : Filter1Claim} (ha : a.isCanonical) :
     mergeClaim a b = mergeCanonical a b.canonicalize := by
   by_cases h : a = b
-  · subst h; simp [mergeClaim, canonicalize_eq_self ha, mergeCanonical_idem a ha]
-  · simp [mergeClaim, beq_false_of_ne h, canonicalize_eq_self ha]
+  · subst h
+    simp [mergeClaim, mergeCanonical, canonicalize_eq_self ha, mergeCanonicalCore_idem ha]
+  · simp [mergeClaim, beq_false_of_ne h, mergeCanonical, canonicalize_eq_self ha, canonicalize_idem]
 
 private theorem mergeClaim_canR {a b : Filter1Claim} (hb : b.isCanonical) :
     mergeClaim a b = mergeCanonical a.canonicalize b := by
   by_cases h : a = b
-  · subst h; simp [mergeClaim, canonicalize_eq_self hb, mergeCanonical_idem a hb]
-  · simp [mergeClaim, beq_false_of_ne h, canonicalize_eq_self hb]
+  · subst h
+    simp [mergeClaim, mergeCanonical, canonicalize_eq_self hb, mergeCanonicalCore_idem hb]
+  · simp [mergeClaim, beq_false_of_ne h, mergeCanonical, canonicalize_eq_self hb, canonicalize_idem]
 
 theorem mergeClaim_idem (c : Filter1Claim) : mergeClaim c c = c := by simp [mergeClaim]
 
@@ -460,30 +642,52 @@ theorem mergeClaim_assoc (a b c : Filter1Claim) :
   by_cases hab : a = b <;> by_cases hbc : b = c
   · subst hab; subst hbc; simp [mergeClaim_idem]
   · subst hab
-    have hbc' : mergeClaim a c = mergeCanonical a.canonicalize c.canonicalize := by
+    have hbc' : mergeClaim a c = mergeCanonical a c := by
       simp [mergeClaim, beq_false_of_ne hbc]
-    rw [mergeClaim_idem a, hbc', mergeClaim_canR (mergeCanonical_isCanonical _ _),
-        ← mergeCanonical_assoc, mergeCanonical_idem _ (canonicalize_isCanonical a)]
+    rw [mergeClaim_idem a, hbc', mergeClaim_canR (mergeCanonical_isCanonical _ _)]
+    have h1 : mergeCanonical a.canonicalize (mergeCanonical a c) =
+        mergeCanonical a (mergeCanonical a c) := by
+      simp [mergeCanonical, canonicalize_idem]
+    rw [h1, ← mergeCanonical_assoc]
+    have h2 : mergeCanonical (mergeCanonical a a) c = mergeCanonical a c := by
+      simp only [mergeCanonical, canonicalize_eq_self (mergeCanonicalCore_isCanonical (canonicalize_isCanonical a) (canonicalize_isCanonical a))]
+      rw [mergeCanonicalCore_idem (canonicalize_isCanonical a)]
+    exact h2.symm
   · subst hbc
-    have hab' : mergeClaim a b = mergeCanonical a.canonicalize b.canonicalize := by
+    have hab' : mergeClaim a b = mergeCanonical a b := by
       simp [mergeClaim, beq_false_of_ne hab]
-    rw [mergeClaim_idem b, hab', mergeClaim_canL (mergeCanonical_isCanonical _ _),
-        mergeCanonical_assoc, mergeCanonical_idem _ (canonicalize_isCanonical b)]
-  · have hab' : mergeClaim a b = mergeCanonical a.canonicalize b.canonicalize := by
+    rw [mergeClaim_idem b, hab', mergeClaim_canL (mergeCanonical_isCanonical _ _)]
+    have h1 : mergeCanonical (mergeCanonical a b) b.canonicalize =
+        mergeCanonical (mergeCanonical a b) b := by
+      simp [mergeCanonical, canonicalize_idem]
+    rw [h1, mergeCanonical_assoc]
+    have h2 : mergeCanonical a (mergeCanonical b b) = mergeCanonical a b := by
+      simp only [mergeCanonical, canonicalize_eq_self (mergeCanonicalCore_isCanonical (canonicalize_isCanonical b) (canonicalize_isCanonical b))]
+      rw [mergeCanonicalCore_idem (canonicalize_isCanonical b)]
+    exact h2
+  · have hab' : mergeClaim a b = mergeCanonical a b := by
       simp [mergeClaim, beq_false_of_ne hab]
-    have hbc' : mergeClaim b c = mergeCanonical b.canonicalize c.canonicalize := by
+    have hbc' : mergeClaim b c = mergeCanonical b c := by
       simp [mergeClaim, beq_false_of_ne hbc]
     rw [hab', hbc', mergeClaim_canL (mergeCanonical_isCanonical _ _),
-        mergeClaim_canR (mergeCanonical_isCanonical _ _), mergeCanonical_assoc]
+        mergeClaim_canR (mergeCanonical_isCanonical _ _)]
+    have hL : mergeCanonical (mergeCanonical a b) c.canonicalize = mergeCanonical (mergeCanonical a b) c := by
+      simp [mergeCanonical, canonicalize_idem]
+    have hR : mergeCanonical a.canonicalize (mergeCanonical b c) = mergeCanonical a (mergeCanonical b c) := by
+      simp [mergeCanonical, canonicalize_idem]
+    rw [hL, hR, mergeCanonical_assoc]
 
-/-- Non-canonical `(Known(100), Both, Consistent)` now satisfies exact idempotence. -/
+/-- Non-canonical `(Known(100), Both, Consistent)` still satisfies exact idempotence. -/
 def nonCanonicalKnown100 : Filter1Claim :=
   { value := .known 100, fde := .both, consistency := .consistent }
 
 theorem known100_both_consistent_idem :
     ¬ nonCanonicalKnown100.isCanonical ∧
-    mergeClaim nonCanonicalKnown100 nonCanonicalKnown100 = nonCanonicalKnown100 :=
-  ⟨fun h => by have := h.2 rfl; contradiction, mergeClaim_idem _⟩
+    mergeClaim nonCanonicalKnown100 nonCanonicalKnown100 = nonCanonicalKnown100 := by
+  refine ⟨?_, mergeClaim_idem _⟩
+  intro h
+  have h1 := (h.2.1 (by decide) rfl).1
+  contradiction
 
 theorem mergeClaim_discrepant_known_blocks_seal (x y : Int) (hxy : x ≠ y)
     (fa fb : FdeState) (ca cb : LocalConsistency) :
@@ -491,9 +695,41 @@ theorem mergeClaim_discrepant_known_blocks_seal (x y : Int) (hxy : x ≠ y)
     m = ⟨.applicableUnknown, .both, .contested⟩ ∧ m.canSeal = false := by
   have hne : (⟨.known x, fa, ca⟩ : Filter1Claim) ≠ ⟨.known y, fb, cb⟩ := by
     intro h; injection h with hv; exact hxy (CoddValue.known.inj hv)
-  cases fa <;> cases fb <;>
-    simp [mergeClaim, beq_false_of_ne hne, canonicalize, mergeCanonical, hxy,
-          FdeState.isGlut, canSeal, CoddValue.isKnown]
+  cases fa <;> cases fb <;> cases ca <;> cases cb <;>
+    simp [mergeClaim, beq_false_of_ne hne, canonicalize, mergeCanonical, mergeCanonicalCore,
+      valJoin?, beq_false_of_ne hxy, FdeState.infoJoin, canSeal, CoddValue.isKnown, FdeState.isGap, FdeState.isGlut]
+
+/-- `C1-a`: `Known(x, True, Consistent) U (ApplicableUnknown, Neither, Consistent)` preserves `Known x`. -/
+theorem known_plus_gap_preserves_known_canonical (x : Int) :
+    mergeClaim ⟨.known x, .true, .consistent⟩ ⟨.applicableUnknown, .neither, .consistent⟩ =
+      ⟨.known x, .true, .consistent⟩ := by
+  have hne : (⟨.known x, .true, .consistent⟩ : Filter1Claim) ≠ ⟨.applicableUnknown, .neither, .consistent⟩ := by
+    intro h; cases h
+  simp [mergeClaim, beq_false_of_ne hne, canonicalize, mergeCanonical, mergeCanonicalCore,
+    valJoin?, mergeCons, FdeState.infoJoin]
+
+/-- `C1-b`: `NotAskable` merged with a glut preserves both `NotAskable` and `both + contested`. -/
+theorem notAskable_plus_glut_preserves_notAskable_and_glut :
+    mergeClaim ⟨.notAskable, .neither, .consistent⟩ ⟨.applicableUnknown, .both, .contested⟩ =
+      ⟨.notAskable, .both, .contested⟩ := by
+  decide
+
+/-- `1A-tight` soundness: merging two unsealable claims never fabricates sealability. -/
+theorem mergeClaim_no_seal_from_unsealable (a b : Filter1Claim)
+    (ha : a.canSeal = false) (hb : b.canSeal = false) :
+    (mergeClaim a b).canSeal = false := by
+  by_cases hab : a = b
+  · subst hab; simp [mergeClaim_idem, ha]
+  · simp only [mergeClaim, beq_false_of_ne hab, mergeCanonical]
+    rcases a with ⟨va, fa, ca⟩
+    rcases b with ⟨vb, fb, cb⟩
+    cases va <;> cases vb <;> cases fa <;> cases fb <;> cases ca <;> cases cb <;>
+      simp_all [canSeal, CoddValue.isKnown, FdeState.isGap, FdeState.isGlut,
+        canonicalize, mergeCanonicalCore, isNotAskableOrUnknown, valJoin?, mergeCons, FdeState.infoJoin]
+    all_goals
+      rename_i x y
+      by_cases hxy : x = y <;>
+        simp_all
 
 end Filter1Claim
 

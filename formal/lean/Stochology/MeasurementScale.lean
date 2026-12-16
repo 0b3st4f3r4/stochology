@@ -40,18 +40,35 @@ theorem ordinal_did_not_scale_invariant :
   · dsimp [f]
     omega
 
-/-- Additive Filter-I claim merge preserving `known x` when the secondary source reports `applicableUnknown`. -/
+/-- Sound Filter-I claim merge delegating to `Filter1Claim.mergeClaim`: preserves `known x` when
+merged with an uncontested gap `(applicableUnknown, neither, consistent)`, while blocking sealability
+whenever the secondary claim carries a glut (`both`) or contestation. -/
 def mergeKnownWithGap (primary secondary : Filter1Claim) : Filter1Claim :=
-  match primary.value, secondary.value with
-  | .known x, .applicableUnknown => { primary with value := .known x }
-  | _, _ => Filter1Claim.mergeClaim primary secondary
+  Filter1Claim.mergeClaim primary secondary
 
-theorem known_plus_gap_preserves_known (x : Int) (f1 f2 : FdeState) (c1 c2 : LocalConsistency) :
-    (mergeKnownWithGap ⟨.known x, f1, c1⟩ ⟨.applicableUnknown, f2, c2⟩).value = .known x := rfl
+theorem known_plus_gap_preserves_known (x : Int) (f1 : FdeState) (hf1 : f1 ≠ .both)
+    (c1 c2 : LocalConsistency) :
+    (mergeKnownWithGap ⟨.known x, f1, c1⟩ ⟨.applicableUnknown, .neither, c2⟩).value = .known x := by
+  have hne : (⟨.known x, f1, c1⟩ : Filter1Claim) ≠ ⟨.applicableUnknown, .neither, c2⟩ := by
+    intro h; cases h
+  cases f1 <;> cases c1 <;> cases c2 <;>
+    simp_all [mergeKnownWithGap, Filter1Claim.mergeClaim, beq_false_of_ne hne,
+      Filter1Claim.canonicalize, Filter1Claim.mergeCanonical, Filter1Claim.mergeCanonicalCore,
+      Filter1Claim.valJoin?, Filter1Claim.mergeCons, FdeState.infoJoin]
 
-theorem known_plus_gap_preserves_sealability (x : Int) (f2 : FdeState) (c2 : LocalConsistency) :
-    (mergeKnownWithGap ⟨.known x, .true, .consistent⟩ ⟨.applicableUnknown, f2, c2⟩).canSeal = true := by
-  rfl
+theorem known_plus_gap_preserves_sealability (x : Int) :
+    (mergeKnownWithGap ⟨.known x, .true, .consistent⟩ ⟨.applicableUnknown, .neither, .consistent⟩).canSeal = true := by
+  rw [mergeKnownWithGap, Filter1Claim.known_plus_gap_preserves_known_canonical]
+  simp [Filter1Claim.canSeal, CoddValue.isKnown, FdeState.isGap, FdeState.isGlut]
+
+theorem known_plus_glut_blocks_sealability (x : Int) (c2 : LocalConsistency) :
+    (mergeKnownWithGap ⟨.known x, .true, .consistent⟩ ⟨.applicableUnknown, .both, c2⟩).canSeal = false := by
+  have hne : (⟨.known x, .true, .consistent⟩ : Filter1Claim) ≠ ⟨.applicableUnknown, .both, c2⟩ := by
+    intro h; cases h
+  cases c2 <;>
+    simp [mergeKnownWithGap, Filter1Claim.mergeClaim, beq_false_of_ne hne,
+      Filter1Claim.canonicalize, Filter1Claim.mergeCanonical, Filter1Claim.mergeCanonicalCore,
+      FdeState.infoJoin, Filter1Claim.canSeal, CoddValue.isKnown, FdeState.isGap, FdeState.isGlut]
 
 theorem iMark_never_collapses_to_unknown {c : CoddValue} (h : c = .inapplicable ∨ c = .notAskable) :
     c ≠ .applicableUnknown ∧ c ≠ .known 0 := by

@@ -49,6 +49,7 @@
 - `[codec.rs:verdict_from]`: Validates via `validate_tape_and_instrument`, gates `clocks_missing` and `basin_unverified` via `[codec.rs:flag]`, enforces `guard[(missing_slot - 1) as usize] == -1` when `instrument == 1`, aggregates guard slices `0..=2`, `3..=4`, `5..=6` via `[codec.rs:axis_reading]`, fixes `ContingencyTape::new(0)`, and delegates to `Transcript::seal` and `stoch_core::accept`.
 - `[codec.rs:triple_to_reading]` & `[abi.rs:diagnose_at]`: Requires `len` in `0..=MAX_STEPS` (`0..=1024`), validates `triples` admissibility for `len * size_of::<StepTriple>()` bytes when `len > 0`, rejects `absorbed && s_vital.is_present()` and `reserve < 0 || i64::from(reserve) > MAX_ABS` with `E_CALLER_CONTRACT`, and folds triples via `stoch_core::DiagnosisFold`.
 - `[abi.rs:step_at]`, `[abi.rs:accept_at]`, `[abi.rs:diagnose_at]`, `[abi.rs:vectors_hash_at]`: Construct the full output struct before writing; on any negative return code, caller output memory is left untouched.
+- `[abi.rs:kani_proofs]`: `#[cfg(kani)]` harnesses verifying pointer admissibility/guard non-overlap, `step_at` null/output preservation, and `diagnose_at` length-bound checks cleanly inside the single `allow(unsafe_code)` module.
 
 ## Side Effects
 

@@ -166,15 +166,30 @@ impl Filter1Claim {
     }
 
     const fn canonicalize(self) -> Self {
-        match self.value {
-            CoddValue::NotAskable => Self {
+        match (self.value, self.fde) {
+            (CoddValue::NotAskable, FdeState::Neither) => Self {
                 value: CoddValue::NotAskable,
                 fde: FdeState::Neither,
-                consistency: LocalConsistency::Consistent,
+                consistency: self.consistency,
             },
-            _ if self.fde.is_glut() => Self {
-                value: self.value,
+            (CoddValue::NotAskable, _) => Self {
+                value: CoddValue::NotAskable,
                 fde: FdeState::Both,
+                consistency: LocalConsistency::Contested,
+            },
+            (_, FdeState::Both) => Self {
+                value: CoddValue::ApplicableUnknown,
+                fde: FdeState::Both,
+                consistency: LocalConsistency::Contested,
+            },
+            (CoddValue::Known(_), FdeState::Neither) => Self {
+                value: self.value,
+                fde: FdeState::Neither,
+                consistency: LocalConsistency::Contested,
+            },
+            (CoddValue::ApplicableUnknown, FdeState::True | FdeState::False) => Self {
+                value: CoddValue::ApplicableUnknown,
+                fde: self.fde,
                 consistency: LocalConsistency::Contested,
             },
             _ => self,
@@ -185,10 +200,12 @@ impl Filter1Claim {
     ///
     /// Forms a globally associative, commutative, idempotent join semilattice across all
     /// `Filter1Claim` values (including non-canonical inputs): identical operands preserve
-    /// `self` for universal idempotence, distinct operands canonicalize and project `NotAskable`
-    /// exclusions to `(NotAskable, Neither, Consistent)`, elevate any discrepant known readings
-    /// or contradictory Codd statuses to [`CoddValue::ApplicableUnknown`], [`FdeState::Both`],
-    /// and [`LocalConsistency::Contested`], and preserve identical uncontested observations.
+    /// `self` for universal idempotence, distinct operands canonicalize under `1A-tight`
+    /// (never fabricating sealability from unsealable inputs), preserve `NotAskable` as top
+    /// of `CoddValue` while retaining `Both + Contested` whenever any glut or non-gap
+    /// reading accompanies it, treat `ApplicableUnknown` as the `CoddValue` join identity
+    /// (`Known(x) U ApplicableUnknown = Known(x)`), and elevate any discrepant known readings,
+    /// FDE oppositions, or mismatched Codd statuses to `(ApplicableUnknown, Both, Contested)`.
     #[must_use]
     pub const fn merge_claim(self, other: Self) -> Self {
         if self.eq_const(other) {
@@ -196,45 +213,110 @@ impl Filter1Claim {
         }
         let a = self.canonicalize();
         let b = other.canonicalize();
-        if matches!(a.value, CoddValue::NotAskable)
-            || matches!(b.value, CoddValue::NotAskable)
-        {
-            return Self {
-                value: CoddValue::NotAskable,
-                fde: FdeState::Neither,
-                consistency: LocalConsistency::Consistent,
-            };
-        }
-
-        let mut fde = a.fde.info_join(b.fde);
-        let mut consistency = match (a.consistency, b.consistency) {
+        let consistency = match (a.consistency, b.consistency) {
             (LocalConsistency::Consistent, LocalConsistency::Consistent) => {
                 LocalConsistency::Consistent
             }
             _ => LocalConsistency::Contested,
         };
 
+        if matches!(a.value, CoddValue::NotAskable)
+            || matches!(b.value, CoddValue::NotAskable)
+        {
+            let other_v = if matches!(a.value, CoddValue::NotAskable) {
+                b.value
+            } else {
+                a.value
+            };
+            if !a.fde.is_gap()
+                || !b.fde.is_gap()
+                || !matches!(
+                    other_v,
+                    CoddValue::NotAskable | CoddValue::ApplicableUnknown
+                )
+            {
+                return Self {
+                    value: CoddValue::NotAskable,
+                    fde: FdeState::Both,
+                    consistency: LocalConsistency::Contested,
+                };
+            }
+            return Self {
+                value: CoddValue::NotAskable,
+                fde: FdeState::Neither,
+                consistency,
+            };
+        }
+
+        let fde = a.fde.info_join(b.fde);
+        if fde.is_glut() {
+            return Self {
+                value: CoddValue::ApplicableUnknown,
+                fde: FdeState::Both,
+                consistency: LocalConsistency::Contested,
+            };
+        }
+
         let value = match (a.value, b.value) {
+            (CoddValue::ApplicableUnknown, v) | (v, CoddValue::ApplicableUnknown) => v,
             (CoddValue::Inapplicable, CoddValue::Inapplicable) => CoddValue::Inapplicable,
             (CoddValue::Known(x), CoddValue::Known(y)) if x == y => CoddValue::Known(x),
-            (CoddValue::ApplicableUnknown, CoddValue::ApplicableUnknown) => {
-                CoddValue::ApplicableUnknown
-            }
             _ => {
-                fde = FdeState::Both;
-                consistency = LocalConsistency::Contested;
-                CoddValue::ApplicableUnknown
+                return Self {
+                    value: CoddValue::ApplicableUnknown,
+                    fde: FdeState::Both,
+                    consistency: LocalConsistency::Contested,
+                };
             }
         };
-
-        if fde.is_glut() {
-            consistency = LocalConsistency::Contested;
-        }
 
         Self {
             value,
             fde,
             consistency,
+        }
+    }
+}
+
+/// Fine-grained `LPA2v` projection outcome sitting strictly above [`FdeState`],
+/// separating sub-threshold overdetermination, saturated ties, bilateral underdetermination,
+/// and pure gaps without expanding the four-valued Belnap--Dunn bilattice.
+#[derive(Clone, Copy, PartialEq, Eq, Debug)]
+pub enum Lpa2vProjection {
+    /// Positive net certainty (`G_c >= c_th`, `G_c > 0`) without positive contradiction (`G_ct <= 0`).
+    True,
+    /// Negative net certainty (`G_c <= -c_th`, `G_c < 0`) without positive contradiction (`G_ct <= 0`).
+    False,
+    /// Contradiction exceeds or meets the positive contradiction threshold (`G_ct >= ct_th && G_ct > 0`).
+    Both,
+    /// Positive contradiction (`0 < G_ct < ct_th`) stays unsealable even when net certainty is large.
+    SubThresholdOverdetermined,
+    /// Fully saturated equal opposing evidence `(UNIT/2, UNIT/2)` (`G_c == 0 && G_ct == 0`).
+    SaturatedTie,
+    /// Sub-saturated bilateral evidence (`mu > 0 && lambda > 0`, `G_ct < 0`) failing certainty threshold.
+    BilateralUnderdetermined,
+    /// Zero-sided information gap (`G_ct <= 0`, `mu == 0 || lambda == 0`) failing certainty threshold.
+    PureGap,
+}
+
+impl Lpa2vProjection {
+    /// Conservative forgetful projection into `(FdeState, LocalConsistency)`.
+    ///
+    /// Preserves `Both + Contested` whenever `G_ct > 0`, maps `SaturatedTie` and
+    /// `BilateralUnderdetermined` to `(Neither, Contested)`, and maps `PureGap` to
+    /// `(Neither, Consistent)`.
+    #[must_use]
+    pub const fn to_fde_pair(self) -> (FdeState, LocalConsistency) {
+        match self {
+            Self::True => (FdeState::True, LocalConsistency::Consistent),
+            Self::False => (FdeState::False, LocalConsistency::Consistent),
+            Self::Both | Self::SubThresholdOverdetermined => {
+                (FdeState::Both, LocalConsistency::Contested)
+            }
+            Self::SaturatedTie | Self::BilateralUnderdetermined => {
+                (FdeState::Neither, LocalConsistency::Contested)
+            }
+            Self::PureGap => (FdeState::Neither, LocalConsistency::Consistent),
         }
     }
 }
@@ -296,13 +378,14 @@ impl AnnotatedEvidence {
         self.contradiction_degree() < 0
     }
 
-    /// Projects `LPA2v` coordinates `(mu, lambda)` onto `(FdeState, LocalConsistency)` under
-    /// thresholds in `[0, UNIT]`, prioritizing contradiction above `contradiction_threshold`.
-    pub const fn project_fde(
+    /// Classifies `LPA2v` coordinates `(mu, lambda)` into [`Lpa2vProjection`] under thresholds in
+    /// `[0, UNIT]`, enforcing `g_ct >= contradiction_threshold && g_ct > 0` for `Both` and never
+    /// letting any `g_ct > 0` state resolve as `True`, `False`, or `PureGap`.
+    pub const fn project_lpa2v(
         self,
         certainty_threshold: i64,
         contradiction_threshold: i64,
-    ) -> Result<(FdeState, LocalConsistency), MathError> {
+    ) -> Result<Lpa2vProjection, MathError> {
         if certainty_threshold < 0
             || certainty_threshold > UNIT
             || contradiction_threshold < 0
@@ -316,35 +399,104 @@ impl AnnotatedEvidence {
         let g_ct = self.contradiction_degree();
         let g_c = self.certainty_degree();
 
-        if g_ct > contradiction_threshold {
-            Ok((FdeState::Both, LocalConsistency::Contested))
+        if g_ct >= contradiction_threshold && g_ct > 0 {
+            Ok(Lpa2vProjection::Both)
+        } else if g_ct > 0 {
+            Ok(Lpa2vProjection::SubThresholdOverdetermined)
         } else if g_c >= certainty_threshold && g_c > 0 {
-            Ok((FdeState::True, LocalConsistency::Consistent))
+            Ok(Lpa2vProjection::True)
         } else if g_c <= -certainty_threshold && g_c < 0 {
-            Ok((FdeState::False, LocalConsistency::Consistent))
+            Ok(Lpa2vProjection::False)
+        } else if g_c == 0 && g_ct == 0 {
+            Ok(Lpa2vProjection::SaturatedTie)
+        } else if self.mu > 0 && self.lambda > 0 {
+            Ok(Lpa2vProjection::BilateralUnderdetermined)
         } else {
-            Ok((FdeState::Neither, LocalConsistency::Contested))
+            Ok(Lpa2vProjection::PureGap)
         }
     }
 
-    /// Projects `LPA2v` coordinates into a pre-decisional [`Filter1Claim`], sealing known values
-    /// only when certainty passes threshold without exceeding `contradiction_threshold`.
-    pub const fn to_filter1_claim(
+    /// Projects `LPA2v` coordinates onto `(FdeState, LocalConsistency)` via [`Self::project_lpa2v`].
+    pub const fn project_fde(
         self,
-        known_value: i64,
+        certainty_threshold: i64,
+        contradiction_threshold: i64,
+    ) -> Result<(FdeState, LocalConsistency), MathError> {
+        match self.project_lpa2v(certainty_threshold, contradiction_threshold) {
+            Ok(proj) => Ok(proj.to_fde_pair()),
+            Err(err) => Err(err),
+        }
+    }
+
+    /// Projects `LPA2v` coordinates into a pre-decisional [`Filter1Claim`] with explicit polarity:
+    /// `True` seals `Known(affirmative_value)`, `False` seals `Known(neg)` only when `negative_value`
+    /// is explicitly supplied (otherwise quarantine `ApplicableUnknown` + `Contested`), and all
+    /// overdetermined, tied, or gap states remain unsealable.
+    pub const fn to_filter1_claim_polarized(
+        self,
+        affirmative_value: i64,
+        negative_value: Option<i64>,
         certainty_threshold: i64,
         contradiction_threshold: i64,
     ) -> Result<Filter1Claim, MathError> {
-        let (fde, consistency) =
-            match self.project_fde(certainty_threshold, contradiction_threshold) {
-                Ok(pair) => pair,
-                Err(err) => return Err(err),
-            };
-        let value = match fde {
-            FdeState::True | FdeState::False => CoddValue::Known(known_value),
-            FdeState::Both | FdeState::Neither => CoddValue::ApplicableUnknown,
+        let proj = match self.project_lpa2v(certainty_threshold, contradiction_threshold) {
+            Ok(proj) => proj,
+            Err(err) => return Err(err),
         };
-        Ok(Filter1Claim::new(value, fde, consistency))
+        let claim = match proj {
+            Lpa2vProjection::True => Filter1Claim::new(
+                CoddValue::Known(affirmative_value),
+                FdeState::True,
+                LocalConsistency::Consistent,
+            ),
+            Lpa2vProjection::False => match negative_value {
+                Some(neg) => Filter1Claim::new(
+                    CoddValue::Known(neg),
+                    FdeState::False,
+                    LocalConsistency::Consistent,
+                ),
+                None => Filter1Claim::new(
+                    CoddValue::ApplicableUnknown,
+                    FdeState::False,
+                    LocalConsistency::Contested,
+                ),
+            },
+            Lpa2vProjection::Both | Lpa2vProjection::SubThresholdOverdetermined => Filter1Claim::new(
+                CoddValue::ApplicableUnknown,
+                FdeState::Both,
+                LocalConsistency::Contested,
+            ),
+            Lpa2vProjection::SaturatedTie | Lpa2vProjection::BilateralUnderdetermined => {
+                Filter1Claim::new(
+                    CoddValue::ApplicableUnknown,
+                    FdeState::Neither,
+                    LocalConsistency::Contested,
+                )
+            }
+            Lpa2vProjection::PureGap => Filter1Claim::new(
+                CoddValue::ApplicableUnknown,
+                FdeState::Neither,
+                LocalConsistency::Consistent,
+            ),
+        };
+        Ok(claim)
+    }
+
+    /// Projects `LPA2v` coordinates into a pre-decisional [`Filter1Claim`], sealing
+    /// `Known(affirmative_value)` strictly on [`Lpa2vProjection::True`] (refutations without an
+    /// explicit negative witness remain quarantined rather than wrapping an affirmative payload).
+    pub const fn to_filter1_claim(
+        self,
+        affirmative_value: i64,
+        certainty_threshold: i64,
+        contradiction_threshold: i64,
+    ) -> Result<Filter1Claim, MathError> {
+        self.to_filter1_claim_polarized(
+            affirmative_value,
+            None,
+            certainty_threshold,
+            contradiction_threshold,
+        )
     }
 }
 
@@ -373,7 +525,46 @@ mod tests {
         );
         let merged_excluded = excluded.merge_claim(measured);
         assert_eq!(merged_excluded.value, CoddValue::NotAskable);
+        assert_eq!(merged_excluded.fde, FdeState::Both);
+        assert_eq!(merged_excluded.consistency, LocalConsistency::Contested);
         assert!(!merged_excluded.can_seal());
+
+        // C1-a: Known(100, True, Consistent) U (ApplicableUnknown, Neither, Consistent) preserves Known(100)
+        let c1_a = Filter1Claim::new(
+            CoddValue::Known(100),
+            FdeState::True,
+            LocalConsistency::Consistent,
+        )
+        .merge_claim(Filter1Claim::new(
+            CoddValue::ApplicableUnknown,
+            FdeState::Neither,
+            LocalConsistency::Consistent,
+        ));
+        assert_eq!(
+            c1_a,
+            Filter1Claim::new(
+                CoddValue::Known(100),
+                FdeState::True,
+                LocalConsistency::Consistent
+            )
+        );
+        assert!(c1_a.can_seal());
+
+        // C1-b: NotAskable + (ApplicableUnknown, Both, Contested) retains Both + Contested (1A-tight)
+        let c1_b = excluded.merge_claim(Filter1Claim::new(
+            CoddValue::ApplicableUnknown,
+            FdeState::Both,
+            LocalConsistency::Contested,
+        ));
+        assert_eq!(
+            c1_b,
+            Filter1Claim::new(
+                CoddValue::NotAskable,
+                FdeState::Both,
+                LocalConsistency::Contested
+            )
+        );
+        assert!(!c1_b.can_seal());
     }
 
     #[test]
@@ -513,10 +704,20 @@ mod tests {
         for &x in &universe {
             assert_eq!(x.merge_claim(x), x);
             for &y in &universe {
-                assert_eq!(x.merge_claim(y), y.merge_claim(x));
+                let merged = x.merge_claim(y);
+                assert_eq!(merged, y.merge_claim(x));
+                if !x.can_seal() && !y.can_seal() {
+                    assert!(
+                        !merged.can_seal(),
+                        "merge fabricated sealability from unsealable inputs: {:?} U {:?} -> {:?}",
+                        x,
+                        y,
+                        merged
+                    );
+                }
                 for &z in &universe {
                     assert_eq!(
-                        x.merge_claim(y).merge_claim(z),
+                        merged.merge_claim(z),
                         x.merge_claim(y.merge_claim(z))
                     );
                 }
@@ -531,6 +732,10 @@ mod tests {
 
         // Quadrant 1: True (G_c = 700_000 >= 300_000, G_ct = -100_000 <= 200_000)
         let ev_true = AnnotatedEvidence::new(800_000, 100_000).expect("valid");
+        assert_eq!(
+            ev_true.project_lpa2v(c_thresh, ct_thresh),
+            Ok(Lpa2vProjection::True)
+        );
         assert_eq!(
             ev_true.project_fde(c_thresh, ct_thresh),
             Ok((FdeState::True, LocalConsistency::Consistent))
@@ -547,24 +752,46 @@ mod tests {
         assert!(claim_true.can_seal());
 
         // Quadrant 2: False (G_c = -700_000 <= -300_000, G_ct = -100_000 <= 200_000)
+        // Without explicit negative witness, `to_filter1_claim` does NOT wrap affirmative payload 42.
         let ev_false = AnnotatedEvidence::new(100_000, 800_000).expect("valid");
+        assert_eq!(
+            ev_false.project_lpa2v(c_thresh, ct_thresh),
+            Ok(Lpa2vProjection::False)
+        );
         assert_eq!(
             ev_false.project_fde(c_thresh, ct_thresh),
             Ok((FdeState::False, LocalConsistency::Consistent))
         );
-        let claim_false = ev_false.to_filter1_claim(42, c_thresh, ct_thresh).expect("valid");
+        let claim_false_unpolarized = ev_false.to_filter1_claim(42, c_thresh, ct_thresh).expect("valid");
         assert_eq!(
-            claim_false,
+            claim_false_unpolarized,
             Filter1Claim::new(
-                CoddValue::Known(42),
+                CoddValue::ApplicableUnknown,
+                FdeState::False,
+                LocalConsistency::Contested
+            )
+        );
+        assert!(!claim_false_unpolarized.can_seal());
+
+        let claim_false_polarized = ev_false
+            .to_filter1_claim_polarized(42, Some(-42), c_thresh, ct_thresh)
+            .expect("valid");
+        assert_eq!(
+            claim_false_polarized,
+            Filter1Claim::new(
+                CoddValue::Known(-42),
                 FdeState::False,
                 LocalConsistency::Consistent
             )
         );
-        assert!(claim_false.can_seal());
+        assert!(claim_false_polarized.can_seal());
 
-        // Quadrant 3: Both / glut (G_ct = 500_000 > 200_000, even when G_c = 500_000 >= 300_000)
+        // Quadrant 3: Both / glut (G_ct = 500_000 >= 200_000, even when G_c = 500_000 >= 300_000)
         let ev_both_pos = AnnotatedEvidence::new(1_000_000, 500_000).expect("valid");
+        assert_eq!(
+            ev_both_pos.project_lpa2v(c_thresh, ct_thresh),
+            Ok(Lpa2vProjection::Both)
+        );
         assert_eq!(
             ev_both_pos.project_fde(c_thresh, ct_thresh),
             Ok((FdeState::Both, LocalConsistency::Contested))
@@ -582,24 +809,50 @@ mod tests {
         );
         assert!(!claim_both_pos.can_seal());
 
-        // Quadrant 4: Neither / gap (G_c = 100_000 < 300_000, G_ct = -700_000 <= 200_000)
-        let ev_neither = AnnotatedEvidence::new(200_000, 100_000).expect("valid");
+        // Sub-threshold overdetermined (0 < G_ct = 100_000 < 200_000): unsealable & distinct
+        let ev_sub = AnnotatedEvidence::new(550_000, 550_000).expect("valid");
         assert_eq!(
-            ev_neither.project_fde(c_thresh, ct_thresh),
+            ev_sub.project_lpa2v(c_thresh, ct_thresh),
+            Ok(Lpa2vProjection::SubThresholdOverdetermined)
+        );
+        assert_eq!(
+            ev_sub.project_fde(c_thresh, ct_thresh),
+            Ok((FdeState::Both, LocalConsistency::Contested))
+        );
+        assert!(!ev_sub
+            .to_filter1_claim(42, c_thresh, ct_thresh)
+            .expect("valid")
+            .can_seal());
+
+        // Quadrant 4a: Bilateral underdetermined (mu = 200_000 > 0, lam = 100_000 > 0)
+        let ev_bilat = AnnotatedEvidence::new(200_000, 100_000).expect("valid");
+        assert_eq!(
+            ev_bilat.project_lpa2v(c_thresh, ct_thresh),
+            Ok(Lpa2vProjection::BilateralUnderdetermined)
+        );
+        assert_eq!(
+            ev_bilat.project_fde(c_thresh, ct_thresh),
             Ok((FdeState::Neither, LocalConsistency::Contested))
         );
-        let claim_neither = ev_neither
+        assert!(!ev_bilat
             .to_filter1_claim(42, c_thresh, ct_thresh)
-            .expect("valid");
+            .expect("valid")
+            .can_seal());
+
+        // Quadrant 4b: Pure gap (mu = 200_000, lam = 0 -> (Neither, Consistent), !can_seal())
+        let ev_pure = AnnotatedEvidence::new(200_000, 0).expect("valid");
         assert_eq!(
-            claim_neither,
-            Filter1Claim::new(
-                CoddValue::ApplicableUnknown,
-                FdeState::Neither,
-                LocalConsistency::Contested
-            )
+            ev_pure.project_lpa2v(c_thresh, ct_thresh),
+            Ok(Lpa2vProjection::PureGap)
         );
-        assert!(!claim_neither.can_seal());
+        assert_eq!(
+            ev_pure.project_fde(c_thresh, ct_thresh),
+            Ok((FdeState::Neither, LocalConsistency::Consistent))
+        );
+        assert!(!ev_pure
+            .to_filter1_claim(42, c_thresh, ct_thresh)
+            .expect("valid")
+            .can_seal());
     }
 
     #[test]
@@ -612,6 +865,10 @@ mod tests {
             (0, UNIT + 1),
         ] {
             assert!(matches!(
+                ev.project_lpa2v(c, ct),
+                Err(MathError::InvalidDomain(_))
+            ));
+            assert!(matches!(
                 ev.project_fde(c, ct),
                 Err(MathError::InvalidDomain(_))
             ));
@@ -619,45 +876,83 @@ mod tests {
                 ev.to_filter1_claim(10, c, ct),
                 Err(MathError::InvalidDomain(_))
             ));
+            assert!(matches!(
+                ev.to_filter1_claim_polarized(10, Some(-10), c, ct),
+                Err(MathError::InvalidDomain(_))
+            ));
         }
 
-        // certainty_threshold = 0 at G_c = 0 must still return Neither / Contested and !can_seal()
-        for (mu, lam) in [(0, 0), (200_000, 200_000), (500_000, 500_000)] {
-            let zero_certainty = AnnotatedEvidence::new(mu, lam).expect("valid");
-            assert_eq!(zero_certainty.certainty_degree(), 0);
-            assert_eq!(
-                zero_certainty.project_fde(0, 0),
-                Ok((FdeState::Neither, LocalConsistency::Contested))
-            );
-            let claim = zero_certainty.to_filter1_claim(7, 0, 0).expect("valid");
-            assert_eq!(claim.value, CoddValue::ApplicableUnknown);
-            assert!(!claim.can_seal());
-        }
-
-        // certainty_threshold = 0 with strictly positive/negative certainty (and G_ct <= ct) resolves
-        let pos_one = AnnotatedEvidence::new(500_001, 500_000).expect("valid");
+        // 5B separation at G_c = 0: PureGap vs BilateralUnderdetermined vs SaturatedTie
+        let zero_zero = AnnotatedEvidence::new(0, 0).expect("valid");
+        assert_eq!(zero_zero.project_lpa2v(0, 0), Ok(Lpa2vProjection::PureGap));
         assert_eq!(
-            pos_one.project_fde(0, 1),
-            Ok((FdeState::True, LocalConsistency::Consistent))
+            zero_zero.project_fde(0, 0),
+            Ok((FdeState::Neither, LocalConsistency::Consistent))
         );
-        let neg_one = AnnotatedEvidence::new(500_000, 500_001).expect("valid");
-        assert_eq!(
-            neg_one.project_fde(0, 1),
-            Ok((FdeState::False, LocalConsistency::Consistent))
-        );
+        assert!(!zero_zero.to_filter1_claim(7, 0, 0).expect("valid").can_seal());
 
-        // Overdetermined (G_ct > contradiction_threshold) always yields Both and !can_seal()
-        for mu in [0, 300_000, 500_000, 700_000, UNIT] {
-            for lam in [0, 300_000, 500_000, 700_000, UNIT] {
+        let bilat_tie = AnnotatedEvidence::new(200_000, 200_000).expect("valid");
+        assert_eq!(
+            bilat_tie.project_lpa2v(0, 0),
+            Ok(Lpa2vProjection::BilateralUnderdetermined)
+        );
+        assert_eq!(
+            bilat_tie.project_fde(0, 0),
+            Ok((FdeState::Neither, LocalConsistency::Contested))
+        );
+        assert!(!bilat_tie.to_filter1_claim(7, 0, 0).expect("valid").can_seal());
+
+        let sat_tie = AnnotatedEvidence::new(500_000, 500_000).expect("valid");
+        assert_eq!(sat_tie.project_lpa2v(0, 0), Ok(Lpa2vProjection::SaturatedTie));
+        assert_eq!(
+            sat_tie.project_fde(0, 0),
+            Ok((FdeState::Neither, LocalConsistency::Contested))
+        );
+        assert!(!sat_tie.to_filter1_claim(7, 0, 0).expect("valid").can_seal());
+
+        // 3A boundary: Both is reachable at contradiction_threshold = UNIT, while (UNIT, 0) at ct = 0 stays True
+        let max_glut = AnnotatedEvidence::new(UNIT, UNIT).expect("valid");
+        assert_eq!(max_glut.project_lpa2v(0, UNIT), Ok(Lpa2vProjection::Both));
+        let pure_pos = AnnotatedEvidence::new(UNIT, 0).expect("valid");
+        assert_eq!(pure_pos.project_lpa2v(UNIT, 0), Ok(Lpa2vProjection::True));
+
+        // 2B-ii + 3A: (500_001, 500_000) has G_ct = 1 > 0 -> Both at ct=1, SubThresholdOverdetermined at ct=2
+        let pos_over = AnnotatedEvidence::new(500_001, 500_000).expect("valid");
+        assert_eq!(pos_over.project_lpa2v(0, 1), Ok(Lpa2vProjection::Both));
+        assert_eq!(
+            pos_over.project_lpa2v(0, 2),
+            Ok(Lpa2vProjection::SubThresholdOverdetermined)
+        );
+        assert!(!pos_over.to_filter1_claim(7, 0, 2).expect("valid").can_seal());
+
+        // Strictly consistent sub-saturated asymmetry (G_ct = -1 <= 0) resolves cleanly
+        let pos_clean = AnnotatedEvidence::new(500_000, 499_999).expect("valid");
+        assert_eq!(pos_clean.project_lpa2v(0, 1), Ok(Lpa2vProjection::True));
+        let neg_clean = AnnotatedEvidence::new(499_999, 500_000).expect("valid");
+        assert_eq!(neg_clean.project_lpa2v(0, 1), Ok(Lpa2vProjection::False));
+
+        // Exhaustive grid check: any G_ct > 0 never seals and routes to Both / SubThresholdOverdetermined
+        for mu in [0, 300_000, 500_000, 550_000, 700_000, UNIT] {
+            for lam in [0, 300_000, 500_000, 550_000, 700_000, UNIT] {
                 let sample = AnnotatedEvidence::new(mu, lam).expect("valid");
-                for ct in [0, 200_000, 500_000] {
-                    if sample.contradiction_degree() > ct {
-                        for c in [0, 200_000, UNIT] {
-                            let claim = sample.to_filter1_claim(99, c, ct).expect("valid");
+                for ct in [0, 200_000, 500_000, UNIT] {
+                    for c in [0, 200_000, UNIT] {
+                        let proj = sample.project_lpa2v(c, ct).expect("valid");
+                        let claim = sample.to_filter1_claim(99, c, ct).expect("valid");
+                        let pol = sample
+                            .to_filter1_claim_polarized(99, Some(-99), c, ct)
+                            .expect("valid");
+                        if sample.contradiction_degree() >= ct && sample.contradiction_degree() > 0 {
+                            assert_eq!(proj, Lpa2vProjection::Both);
+                        } else if sample.contradiction_degree() > 0 {
+                            assert_eq!(proj, Lpa2vProjection::SubThresholdOverdetermined);
+                        }
+                        if sample.contradiction_degree() > 0 {
                             assert_eq!(claim.fde, FdeState::Both);
                             assert_eq!(claim.consistency, LocalConsistency::Contested);
                             assert_eq!(claim.value, CoddValue::ApplicableUnknown);
                             assert!(!claim.can_seal());
+                            assert!(!pol.can_seal());
                         }
                     }
                 }

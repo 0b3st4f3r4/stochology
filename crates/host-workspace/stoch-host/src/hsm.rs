@@ -79,11 +79,17 @@ impl<B: HsmBackend> StrictHsmSigner<B> {
 mod ffi {
     use core::ffi::c_int;
     use core::sync::atomic::{AtomicBool, Ordering};
+    #[cfg(not(kani))]
     use ed25519_dalek::{Signer, SigningKey};
+
+    #[cfg(not(kani))]
+    type SlotKey = SigningKey;
+    #[cfg(kani)]
+    type SlotKey = [u8; 32];
 
     /// Opaque C-ABI handle holding a non-extractable simulated Ed25519 signing key.
     pub struct OpaqueHsmSlot {
-        signing_key: SigningKey,
+        signing_key: SlotKey,
         inject_next_fault: AtomicBool,
     }
 
@@ -91,47 +97,175 @@ mod ffi {
     pub const HSM_ERR_ARG: c_int = -1;
     pub const HSM_ERR_PANIC: c_int = -2;
 
+    fn slot_key_from_seed(seed: &[u8; 32]) -> SlotKey {
+        #[cfg(not(kani))]
+        {
+            SigningKey::from_bytes(seed)
+        }
+        #[cfg(kani)]
+        {
+            *seed
+        }
+    }
+
+    fn derive_verifying_key_bytes(key: &SlotKey) -> [u8; 32] {
+        #[cfg(not(kani))]
+        {
+            key.verifying_key().to_bytes()
+        }
+        #[cfg(kani)]
+        {
+            *key
+        }
+    }
+
+    fn sign_raw_bytes(key: &SlotKey, msg: &[u8]) -> [u8; 64] {
+        #[cfg(not(kani))]
+        {
+            key.sign(msg).to_bytes()
+        }
+        #[cfg(kani)]
+        {
+            let _ = (key, msg);
+            [0x42_u8; 64]
+        }
+    }
+
+    /// Symbolic FFI core: allocates an opaque slot without `catch_unwind` (FFI shell handles `U_escape`).
+    ///
+    /// # Safety
+    /// Caller must ensure `seed_ptr` is null or points to at least 32 valid initialized bytes.
+    unsafe fn create_slot_inner(seed_ptr: *const u8) -> *mut OpaqueHsmSlot {
+        if seed_ptr.is_null() {
+            return core::ptr::null_mut();
+        }
+        // SAFETY: caller guarantees `seed_ptr` points to 32 readable bytes.
+        let seed_slice = unsafe { core::slice::from_raw_parts(seed_ptr, 32) };
+        let mut seed_arr = zeroize::Zeroizing::new([0_u8; 32]);
+        seed_arr.copy_from_slice(seed_slice);
+        let slot = Box::new(OpaqueHsmSlot {
+            signing_key: slot_key_from_seed(&seed_arr),
+            inject_next_fault: AtomicBool::new(false),
+        });
+        Box::into_raw(slot)
+    }
+
+    /// Symbolic FFI core: destroys a slot without `catch_unwind`.
+    ///
+    /// # Safety
+    /// Caller must ensure `slot` is null or a valid, unfreed pointer returned by
+    /// [`stoch_hsm_create_slot`] with exclusive ownership.
+    unsafe fn destroy_slot_inner(slot: *mut OpaqueHsmSlot) {
+        if !slot.is_null() {
+            // SAFETY: `slot` originated from `Box::into_raw` and is freed once on Drop.
+            unsafe {
+                drop(Box::from_raw(slot));
+            }
+        }
+    }
+
+    /// Symbolic FFI core: reads the 32-byte public verifying key without `catch_unwind`.
+    ///
+    /// # Safety
+    /// Caller must ensure `slot` is null or points to a valid live [`OpaqueHsmSlot`], and
+    /// `out_pk` is null or points to at least 32 writable bytes.
+    unsafe fn public_key_inner(slot: *const OpaqueHsmSlot, out_pk: *mut u8) -> c_int {
+        if slot.is_null() || out_pk.is_null() {
+            return HSM_ERR_ARG;
+        }
+        // SAFETY: both pointers validated non-null for caller lifetime; slot carries 32B vk.
+        let slot_ref = unsafe { &*slot };
+        let vk_bytes = derive_verifying_key_bytes(&slot_ref.signing_key);
+        // SAFETY: caller guarantees `out_pk` points to 32 writable bytes.
+        let out_slice = unsafe { core::slice::from_raw_parts_mut(out_pk, 32) };
+        out_slice.copy_from_slice(&vk_bytes);
+        HSM_OK
+    }
+
+    /// Symbolic FFI core: arms the simulated one-shot fault latch without `catch_unwind`.
+    ///
+    /// # Safety
+    /// Caller must ensure `slot` is null or points to a valid live [`OpaqueHsmSlot`].
+    unsafe fn arm_fault_glitch_inner(slot: *const OpaqueHsmSlot) -> c_int {
+        if slot.is_null() {
+            return HSM_ERR_ARG;
+        }
+        // SAFETY: pointer checked non-null; field is lock-free `AtomicBool`.
+        let slot_ref = unsafe { &*slot };
+        slot_ref.inject_next_fault.store(true, Ordering::Release);
+        HSM_OK
+    }
+
+    /// Symbolic FFI core: validates lengths/pointers and signs `msg_ptr[..msg_len]` without `catch_unwind`.
+    ///
+    /// # Safety
+    /// Caller must ensure `slot` is null or points to a valid live [`OpaqueHsmSlot`],
+    /// `out_sig` is null or points to at least 64 writable bytes, and when `msg_len > 0`
+    /// `msg_ptr` points to `msg_len` valid initialized bytes (`msg_len <= isize::MAX`).
+    unsafe fn sign_ed25519_inner(
+        slot: *const OpaqueHsmSlot,
+        msg_ptr: *const u8,
+        msg_len: usize,
+        out_sig: *mut u8,
+    ) -> c_int {
+        if slot.is_null()
+            || out_sig.is_null()
+            || msg_len > isize::MAX as usize
+            || (msg_len > 0 && msg_ptr.is_null())
+        {
+            return HSM_ERR_ARG;
+        }
+        // SAFETY: validated non-null pointers and slice extents for the FFI call duration.
+        let slot_ref = unsafe { &*slot };
+        let msg = if msg_len == 0 {
+            &[]
+        } else {
+            // SAFETY: caller guarantees `msg_ptr` spans `msg_len` initialized bytes.
+            unsafe { core::slice::from_raw_parts(msg_ptr, msg_len) }
+        };
+        let mut sig_bytes = sign_raw_bytes(&slot_ref.signing_key, msg);
+        if slot_ref.inject_next_fault.swap(false, Ordering::AcqRel) {
+            // Simulate hardware bit-flip glitch inside signing arithmetic.
+            sig_bytes[17] ^= 0x80;
+        }
+        // SAFETY: caller guarantees `out_sig` points to 64 writable bytes.
+        let out_slice = unsafe { core::slice::from_raw_parts_mut(out_sig, 64) };
+        out_slice.copy_from_slice(&sig_bytes);
+        HSM_OK
+    }
+
     /// Allocates an opaque non-extractable Ed25519 key slot from 32-byte seed material.
+    ///
+    /// Note (`U_escape`): the `catch_unwind` FFI unwind guard belongs to the residual dynamic boundary
+    /// exercised by ASan/TSan, while Kani verifies [`create_slot_inner`] symbolically.
     ///
     /// # Safety
     /// Caller must ensure `seed_ptr` is null or points to at least 32 valid initialized bytes.
     #[no_mangle]
     pub unsafe extern "C" fn stoch_hsm_create_slot(seed_ptr: *const u8) -> *mut OpaqueHsmSlot {
-        std::panic::catch_unwind(std::panic::AssertUnwindSafe(|| {
-            if seed_ptr.is_null() {
-                return core::ptr::null_mut();
-            }
-            // SAFETY: caller guarantees `seed_ptr` points to 32 readable bytes.
-            let seed_slice = unsafe { core::slice::from_raw_parts(seed_ptr, 32) };
-            let mut seed_arr = zeroize::Zeroizing::new([0_u8; 32]);
-            seed_arr.copy_from_slice(seed_slice);
-            let slot = Box::new(OpaqueHsmSlot {
-                signing_key: SigningKey::from_bytes(&seed_arr),
-                inject_next_fault: AtomicBool::new(false),
-            });
-            Box::into_raw(slot)
+        std::panic::catch_unwind(std::panic::AssertUnwindSafe(|| unsafe {
+            create_slot_inner(seed_ptr)
         }))
         .unwrap_or(core::ptr::null_mut())
     }
 
     /// Destroys a previously created [`OpaqueHsmSlot`].
     ///
+    /// Note (`U_escape`): thin `catch_unwind` FFI shell over [`destroy_slot_inner`].
+    ///
     /// # Safety
     /// Caller must ensure `slot` is null or a valid, unfreed pointer returned by
     /// [`stoch_hsm_create_slot`] with exclusive ownership.
     #[no_mangle]
     pub unsafe extern "C" fn stoch_hsm_destroy_slot(slot: *mut OpaqueHsmSlot) {
-        let _ = std::panic::catch_unwind(std::panic::AssertUnwindSafe(|| {
-            if !slot.is_null() {
-                // SAFETY: `slot` originated from `Box::into_raw` and is freed once on Drop.
-                unsafe {
-                    drop(Box::from_raw(slot));
-                }
-            }
+        let _ = std::panic::catch_unwind(std::panic::AssertUnwindSafe(|| unsafe {
+            destroy_slot_inner(slot);
         }));
     }
 
     /// Reads the 32-byte public verifying key without exposing private scalar bytes.
+    ///
+    /// Note (`U_escape`): thin `catch_unwind` FFI shell over [`public_key_inner`].
     ///
     /// # Safety
     /// Caller must ensure `slot` is null or points to a valid live [`OpaqueHsmSlot`], and
@@ -141,40 +275,29 @@ mod ffi {
         slot: *const OpaqueHsmSlot,
         out_pk: *mut u8,
     ) -> c_int {
-        std::panic::catch_unwind(std::panic::AssertUnwindSafe(|| {
-            if slot.is_null() || out_pk.is_null() {
-                return HSM_ERR_ARG;
-            }
-            // SAFETY: both pointers validated non-null for caller lifetime; slot carries 32B vk.
-            let slot_ref = unsafe { &*slot };
-            let vk_bytes = slot_ref.signing_key.verifying_key().to_bytes();
-            // SAFETY: caller guarantees `out_pk` points to 32 writable bytes.
-            let out_slice = unsafe { core::slice::from_raw_parts_mut(out_pk, 32) };
-            out_slice.copy_from_slice(&vk_bytes);
-            HSM_OK
+        std::panic::catch_unwind(std::panic::AssertUnwindSafe(|| unsafe {
+            public_key_inner(slot, out_pk)
         }))
         .unwrap_or(HSM_ERR_PANIC)
     }
 
     /// Arms a one-shot simulated physical fault glitch inside the HSM module for self-check tests.
     ///
+    /// Note (`U_escape`): thin `catch_unwind` FFI shell over [`arm_fault_glitch_inner`].
+    ///
     /// # Safety
     /// Caller must ensure `slot` is null or points to a valid live [`OpaqueHsmSlot`].
     #[no_mangle]
     pub unsafe extern "C" fn stoch_hsm_arm_fault_glitch(slot: *const OpaqueHsmSlot) -> c_int {
-        std::panic::catch_unwind(std::panic::AssertUnwindSafe(|| {
-            if slot.is_null() {
-                return HSM_ERR_ARG;
-            }
-            // SAFETY: pointer checked non-null; field is lock-free `AtomicBool`.
-            let slot_ref = unsafe { &*slot };
-            slot_ref.inject_next_fault.store(true, Ordering::Release);
-            HSM_OK
+        std::panic::catch_unwind(std::panic::AssertUnwindSafe(|| unsafe {
+            arm_fault_glitch_inner(slot)
         }))
         .unwrap_or(HSM_ERR_PANIC)
     }
 
     /// Signs `msg_ptr[..msg_len]` across the C ABI boundary (`out_sig` must hold 64 bytes).
+    ///
+    /// Note (`U_escape`): thin `catch_unwind` FFI shell over [`sign_ed25519_inner`].
     ///
     /// # Safety
     /// Caller must ensure `slot` is null or points to a valid live [`OpaqueHsmSlot`],
@@ -187,33 +310,93 @@ mod ffi {
         msg_len: usize,
         out_sig: *mut u8,
     ) -> c_int {
-        std::panic::catch_unwind(std::panic::AssertUnwindSafe(|| {
-            if slot.is_null()
-                || out_sig.is_null()
-                || msg_len > isize::MAX as usize
-                || (msg_len > 0 && msg_ptr.is_null())
-            {
-                return HSM_ERR_ARG;
-            }
-            // SAFETY: validated non-null pointers and slice extents for the FFI call duration.
-            let slot_ref = unsafe { &*slot };
-            let msg = if msg_len == 0 {
-                &[]
-            } else {
-                // SAFETY: caller guarantees `msg_ptr` spans `msg_len` initialized bytes.
-                unsafe { core::slice::from_raw_parts(msg_ptr, msg_len) }
-            };
-            let mut sig_bytes = slot_ref.signing_key.sign(msg).to_bytes();
-            if slot_ref.inject_next_fault.swap(false, Ordering::AcqRel) {
-                // Simulate hardware bit-flip glitch inside signing arithmetic.
-                sig_bytes[17] ^= 0x80;
-            }
-            // SAFETY: caller guarantees `out_sig` points to 64 writable bytes.
-            let out_slice = unsafe { core::slice::from_raw_parts_mut(out_sig, 64) };
-            out_slice.copy_from_slice(&sig_bytes);
-            HSM_OK
+        std::panic::catch_unwind(std::panic::AssertUnwindSafe(|| unsafe {
+            sign_ed25519_inner(slot, msg_ptr, msg_len, out_sig)
         }))
         .unwrap_or(HSM_ERR_PANIC)
+    }
+
+    #[cfg(kani)]
+    mod kani_proofs {
+        use super::*;
+
+        #[kani::proof]
+        fn verify_hsm_null_and_length_guards() {
+            let seed: [u8; 32] = kani::any();
+            let mut pk = [0_u8; 32];
+            let mut sig = [0_u8; 64];
+            let msg: [u8; 8] = kani::any();
+
+            unsafe {
+                assert!(create_slot_inner(core::ptr::null()).is_null());
+                destroy_slot_inner(core::ptr::null_mut());
+                assert_eq!(
+                    public_key_inner(core::ptr::null(), pk.as_mut_ptr()),
+                    HSM_ERR_ARG
+                );
+                assert_eq!(arm_fault_glitch_inner(core::ptr::null()), HSM_ERR_ARG);
+                assert_eq!(
+                    sign_ed25519_inner(core::ptr::null(), msg.as_ptr(), msg.len(), sig.as_mut_ptr()),
+                    HSM_ERR_ARG
+                );
+
+                let slot = create_slot_inner(seed.as_ptr());
+                assert!(!slot.is_null());
+
+                assert_eq!(public_key_inner(slot, core::ptr::null_mut()), HSM_ERR_ARG);
+                assert_eq!(
+                    sign_ed25519_inner(slot, msg.as_ptr(), msg.len(), core::ptr::null_mut()),
+                    HSM_ERR_ARG
+                );
+                assert_eq!(
+                    sign_ed25519_inner(slot, core::ptr::null(), 1, sig.as_mut_ptr()),
+                    HSM_ERR_ARG
+                );
+                let bad_len: usize = kani::any();
+                kani::assume(bad_len > isize::MAX as usize);
+                assert_eq!(
+                    sign_ed25519_inner(slot, msg.as_ptr(), bad_len, sig.as_mut_ptr()),
+                    HSM_ERR_ARG
+                );
+                assert_eq!(
+                    sign_ed25519_inner(slot, core::ptr::null(), 0, sig.as_mut_ptr()),
+                    HSM_OK
+                );
+
+                destroy_slot_inner(slot);
+            }
+        }
+
+        #[kani::proof]
+        fn verify_hsm_slot_lifecycle_and_fault_glitch() {
+            let seed: [u8; 32] = kani::any();
+            let msg: [u8; 4] = kani::any();
+            let mut pk = [0_u8; 32];
+            let mut sig = [0_u8; 64];
+
+            unsafe {
+                let slot = create_slot_inner(seed.as_ptr());
+                assert!(!slot.is_null());
+                assert_eq!(public_key_inner(slot, pk.as_mut_ptr()), HSM_OK);
+                assert_eq!(pk, seed);
+
+                assert_eq!(arm_fault_glitch_inner(slot), HSM_OK);
+                assert_eq!(
+                    sign_ed25519_inner(slot, msg.as_ptr(), msg.len(), sig.as_mut_ptr()),
+                    HSM_OK
+                );
+                assert_eq!(sig[17], 0x42 ^ 0x80);
+
+                // Subsequent signature sees the one-shot fault latch cleared.
+                assert_eq!(
+                    sign_ed25519_inner(slot, msg.as_ptr(), msg.len(), sig.as_mut_ptr()),
+                    HSM_OK
+                );
+                assert_eq!(sig[17], 0x42);
+
+                destroy_slot_inner(slot);
+            }
+        }
     }
 }
 
