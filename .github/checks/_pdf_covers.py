@@ -989,12 +989,12 @@ def build_presentation_html(meta: dict[str, str], chrome: dict | None = None) ->
     pr = ch.get("presentation", DEFAULT_CHROME_EN["presentation"])
     def_pr = DEFAULT_CHROME_EN["presentation"]
 
-    cards = pr.get("cards") if isinstance(pr.get("cards"), list) and len(pr["cards"]) == 3 else def_pr["cards"]
+    triad_items = pr.get("cards") if isinstance(pr.get("cards"), list) and len(pr["cards"]) == 3 else def_pr["cards"]
     accents = ["#8c2e87", "#006876", "#715900"]
-    card_nodes: list[str] = []
-    for idx, card in enumerate(cards):
-        c = card if isinstance(card, dict) else def_pr["cards"][idx]
-        card_nodes.append(
+    triad_nodes: list[str] = []
+    for idx, item in enumerate(triad_items):
+        c = item if isinstance(item, dict) else def_pr["cards"][idx]
+        triad_nodes.append(
             f'      <div class="pres-triad-card" style="--card-accent: {accents[idx]};">\n'
             f'        <p class="pres-card-tag">{xml_escape_text(str(c.get("tag", def_pr["cards"][idx]["tag"])))}</p>\n'
             f'        <p class="pres-card-title">{c.get("title", def_pr["cards"][idx]["title"])}</p>\n'
@@ -1027,7 +1027,7 @@ def build_presentation_html(meta: dict[str, str], chrome: dict | None = None) ->
     <p>{pr.get("para2_html", def_pr["para2_html"])}</p>
 
     <div class="pres-triad-grid">
-{chr(10).join(card_nodes)}
+{chr(10).join(triad_nodes)}
     </div>
 
     <h2>{xml_escape_text(str(pr.get("paths_heading", def_pr["paths_heading"])))}</h2>
@@ -1292,16 +1292,16 @@ def build_back_cover_svg(meta: dict[str, str], chrome: dict | None = None) -> st
         for idx, line in enumerate(author_blurb_lines)
     )
 
-    bc_cards = bc.get("cards") if isinstance(bc.get("cards"), list) and len(bc["cards"]) == 3 else def_bc["cards"]
-    card_xs = [1380, 760, 140] if is_rtl else [140, 760, 1380]
-    card_accents = ["#ff48ee", "#00e8ff", "#ffc600"]
-    card_tag_colors = ["#a21caf", "#007285", "#8a6200"]
-    cards_svg: list[str] = []
+    bc_panels = bc.get("cards") if isinstance(bc.get("cards"), list) and len(bc["cards"]) == 3 else def_bc["cards"]
+    panel_xs = [1380, 760, 140] if is_rtl else [140, 760, 1380]
+    panel_accents = ["#ff48ee", "#00e8ff", "#ffc600"]
+    panel_tag_colors = ["#a21caf", "#007285", "#8a6200"]
+    panels_svg: list[str] = []
     for idx in range(3):
-        cx = card_xs[idx]
-        accent = card_accents[idx]
-        tag_col = card_tag_colors[idx]
-        c = bc_cards[idx] if isinstance(bc_cards[idx], dict) else def_bc["cards"][idx]
+        cx = panel_xs[idx]
+        accent = panel_accents[idx]
+        tag_col = panel_tag_colors[idx]
+        c = bc_panels[idx] if isinstance(bc_panels[idx], dict) else def_bc["cards"][idx]
         tag = str(c.get("tag", def_bc["cards"][idx]["tag"]))
         title = str(c.get("title", def_bc["cards"][idx]["title"]))
         body = str(c.get("body", def_bc["cards"][idx]["body"]))
@@ -1314,7 +1314,7 @@ def build_back_cover_svg(meta: dict[str, str], chrome: dict | None = None) -> st
             f'font-family="{sans_stack}" font-size="31" font-weight="400">{xml_escape_text(ln)}</text>'
             for i, ln in enumerate(body_lines)
         )
-        cards_svg.append(
+        panels_svg.append(
             f'    <g>\n'
             f'      <rect x="{cx}" y="1068" width="580" height="492" rx="6" fill="#ffffff" fill-opacity="0.96" stroke="#1f252e" stroke-width="1.8"/>\n'
             f'      <rect x="{cx}" y="1068" width="580" height="10" rx="2" fill="{accent}"/>\n'
@@ -1350,11 +1350,11 @@ def build_back_cover_svg(meta: dict[str, str], chrome: dict | None = None) -> st
     )
     plinth_rule_x1, plinth_rule_x2 = (890, 1960) if is_rtl else (140, 1210)
 
-    # Specification card geometry (left in RTL, right in LTR)
-    card_x = 140 if is_rtl else 1270
-    emb_cx = card_x + 345
-    row_l_x = card_x + 646 if is_rtl else card_x + 44
-    row_r_x = card_x + 44 if is_rtl else card_x + 646
+    # Specification panel geometry (left in RTL, right in LTR)
+    panel_x = 140 if is_rtl else 1270
+    emb_cx = panel_x + 345
+    row_l_x = panel_x + 646 if is_rtl else panel_x + 44
+    row_r_x = panel_x + 44 if is_rtl else panel_x + 646
     row_l_attr = ' direction="rtl" unicode-bidi="embed"' if is_rtl else ""
     spec_rows = bc.get("spec_rows") if isinstance(bc.get("spec_rows"), list) and len(bc["spec_rows"]) == 5 else def_bc["spec_rows"]
     spec_rows_svg: list[str] = []
@@ -1416,7 +1416,7 @@ def build_back_cover_svg(meta: dict[str, str], chrome: dict | None = None) -> st
 {para1_svg}
 {para2_svg}
 
-{chr(10).join(cards_svg)}
+{chr(10).join(panels_svg)}
 
     <line x1="140" y1="1624" x2="1960" y2="1624" stroke="#1f252e" stroke-width="1.5"/>
     <rect x="{eq_x:.1f}" y="1654" width="{eq_w:.1f}" height="56" rx="6" fill="#000000" fill-opacity="0.95" stroke="#475569" stroke-width="1.4"/>
@@ -1430,8 +1430,8 @@ def build_back_cover_svg(meta: dict[str, str], chrome: dict | None = None) -> st
 {scope_svg}
 
   <g>
-    <rect x="{card_x}" y="1840" width="690" height="736" rx="4" fill="#ffffff" stroke="#bcc4cf" stroke-width="2"/>
-    <rect x="{card_x}" y="1840" width="690" height="9" rx="2" fill="#11151c"/>
+    <rect x="{panel_x}" y="1840" width="690" height="736" rx="4" fill="#ffffff" stroke="#bcc4cf" stroke-width="2"/>
+    <rect x="{panel_x}" y="1840" width="690" height="9" rx="2" fill="#11151c"/>
 
 {_triad_emblem_primitives(
     emb_cx,
@@ -1455,7 +1455,7 @@ def build_back_cover_svg(meta: dict[str, str], chrome: dict | None = None) -> st
     indent="    ",
 )}
 
-    <line x1="{card_x + 44}" y1="2124" x2="{card_x + 646}" y2="2124" stroke="#bcc4cf" stroke-width="1.5"/>
+    <line x1="{panel_x + 44}" y1="2124" x2="{panel_x + 646}" y2="2124" stroke="#bcc4cf" stroke-width="1.5"/>
 
 {chr(10).join(spec_rows_svg)}
   </g>"""

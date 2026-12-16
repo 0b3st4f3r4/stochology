@@ -75,26 +75,45 @@ DEFAULT_CORS_ORIGINS = "http://127.0.0.1:*,http://localhost:*,http://catalog.sto
 _HANDLER_SEMAPHORE = threading.BoundedSemaphore(GATEWAY_MAX_CONCURRENT)
 
 
-def _match_cors_pattern(origin: str, pattern: str) -> bool:
+def _resolve_cors_pattern(origin: str, pattern: str) -> str | None:
+    if "\r" in origin or "\n" in origin:
+        return None
     orig = origin.strip().rstrip("/")
     pat = pattern.strip().rstrip("/")
     if not orig or not pat:
-        return False
+        return None
     if pat.endswith(":*"):
         prefix = pat[:-2]
         if orig == prefix:
-            return True
+            return prefix
         if orig.startswith(prefix + ":"):
             port_part = orig[len(prefix) + 1 :]
-            return port_part.isdigit() and 1 <= int(port_part) <= 65535
-        return False
-    return orig == pat
+            if port_part.isascii() and port_part.isdigit():
+                port_num = int(port_part)
+                if 1 <= port_num <= 65535:
+                    return f"{prefix}:{port_num}"
+        return None
+    return pat if orig == pat else None
+
+
+def _match_cors_pattern(origin: str, pattern: str) -> bool:
+    return _resolve_cors_pattern(origin, pattern) is not None
+
+
+def resolve_allowed_cors_origin(origin: str) -> str | None:
+    """Return a canonical allowlist origin string when Origin matches CORS allowlist."""
+    raw_allowlist = os.environ.get("QUERY_GATEWAY_CORS_ORIGINS", DEFAULT_CORS_ORIGINS)
+    for pat in raw_allowlist.split(","):
+        if pat.strip():
+            resolved = _resolve_cors_pattern(origin, pat)
+            if resolved is not None:
+                return resolved
+    return None
 
 
 def is_allowed_cors_origin(origin: str) -> bool:
     """Return True when Origin matches the configured local/loopback CORS allowlist."""
-    raw_allowlist = os.environ.get("QUERY_GATEWAY_CORS_ORIGINS", DEFAULT_CORS_ORIGINS)
-    return any(_match_cors_pattern(origin, pat) for pat in raw_allowlist.split(",") if pat.strip())
+    return resolve_allowed_cors_origin(origin) is not None
 
 _NO_PROXY_OPENER = urllib.request.build_opener(urllib.request.ProxyHandler({}))
 
@@ -1161,8 +1180,9 @@ class QueryGatewayHandler(BaseHTTPRequestHandler):
 
     def _send_cors(self) -> None:
         origin = (self.headers.get("Origin") or "").strip()
-        if origin and is_allowed_cors_origin(origin):
-            self.send_header("Access-Control-Allow-Origin", origin)
+        allowed_origin = resolve_allowed_cors_origin(origin) if origin else None
+        if allowed_origin is not None:
+            self.send_header("Access-Control-Allow-Origin", allowed_origin)
             self.send_header("Vary", "Origin")
             self.send_header("Access-Control-Allow-Methods", "GET, HEAD, POST, OPTIONS")
             self.send_header("Access-Control-Allow-Headers", "Content-Type, Accept")

@@ -174,11 +174,13 @@
       var seq = ++parSeq;
       if (parCtrl) { try { parCtrl.abort(); } catch (e) {} }
       parCtrl = typeof AbortController === "function" ? new AbortController() : null;
-      var target = sel.value, url = S.chapterHref(S.getCurrentPageFile(), target);
+      var tgtEntry = LANGS.filter(function (l) { return l[0] === sel.value; })[0];
+      if (!tgtEntry) return;
+      var target = tgtEntry[0], url = S.chapterHref(S.getCurrentPageFile(), target);
+      if (/^(?:javascript|vbscript|data):/i.test(url.replace(/[\u0000-\u0020]+/g, ""))) return;
       try { if (window.sessionStorage) window.sessionStorage.setItem("stoch-par-lang-v1", target); } catch (e) {}
-      var tgtEntry = LANGS.filter(function (l) { return l[0] === target; })[0];
-      rightTitle.textContent = (tgtEntry ? tgtEntry[1] : target) + " (" + target + ")";
-      openEditionLink.href = url;
+      rightTitle.textContent = tgtEntry[1] + " (" + target + ")";
+      openEditionLink.setAttribute("href", url);
       right.dir = target === "ar" ? "rtl" : "ltr";
       right.textContent = S.mt("parLoading", "Loading {v}...", target);
       var opts = parCtrl ? { credentials: "same-origin", signal: parCtrl.signal } : { credentials: "same-origin" };

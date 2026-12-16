@@ -242,8 +242,7 @@ pub unsafe extern "C" fn diagnose(triples: i32, len: i32, out: i32) -> i32 {
 ///
 /// `out` must be null or point to 32 writable bytes inside this module's memory.
 pub unsafe fn vectors_hash_at(out: *mut [u8; 32]) -> i32 {
-    let address = out as usize;
-    if !admissible(address, size_of::<[u8; 32]>(), align_of::<[u8; 32]>()) {
+    if out.is_null() || !admissible(out as usize, size_of::<[u8; 32]>(), align_of::<[u8; 32]>()) {
         return E_CALLER_CONTRACT;
     }
     let digest = stoch_core::vectors_hash();
@@ -260,11 +259,10 @@ pub unsafe fn vectors_hash_at(out: *mut [u8; 32]) -> i32 {
 /// `rec` must point to a readable [`StateRec`] and `out` to a writable
 /// [`RegimeOut`], both inside this module's memory.
 pub unsafe fn step_at(rec: *const StateRec, out: *mut RegimeOut) -> i32 {
-    if !admissible(
-        rec as usize,
-        size_of::<StateRec>(),
-        align_of::<StateRec>(),
-    ) || !admissible(out as usize, size_of::<RegimeOut>(), align_of::<RegimeOut>())
+    if rec.is_null()
+        || out.is_null()
+        || !admissible(rec as usize, size_of::<StateRec>(), align_of::<StateRec>())
+        || !admissible(out as usize, size_of::<RegimeOut>(), align_of::<RegimeOut>())
     {
         return E_CALLER_CONTRACT;
     }
@@ -292,11 +290,10 @@ pub unsafe fn step_at(rec: *const StateRec, out: *mut RegimeOut) -> i32 {
 /// `rec` must point to a readable [`StateRec`] and `out` to a writable
 /// [`VerdictOut`], both inside this module's memory.
 pub unsafe fn accept_at(rec: *const StateRec, out: *mut VerdictOut) -> i32 {
-    if !admissible(
-        rec as usize,
-        size_of::<StateRec>(),
-        align_of::<StateRec>(),
-    ) || !admissible(out as usize, size_of::<VerdictOut>(), align_of::<VerdictOut>())
+    if rec.is_null()
+        || out.is_null()
+        || !admissible(rec as usize, size_of::<StateRec>(), align_of::<StateRec>())
+        || !admissible(out as usize, size_of::<VerdictOut>(), align_of::<VerdictOut>())
     {
         return E_CALLER_CONTRACT;
     }
@@ -325,7 +322,7 @@ pub unsafe fn accept_at(rec: *const StateRec, out: *mut VerdictOut) -> i32 {
 /// `recs` must point to `len` readable [`StateRec`] records and `out` to a disjoint
 /// writable [`VerdictOut`] inside this module's memory; `len` must satisfy `0 ..= MAX_STEPS`.
 pub unsafe fn accept_sentence_at(recs: *const StateRec, len: i32, out: *mut VerdictOut) -> i32 {
-    if !admissible(out as usize, size_of::<VerdictOut>(), align_of::<VerdictOut>()) {
+    if out.is_null() || !admissible(out as usize, size_of::<VerdictOut>(), align_of::<VerdictOut>()) {
         return E_CALLER_CONTRACT;
     }
     if len < 0 {
@@ -347,7 +344,8 @@ pub unsafe fn accept_sentence_at(recs: *const StateRec, len: i32, out: *mut Verd
     let Some(in_bytes) = len.checked_mul(size_of::<StateRec>()) else {
         return E_CALLER_CONTRACT;
     };
-    if !admissible(recs as usize, in_bytes, align_of::<StateRec>())
+    if recs.is_null()
+        || !admissible(recs as usize, in_bytes, align_of::<StateRec>())
         || ranges_overlap(
             recs as usize,
             in_bytes,
@@ -420,7 +418,7 @@ pub unsafe fn accept_sentence_at(recs: *const StateRec, len: i32, out: *mut Verd
 /// writable [`DiagnosisOut`], both inside this module's memory; `len` must be
 /// non-negative.
 pub unsafe fn diagnose_at(triples: *const StepTriple, len: i32, out: *mut DiagnosisOut) -> i32 {
-    if !admissible(out as usize, size_of::<DiagnosisOut>(), align_of::<DiagnosisOut>()) {
+    if out.is_null() || !admissible(out as usize, size_of::<DiagnosisOut>(), align_of::<DiagnosisOut>()) {
         return E_CALLER_CONTRACT;
     }
     if len < 0 {
@@ -431,11 +429,12 @@ pub unsafe fn diagnose_at(triples: *const StepTriple, len: i32, out: *mut Diagno
         return E_CALLER_CONTRACT;
     }
     if len > 0
-        && !admissible(
-            triples as usize,
-            len * size_of::<StepTriple>(),
-            align_of::<StepTriple>(),
-        )
+        && (triples.is_null()
+            || !admissible(
+                triples as usize,
+                len * size_of::<StepTriple>(),
+                align_of::<StepTriple>(),
+            ))
     {
         return E_CALLER_CONTRACT;
     }
@@ -496,6 +495,7 @@ mod port_tests {
             assert_eq!(accept_sentence(0, 0, 0), E_CALLER_CONTRACT);
             assert_eq!(diagnose(0, 0, 0), E_CALLER_CONTRACT);
         }
+        assert!(!admissible(0, 8, 8));
         assert!(store_overlaps(usize::MAX, 1));
     }
 }
@@ -513,6 +513,7 @@ mod kani_proofs {
         assert!(store_overlaps(end - 1, 1));
         assert!(!store_overlaps(end, 1));
         assert!(!store_overlaps(start, 0));
+        assert!(!admissible(0, 8, 8));
         assert!(store_overlaps(usize::MAX, 1));
         assert!(!admissible(start, 8, 8));
 
