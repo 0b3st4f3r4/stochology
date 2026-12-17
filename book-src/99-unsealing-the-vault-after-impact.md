@@ -16,11 +16,11 @@
     </radialGradient>
     <radialGradient id="ch99-pupil" cx="45%" cy="42%" r="58%">
       <stop offset="0%" stop-color="#020617"/>
-      <stop offset="100%" stop-color="#451a03"/>
+      <stop offset="100%" stop-color="#475569"/>
     </radialGradient>
     <linearGradient id="ch99-gold-mira" x1="54" y1="48" x2="84" y2="82" gradientUnits="userSpaceOnUse">
-      <stop offset="0%" stop-color="#fef08a"/>
-      <stop offset="100%" stop-color="#d97706"/>
+      <stop offset="0%" stop-color="#ffffff"/>
+      <stop offset="100%" stop-color="#94a3b8"/>
     </linearGradient>
     <radialGradient id="ch99-node-well" cx="38%" cy="35%" r="65%">
       <stop offset="0%" stop-color="var(--logo-well-hi, var(--elevated-bg, #ffffff))"/>
@@ -32,9 +32,11 @@
     <path d="M 38 40 A 36 36 0 1 0 94 40" stroke="var(--logo-crimson, #e11d48)" stroke-width="2.2" fill="none"/>
     <path d="M 46 34 L 64 20 L 82 34" stroke="var(--logo-gold, #f59e0b)" stroke-width="2.0" fill="none"/>
     <circle cx="64" cy="66" r="22" stroke="url(#ch99-ring)" stroke-width="1.6" stroke-dasharray="5 3"/>
-    <circle cx="64" cy="66" r="6.6" fill="url(#ch99-pupil)" stroke="url(#ch99-gold-mira)" stroke-width="2.2"/>
-    <line x1="55" y1="66" x2="73" y2="66" stroke="url(#ch99-gold-mira)" stroke-width="1.8"/>
-    <line x1="64" y1="57" x2="64" y2="75" stroke="url(#ch99-gold-mira)" stroke-width="1.8"/>
+    <circle cx="64.00" cy="66.00" r="7.59" fill="url(#ch99-gold-mira)"/>
+    <circle cx="64.00" cy="66.00" r="4.22" fill="url(#ch99-gold-mira)" stroke="#334155" stroke-width="1.06"/>
+    <circle cx="64.00" cy="66.00" r="2.31" fill="url(#ch99-pupil)"/>
+    <circle cx="62.68" cy="64.68" r="1.06" fill="#ffffff"/>
+    <circle cx="65.25" cy="67.25" r="0.46" fill="#ffffff" fill-opacity="0.72"/>
     <circle cx="38" cy="40" r="4.2" fill="url(#ch99-node-well)" stroke="var(--logo-green, #10b981)" stroke-width="1.8"/>
     <circle cx="94" cy="40" r="4.2" fill="url(#ch99-node-well)" stroke="var(--logo-gold, #f59e0b)" stroke-width="1.8"/>
   </g>

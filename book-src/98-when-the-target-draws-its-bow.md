@@ -16,11 +16,11 @@
     </radialGradient>
     <radialGradient id="ch98-pupil" cx="45%" cy="42%" r="58%">
       <stop offset="0%" stop-color="#020617"/>
-      <stop offset="100%" stop-color="#451a03"/>
+      <stop offset="100%" stop-color="#475569"/>
     </radialGradient>
     <linearGradient id="ch98-gold-mira" x1="54" y1="48" x2="84" y2="82" gradientUnits="userSpaceOnUse">
-      <stop offset="0%" stop-color="#fef08a"/>
-      <stop offset="100%" stop-color="#d97706"/>
+      <stop offset="0%" stop-color="#ffffff"/>
+      <stop offset="100%" stop-color="#94a3b8"/>
     </linearGradient>
     <radialGradient id="ch98-node-well" cx="38%" cy="35%" r="65%">
       <stop offset="0%" stop-color="var(--logo-well-hi, var(--elevated-bg, #ffffff))"/>
@@ -35,9 +35,11 @@
     <path d="M 30 66 Q 64 82, 98 66" stroke="var(--logo-green, #10b981)" stroke-width="1.7" fill="none"/>
     <circle cx="30" cy="66" r="4.8" fill="url(#ch98-node-well)" stroke="var(--logo-blue, #2563eb)" stroke-width="2.0"/>
     <circle cx="98" cy="66" r="4.8" fill="url(#ch98-node-well)" stroke="var(--logo-crimson, #e11d48)" stroke-width="2.0"/>
-    <circle cx="64" cy="66" r="6.4" fill="url(#ch98-pupil)" stroke="url(#ch98-gold-mira)" stroke-width="2.1"/>
-    <line x1="56" y1="66" x2="72" y2="66" stroke="url(#ch98-gold-mira)" stroke-width="1.7"/>
-    <line x1="64" y1="58" x2="64" y2="74" stroke="url(#ch98-gold-mira)" stroke-width="1.7"/>
+    <circle cx="64.00" cy="66.00" r="7.36" fill="url(#ch98-gold-mira)"/>
+    <circle cx="64.00" cy="66.00" r="4.10" fill="url(#ch98-gold-mira)" stroke="#334155" stroke-width="1.02"/>
+    <circle cx="64.00" cy="66.00" r="2.24" fill="url(#ch98-pupil)"/>
+    <circle cx="62.72" cy="64.72" r="1.02" fill="#ffffff"/>
+    <circle cx="65.22" cy="67.22" r="0.45" fill="#ffffff" fill-opacity="0.72"/>
   </g>
   <g transform="translate(148, 0)">
     <text x="2" y="27" fill="var(--logo-sub, #1d4ed8)" font-family="ui-monospace, 'Cascadia Code', monospace" font-size="10.5" font-weight="700" letter-spacing="1.2">PART VII · THE SUPERPOSED AIM</text>

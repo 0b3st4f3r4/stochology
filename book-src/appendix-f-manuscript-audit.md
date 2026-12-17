@@ -33,17 +33,17 @@
     <radialGradient id="apf-pupil" cx="45%" cy="42%" r="58%">
       <stop offset="0%" stop-color="#020617"/>
       <stop offset="68%" stop-color="#0f172a"/>
-      <stop offset="100%" stop-color="#451a03"/>
+      <stop offset="100%" stop-color="#475569"/>
     </radialGradient>
     <linearGradient id="apf-gold-mira" x1="54" y1="48" x2="84" y2="82" gradientUnits="userSpaceOnUse">
-      <stop offset="0%" stop-color="#fef08a"/>
-      <stop offset="45%" stop-color="#fbbf24"/>
-      <stop offset="100%" stop-color="#d97706"/>
+      <stop offset="0%" stop-color="#ffffff"/>
+      <stop offset="45%" stop-color="#cbd5e1"/>
+      <stop offset="100%" stop-color="#94a3b8"/>
     </linearGradient>
     <radialGradient id="apf-gold-core" cx="38%" cy="35%" r="65%">
       <stop offset="0%" stop-color="#ffffff"/>
-      <stop offset="35%" stop-color="#fde047"/>
-      <stop offset="100%" stop-color="#d97706"/>
+      <stop offset="35%" stop-color="#e2e8f0"/>
+      <stop offset="100%" stop-color="#94a3b8"/>
     </radialGradient>
     <radialGradient id="apf-node-well" cx="38%" cy="35%" r="65%">
       <stop offset="0%" stop-color="var(--logo-well-hi, var(--elevated-bg, #ffffff))"/>
@@ -109,13 +109,11 @@
     <circle cx="78.00" cy="73.00" r="15.0" fill="var(--logo-node-bg, #e2e8f0)" fill-opacity="0.92" stroke="url(#apf-gold-mira)" stroke-width="2.5"/>
     <circle cx="78.00" cy="73.00" r="11.4" fill="none" stroke="var(--logo-gold, #f59e0b)" stroke-width="1.1" stroke-dasharray="2.2 2.0" stroke-opacity="0.72"/>
     <g id="apf-reticle">
-      <circle cx="78.00" cy="73.00" r="6.8" fill="var(--logo-node-bg, #e2e8f0)"/>
-      <circle cx="78.00" cy="73.00" r="5.9" fill="url(#apf-pupil)" stroke="url(#apf-gold-mira)" stroke-width="2.1"/>
-      <line x1="69.2" y1="73.00" x2="73.8" y2="73.00" stroke="url(#apf-gold-mira)" stroke-width="2.1" stroke-linecap="round"/>
-      <line x1="82.2" y1="73.00" x2="86.8" y2="73.00" stroke="url(#apf-gold-mira)" stroke-width="2.1" stroke-linecap="round"/>
-      <line x1="78.00" y1="64.2" x2="78.00" y2="68.8" stroke="url(#apf-gold-mira)" stroke-width="2.1" stroke-linecap="round"/>
-      <line x1="78.00" y1="77.2" x2="78.00" y2="81.8" stroke="url(#apf-gold-mira)" stroke-width="2.1" stroke-linecap="round"/>
-      <circle cx="78.00" cy="73.00" r="2.0" fill="url(#apf-gold-core)"/>
+      <circle cx="78.00" cy="73.00" r="6.79" fill="url(#apf-gold-core)"/>
+      <circle cx="78.00" cy="73.00" r="3.78" fill="url(#apf-gold-mira)" stroke="#334155" stroke-width="0.94"/>
+      <circle cx="78.00" cy="73.00" r="2.07" fill="url(#apf-pupil)"/>
+      <circle cx="76.82" cy="71.82" r="0.94" fill="#ffffff"/>
+      <circle cx="79.12" cy="74.12" r="0.41" fill="#ffffff" fill-opacity="0.72"/>
     </g>
   </g>
   <g transform="translate(148, 0)">

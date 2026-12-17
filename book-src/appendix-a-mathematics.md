@@ -33,17 +33,17 @@
     <radialGradient id="apa-pupil" cx="45%" cy="42%" r="58%">
       <stop offset="0%" stop-color="#020617"/>
       <stop offset="68%" stop-color="#0f172a"/>
-      <stop offset="100%" stop-color="#451a03"/>
+      <stop offset="100%" stop-color="#475569"/>
     </radialGradient>
     <linearGradient id="apa-gold-mira" x1="54" y1="48" x2="84" y2="82" gradientUnits="userSpaceOnUse">
-      <stop offset="0%" stop-color="#fef08a"/>
-      <stop offset="45%" stop-color="#fbbf24"/>
-      <stop offset="100%" stop-color="#d97706"/>
+      <stop offset="0%" stop-color="#ffffff"/>
+      <stop offset="45%" stop-color="#cbd5e1"/>
+      <stop offset="100%" stop-color="#94a3b8"/>
     </linearGradient>
     <radialGradient id="apa-gold-core" cx="38%" cy="35%" r="65%">
       <stop offset="0%" stop-color="#ffffff"/>
-      <stop offset="35%" stop-color="#fde047"/>
-      <stop offset="100%" stop-color="#d97706"/>
+      <stop offset="35%" stop-color="#e2e8f0"/>
+      <stop offset="100%" stop-color="#94a3b8"/>
     </radialGradient>
     <radialGradient id="apa-node-well" cx="38%" cy="35%" r="65%">
       <stop offset="0%" stop-color="var(--logo-well-hi, var(--elevated-bg, #ffffff))"/>
@@ -96,13 +96,11 @@
     <circle cx="102.00" cy="86.00" r="7.2" fill="url(#apa-node-well)" stroke="url(#apa-ring-gov)" stroke-width="2.6"/>
     <circle cx="102.00" cy="86.00" r="3.2" fill="url(#apa-core-gov)"/>
     <g id="apa-reticle">
-      <circle cx="64.00" cy="66.00" r="7.2" fill="var(--logo-node-bg, #e2e8f0)"/>
-      <circle cx="64.00" cy="66.00" r="6.2" fill="url(#apa-pupil)" stroke="url(#apa-gold-mira)" stroke-width="2.2"/>
-      <line x1="58.8" y1="66.00" x2="63.5" y2="66.00" stroke="url(#apa-gold-mira)" stroke-width="2.2" stroke-linecap="round"/>
-      <line x1="64.5" y1="66.00" x2="69.2" y2="66.00" stroke="url(#apa-gold-mira)" stroke-width="2.2" stroke-linecap="round"/>
-      <line x1="64.00" y1="60.8" x2="64.00" y2="65.5" stroke="url(#apa-gold-mira)" stroke-width="2.2" stroke-linecap="round"/>
-      <line x1="64.00" y1="66.5" x2="64.00" y2="71.2" stroke="url(#apa-gold-mira)" stroke-width="2.2" stroke-linecap="round"/>
-      <circle cx="64.00" cy="66.00" r="2.1" fill="url(#apa-gold-core)"/>
+      <circle cx="64.00" cy="66.00" r="7.13" fill="url(#apa-gold-core)"/>
+      <circle cx="64.00" cy="66.00" r="3.97" fill="url(#apa-gold-mira)" stroke="#334155" stroke-width="0.99"/>
+      <circle cx="64.00" cy="66.00" r="2.17" fill="url(#apa-pupil)"/>
+      <circle cx="62.76" cy="64.76" r="0.99" fill="#ffffff"/>
+      <circle cx="65.18" cy="67.18" r="0.43" fill="#ffffff" fill-opacity="0.72"/>
     </g>
   </g>
   <g transform="translate(148, 0)">

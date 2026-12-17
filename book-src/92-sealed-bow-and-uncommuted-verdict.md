@@ -22,6 +22,21 @@
       <stop offset="0%" stop-color="#fef08a"/>
       <stop offset="100%" stop-color="#d97706"/>
     </linearGradient>
+    <radialGradient id="ch92-pupil" cx="45%" cy="42%" r="58%">
+      <stop offset="0%" stop-color="#020617"/>
+      <stop offset="68%" stop-color="#0f172a"/>
+      <stop offset="100%" stop-color="#475569"/>
+    </radialGradient>
+    <linearGradient id="ch92-gold-mira" x1="54" y1="48" x2="84" y2="82" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#ffffff"/>
+      <stop offset="45%" stop-color="#cbd5e1"/>
+      <stop offset="100%" stop-color="#94a3b8"/>
+    </linearGradient>
+    <radialGradient id="ch92-gold-core" cx="38%" cy="35%" r="65%">
+      <stop offset="0%" stop-color="#ffffff"/>
+      <stop offset="35%" stop-color="#e2e8f0"/>
+      <stop offset="100%" stop-color="#94a3b8"/>
+    </radialGradient>
   </defs>
   <g>
     <circle cx="64" cy="66" r="48" fill="url(#ch92-glow)"/>
@@ -30,8 +45,11 @@
     <circle cx="64" cy="38" r="5.5" fill="url(#ch92-well)" stroke="var(--logo-blue, #2563eb)" stroke-width="2.0"/>
     <circle cx="38" cy="82" r="5.5" fill="url(#ch92-well)" stroke="var(--logo-green, #10b981)" stroke-width="2.0"/>
     <circle cx="90" cy="82" r="5.5" fill="url(#ch92-well)" stroke="var(--logo-crimson, #e11d48)" stroke-width="2.0"/>
-    <circle cx="64" cy="66" r="8.0" fill="var(--logo-node-bg, #e2e8f0)" stroke="url(#ch92-gold)" stroke-width="2.2"/>
-    <circle cx="64" cy="66" r="2.6" fill="var(--logo-gold, #f59e0b)"/>
+    <circle cx="64.00" cy="66.00" r="7.36" fill="url(#ch92-gold-core)"/>
+    <circle cx="64.00" cy="66.00" r="4.10" fill="url(#ch92-gold-mira)" stroke="#334155" stroke-width="1.02"/>
+    <circle cx="64.00" cy="66.00" r="2.24" fill="url(#ch92-pupil)"/>
+    <circle cx="62.72" cy="64.72" r="1.02" fill="#ffffff"/>
+    <circle cx="65.22" cy="67.22" r="0.45" fill="#ffffff" fill-opacity="0.72"/>
   </g>
   <g transform="translate(148, 0)">
     <text x="2" y="27" fill="var(--logo-sub, #1d4ed8)" font-family="ui-monospace, 'Cascadia Code', monospace" font-size="10.5" font-weight="700" letter-spacing="1.2">PART VI · THE TRAJECTORY OF AIM</text>

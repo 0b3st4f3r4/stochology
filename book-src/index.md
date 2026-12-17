@@ -45,22 +45,22 @@
             <radialGradient id="home-logo-pupil-abyss" cx="45%" cy="42%" r="58%">
               <stop offset="0%" stop-color="#020617"/>
               <stop offset="68%" stop-color="#0f172a"/>
-              <stop offset="100%" stop-color="#451a03"/>
+              <stop offset="100%" stop-color="#475569"/>
             </radialGradient>
             <linearGradient id="home-logo-gold-mira" x1="58" y1="52" x2="84" y2="82" gradientUnits="userSpaceOnUse">
-              <stop offset="0%" stop-color="#fef08a"/>
-              <stop offset="45%" stop-color="#fbbf24"/>
-              <stop offset="100%" stop-color="#d97706"/>
+              <stop offset="0%" stop-color="#ffffff"/>
+              <stop offset="45%" stop-color="#cbd5e1"/>
+              <stop offset="100%" stop-color="#94a3b8"/>
             </linearGradient>
             <linearGradient id="home-logo-gold-axes" x1="41" y1="66.65" x2="72" y2="40" gradientUnits="userSpaceOnUse">
-              <stop offset="0%" stop-color="#d97706"/>
-              <stop offset="50%" stop-color="#fbbf24"/>
-              <stop offset="100%" stop-color="#fef08a"/>
+              <stop offset="0%" stop-color="#94a3b8"/>
+              <stop offset="50%" stop-color="#cbd5e1"/>
+              <stop offset="100%" stop-color="#ffffff"/>
             </linearGradient>
             <radialGradient id="home-logo-gold-core" cx="38%" cy="35%" r="65%">
               <stop offset="0%" stop-color="#ffffff"/>
-              <stop offset="35%" stop-color="#fde047"/>
-              <stop offset="100%" stop-color="#d97706"/>
+              <stop offset="35%" stop-color="#e2e8f0"/>
+              <stop offset="100%" stop-color="#94a3b8"/>
             </radialGradient>
             <radialGradient id="home-logo-node-well" cx="38%" cy="35%" r="65%">
               <stop offset="0%" stop-color="var(--logo-well-hi, #ffffff)"/>
@@ -112,13 +112,11 @@
             <line x1="72" y1="43.5" x2="72" y2="53.5" stroke="url(#home-logo-gold-axes)" stroke-width="2.6" stroke-dasharray="3.4 3.2" stroke-linecap="round"/>
             <line x1="72" y1="80.0" x2="72" y2="83.4" stroke="url(#home-logo-gold-axes)" stroke-width="2.6" stroke-linecap="round"/>
             <g>
-              <circle cx="72" cy="66.65" r="7.4" fill="var(--logo-node-bg, #e2e8f0)"/>
-              <circle cx="72" cy="66.65" r="6.4" fill="url(#home-logo-pupil-abyss)" stroke="url(#home-logo-gold-mira)" stroke-width="2.4"/>
-              <line x1="62.4" y1="66.65" x2="67.8" y2="66.65" stroke="url(#home-logo-gold-mira)" stroke-width="2.4" stroke-linecap="round"/>
-              <line x1="76.2" y1="66.65" x2="81.6" y2="66.65" stroke="url(#home-logo-gold-mira)" stroke-width="2.4" stroke-linecap="round"/>
-              <line x1="72" y1="57.05" x2="72" y2="62.45" stroke="url(#home-logo-gold-mira)" stroke-width="2.4" stroke-linecap="round"/>
-              <line x1="72" y1="70.85" x2="72" y2="76.25" stroke="url(#home-logo-gold-mira)" stroke-width="2.4" stroke-linecap="round"/>
-              <circle cx="72" cy="66.65" r="2.2" fill="url(#home-logo-gold-core)"/>
+              <circle cx="72.00" cy="66.65" r="7.36" fill="url(#home-logo-gold-core)"/>
+              <circle cx="72.00" cy="66.65" r="4.10" fill="url(#home-logo-gold-mira)" stroke="#334155" stroke-width="1.02"/>
+              <circle cx="72.00" cy="66.65" r="2.24" fill="url(#home-logo-pupil-abyss)"/>
+              <circle cx="70.72" cy="65.37" r="1.02" fill="#ffffff"/>
+              <circle cx="73.22" cy="67.87" r="0.45" fill="#ffffff" fill-opacity="0.72"/>
             </g>
             <circle cx="64" cy="24" r="9.2" fill="url(#home-logo-node-well)" stroke="url(#home-logo-ring-l2)" stroke-width="3.4"/>
             <circle cx="64" cy="24" r="4.0" fill="url(#home-logo-core-l2)"/>

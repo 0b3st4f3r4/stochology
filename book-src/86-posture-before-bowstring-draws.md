@@ -16,11 +16,11 @@
     </radialGradient>
     <radialGradient id="ch86-pupil" cx="45%" cy="42%" r="58%">
       <stop offset="0%" stop-color="#020617"/>
-      <stop offset="100%" stop-color="#451a03"/>
+      <stop offset="100%" stop-color="#475569"/>
     </radialGradient>
     <linearGradient id="ch86-gold-mira" x1="54" y1="48" x2="84" y2="82" gradientUnits="userSpaceOnUse">
-      <stop offset="0%" stop-color="#fef08a"/>
-      <stop offset="100%" stop-color="#d97706"/>
+      <stop offset="0%" stop-color="#ffffff"/>
+      <stop offset="100%" stop-color="#94a3b8"/>
     </linearGradient>
     <radialGradient id="ch86-node-well" cx="38%" cy="35%" r="65%">
       <stop offset="0%" stop-color="var(--logo-well-hi, var(--elevated-bg, #ffffff))"/>
@@ -37,9 +37,11 @@
     <circle cx="28" cy="66" r="2.6" fill="var(--logo-crimson, #e11d48)"/>
     <circle cx="100" cy="36" r="5.6" fill="url(#ch86-node-well)" stroke="var(--logo-blue, #2563eb)" stroke-width="2.2"/>
     <circle cx="100" cy="96" r="5.6" fill="url(#ch86-node-well)" stroke="var(--logo-blue, #2563eb)" stroke-width="2.2"/>
-    <circle cx="64" cy="66" r="6.2" fill="url(#ch86-pupil)" stroke="url(#ch86-gold-mira)" stroke-width="2.2"/>
-    <line x1="56" y1="66" x2="72" y2="66" stroke="url(#ch86-gold-mira)" stroke-width="1.8"/>
-    <line x1="64" y1="58" x2="64" y2="74" stroke="url(#ch86-gold-mira)" stroke-width="1.8"/>
+    <circle cx="64.00" cy="66.00" r="7.13" fill="url(#ch86-gold-mira)"/>
+    <circle cx="64.00" cy="66.00" r="3.97" fill="url(#ch86-gold-mira)" stroke="#334155" stroke-width="0.99"/>
+    <circle cx="64.00" cy="66.00" r="2.17" fill="url(#ch86-pupil)"/>
+    <circle cx="62.76" cy="64.76" r="0.99" fill="#ffffff"/>
+    <circle cx="65.18" cy="67.18" r="0.43" fill="#ffffff" fill-opacity="0.72"/>
   </g>
   <g transform="translate(148, 0)">
     <text x="2" y="27" fill="var(--logo-sub, #1d4ed8)" font-family="ui-monospace, 'Cascadia Code', monospace" font-size="10.5" font-weight="700" letter-spacing="1.2">PART VI · THE TRAJECTORY OF AIM</text>

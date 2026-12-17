@@ -33,17 +33,17 @@
     <radialGradient id="ch32-pupil" cx="45%" cy="42%" r="58%">
       <stop offset="0%" stop-color="#020617"/>
       <stop offset="68%" stop-color="#0f172a"/>
-      <stop offset="100%" stop-color="#451a03"/>
+      <stop offset="100%" stop-color="#475569"/>
     </radialGradient>
     <linearGradient id="ch32-gold-mira" x1="54" y1="48" x2="84" y2="82" gradientUnits="userSpaceOnUse">
-      <stop offset="0%" stop-color="#fef08a"/>
-      <stop offset="45%" stop-color="#fbbf24"/>
-      <stop offset="100%" stop-color="#d97706"/>
+      <stop offset="0%" stop-color="#ffffff"/>
+      <stop offset="45%" stop-color="#cbd5e1"/>
+      <stop offset="100%" stop-color="#94a3b8"/>
     </linearGradient>
     <radialGradient id="ch32-gold-core" cx="38%" cy="35%" r="65%">
       <stop offset="0%" stop-color="#ffffff"/>
-      <stop offset="35%" stop-color="#fde047"/>
-      <stop offset="100%" stop-color="#d97706"/>
+      <stop offset="35%" stop-color="#e2e8f0"/>
+      <stop offset="100%" stop-color="#94a3b8"/>
     </radialGradient>
     <radialGradient id="ch32-node-well" cx="38%" cy="35%" r="65%">
       <stop offset="0%" stop-color="var(--logo-well-hi, var(--elevated-bg, #ffffff))"/>
@@ -90,13 +90,11 @@
     <circle cx="92" cy="90" r="6.6" fill="url(#ch32-node-well)" stroke="url(#ch32-ring-gov)" stroke-width="2.4"/>
     <circle cx="92" cy="90" r="2.8" fill="url(#ch32-core-gov)"/>
     <g>
-      <circle cx="68" cy="68" r="7.0" fill="var(--logo-node-bg, #e2e8f0)"/>
-      <circle cx="68" cy="68" r="6.0" fill="url(#ch32-pupil)" stroke="url(#ch32-gold-mira)" stroke-width="2.2"/>
-      <line x1="59.0" y1="68" x2="64.0" y2="68" stroke="url(#ch32-gold-mira)" stroke-width="2.2" stroke-linecap="round"/>
-      <line x1="72.0" y1="68" x2="77.0" y2="68" stroke="url(#ch32-gold-mira)" stroke-width="2.2" stroke-linecap="round"/>
-      <line x1="68" y1="59.0" x2="68" y2="64.0" stroke="url(#ch32-gold-mira)" stroke-width="2.2" stroke-linecap="round"/>
-      <line x1="68" y1="72.0" x2="68" y2="77.0" stroke="url(#ch32-gold-mira)" stroke-width="2.2" stroke-linecap="round"/>
-      <circle cx="68" cy="68" r="2.0" fill="url(#ch32-gold-core)"/>
+      <circle cx="68.00" cy="68.00" r="6.90" fill="url(#ch32-gold-core)"/>
+      <circle cx="68.00" cy="68.00" r="3.84" fill="url(#ch32-gold-mira)" stroke="#334155" stroke-width="0.96"/>
+      <circle cx="68.00" cy="68.00" r="2.10" fill="url(#ch32-pupil)"/>
+      <circle cx="66.80" cy="66.80" r="0.96" fill="#ffffff"/>
+      <circle cx="69.14" cy="69.14" r="0.42" fill="#ffffff" fill-opacity="0.72"/>
     </g>
   </g>
   <g transform="translate(148, 0)">

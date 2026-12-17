@@ -1550,10 +1550,10 @@ figure.stoch-logo-figure [id$="-gold-core"] stop:nth-child(1) {
   stop-color: var(--mira-core-hi);
 }
 figure.stoch-logo-figure [id$="-gold-core"] stop:nth-child(2) {
-  stop-color: var(--mira-hi);
+  stop-color: var(--mira-mid);
 }
 figure.stoch-logo-figure [id$="-gold-core"] stop:nth-child(3) {
-  stop-color: var(--mira-mid);
+  stop-color: var(--mira-lo);
 }
 
 figure.stoch-logo-figure :is([id$="-pupil"], [id$="-pupil-abyss"]) stop:nth-child(3) {

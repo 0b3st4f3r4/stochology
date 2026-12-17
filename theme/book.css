@@ -870,7 +870,7 @@ main:has(> .stoch-logo-figure) > .stoch-logo-figure {
   stop-color: var(--logo-crimson);
 }
 
-/* Mode-adaptive silver Stókhos reticle (darker brushed silver on light paper, luminous silver on dark stone). */
+/* Mode-adaptive silver Stókhos eyeball (darker brushed silver on light paper, luminous silver on dark stone). */
 :is(.stoch-logo-figure, .stoch-loader-emblem) [id$="-gold-mira"] stop:nth-child(1) {
   stop-color: var(--mira-hi);
 }
@@ -895,10 +895,10 @@ main:has(> .stoch-logo-figure) > .stoch-logo-figure {
   stop-color: var(--mira-core-hi);
 }
 :is(.stoch-logo-figure, .stoch-loader-emblem) [id$="-gold-core"] stop:nth-child(2) {
-  stop-color: var(--mira-hi);
+  stop-color: var(--mira-mid);
 }
 :is(.stoch-logo-figure, .stoch-loader-emblem) [id$="-gold-core"] stop:nth-child(3) {
-  stop-color: var(--mira-mid);
+  stop-color: var(--mira-lo);
 }
 
 :is(.stoch-logo-figure, .stoch-loader-emblem) :is([id$="-pupil"], [id$="-pupil-abyss"]) stop:nth-child(3) {

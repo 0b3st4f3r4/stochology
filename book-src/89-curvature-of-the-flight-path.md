@@ -7,8 +7,8 @@
     <radialGradient id="ch89-glow" cx="50%" cy="50%" r="50%"><stop offset="0%" stop-color="#34d399" stop-opacity="0.24"/><stop offset="50%" stop-color="#2563eb" stop-opacity="0.14"/><stop offset="100%" stop-color="#090e1a" stop-opacity="0"/></radialGradient>
     <linearGradient id="ch89-fill" x1="22" y1="30" x2="106" y2="98" gradientUnits="userSpaceOnUse"><stop offset="0%" stop-color="var(--logo-blue, #2563eb)" stop-opacity="0.24"/><stop offset="55%" stop-color="var(--logo-gold, #f59e0b)" stop-opacity="0.22"/><stop offset="100%" stop-color="var(--logo-crimson, #e11d48)" stop-opacity="0.28"/></linearGradient>
     <radialGradient id="ch89-node-well" cx="38%" cy="35%" r="65%"><stop offset="0%" stop-color="var(--logo-well-hi, var(--elevated-bg, #ffffff))"/><stop offset="100%" stop-color="var(--logo-node-bg, #e2e8f0)"/></radialGradient>
-    <radialGradient id="ch89-pupil" cx="45%" cy="42%" r="58%"><stop offset="0%" stop-color="#020617"/><stop offset="100%" stop-color="#451a03"/></radialGradient>
-    <linearGradient id="ch89-gold-mira" x1="54" y1="48" x2="84" y2="82" gradientUnits="userSpaceOnUse"><stop offset="0%" stop-color="#fef08a"/><stop offset="100%" stop-color="#d97706"/></linearGradient>
+    <radialGradient id="ch89-pupil" cx="45%" cy="42%" r="58%"><stop offset="0%" stop-color="#020617"/><stop offset="100%" stop-color="#475569"/></radialGradient>
+    <linearGradient id="ch89-gold-mira" x1="54" y1="48" x2="84" y2="82" gradientUnits="userSpaceOnUse"><stop offset="0%" stop-color="#ffffff"/><stop offset="100%" stop-color="#94a3b8"/></linearGradient>
   </defs>
   <g>
     <circle cx="64" cy="66" r="48" fill="url(#ch89-glow)"/>
@@ -20,13 +20,11 @@
     <circle cx="106" cy="28" r="6.0" fill="url(#ch89-node-well)" stroke="var(--logo-crimson, #e11d48)" stroke-width="2.2"/>
     <circle cx="106" cy="28" r="2.4" fill="var(--logo-crimson, #e11d48)"/>
     <g>
-      <circle cx="72" cy="68" r="6.6" fill="var(--logo-node-bg, #e2e8f0)"/>
-      <circle cx="72" cy="68" r="5.6" fill="url(#ch89-pupil)" stroke="url(#ch89-gold-mira)" stroke-width="2.0"/>
-      <line x1="63.5" y1="68" x2="68.5" y2="68" stroke="url(#ch89-gold-mira)" stroke-width="2.0" stroke-linecap="round"/>
-      <line x1="75.5" y1="68" x2="80.5" y2="68" stroke="url(#ch89-gold-mira)" stroke-width="2.0" stroke-linecap="round"/>
-      <line x1="72" y1="59.5" x2="72" y2="64.5" stroke="url(#ch89-gold-mira)" stroke-width="2.0" stroke-linecap="round"/>
-      <line x1="72" y1="71.5" x2="72" y2="76.5" stroke="url(#ch89-gold-mira)" stroke-width="2.0" stroke-linecap="round"/>
-      <circle cx="72" cy="68" r="1.9" fill="var(--logo-gold, #f59e0b)"/>
+      <circle cx="72.00" cy="68.00" r="6.44" fill="url(#ch89-gold-mira)"/>
+      <circle cx="72.00" cy="68.00" r="3.58" fill="url(#ch89-gold-mira)" stroke="#334155" stroke-width="0.90"/>
+      <circle cx="72.00" cy="68.00" r="1.96" fill="url(#ch89-pupil)"/>
+      <circle cx="70.88" cy="66.88" r="0.90" fill="#ffffff"/>
+      <circle cx="73.06" cy="69.06" r="0.39" fill="#ffffff" fill-opacity="0.72"/>
     </g>
   </g>
   <g transform="translate(148, 0)">

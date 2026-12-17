@@ -20,11 +20,11 @@
     </radialGradient>
     <radialGradient id="ch91-pupil" cx="45%" cy="42%" r="58%">
       <stop offset="0%" stop-color="#020617"/>
-      <stop offset="100%" stop-color="#451a03"/>
+      <stop offset="100%" stop-color="#475569"/>
     </radialGradient>
     <linearGradient id="ch91-gold-mira" x1="54" y1="48" x2="84" y2="82" gradientUnits="userSpaceOnUse">
-      <stop offset="0%" stop-color="#fef08a"/>
-      <stop offset="100%" stop-color="#d97706"/>
+      <stop offset="0%" stop-color="#ffffff"/>
+      <stop offset="100%" stop-color="#94a3b8"/>
     </linearGradient>
   </defs>
   <g>
@@ -38,9 +38,11 @@
     <circle cx="102" cy="74" r="2.4" fill="var(--logo-green, #10b981)"/>
     <g>
       <circle cx="102" cy="74" r="9.4" stroke="url(#ch91-gold-mira)" stroke-width="1.6" stroke-dasharray="2.5 1.8"/>
-      <circle cx="64" cy="64" r="6.0" fill="var(--logo-node-bg, #e2e8f0)"/>
-      <circle cx="64" cy="64" r="5.0" fill="url(#ch91-pupil)" stroke="url(#ch91-gold-mira)" stroke-width="1.8"/>
-      <circle cx="64" cy="64" r="1.8" fill="var(--logo-gold, #f59e0b)"/>
+      <circle cx="64.00" cy="64.00" r="5.75" fill="url(#ch91-gold-mira)"/>
+      <circle cx="64.00" cy="64.00" r="3.20" fill="url(#ch91-gold-mira)" stroke="#334155" stroke-width="0.80"/>
+      <circle cx="64.00" cy="64.00" r="1.75" fill="url(#ch91-pupil)"/>
+      <circle cx="63.00" cy="63.00" r="0.80" fill="#ffffff"/>
+      <circle cx="64.95" cy="64.95" r="0.35" fill="#ffffff" fill-opacity="0.72"/>
     </g>
   </g>
   <g transform="translate(148, 0)">

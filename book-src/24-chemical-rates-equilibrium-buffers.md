@@ -56,17 +56,17 @@
     <radialGradient id="ch24-pupil" cx="45%" cy="42%" r="58%">
       <stop offset="0%" stop-color="#020617"/>
       <stop offset="68%" stop-color="#0f172a"/>
-      <stop offset="100%" stop-color="#451a03"/>
+      <stop offset="100%" stop-color="#475569"/>
     </radialGradient>
     <linearGradient id="ch24-gold-mira" x1="0%" y1="0%" x2="100%" y2="100%">
-      <stop offset="0%" stop-color="#fef08a"/>
-      <stop offset="45%" stop-color="#fbbf24"/>
-      <stop offset="100%" stop-color="#d97706"/>
+      <stop offset="0%" stop-color="#ffffff"/>
+      <stop offset="45%" stop-color="#cbd5e1"/>
+      <stop offset="100%" stop-color="#94a3b8"/>
     </linearGradient>
     <radialGradient id="ch24-gold-core" cx="38%" cy="35%" r="65%">
       <stop offset="0%" stop-color="#ffffff"/>
-      <stop offset="35%" stop-color="#fde047"/>
-      <stop offset="100%" stop-color="#d97706"/>
+      <stop offset="35%" stop-color="#e2e8f0"/>
+      <stop offset="100%" stop-color="#94a3b8"/>
     </radialGradient>
     <!-- Ink curve gradient -->
     <linearGradient id="ch24-ink-curve" x1="0%" y1="0%" x2="100%" y2="0%">
@@ -90,13 +90,11 @@
     <circle cx="102" cy="38" r="8.5" fill="url(#ch24-node-well)" stroke="url(#ch24-ring-gov)" stroke-width="3.0"/>
     <circle cx="102" cy="38" r="3.8" fill="url(#ch24-core-gov)"/>
     <g>
-      <circle cx="50" cy="42" r="7.4" fill="var(--logo-node-bg, #e2e8f0)"/>
-      <circle cx="50" cy="42" r="6.4" fill="url(#ch24-pupil)" stroke="url(#ch24-gold-mira)" stroke-width="2.4"/>
-      <line x1="40.40" y1="42.00" x2="45.80" y2="42.00" stroke="url(#ch24-gold-mira)" stroke-width="2.4" stroke-linecap="round"/>
-      <line x1="54.20" y1="42.00" x2="59.60" y2="42.00" stroke="url(#ch24-gold-mira)" stroke-width="2.4" stroke-linecap="round"/>
-      <line x1="50.00" y1="32.40" x2="50.00" y2="37.80" stroke="url(#ch24-gold-mira)" stroke-width="2.4" stroke-linecap="round"/>
-      <line x1="50.00" y1="46.20" x2="50.00" y2="51.60" stroke="url(#ch24-gold-mira)" stroke-width="2.4" stroke-linecap="round"/>
-      <circle cx="50" cy="42" r="2.2" fill="url(#ch24-gold-core)"/>
+      <circle cx="50.00" cy="42.00" r="7.36" fill="url(#ch24-gold-core)"/>
+      <circle cx="50.00" cy="42.00" r="4.10" fill="url(#ch24-gold-mira)" stroke="#334155" stroke-width="1.02"/>
+      <circle cx="50.00" cy="42.00" r="2.24" fill="url(#ch24-pupil)"/>
+      <circle cx="48.72" cy="40.72" r="1.02" fill="#ffffff"/>
+      <circle cx="51.22" cy="43.22" r="0.45" fill="#ffffff" fill-opacity="0.72"/>
     </g>
   </g>
   <g transform="translate(148, 0)">

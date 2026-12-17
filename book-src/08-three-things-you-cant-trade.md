@@ -89,17 +89,17 @@
     <radialGradient id="ch08-pupil" cx="45%" cy="42%" r="58%">
       <stop offset="0%" stop-color="#020617"/>
       <stop offset="68%" stop-color="#0f172a"/>
-      <stop offset="100%" stop-color="#451a03"/>
+      <stop offset="100%" stop-color="#475569"/>
     </radialGradient>
     <linearGradient id="ch08-gold-mira" x1="54" y1="48" x2="84" y2="82" gradientUnits="userSpaceOnUse">
-      <stop offset="0%" stop-color="#fef08a"/>
-      <stop offset="45%" stop-color="#fbbf24"/>
-      <stop offset="100%" stop-color="#d97706"/>
+      <stop offset="0%" stop-color="#ffffff"/>
+      <stop offset="45%" stop-color="#cbd5e1"/>
+      <stop offset="100%" stop-color="#94a3b8"/>
     </linearGradient>
     <radialGradient id="ch08-gold-core" cx="38%" cy="35%" r="65%">
       <stop offset="0%" stop-color="#ffffff"/>
-      <stop offset="35%" stop-color="#fde047"/>
-      <stop offset="100%" stop-color="#d97706"/>
+      <stop offset="35%" stop-color="#e2e8f0"/>
+      <stop offset="100%" stop-color="#94a3b8"/>
     </radialGradient>
   </defs>
   <g>
@@ -126,13 +126,11 @@
     <circle cx="104" cy="92" r="4.0" fill="url(#ch08-core-gov)"/>
     <!-- Active Bottleneck Stókhos Reticle at Isoquant Vertex (56, 68) -->
     <g id="ch08-reticle">
-      <circle cx="56" cy="68" r="7.4" fill="var(--logo-node-bg, #e2e8f0)"/>
-      <circle cx="56" cy="68" r="6.4" fill="url(#ch08-pupil)" stroke="url(#ch08-gold-mira)" stroke-width="2.4"/>
-      <line x1="46.4" y1="68" x2="51.8" y2="68" stroke="url(#ch08-gold-mira)" stroke-width="2.4" stroke-linecap="round"/>
-      <line x1="60.2" y1="68" x2="65.6" y2="68" stroke="url(#ch08-gold-mira)" stroke-width="2.4" stroke-linecap="round"/>
-      <line x1="56" y1="58.4" x2="56" y2="63.8" stroke="url(#ch08-gold-mira)" stroke-width="2.4" stroke-linecap="round"/>
-      <line x1="56" y1="72.2" x2="56" y2="77.6" stroke="url(#ch08-gold-mira)" stroke-width="2.4" stroke-linecap="round"/>
-      <circle cx="56" cy="68" r="2.2" fill="url(#ch08-gold-core)"/>
+      <circle cx="56.00" cy="68.00" r="7.36" fill="url(#ch08-gold-core)"/>
+      <circle cx="56.00" cy="68.00" r="4.10" fill="url(#ch08-gold-mira)" stroke="#334155" stroke-width="1.02"/>
+      <circle cx="56.00" cy="68.00" r="2.24" fill="url(#ch08-pupil)"/>
+      <circle cx="54.72" cy="66.72" r="1.02" fill="#ffffff"/>
+      <circle cx="57.22" cy="69.22" r="0.45" fill="#ffffff" fill-opacity="0.72"/>
     </g>
   </g>
   <g transform="translate(148, 0)">

@@ -1,6 +1,6 @@
 <svg xmlns="http://www.w3.org/2000/svg" width="660" height="132" viewBox="0 0 660 132" fill="none" role="img" aria-labelledby="stochology-logo-title stochology-logo-desc">
   <title id="stochology-logo-title">Stochology — Theory &amp; Ethics of Aim Under Uncertainty</title>
-  <desc id="stochology-logo-desc">The Stochology solid emblem and wordmark: a sequential mediation circuit across World and Vital Margin (S_vital, Emerald), Mutilated Archive and Epistemic Margin (S_epi, Sapphire), and Institution and Governance (S_gov, Crimson), enclosing the non-substitutable Leontief Nuclear Triad M_Leontief = min(S_epi, S_vital, S_gov), a heavy-tailed Pareto density (alpha &lt; 2), and the golden Stókhos reticle at the intersection of the severe epistemic threshold p* = C / (eta_eff * L_inst) and the vital survival floor (TTS_survival &gt; TTR_recovery).</desc>
+  <desc id="stochology-logo-desc">The Stochology solid emblem and wordmark: a sequential mediation circuit across World and Vital Margin (S_vital, Emerald), Mutilated Archive and Epistemic Margin (S_epi, Sapphire), and Institution and Governance (S_gov, Crimson), enclosing the non-substitutable Leontief Nuclear Triad M_Leontief = min(S_epi, S_vital, S_gov), a heavy-tailed Pareto density (alpha &lt; 2), and the metallic silver Stókhos eye at the intersection of the severe epistemic threshold p* = C / (eta_eff * L_inst) and the vital survival floor (TTS_survival &gt; TTR_recovery).</desc>
   <defs>
     <!-- Wordmark Divider Progression aligned with the Nuclear Triad: World & Vital Margin [S_vital] (Emerald) -> Archive & Epistemic Margin [S_epi] (Sapphire) -> Stókhos Reticle [M_Leontief] (Gold) -> Institution & Governance [S_gov] (Crimson) -->
     <linearGradient id="logo-ring" x1="2" y1="86" x2="468" y2="86" gradientUnits="userSpaceOnUse">
@@ -89,18 +89,16 @@
     <path d="M 31 85 C 40 85, 45 46, 54 46 C 63 46, 68 74, 96 84 L 96 86 L 31 86 Z" fill="url(#logo-tail)"/>
     <path d="M 31 85 C 40 85, 45 46, 54 46 C 63 46, 68 74, 96 84" stroke="var(--logo-ink)" stroke-width="2.6" stroke-linecap="round"/>
 
-    <!-- 4. Orthogonal Decision Crosshair & Golden Stókhos Reticle: Horizontal Survival Floor (TTS_survival > TTR_recovery) + Vertical Threshold (p* = C / (eta_eff * L_inst)) at exact Bezier curve point (72, 66.65) -->
-    <line x1="44.3" y1="66.65" x2="59.5" y2="66.65" stroke="var(--logo-gold, #f59e0b)" stroke-width="2.6" stroke-dasharray="3.2 2.8" stroke-linecap="round"/>
-    <line x1="72" y1="43.5" x2="72" y2="53.5" stroke="var(--logo-gold, #f59e0b)" stroke-width="2.6" stroke-dasharray="3.4 3.2" stroke-linecap="round"/>
-    <line x1="72" y1="80.0" x2="72" y2="83.4" stroke="var(--logo-gold, #f59e0b)" stroke-width="2.6" stroke-linecap="round"/>
+    <!-- 4. Orthogonal Decision Crosshair & Metallic Silver Stókhos Eye: Horizontal Survival Floor (TTS_survival > TTR_recovery) + Vertical Threshold (p* = C / (eta_eff * L_inst)) at exact Bezier curve point (72, 66.65) -->
+    <line x1="44.3" y1="66.65" x2="59.5" y2="66.65" stroke="#94a3b8" stroke-width="2.6" stroke-dasharray="3.2 2.8" stroke-linecap="round"/>
+    <line x1="72" y1="43.5" x2="72" y2="53.5" stroke="#94a3b8" stroke-width="2.6" stroke-dasharray="3.4 3.2" stroke-linecap="round"/>
+    <line x1="72" y1="80.0" x2="72" y2="83.4" stroke="#94a3b8" stroke-width="2.6" stroke-linecap="round"/>
     <g id="golden-reticle">
-      <circle cx="72" cy="66.65" r="7.4" fill="var(--logo-node-bg)"/>
-      <circle cx="72" cy="66.65" r="6.4" fill="var(--logo-node-bg)" stroke="var(--logo-gold, #f59e0b)" stroke-width="2.4"/>
-      <line x1="62.4" y1="66.65" x2="67.8" y2="66.65" stroke="var(--logo-gold, #f59e0b)" stroke-width="2.4" stroke-linecap="round"/>
-      <line x1="76.2" y1="66.65" x2="81.6" y2="66.65" stroke="var(--logo-gold, #f59e0b)" stroke-width="2.4" stroke-linecap="round"/>
-      <line x1="72" y1="57.05" x2="72" y2="62.45" stroke="var(--logo-gold, #f59e0b)" stroke-width="2.4" stroke-linecap="round"/>
-      <line x1="72" y1="70.85" x2="72" y2="76.25" stroke="var(--logo-gold, #f59e0b)" stroke-width="2.4" stroke-linecap="round"/>
-      <circle cx="72" cy="66.65" r="2.2" fill="var(--logo-gold, #f59e0b)"/>
+      <circle cx="72" cy="66.65" r="7.36" fill="#e2e8f0"/>
+      <circle cx="72" cy="66.65" r="4.10" fill="#94a3b8" stroke="#334155" stroke-width="1.02"/>
+      <circle cx="72" cy="66.65" r="2.24" fill="#020617"/>
+      <circle cx="70.72" cy="65.37" r="1.02" fill="#ffffff"/>
+      <circle cx="73.22" cy="67.87" r="0.45" fill="#ffffff" fill-opacity="0.72"/>
     </g>
 
     <!-- 5. Nuclear Triad Nodes: Axis 1 [S_epi] (Top), Axis 2 [S_vital] (Bottom-Left), Axis 3 [S_gov] (Bottom-Right) -->

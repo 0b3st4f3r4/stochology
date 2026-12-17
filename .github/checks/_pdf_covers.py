@@ -688,20 +688,29 @@ def build_cover_svg(meta: dict[str, str], chrome: dict | None = None) -> str:
       <text class="cov-serif" x="180" y="1536" text-anchor="middle" direction="ltr" unicode-bidi="embed" fill="#ffffff" font-family="'Literata', 'Charter', Georgia, serif" font-size="30" font-weight="600" font-style="italic">télos</text>
     </g>
 
-    <!-- Precision metallic silver Stokhos reticle & threshold axes -->
+    <!-- Precision metallic silver Stokhos eyeball & threshold axes -->
     <g>
       <line x1="1355" y1="1061" x2="1355" y2="1756" stroke="#94a3b8" stroke-opacity="0.45" stroke-width="1.8" stroke-dasharray="6 7"/>
       <rect x="1366" y="1693" width="66" height="44" rx="6" fill="#000000" fill-opacity="0.95" stroke="#64748b" stroke-width="1.4"/>
       <text class="cov-mono" x="1399" y="1724" text-anchor="middle" direction="ltr" unicode-bidi="embed" fill="#ffffff" font-family="{mono_stack}" font-size="28" font-weight="600">p*</text>
       <line x1="860" y1="1015" x2="1309" y2="1015" stroke="#94a3b8" stroke-opacity="0.35" stroke-width="1.6" stroke-dasharray="6 7"/>
       <line x1="1401" y1="1015" x2="1780" y2="1015" stroke="#94a3b8" stroke-opacity="0.35" stroke-width="1.6" stroke-dasharray="6 7"/>
-      <circle cx="1355" cy="1015" r="46" fill="none" stroke="#94a3b8" stroke-opacity="0.58" stroke-width="1.6"/>
-      <circle cx="1355" cy="1015" r="25" fill="#000000" stroke="#cbd5e1" stroke-width="4.2"/>
-      <line x1="1299" y1="1015" x2="1343" y2="1015" stroke="#cbd5e1" stroke-width="3.2"/>
-      <line x1="1367" y1="1015" x2="1411" y2="1015" stroke="#cbd5e1" stroke-width="3.2"/>
-      <line x1="1355" y1="959" x2="1355" y2="1003" stroke="#cbd5e1" stroke-width="3.2"/>
-      <line x1="1355" y1="1027" x2="1355" y2="1071" stroke="#cbd5e1" stroke-width="3.2"/>
-      <circle cx="1355" cy="1015" r="6" fill="#ffffff"/>
+{_silver_eyeball_primitives(
+    1355.0,
+    1015.0,
+    r_globe=27.0,
+    r_iris=15.5,
+    r_pupil=8.8,
+    r_glint=3.6,
+    globe_fill="url(#cov-eyeball-globe)",
+    iris_fill="#94a3b8",
+    iris_stroke="#1e293b",
+    iris_sw="2.2",
+    pupil_fill="#020617",
+    halo_r=46.0,
+    globe_grad_id="cov-eyeball-globe",
+    indent="      ",
+)}
     </g>
 
     <!-- Double-ring Nuclear Triad nodes & plane labels -->
@@ -750,6 +759,59 @@ def build_cover_svg(meta: dict[str, str], chrome: dict | None = None) -> str:
     )
 
 
+def _silver_eyeball_primitives(
+    cx: float,
+    cy: float,
+    *,
+    r_globe: float,
+    r_iris: float,
+    r_pupil: float,
+    r_glint: float,
+    globe_fill: str,
+    iris_fill: str,
+    iris_stroke: str,
+    iris_sw: str,
+    pupil_fill: str,
+    glint_fill: str = "#ffffff",
+    halo_r: float | None = None,
+    halo_sw: str = "1.6",
+    halo_opacity: str = "0.58",
+    globe_grad_id: str | None = None,
+    indent: str = "  ",
+) -> str:
+    """Render a borderless round 3D metallic-silver Stókhos eyeball centered at (cx, cy)."""
+    lines: list[str] = []
+    if globe_grad_id is not None:
+        lines.append(
+            f'{indent}<defs><radialGradient id="{globe_grad_id}" cx="38%" cy="35%" r="65%">'
+            f'<stop offset="0%" stop-color="#ffffff"/><stop offset="55%" stop-color="#e2e8f0"/>'
+            f'<stop offset="100%" stop-color="#94a3b8"/></radialGradient></defs>'
+        )
+    if halo_r is not None:
+        lines.append(
+            f'{indent}<circle cx="{cx:.2f}" cy="{cy:.2f}" r="{halo_r:.2f}" fill="none" '
+            f'stroke="#94a3b8" stroke-opacity="{halo_opacity}" stroke-width="{halo_sw}"/>'
+        )
+    lines.append(
+        f'{indent}<circle cx="{cx:.2f}" cy="{cy:.2f}" r="{r_globe:.2f}" fill="{globe_fill}"/>'
+    )
+    lines.append(
+        f'{indent}<circle cx="{cx:.2f}" cy="{cy:.2f}" r="{r_iris:.2f}" fill="{iris_fill}" '
+        f'stroke="{iris_stroke}" stroke-width="{iris_sw}"/>'
+    )
+    lines.append(f'{indent}<circle cx="{cx:.2f}" cy="{cy:.2f}" r="{r_pupil:.2f}" fill="{pupil_fill}"/>')
+    g1_off = max(r_pupil * 0.56, r_glint * 1.15)
+    g2_off = r_pupil * 0.54
+    lines.append(
+        f'{indent}<circle cx="{cx - g1_off:.2f}" cy="{cy - g1_off:.2f}" r="{r_glint:.2f}" fill="{glint_fill}"/>'
+    )
+    lines.append(
+        f'{indent}<circle cx="{cx + g2_off:.2f}" cy="{cy + g2_off:.2f}" r="{max(0.6, r_glint * 0.44):.2f}" '
+        f'fill="{glint_fill}" fill-opacity="0.72"/>'
+    )
+    return "\n".join(lines)
+
+
 def _triad_emblem_primitives(
     cx: int,
     cy: int,
@@ -781,12 +843,22 @@ def _triad_emblem_primitives(
         f'{indent}<circle cx="{cx}" cy="{cy}" r="{r_outer}" fill="none" stroke="#bcc4cf" stroke-width="{outer_sw}" stroke-dasharray="{outer_dash}"/>',
         f'{indent}<circle cx="{cx}" cy="{cy}" r="{r_inner}" fill="none" stroke="#94a3b8" stroke-width="{inner_sw}"/>',
         f'{indent}<polygon points="{cx},{top_y} {right_x},{bot_y} {left_x},{bot_y}" fill="none" stroke="#11151c" stroke-width="{tri_sw}" stroke-dasharray="{tri_dash}"/>',
-        f'{indent}<circle cx="{cx}" cy="{cy}" r="{r_reticle}" fill="none" stroke="#475569" stroke-width="{ret_sw}"/>',
-        f'{indent}<line x1="{cx - cross_half}" y1="{cy}" x2="{cx + cross_half}" y2="{cy}" stroke="#94a3b8" stroke-width="{cross_sw}"/>',
-        f'{indent}<line x1="{cx}" y1="{cy - cross_half}" x2="{cx}" y2="{cy + cross_half}" stroke="#94a3b8" stroke-width="{cross_sw}"/>',
+        _silver_eyeball_primitives(
+            float(cx),
+            float(cy),
+            r_globe=1.15 * r_reticle,
+            r_iris=0.64 * r_reticle,
+            r_pupil=0.35 * r_reticle,
+            r_glint=max(0.9, 0.16 * r_reticle),
+            globe_fill=f"url(#triad-eyeball-{cx}-{cy})",
+            iris_fill="#94a3b8",
+            iris_stroke="#334155",
+            iris_sw=cross_sw,
+            pupil_fill="#020617",
+            globe_grad_id=f"triad-eyeball-{cx}-{cy}",
+            indent=indent,
+        ),
     ]
-    if center_dot_r > 0:
-        lines.append(f'{indent}<circle cx="{cx}" cy="{cy}" r="{center_dot_r}" fill="#475569"/>')
     for nx, ny, col in (
         (cx, top_y, "#494cb6"),
         (left_x, bot_y, "#006e41"),
@@ -1570,7 +1642,7 @@ def _build_part_motif_svg(part_key: str, bright: str, accent: str, cx: float = 1
     ]
 
     if part_key == "part-i":
-        # Crosswind ballistic arc sheaf aiming at a reticle
+        # Crosswind ballistic arc sheaf aiming at a round silver eyeball
         tx, ty = cx + 180.0, 740.0
         ox, oy = cx - 540.0, 1210.0
         for k in range(-4, 5):
@@ -1588,9 +1660,26 @@ def _build_part_motif_svg(part_key: str, bright: str, accent: str, cx: float = 1
             f'fill="none" stroke="{bright}" stroke-width="4.5" stroke-linecap="round"/>'
         )
         elems.append(f'<circle cx="{ox:.0f}" cy="{oy:.0f}" r="9" fill="#000000" stroke="#e6eaf0" stroke-width="2.5"/>')
-        elems.append(f'<circle cx="{tx:.0f}" cy="{ty:.0f}" r="36" fill="none" stroke="#94a3b8" stroke-opacity="0.55" stroke-width="1.5"/>')
-        elems.append(f'<circle cx="{tx:.0f}" cy="{ty:.0f}" r="18" fill="#000000" stroke="#cbd5e1" stroke-width="3.6"/>')
-        elems.append(f'<circle cx="{tx:.0f}" cy="{ty:.0f}" r="4.5" fill="#ffffff"/>')
+        elems.append(
+            _silver_eyeball_primitives(
+                tx,
+                ty,
+                r_globe=22.0,
+                r_iris=12.5,
+                r_pupil=7.0,
+                r_glint=2.8,
+                globe_fill="url(#part-i-eyeball-globe)",
+                iris_fill="#94a3b8",
+                iris_stroke="#1e293b",
+                iris_sw="1.8",
+                pupil_fill="#020617",
+                halo_r=38.0,
+                halo_sw="1.5",
+                halo_opacity="0.55",
+                globe_grad_id="part-i-eyeball-globe",
+                indent="",
+            )
+        )
 
     elif part_key == "part-ii":
         # Three orthogonal disciplinary strata planes (Math, Philosophy, Natural Science)
@@ -1625,7 +1714,23 @@ def _build_part_motif_svg(part_key: str, bright: str, accent: str, cx: float = 1
             elems.append(f'<line x1="{cx:.0f}" y1="{cy:.0f}" x2="{vx:.1f}" y2="{vy:.1f}" stroke="#e6eaf0" stroke-opacity="0.22" stroke-width="1.5"/>')
             elems.append(f'<circle cx="{vx:.1f}" cy="{vy:.1f}" r="18" fill="#000000" stroke="{col}" stroke-width="4"/>')
             elems.append(f'<circle cx="{vx:.1f}" cy="{vy:.1f}" r="6" fill="{col}"/>')
-        elems.append(f'<circle cx="{cx:.0f}" cy="{cy:.0f}" r="11" fill="#000000" stroke="#cbd5e1" stroke-width="3"/>')
+        elems.append(
+            _silver_eyeball_primitives(
+                cx,
+                cy,
+                r_globe=16.0,
+                r_iris=9.2,
+                r_pupil=5.2,
+                r_glint=2.2,
+                globe_fill="url(#part-iii-eyeball-globe)",
+                iris_fill="#94a3b8",
+                iris_stroke="#1e293b",
+                iris_sw="1.5",
+                pupil_fill="#020617",
+                globe_grad_id="part-iii-eyeball-globe",
+                indent="",
+            )
+        )
 
     elif part_key == "part-iv":
         # Cyclic sequential mediation loop with 3 filter gates
@@ -1696,8 +1801,23 @@ def _build_part_motif_svg(part_key: str, bright: str, accent: str, cx: float = 1
         for nx, ny in nodes:
             elems.append(f'<circle cx="{nx:.1f}" cy="{ny:.1f}" r="16" fill="#000000" stroke="{bright}" stroke-width="3.4"/>')
             elems.append(f'<circle cx="{nx:.1f}" cy="{ny:.1f}" r="4.5" fill="#cbd5e1"/>')
-        elems.append(f'<circle cx="{cx:.0f}" cy="{cy:.0f}" r="24" fill="#000000" stroke="#cbd5e1" stroke-width="3"/>')
-        elems.append(f'<circle cx="{cx:.0f}" cy="{cy:.0f}" r="6" fill="#ffffff"/>')
+        elems.append(
+            _silver_eyeball_primitives(
+                cx,
+                cy,
+                r_globe=26.0,
+                r_iris=15.0,
+                r_pupil=8.4,
+                r_glint=3.4,
+                globe_fill="url(#part-vii-eyeball-globe)",
+                iris_fill="#94a3b8",
+                iris_stroke="#1e293b",
+                iris_sw="2.0",
+                pupil_fill="#020617",
+                globe_grad_id="part-vii-eyeball-globe",
+                indent="",
+            )
+        )
 
     else:
         # Appendices: 7 calibrated vertical apparatus columns A-G

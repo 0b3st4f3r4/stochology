@@ -16,11 +16,11 @@
     </radialGradient>
     <radialGradient id="ch97-pupil" cx="45%" cy="42%" r="58%">
       <stop offset="0%" stop-color="#020617"/>
-      <stop offset="100%" stop-color="#451a03"/>
+      <stop offset="100%" stop-color="#475569"/>
     </radialGradient>
     <linearGradient id="ch97-gold-mira" x1="54" y1="48" x2="84" y2="82" gradientUnits="userSpaceOnUse">
-      <stop offset="0%" stop-color="#fef08a"/>
-      <stop offset="100%" stop-color="#d97706"/>
+      <stop offset="0%" stop-color="#ffffff"/>
+      <stop offset="100%" stop-color="#94a3b8"/>
     </linearGradient>
     <radialGradient id="ch97-node-well" cx="38%" cy="35%" r="65%">
       <stop offset="0%" stop-color="var(--logo-well-hi, var(--elevated-bg, #ffffff))"/>
@@ -34,9 +34,11 @@
     <path d="M 28 42 C 56 44, 78 66, 106 88" stroke="var(--logo-crimson, #e11d48)" stroke-width="1.8" stroke-dasharray="4 2.5" fill="none"/>
     <circle cx="108" cy="38" r="5.0" fill="url(#ch97-node-well)" stroke="var(--logo-gold, #f59e0b)" stroke-width="2.0"/>
     <circle cx="106" cy="88" r="4.8" fill="url(#ch97-node-well)" stroke="var(--logo-crimson, #e11d48)" stroke-width="2.0"/>
-    <circle cx="68" cy="66" r="6.6" fill="url(#ch97-pupil)" stroke="url(#ch97-gold-mira)" stroke-width="2.2"/>
-    <line x1="59" y1="66" x2="77" y2="66" stroke="url(#ch97-gold-mira)" stroke-width="1.8"/>
-    <line x1="68" y1="57" x2="68" y2="75" stroke="url(#ch97-gold-mira)" stroke-width="1.8"/>
+    <circle cx="68.00" cy="66.00" r="7.59" fill="url(#ch97-gold-mira)"/>
+    <circle cx="68.00" cy="66.00" r="4.22" fill="url(#ch97-gold-mira)" stroke="#334155" stroke-width="1.06"/>
+    <circle cx="68.00" cy="66.00" r="2.31" fill="url(#ch97-pupil)"/>
+    <circle cx="66.68" cy="64.68" r="1.06" fill="#ffffff"/>
+    <circle cx="69.25" cy="67.25" r="0.46" fill="#ffffff" fill-opacity="0.72"/>
   </g>
   <g transform="translate(148, 0)">
     <text x="2" y="27" fill="var(--logo-sub, #1d4ed8)" font-family="ui-monospace, 'Cascadia Code', monospace" font-size="10.5" font-weight="700" letter-spacing="1.2">PART VII · THE SUPERPOSED AIM</text>
