@@ -115,6 +115,7 @@ TEX_SYMBOLS: dict[str, tuple[str, str]] = {
     "partial": ("mo", "∂"),
     "nabla": ("mo", "∇"),
     "dots": ("mo", "…"),
+    "ldots": ("mo", "…"),
     "cdots": ("mo", "⋯"),
     "vdots": ("mo", "⋮"),
     "ddots": ("mo", "⋱"),

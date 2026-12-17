@@ -181,7 +181,7 @@ Decades earlier, Christophe Dejours (1993) and Alain Wisner (1995) documented th
 
 Fixing who decides what counts as a breakdown before modeling begins further echoes Werner Ulrich (1983), whose boundary critique asks which purposes, sources of knowledge, and affected communities hold standing on $P\_3$ before data on $P\_2$ are sealed (kept distinct from Michael Ulrich's 2017 operational cascading-failure analysis in Part V).
 
-Across three distinct planes, there are six ordered crossings between distinct planes (three forward transits and three backward checks) plus one overall closure of the entire loop. That directional count names all seven boundary crossings of one shared guard set $\lbrace T\_1, \ldots, T\_7 \rbrace$ ($3 + 3 + 1 = 7$) where the circuit can tear or mislead; §4 later regroups this exact same seven-site set by epistemic, vital, and governance safeguard ($3 + 2 + 2 = 7$). Walk through all **seven guard sites** in the rural health district:
+Across three distinct planes, there are six ordered crossings between distinct planes (three forward transits and three backward checks) plus one overall closure of the entire loop. That directional count names all seven boundary crossings of one shared guard set $\lbrace T\_1, \dots, T\_7 \rbrace$ ($3 + 3 + 1 = 7$) where the circuit can tear or mislead; §4 later regroups this exact same seven-site set by epistemic, vital, and governance safeguard ($3 + 2 + 2 = 7$). Walk through all **seven guard sites** in the rural health district:
 
 **Three direct loop transits** move information and action forward around the circuit:
 

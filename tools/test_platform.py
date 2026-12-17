@@ -1633,6 +1633,14 @@ class TestTier0To3UiUxAndHygiene(unittest.TestCase):
         hbs = (ROOT / "theme" / "index.hbs").read_text(encoding="utf-8")
         self.assertIn('<script src="{{ path_to_root }}spectrum.js"></script>', hbs)
 
+    def test_pdf_tex_supports_ldots_and_dots(self) -> None:
+        """Verify _pdf_tex compiles both \\ldots and \\dots identically to ellipsis."""
+        pdf_tex = _load_module("test_pdf_tex_ldots_mod", ROOT / ".github" / "checks" / "_pdf_tex.py")
+        rendered_ldots = pdf_tex.render_node(pdf_tex.TexParser(r"\lbrace T_1, \ldots, T_7 \rbrace", display=False).parse())
+        rendered_dots = pdf_tex.render_node(pdf_tex.TexParser(r"\lbrace T_1, \dots, T_7 \rbrace", display=False).parse())
+        self.assertEqual(rendered_ldots, rendered_dots)
+        self.assertIn("…", rendered_ldots)
+
     def test_pdf_margin_ruler_plan_and_labels(self) -> None:
         """Verify PDF margin-ruler exclusions, inner chapter (0..1) and outer Ch. 00..99 (0..1) indexing."""
         checks_dir = str(ROOT / ".github" / "checks")
