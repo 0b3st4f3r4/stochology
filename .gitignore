@@ -24,11 +24,7 @@ dist/
 **/__pycache__/
 .ipynb_checkpoints/
 research/
-reports/reviews/*
-!reports/reviews/attested/
-reports/reviews/attested/**
-!reports/reviews/attested/**/
-!reports/reviews/attested/**/*.md
+reports/
 *.docx
 .licenses/
 vendor-host/
