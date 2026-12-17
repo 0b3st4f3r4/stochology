@@ -36,3 +36,4 @@ crates/host-workspace/target/
 proptest-regressions/
 _apalache-out/
 states/
+.openclaw/tmp
