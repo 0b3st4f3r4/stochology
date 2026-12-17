@@ -221,10 +221,10 @@ When records come from incomplete lists rather than a probability sample, captur
 Notice three boundaries where this estimator behaves differently:
 
 - Under homogeneous list-varying coverage (**Model $M\_t$**, $p\_{ij} = p\_j$), $\mathbb{E}[n\_{00}] = \mathbb{E}[n\_{10}]\mathbb{E}[n\_{01}]/\mathbb{E}[n\_{11}]$ matches Lincoln–Petersen, while AM–GM inequality can push `Chao2` *above* $\mathbb{E}[n\_{00}]$ (even past $N$).
-- Under mixed unit-and-list heterogeneity (**Model $M\_{th}$**, $p\_{i1} \ne p\_{i2}$) or negative list dependence, neither `Chao2` nor Lincoln–Petersen guarantees a safe lower bound (Chao 1989).
-- When doubletons vanish ($f\_2 = n\_{11} = 0$), the unadjusted ratio diverges; switching to Chao and Colwell's (2017) bias-corrected fallback floor $\frac{t - 1}{t}\frac{f\_1(f\_1 - 1)}{2(f\_2 + 1)}$ (matching $f\_1(f\_1 - 1)/\bigl(2(f\_2 + 1)\bigr)$ in Chao1 and $\frac{f\_1(f\_1 - 1)}{4(n\_{11} + 1)}$ at $t = 2$) preserves finiteness (a piecewise rule that also serves smoothly across $f\_2 \ge 0$).
+- Under mixed unit-and-list heterogeneity (**Model $M\_{th}$**, $p\_{i1} \ne p\_{i2}$), negative list dependence, or a shared upstream collection gate with opening probability $s \in (0, 1)$ (which restricts the moment floor to the gated subpopulation and leaves an expected unreached block of size $(1 - s)N$ outside the gate rather than shrinking total unseen units by a uniform factor $1 - s$), neither `Chao2` nor Lincoln–Petersen guarantees a safe lower bound (Chao 1989).
+- When doubletons vanish ($f\_2 = n\_{11} = 0$), the unadjusted ratio diverges for $f\_1 > 0$ and is indeterminate ($0/0$) for $f\_1 = 0$; switching to Chao and Colwell's (2017) bias-corrected fallback floor $\frac{t - 1}{t}\frac{f\_1(f\_1 - 1)}{2(f\_2 + 1)}$ (matching $f\_1(f\_1 - 1)/\bigl(2(f\_2 + 1)\bigr)$ in Chao1 and $\frac{f\_1(f\_1 - 1)}{4(n\_{11} + 1)}$ at $t = 2$) preserves finiteness while returning $0$ whenever $f\_1 \le 1$, never proving absence of unseen units.
 
-Crucially, cross-list linkage sees only **Not observed** units eligible for at least one registry. Households in *The Community and the Reserve* that are **Not askable** ($\pi\_i \equiv 0$ outside every registry at Guard Site $T\_1$) never enter $f\_1$ or $f\_2$, leaving $\hat{n}\_{00}$ and evidential weight $V \to 1$ completely blind while real vulnerability spills across external reception perimeters ($\Theta\_{\mathrm{basin}}$).
+Crucially, cross-list linkage sees only **Not observed** units eligible for at least one registry. Households in *The Community and the Reserve* that are **Not askable** ($\pi\_i \equiv 0$ outside every registry at Guard Site $T\_1$) never enter $f\_1$ or $f\_2$, leaving `Chao2` invariant and evidential weight $V \to 1$ completely blind while real vulnerability spills across external reception perimeters ($\Theta\_{\mathrm{basin}}$).
 
 ### Causal Data Fusion Across Heterogeneous Sources
 
@@ -294,11 +294,12 @@ In *The Community and the Reserve*, **Collapse Proposition 1 (*Blind Undersizing
 - multi-list linkage reaches only *Not observed* units ($\hat{n}\_{00}$), while *Not askable* households drain across external reception perimeters ($\Theta\_{\mathrm{basin}}$);
 - reporting lag right-truncates current shocks ($t\_{\mathrm{ev}} \le \tau < t\_{\mathrm{disp}}$).
 
-Three classic archives illustrate those failures:
+Four classic archives illustrate those failures:
 
 1. **Selection-Biased Surveys and Polls (Squire 1988; Meng 2018):** From the 1936 *Literary Digest* poll (Squire 1988) to massive non-probability panels (Meng 2018), even tiny $\rho\_{R,Y} \ne 0$ at massive $n$ collapses $n\_{\mathrm{Meng}}$ orders of magnitude below raw count $n$, while nonzero weighted correlation $\rho\_{\tilde{R},Y}$ carries residual bias amplified by weighted scarcity $f\_w$. Re-reading vintages inside a biased stream never tests $\rho\_{R,Y} = 0$, because unrecorded people ($R\_i = 0$) appear in no vintage; auditing selection requires forced-response checks or external benchmarks (Meng 2018).
 2. **Multi-Registry Human-Rights Documentation (Lum, Price, & Banks 2013; Chao 1989; Chao & Colwell 2017):** Combining incomplete civil and press records applies multiple-systems estimation (Lum, Price, & Banks 2013) alongside `Chao2` bounds on *Not observed* losses under $M\_h$, while staying blind to *Not askable* groups excluded from every list.
 3. **Bitemporal Macroeconomic Vintages (Snodgrass 2000; Croushore & Stark 2001):** Bitemporal $(t\_{\mathrm{ev}}, t\_{\mathrm{disp}})$ append-only tables (Snodgrass 2000) preserve benchmark revisions (Croushore & Stark 2001); overwriting into flat tables destroys the revision denominator permanently.
+4. **Asymmetric Mirror-Trade Archives (Fisman & Wei 2004):** Comparing partner export and import records across 6-digit Harmonized System goods between Hong Kong and China in 1998, Fisman and Wei (2004) found that a $1$ percentage-point increase in the tax rate was associated with `"a 3 percent increase"` in the missing-imports evasion gap alongside tariff-line misclassification. As a structural archive boundary beyond that study, zero observed mirror-trade gaps leave symmetric double-invoiced evasion **unidentified** from partner customs tables alone (reaching $\mathrm{LR} = 1$ only when the observed zero gap carries identical likelihood under honest trade and symmetric double-invoicing).
 
 ### Beyond sampling defect: institutional label substitution at scale
 

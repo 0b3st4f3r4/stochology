@@ -169,6 +169,7 @@ The six strands of argument do not map one-to-one onto the seven parts; the tabl
 - **Allspaw, J.** (2012). Blameless PostMortems and a Just Culture. *Etsy Code as Craft*, 22 May 2012. <https://codeascraft.com/2012/05/22/blameless-postmortems/>
 - **ALPAC** (1966). *Language and Machines: Computers in Translation and Linguistics*. Automatic Language Processing Advisory Committee, National Academy of Sciences / National Research Council, Publication 1416, Washington, DC. <https://doi.org/10.17226/9547>
 - **Alroy, J.** (2002). How many named species are valid? *Proceedings of the National Academy of Sciences*, 99(6), 3706–3711. <https://doi.org/10.1073/pnas.062691099>
+- **Alstadsæter, A., Johannesen, N., & Zucman, G.** (2019). Tax evasion and inequality. *American Economic Review*, 109(6), 2073–2103. <https://doi.org/10.1257/aer.20172043>
 - **Altan-Bonnet, G., & Germain, R. N.** (2005). Modeling T cell antigen discrimination based on feedback control of digital ERK responses. *PLoS Biology*, 3(11), e356. <https://doi.org/10.1371/journal.pbio.0030356>
 - **Alvaro, P., Isaacs, R., Majumdar, R., Muniswamy-Reddy, K.-K., Salamati, M., & Soudjani, S.** (2025). Formal analysis of metastable failures in software systems. *arXiv:2510.03551v2*. <https://arxiv.org/abs/2510.03551>
 - **Alves, J. F., & Mesquita, D.** (2021). Entropy formula for systems with inducing schemes. *arXiv:2104.12629v2*. <https://arxiv.org/abs/2104.12629>
@@ -199,6 +200,7 @@ The six strands of argument do not map one-to-one onto the seven parts; the tabl
 - **Badian, E.** (1989). History from 'square brackets'. *Zeitschrift für Papyrologie und Epigraphik*, 79, 59–70.
 - **Bainbridge, L.** (1983). Ironies of automation. *Automatica*, 19(6), 775–779. <https://doi.org/10.1016/0005-1098(83)90046-8>
 - **Baker, R. D., & McHale, I. G.** (2013). Optimal betting under parameter uncertainty: Improving the Kelly criterion. *Decision Analysis*, 10(3), 189–199.
+- **Bakry, A. N., Alsharkawy, A. S., Farag, M. S., & Raslan, K. R.** (2024). Automatic suppression of false positive alerts in anti-money laundering systems using machine learning. *The Journal of Supercomputing*, 80(5), 6264–6284. <https://doi.org/10.1007/s11227-023-05708-z>
 - **Bakunin, M.** (1873/1990). *Gosudarstvennost' i anarkhiya*. Izdatel'stvo Sotsial'no-Revolyutsionnoy Partii, Zurich/Geneva. [Critical English ed.: *Statism and Anarchy* (M. S. Shatz, Ed. & Trans.). Cambridge University Press, 1990.]
 - **Bakunin, M.** (1882/1970 [1871]). *Dieu et l'État*. Imprimerie Jurassienne, Geneva. [English ed.: *God and the State* (B. R. Tucker, Trans.; P. Avrich, Intro.). Dover Publications, New York, 1970.]
 - **Balkema, A. A., & de Haan, L.** (1974). Residual life time at great age. *The Annals of Probability*, 2(5), 792–804.
@@ -285,6 +287,7 @@ The six strands of argument do not map one-to-one onto the seven parts; the tabl
 - **California Court of Appeal** (1981). *Grimshaw v. Ford Motor Co.*, 119 Cal. App. 3d 757 (Pinto fuel-system design; punitive damages).
 - **Callon, M.** (Ed.). (1998). *The Laws of the Markets*. Blackwell.
 - **Campbell, D. T.** (1979). Assessing the impact of planned social change. *Evaluation and Program Planning*, 2(1), 67–90.
+- **Canan, P., & Pring, G. W.** (1988). Strategic lawsuits against public participation. *Social Problems*, 35(5), 506–519. <https://doi.org/10.2307/800612>
 - **Canguilhem, G.** (1943/1966). *Le Normal et le Pathologique*. Presses Universitaires de France.
 - **Cannon, W. B.** (1926). Physiological regulation of normal states: some tentative postulates concerning biological homeostatics. In *À Charles Richet: ses amis, ses collègues, ses élèves* (pp. 91–93). Les Éditions Médicales, Paris.
 - **Cannon, W. B.** (1932). *The Wisdom of the Body*. W. W. Norton & Company.
@@ -302,8 +305,10 @@ The six strands of argument do not map one-to-one onto the seven parts; the tabl
 - **Chao, A.** (1987). Estimating the population size for capture-recapture data with unequal catchability. *Biometrics*, 43(4), 783–791.
 - **Chao, A.** (1989). Estimating population size for sparse data in capture-recapture experiments. *Biometrics*, 45(2), 427–438.
 - **Chao, A., & Colwell, R. K.** (2017). Thirty years of progeny from Chao’s inequality: Estimating and comparing richness with incidence data and incomplete sampling. *SORT — Statistics and Operations Research Transactions*, 41(1), 3–54.
+- **Che, Y.-K., & Kim, J.** (2006). Robustly collusion-proof implementation. *Econometrica*, 74(4), 1063–1107. <https://doi.org/10.1111/j.1468-0262.2006.00694.x>
 - **Chemla, K., & Guo, S.** (2004). *Les Neuf chapitres: Le classique mathématique de la Chine ancienne et ses commentaires*. Dunod, Paris.
 - **Chen, T., & Guestrin, C.** (2016). XGBoost: A scalable tree boosting system. *Proceedings of the 22nd ACM SIGKDD International Conference on Knowledge Discovery and Data Mining (KDD '16)*, 785–794. <https://doi.org/10.1145/2939672.2939785>
+- **Chen, X., Ke, J., & Kuang, Y. F.** (2026). Silencing pollution: The environmental consequences of anti-SLAPP laws. *Journal of Financial and Quantitative Analysis*, 61(7), 3495–3532. <https://doi.org/10.1017/S0022109026102658>
 - **Chevallard, Y.** (1985). *La transposition didactique: du savoir savant au savoir enseigné*. La Pensée Sauvage.
 - **Cho, G. J.** (2003). *The Discovery of Musical Equal Temperament in China and Europe in the Sixteenth Century*. Edwin Mellen Press, Lewiston, NY.
 - **Chouldechova, A.** (2017). Fair prediction with disparate impact: A study of bias in recidivism prediction instruments. *Big Data*, 5(2), 153–163.
@@ -344,6 +349,7 @@ The six strands of argument do not map one-to-one onto the seven parts; the tabl
 - **da Costa, N. C. A., & French, S.** (2003). *Science and Partial Truth: A Unitary Approach to Models and Scientific Reasoning* (Oxford Studies in the Philosophy of Science). Oxford University Press, Oxford.
 - **da Costa, N. C. A., Subrahmanian, V. S., & Vago, C.** (1991). The paraconsistent logic $P\_T$. *Zeitschrift für Mathematische Logik und Grundlagen der Mathematik* (*Mathematical Logic Quarterly*), 37(9–12), 139–148. <https://doi.org/10.1002/malq.19910370903>
 - **da Silva, D. G., Duarte, M. d. L. C., Dias, E. P., Porto d’Ávila, A., de Souza, N. K., de Oliveira, A. M., & de Mattos, L. G.** (2026). Care for hospitalized children undergoing institutionalization: Distress and defensive strategies of nurses. *Revista Brasileira de Enfermagem*, 79(2), e20240529. <https://doi.org/10.1590/0034-7167-2024-0529>
+- **dalla Pellegrina, L., Di Maio, G., Masciandaro, D., & Saraceno, M.** (2023). Are bankers "crying wolf"? Type I, type II errors and deterrence in anti-money laundering: The Italian case. *Italian Economic Journal*, 9(2), 587–615. <https://doi.org/10.1007/s40797-022-00195-2>
 - **Danielsson, J., & Shin, H. S.** (2003). Endogenous risk. In *Modern Risk Management: A History* (pp. 297–310). Risk Books.
 - **Darwin, C.** (1859). *On the Origin of Species by Means of Natural Selection, or the Preservation of Favoured Races in the Struggle for Life*. John Murray, London.
 - **Dasgupta, S., & Gupta, A.** (2003). An elementary proof of a theorem of Johnson and Lindenstrauss. *Random Structures & Algorithms*, 22(1), 60–65.
@@ -380,6 +386,7 @@ The six strands of argument do not map one-to-one onto the seven parts; the tabl
 - **Dreyfus, H. L.** (1972). *What Computers Can't Do: A Critique of Artificial Reason*. Harper & Row.
 - **Duchi, J. C., & Namkoong, H.** (2021). Learning models with uniform performance via distributionally robust optimization. *The Annals of Statistics*, 49(3), 1378–1406 (preprint arXiv:1810.08750v6, 2020). <https://doi.org/10.1214/20-aos2004>
 - **Duhem, P.** (1906). *La Théorie physique: son objet et sa structure*. Chevalier & Rivière.
+- **Duijn, P. A. C., Kashirin, V., & Sloot, P. M. A.** (2014). The relative ineffectiveness of criminal network disruption. *Scientific Reports*, 4, 4238. <https://doi.org/10.1038/srep04238>
 - **Duncan, W. D., Diller, M., Dooley, D., Hogan, W. R., & Beverley, J.** (2024). Concretizing plan specifications as realizables within the OBO foundry. *Journal of Biomedical Semantics*, 15, 15. <https://doi.org/10.1186/s13326-024-00315-0>
 - **Dunn, J. M.** (1976). Intuitive semantics for first-degree entailments and "coupled trees." *Philosophical Studies*, 29(3), 149–168.
 - **Dussel, E.** (2008 [2006]). *Twenty Theses on Politics*. Duke University Press.
@@ -420,6 +427,7 @@ The six strands of argument do not map one-to-one onto the seven parts; the tabl
 - **Fisher, R. A.** (1930). *The Genetical Theory of Natural Selection*. Clarendon Press, Oxford.
 - **Fisher, R. A.** (1935). *The Design of Experiments*. Oliver & Boyd, Edinburgh.
 - **Fishkin, J.** (2020). Cristina Lafont's challenge to deliberative minipublics. *Journal of Deliberative Democracy*, 16(2), 56–62.
+- **Fisman, R., & Wei, S.-J.** (2004). Tax rates and tax evasion: Evidence from "missing imports" in China. *Journal of Political Economy*, 112(2), 471–496. <https://doi.org/10.1086/381476>
 - **Fissler, T., & Ziegel, J. F.** (2016). Higher order elicitability and Osband's principle. *The Annals of Statistics*, 44(4), 1680–1707. <https://doi.org/10.1214/16-AOS1439>
 - **Ford, M. C., & Kay, J. A.** (2023). The limitations of growth-optimal approaches to decision making under uncertainty. *Econ Journal Watch*, 20(2), 314–334.
 - **Ford, M. C., & Kay, J. A.** (2024). Rejoinder on ergodicity economics. *Econ Journal Watch*, 21(1), 69–78.
@@ -434,6 +442,7 @@ The six strands of argument do not map one-to-one onto the seven parts; the tabl
 - **Fricker, M.** (2020). Institutional epistemic vices: The case of inferential inertia. In I. J. Kidd, H. Battaly, & Q. Cassam (Eds.), *Vice Epistemology* (pp. 89–107). Routledge.
 - **Gadamer, H.-G.** (1960). *Wahrheit und Methode: Grundzüge einer philosophischen Hermeneutik*. Mohr Siebeck, Tübingen.
 - **Galen** (*c.* 200 CE). *Introductio seu medicus* [Pseudo-Galen] (ch. 5, Kühn XIV 685,12–686,1 within 684,9–686,13), *De locis affectis* (I.1, Kühn VIII 14,9–12), and *Ars medica* (ch. 19, Kühn I 353,11–13; V. Boudon-Millot, Ed. & Trans., *Exhortation à l'étude de la médecine ; Art médical*, Tome II, Les Belles Lettres, 2000).
+- **Garcia-Bernardo, J., Fichtner, J., Takes, F. W., & Heemskerk, E. M.** (2017). Uncovering offshore financial centers: Conduits and sinks in the global corporate ownership network. *Scientific Reports*, 7(1), 6246. <https://doi.org/10.1038/s41598-017-06322-9>
 - **Gardiner, S. M.** (2023). The ethical risks of an intergenerational World Climate Bank (as opposed to a Climate Justice World Bank). Working Paper 2023:7 (pp. 115–148), The Institute for Futures Studies.
 - **Garfield, E.** (1955). Citation indexes for science: A new dimension in documentation through association of ideas. *Science*, 122(3159), 108–111.
 - **Garnett, S. T., Johnston, C. E., Bowles, P., Christidis, L., Conix, S., Duckworth, J. W., Lien, A., Zachos, F. E., & Witteveen, J.** (2026). Evaluating the use of taxonomy in the IUCN Red List. *Conservation Biology*, 40(5), e70306. <https://doi.org/10.1111/cobi.70306>
@@ -616,6 +625,7 @@ The six strands of argument do not map one-to-one onto the seven parts; the tabl
 - **Klibanoff, P., Marinacci, M., & Mukerji, S.** (2005). A smooth model of decision making under ambiguity. *Econometrica*, 73(6), 1849–1892.
 - **Knight, F. H.** (1921). *Risk, Uncertainty and Profit*. Houghton Mifflin, Boston.
 - **Kocher, P. C.** (1996). Timing attacks on implementations of Diffie-Hellman, RSA, DSS, and other systems. *Advances in Cryptology, CRYPTO '96*, 104–113.
+- **Kofman, F., & Lawarrée, J.** (1993). Collusion in hierarchical agency. *Econometrica*, 61(3), 629–656. <https://doi.org/10.2307/2951721>
 - **Kolmogorov, A. N.** (1933). *Grundbegriffe der Wahrscheinlichkeitsrechnung*. Springer, Berlin.
 - **Kolmogorov, A. N.** (1941). The local structure of turbulence in incompressible viscous fluid for very large Reynolds numbers. *Doklady Akademii Nauk SSSR*, 30(4), 299–303. [English translation: *Proceedings of the Royal Society of London A*, 434(1890), 9–13, 1991.]
 - **Kolmogorov, A. N.** (1954). On conservation of conditionally periodic motions for a small change in Hamilton's function. *Doklady Akademii Nauk SSSR*, 98, 527–530.
@@ -639,6 +649,7 @@ The six strands of argument do not map one-to-one onto the seven parts; the tabl
 - **Kümmel, R.** (2024). Entropy and the limits to growth. *Entropy*, 26(6), 489. <https://doi.org/10.3390/e26060489>
 - **Kümmel, R., & Lindenberger, D.** (2020). Energy, entropy, constraints, and creativity in economic growth and crises. *Entropy*, 22(10), 1156. <https://doi.org/10.3390/e22101156>
 - **Lachmann, K.** (1850). *In T. Lucretii Cari De Rerum Natura Libros Commentarius*. Georg Reimer, Berlin.
+- **Laffont, J.-J., & Tirole, J.** (1991). The politics of government decision-making: A theory of regulatory capture. *The Quarterly Journal of Economics*, 106(4), 1089–1127. <https://doi.org/10.2307/2937958>
 - **Lai, T. L., & Robbins, H.** (1985). Asymptotically efficient adaptive allocation rules. *Advances in Applied Mathematics*, 6(1), 4–22.
 - **Lakatos, I.** (1968–1969). Criticism and the methodology of scientific research programmes. *Proceedings of the Aristotelian Society*, New Series, 69, 149–186.
 - **Lakatos, I.** (1970). Falsification and the methodology of scientific research programmes. In I. Lakatos & A. Musgrave (Eds.), *Criticism and the Growth of Knowledge* (pp. 91–196). Cambridge University Press.
@@ -655,6 +666,7 @@ The six strands of argument do not map one-to-one onto the seven parts; the tabl
 - **LeBlanc, H. J., Zhang, H., Koutsoukos, X., & Sundaram, S.** (2013). Resilient asymptotic consensus in robust networks. *IEEE Journal on Selected Areas in Communications*, 31(4), 766–781. <https://doi.org/10.1109/JSAC.2013.130413>
 - **Lee, D. S.** (2009). Training, wages, and sample selection: Estimating sharp bounds on treatment effects. *Review of Economic Studies*, 76(3), 1071–1102.
 - **Lee, J., Williams, M. R., & Savitsky, T. D.** (2026). Design effect ratios for Bayesian survey models: A diagnostic framework for identifying survey-sensitive parameters. *arXiv preprint arXiv:2603.07791v3*. <https://arxiv.org/abs/2603.07791>
+- **Legg, T., Hatchard, J., & Gilmore, A. B.** (2021). The science for profit model—How and why corporations influence science and the use of science in policy and practice. *PLOS ONE*, 16(6), e0253272. <https://doi.org/10.1371/journal.pone.0253272>
 - **Leitão, J., Pereira, J., & Rodrigues, L.** (2007). HyParView: A membership protocol for reliable gossip-based broadcast. In *Proceedings of the 37th Annual IEEE/IFIP International Conference on Dependable Systems and Networks (DSN 2007)* (pp. 419–429). IEEE. <https://doi.org/10.1109/DSN.2007.56>
 - **LeMoigne, J.** (2025). NASA Earth System Digital Twins (ESDT) for a sustainable future. *AMS Annual Meeting* (NASA NTRS 20250000171).
 - **Lempert, R. J., Popper, S. W., & Bankes, S. C.** (2003). *Shaping the Next One Hundred Years: New Methods for Quantitative, Long-Term Policy Analysis*. RAND Corporation, MR-1626-RPC.
@@ -693,12 +705,14 @@ The six strands of argument do not map one-to-one onto the seven parts; the tabl
 - **Lum, K., Price, M. E., & Banks, D.** (2013). Applications of multiple systems estimation in human rights research. *The American Statistician*, 67(4), 191–200.
 - **Lundberg, F.** (1903). *Approximerad Framställning af Sannolikhetsfunktionen / Återförsäkring af Kollektivrisker*. Almqvist & Wiksell, Uppsala.
 - **Lundberg, S. M., & Lee, S.-I.** (2017). A unified approach to interpreting model predictions. *Advances in Neural Information Processing Systems (NeurIPS)*, 30, 4765–4774.
+- **Lundh, A., Lexchin, J., Mintzes, B., Schroll, J. B., & Bero, L.** (2017). Industry sponsorship and research outcome. *Cochrane Database of Systematic Reviews*, 2017(2), MR000033. <https://doi.org/10.1002/14651858.MR000033.pub3>
 - **Lush, J. L.** (1937). *Animal Breeding Plans*. Iowa State College Press.
 - **Lynden-Bell, D., & Wood, R.** (1968). The gravo-thermal catastrophe in isothermal spheres and the onset of red-giant structure for stellar systems. *Monthly Notices of the Royal Astronomical Society*, 138(4), 495–525. <https://doi.org/10.1093/mnras/138.4.495>
 - **Lyons, T. J.** (1998). Differential equations driven by rough signals. *Revista Matemática Iberoamericana*, 14(2), 215–310. <https://doi.org/10.4171/RMI/240>
 - **Maas, P.** (1958 [1927]). *Textual Criticism* (B. Flower, Trans.). Clarendon Press, Oxford. [Original German ed.: *Textkritik*, B. G. Teubner, Leipzig, 1927; 3rd rev. ed. 1957.]
 - **MacKenzie, D.** (2006). *An Engine, Not a Camera: How Financial Models Shape Markets*. MIT Press.
 - **MacKenzie, D., & Millo, Y.** (2003). Constructing a market, performing theory: The historical sociology of a financial derivatives exchange. *American Journal of Sociology*, 109(1), 107–145.
+- **MacLean, T. L., & Behnam, M.** (2010). The dangers of decoupling: The relationship between compliance programs, legitimacy perceptions, and institutionalized misconduct. *Academy of Management Journal*, 53(6), 1499–1520. <https://doi.org/10.5465/amj.2010.57319198>
 - **Mahaffey, K. W., Hafley, G. E., Dickerson, S., Burns, S., Tourt-Uhlig, S., White, J. A., Newby, L. K., Komajda, M., McMurray, J. J. V., Bigelow, R., Home, P., & Lopes, R. D.** (2013). Results of a reevaluation of cardiovascular outcomes in the RECORD trial. *American Heart Journal*, 166(2), 240–249.e1 (PMID 23895806). <https://doi.org/10.1016/j.ahj.2013.05.004>
 - **Mahalanobis, P. C.** (1936). On the generalized distance in statistics. *Proceedings of the National Institute of Sciences of India*, 2(1), 49–55.
 - **Mahalanobis, P. C.** (1944). On large-scale sample surveys. *Philosophical Transactions of the Royal Society of London. Series B, Biological Sciences*, 231(584), 329–451.
@@ -773,6 +787,7 @@ The six strands of argument do not map one-to-one onto the seven parts; the tabl
 - **Morgera, E.** (2015). Justice, equity and benefit-sharing under the Nagoya Protocol to the Convention on Biological Diversity. *The Italian Yearbook of International Law*, 25(1), 113–132.
 - **Morley, G., Ives, J., Bradbury-Jones, C., & Irvine, F.** (2019). What is 'moral distress'? A narrative synthesis of the literature. *Nursing Ethics*, 26(3), 646–662. <https://doi.org/10.1177/0969733017724354>
 - **Morris, M. R., Sohl-Dickstein, J., Fiedel, N., Warkentin, T., Dafoe, A., Faust, A., Farabet, C., & Legg, S.** (2023). Levels of AGI: Operationalizing progress on the path to AGI. *arXiv:2311.02462*.
+- **Morselli, C., Giguère, C., & Petit, K.** (2007). The efficiency/security trade-off in criminal networks. *Social Networks*, 29(1), 143–153. <https://doi.org/10.1016/j.socnet.2006.05.001>
 - **Moser, J.** (1962). On invariant curves of area-preserving mappings of an annulus. *Nachrichten der Akademie der Wissenschaften in Göttingen, Mathematisch-Physikalische Klasse II*, Nr. 1, 1–20.
 - **Motter, A. E., & Lai, Y.-C.** (2002). Cascade-based attacks on complex networks. *Physical Review E*, 66(6), 065102.
 - **Moulton, B. R.** (1986). Random group effects and the precision of regression estimates. *Journal of Econometrics*, 32(3), 385–397.
@@ -860,6 +875,7 @@ The six strands of argument do not map one-to-one onto the seven parts; the tabl
 - **Popper, K. R.** (1940). What is dialectic? *Mind*, 49(194), 403–426.
 - **Popper, K. R.** (1959 [1934]). *The Logic of Scientific Discovery*. Hutchinson. [Original German ed.: *Logik der Forschung*, Julius Springer, Vienna, 1934.]
 - **Porphyry** (*c.* 270 CE). *De antro nympharum* (*On the Cave of the Nymphs*, 29; A. Nauck, Ed., *Porphyrii philosophi Platonici opuscula selecta*, Teubner, Leipzig, 1886).
+- **Porter, R. H., & Zona, J. D.** (1993). Detection of bid rigging in procurement auctions. *Journal of Political Economy*, 101(3), 518–538. <https://doi.org/10.1086/261885>
 - **Porter, T. M.** (1995). *Trust in Numbers: The Pursuit of Objectivity in Science and Public Life*. Princeton University Press.
 - **Power, M.** (1997). *The Audit Society: Rituals of Verification*. Oxford University Press.
 - **Powers, W. C., Jr., Troubh, R. S., & Winokur, H. S., Jr.** (2002). *Report of Investigation by the Special Investigative Committee of the Board of Directors of Enron Corp.* (1 February 2002). Enron Corp., Houston, TX.
@@ -900,6 +916,7 @@ The six strands of argument do not map one-to-one onto the seven parts; the tabl
 - **Rosenblatt, F.** (1958). The perceptron: A probabilistic model for information storage and organization in the brain. *Psychological Review*, 65(6), 386–408.
 - **Rosenthal, F.** (1958). *Ibn Khaldūn: The Muqaddimah — An Introduction to History* (3 vols., Bollingen Series XLIII, Trans.). Pantheon Books, New York.
 - **Rosenthal, R.** (1979). The file drawer problem and tolerance for null results. *Psychological Bulletin*, 86(3), 638–641.
+- **Ross, J. S., Hill, K. P., Egilman, D. S., & Krumholz, H. M.** (2008). Guest authorship and ghostwriting in publications related to rofecoxib: A case study of industry documents from rofecoxib litigation. *JAMA*, 299(15), 1800–1812. <https://doi.org/10.1001/jama.299.15.1800>
 - **Roy, A. D.** (1951). Some thoughts on the distribution of earnings. *Oxford Economic Papers*, 3(2), 135–146.
 - **Roy, A. D.** (1952). Safety first and the holding of assets. *Econometrica*, 20(3), 431–449.
 - **Roy, O., & Vetterli, M.** (2007). The effective rank: A measure of effective dimensionality. In *Proceedings of the European Signal Processing Conference (EUSIPCO 2007)*, Poznań, Poland, 606–610.
@@ -1014,6 +1031,7 @@ The six strands of argument do not map one-to-one onto the seven parts; the tabl
 - **Sutton, R. S., & Barto, A. G.** (2018). *Reinforcement Learning: An Introduction* (2nd ed.). MIT Press.
 - **Szczelina, R., & Zgliczyński, P.** (2018). Algorithm for rigorous integration of Delay Differential Equations and the computer-assisted proof of periodic orbits in the Mackey-Glass equation. *Foundations of Computational Mathematics*, 18(6), 1299–1332 (preprint arXiv:1607.01080v2). <https://arxiv.org/abs/1607.01080>
 - **Tainter, J. A.** (1988). *The Collapse of Complex Societies*. Cambridge University Press.
+- **Takáts, E.** (2011). A theory of "crying wolf": The economics of money laundering enforcement. *The Journal of Law, Economics, and Organization*, 27(1), 32–78. <https://doi.org/10.1093/jleo/ewp018>
 - **Taleb, N. N.** (2018). *Skin in the Game: Hidden Asymmetries in Daily Life*. Random House.
 - **Tang, M. L., McFarlane, I. S., Overton, C. E., Hani, E., Saliba, V., Hughes, G. J., Crook, P., Ward, T., & Mellor, J.** (2025). Nowcasting cases and trends during the measles 2023/24 outbreak in England. *Journal of Infection*, 91(3), 106569 (PMID 40782889). <https://doi.org/10.1016/j.jinf.2025.106569>
 - **Task Force on Incomes and Adjustment in the Atlantic Fishery** (1993). *Report of the Task Force on Incomes and Adjustment in the Atlantic Fishery* (the Cashin report). Fisheries and Oceans Canada, Ottawa.
@@ -1022,12 +1040,14 @@ The six strands of argument do not map one-to-one onto the seven parts; the tabl
 - **Tian, J., & Pearl, J.** (2000). Probabilities of causation: Bounds and identification. *Annals of Mathematics and Artificial Intelligence*, 28(1–4), 287–313.
 - **Tikhomirov, S.** (2014). Hölder shadowing on finite intervals. *Ergodic Theory and Dynamical Systems*, 35(6), 2000–2016 (preprint arXiv:1106.4053v4). <https://arxiv.org/abs/1106.4053>
 - **Tilman, D.** (1996). Biodiversity: Population versus ecosystem stability. *Ecology*, 77(2), 350–363.
+- **Tirole, J.** (1986). Hierarchies and bureaucracies: On the role of collusion in organizations. *The Journal of Law, Economics, and Organization*, 2(2), 181–214. <https://doi.org/10.1093/oxfordjournals.jleo.a036907>
 - **Toumi, M., Postma, M. J., Falissard, B., Fricke, F.-U., Capri, S., Wasem, J., Simoens, S., Bernardini, R., Wojtal, M., Kapuśniak, A., Sola Morales, O., Boyer, L., Espin, J., & Auquier, P.** (2026). Procedural theatre: EU-HTA between ritual and purpose—why the buyer's audit has outgrown the transaction. *Journal of Market Access & Health Policy*, 14(3), Article 52. <https://doi.org/10.3390/jmahp14030052>
 - **Trouillot, M.-R.** (1995). *Silencing the Past: Power and the Production of History*. Beacon Press.
 - **Tufte, E. R.** (1983). *The Visual Display of Quantitative Information*. Graphics Press.
 - **Turing, A. M.** (1936). On computable numbers, with an application to the Entscheidungsproblem. *Proceedings of the London Mathematical Society*, s2-42(1), 230–265.
 - **Turing, A. M.** (1950). Computing machinery and intelligence. *Mind*, 59(236), 433–460.
 - **Turing, A. M.** (1952). The chemical basis of morphogenesis. *Philosophical Transactions of the Royal Society of London. Series B, Biological Sciences*, 237(641), 37–72. <https://doi.org/10.1098/rstb.1952.0012>
+- **Turner, E. H., Matthews, A. M., Linardatos, E., Tell, R. A., & Rosenthal, R.** (2008). Selective publication of antidepressant trials and its influence on apparent efficacy. *New England Journal of Medicine*, 358(3), 252–260. <https://doi.org/10.1056/NEJMsa065779>
 - **Tversky, A., & Kahneman, D.** (1974). Judgment under uncertainty: Heuristics and biases. *Science*, 185(4157), 1124–1131. <https://www.jstor.org/stable/1738360>
 - **Ulery, B. T., Hicklin, R. A., Buscaglia, J., & Roberts, M. A.** (2011). Accuracy and reliability of forensic latent fingerprint decisions. *Proceedings of the National Academy of Sciences (PNAS)*, 108(19), 7733–7738.
 - **Ulrich, M.** (2017). Addressing cascading failures (Chapter 22). In *Site Reliability Engineering*. Google, Inc. / O'Reilly Media.
