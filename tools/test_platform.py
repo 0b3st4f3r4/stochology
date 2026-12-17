@@ -1095,10 +1095,35 @@ class TestPortabilityGuardrails(unittest.TestCase):
                 merged["plugins"]["entries"]["skill-workshop"]["config"]["autonomous"]["mode"],
                 "off",
             )
+            self.assertIs(
+                merged["plugins"]["entries"]["memory-core"]["config"]["dreaming"]["enabled"],
+                False,
+            )
             self.assertEqual(
                 merged["plugins"]["entries"]["memory-core"]["config"]["dreaming"]["model"],
-                "google/gemini-3.5-flash-lite",
+                "openai/gpt-6-luna",
             )
+            self.assertEqual(
+                merged["plugins"]["entries"]["active-memory"]["config"]["model"],
+                "openai/gpt-6-luna",
+            )
+            self.assertEqual(
+                merged["agents"]["entries"]["ci-custody"]["model"]["fallbacks"][0],
+                "openai/gpt-6-luna",
+            )
+            self.assertEqual(
+                merged["agents"]["defaults"]["utilityModel"],
+                "openai/gpt-6-luna",
+            )
+            self.assertEqual(
+                merged["agents"]["defaults"]["compaction"]["model"],
+                "openai/gpt-6-luna",
+            )
+            for aid in ("citation-auditor", "ai-pattern-auditor"):
+                fallbacks = merged["agents"]["entries"][aid]["model"]["fallbacks"]
+                first_openrouter = next((i for i, m in enumerate(fallbacks) if m.startswith("openrouter/")), len(fallbacks))
+                last_sub = max((i for i, m in enumerate(fallbacks) if not m.startswith("openrouter/")), default=-1)
+                self.assertLess(last_sub, first_openrouter, f"Subscription fallbacks must precede openrouter in {aid}")
 
             contract = (fake_oc / "shared-guidance" / "stochology-contract.md").read_text(encoding="utf-8")
             self.assertIn(str(fake_repo.resolve()), contract)
@@ -1117,6 +1142,131 @@ class TestPortabilityGuardrails(unittest.TestCase):
         check_names = {c["name"] for c in rep["checks"]}
         self.assertIn("chromium", check_names)
         self.assertIn("pre-commit", check_names)
+
+    def test_openclaw_auth_watch_detection_and_dedup(self) -> None:
+        from datetime import datetime, timedelta, timezone
+        import json
+        import tempfile
+
+        watch = _load_module("test_auth_watch", TOOLS_DIR / "openclaw" / "auth_watch.py")
+        now = datetime(2026, 12, 17, 12, 0, tzinfo=timezone.utc)
+
+        # 1. `expiring` with remainingMs > 0 is normal auto-refresh headroom -> 0 alerts
+        ok_status = watch.parse_models_status_json(
+            "(node:1) DeprecationWarning\n"
+            + json.dumps(
+                {
+                    "auth": {
+                        "oauth": {
+                            "providers": [
+                                {"provider": "google", "status": "expiring", "remainingMs": 3300000},
+                                {"provider": "xai", "status": "expiring", "remainingMs": 13000000},
+                                {"provider": "openai", "status": "ok", "remainingMs": 850000000},
+                            ]
+                        },
+                        "unusableProfiles": [],
+                        "modelRouteIssues": [],
+                        "missingProvidersInUse": [],
+                    }
+                }
+            )
+        )
+        self.assertEqual(watch.evaluate_alerts(ok_status, []), [])
+
+        # 2. `expired` + modelRouteIssues -> REAUTH_REQUIRED with google login command
+        expired_status = {
+            "auth": {
+                "oauth": {"providers": [{"provider": "google", "status": "expired", "remainingMs": 0}]},
+                "unusableProfiles": [],
+                "modelRouteIssues": [
+                    {"model": "google/gemini-4-hydrogen", "message": "Your saved login looks expired. Sign in."}
+                ],
+                "missingProvidersInUse": [],
+            }
+        }
+        exp_alerts = watch.evaluate_alerts(expired_status, [])
+        self.assertEqual(len(exp_alerts), 1)
+        self.assertEqual(exp_alerts[0]["kind"], "REAUTH_REQUIRED")
+        self.assertEqual(exp_alerts[0]["provider"], "google")
+        self.assertIn("openclaw models auth login --provider google --agent main", exp_alerts[0]["action"])
+
+        # 3. Log events: openai failoverReason=auth -> REAUTH_REQUIRED (--device-code); google 429 -> QUOTA_EXHAUSTED
+        with tempfile.TemporaryDirectory() as tmpdir:
+            base = Path(tmpdir)
+            logs_dir = base / "logs"
+            logs_dir.mkdir()
+            today_log = logs_dir / f"openclaw-{now.date().isoformat()}.log"
+            recent_ts = (now - timedelta(minutes=10)).isoformat()
+            old_ts = (now - timedelta(minutes=180)).isoformat()
+            today_log.write_text(
+                "\n".join(
+                    [
+                        json.dumps({"time": recent_ts, "1": {"failoverReason": "auth", "provider": "openai", "model": "gpt-6.2-sol"}}),
+                        json.dumps({"time": recent_ts, "1": {"nativeError": {"provider": "google", "status": 429, "code": "google_plan_allowance_exhausted"}}}),
+                        json.dumps({"time": old_ts, "1": {"failoverReason": "auth", "provider": "xai", "model": "grok-4.7"}}),
+                    ]
+                )
+                + "\n",
+                encoding="utf-8",
+            )
+            log_evs = watch.scan_recent_log_events(logs_dir, now=now, window_minutes=60)
+            ev_alerts = watch.evaluate_alerts(ok_status, log_evs)
+            by_key = {a["key"]: a for a in ev_alerts}
+            self.assertIn("openai:REAUTH_REQUIRED", by_key)
+            self.assertIn("--device-code", by_key["openai:REAUTH_REQUIRED"]["action"])
+            self.assertIn("google:QUOTA_EXHAUSTED", by_key)
+            self.assertEqual(by_key["google:QUOTA_EXHAUSTED"]["severity"], "warning")
+            self.assertNotIn("xai:REAUTH_REQUIRED", by_key)
+
+            # 4. Deduplication: notify once, suppress within 6h, re-notify after 6h, resolve when cleared
+            sent: list[tuple[str, str, str]] = []
+
+            def fake_notify(title: str, body: str, urgency: str, _icon: str) -> bool:
+                sent.append((title, urgency, body))
+                return True
+
+            state_path = base / "state" / "auth-watch-state.json"
+            latest_path = base / "state" / "auth-watch-latest.json"
+
+            r1 = watch.reconcile_state_and_notify(
+                ev_alerts, state_path=state_path, latest_path=latest_path, now=now, remind_hours=6.0, notifier=fake_notify
+            )
+            self.assertEqual(len(r1["notified"]), 2)
+            self.assertEqual(len(sent), 2)
+
+            r2 = watch.reconcile_state_and_notify(
+                ev_alerts,
+                state_path=state_path,
+                latest_path=latest_path,
+                now=now + timedelta(hours=2),
+                remind_hours=6.0,
+                notifier=fake_notify,
+            )
+            self.assertEqual(r2["notified"], [])
+            self.assertEqual(len(sent), 2)
+
+            r3 = watch.reconcile_state_and_notify(
+                ev_alerts,
+                state_path=state_path,
+                latest_path=latest_path,
+                now=now + timedelta(hours=6, minutes=5),
+                remind_hours=6.0,
+                notifier=fake_notify,
+            )
+            self.assertEqual(len(r3["notified"]), 2)
+            self.assertEqual(len(sent), 4)
+
+            r4 = watch.reconcile_state_and_notify(
+                [],
+                state_path=state_path,
+                latest_path=latest_path,
+                now=now + timedelta(hours=6, minutes=15),
+                remind_hours=6.0,
+                notifier=fake_notify,
+            )
+            self.assertEqual(len(r4["resolved"]), 2)
+            self.assertTrue(r4["ok"])
+            self.assertEqual(len(sent), 6)
 
     def test_doctor_chromium_and_pre_commit_checks(self) -> None:
         import os

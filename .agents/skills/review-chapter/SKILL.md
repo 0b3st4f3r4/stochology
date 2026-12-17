@@ -77,3 +77,10 @@ Deploys **only the 2–3 specialists matched to the target's epistemic, formal, 
    - Run `git status --porcelain --untracked-files=all -- ':!reports/reviews/'` and confirm empty output (**zero modified or untracked files outside `reports/reviews/`**).
 5. **Leontief Fold Synthesis:**
    - Fold the 2–3 specialist verdicts strictly by `min` (any `Level 1` → `BLOCKED`), write `reports/reviews/<scope>/summary-YYYYMMDD-HHMM.md` highlighting cross-specialist intersections, and report concisely to the user.
+
+## 3. Multi-Wave Re-Check & Cost Discipline (Waves 2+)
+
+1. **Targeted Re-Checks Only (`Waves 2..N-1`):** Re-invoke **only** the specialists whose previous wave emitted `BLOCKED` or `STRUCTURAL-REVISION`. Never re-run `CLEAN` or `EDITORIAL-ONLY` specialists on intermediate waves.
+2. **Governance Red-Team Cap (`redteam-auditor` / `redteam-gov`):** Cap at **2 waves** maximum outside explicit governance chapters (`20`, `40`, `48`–`50`, `76`–`85`, `93`–`99`).
+3. **Custody Agent Cap (`ci-custody`):** Run deterministic Layer-0 scripts locally between patches; invoke the `ci-custody` agent only on **Wave 1** and final **`T7` closure** (never on intermediate edit waves).
+4. **Closure Re-Open Threshold:** At final `T7` closure, re-open previously-`CLEAN` oracles **only** if patches touched `> 30%` of the chapter or added new external citations or mathematical derivations.
