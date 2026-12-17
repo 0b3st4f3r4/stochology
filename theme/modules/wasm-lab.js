@@ -150,11 +150,27 @@
               var rc = ex.diagnose(stride, triples.length, out);
               v = refresh();
               if (rc !== 0) return { err: rc };
+              var rawAxis = v.getInt32(out, true);
+              var absFlag = v.getInt32(out + 4, true) === 1;
+              var sEpi = v.getBigInt64(out + 8, true);
+              var sVital = v.getBigInt64(out + 16, true);
+              var sGov = v.getBigInt64(out + 24, true);
+              var activePairs = absFlag
+                ? [[AXES[1], sEpi], [AXES[3], sGov]]
+                : [[AXES[1], sEpi], [AXES[2], sVital], [AXES[3], sGov]];
+              var bindingAxes = [];
+              if (rawAxis !== 0 && !activePairs.some(function (p) { return p[1] < 0n; })) {
+                var minVal = activePairs.reduce(function (m, p) { return p[1] < m ? p[1] : m; }, activePairs[0][1]);
+                for (var ai = 0; ai < activePairs.length; ai++) {
+                  if (activePairs[ai][1] === minVal) bindingAxes.push(activePairs[ai][0]);
+                }
+              }
               return {
-                bindingAxis: AXES[v.getInt32(out, true)] || String(v.getInt32(out, true)),
-                absorbed: v.getInt32(out + 4, true) === 1,
-                sEpi: v.getBigInt64(out + 8, true).toString(), sVital: v.getBigInt64(out + 16, true).toString(),
-                sGov: v.getBigInt64(out + 24, true).toString(), ruinStep: v.getBigInt64(out + 32, true).toString(),
+                bindingAxis: AXES[rawAxis] || String(rawAxis),
+                bindingAxes: bindingAxes,
+                absorbed: absFlag,
+                sEpi: sEpi.toString(), sVital: sVital.toString(),
+                sGov: sGov.toString(), ruinStep: v.getBigInt64(out + 32, true).toString(),
                 terminalReserve: v.getBigInt64(out + 40, true).toString(), thetaBasin: v.getBigInt64(out + 48, true).toString()
               };
             }

@@ -7,7 +7,7 @@
 ## Interface
 
 - `[lib.rs:pub use abi]`, `[lib.rs:pub use codec]`: Re-exports `ABI_VERSION`, `E_CALLER_CONTRACT`, `ARENA_STEP_BYTES`, `MAX_STEPS`, `StateRec`, `RegimeOut`, `VerdictOut`, `StepTriple`, `DiagnosisOut`, `abi_version`, `vectors_hash`, `step`, `accept`, `diagnose`, `vectors_hash_at`, `step_at`, `accept_at`, `diagnose_at`, `store_span`, and `store_overlaps`.
-- `[codec.rs:ABI_VERSION]`: `pub const ABI_VERSION: i64` (`1`), parsed at compile time from `[../abi.toml:abi]`.
+- `[codec.rs:ABI_VERSION]`: `pub const ABI_VERSION: i64` (`2`), parsed at compile time from `[../abi.toml:abi]`.
 - `[codec.rs:E_CALLER_CONTRACT]`: `pub const E_CALLER_CONTRACT: i32` (`-14`), returned on caller-contract or pointer-admissibility violations.
 - `[codec.rs:ARENA_STEP_BYTES]`: `pub const ARENA_STEP_BYTES: usize` (`320`), matching `size_of::<StateRec>() + size_of::<RegimeOut>()`.
 - `[codec.rs:MAX_STEPS]`: `pub const MAX_STEPS: usize` (`1024`), maximum trajectory length accepted by `diagnose` / `diagnose_at`.

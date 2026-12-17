@@ -698,13 +698,24 @@
       }).then(function (core) {
         var d = core.diagnose(parsed.triples);
         if (d.err) { outBox.textContent = S.mt("wasmErr", "WASM error: {v}", d.err); lastSnapshot = null; attachBtn.disabled = true; return; }
-        var axes = [d.sEpi, d.sVital, d.sGov].map(function (x) { return parseInt(x, 10); });
-        var mLeo = axes.some(function (x) { return x < 0; }) ? S.mt("wasmMissingBtn", "Missing (-1)") : String(Math.min.apply(null, axes));
+        var sEpiInt = parseInt(d.sEpi, 10), sVitalInt = parseInt(d.sVital, 10), sGovInt = parseInt(d.sGov, 10);
+        var isFirstStepRuin = d.absorbed && String(d.ruinStep) === "0";
+        var activeAxes = d.absorbed ? [sEpiInt, sGovInt] : [sEpiInt, sVitalInt, sGovInt];
+        var mLeo = isFirstStepRuin
+          ? "—"
+          : (activeAxes.some(function (x) { return x < 0; })
+            ? S.mt("wasmMissingBtn", "Missing (-1)")
+            : String(Math.min.apply(null, activeAxes)));
+        var bindingDisplay = isFirstStepRuin
+          ? d.bindingAxis
+          : ((Array.isArray(d.bindingAxes) && d.bindingAxes.length > 0)
+            ? d.bindingAxes.join(" = ")
+            : d.bindingAxis);
         outBox.innerHTML = "";
         var mGrid = S.makeEl("div", "stoch-wasm-metrics");
         addTile(mGrid, "M_Leontief", mLeo);
         addTile(mGrid, "Θ_basin", fmtAxis(d.thetaBasin));
-        addTile(mGrid, S.mt("wasmMetricBinding", "Binding axis"), d.bindingAxis);
+        addTile(mGrid, S.mt("wasmMetricBinding", "Binding axis"), bindingDisplay);
         addTile(mGrid, "S_epi", fmtAxis(d.sEpi));
         addTile(mGrid, "S_vital", fmtAxis(d.sVital));
         addTile(mGrid, "S_gov", fmtAxis(d.sGov));

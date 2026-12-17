@@ -34,7 +34,7 @@ The Greeks also had a name for the mark you aim at when you cannot be sure in ad
 
 The philosopher Plato looked down on arts of guessing, ranking them below exact counting, measuring, and weighing in his dialogue *Philebus* (55e–56c; Plato c. 360 BCE). In real life, though, the clock keeps running before the scale stops moving. We still have to aim well before exact measurement arrives.
 
-Although Greek gives us these technical names, the struggle itself belongs to every continent. Across different centuries and languages, human communities discovered the same discipline for walking into uncertainty without lying to themselves.
+Although Greek gives us these technical names, the struggle itself belongs to every continent. Across different centuries and languages, human communities developed convergent practices for walking into uncertainty without lying to themselves.
 
 In ancient Egypt, Ptahhotep's *Instruction*, preserved on the Middle Kingdom Prisse Papyrus, warned that no craftsperson ever reaches the end of their skill, so humility before the unknown never retires (Lichtheim 1973). In Mesoamerica, Nahuatl *Huehuetlahtolli* taught that **tlalticpac**, our life upon the earth, is like walking along a narrow, slippery ridge where balanced footing matters with every step (Anderson & Dibble 1969; Burkhart 1989).
 

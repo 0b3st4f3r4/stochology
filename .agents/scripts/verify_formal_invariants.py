@@ -365,6 +365,19 @@ def verify_non_commutation() -> int:
             _require(perm_outcomes != canonical_outcomes, f"permutation {perm} failed to separate")
             separating += 1
     _require(separating == 119, f"expected 119 separating permutations, got {separating}")
+    collapse_w = witnesses[9]  # (4, 5): m_epi = 50_000 < accept_threshold = 100_000
+    _require(
+        accept_oracle(collapse_w, (1, 2, 3, 4, 5), unguarded=False).verdict == VERDICT_COLLAPSE,
+        "canonical (4,5) witness did not return Collapse",
+    )
+    _require(
+        accept_oracle(collapse_w, (1, 2, 3, 5, 4), unguarded=False).verdict == VERDICT_INTERIOR,
+        "guarded (1,2,3,5,4) witness did not return Interior",
+    )
+    _require(
+        accept_oracle(collapse_w, (1, 2, 3, 5, 4), unguarded=True).verdict == VERDICT_BOUNDARY,
+        "unguarded (1,2,3,5,4) witness did not return Boundary",
+    )
     return separating
 
 
