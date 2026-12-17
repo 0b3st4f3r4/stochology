@@ -249,11 +249,11 @@ pub struct FixedECusum {
 }
 
 impl FixedECusum {
-    /// Creates a new `e`-CUSUM accumulator with trigger `threshold_millionths >= SCALE`.
+    /// Creates a new `e`-CUSUM accumulator with strict trigger `threshold_millionths > SCALE`.
     pub fn new(threshold_millionths: i64) -> Result<Self, HostError> {
-        if threshold_millionths < SCALE {
+        if threshold_millionths <= SCALE {
             return Err(HostError::InvalidConfiguration(
-                "FixedECusum requires threshold_millionths >= SCALE",
+                "FixedECusum requires threshold_millionths > SCALE",
             ));
         }
         Ok(Self {
@@ -465,5 +465,14 @@ mod tests {
         assert_eq!(disp.pop_ready(18).map(|b| b.payload), Some(3));
         assert!(AlgedonicDispatcher::<u8>::within_human_ceiling(1));
         assert!(!AlgedonicDispatcher::<u8>::within_human_ceiling(2));
+    }
+
+    #[test]
+    fn fixed_ecusum_rejects_threshold_at_or_below_scale() {
+        assert!(FixedECusum::new(SCALE).is_err());
+        assert!(FixedECusum::new(SCALE - 1).is_err());
+        let mut detector = FixedECusum::new(SCALE + 1).expect("strictly above SCALE is valid");
+        assert!(!detector.update(0).expect("zero multiplier is valid"));
+        assert_eq!(detector.statistic(), SCALE);
     }
 }
