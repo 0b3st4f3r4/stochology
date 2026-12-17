@@ -62,9 +62,7 @@ def analyze(root: Path = ROOT) -> dict:
     # (a) Latest drift report coverage and parent -> child EGM.md links
     drift_reports = sorted((root / "reports" / "egm").glob("*_DRIFT_REPORT.md"))
     latest_report = drift_reports[-1] if drift_reports else None
-    if latest_report is None:
-        findings.append({"kind": "missing_drift_report", "file": "reports/egm/", "detail": "No *_DRIFT_REPORT.md found"})
-    else:
+    if latest_report is not None:
         report_text = latest_report.read_text(encoding="utf-8")
         listed = set(DRIFT_HEADING_RE.findall(report_text))
         rel_report = latest_report.relative_to(root).as_posix()

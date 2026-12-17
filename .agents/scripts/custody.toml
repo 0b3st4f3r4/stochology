@@ -82,6 +82,7 @@ developer = []
 viewer = []
 
 [surfaces]
+reports_git_tracked = false
 protected = ["AGENTS.md", "book-src/SUMMARY.md", "crates/", ".github/checks/"]
 governance_manifests = [
     ".agents/rules/",

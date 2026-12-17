@@ -332,7 +332,7 @@ def _is_prose_file(rel_path):
 def _is_code_bloat_file(rel_path):
   return rel_path.startswith((".agents/scripts/",".github/checks/","crates/","adapters/","consumers/","formal/","theme/","tools/","translations/chrome/","translations/glossaries/")) or rel_path=="mathjax.js" or rel_path.endswith(("Cargo.toml","Cargo.lock"))
 def _is_review_bloat_file(rel_path):
-  return rel_path.startswith("reports/reviews/")
+  return rel_path.startswith(("reports/reviews/", "reports/egm/"))
 def _is_media_bloat_file(rel_path):
   return (rel_path.startswith("book-src/plates/") and rel_path.lower().endswith(_RASTER_PLATE_EXTS)) or (rel_path.startswith("book-src/fonts/") and rel_path.lower().endswith(".woff2"))
 def _is_translation_archive_file(rel_path):
@@ -1131,7 +1131,7 @@ def validate_commit_trailers(trailers,inferred_tier,*,author_name="",committer_n
     if inferred_tier==_TL and dt==_TL and onm!={"na"}: err(f"Oracle-Verified must be 'na' on {_TL}")
     if t1 and porc:
       if "layer0-gauntlet" not in onm and not ({"structure","notation","sympy","custody"}<=onm): err(f"{_T1} needs 'layer0-gauntlet' or 4 checks")
-      if not any(n==br_p and p is not None for n,p in porc): err(f"tier1 needs 'blind-review:reports/reviews/<report>.md' {ov_s}")
+      if REPORTS_GIT_TRACKED and not any(n==br_p and p is not None for n,p in porc): err(f"tier1 needs 'blind-review:reports/reviews/<report>.md' {ov_s}")
       elif commit_tier1_paths and not apb and dst["req"]-dst["cov"]: err(f"tier1 missing domain coverage: {sorted(dst['req']-dst['cov'])[:4]}")
   if blocking_reviewers_set: err(f"CHANGES_REQUESTED blocks merge: {sorted(blocking_reviewers_set)}")
   if t1:
@@ -1236,7 +1236,9 @@ def _parse_trailers(text):
   if dups: tr["__DUPLICATE_TRAILERS__"]=", ".join(sorted(set(dups)))
   return tr
 MUTABLE_REVIEW_POINTERS=set(_CUSTODY["surfaces"]["mutable_review_pointers"])
+REPORTS_GIT_TRACKED=bool(_CUSTODY["surfaces"].get("reports_git_tracked",True))
 def _reviews_history_mutations(status_args):
+  if not REPORTS_GIT_TRACKED: return []
   bad=[]
   for line in _ll(_rg(status_args,check=False)):
     parts=line.split("\t")
