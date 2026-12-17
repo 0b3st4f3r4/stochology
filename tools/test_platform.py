@@ -2997,6 +2997,22 @@ class TestServeBookAndAssets(unittest.TestCase):
         self.assertIn("#a22d00", tokens_css)
         self.assertIn("#ff906f", tokens_css)
 
+        legacy_t5_hexes = ("#715900", "#006876", "#8c2e87", "#d9ad09", "#00c9e1", "#e98ce1")
+        for rel in (
+            (".github", "checks", "pdf_base.css"),
+            (".github", "checks", "_pdf_covers.py"),
+            (".github", "checks", "build_pdf.py"),
+        ):
+            txt = (ROOT.joinpath(*rel)).read_text(encoding="utf-8")
+            for hx in ("#a22d00", "#006e41", "#494cb6"):
+                self.assertIn(hx, txt, f"Expected T7 light color {hx} in {'/'.join(rel)}")
+            for old_hx in legacy_t5_hexes:
+                self.assertNotIn(old_hx, txt.lower(), f"Unexpected legacy T5 color {old_hx} in {'/'.join(rel)}")
+        covers_py = (ROOT / ".github" / "checks" / "_pdf_covers.py").read_text(encoding="utf-8")
+        for hx in ("#ff906f", "#48cf8a", "#9fabff"):
+            self.assertIn(hx, covers_py)
+        self.assertIn("_PLATE_DEFAULT_HUE = 36.9", covers_py)
+
         self.assertEqual(
             (ROOT / "theme" / "favicon.svg").read_bytes(),
             (ROOT / "tools" / "helm" / "stochology-stack" / "files" / "favicon.svg").read_bytes(),

@@ -808,9 +808,9 @@ def _translated_keyword(kw: str, lang: str, ch_meta_cfg: dict) -> str:
 
 
 _AXIS_COLORS: dict[str, tuple[str, str]] = {
-    "epi": ("#8c2e87", "#f6edf6"),
-    "vital": ("#006876", "#ebf4f5"),
-    "gov": ("#715900", "#f5f2e6"),
+    "epi": ("#494cb6", "#f0f1f9"),
+    "vital": ("#006e41", "#ebf3f0"),
+    "gov": ("#a22d00", "#f8eeeb"),
 }
 
 
@@ -1441,9 +1441,9 @@ def _build_pdf_circuit_svg(active_sites: frozenset[str], primary_site: str, slug
         )
     )
     for cx, cy, lbl, col, ty in (
-        (120, 26, "P₂ Archive", "#8c2e87", 11),
-        (46, 134, "P₁ World", "#006876", 154),
-        (194, 134, "P₃ Inst.", "#715900", 154),
+        (120, 26, "P₂ Archive", "#494cb6", 11),
+        (46, 134, "P₁ World", "#006e41", 154),
+        (194, 134, "P₃ Inst.", "#a22d00", 154),
     ):
         children.append(
             Node("circle", [("cx", str(cx)), ("cy", str(cy)), ("r", "6.5"), ("fill", "#ffffff"), ("stroke", col), ("stroke-width", "2")], [], is_svg=True)
@@ -1835,13 +1835,13 @@ html[dir="rtl"],
   border-radius: 1.5pt 0 0 1.5pt;
 }
 [dir="rtl"] blockquote.pdf-callout-boundary {
-  border-left: 0.45pt solid #e2cde2;
-  border-right: 2pt solid #8c2e87;
+  border-left: 0.45pt solid #d7d8ef;
+  border-right: 2pt solid #494cb6;
   border-radius: 1.5pt 0 0 1.5pt;
 }
 [dir="rtl"] blockquote.pdf-callout-praxis {
-  border-left: 0.45pt solid #e3ddc9;
-  border-right: 2pt solid #715900;
+  border-left: 0.45pt solid #ebd1c7;
+  border-right: 2pt solid #a22d00;
   border-radius: 1.5pt 0 0 1.5pt;
 }
 [dir="rtl"] .pdf-circuit-minimap {

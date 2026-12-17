@@ -14,18 +14,18 @@
   --ch-accent: var(--part-accent);
   --ch-tint: var(--part-tint);
   --accent: var(--ch-accent);
-  --accent-2: #006876;
-  --accent-3: #8c2e87;
+  --accent-2: #006e41;
+  --accent-3: #494cb6;
   --code-bg: #fafafa;
   --code-border: #c4c4c4;
   --code-ink: #121212;
-  --sky: #8c2e87;
+  --sky: #494cb6;
   --sky-bg: #ffffff;
-  --emerald: #006876;
+  --emerald: #006e41;
   --emerald-bg: #ffffff;
-  --amber: #715900;
+  --amber: #a22d00;
   --amber-bg: #ffffff;
-  --rose: #715900;
+  --rose: #a22d00;
   --rose-bg: #ffffff;
   --font-sans: "Open Sans", "Inter", "Liberation Sans", "DejaVu Sans", system-ui, sans-serif;
   --font-serif: "Literata", "Charter", Georgia, serif;
@@ -212,9 +212,9 @@ html, body {
   width: 100%;
 }
 
-.pdf-triad-rule > span:nth-child(1) { background: #8c2e87; }
-.pdf-triad-rule > span:nth-child(2) { background: #006876; }
-.pdf-triad-rule > span:nth-child(3) { background: #715900; }
+.pdf-triad-rule > span:nth-child(1) { background: #494cb6; }
+.pdf-triad-rule > span:nth-child(2) { background: #006e41; }
+.pdf-triad-rule > span:nth-child(3) { background: #a22d00; }
 
 .pdf-title-page .tp-center {
   margin: auto 0;
@@ -888,7 +888,7 @@ article.pdf-chapter {
 
 .pdf-station-node.is-super {
   color: #ffffff;
-  background: #8c2e87;
+  background: #494cb6;
   border-color: #475569;
 }
 
@@ -1056,13 +1056,13 @@ blockquote > p:last-child {
 
 blockquote.pdf-callout-boundary {
   background: #ffffff;
-  border: 0.45pt solid #e2cde2;
-  border-left: 2pt solid #8c2e87;
+  border: 0.45pt solid #d7d8ef;
+  border-left: 2pt solid #494cb6;
   border-radius: 0 1.5pt 1.5pt 0;
 }
 
 blockquote.pdf-callout-boundary > p:first-child > strong:first-child {
-  color: #6f226b;
+  color: #3a3d92;
   font-family: var(--mono-font);
   font-size: 7.4pt;
   letter-spacing: 0.02em;
@@ -1070,13 +1070,13 @@ blockquote.pdf-callout-boundary > p:first-child > strong:first-child {
 
 blockquote.pdf-callout-praxis {
   background: #ffffff;
-  border: 0.45pt solid #e3ddc9;
-  border-left: 2pt solid #715900;
+  border: 0.45pt solid #ebd1c7;
+  border-left: 2pt solid #a22d00;
   border-radius: 0 1.5pt 1.5pt 0;
 }
 
 blockquote.pdf-callout-praxis > p:first-child > strong:first-child {
-  color: #5a4700;
+  color: #822400;
   font-family: var(--mono-font);
   font-size: 7.4pt;
   letter-spacing: 0.02em;
@@ -1146,9 +1146,9 @@ blockquote.pdf-callout-praxis > p:first-child > strong:first-child {
   color: var(--ink-strong);
 }
 
-.pdf-mm-chip--epi { color: #8c2e87; border-color: #dfc2de; background: #ffffff; }
-.pdf-mm-chip--vital { color: #006876; border-color: #b8dce1; background: #ffffff; }
-.pdf-mm-chip--gov { color: #715900; border-color: #dcd3b4; background: #ffffff; }
+.pdf-mm-chip--epi { color: #494cb6; border-color: #cccdeb; background: #ffffff; }
+.pdf-mm-chip--vital { color: #006e41; border-color: #b8d6ca; background: #ffffff; }
+.pdf-mm-chip--gov { color: #a22d00; border-color: #e5c4b8; background: #ffffff; }
 
 .pdf-mm-exposure {
   font-family: var(--mono-font);
@@ -1163,7 +1163,7 @@ blockquote.pdf-callout-praxis > p:first-child > strong:first-child {
 }
 
 .pdf-mm-exposure.is-keystone {
-  color: #006876;
+  color: #006e41;
 }
 
 /* Learning Outcomes & Chapter Bridge Plates */

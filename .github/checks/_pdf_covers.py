@@ -490,9 +490,9 @@ def build_cover_svg(meta: dict[str, str], chrome: dict | None = None) -> str:
     tri_points = f"{v_epi[0]:.2f},{v_epi[1]:.2f} {v_gov[0]:.2f},{v_gov[1]:.2f} {v_vital[0]:.2f},{v_vital[1]:.2f}"
 
     arc_specs = [
-        (168.0, 252.0, "#00c9e1", "T", "1"),
-        (-72.0, 12.0, "#e98ce1", "T", "2"),
-        (48.0, 132.0, "#d9ad09", "T", "3"),
+        (168.0, 252.0, "#48cf8a", "T", "1"),
+        (-72.0, 12.0, "#9fabff", "T", "2"),
+        (48.0, 132.0, "#ff906f", "T", "3"),
     ]
     arc_svg: list[str] = []
     guard_svg: list[str] = []
@@ -603,9 +603,9 @@ def build_cover_svg(meta: dict[str, str], chrome: dict | None = None) -> str:
     spec_hdg_x = 610 if is_rtl else 140
     spec_rect_x, spec_txt_x = (592, 574) if is_rtl else (140, 176)
     spec_rows = [
-        (300, 316, "#e98ce1", "epi", epi_lbl),
-        (354, 370, "#00c9e1", "vital", vital_lbl),
-        (408, 424, "#d9ad09", "gov", gov_lbl),
+        (300, 316, "#9fabff", "epi", epi_lbl),
+        (354, 370, "#48cf8a", "vital", vital_lbl),
+        (408, 424, "#ff906f", "gov", gov_lbl),
     ]
     spec_row_svg = "\n".join(
         f'      <rect x="{spec_rect_x}" y="{ry}" width="18" height="18" fill="{col}"/>\n'
@@ -708,23 +708,23 @@ def build_cover_svg(meta: dict[str, str], chrome: dict | None = None) -> str:
     <g>
       <!-- Archive / S_epi -->
       <circle cx="{v_epi[0]:.2f}" cy="{v_epi[1]:.2f}" r="34" fill="#000000"/>
-      <circle cx="{v_epi[0]:.2f}" cy="{v_epi[1]:.2f}" r="28" fill="#000000" stroke="#e98ce1" stroke-width="5"/>
-      <circle cx="{v_epi[0]:.2f}" cy="{v_epi[1]:.2f}" r="10" fill="#e98ce1"/>
-      <rect x="{v_epi[0] - pw_epi / 2.0:.1f}" y="{v_epi[1] - 110.0:.1f}" width="{pw_epi:.1f}" height="48" rx="6" fill="#000000" fill-opacity="0.95" stroke="#e98ce1" stroke-opacity="0.72" stroke-width="1.6"/>
+      <circle cx="{v_epi[0]:.2f}" cy="{v_epi[1]:.2f}" r="28" fill="#000000" stroke="#9fabff" stroke-width="5"/>
+      <circle cx="{v_epi[0]:.2f}" cy="{v_epi[1]:.2f}" r="10" fill="#9fabff"/>
+      <rect x="{v_epi[0] - pw_epi / 2.0:.1f}" y="{v_epi[1] - 110.0:.1f}" width="{pw_epi:.1f}" height="48" rx="6" fill="#000000" fill-opacity="0.95" stroke="#9fabff" stroke-opacity="0.72" stroke-width="1.6"/>
       <text class="cov-mono" x="{v_epi[0]:.1f}" y="{v_epi[1] - 78:.1f}" text-anchor="middle"{v_dir} fill="#ffffff" font-family="{mono_stack}" font-size="28" font-weight="600"{v_ls}>{xml_escape_text(v_arch_lbl)} · S<tspan dy="5" font-size="20">epi</tspan></text>
 
       <!-- World / S_vital -->
       <circle cx="{v_vital[0]:.2f}" cy="{v_vital[1]:.2f}" r="34" fill="#000000"/>
-      <circle cx="{v_vital[0]:.2f}" cy="{v_vital[1]:.2f}" r="28" fill="#000000" stroke="#00c9e1" stroke-width="5"/>
-      <circle cx="{v_vital[0]:.2f}" cy="{v_vital[1]:.2f}" r="10" fill="#00c9e1"/>
-      <rect x="{v_vital[0] - pw_vital / 2.0:.1f}" y="{v_vital[1] + 56.0:.1f}" width="{pw_vital:.1f}" height="48" rx="6" fill="#000000" fill-opacity="0.95" stroke="#00c9e1" stroke-opacity="0.72" stroke-width="1.6"/>
+      <circle cx="{v_vital[0]:.2f}" cy="{v_vital[1]:.2f}" r="28" fill="#000000" stroke="#48cf8a" stroke-width="5"/>
+      <circle cx="{v_vital[0]:.2f}" cy="{v_vital[1]:.2f}" r="10" fill="#48cf8a"/>
+      <rect x="{v_vital[0] - pw_vital / 2.0:.1f}" y="{v_vital[1] + 56.0:.1f}" width="{pw_vital:.1f}" height="48" rx="6" fill="#000000" fill-opacity="0.95" stroke="#48cf8a" stroke-opacity="0.72" stroke-width="1.6"/>
       <text class="cov-mono" x="{v_vital[0]:.1f}" y="{v_vital[1] + 88:.1f}" text-anchor="middle"{v_dir} fill="#ffffff" font-family="{mono_stack}" font-size="28" font-weight="600"{v_ls}>{xml_escape_text(v_world_lbl)} · S<tspan dy="5" font-size="20">vital</tspan></text>
 
       <!-- Institution / S_gov -->
       <circle cx="{v_gov[0]:.2f}" cy="{v_gov[1]:.2f}" r="34" fill="#000000"/>
-      <circle cx="{v_gov[0]:.2f}" cy="{v_gov[1]:.2f}" r="28" fill="#000000" stroke="#d9ad09" stroke-width="5"/>
-      <circle cx="{v_gov[0]:.2f}" cy="{v_gov[1]:.2f}" r="10" fill="#d9ad09"/>
-      <rect x="{v_gov[0] - pw_gov / 2.0:.1f}" y="{v_gov[1] + 56.0:.1f}" width="{pw_gov:.1f}" height="48" rx="6" fill="#000000" fill-opacity="0.95" stroke="#d9ad09" stroke-opacity="0.72" stroke-width="1.6"/>
+      <circle cx="{v_gov[0]:.2f}" cy="{v_gov[1]:.2f}" r="28" fill="#000000" stroke="#ff906f" stroke-width="5"/>
+      <circle cx="{v_gov[0]:.2f}" cy="{v_gov[1]:.2f}" r="10" fill="#ff906f"/>
+      <rect x="{v_gov[0] - pw_gov / 2.0:.1f}" y="{v_gov[1] + 56.0:.1f}" width="{pw_gov:.1f}" height="48" rx="6" fill="#000000" fill-opacity="0.95" stroke="#ff906f" stroke-opacity="0.72" stroke-width="1.6"/>
       <text class="cov-mono" x="{v_gov[0]:.1f}" y="{v_gov[1] + 88:.1f}" text-anchor="middle"{v_dir} fill="#ffffff" font-family="{mono_stack}" font-size="28" font-weight="600"{v_ls}>{xml_escape_text(v_inst_lbl)} · S<tspan dy="5" font-size="20">gov</tspan></text>
     </g>"""
     plinth_body = f"""  <text class="cov-mono" {plinth_attrs} y="1866" fill="#424242" font-family="{mono_stack}" font-size="32" font-weight="500">{xml_escape_text(plinth_kicker)}</text>
@@ -734,7 +734,7 @@ def build_cover_svg(meta: dict[str, str], chrome: dict | None = None) -> str:
         cover_aria,
         "cov-chamber-clip",
         chamber_body,
-        ("#715900", "#006876", "#8c2e87") if is_rtl else ("#8c2e87", "#006876", "#715900"),
+        ("#a22d00", "#006e41", "#494cb6") if is_rtl else ("#494cb6", "#006e41", "#a22d00"),
         plinth_body,
         mono_stack=mono_stack,
         sans_stack=sans_stack,
@@ -788,9 +788,9 @@ def _triad_emblem_primitives(
     if center_dot_r > 0:
         lines.append(f'{indent}<circle cx="{cx}" cy="{cy}" r="{center_dot_r}" fill="#475569"/>')
     for nx, ny, col in (
-        (cx, top_y, "#8c2e87"),
-        (left_x, bot_y, "#006876"),
-        (right_x, bot_y, "#715900"),
+        (cx, top_y, "#494cb6"),
+        (left_x, bot_y, "#006e41"),
+        (right_x, bot_y, "#a22d00"),
     ):
         lines.append(f'{indent}<circle cx="{nx}" cy="{ny}" r="{r_node}" fill="#ffffff" stroke="{col}" stroke-width="{node_sw}"/>')
     return "\n".join(lines)
@@ -897,9 +897,9 @@ def build_epigraph_html(meta: dict[str, str], chrome: dict | None = None) -> str
       <line x1="2" y1="18" x2="7" y2="18" stroke="#bcc4cf" stroke-width="1"/>
       <line x1="81" y1="18" x2="86" y2="18" stroke="#bcc4cf" stroke-width="1"/>
       <path d="M 44 18 C 34 5, 10 5, 10 18 C 10 31, 34 31, 44 18 C 54 5, 78 5, 78 18 C 78 31, 54 31, 44 18 Z" fill="none" stroke="#475569" stroke-width="2.1" stroke-linejoin="round"/>
-      <circle cx="22" cy="18" r="2.1" fill="#8c2e87"/>
-      <circle cx="44" cy="18" r="2.1" fill="#006876"/>
-      <circle cx="66" cy="18" r="2.1" fill="#715900"/>
+      <circle cx="22" cy="18" r="2.1" fill="#494cb6"/>
+      <circle cx="44" cy="18" r="2.1" fill="#006e41"/>
+      <circle cx="66" cy="18" r="2.1" fill="#a22d00"/>
     </svg>"""
 
     def render_entry(idx: int) -> str:
@@ -990,7 +990,7 @@ def build_presentation_html(meta: dict[str, str], chrome: dict | None = None) ->
     def_pr = DEFAULT_CHROME_EN["presentation"]
 
     triad_items = pr.get("cards") if isinstance(pr.get("cards"), list) and len(pr["cards"]) == 3 else def_pr["cards"]
-    accents = ["#8c2e87", "#006876", "#715900"]
+    accents = ["#494cb6", "#006e41", "#a22d00"]
     triad_nodes: list[str] = []
     for idx, item in enumerate(triad_items):
         c = item if isinstance(item, dict) else def_pr["cards"][idx]
@@ -1058,7 +1058,7 @@ _PLATE_B_PRISM = (
     (-0.330583, 0.739876, -0.409293),
     (-0.263301, -0.676658, 0.939959),
 )
-_PLATE_DEFAULT_HUE = 90.0  # T5 (575 nm · Yellow · DEFAULT_POS = 215)
+_PLATE_DEFAULT_HUE = 36.9  # T7 (666 nm · Red · DEFAULT_POS = 306)
 _PLATE_FILTER_KIND: dict[str, tuple[str, float, float]] = {
     "opening-plate.jpg": ("spectrum", 0.0, _PLATE_DEFAULT_HUE),
     "part-i-plate.jpg": ("single", 36.0, 312.0),     # Part I   · 360 nm · Ultraviolet (T1)
@@ -1209,7 +1209,7 @@ def _build_plate_filter_svg_def(filename: str, filter_id: str) -> str:
 
 
 def build_art_plate_html(filename: str, css_mod: str, aria_label: str, alt_text: str) -> str:
-    """Embed a full-bleed hand-drawn editorial plate from book-src/plates/ with T3 Light filter."""
+    """Embed a full-bleed hand-drawn editorial plate from book-src/plates/ with T7 (666 nm) Light default filter."""
     plate_path = os.path.join(PLATES_DIR, filename)
     if not os.path.isfile(plate_path):
         raise FileNotFoundError(f"Missing PDF art plate asset: {plate_path}")
@@ -1294,8 +1294,8 @@ def build_back_cover_svg(meta: dict[str, str], chrome: dict | None = None) -> st
 
     bc_panels = bc.get("cards") if isinstance(bc.get("cards"), list) and len(bc["cards"]) == 3 else def_bc["cards"]
     panel_xs = [1380, 760, 140] if is_rtl else [140, 760, 1380]
-    panel_accents = ["#ff48ee", "#00e8ff", "#ffc600"]
-    panel_tag_colors = ["#a21caf", "#007285", "#8a6200"]
+    panel_accents = ["#808aff", "#00d985", "#ff5821"]
+    panel_tag_colors = ["#494cb6", "#006e41", "#a22d00"]
     panels_svg: list[str] = []
     for idx in range(3):
         cx = panel_xs[idx]
@@ -1463,7 +1463,7 @@ def build_back_cover_svg(meta: dict[str, str], chrome: dict | None = None) -> st
         back_aria,
         "back-cov-chamber-clip",
         chamber_body,
-        ("#715900", "#006876", "#8c2e87") if is_rtl else ("#8c2e87", "#006876", "#715900"),
+        ("#a22d00", "#006e41", "#494cb6") if is_rtl else ("#494cb6", "#006e41", "#a22d00"),
         plinth_body,
         mono_stack=mono_stack,
         sans_stack=sans_stack,
@@ -1594,7 +1594,7 @@ def _build_part_motif_svg(part_key: str, bright: str, accent: str, cx: float = 1
 
     elif part_key == "part-ii":
         # Three orthogonal disciplinary strata planes (Math, Philosophy, Natural Science)
-        planes = [(-175, "#e98ce1"), (0, "#00c9e1"), (175, "#d9ad09")]
+        planes = [(-175, "#9fabff"), (0, "#48cf8a"), (175, "#ff906f")]
         for dy, col in planes:
             y = cy + dy
             pts = f"{cx - 260:.0f},{y:.0f} {cx:.0f},{y - 95:.0f} {cx + 260:.0f},{y:.0f} {cx:.0f},{y + 95:.0f}"
@@ -1619,7 +1619,7 @@ def _build_part_motif_svg(part_key: str, bright: str, accent: str, cx: float = 1
                 f'<polygon points="{pts}" fill="none" stroke="{bright}" stroke-opacity="{op:.2f}" '
                 f'stroke-width="2.6"{dash} stroke-linejoin="round"/>'
             )
-        for a, col in [(-90, "#e98ce1"), (150, "#00c9e1"), (30, "#d9ad09")]:
+        for a, col in [(-90, "#9fabff"), (150, "#48cf8a"), (30, "#ff906f")]:
             vx = cx + 340 * math.cos(math.radians(a))
             vy = cy + 340 * math.sin(math.radians(a))
             elems.append(f'<line x1="{cx:.0f}" y1="{cy:.0f}" x2="{vx:.1f}" y2="{vy:.1f}" stroke="#e6eaf0" stroke-opacity="0.22" stroke-width="1.5"/>')
@@ -1630,7 +1630,7 @@ def _build_part_motif_svg(part_key: str, bright: str, accent: str, cx: float = 1
     elif part_key == "part-iv":
         # Cyclic sequential mediation loop with 3 filter gates
         r_loop = 310.0
-        for d0, d1, col in [(166, 254, "#00c9e1"), (-74, 14, "#e98ce1"), (46, 134, "#d9ad09")]:
+        for d0, d1, col in [(166, 254, "#48cf8a"), (-74, 14, "#9fabff"), (46, 134, "#ff906f")]:
             r0, r1 = math.radians(d0), math.radians(d1)
             x0, y0 = cx + r_loop * math.cos(r0), cy + r_loop * math.sin(r0)
             x1, y1 = cx + r_loop * math.cos(r1), cy + r_loop * math.sin(r1)
@@ -1638,7 +1638,7 @@ def _build_part_motif_svg(part_key: str, bright: str, accent: str, cx: float = 1
             mid = math.radians(0.5 * (d0 + d1))
             gx, gy = cx + r_loop * math.cos(mid), cy + r_loop * math.sin(mid)
             elems.append(f'<rect x="{gx - 18:.1f}" y="{gy - 18:.1f}" width="36" height="36" fill="#000000" stroke="{col}" stroke-width="3"/>')
-        for a, col in [(-90, "#e98ce1"), (150, "#00c9e1"), (30, "#d9ad09")]:
+        for a, col in [(-90, "#9fabff"), (150, "#48cf8a"), (30, "#ff906f")]:
             vx, vy = cx + r_loop * math.cos(math.radians(a)), cy + r_loop * math.sin(math.radians(a))
             elems.append(f'<circle cx="{vx:.1f}" cy="{vy:.1f}" r="16" fill="#000000" stroke="{col}" stroke-width="4"/>')
 
