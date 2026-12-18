@@ -2398,3 +2398,2417 @@ impl<T> NoveltyIntakeGate<T> {
                 let issuer: [u8; 32] = rec.payload[off + 32..off + 64]
                     .try_into()
                     .map_err(|_| HostError::InvalidConfiguration("corrupt overflow issuer"))?;
+                let fp: [u8; 32] = rec.payload[off + 64..off + 96]
+                    .try_into()
+                    .map_err(|_| HostError::InvalidConfiguration("corrupt overflow fp"))?;
+                let ovf_seq = u64::from_le_bytes(
+                    rec.payload[off + 96..off + 104]
+                        .try_into()
+                        .map_err(|_| HostError::InvalidConfiguration("corrupt overflow seq"))?,
+                );
+                let rec_sec = u64::from_le_bytes(
+                    rec.payload[off + 104..off + 112]
+                        .try_into()
+                        .map_err(|_| HostError::InvalidConfiguration("corrupt overflow sec"))?,
+                );
+                let sealed_len_u32 = u32::from_le_bytes(
+                    rec.payload[off + 112..off + 116]
+                        .try_into()
+                        .map_err(|_| HostError::InvalidConfiguration("corrupt overflow payload len"))?,
+                );
+                let sealed_len = usize::try_from(sealed_len_u32)
+                    .map_err(|_| HostError::InvalidConfiguration("corrupt overflow len cast"))?;
+                if sealed_len > MAX_SEALED_OVERFLOW_PAYLOAD_BYTES
+                    || rec.payload.len() != min_ovf_len + sealed_len
+                {
+                    return Err(HostError::InvalidConfiguration("corrupt overflow payload bounds"));
+                }
+                self.imminent_overflow_events = self.imminent_overflow_events.saturating_add(1);
+                self.overflow_escalation_seq = self.overflow_escalation_seq.max(ovf_seq);
+                self.overflow_last_sec = self.overflow_last_sec.max(rec_sec);
+                self.overflow_s3_star_escalation = true;
+                self.overflow_fingerprints.insert(fp);
+                let cur = self.overflow_by_issuer.get(&issuer).copied().unwrap_or(0);
+                self.overflow_by_issuer.insert(issuer, cur.saturating_add(1));
+                self.imminent_corroborators.entry(fp).or_default().insert(issuer);
+                self.rehydrated_imminent_overflow.push_back((
+                    seq,
+                    issuer,
+                    fp,
+                    rec.payload[min_ovf_len..min_ovf_len + sealed_len].to_vec(),
+                ));
+                let prev_sec = self.issuer_last_sec.get(&issuer).copied().unwrap_or(0);
+                self.issuer_last_sec.insert(issuer, prev_sec.max(rec_sec));
+                replayed = replayed.saturating_add(1);
+            } else if rec.payload.len() == ovf_insp_v1_len
+                && rec.payload.starts_with(DOMAIN_IMMINENT_OVERFLOW_INSPECTED_V1)
+            {
+                let off = DOMAIN_IMMINENT_OVERFLOW_INSPECTED_V1.len();
+                let rec_custodian: [u8; 32] = rec.payload[off..off + 32]
+                    .try_into()
+                    .map_err(|_| HostError::InvalidConfiguration("corrupt v1 ovf insp custodian"))?;
+                if rec_custodian == self.custodian_pk {
+                    return Err(HostError::MalformedSignature);
+                }
+            } else if rec.payload.len() == ovf_insp_len
+                && rec.payload.starts_with(DOMAIN_IMMINENT_OVERFLOW_INSPECTED)
+            {
+                let off = DOMAIN_IMMINENT_OVERFLOW_INSPECTED.len();
+                let rec_custodian: [u8; 32] = rec.payload[off..off + 32]
+                    .try_into()
+                    .map_err(|_| HostError::InvalidConfiguration("corrupt ovf insp custodian"))?;
+                let rec_auditor: [u8; 32] = rec.payload[off + 32..off + 64]
+                    .try_into()
+                    .map_err(|_| HostError::InvalidConfiguration("corrupt ovf insp auditor"))?;
+                if rec_custodian != self.custodian_pk || rec_auditor != self.s3_star_auditor_pk {
+                    continue;
+                }
+                let target_seq = u64::from_le_bytes(
+                    rec.payload[off + 64..off + 72]
+                        .try_into()
+                        .map_err(|_| HostError::InvalidConfiguration("corrupt ovf insp seq"))?,
+                );
+                let rec_sec = u64::from_le_bytes(
+                    rec.payload[off + 72..off + 80]
+                        .try_into()
+                        .map_err(|_| HostError::InvalidConfiguration("corrupt ovf insp sec"))?,
+                );
+                let s3_sig: [u8; 64] = rec.payload[off + 80..off + 144]
+                    .try_into()
+                    .map_err(|_| HostError::InvalidConfiguration("corrupt ovf insp sig"))?;
+                self.verify_overflow_inspect_sig(true, target_seq, rec_sec, &s3_sig)?;
+                if let Some(pos) = self
+                    .rehydrated_imminent_overflow
+                    .iter()
+                    .position(|(s, _, _, _)| *s == target_seq)
+                {
+                    if let Some((_, issuer, fp, _)) =
+                        self.rehydrated_imminent_overflow.remove(pos)
+                    {
+                        self.release_imminent_overflow_accounting(issuer, fp);
+                    }
+                }
+                replayed = replayed.saturating_add(1);
+            } else if rec.payload.len() == clr_ovf_v1_len
+                && rec.payload.starts_with(DOMAIN_IMMINENT_OVERFLOW_CLEAR_V1)
+            {
+                let off = DOMAIN_IMMINENT_OVERFLOW_CLEAR_V1.len();
+                let rec_custodian: [u8; 32] = rec.payload[off..off + 32]
+                    .try_into()
+                    .map_err(|_| HostError::InvalidConfiguration("corrupt v1 ovf clr custodian"))?;
+                let rec_auditor: [u8; 32] = rec.payload[off + 32..off + 64]
+                    .try_into()
+                    .map_err(|_| HostError::InvalidConfiguration("corrupt v1 ovf clr auditor"))?;
+                if rec_custodian == self.custodian_pk && rec_auditor == self.s3_star_auditor_pk {
+                    return Err(HostError::MalformedSignature);
+                }
+            } else if rec.payload.len() == clr_ovf_len
+                && rec.payload.starts_with(DOMAIN_IMMINENT_OVERFLOW_CLEAR)
+            {
+                let off = DOMAIN_IMMINENT_OVERFLOW_CLEAR.len();
+                let rec_custodian: [u8; 32] = rec.payload[off..off + 32]
+                    .try_into()
+                    .map_err(|_| HostError::InvalidConfiguration("corrupt overflow clear custodian"))?;
+                let rec_auditor: [u8; 32] = rec.payload[off + 32..off + 64]
+                    .try_into()
+                    .map_err(|_| HostError::InvalidConfiguration("corrupt overflow clear auditor"))?;
+                if rec_custodian != self.custodian_pk || rec_auditor != self.s3_star_auditor_pk {
+                    continue;
+                }
+                let clr_seq = u64::from_le_bytes(
+                    rec.payload[off + 64..off + 72]
+                        .try_into()
+                        .map_err(|_| HostError::InvalidConfiguration("corrupt overflow clear seq"))?,
+                );
+                let rec_sec = u64::from_le_bytes(
+                    rec.payload[off + 72..off + 80]
+                        .try_into()
+                        .map_err(|_| HostError::InvalidConfiguration("corrupt overflow clear sec"))?,
+                );
+                let audit_digest: [u8; 32] = rec.payload[off + 80..off + 112]
+                    .try_into()
+                    .map_err(|_| HostError::InvalidConfiguration("corrupt overflow clear digest"))?;
+                let s3_sig: [u8; 64] = rec.payload[off + 112..off + 176]
+                    .try_into()
+                    .map_err(|_| HostError::InvalidConfiguration("corrupt overflow clear sig"))?;
+                let expected_msg =
+                    self.overflow_clearance_message(clr_seq, &audit_digest, rec_sec);
+                let s3_vk = VerifyingKey::from_bytes(&self.s3_star_auditor_pk)
+                    .map_err(|_| HostError::MalformedSignature)?;
+                s3_vk
+                    .verify_strict(&expected_msg, &Signature::from_bytes(&s3_sig))
+                    .map_err(|_| HostError::MalformedSignature)?;
+                self.overflow_last_sec = self.overflow_last_sec.max(rec_sec);
+                if clr_seq >= self.overflow_escalation_seq {
+                    self.overflow_escalation_seq = clr_seq;
+                    self.overflow_s3_star_escalation = false;
+                    self.rehydrated_imminent_overflow.clear();
+                    self.overflow_by_issuer.clear();
+                    for fp in std::mem::take(&mut self.overflow_fingerprints) {
+                        if !self.active_imminent_fingerprints.contains(&fp) {
+                            self.imminent_corroborators.remove(&fp);
+                        }
+                    }
+                }
+                replayed = replayed.saturating_add(1);
+            } else if rec.payload.len() >= min_disc_ovf_len
+                && rec.payload.starts_with(DOMAIN_DISCRETIONARY_OVERFLOW)
+            {
+                let off = DOMAIN_DISCRETIONARY_OVERFLOW.len();
+                let rec_custodian: [u8; 32] = rec.payload[off..off + 32]
+                    .try_into()
+                    .map_err(|_| HostError::InvalidConfiguration("corrupt disc overflow custodian"))?;
+                if rec_custodian != self.custodian_pk {
+                    continue;
+                }
+                let issuer: [u8; 32] = rec.payload[off + 32..off + 64]
+                    .try_into()
+                    .map_err(|_| HostError::InvalidConfiguration("corrupt disc overflow issuer"))?;
+                let fp: [u8; 32] = rec.payload[off + 64..off + 96]
+                    .try_into()
+                    .map_err(|_| HostError::InvalidConfiguration("corrupt disc overflow fp"))?;
+                let disc_seq = u64::from_le_bytes(
+                    rec.payload[off + 96..off + 104]
+                        .try_into()
+                        .map_err(|_| HostError::InvalidConfiguration("corrupt disc overflow seq"))?,
+                );
+                let rec_sec = u64::from_le_bytes(
+                    rec.payload[off + 104..off + 112]
+                        .try_into()
+                        .map_err(|_| HostError::InvalidConfiguration("corrupt disc overflow sec"))?,
+                );
+                let sealed_len_u32 = u32::from_le_bytes(
+                    rec.payload[off + 112..off + 116]
+                        .try_into()
+                        .map_err(|_| HostError::InvalidConfiguration("corrupt disc overflow len"))?,
+                );
+                let sealed_len = usize::try_from(sealed_len_u32)
+                    .map_err(|_| HostError::InvalidConfiguration("corrupt disc overflow len cast"))?;
+                if sealed_len > MAX_SEALED_OVERFLOW_PAYLOAD_BYTES
+                    || rec.payload.len() != min_disc_ovf_len + sealed_len
+                {
+                    return Err(HostError::InvalidConfiguration("corrupt disc overflow bounds"));
+                }
+                self.discretionary_overflow_events =
+                    self.discretionary_overflow_events.saturating_add(1);
+                self.discretionary_overflow_seq = self.discretionary_overflow_seq.max(disc_seq);
+                self.discretionary_overflow_last_sec =
+                    self.discretionary_overflow_last_sec.max(rec_sec);
+                self.discretionary_overflow_throttle = true;
+                self.discretionary_overflow_fingerprints.insert(fp);
+                let cur = self
+                    .discretionary_overflow_by_issuer
+                    .get(&issuer)
+                    .copied()
+                    .unwrap_or(0);
+                self.discretionary_overflow_by_issuer
+                    .insert(issuer, cur.saturating_add(1));
+                self.rehydrated_discretionary_overflow.push_back((
+                    seq,
+                    issuer,
+                    fp,
+                    rec.payload[min_disc_ovf_len..min_disc_ovf_len + sealed_len].to_vec(),
+                ));
+                let prev_sec = self.issuer_last_sec.get(&issuer).copied().unwrap_or(0);
+                self.issuer_last_sec.insert(issuer, prev_sec.max(rec_sec));
+                replayed = replayed.saturating_add(1);
+            } else if rec.payload.len() == disc_insp_v1_len
+                && rec.payload.starts_with(DOMAIN_DISCRETIONARY_OVERFLOW_INSPECTED_V1)
+            {
+                let off = DOMAIN_DISCRETIONARY_OVERFLOW_INSPECTED_V1.len();
+                let rec_custodian: [u8; 32] = rec.payload[off..off + 32]
+                    .try_into()
+                    .map_err(|_| {
+                        HostError::InvalidConfiguration("corrupt v1 disc insp custodian")
+                    })?;
+                if rec_custodian == self.custodian_pk {
+                    return Err(HostError::MalformedSignature);
+                }
+            } else if rec.payload.len() == disc_insp_len
+                && rec.payload.starts_with(DOMAIN_DISCRETIONARY_OVERFLOW_INSPECTED)
+            {
+                let off = DOMAIN_DISCRETIONARY_OVERFLOW_INSPECTED.len();
+                let rec_custodian: [u8; 32] = rec.payload[off..off + 32]
+                    .try_into()
+                    .map_err(|_| HostError::InvalidConfiguration("corrupt disc insp custodian"))?;
+                let rec_auditor: [u8; 32] = rec.payload[off + 32..off + 64]
+                    .try_into()
+                    .map_err(|_| HostError::InvalidConfiguration("corrupt disc insp auditor"))?;
+                if rec_custodian != self.custodian_pk || rec_auditor != self.s3_star_auditor_pk {
+                    continue;
+                }
+                let target_seq = u64::from_le_bytes(
+                    rec.payload[off + 64..off + 72]
+                        .try_into()
+                        .map_err(|_| HostError::InvalidConfiguration("corrupt disc insp seq"))?,
+                );
+                let rec_sec = u64::from_le_bytes(
+                    rec.payload[off + 72..off + 80]
+                        .try_into()
+                        .map_err(|_| HostError::InvalidConfiguration("corrupt disc insp sec"))?,
+                );
+                let s3_sig: [u8; 64] = rec.payload[off + 80..off + 144]
+                    .try_into()
+                    .map_err(|_| HostError::InvalidConfiguration("corrupt disc insp sig"))?;
+                self.verify_overflow_inspect_sig(false, target_seq, rec_sec, &s3_sig)?;
+                if let Some(pos) = self
+                    .rehydrated_discretionary_overflow
+                    .iter()
+                    .position(|(s, _, _, _)| *s == target_seq)
+                {
+                    if let Some((_, issuer, fp, _)) =
+                        self.rehydrated_discretionary_overflow.remove(pos)
+                    {
+                        self.release_discretionary_overflow_accounting(issuer, fp);
+                    }
+                }
+                replayed = replayed.saturating_add(1);
+            } else if rec.payload.len() == clr_disc_v1_len
+                && rec.payload.starts_with(DOMAIN_DISCRETIONARY_OVERFLOW_CLEAR_V1)
+            {
+                let off = DOMAIN_DISCRETIONARY_OVERFLOW_CLEAR_V1.len();
+                let rec_custodian: [u8; 32] = rec.payload[off..off + 32]
+                    .try_into()
+                    .map_err(|_| HostError::InvalidConfiguration("corrupt v1 disc clr custodian"))?;
+                let rec_auditor: [u8; 32] = rec.payload[off + 32..off + 64]
+                    .try_into()
+                    .map_err(|_| HostError::InvalidConfiguration("corrupt v1 disc clr auditor"))?;
+                if rec_custodian == self.custodian_pk && rec_auditor == self.s3_star_auditor_pk {
+                    return Err(HostError::MalformedSignature);
+                }
+            } else if rec.payload.len() == clr_disc_len
+                && rec.payload.starts_with(DOMAIN_DISCRETIONARY_OVERFLOW_CLEAR)
+            {
+                let off = DOMAIN_DISCRETIONARY_OVERFLOW_CLEAR.len();
+                let rec_custodian: [u8; 32] = rec.payload[off..off + 32]
+                    .try_into()
+                    .map_err(|_| HostError::InvalidConfiguration("corrupt disc clear custodian"))?;
+                let rec_auditor: [u8; 32] = rec.payload[off + 32..off + 64]
+                    .try_into()
+                    .map_err(|_| HostError::InvalidConfiguration("corrupt disc clear auditor"))?;
+                if rec_custodian != self.custodian_pk || rec_auditor != self.s3_star_auditor_pk {
+                    continue;
+                }
+                let clr_seq = u64::from_le_bytes(
+                    rec.payload[off + 64..off + 72]
+                        .try_into()
+                        .map_err(|_| HostError::InvalidConfiguration("corrupt disc clear seq"))?,
+                );
+                let rec_sec = u64::from_le_bytes(
+                    rec.payload[off + 72..off + 80]
+                        .try_into()
+                        .map_err(|_| HostError::InvalidConfiguration("corrupt disc clear sec"))?,
+                );
+                let audit_digest: [u8; 32] = rec.payload[off + 80..off + 112]
+                    .try_into()
+                    .map_err(|_| HostError::InvalidConfiguration("corrupt disc clear digest"))?;
+                let s3_sig: [u8; 64] = rec.payload[off + 112..off + 176]
+                    .try_into()
+                    .map_err(|_| HostError::InvalidConfiguration("corrupt disc clear sig"))?;
+                let expected_msg = self.discretionary_overflow_clearance_message(
+                    clr_seq,
+                    &audit_digest,
+                    rec_sec,
+                );
+                let s3_vk = VerifyingKey::from_bytes(&self.s3_star_auditor_pk)
+                    .map_err(|_| HostError::MalformedSignature)?;
+                s3_vk
+                    .verify_strict(&expected_msg, &Signature::from_bytes(&s3_sig))
+                    .map_err(|_| HostError::MalformedSignature)?;
+                self.discretionary_overflow_last_sec =
+                    self.discretionary_overflow_last_sec.max(rec_sec);
+                if clr_seq >= self.discretionary_overflow_seq {
+                    self.discretionary_overflow_seq = clr_seq;
+                    self.discretionary_overflow_throttle = false;
+                    self.discretionary_overflow_fingerprints.clear();
+                    self.discretionary_overflow_by_issuer.clear();
+                    self.rehydrated_discretionary_overflow.clear();
+                }
+                replayed = replayed.saturating_add(1);
+            } else if rec.payload.len() >= min_wd_ovf_len
+                && rec.payload.starts_with(DOMAIN_WATCHDOG_OVERFLOW)
+            {
+                let off = DOMAIN_WATCHDOG_OVERFLOW.len();
+                let rec_custodian: [u8; 32] = rec.payload[off..off + 32]
+                    .try_into()
+                    .map_err(|_| HostError::InvalidConfiguration("corrupt wd overflow custodian"))?;
+                if rec_custodian != self.custodian_pk {
+                    continue;
+                }
+                let fp: [u8; 32] = rec.payload[off + 64..off + 96]
+                    .try_into()
+                    .map_err(|_| HostError::InvalidConfiguration("corrupt wd overflow fp"))?;
+                let sealed_len_u32 = u32::from_le_bytes(
+                    rec.payload[off + 104..off + 108]
+                        .try_into()
+                        .map_err(|_| HostError::InvalidConfiguration("corrupt wd overflow len"))?,
+                );
+                let sealed_len = usize::try_from(sealed_len_u32)
+                    .map_err(|_| HostError::InvalidConfiguration("corrupt wd overflow len cast"))?;
+                if sealed_len > MAX_SEALED_OVERFLOW_PAYLOAD_BYTES
+                    || rec.payload.len() != min_wd_ovf_len + sealed_len
+                {
+                    return Err(HostError::InvalidConfiguration("corrupt wd overflow bounds"));
+                }
+                self.watchdog_overflow_events = self.watchdog_overflow_events.saturating_add(1);
+                self.watchdog_overflow_fingerprints.insert(fp);
+                replayed = replayed.saturating_add(1);
+            } else if rec.payload.len() >= min_admit_len
+                && rec.payload.starts_with(DOMAIN_NOVELTY_ADMIT)
+            {
+                let off = DOMAIN_NOVELTY_ADMIT.len();
+                let rec_custodian: [u8; 32] = rec.payload[off..off + 32]
+                    .try_into()
+                    .map_err(|_| HostError::InvalidConfiguration("corrupt admit custodian"))?;
+                if rec_custodian != self.custodian_pk {
+                    continue;
+                }
+                let track = rec.payload[off + 32];
+                let signer_pk: [u8; 32] = rec.payload[off + 33..off + 65]
+                    .try_into()
+                    .map_err(|_| HostError::InvalidConfiguration("corrupt admit signer"))?;
+                let fp: [u8; 32] = rec.payload[off + 65..off + 97]
+                    .try_into()
+                    .map_err(|_| HostError::InvalidConfiguration("corrupt admit fp"))?;
+                let rec_sec = u64::from_le_bytes(
+                    rec.payload[off + 97..off + 105]
+                        .try_into()
+                        .map_err(|_| HostError::InvalidConfiguration("corrupt admit sec"))?,
+                );
+                let raw_len_u32 = u32::from_le_bytes(
+                    rec.payload[off + 105..off + 109]
+                        .try_into()
+                        .map_err(|_| HostError::InvalidConfiguration("corrupt admit len"))?,
+                );
+                let raw_len = usize::try_from(raw_len_u32)
+                    .map_err(|_| HostError::InvalidConfiguration("corrupt admit len cast"))?;
+                if raw_len > MAX_SEALED_OVERFLOW_PAYLOAD_BYTES
+                    || rec.payload.len() != min_admit_len + raw_len
+                {
+                    return Err(HostError::InvalidConfiguration("corrupt admit bounds"));
+                }
+                let raw_bytes = &rec.payload[off + 109..off + 109 + raw_len];
+                if *blake3::hash(raw_bytes).as_bytes() != fp {
+                    return Err(HostError::InvalidConfiguration("corrupt admit blake3 digest"));
+                }
+                let sig: [u8; 64] = rec.payload[off + 109 + raw_len..off + 109 + raw_len + 64]
+                    .try_into()
+                    .map_err(|_| HostError::InvalidConfiguration("corrupt admit sig"))?;
+                let sig_msg = match track {
+                    0 => {
+                        let allowed_cur = self
+                            .allowed_watchdogs
+                            .as_ref()
+                            .is_some_and(|w| w.contains(&signer_pk));
+                        if !allowed_cur && !self.historical_watchdogs.contains(&signer_pk) {
+                            return Err(HostError::LeaseViolation(
+                                "unattested watchdog admit record in CONTINGENCY_TAPE",
+                            ));
+                        }
+                        Self::watchdog_clock_signing_payload(
+                            &self.custodian_pk,
+                            &signer_pk,
+                            rec_sec,
+                            raw_bytes,
+                        )
+                    }
+                    1 => {
+                        if !self.imminent_bucket.is_attested(&signer_pk)
+                            && !self.historical_workers.contains(&signer_pk)
+                        {
+                            return Err(HostError::LeaseViolation(
+                                "unattested worker admit record in CONTINGENCY_TAPE",
+                            ));
+                        }
+                        Self::worker_imminent_signing_payload(
+                            &self.custodian_pk,
+                            &signer_pk,
+                            rec_sec,
+                            raw_bytes,
+                        )
+                    }
+                    2 => {
+                        if !self.bucket.is_attested(&signer_pk)
+                            && !self.historical_workers.contains(&signer_pk)
+                        {
+                            return Err(HostError::LeaseViolation(
+                                "unattested discretionary admit record in CONTINGENCY_TAPE",
+                            ));
+                        }
+                        Self::discretionary_signing_payload(
+                            &self.custodian_pk,
+                            &signer_pk,
+                            rec_sec,
+                            raw_bytes,
+                        )
+                    }
+                    _ => {
+                        return Err(HostError::InvalidConfiguration("unknown admit track tag"));
+                    }
+                };
+                let vk = VerifyingKey::from_bytes(&signer_pk)
+                    .map_err(|_| HostError::MalformedSignature)?;
+                vk.verify_strict(&sig_msg, &Signature::from_bytes(&sig))
+                    .map_err(|_| HostError::MalformedSignature)?;
+                match track {
+                    0 => {
+                        let cur = self.clock_by_watchdog.get(&signer_pk).copied().unwrap_or(0);
+                        self.clock_by_watchdog.insert(signer_pk, cur.saturating_add(1));
+                        self.active_clock_fingerprints.insert(fp);
+                        self.rehydrated_clock_alerts.push_back((
+                            seq,
+                            signer_pk,
+                            fp,
+                            raw_bytes.to_vec(),
+                        ));
+                        let prev = self.watchdog_last_sec.get(&signer_pk).copied().unwrap_or(0);
+                        self.watchdog_last_sec.insert(signer_pk, prev.max(rec_sec));
+                    }
+                    1 => {
+                        let cur = self.immediate_by_issuer.get(&signer_pk).copied().unwrap_or(0);
+                        self.immediate_by_issuer.insert(signer_pk, cur.saturating_add(1));
+                        self.active_imminent_fingerprints.insert(fp);
+                        self.imminent_corroborators.entry(fp).or_default().insert(signer_pk);
+                        self.rehydrated_immediate.push_back((
+                            seq,
+                            signer_pk,
+                            fp,
+                            raw_bytes.to_vec(),
+                        ));
+                        let prev = self.issuer_last_sec.get(&signer_pk).copied().unwrap_or(0);
+                        self.issuer_last_sec.insert(signer_pk, prev.max(rec_sec));
+                    }
+                    _ => {
+                        let cur = self.pending_by_issuer.get(&signer_pk).copied().unwrap_or(0);
+                        self.pending_by_issuer.insert(signer_pk, cur.saturating_add(1));
+                        self.active_pending_fingerprints.insert(fp);
+                        self.rehydrated_pending.push_back((
+                            seq,
+                            signer_pk,
+                            fp,
+                            raw_bytes.to_vec(),
+                        ));
+                        let prev = self.issuer_last_sec.get(&signer_pk).copied().unwrap_or(0);
+                        self.issuer_last_sec.insert(signer_pk, prev.max(rec_sec));
+                    }
+                }
+                replayed = replayed.saturating_add(1);
+            } else if rec.payload.len() == consumed_v1_len
+                && rec.payload.starts_with(DOMAIN_NOVELTY_CONSUMED_V1)
+            {
+                let off = DOMAIN_NOVELTY_CONSUMED_V1.len();
+                let rec_custodian: [u8; 32] = rec.payload[off..off + 32]
+                    .try_into()
+                    .map_err(|_| HostError::InvalidConfiguration("corrupt v1 consumed custodian"))?;
+                if rec_custodian == self.custodian_pk {
+                    return Err(HostError::MalformedSignature);
+                }
+            } else if rec.payload.len() == consumed_len
+                && rec.payload.starts_with(DOMAIN_NOVELTY_CONSUMED)
+            {
+                let off = DOMAIN_NOVELTY_CONSUMED.len();
+                let rec_custodian: [u8; 32] = rec.payload[off..off + 32]
+                    .try_into()
+                    .map_err(|_| HostError::InvalidConfiguration("corrupt consumed custodian"))?;
+                let rec_auditor: [u8; 32] = rec.payload[off + 32..off + 64]
+                    .try_into()
+                    .map_err(|_| HostError::InvalidConfiguration("corrupt consumed auditor"))?;
+                if rec_custodian != self.custodian_pk || rec_auditor != self.s3_star_auditor_pk {
+                    continue;
+                }
+                let track = rec.payload[off + 64];
+                let admit_seq = u64::from_le_bytes(
+                    rec.payload[off + 65..off + 73]
+                        .try_into()
+                        .map_err(|_| HostError::InvalidConfiguration("corrupt consumed seq"))?,
+                );
+                let rec_sec = u64::from_le_bytes(
+                    rec.payload[off + 73..off + 81]
+                        .try_into()
+                        .map_err(|_| HostError::InvalidConfiguration("corrupt consumed sec"))?,
+                );
+                let s3_sig: [u8; 64] = rec.payload[off + 81..off + 145]
+                    .try_into()
+                    .map_err(|_| HostError::InvalidConfiguration("corrupt consumed sig"))?;
+                self.verify_novelty_consume_sig(track, admit_seq, rec_sec, &s3_sig)?;
+                match track {
+                    0 => {
+                        if let Some(pos) = self
+                            .rehydrated_clock_alerts
+                            .iter()
+                            .position(|(s, _, _, _)| *s == admit_seq)
+                        {
+                            if let Some((_, wd, fp, _)) = self.rehydrated_clock_alerts.remove(pos) {
+                                self.active_clock_fingerprints.remove(&fp);
+                                if let Some(c) = self.clock_by_watchdog.get_mut(&wd) {
+                                    if *c <= 1 {
+                                        self.clock_by_watchdog.remove(&wd);
+                                    } else {
+                                        *c -= 1;
+                                    }
+                                }
+                            }
+                        }
+                    }
+                    1 => {
+                        if let Some(pos) = self
+                            .rehydrated_immediate
+                            .iter()
+                            .position(|(s, _, _, _)| *s == admit_seq)
+                        {
+                            if let Some((_, iss, fp, _)) = self.rehydrated_immediate.remove(pos) {
+                                self.active_imminent_fingerprints.remove(&fp);
+                                if !self.overflow_fingerprints.contains(&fp) {
+                                    self.imminent_corroborators.remove(&fp);
+                                }
+                                if let Some(c) = self.immediate_by_issuer.get_mut(&iss) {
+                                    if *c <= 1 {
+                                        self.immediate_by_issuer.remove(&iss);
+                                    } else {
+                                        *c -= 1;
+                                    }
+                                }
+                            }
+                        }
+                    }
+                    2 => {
+                        if let Some(pos) = self
+                            .rehydrated_pending
+                            .iter()
+                            .position(|(s, _, _, _)| *s == admit_seq)
+                        {
+                            if let Some((_, iss, fp, _)) = self.rehydrated_pending.remove(pos) {
+                                self.active_pending_fingerprints.remove(&fp);
+                                if let Some(c) = self.pending_by_issuer.get_mut(&iss) {
+                                    if *c <= 1 {
+                                        self.pending_by_issuer.remove(&iss);
+                                    } else {
+                                        *c -= 1;
+                                    }
+                                }
+                            }
+                        }
+                    }
+                    _ => {}
+                }
+                replayed = replayed.saturating_add(1);
+            }
+        }
+        self.hydrated = true;
+        Ok(replayed)
+    }
+
+    fn record_quarantine(
+        &mut self,
+        issuer: [u8; 32],
+        now_secs: u64,
+        ledger: &CustodyLedger,
+    ) -> Result<(), HostError> {
+        let next_seq = self
+            .quarantine_seq
+            .get(&issuer)
+            .copied()
+            .unwrap_or(0)
+            .saturating_add(1);
+        let next_last = self
+            .quarantine_last_sec
+            .get(&issuer)
+            .copied()
+            .unwrap_or(0)
+            .max(now_secs);
+        let mut msg = Vec::with_capacity(DOMAIN_S3STAR_QUARANTINE.len() + 80);
+        msg.extend_from_slice(DOMAIN_S3STAR_QUARANTINE);
+        msg.extend_from_slice(&self.custodian_pk);
+        msg.extend_from_slice(&issuer);
+        msg.extend_from_slice(&next_seq.to_le_bytes());
+        msg.extend_from_slice(&now_secs.to_le_bytes());
+        ledger.append_contingency(now_secs, now_secs, &msg)?;
+
+        self.quarantined_issuers.insert(issuer);
+        self.quarantine_seq.insert(issuer, next_seq);
+        self.quarantine_last_sec.insert(issuer, next_last);
+        self.s3_star_quarantine_events = self.s3_star_quarantine_events.saturating_add(1);
+        Ok(())
+    }
+
+    #[allow(clippy::too_many_arguments)]
+    fn append_admit_record(
+        &self,
+        track: u8,
+        signer_pk: &[u8; 32],
+        fingerprint: &[u8; 32],
+        now_secs: u64,
+        raw_bytes: &[u8],
+        sig: &[u8; 64],
+        ledger: &CustodyLedger,
+    ) -> Result<u64, HostError> {
+        let raw_len_u32 = u32::try_from(raw_bytes.len()).unwrap_or(u32::MAX);
+        let mut msg = Vec::with_capacity(DOMAIN_NOVELTY_ADMIT.len() + 109 + raw_bytes.len() + 64);
+        msg.extend_from_slice(DOMAIN_NOVELTY_ADMIT);
+        msg.extend_from_slice(&self.custodian_pk);
+        msg.push(track);
+        msg.extend_from_slice(signer_pk);
+        msg.extend_from_slice(fingerprint);
+        msg.extend_from_slice(&now_secs.to_le_bytes());
+        msg.extend_from_slice(&raw_len_u32.to_le_bytes());
+        msg.extend_from_slice(raw_bytes);
+        msg.extend_from_slice(sig);
+        let rec = ledger.append_contingency(now_secs, now_secs, &msg)?;
+        Ok(rec.seq)
+    }
+
+    fn append_consumed_record(
+        &self,
+        track: u8,
+        admit_seq: u64,
+        now_secs: u64,
+        s3_star_sig: &[u8; 64],
+        ledger: &CustodyLedger,
+    ) -> Result<(), HostError> {
+        let msg = self.verify_novelty_consume_sig(track, admit_seq, now_secs, s3_star_sig)?;
+        let mut rec = Vec::with_capacity(msg.len() + 64);
+        rec.extend_from_slice(&msg);
+        rec.extend_from_slice(s3_star_sig);
+        ledger.append_contingency(now_secs, now_secs, &rec)?;
+        Ok(())
+    }
+
+    /// Pops the next isolated watchdog survival-clock alert, releasing its deduplication
+    /// fingerprint and per-watchdog queued slot (in-memory convenience variant).
+    pub fn pop_clock_alert(&mut self) -> Option<T> {
+        if let Some((_, wd, fp, alert)) = self.clock_alerts.pop_front() {
+            self.active_clock_fingerprints.remove(&fp);
+            if let Some(count) = self.clock_by_watchdog.get_mut(&wd) {
+                if *count <= 1 {
+                    self.clock_by_watchdog.remove(&wd);
+                } else {
+                    *count -= 1;
+                }
+            }
+            return Some(alert);
+        }
+        None
+    }
+
+    /// Verifies `s3_star_sig` (`s3_star_auditor_pk`), seals `v2` `DOMAIN_NOVELTY_CONSUMED` onto
+    /// `CONTINGENCY_TAPE`, and pops the next isolated watchdog survival-clock alert.
+    pub fn pop_clock_alert_persisted(
+        &mut self,
+        now_secs: u64,
+        s3_star_sig: &[u8; 64],
+        ledger: &CustodyLedger,
+    ) -> Result<Option<T>, HostError> {
+        self.require_hydrated()?;
+        let Some(&(admit_seq, _, _, _)) = self.clock_alerts.front() else {
+            return Ok(None);
+        };
+        self.append_consumed_record(0, admit_seq, now_secs, s3_star_sig, ledger)?;
+        let (_, wd, fp, alert) = self
+            .clock_alerts
+            .pop_front()
+            .ok_or(HostError::InvalidConfiguration("missing clock alert on pop"))?;
+        self.active_clock_fingerprints.remove(&fp);
+        if let Some(count) = self.clock_by_watchdog.get_mut(&wd) {
+            if *count <= 1 {
+                self.clock_by_watchdog.remove(&wd);
+            } else {
+                *count -= 1;
+            }
+        }
+        Ok(Some(alert))
+    }
+
+    /// Number of queued watchdog survival-clock alerts (live + rehydrated).
+    #[must_use]
+    pub fn clock_alert_len(&self) -> usize {
+        self.clock_alerts
+            .len()
+            .saturating_add(self.rehydrated_clock_alerts.len())
+    }
+
+    /// Number of rehydrated unconsumed watchdog survival-clock alerts.
+    #[must_use]
+    pub fn rehydrated_clock_alerts_len(&self) -> usize {
+        self.rehydrated_clock_alerts.len()
+    }
+
+    /// Verifies `s3_star_sig`, seals `v2` `DOMAIN_NOVELTY_CONSUMED` on `CONTINGENCY_TAPE`, and
+    /// pops the next rehydrated watchdog clock alert.
+    #[allow(clippy::type_complexity)]
+    pub fn pop_rehydrated_clock_alert_persisted(
+        &mut self,
+        now_secs: u64,
+        s3_star_sig: &[u8; 64],
+        ledger: &CustodyLedger,
+    ) -> Result<Option<([u8; 32], [u8; 32], Vec<u8>)>, HostError> {
+        self.require_hydrated()?;
+        let Some(&(admit_seq, _, _, _)) = self.rehydrated_clock_alerts.front() else {
+            return Ok(None);
+        };
+        self.append_consumed_record(0, admit_seq, now_secs, s3_star_sig, ledger)?;
+        let (_, wd, fp, bytes) = self
+            .rehydrated_clock_alerts
+            .pop_front()
+            .ok_or(HostError::InvalidConfiguration("missing rehydrated clock alert"))?;
+        self.active_clock_fingerprints.remove(&fp);
+        if let Some(count) = self.clock_by_watchdog.get_mut(&wd) {
+            if *count <= 1 {
+                self.clock_by_watchdog.remove(&wd);
+            } else {
+                *count -= 1;
+            }
+        }
+        Ok(Some((wd, fp, bytes)))
+    }
+
+    /// Pops the next immediate alert, always draining isolated watchdog `clock_alerts` ahead of
+    /// worker-flagged `immediate_relay` claims and releasing popped content fingerprints.
+    pub fn pop_immediate(&mut self) -> Option<T> {
+        if let Some(alert) = self.pop_clock_alert() {
+            return Some(alert);
+        }
+        if let Some((_, issuer, fingerprint, payload)) = self.immediate_relay.pop_front() {
+            self.active_imminent_fingerprints.remove(&fingerprint);
+            if !self.overflow_fingerprints.contains(&fingerprint) {
+                self.imminent_corroborators.remove(&fingerprint);
+            }
+            if let Some(count) = self.immediate_by_issuer.get_mut(&issuer) {
+                if *count <= 1 {
+                    self.immediate_by_issuer.remove(&issuer);
+                } else {
+                    *count -= 1;
+                }
+            }
+            return Some(payload);
+        }
+        None
+    }
+
+    /// Verifies `s3_star_sig`, seals `v2` `DOMAIN_NOVELTY_CONSUMED` onto `CONTINGENCY_TAPE`, and
+    /// pops the next immediate alert (watchdog `clock_alerts` ahead of worker `immediate_relay`).
+    pub fn pop_immediate_persisted(
+        &mut self,
+        now_secs: u64,
+        s3_star_sig: &[u8; 64],
+        ledger: &CustodyLedger,
+    ) -> Result<Option<T>, HostError> {
+        self.require_hydrated()?;
+        if let Some(alert) = self.pop_clock_alert_persisted(now_secs, s3_star_sig, ledger)? {
+            return Ok(Some(alert));
+        }
+        let Some(&(admit_seq, _, _, _)) = self.immediate_relay.front() else {
+            return Ok(None);
+        };
+        self.append_consumed_record(1, admit_seq, now_secs, s3_star_sig, ledger)?;
+        let (_, issuer, fingerprint, payload) = self
+            .immediate_relay
+            .pop_front()
+            .ok_or(HostError::InvalidConfiguration("missing immediate relay alert"))?;
+        self.active_imminent_fingerprints.remove(&fingerprint);
+        if !self.overflow_fingerprints.contains(&fingerprint) {
+            self.imminent_corroborators.remove(&fingerprint);
+        }
+        if let Some(count) = self.immediate_by_issuer.get_mut(&issuer) {
+            if *count <= 1 {
+                self.immediate_by_issuer.remove(&issuer);
+            } else {
+                *count -= 1;
+            }
+        }
+        Ok(Some(payload))
+    }
+
+    /// Number of queued immediate-relay `Omega_unspec` claims (live + rehydrated).
+    #[must_use]
+    pub fn immediate_len(&self) -> usize {
+        self.immediate_relay
+            .len()
+            .saturating_add(self.rehydrated_immediate.len())
+    }
+
+    /// Number of rehydrated unconsumed worker-imminent claims.
+    #[must_use]
+    pub fn rehydrated_immediate_len(&self) -> usize {
+        self.rehydrated_immediate.len()
+    }
+
+    /// Verifies `s3_star_sig`, seals `v2` `DOMAIN_NOVELTY_CONSUMED` on `CONTINGENCY_TAPE`, and
+    /// pops the next rehydrated worker-imminent claim.
+    #[allow(clippy::type_complexity)]
+    pub fn pop_rehydrated_immediate_persisted(
+        &mut self,
+        now_secs: u64,
+        s3_star_sig: &[u8; 64],
+        ledger: &CustodyLedger,
+    ) -> Result<Option<([u8; 32], [u8; 32], Vec<u8>)>, HostError> {
+        self.require_hydrated()?;
+        let Some(&(admit_seq, _, _, _)) = self.rehydrated_immediate.front() else {
+            return Ok(None);
+        };
+        self.append_consumed_record(1, admit_seq, now_secs, s3_star_sig, ledger)?;
+        let (_, issuer, fp, bytes) = self
+            .rehydrated_immediate
+            .pop_front()
+            .ok_or(HostError::InvalidConfiguration("missing rehydrated immediate"))?;
+        self.active_imminent_fingerprints.remove(&fp);
+        if !self.overflow_fingerprints.contains(&fp) {
+            self.imminent_corroborators.remove(&fp);
+        }
+        if let Some(count) = self.immediate_by_issuer.get_mut(&issuer) {
+            if *count <= 1 {
+                self.immediate_by_issuer.remove(&issuer);
+            } else {
+                *count -= 1;
+            }
+        }
+        Ok(Some((issuer, fp, bytes)))
+    }
+
+    /// Pops the next queued unmodeled claim for off-console screening and `S3*` review,
+    /// releasing its `BLAKE3` deduplication fingerprint and per-issuer pending slot.
+    pub fn pop_next(&mut self) -> Option<T> {
+        if let Some((_, issuer, fingerprint, payload)) = self.pending.pop_front() {
+            self.active_pending_fingerprints.remove(&fingerprint);
+            if let Some(count) = self.pending_by_issuer.get_mut(&issuer) {
+                if *count <= 1 {
+                    self.pending_by_issuer.remove(&issuer);
+                } else {
+                    *count -= 1;
+                }
+            }
+            return Some(payload);
+        }
+        None
+    }
+
+    /// Verifies `s3_star_sig`, seals `v2` `DOMAIN_NOVELTY_CONSUMED` onto `CONTINGENCY_TAPE`, and
+    /// pops the next queued off-console discretionary claim.
+    pub fn pop_next_persisted(
+        &mut self,
+        now_secs: u64,
+        s3_star_sig: &[u8; 64],
+        ledger: &CustodyLedger,
+    ) -> Result<Option<T>, HostError> {
+        self.require_hydrated()?;
+        let Some(&(admit_seq, _, _, _)) = self.pending.front() else {
+            return Ok(None);
+        };
+        self.append_consumed_record(2, admit_seq, now_secs, s3_star_sig, ledger)?;
+        let (_, issuer, fingerprint, payload) = self
+            .pending
+            .pop_front()
+            .ok_or(HostError::InvalidConfiguration("missing pending claim"))?;
+        self.active_pending_fingerprints.remove(&fingerprint);
+        if let Some(count) = self.pending_by_issuer.get_mut(&issuer) {
+            if *count <= 1 {
+                self.pending_by_issuer.remove(&issuer);
+            } else {
+                *count -= 1;
+            }
+        }
+        Ok(Some(payload))
+    }
+
+    /// Number of currently queued off-console `Omega_unspec` claims (live + rehydrated).
+    #[must_use]
+    pub fn pending_len(&self) -> usize {
+        self.pending.len().saturating_add(self.rehydrated_pending.len())
+    }
+
+    /// Number of rehydrated unconsumed off-console discretionary claims.
+    #[must_use]
+    pub fn rehydrated_pending_len(&self) -> usize {
+        self.rehydrated_pending.len()
+    }
+
+    /// Verifies `s3_star_sig`, seals `v2` `DOMAIN_NOVELTY_CONSUMED` on `CONTINGENCY_TAPE`, and
+    /// pops the next rehydrated off-console claim.
+    #[allow(clippy::type_complexity)]
+    pub fn pop_rehydrated_pending_persisted(
+        &mut self,
+        now_secs: u64,
+        s3_star_sig: &[u8; 64],
+        ledger: &CustodyLedger,
+    ) -> Result<Option<([u8; 32], [u8; 32], Vec<u8>)>, HostError> {
+        self.require_hydrated()?;
+        let Some(&(admit_seq, _, _, _)) = self.rehydrated_pending.front() else {
+            return Ok(None);
+        };
+        self.append_consumed_record(2, admit_seq, now_secs, s3_star_sig, ledger)?;
+        let (_, issuer, fp, bytes) = self
+            .rehydrated_pending
+            .pop_front()
+            .ok_or(HostError::InvalidConfiguration("missing rehydrated pending"))?;
+        self.active_pending_fingerprints.remove(&fp);
+        if let Some(count) = self.pending_by_issuer.get_mut(&issuer) {
+            if *count <= 1 {
+                self.pending_by_issuer.remove(&issuer);
+            } else {
+                *count -= 1;
+            }
+        }
+        Ok(Some((issuer, fp, bytes)))
+    }
+}
+
+/// Returns `true` when a persisted `CONTINGENCY_TAPE` payload belongs to `NoveltyIntakeGate`
+/// for `custodian_pk` (`F4`).
+#[must_use]
+pub fn is_novelty_record_for(custodian_pk: &[u8; 32], payload: &[u8]) -> bool {
+    const PREFIXES: [&[u8]; 18] = [
+        DOMAIN_S3STAR_QUARANTINE,
+        DOMAIN_S3STAR_QUARANTINE_CLEAR,
+        DOMAIN_S3STAR_QUARANTINE_CLEAR_V1,
+        DOMAIN_IMMINENT_OVERFLOW,
+        DOMAIN_IMMINENT_OVERFLOW_INSPECTED,
+        DOMAIN_IMMINENT_OVERFLOW_INSPECTED_V1,
+        DOMAIN_IMMINENT_OVERFLOW_CLEAR,
+        DOMAIN_IMMINENT_OVERFLOW_CLEAR_V1,
+        DOMAIN_DISCRETIONARY_OVERFLOW,
+        DOMAIN_DISCRETIONARY_OVERFLOW_INSPECTED,
+        DOMAIN_DISCRETIONARY_OVERFLOW_INSPECTED_V1,
+        DOMAIN_DISCRETIONARY_OVERFLOW_CLEAR,
+        DOMAIN_DISCRETIONARY_OVERFLOW_CLEAR_V1,
+        DOMAIN_WATCHDOG_OVERFLOW,
+        DOMAIN_NOVELTY_ADMIT,
+        DOMAIN_NOVELTY_CONSUMED,
+        DOMAIN_NOVELTY_CONSUMED_V1,
+        DOMAIN_NOVELTY_KEY_ERA_V1,
+    ];
+    PREFIXES.iter().any(|prefix| {
+        payload.len() >= prefix.len() + 32
+            && payload.starts_with(prefix)
+            && &payload[prefix.len()..prefix.len() + 32] == custodian_pk
+    })
+}
+
+impl<T: AsRef<[u8]>> NoveltyIntakeGate<T> {
+    /// Routes a signature-authenticated non-imminent discretionary `Omega_unspec` claim through
+    /// attested-registry, `S3*` quarantine, Ed25519 caller verification, monotonic `now_secs`,
+    /// content-bound `BLAKE3` deduplication (across active and overflowed payloads), per-issuer
+    /// `pending` plus overflow quotas (triggering persisted `S3*` quarantine on exhaustion), token
+    /// bucket rate limits, and persisted `Regime III-A` overflow throttling sealing payloads onto
+    /// `CONTINGENCY_TAPE` until `S3*` drains and clears the backlog.
+    pub fn submit_discretionary(
+        &mut self,
+        issuer: [u8; 32],
+        payload: T,
+        now_secs: u64,
+        issuer_sig: &[u8; 64],
+        ledger: &CustodyLedger,
+    ) -> Result<NoveltyAdmission, HostError> {
+        self.require_hydrated()?;
+        if payload.as_ref().len() > MAX_SEALED_OVERFLOW_PAYLOAD_BYTES {
+            return Err(HostError::InvalidConfiguration(
+                "NoveltyIntakeGate payload exceeds 4096-byte custody limit",
+            ));
+        }
+        if !self.bucket.is_attested(&issuer) {
+            return Ok(NoveltyAdmission::RateLimited);
+        }
+        if self.quarantined_issuers.contains(&issuer) {
+            return Ok(NoveltyAdmission::CredentialQuarantined);
+        }
+        let issuer_vk = VerifyingKey::from_bytes(&issuer).map_err(|_| HostError::MalformedSignature)?;
+        let sig_msg =
+            Self::discretionary_signing_payload(&self.custodian_pk, &issuer, now_secs, payload.as_ref());
+        issuer_vk
+            .verify_strict(&sig_msg, &Signature::from_bytes(issuer_sig))
+            .map_err(|_| HostError::MalformedSignature)?;
+        if let Some(&prev) = self.issuer_last_sec.get(&issuer) {
+            if now_secs < prev {
+                return Err(HostError::InvalidConfiguration(
+                    "non-monotonic now_secs on NoveltyIntakeGate discretionary intake",
+                ));
+            }
+        }
+        self.issuer_last_sec.insert(issuer, now_secs);
+        let fingerprint = *blake3::hash(payload.as_ref()).as_bytes();
+        if self.active_pending_fingerprints.contains(&fingerprint)
+            || self.discretionary_overflow_fingerprints.contains(&fingerprint)
+        {
+            return Ok(NoveltyAdmission::DuplicateSuppressed);
+        }
+        let pending_for_issuer = self.pending_by_issuer.get(&issuer).copied().unwrap_or(0);
+        let overflow_for_issuer = self
+            .discretionary_overflow_by_issuer
+            .get(&issuer)
+            .copied()
+            .unwrap_or(0);
+        if pending_for_issuer.saturating_add(overflow_for_issuer) >= self.max_per_issuer_pending {
+            self.record_quarantine(issuer, now_secs, ledger)?;
+            return Ok(NoveltyAdmission::CredentialQuarantined);
+        }
+        if !self.bucket.try_consume(issuer, 8, now_secs) {
+            return Ok(NoveltyAdmission::RateLimited);
+        }
+        if self.pending.len().saturating_add(self.rehydrated_pending.len()) >= self.max_pending
+            || self.discretionary_overflow_throttle
+        {
+            let next_disc_seq = self.discretionary_overflow_seq.saturating_add(1);
+            let raw_bytes = payload.as_ref();
+            let sealed_len = raw_bytes.len().min(MAX_SEALED_OVERFLOW_PAYLOAD_BYTES);
+            let sealed_len_u32 = u32::try_from(sealed_len).unwrap_or(u32::MAX);
+            let mut ovf_msg =
+                Vec::with_capacity(DOMAIN_DISCRETIONARY_OVERFLOW.len() + 116 + sealed_len);
+            ovf_msg.extend_from_slice(DOMAIN_DISCRETIONARY_OVERFLOW);
+            ovf_msg.extend_from_slice(&self.custodian_pk);
+            ovf_msg.extend_from_slice(&issuer);
+            ovf_msg.extend_from_slice(&fingerprint);
+            ovf_msg.extend_from_slice(&next_disc_seq.to_le_bytes());
+            ovf_msg.extend_from_slice(&now_secs.to_le_bytes());
+            ovf_msg.extend_from_slice(&sealed_len_u32.to_le_bytes());
+            ovf_msg.extend_from_slice(&raw_bytes[..sealed_len]);
+            let rec = ledger.append_contingency(now_secs, now_secs, &ovf_msg)?;
+            self.uninspected_discretionary_ledger_seqs
+                .push_back((rec.seq, issuer, fingerprint));
+            self.discretionary_overflow_seq = next_disc_seq;
+            self.discretionary_overflow_last_sec =
+                self.discretionary_overflow_last_sec.max(now_secs);
+            self.discretionary_overflow_events =
+                self.discretionary_overflow_events.saturating_add(1);
+            self.discretionary_overflow_throttle = true;
+            self.discretionary_overflow_fingerprints.insert(fingerprint);
+            self.discretionary_overflow_by_issuer
+                .insert(issuer, overflow_for_issuer.saturating_add(1));
+            return Ok(NoveltyAdmission::OverflowQuarantine);
+        }
+        let admit_seq = self.append_admit_record(
+            2,
+            &issuer,
+            &fingerprint,
+            now_secs,
+            payload.as_ref(),
+            issuer_sig,
+            ledger,
+        )?;
+        self.active_pending_fingerprints.insert(fingerprint);
+        self.pending_by_issuer
+            .insert(issuer, pending_for_issuer.saturating_add(1));
+        self.pending
+            .push_back((admit_seq, issuer, fingerprint, payload));
+        Ok(NoveltyAdmission::AdmittedOffConsole)
+    }
+    /// Routes a signature-authenticated attested hardware or watchdog uncalibrated-clock escalation
+    /// into its own isolated `clock_alerts` queue ahead of worker intake with Ed25519 verification,
+    /// content-bound `BLAKE3` deduplication, per-watchdog active cap (`max_per_watchdog_clock`),
+    /// and per-watchdog token bucket rate limits; if `clock_alerts` saturates, seals the overflowing
+    /// alert (up to 4096 bytes) onto `CONTINGENCY_TAPE` and latches `AlgedonicHaltLatch` (`Regime III-B`)
+    /// fail-closed.
+    #[allow(clippy::too_many_arguments)]
+    pub fn submit_watchdog_clock_alert(
+        &mut self,
+        watchdog_id: [u8; 32],
+        payload: T,
+        now_secs: u64,
+        watchdog_sig: &[u8; 64],
+        ledger: &CustodyLedger,
+        halt_latch: &mut AlgedonicHaltLatch,
+        metrics: &LockFreeMetrics,
+    ) -> Result<NoveltyAdmission, HostError> {
+        self.require_hydrated()?;
+        if payload.as_ref().len() > MAX_SEALED_OVERFLOW_PAYLOAD_BYTES {
+            return Err(HostError::InvalidConfiguration(
+                "NoveltyIntakeGate payload exceeds 4096-byte custody limit",
+            ));
+        }
+        if halt_latch.custodian_pk() != self.custodian_pk {
+            return Err(HostError::LeaseViolation(
+                "NoveltyIntakeGate halt_latch custodian_pk mismatch",
+            ));
+        }
+        if let Some(ref allowed) = self.allowed_watchdogs {
+            if !allowed.contains(&watchdog_id) {
+                return Ok(NoveltyAdmission::RateLimited);
+            }
+        }
+        let wd_vk =
+            VerifyingKey::from_bytes(&watchdog_id).map_err(|_| HostError::MalformedSignature)?;
+        let sig_msg = Self::watchdog_clock_signing_payload(
+            &self.custodian_pk,
+            &watchdog_id,
+            now_secs,
+            payload.as_ref(),
+        );
+        wd_vk
+            .verify_strict(&sig_msg, &Signature::from_bytes(watchdog_sig))
+            .map_err(|_| HostError::MalformedSignature)?;
+        if let Some(&prev) = self.watchdog_last_sec.get(&watchdog_id) {
+            if now_secs < prev {
+                return Err(HostError::InvalidConfiguration(
+                    "non-monotonic now_secs on NoveltyIntakeGate watchdog intake",
+                ));
+            }
+        }
+        self.watchdog_last_sec.insert(watchdog_id, now_secs);
+        let fingerprint = *blake3::hash(payload.as_ref()).as_bytes();
+        if self.active_clock_fingerprints.contains(&fingerprint)
+            || self.watchdog_overflow_fingerprints.contains(&fingerprint)
+        {
+            return Ok(NoveltyAdmission::DuplicateSuppressed);
+        }
+        let wd_count = self.allowed_watchdogs.as_ref().map_or(0, BTreeSet::len);
+        let effective_clock_cap = if wd_count <= 1 {
+            self.max_clock_alerts.min(self.max_per_watchdog_clock)
+        } else {
+            self.max_clock_alerts.min(
+                wd_count
+                    .saturating_sub(1)
+                    .saturating_mul(self.max_per_watchdog_clock),
+            )
+        };
+        let queued_for_wd = self.clock_by_watchdog.get(&watchdog_id).copied().unwrap_or(0);
+        let total_clock_alerts = self
+            .clock_alerts
+            .len()
+            .saturating_add(self.rehydrated_clock_alerts.len());
+        if (wd_count <= 1 && queued_for_wd >= self.max_per_watchdog_clock)
+            || (queued_for_wd < self.max_per_watchdog_clock
+                && total_clock_alerts >= effective_clock_cap)
+        {
+            if !halt_latch.is_latched() || self.watchdog_bucket.try_consume(watchdog_id, 8, now_secs)
+            {
+                let raw_bytes = payload.as_ref();
+                let sealed_len = raw_bytes.len().min(MAX_SEALED_OVERFLOW_PAYLOAD_BYTES);
+                let sealed_len_u32 = u32::try_from(sealed_len).unwrap_or(u32::MAX);
+                let mut ovf_msg =
+                    Vec::with_capacity(DOMAIN_WATCHDOG_OVERFLOW.len() + 108 + sealed_len);
+                ovf_msg.extend_from_slice(DOMAIN_WATCHDOG_OVERFLOW);
+                ovf_msg.extend_from_slice(&self.custodian_pk);
+                ovf_msg.extend_from_slice(&watchdog_id);
+                ovf_msg.extend_from_slice(&fingerprint);
+                ovf_msg.extend_from_slice(&now_secs.to_le_bytes());
+                ovf_msg.extend_from_slice(&sealed_len_u32.to_le_bytes());
+                ovf_msg.extend_from_slice(&raw_bytes[..sealed_len]);
+                ledger.append_contingency(now_secs, now_secs, &ovf_msg)?;
+                halt_latch.latch_governance_halt_persisted(now_secs, ledger, metrics)?;
+                self.watchdog_overflow_events = self.watchdog_overflow_events.saturating_add(1);
+                self.watchdog_overflow_fingerprints.insert(fingerprint);
+                return Ok(NoveltyAdmission::OverflowQuarantine);
+            }
+            return Ok(NoveltyAdmission::RateLimited);
+        }
+        if queued_for_wd >= self.max_per_watchdog_clock {
+            return Ok(NoveltyAdmission::RateLimited);
+        }
+        if !self.watchdog_bucket.try_consume(watchdog_id, 8, now_secs) {
+            return Ok(NoveltyAdmission::RateLimited);
+        }
+        let admit_seq = self.append_admit_record(
+            0,
+            &watchdog_id,
+            &fingerprint,
+            now_secs,
+            payload.as_ref(),
+            watchdog_sig,
+            ledger,
+        )?;
+        self.active_clock_fingerprints.insert(fingerprint);
+        self.clock_by_watchdog
+            .insert(watchdog_id, queued_for_wd.saturating_add(1));
+        self.clock_alerts
+            .push_back((admit_seq, watchdog_id, fingerprint, payload));
+        Ok(NoveltyAdmission::ImmediateImminenceRelay)
+    }
+
+    /// Routes a signature-authenticated worker-flagged imminent `Omega_unspec` claim computing its
+    /// content-bound `BLAKE3` fingerprint directly from `payload.as_ref()`, tracking
+    /// distinct-credential corroboration counts across deduplicated duplicates, checking per-issuer
+    /// immediate plus overflow caps and debiting `imminent_bucket` BEFORE overflow handling, sealing
+    /// overflowing payloads (up to 4096 bytes) onto `CONTINGENCY_TAPE`, and latching persisted
+    /// `Regime III-A` `overflow_s3_star_escalation` (without letting compromised worker keys
+    /// unilaterally trigger unit-wide physical `III-B` lockout) if both `immediate_relay` and
+    /// bounded `overflow_spill` saturate.
+    pub fn submit_worker_imminent(
+        &mut self,
+        issuer: [u8; 32],
+        payload: T,
+        now_secs: u64,
+        issuer_sig: &[u8; 64],
+        ledger: &CustodyLedger,
+    ) -> Result<NoveltyAdmission, HostError> {
+        self.require_hydrated()?;
+        if payload.as_ref().len() > MAX_SEALED_OVERFLOW_PAYLOAD_BYTES {
+            return Err(HostError::InvalidConfiguration(
+                "NoveltyIntakeGate payload exceeds 4096-byte custody limit",
+            ));
+        }
+        if !self.imminent_bucket.is_attested(&issuer) {
+            return Ok(NoveltyAdmission::RateLimited);
+        }
+        if self.quarantined_issuers.contains(&issuer) {
+            return Ok(NoveltyAdmission::CredentialQuarantined);
+        }
+        let issuer_vk = VerifyingKey::from_bytes(&issuer).map_err(|_| HostError::MalformedSignature)?;
+        let sig_msg = Self::worker_imminent_signing_payload(
+            &self.custodian_pk,
+            &issuer,
+            now_secs,
+            payload.as_ref(),
+        );
+        issuer_vk
+            .verify_strict(&sig_msg, &Signature::from_bytes(issuer_sig))
+            .map_err(|_| HostError::MalformedSignature)?;
+        if let Some(&prev) = self.issuer_last_sec.get(&issuer) {
+            if now_secs < prev {
+                return Err(HostError::InvalidConfiguration(
+                    "non-monotonic now_secs on NoveltyIntakeGate worker imminent intake",
+                ));
+            }
+        }
+        self.issuer_last_sec.insert(issuer, now_secs);
+        let fingerprint = *blake3::hash(payload.as_ref()).as_bytes();
+        if self.active_imminent_fingerprints.contains(&fingerprint)
+            || self.overflow_fingerprints.contains(&fingerprint)
+        {
+            self.imminent_corroborators
+                .entry(fingerprint)
+                .or_default()
+                .insert(issuer);
+            return Ok(NoveltyAdmission::DuplicateSuppressed);
+        }
+        let count_for_issuer = self.immediate_by_issuer.get(&issuer).copied().unwrap_or(0);
+        let overflow_for_issuer = self.overflow_by_issuer.get(&issuer).copied().unwrap_or(0);
+        if overflow_for_issuer >= self.max_per_issuer_immediate {
+            self.record_quarantine(issuer, now_secs, ledger)?;
+            return Ok(NoveltyAdmission::CredentialQuarantined);
+        }
+        let already_tracked = self.imminent_bucket.contains(&issuer);
+        if !self.imminent_bucket.try_consume(issuer, 8, now_secs) {
+            if already_tracked {
+                self.record_quarantine(issuer, now_secs, ledger)?;
+                return Ok(NoveltyAdmission::CredentialQuarantined);
+            }
+            return Ok(NoveltyAdmission::RateLimited);
+        }
+        if count_for_issuer >= self.max_per_issuer_immediate
+            || self
+                .immediate_relay
+                .len()
+                .saturating_add(self.rehydrated_immediate.len())
+                >= self.max_immediate
+        {
+            let next_ovf_seq = self.overflow_escalation_seq.saturating_add(1);
+            let raw_bytes = payload.as_ref();
+            let sealed_len = raw_bytes.len().min(MAX_SEALED_OVERFLOW_PAYLOAD_BYTES);
+            let sealed_len_u32 = u32::try_from(sealed_len).unwrap_or(u32::MAX);
+            let mut ovf_msg = Vec::with_capacity(DOMAIN_IMMINENT_OVERFLOW.len() + 116 + sealed_len);
+            ovf_msg.extend_from_slice(DOMAIN_IMMINENT_OVERFLOW);
+            ovf_msg.extend_from_slice(&self.custodian_pk);
+            ovf_msg.extend_from_slice(&issuer);
+            ovf_msg.extend_from_slice(&fingerprint);
+            ovf_msg.extend_from_slice(&next_ovf_seq.to_le_bytes());
+            ovf_msg.extend_from_slice(&now_secs.to_le_bytes());
+            ovf_msg.extend_from_slice(&sealed_len_u32.to_le_bytes());
+            ovf_msg.extend_from_slice(&raw_bytes[..sealed_len]);
+            let rec = ledger.append_contingency(now_secs, now_secs, &ovf_msg)?;
+
+            let spill_full = self.overflow_spill.len() >= self.max_overflow_spill;
+
+            self.overflow_escalation_seq = next_ovf_seq;
+            self.overflow_last_sec = self.overflow_last_sec.max(now_secs);
+            self.imminent_overflow_events = self.imminent_overflow_events.saturating_add(1);
+            self.overflow_s3_star_escalation = true;
+            self.overflow_fingerprints.insert(fingerprint);
+            self.overflow_by_issuer
+                .insert(issuer, overflow_for_issuer.saturating_add(1));
+            self.imminent_corroborators
+                .entry(fingerprint)
+                .or_default()
+                .insert(issuer);
+            if spill_full {
+                self.uninspected_imminent_ledger_seqs
+                    .push_back((rec.seq, issuer, fingerprint));
+            } else {
+                self.overflow_spill
+                    .push_back((rec.seq, issuer, fingerprint, payload));
+            }
+            return Ok(NoveltyAdmission::OverflowQuarantine);
+        }
+        let admit_seq = self.append_admit_record(
+            1,
+            &issuer,
+            &fingerprint,
+            now_secs,
+            payload.as_ref(),
+            issuer_sig,
+            ledger,
+        )?;
+        self.active_imminent_fingerprints.insert(fingerprint);
+        self.imminent_corroborators
+            .entry(fingerprint)
+            .or_default()
+            .insert(issuer);
+        self.immediate_by_issuer
+            .insert(issuer, count_for_issuer.saturating_add(1));
+        self.immediate_relay
+            .push_back((admit_seq, issuer, fingerprint, payload));
+        Ok(NoveltyAdmission::ImmediateImminenceRelay)
+    }
+}
+
+/// Two-track algedonic dispatcher pairing [`IssuerTokenBucket`] + per-issuer isolated
+/// [`FixedECusum`] / [`FixedMixtureEProcess`] detectors (auto-resetting on trigger), per-issuer
+/// monotonic clock/queue caps, and calibrated `C_human` for discretionary alerts with direct
+/// non-preemptible bypass for [`BundlePriority::PhysicalSentinel`].
+pub struct AlgedonicDispatcher<T> {
+    bucket: IssuerTokenBucket,
+    ecusum_template: FixedECusum,
+    ecusums: BTreeMap<[u8; 32], FixedECusum>,
+    mixture_template: Option<FixedMixtureEProcess>,
+    mixtures: BTreeMap<[u8; 32], FixedMixtureEProcess>,
+    calibrated_bits_per_sec: u32,
+    max_per_issuer_queued: usize,
+    max_per_watchdog_sentinels: usize,
+    queue_capacity: usize,
+    queue_shed_threshold: usize,
+    queue_sentinel_reserve: usize,
+    queue: StoreCarryQueue<(Option<[u8; 32]>, T)>,
+    queue_meta: VecDeque<(BundlePriority, Option<[u8; 32]>, u64)>,
+    sentinel_last_sec: Option<u64>,
+    trusted_clock_sec: u64,
+    max_future_skew_secs: u64,
+    issuer_last_sec: BTreeMap<[u8; 32], u64>,
+    allowed_watchdogs: BTreeSet<[u8; 32]>,
+    cue_counts_by_sec: BTreeMap<u64, u32>,
+    cue_evicted_before_sec: u64,
+    latest_cue_sec: u64,
+    seen_auth_digests: BTreeSet<[u8; 32]>,
+    seen_auth_order: VecDeque<[u8; 32]>,
+}
+
+impl<T> AlgedonicDispatcher<T> {
+    /// Constructs a fail-closed dispatcher with an empty attested issuer registry and empty
+    /// attested watchdog registry (`PhysicalSentinel` and discretionary intake require explicit
+    /// `.with_attested_registry(...)` / `.with_watchdog_registry(...)`), reserving
+    /// `sentinel_reserve` slots exclusively for physical sentinels (`TTS <= TTR_eff`),
+    /// defaulting `C_human = 10 bits/s`, per-issuer discretionary queue cap
+    /// `max(1, (capacity - sentinel_reserve) / 2)`, and per-watchdog sentinel cap `max(1, sentinel_reserve)`.
+    pub fn new(
+        capacity: usize,
+        shed_threshold: usize,
+        sentinel_reserve: usize,
+        burst_cap_bits: u64,
+        refill_bits_per_sec: u64,
+        ecusum_threshold_millionths: i64,
+    ) -> Result<Self, HostError> {
+        let non_sentinel = capacity.saturating_sub(sentinel_reserve);
+        let default_per_issuer = (non_sentinel / 2).max(1);
+        let default_per_watchdog = sentinel_reserve.max(1);
+        Ok(Self {
+            bucket: IssuerTokenBucket::new(burst_cap_bits, refill_bits_per_sec)?
+                .with_attested_registry(BTreeSet::new()),
+            ecusum_template: FixedECusum::new(ecusum_threshold_millionths)?,
+            ecusums: BTreeMap::new(),
+            mixture_template: None,
+            mixtures: BTreeMap::new(),
+            calibrated_bits_per_sec: 10,
+            max_per_issuer_queued: default_per_issuer,
+            max_per_watchdog_sentinels: default_per_watchdog,
+            queue_capacity: capacity,
+            queue_shed_threshold: shed_threshold,
+            queue_sentinel_reserve: sentinel_reserve,
+            queue: StoreCarryQueue::new_with_reserve(capacity, shed_threshold, sentinel_reserve)?,
+            queue_meta: VecDeque::with_capacity(capacity),
+            sentinel_last_sec: None,
+            trusted_clock_sec: 0,
+            max_future_skew_secs: DEFAULT_MAX_FUTURE_SKEW_SECS,
+            issuer_last_sec: BTreeMap::new(),
+            allowed_watchdogs: BTreeSet::new(),
+            cue_counts_by_sec: BTreeMap::new(),
+            cue_evicted_before_sec: 0,
+            latest_cue_sec: 0,
+            seen_auth_digests: BTreeSet::new(),
+            seen_auth_order: VecDeque::new(),
+        })
+    }
+
+    /// Test-only helper allowing unpinned open-bucket slot-eviction stress tests under tiny `max_issuers`.
+    #[cfg(test)]
+    fn with_open_issuers_for_test(mut self) -> Self {
+        self.bucket.allowed_issuers = None;
+        self
+    }
+
+    /// Configures `max_issuers` cardinality bound across bucket and per-issuer sequential detectors.
+    pub fn with_max_issuers(mut self, max_issuers: usize) -> Result<Self, HostError> {
+        self.bucket = self.bucket.with_max_issuers(max_issuers)?;
+        Ok(self)
+    }
+
+    /// Restricts discretionary intake strictly to an attested issuer registry.
+    #[must_use]
+    pub fn with_attested_registry(mut self, issuers: BTreeSet<[u8; 32]>) -> Self {
+        self.bucket = self.bucket.with_attested_registry(issuers);
+        self
+    }
+
+    /// Restricts [`BundlePriority::PhysicalSentinel`] intake strictly to an attested watchdog registry.
+    #[must_use]
+    pub fn with_watchdog_registry(mut self, watchdogs: BTreeSet<[u8; 32]>) -> Self {
+        self.allowed_watchdogs = watchdogs;
+        self
+    }
+
+    /// Configures the maximum number of live queued discretionary bundles attributable to any
+    /// single issuer (`>= 1`).
+    pub fn with_max_per_issuer_queued(
+        mut self,
+        max_per_issuer_queued: usize,
+    ) -> Result<Self, HostError> {
+        if max_per_issuer_queued == 0 {
+            return Err(HostError::InvalidConfiguration(
+                "AlgedonicDispatcher requires max_per_issuer_queued >= 1",
+            ));
+        }
+        self.max_per_issuer_queued = max_per_issuer_queued;
+        Ok(self)
+    }
+
+    /// Configures the maximum number of live queued `PhysicalSentinel` bundles attributable to any
+    /// single attested watchdog (`>= 1`).
+    pub fn with_max_per_watchdog_sentinels(
+        mut self,
+        max_per_watchdog_sentinels: usize,
+    ) -> Result<Self, HostError> {
+        if max_per_watchdog_sentinels == 0 {
+            return Err(HostError::InvalidConfiguration(
+                "AlgedonicDispatcher requires max_per_watchdog_sentinels >= 1",
+            ));
+        }
+        self.max_per_watchdog_sentinels = max_per_watchdog_sentinels;
+        Ok(self)
+    }
+
+    /// Returns current sequential `e`-CUSUM statistic for `issuer` (`SCALE` if uninitialized/reset).
+    #[must_use]
+    pub fn ecusum_statistic(&self, issuer: &[u8; 32]) -> i64 {
+        self.ecusums.get(issuer).map_or(SCALE, FixedECusum::statistic)
+    }
+
+    /// Configured maximum allowed future clock skew (`seconds`, capped at `2048`) relative to
+    /// `trusted_clock_sec` (`default = 60`).
+    #[must_use]
+    pub const fn max_future_skew_secs(&self) -> u64 {
+        self.max_future_skew_secs
+    }
+
+    /// Configures maximum allowed future clock skew above `trusted_clock_sec` (`<= 2048` seconds).
+    pub fn with_max_future_skew_secs(
+        mut self,
+        max_future_skew_secs: u64,
+    ) -> Result<Self, HostError> {
+        if max_future_skew_secs > MAX_CONFIGURABLE_FUTURE_SKEW_SECS {
+            return Err(HostError::InvalidConfiguration(
+                "AlgedonicDispatcher requires max_future_skew_secs <= 2048",
+            ));
+        }
+        self.max_future_skew_secs = max_future_skew_secs;
+        Ok(self)
+    }
+
+    /// Seeds the initial monotonic trusted clock floor (without purging queue items) for
+    /// deployments or tests anchored at non-zero UNIX wall-clock epochs.
+    #[must_use]
+    pub fn with_initial_trusted_clock(mut self, start_secs: u64) -> Self {
+        self.trusted_clock_sec = self.trusted_clock_sec.max(start_secs);
+        self
+    }
+
+    fn prune_future_cues(&mut self, trusted_ts: u64) {
+        let max_allowed = trusted_ts.saturating_add(self.max_future_skew_secs);
+        self.cue_counts_by_sec.retain(|&k, _| k <= max_allowed);
+    }
+
+    fn cues_if_emitted(&self, now_secs: u64) -> u32 {
+        if now_secs < self.cue_evicted_before_sec {
+            return u32::MAX;
+        }
+        if let Some(&count) = self.cue_counts_by_sec.get(&now_secs) {
+            return count.saturating_add(1);
+        }
+        if self.cue_counts_by_sec.len() >= MAX_TRACKED_CUE_SECS
+            && !self
+                .cue_counts_by_sec
+                .keys()
+                .next()
+                .is_some_and(|&k| k < now_secs)
+        {
+            return u32::MAX;
+        }
+        1
+    }
+
+    fn record_human_cue(&mut self, now_secs: u64) {
+        self.latest_cue_sec = self.latest_cue_sec.max(now_secs);
+        if let Some(count) = self.cue_counts_by_sec.get_mut(&now_secs) {
+            *count = count.saturating_add(1);
+            return;
+        }
+        if self.cue_counts_by_sec.len() >= MAX_TRACKED_CUE_SECS {
+            if let Some(&k_min) = self.cue_counts_by_sec.keys().next() {
+                if k_min < now_secs {
+                    self.cue_counts_by_sec.remove(&k_min);
+                    self.cue_evicted_before_sec =
+                        self.cue_evicted_before_sec.max(k_min.saturating_add(1));
+                } else {
+                    return;
+                }
+            }
+        }
+        self.cue_counts_by_sec.insert(now_secs, 1);
+    }
+
+    fn meta_purge_expired(&mut self, now_secs: u64) {
+        self.queue_meta.retain(|&(_, _, exp)| exp >= now_secs);
+    }
+
+    fn queued_for_issuer(&self, issuer: &[u8; 32]) -> usize {
+        self.queue_meta
+            .iter()
+            .filter(|&&(p, iss, _)| p == BundlePriority::DiscretionaryUrgent && iss == Some(*issuer))
+            .count()
+    }
+
+    fn meta_enqueue(
+        &mut self,
+        priority: BundlePriority,
+        issuer: Option<[u8; 32]>,
+        expiry_epoch: u64,
+        purge_ts: u64,
+    ) {
+        self.meta_purge_expired(purge_ts);
+        let non_sentinel_cap = self.queue_capacity - self.queue_sentinel_reserve;
+        let non_sentinel_count = self
+            .queue_meta
+            .iter()
+            .filter(|&&(p, _, _)| p != BundlePriority::PhysicalSentinel)
+            .count();
+        match priority {
+            BundlePriority::Routine => {}
+            BundlePriority::DiscretionaryUrgent => {
+                if non_sentinel_count >= non_sentinel_cap || self.queue_meta.len() >= self.queue_capacity
+                {
+                    if let Some(idx) = self
+                        .queue_meta
+                        .iter()
+                        .position(|&(p, _, _)| p == BundlePriority::Routine)
+                    {
+                        let _ = self.queue_meta.remove(idx);
+                    }
+                }
+            }
+            BundlePriority::PhysicalSentinel => {
+                if self.queue_meta.len() >= self.queue_capacity {
+                    if let Some(idx) = self
+                        .queue_meta
+                        .iter()
+                        .position(|&(p, _, _)| p == BundlePriority::Routine)
+                        .or_else(|| {
+                            self.queue_meta
+                                .iter()
+                                .position(|&(p, _, _)| p == BundlePriority::DiscretionaryUrgent)
+                        })
+                    {
+                        let _ = self.queue_meta.remove(idx);
+                    }
+                }
+            }
+        }
+        self.queue_meta.push_back((priority, issuer, expiry_epoch));
+        debug_assert_eq!(self.queue_meta.len(), self.queue.len());
+    }
+
+    /// Configures a task-calibrated deliberate human review capacity `C_human` (`bits/s > 0`).
+    pub fn with_calibrated_ceiling(
+        mut self,
+        calibrated_bits_per_sec: u32,
+    ) -> Result<Self, HostError> {
+        if calibrated_bits_per_sec == 0 {
+            return Err(HostError::InvalidConfiguration(
+                "calibrated_bits_per_sec must be positive",
+            ));
+        }
+        self.calibrated_bits_per_sec = calibrated_bits_per_sec;
+        Ok(self)
+    }
+
+    /// Configures an anytime-valid Track-2 [`FixedMixtureEProcess`] template cloned per issuer.
+    #[must_use]
+    pub fn with_mixture_eprocess(mut self, mixture: FixedMixtureEProcess) -> Self {
+        self.mixture_template = Some(mixture);
+        self.mixtures.clear();
+        self
+    }
+
+    fn is_issuer_active(
+        ecusums: &BTreeMap<[u8; 32], FixedECusum>,
+        mixtures: &BTreeMap<[u8; 32], FixedMixtureEProcess>,
+        issuer: &[u8; 32],
+    ) -> bool {
+        ecusums.get(issuer).is_some_and(|d| d.statistic() > SCALE)
+            || mixtures
+                .get(issuer)
+                .is_some_and(FixedMixtureEProcess::has_active_history)
+    }
+
+    fn prune_evicted_detectors(&mut self) {
+        let tracked = &self.bucket.buckets;
+        self.ecusums.retain(|k, _| tracked.contains_key(k));
+        self.mixtures.retain(|k, _| tracked.contains_key(k));
+        // Retain `issuer_last_sec` permanently so monotonic per-issuer clocks survive bucket eviction.
+    }
+
+    /// Configured deliberate human review capacity `C_human` (`bits/s`).
+    #[must_use]
+    pub const fn calibrated_bits_per_sec(&self) -> u32 {
+        self.calibrated_bits_per_sec
+    }
+
+    /// Current monotonic trusted clock floor used for deterministic expiry reclamation.
+    #[must_use]
+    pub const fn trusted_clock_sec(&self) -> u64 {
+        self.trusted_clock_sec
+    }
+
+    /// Advances the monotonic trusted host clock and purges expired discretionary/routine
+    /// entries even when no [`BundlePriority::PhysicalSentinel`] traffic or `pop_ready` call
+    /// occurs, returning the count of reclaimed queue items.
+    pub fn advance_trusted_clock(&mut self, now_secs: u64) -> usize {
+        let ts = self
+            .trusted_clock_sec
+            .max(now_secs)
+            .max(self.sentinel_last_sec.unwrap_or(0));
+        self.trusted_clock_sec = ts;
+        self.prune_future_cues(ts);
+        let purged = self.queue.purge_expired(ts);
+        self.meta_purge_expired(ts);
+        debug_assert_eq!(self.queue_meta.len(), self.queue.len());
+        purged
+    }
+
+    /// Submits a signal along the bifurcated two-track intake with transactional rollback on any
+    /// error (`Err` leaves buckets, detectors, clocks, and `queue_meta` unchanged) and returns an
+    /// explicit [`DtnSubmissionOutcome`] (`F2`):
+    /// - [`BundlePriority::PhysicalSentinel`] bypasses bucket, issuer clocks, and `e`-CUSUM
+    ///   directly into the non-preemptible reserve and cues immediately.
+    /// - [`BundlePriority::DiscretionaryUrgent`] enforces per-issuer monotonic `now_secs`, non-expired
+    ///   `expiry_epoch >= now_secs`, [`IssuerTokenBucket`], [`FixedECusum`], and `max_per_issuer_queued`
+    ///   without polluting sentinel expiry pruning or other issuers' clocks.
+    /// - [`BundlePriority::Routine`] enters below `shed_threshold` (`expiry_epoch >= now_secs`)
+    ///   without operator cueing or mutating sentinel/other-issuer clocks.
+    fn submit_detailed(
+        &mut self,
+        issuer: [u8; 32],
+        priority: BundlePriority,
+        e_t_millionths: i64,
+        payload: T,
+        expiry_epoch: u64,
+        now_secs: u64,
+    ) -> Result<DtnSubmissionOutcome, HostError> {
+        match priority {
+            BundlePriority::PhysicalSentinel => {
+                let clock_floor = self.sentinel_last_sec.unwrap_or(0).max(self.trusted_clock_sec);
+                if now_secs > clock_floor.saturating_add(self.max_future_skew_secs) {
+                    return Err(HostError::InvalidConfiguration(
+                        "PhysicalSentinel now_secs exceeds trusted_clock_sec future skew bound",
+                    ));
+                }
+                let effective_sec = now_secs.max(clock_floor);
+                let prev_queue_meta = self.queue_meta.clone();
+                self.meta_purge_expired(effective_sec);
+                let live_for_wd = self
+                    .queue_meta
+                    .iter()
+                    .filter(|&&(p, owner, exp)| {
+                        matches!(p, BundlePriority::PhysicalSentinel)
+                            && owner == Some(issuer)
+                            && exp >= effective_sec
+                    })
+                    .count();
+                if live_for_wd >= self.max_per_watchdog_sentinels {
+                    self.queue_meta = prev_queue_meta;
+                    return Err(HostError::LeaseViolation(
+                        "per-watchdog PhysicalSentinel queue cap reached",
+                    ));
+                }
+                if let Err(err) = self.queue.enqueue_priority(
+                    PriorityBundle {
+                        payload: (Some(issuer), payload),
+                        expiry_epoch,
+                        priority,
+                    },
+                    effective_sec,
+                ) {
+                    self.queue_meta = prev_queue_meta;
+                    return Err(err.into());
+                }
+                self.sentinel_last_sec = Some(effective_sec);
+                self.trusted_clock_sec = effective_sec;
+                self.prune_future_cues(effective_sec);
+                self.meta_enqueue(
+                    BundlePriority::PhysicalSentinel,
+                    Some(issuer),
+                    expiry_epoch,
+                    effective_sec,
+                );
+                self.record_human_cue(effective_sec);
+                Ok(DtnSubmissionOutcome {
+                    cued: true,
+                    enqueued: true,
+                    detector_mutated: false,
+                    state_mutated: true,
+                })
+            }
+            BundlePriority::DiscretionaryUrgent => {
+                if let Some(&prev) = self.issuer_last_sec.get(&issuer) {
+                    if now_secs < prev {
+                        return Err(HostError::InvalidConfiguration(
+                            "non-monotonic now_secs on algedonic dispatcher",
+                        ));
+                    }
+                }
+                let clock_floor = self.sentinel_last_sec.unwrap_or(0).max(self.trusted_clock_sec);
+                if now_secs > clock_floor.saturating_add(self.max_future_skew_secs) {
+                    return Err(HostError::InvalidConfiguration(
+                        "now_secs exceeds trusted_clock_sec future skew bound",
+                    ));
+                }
+                let effective_floor = now_secs.max(clock_floor);
+                if expiry_epoch < effective_floor {
+                    return Err(HostError::Crdt(CrdtError::InvalidDomain(
+                        "bundle already expired",
+                    )));
+                }
+                let prev_bucket = self.bucket.clone();
+                let prev_last_sec = self.issuer_last_sec.clone();
+                let prev_ecusums = self.ecusums.clone();
+                let prev_mixtures = self.mixtures.clone();
+                let prev_queue_meta = self.queue_meta.clone();
+
+                let ecusums_ref = &self.ecusums;
+                let mixtures_ref = &self.mixtures;
+                if !self.bucket.try_consume_preserving_active(
+                    issuer,
+                    8,
+                    now_secs,
+                    |k| Self::is_issuer_active(ecusums_ref, mixtures_ref, k),
+                ) {
+                    return Ok(DtnSubmissionOutcome {
+                        cued: false,
+                        enqueued: false,
+                        detector_mutated: false,
+                        state_mutated: false,
+                    });
+                }
+                self.issuer_last_sec.insert(issuer, now_secs);
+                self.prune_evicted_detectors();
+                let template = self.ecusum_template;
+                let triggered = {
+                    let det = self.ecusums.entry(issuer).or_insert(template);
+                    match det.update(e_t_millionths) {
+                        Ok(t) => t,
+                        Err(err) => {
+                            self.bucket = prev_bucket;
+                            self.issuer_last_sec = prev_last_sec;
+                            self.ecusums = prev_ecusums;
+                            self.mixtures = prev_mixtures;
+                            self.queue_meta = prev_queue_meta;
+                            return Err(err);
+                        }
+                    }
+                };
+                if !triggered {
+                    return Ok(DtnSubmissionOutcome {
+                        cued: false,
+                        enqueued: false,
+                        detector_mutated: true,
+                        state_mutated: true,
+                    });
+                }
+                let safe_purge_ts = self.sentinel_last_sec.unwrap_or(0).max(self.trusted_clock_sec);
+                self.meta_purge_expired(safe_purge_ts);
+                if self.queued_for_issuer(&issuer) >= self.max_per_issuer_queued {
+                    self.bucket = prev_bucket;
+                    self.issuer_last_sec = prev_last_sec;
+                    self.ecusums = prev_ecusums;
+                    self.mixtures = prev_mixtures;
+                    self.queue_meta = prev_queue_meta;
+                    return Err(HostError::LeaseViolation(
+                        "per-issuer discretionary queue cap reached",
+                    ));
+                }
+                if let Err(err) = self.queue.enqueue_priority(
+                    PriorityBundle {
+                        payload: (Some(issuer), payload),
+                        expiry_epoch,
+                        priority,
+                    },
+                    safe_purge_ts,
+                ) {
+                    self.bucket = prev_bucket;
+                    self.issuer_last_sec = prev_last_sec;
+                    self.ecusums = prev_ecusums;
+                    self.mixtures = prev_mixtures;
+                    self.queue_meta = prev_queue_meta;
+                    return Err(err.into());
+                }
+                self.meta_enqueue(priority, Some(issuer), expiry_epoch, safe_purge_ts);
+                if let Some(det) = self.ecusums.get_mut(&issuer) {
+                    det.reset();
+                }
+                let next_cues = self.cues_if_emitted(now_secs);
+                let cued = if Level1Cue::within_calibrated_ceiling(next_cues, self.calibrated_bits_per_sec) {
+                    self.record_human_cue(now_secs);
+                    true
+                } else {
+                    false
+                };
+                Ok(DtnSubmissionOutcome {
+                    cued,
+                    enqueued: true,
+                    detector_mutated: true,
+                    state_mutated: true,
+                })
+            }
+            BundlePriority::Routine => {
+                if let Some(&prev) = self.issuer_last_sec.get(&issuer) {
+                    if now_secs < prev {
+                        return Err(HostError::InvalidConfiguration(
+                            "non-monotonic now_secs on routine intake",
+                        ));
+                    }
+                }
+                let clock_floor = self.sentinel_last_sec.unwrap_or(0).max(self.trusted_clock_sec);
+                if now_secs > clock_floor.saturating_add(self.max_future_skew_secs) {
+                    return Err(HostError::InvalidConfiguration(
+                        "now_secs exceeds trusted_clock_sec future skew bound",
+                    ));
+                }
+                let effective_floor = now_secs.max(clock_floor);
+                if expiry_epoch < effective_floor {
+                    return Err(HostError::Crdt(CrdtError::InvalidDomain(
+                        "bundle already expired",
+                    )));
+                }
+                let prev_bucket = self.bucket.clone();
+                let prev_last_sec = self.issuer_last_sec.clone();
+                let prev_ecusums = self.ecusums.clone();
+                let prev_mixtures = self.mixtures.clone();
+                let prev_queue_meta = self.queue_meta.clone();
+
+                let ecusums_ref = &self.ecusums;
+                let mixtures_ref = &self.mixtures;
+                if !self.bucket.try_consume_preserving_active(issuer, 8, now_secs, |k| {
+                    Self::is_issuer_active(ecusums_ref, mixtures_ref, k)
+                }) {
+                    return Ok(DtnSubmissionOutcome {
+                        cued: false,
+                        enqueued: false,
+                        detector_mutated: false,
+                        state_mutated: false,
+                    });
+                }
+                self.issuer_last_sec.insert(issuer, now_secs);
+                self.prune_evicted_detectors();
+                let safe_purge_ts = self.sentinel_last_sec.unwrap_or(0).max(self.trusted_clock_sec);
+                self.meta_purge_expired(safe_purge_ts);
+                if let Err(err) = self.queue.enqueue_priority(
+                    PriorityBundle {
+                        payload: (None, payload),
+                        expiry_epoch,
+                        priority,
+                    },
+                    safe_purge_ts,
+                ) {
+                    self.bucket = prev_bucket;
+                    self.issuer_last_sec = prev_last_sec;
+                    self.ecusums = prev_ecusums;
+                    self.mixtures = prev_mixtures;
+                    self.queue_meta = prev_queue_meta;
+                    return Err(err.into());
+                }
+                self.meta_enqueue(BundlePriority::Routine, None, expiry_epoch, safe_purge_ts);
+                Ok(DtnSubmissionOutcome {
+                    cued: false,
+                    enqueued: true,
+                    detector_mutated: false,
+                    state_mutated: true,
+                })
+            }
+        }
+    }
+
+    /// Submits a Track-2 discretionary signal evaluated via [`FixedMixtureEProcess`] when
+    /// configured (or [`FixedECusum`] over component `0` otherwise) with full transactional
+    /// rollback on error, returning [`DtnSubmissionOutcome`] (`F2`).
+    fn submit_mixture_detailed(
+        &mut self,
+        issuer: [u8; 32],
+        e_components_millionths: &[i64],
+        payload: T,
+        expiry_epoch: u64,
+        now_secs: u64,
+    ) -> Result<DtnSubmissionOutcome, HostError> {
+        if let Some(&prev) = self.issuer_last_sec.get(&issuer) {
+            if now_secs < prev {
+                return Err(HostError::InvalidConfiguration(
+                    "non-monotonic now_secs on algedonic dispatcher",
+                ));
+            }
+        }
+        let clock_floor = self.sentinel_last_sec.unwrap_or(0).max(self.trusted_clock_sec);
+        if now_secs > clock_floor.saturating_add(self.max_future_skew_secs) {
+            return Err(HostError::InvalidConfiguration(
+                "now_secs exceeds trusted_clock_sec future skew bound",
+            ));
+        }
+        let effective_floor = now_secs.max(clock_floor);
+        if expiry_epoch < effective_floor {
+            return Err(HostError::Crdt(CrdtError::InvalidDomain(
+                "bundle already expired",
+            )));
+        }
+        let prev_bucket = self.bucket.clone();
+        let prev_last_sec = self.issuer_last_sec.clone();
+        let prev_ecusums = self.ecusums.clone();
+        let prev_mixtures = self.mixtures.clone();
+        let prev_queue_meta = self.queue_meta.clone();
+
+        let ecusums_ref = &self.ecusums;
+        let mixtures_ref = &self.mixtures;
+        if !self.bucket.try_consume_preserving_active(issuer, 8, now_secs, |k| {
+            Self::is_issuer_active(ecusums_ref, mixtures_ref, k)
+        }) {
+            return Ok(DtnSubmissionOutcome {
+                cued: false,
+                enqueued: false,
+                detector_mutated: false,
+                state_mutated: false,
+            });
+        }
+        self.issuer_last_sec.insert(issuer, now_secs);
+        self.prune_evicted_detectors();
+        let update_res = if let Some(ref template) = self.mixture_template {
+            let det = self
+                .mixtures
+                .entry(issuer)
+                .or_insert_with(|| template.clone());
+            det.update(e_components_millionths)
+        } else if let Some(&e0) = e_components_millionths.first() {
+            let template = self.ecusum_template;
+            let det = self.ecusums.entry(issuer).or_insert(template);
+            det.update(e0)
+        } else {
+            Err(HostError::InvalidConfiguration(
+                "empty e-value vector for Track-2 corroboration",
+            ))
+        };
+        let triggered = match update_res {
+            Ok(t) => t,
+            Err(err) => {
+                self.bucket = prev_bucket;
+                self.issuer_last_sec = prev_last_sec;
+                self.ecusums = prev_ecusums;
+                self.mixtures = prev_mixtures;
+                self.queue_meta = prev_queue_meta;
+                return Err(err);
+            }
+        };
+        if !triggered {
+            return Ok(DtnSubmissionOutcome {
+                cued: false,
+                enqueued: false,
+                detector_mutated: true,
+                state_mutated: true,
+            });
+        }
+        let safe_purge_ts = self.sentinel_last_sec.unwrap_or(0).max(self.trusted_clock_sec);
+        self.meta_purge_expired(safe_purge_ts);
+        if self.queued_for_issuer(&issuer) >= self.max_per_issuer_queued {
+            self.bucket = prev_bucket;
+            self.issuer_last_sec = prev_last_sec;
+            self.ecusums = prev_ecusums;
+            self.mixtures = prev_mixtures;
+            self.queue_meta = prev_queue_meta;
+            return Err(HostError::LeaseViolation(
+                "per-issuer discretionary queue cap reached",
+            ));
+        }
+        if let Err(err) = self.queue.enqueue_priority(
+            PriorityBundle {
+                payload: (Some(issuer), payload),
+                expiry_epoch,
+                priority: BundlePriority::DiscretionaryUrgent,
+            },
+            safe_purge_ts,
+        ) {
+            self.bucket = prev_bucket;
+            self.issuer_last_sec = prev_last_sec;
+            self.ecusums = prev_ecusums;
+            self.mixtures = prev_mixtures;
+            self.queue_meta = prev_queue_meta;
+            return Err(err.into());
+        }
+        self.meta_enqueue(
+            BundlePriority::DiscretionaryUrgent,
+            Some(issuer),
+            expiry_epoch,
+            safe_purge_ts,
+        );
+        if self.mixture_template.is_some() {
+            if let Some(det) = self.mixtures.get_mut(&issuer) {
+                det.reset();
+            }
+        } else if let Some(det) = self.ecusums.get_mut(&issuer) {
+            det.reset();
+        }
+        let next_cues = self.cues_if_emitted(now_secs);
+        let cued = if Level1Cue::within_calibrated_ceiling(next_cues, self.calibrated_bits_per_sec) {
+            self.record_human_cue(now_secs);
+            true
+        } else {
+            false
+        };
+        Ok(DtnSubmissionOutcome {
+            cued,
+            enqueued: true,
+            detector_mutated: true,
+            state_mutated: true,
+        })
+    }
+
+    #[cfg(test)]
+    fn submit(
+        &mut self,
+        issuer: [u8; 32],
+        priority: BundlePriority,
+        e_t_millionths: i64,
+        payload: T,
+        expiry_epoch: u64,
+        now_secs: u64,
+    ) -> Result<bool, HostError> {
+        Ok(self
+            .submit_detailed(
+                issuer,
+                priority,
+                e_t_millionths,
+                payload,
+                expiry_epoch,
+                now_secs,
+            )?
+            .cued)
+    }
+
+    #[cfg(test)]
+    fn submit_mixture(
+        &mut self,
+        issuer: [u8; 32],
+        e_components_millionths: &[i64],
+        payload: T,
+        expiry_epoch: u64,
+        now_secs: u64,
+    ) -> Result<bool, HostError> {
+        Ok(self
+            .submit_mixture_detailed(
+                issuer,
+                e_components_millionths,
+                payload,
+                expiry_epoch,
+                now_secs,
+            )?
+            .cued)
+    }
+}
+
+impl<T: AsRef<[u8]>> AlgedonicDispatcher<T> {
+    /// Canonical domain-separated signing payload for [`Self::submit_authenticated`].
+    #[must_use]
+    pub fn submit_signing_payload(
+        custodian_pk: &[u8; 32],
+        issuer: &[u8; 32],
+        priority: BundlePriority,
+        e_t_millionths: i64,
+        expiry_epoch: u64,
+        now_secs: u64,
+        payload_bytes: &[u8],
+    ) -> Vec<u8> {
+        let p_tag: u8 = match priority {
+            BundlePriority::Routine => 0,
+            BundlePriority::DiscretionaryUrgent => 1,
+            BundlePriority::PhysicalSentinel => 2,
+        };
+        let fp = *blake3::hash(payload_bytes).as_bytes();
+        let mut msg = Vec::with_capacity(DOMAIN_DTN_SUBMIT_V1.len() + 121);
+        msg.extend_from_slice(DOMAIN_DTN_SUBMIT_V1);
+        msg.extend_from_slice(custodian_pk);
+        msg.extend_from_slice(issuer);
+        msg.push(p_tag);
+        msg.extend_from_slice(&e_t_millionths.to_le_bytes());
+        msg.extend_from_slice(&expiry_epoch.to_le_bytes());
+        msg.extend_from_slice(&now_secs.to_le_bytes());
+        msg.extend_from_slice(&fp);
+        msg
+    }
+
+    /// Canonical domain-separated signing payload for [`Self::submit_mixture_authenticated`].
+    #[must_use]
+    pub fn mixture_signing_payload(
+        custodian_pk: &[u8; 32],
+        issuer: &[u8; 32],
+        e_components_millionths: &[i64],
+        expiry_epoch: u64,
+        now_secs: u64,
+        payload_bytes: &[u8],
+    ) -> Vec<u8> {
+        let fp = *blake3::hash(payload_bytes).as_bytes();
+        let comp_len = u64::try_from(e_components_millionths.len()).unwrap_or(u64::MAX);
+        let mut msg = Vec::with_capacity(
+            DOMAIN_DTN_MIXTURE_V1.len() + 120 + e_components_millionths.len() * 8,
+        );
+        msg.extend_from_slice(DOMAIN_DTN_MIXTURE_V1);
+        msg.extend_from_slice(custodian_pk);
+        msg.extend_from_slice(issuer);
+        msg.extend_from_slice(&comp_len.to_le_bytes());
+        for &e in e_components_millionths {
+            msg.extend_from_slice(&e.to_le_bytes());
+        }
+        msg.extend_from_slice(&expiry_epoch.to_le_bytes());
+        msg.extend_from_slice(&now_secs.to_le_bytes());
+        msg.extend_from_slice(&fp);
+        msg
+    }
+
+    fn record_seen_auth_digest(&mut self, digest: [u8; 32]) {
+        if self.seen_auth_digests.contains(&digest) {
+            return;
+        }
+        if self.seen_auth_order.len() >= MAX_SEEN_DTN_DIGESTS {
+            if let Some(evicted) = self.seen_auth_order.pop_front() {
+                self.seen_auth_digests.remove(&evicted);
+            }
+        }
+        self.seen_auth_digests.insert(digest);
+        self.seen_auth_order.push_back(digest);
+    }
+
+    /// Cryptographically verifies `issuer != custodian_pk`, attested watchdog/issuer registry
+    /// membership, replay uniqueness, and Ed25519 `issuer_sig` BEFORE touching buckets,
+    /// detectors, clocks, or queues, returning explicit [`DtnSubmissionOutcome`] (`F2`).
+    #[allow(clippy::too_many_arguments)]
+    pub fn submit_authenticated_detailed(
+        &mut self,
+        custodian_pk: &[u8; 32],
+        issuer: [u8; 32],
+        priority: BundlePriority,
+        e_t_millionths: i64,
+        payload: T,
+        expiry_epoch: u64,
+        now_secs: u64,
+        issuer_sig: &[u8; 64],
+    ) -> Result<DtnSubmissionOutcome, HostError> {
+        if issuer == *custodian_pk {
+            return Err(HostError::LeaseViolation(
+                "custodian_pk cannot self-issue algedonic dispatcher bundles",
+            ));
+        }
+        if matches!(priority, BundlePriority::PhysicalSentinel) {
+            if !self.allowed_watchdogs.contains(&issuer) {
+                return Err(HostError::LeaseViolation(
+                    "unregistered watchdog issuer rejected for PhysicalSentinel",
+                ));
+            }
+        } else if !self.bucket.is_attested(&issuer) {
+            return Err(HostError::LeaseViolation(
+                "unregistered issuer rejected by AlgedonicDispatcher",
+            ));
+        }
+        let vk = VerifyingKey::from_bytes(&issuer).map_err(|_| HostError::MalformedSignature)?;
+        let msg = Self::submit_signing_payload(
+            custodian_pk,
+            &issuer,
+            priority,
+            e_t_millionths,
+            expiry_epoch,
+            now_secs,
+            payload.as_ref(),
+        );
+        vk.verify_strict(&msg, &Signature::from_bytes(issuer_sig))
+            .map_err(|_| HostError::MalformedSignature)?;
+        let req_digest = *blake3::hash(&msg).as_bytes();
+        if self.seen_auth_digests.contains(&req_digest) {
+            return Err(HostError::LeaseViolation(
+                "duplicate replayed algedonic dispatcher bundle rejected",
+            ));
+        }
+        let outcome =
+            self.submit_detailed(issuer, priority, e_t_millionths, payload, expiry_epoch, now_secs)?;
+        if outcome.state_mutated {
+            self.record_seen_auth_digest(req_digest);
+        }
+        Ok(outcome)
+    }
+
+    /// Cryptographically verifies `issuer != custodian_pk`, attested watchdog/issuer registry
+    /// membership, replay uniqueness, and Ed25519 `issuer_sig` BEFORE touching buckets,
+    /// detectors, clocks, or queues, returning `true` when queued and cued within `C_human`.
+    #[allow(clippy::too_many_arguments)]
+    pub fn submit_authenticated(
+        &mut self,
+        custodian_pk: &[u8; 32],
+        issuer: [u8; 32],
+        priority: BundlePriority,
+        e_t_millionths: i64,
+        payload: T,
+        expiry_epoch: u64,
+        now_secs: u64,
+        issuer_sig: &[u8; 64],
+    ) -> Result<bool, HostError> {
+        Ok(self
+            .submit_authenticated_detailed(
+                custodian_pk,
+                issuer,
+                priority,
+                e_t_millionths,
+                payload,
+                expiry_epoch,
+                now_secs,
+                issuer_sig,
+            )?
+            .cued)
+    }
+
+    /// Cryptographically verifies `issuer != custodian_pk`, attested issuer registry membership,
+    /// replay uniqueness, and Ed25519 `issuer_sig` BEFORE touching buckets, mixture detectors, or
+    /// queues, returning explicit [`DtnSubmissionOutcome`] (`F2`).
+    #[allow(clippy::too_many_arguments)]
+    pub fn submit_mixture_authenticated_detailed(
+        &mut self,
+        custodian_pk: &[u8; 32],
+        issuer: [u8; 32],
+        e_components_millionths: &[i64],
+        payload: T,
+        expiry_epoch: u64,
+        now_secs: u64,
+        issuer_sig: &[u8; 64],
+    ) -> Result<DtnSubmissionOutcome, HostError> {
+        if issuer == *custodian_pk {
+            return Err(HostError::LeaseViolation(
+                "custodian_pk cannot self-issue algedonic dispatcher bundles",
+            ));
+        }
+        if !self.bucket.is_attested(&issuer) {
+            return Err(HostError::LeaseViolation(
+                "unregistered issuer rejected by AlgedonicDispatcher",
+            ));
+        }
+        let vk = VerifyingKey::from_bytes(&issuer).map_err(|_| HostError::MalformedSignature)?;
+        let msg = Self::mixture_signing_payload(
+            custodian_pk,
+            &issuer,
+            e_components_millionths,
+            expiry_epoch,
+            now_secs,
+            payload.as_ref(),
+        );
+        vk.verify_strict(&msg, &Signature::from_bytes(issuer_sig))
+            .map_err(|_| HostError::MalformedSignature)?;
+        let req_digest = *blake3::hash(&msg).as_bytes();
+        if self.seen_auth_digests.contains(&req_digest) {
+            return Err(HostError::LeaseViolation(
+                "duplicate replayed algedonic mixture bundle rejected",
+            ));
+        }
+        let outcome = self.submit_mixture_detailed(
+            issuer,
+            e_components_millionths,
+            payload,
+            expiry_epoch,
+            now_secs,
+        )?;
+        if outcome.state_mutated {
+            self.record_seen_auth_digest(req_digest);
+        }
+        Ok(outcome)
+    }
+
+    /// Cryptographically verifies `issuer != custodian_pk`, attested issuer registry membership,
+    /// replay uniqueness, and Ed25519 `issuer_sig` BEFORE touching buckets, mixture detectors, or queues.
+    #[allow(clippy::too_many_arguments)]
+    pub fn submit_mixture_authenticated(
+        &mut self,
+        custodian_pk: &[u8; 32],
+        issuer: [u8; 32],
+        e_components_millionths: &[i64],
+        payload: T,
+        expiry_epoch: u64,
+        now_secs: u64,
+        issuer_sig: &[u8; 64],
+    ) -> Result<bool, HostError> {
+        Ok(self
+            .submit_mixture_authenticated_detailed(
+                custodian_pk,
+                issuer,
+                e_components_millionths,
+                payload,
+                expiry_epoch,
+                now_secs,
+                issuer_sig,
+            )?
+            .cued)
+    }
+}
+
+impl<T> AlgedonicDispatcher<T> {
+    /// Pops the next ready custody bundle, always prioritizing [`BundlePriority::PhysicalSentinel`].
+    pub fn pop_ready(&mut self, now_secs: u64) -> Option<PriorityBundle<T>> {
+        let effective_ts = self.trusted_clock_sec.max(now_secs);
+        self.trusted_clock_sec = effective_ts;
+        self.prune_future_cues(effective_ts);
+        let popped = self.queue.pop_ready_priority(effective_ts);
+        self.meta_purge_expired(effective_ts);
+        if popped.is_some() {
+            let idx = if let Some(idx) = self
+                .queue_meta
+                .iter()
+                .position(|&(p, _, _)| p == BundlePriority::PhysicalSentinel)
+            {
+                Some(idx)
+            } else if self.queue_meta.len() >= self.queue_shed_threshold {
+                self.queue_meta
+                    .iter()
+                    .position(|&(p, _, _)| p == BundlePriority::DiscretionaryUrgent)
+                    .or_else(|| (!self.queue_meta.is_empty()).then_some(0))
+            } else {
+                (!self.queue_meta.is_empty()).then_some(0)
+            };
+            if let Some(i) = idx {
+                let _ = self.queue_meta.remove(i);
+            }
+        }
+        debug_assert_eq!(self.queue_meta.len(), self.queue.len());
+        popped.map(|b| PriorityBundle {
+            payload: b.payload.1,
+            expiry_epoch: b.expiry_epoch,
+            priority: b.priority,
+        })
+    }
+
+    /// Returns queue error directly if needed for testing capacity/reserve state.
+    pub fn queue_len(&self) -> usize {
+        self.queue.len()
+    }
+
+    /// Returns `true` when `cues_per_sec` respects `8 * cues_per_sec <= 10`.
+    #[must_use]
+    pub const fn within_human_ceiling(cues_per_sec: u32) -> bool {
+        Level1Cue::within_throughput_ceiling(cues_per_sec)
+    }
+}
+
+/// Maps a [`CrdtError`] explicitly when callers inspect queue backpressure.
+#[allow(dead_code)]
+fn _ensure_crdt_error_mapped(e: CrdtError) -> HostError {
+    HostError::Crdt(e)
+}
+
