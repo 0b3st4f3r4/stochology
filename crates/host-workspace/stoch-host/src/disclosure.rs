@@ -4812,3 +4812,2255 @@ fn _ensure_crdt_error_mapped(e: CrdtError) -> HostError {
     HostError::Crdt(e)
 }
 
+#[cfg(test)]
+mod tests {
+    use ed25519_dalek::{Signer, SigningKey};
+
+    use super::*;
+
+    #[test]
+    fn algedonic_dispatcher_throttles_discretionary_bursts_while_preserving_physical_sentinel() {
+        let sender = [0x44; 32];
+        let mut disp = AlgedonicDispatcher::<u8>::new(4, 2, 1, 8, 1, 2_000_000)
+            .expect("valid dispatcher")
+            .with_attested_registry(std::iter::once(sender).collect());
+
+        // Sub-threshold discretionary evidence (e_t = 1_500_000 -> S_t = 1_500_000 < 2_000_000)
+        // does not escalate yet.
+        assert!(!disp
+            .submit(
+                sender,
+                BundlePriority::DiscretionaryUrgent,
+                1_500_000,
+                1,
+                50,
+                10,
+            )
+            .expect("sub-threshold ok"));
+        // Same-second second burst is shed by IssuerTokenBucket (burst=8 bits, 1 bit/s refill).
+        assert!(!disp
+            .submit(
+                sender,
+                BundlePriority::DiscretionaryUrgent,
+                2_000_000,
+                2,
+                50,
+                10,
+            )
+            .expect("rate-shed ok"));
+        // 8 seconds later bucket refilled; S_t = floor(1.5 * 2.0) = 3.0 >= 2.0 -> escalates!
+        assert!(disp
+            .submit(
+                sender,
+                BundlePriority::DiscretionaryUrgent,
+                2_000_000,
+                3,
+                50,
+                18,
+            )
+            .expect("escalates ok"));
+
+        // Even inside the exact same second (now_secs=18), a PhysicalSentinel bypasses rate limit
+        // and e-CUSUM directly into the non-preemptible reserve!
+        assert!(disp
+            .submit(
+                [0x99; 32],
+                BundlePriority::PhysicalSentinel,
+                1_000_000,
+                255,
+                50,
+                18,
+            )
+            .expect("sentinel bypasses"));
+        assert_eq!(disp.pop_ready(18).map(|b| b.payload), Some(255));
+        assert_eq!(disp.pop_ready(18).map(|b| b.payload), Some(3));
+        assert!(AlgedonicDispatcher::<u8>::within_human_ceiling(1));
+        assert!(!AlgedonicDispatcher::<u8>::within_human_ceiling(2));
+    }
+
+    #[test]
+    fn fixed_ecusum_and_mixture_enforce_strict_bounds_isolation_and_post_trigger_reset() {
+        assert!(FixedECusum::new(SCALE).is_err());
+        assert!(FixedECusum::new(SCALE - 1).is_err());
+        let mut detector = FixedECusum::new(SCALE + 1).expect("strictly above SCALE is valid");
+        assert!(detector.update(0).is_err());
+        assert!(detector.update(-1).is_err());
+        assert_eq!(detector.statistic(), SCALE);
+
+        // Unconfigured AlgedonicDispatcher::new MUST fail closed for all submit_authenticated paths!
+        let auth_cust = [0xC1; 32];
+        let auth_sk = SigningKey::from_bytes(&[0xC2; 32]);
+        let auth_pk = auth_sk.verifying_key().to_bytes();
+        let wd_sk = SigningKey::from_bytes(&[0xC3; 32]);
+        let wd_pk = wd_sk.verifying_key().to_bytes();
+        let cust_sk = SigningKey::from_bytes(&[0xC1; 32]);
+        let cust_self_pk = cust_sk.verifying_key().to_bytes();
+
+        let mut bare_disp = AlgedonicDispatcher::<Vec<u8>>::new(8, 4, 1, 8, 1, 1_500_000)
+            .expect("bare disp")
+            .with_initial_trusted_clock(100);
+        let bare_sig = auth_sk
+            .sign(&AlgedonicDispatcher::<Vec<u8>>::submit_signing_payload(
+                &auth_cust,
+                &auth_pk,
+                BundlePriority::DiscretionaryUrgent,
+                2_000_000,
+                200,
+                100,
+                b"unregistered",
+            ))
+            .to_bytes();
+        assert!(matches!(
+            bare_disp.submit_authenticated(
+                &auth_cust,
+                auth_pk,
+                BundlePriority::DiscretionaryUrgent,
+                2_000_000,
+                b"unregistered".to_vec(),
+                200,
+                100,
+                &bare_sig,
+            ),
+            Err(HostError::LeaseViolation(_))
+        ));
+        let bare_wd_sig = wd_sk
+            .sign(&AlgedonicDispatcher::<Vec<u8>>::submit_signing_payload(
+                &auth_cust,
+                &wd_pk,
+                BundlePriority::PhysicalSentinel,
+                SCALE,
+                200,
+                100,
+                b"unregistered-wd",
+            ))
+            .to_bytes();
+        assert!(matches!(
+            bare_disp.submit_authenticated(
+                &auth_cust,
+                wd_pk,
+                BundlePriority::PhysicalSentinel,
+                SCALE,
+                b"unregistered-wd".to_vec(),
+                200,
+                100,
+                &bare_wd_sig,
+            ),
+            Err(HostError::LeaseViolation(_))
+        ));
+
+        // Authenticated DTN dispatcher rejects forged Ed25519 signatures, custodian self-issuance,
+        // and extreme future-skew PhysicalSentinel clock poisoning BEFORE mutating state:
+        let mut auth_disp = AlgedonicDispatcher::<Vec<u8>>::new(8, 4, 1, 8, 1, 1_500_000)
+            .expect("auth disp")
+            .with_initial_trusted_clock(100)
+            .with_attested_registry([auth_pk, cust_self_pk].into_iter().collect())
+            .with_watchdog_registry([wd_pk, cust_self_pk].into_iter().collect());
+        let self_sig = cust_sk
+            .sign(&AlgedonicDispatcher::<Vec<u8>>::submit_signing_payload(
+                &cust_self_pk,
+                &cust_self_pk,
+                BundlePriority::DiscretionaryUrgent,
+                2_000_000,
+                200,
+                100,
+                b"self-issued",
+            ))
+            .to_bytes();
+        assert!(matches!(
+            auth_disp.submit_authenticated(
+                &cust_self_pk,
+                cust_self_pk,
+                BundlePriority::DiscretionaryUrgent,
+                2_000_000,
+                b"self-issued".to_vec(),
+                200,
+                100,
+                &self_sig,
+            ),
+            Err(HostError::LeaseViolation(_))
+        ));
+        let max_wd_sig = wd_sk
+            .sign(&AlgedonicDispatcher::<Vec<u8>>::submit_signing_payload(
+                &auth_cust,
+                &wd_pk,
+                BundlePriority::PhysicalSentinel,
+                SCALE,
+                u64::MAX,
+                u64::MAX,
+                b"clock-poison",
+            ))
+            .to_bytes();
+        assert!(matches!(
+            auth_disp.submit_authenticated(
+                &auth_cust,
+                wd_pk,
+                BundlePriority::PhysicalSentinel,
+                SCALE,
+                b"clock-poison".to_vec(),
+                u64::MAX,
+                u64::MAX,
+                &max_wd_sig,
+            ),
+            Err(HostError::InvalidConfiguration(_))
+        ));
+        assert_eq!(auth_disp.trusted_clock_sec(), 100);
+        assert!(matches!(
+            auth_disp.submit_authenticated(
+                &auth_cust,
+                auth_pk,
+                BundlePriority::DiscretionaryUrgent,
+                2_000_000,
+                b"forged".to_vec(),
+                200,
+                100,
+                &[0x11; 64],
+            ),
+            Err(HostError::MalformedSignature)
+        ));
+        let valid_sig = auth_sk
+            .sign(&AlgedonicDispatcher::<Vec<u8>>::submit_signing_payload(
+                &auth_cust,
+                &auth_pk,
+                BundlePriority::DiscretionaryUrgent,
+                2_000_000,
+                200,
+                100,
+                b"signed-ok",
+            ))
+            .to_bytes();
+        assert!(auth_disp
+            .submit_authenticated(
+                &auth_cust,
+                auth_pk,
+                BundlePriority::DiscretionaryUrgent,
+                2_000_000,
+                b"signed-ok".to_vec(),
+                200,
+                100,
+                &valid_sig,
+            )
+            .expect("authenticated trigger passes after forged rejection"));
+        // R18 F2: Replaying identical signed bundle is rejected BEFORE mutating buckets/queues!
+        assert!(matches!(
+            auth_disp.submit_authenticated(
+                &auth_cust,
+                auth_pk,
+                BundlePriority::DiscretionaryUrgent,
+                2_000_000,
+                b"signed-ok".to_vec(),
+                200,
+                100,
+                &valid_sig,
+            ),
+            Err(HostError::LeaseViolation(_))
+        ));
+        // R18 F2: Per-watchdog PhysicalSentinel cap (sentinel_reserve = 1) prevents 1 watchdog
+        // flooding all 8 queue slots with distinct sentinel payloads!
+        let wd1_a = wd_sk
+            .sign(&AlgedonicDispatcher::<Vec<u8>>::submit_signing_payload(
+                &auth_cust,
+                &wd_pk,
+                BundlePriority::PhysicalSentinel,
+                SCALE,
+                200,
+                101,
+                b"wd-1",
+            ))
+            .to_bytes();
+        let wd1_b = wd_sk
+            .sign(&AlgedonicDispatcher::<Vec<u8>>::submit_signing_payload(
+                &auth_cust,
+                &wd_pk,
+                BundlePriority::PhysicalSentinel,
+                SCALE,
+                200,
+                101,
+                b"wd-2",
+            ))
+            .to_bytes();
+        assert!(auth_disp
+            .submit_authenticated(
+                &auth_cust,
+                wd_pk,
+                BundlePriority::PhysicalSentinel,
+                SCALE,
+                b"wd-1".to_vec(),
+                200,
+                101,
+                &wd1_a,
+            )
+            .expect("wd-1 accepted"));
+        assert!(matches!(
+            auth_disp.submit_authenticated(
+                &auth_cust,
+                wd_pk,
+                BundlePriority::PhysicalSentinel,
+                SCALE,
+                b"wd-2".to_vec(),
+                200,
+                101,
+                &wd1_b,
+            ),
+            Err(HostError::LeaseViolation(_))
+        ));
+        assert!(matches!(
+            auth_disp.submit_authenticated(
+                &auth_cust,
+                wd_pk,
+                BundlePriority::PhysicalSentinel,
+                SCALE,
+                b"wd-1".to_vec(),
+                200,
+                101,
+                &wd1_a,
+            ),
+            Err(HostError::LeaseViolation(_))
+        ));
+        let bad_wd_sig = auth_sk
+            .sign(&AlgedonicDispatcher::<Vec<u8>>::submit_signing_payload(
+                &auth_cust,
+                &auth_pk,
+                BundlePriority::PhysicalSentinel,
+                SCALE,
+                200,
+                101,
+                b"not-watchdog",
+            ))
+            .to_bytes();
+        assert!(matches!(
+            auth_disp.submit_authenticated(
+                &auth_cust,
+                auth_pk,
+                BundlePriority::PhysicalSentinel,
+                SCALE,
+                b"not-watchdog".to_vec(),
+                200,
+                101,
+                &bad_wd_sig,
+            ),
+            Err(HostError::LeaseViolation(_))
+        ));
+        let mix_sig = auth_sk
+            .sign(&AlgedonicDispatcher::<Vec<u8>>::mixture_signing_payload(
+                &auth_cust,
+                &auth_pk,
+                &[2_000_000, 2_000_000],
+                200,
+                102,
+                b"mix-auth",
+            ))
+            .to_bytes();
+        assert!(auth_disp
+            .with_mixture_eprocess(FixedMixtureEProcess::new(2, 1_500_000).expect("mix"))
+            .submit_mixture_authenticated(
+                &auth_cust,
+                auth_pk,
+                &[2_000_000, 2_000_000],
+                b"mix-auth".to_vec(),
+                200,
+                102,
+                &mix_sig,
+            )
+            .is_ok());
+
+        // FixedMixtureEProcess enforces strict Cromwell positivity (e_t > 0) AND exact
+        // mantissa-exponent supermartingale normalization (never rounds upward, never zero-poisons!).
+        let mut mix = FixedMixtureEProcess::new(2, 2_000_000).expect("valid mixture");
+        assert!(mix.update(&[0, SCALE]).is_err());
+        assert!(mix.update(&[-1, SCALE]).is_err());
+        assert!(!mix.update(&[1, 1]).expect("tiny positive floor ok"));
+        assert!(!mix.update(&[500_000, 500_000]).expect("exact shift avoids zero truncation"));
+        assert!(mix.is_strictly_positive());
+        assert!(mix
+            .update(&[4_000_000_000_000, 4_000_000_000_000])
+            .expect("recovers cleanly above zero"));
+
+        let mut mix100 = FixedMixtureEProcess::new(2, 2_000_000).expect("valid mixture");
+        for _ in 0..100 {
+            assert!(!mix100.update(&[500_000, 500_000]).expect("halving stays > 0"));
+        }
+        assert!(mix100.is_strictly_positive());
+        assert!(!mix100.has_non_neutral_evidence()); // sub-neutral E_t <= 1 must NOT pin slots!
+
+        // Appendix A §A.3 (19) StartHorizon (H_mix=64) and UnboundedPrior (w_k = 1/(k*(k+1)))
+        // trigger promptly after 50 calm e=0.5 steps without losing strict positivity!
+        let mut h_mix =
+            FixedMixtureEProcess::with_start_horizon(2, 64, 2_000_000).expect("valid h_mix");
+        let mut u_mix =
+            FixedMixtureEProcess::with_unbounded_changepoint_prior(2, 2_000_000).expect("u_mix");
+        for _ in 0..50 {
+            assert!(!h_mix.update(&[500_000, 500_000]).expect("h_mix calm"));
+            assert!(!u_mix.update(&[500_000, 500_000]).expect("u_mix calm"));
+        }
+        assert!(!h_mix.has_non_neutral_evidence());
+        assert!(!u_mix.has_non_neutral_evidence());
+        let mut h_steps = 0_usize;
+        for step in 1..=14 {
+            if h_steps == 0 && h_mix.update(&[2_000_000, 2_000_000]).expect("h_mix emerg") {
+                h_steps = step;
+            }
+        }
+        let mut u_steps = 0_usize;
+        for step in 1..=16 {
+            if u_steps == 0 && u_mix.update(&[2_000_000, 2_000_000]).expect("u_mix emerg") {
+                u_steps = step;
+            }
+        }
+        assert!((1..=9).contains(&h_steps), "h_mix triggered in {h_steps}");
+        assert!((1..=14).contains(&u_steps), "u_mix triggered in {u_steps}");
+
+        // Per-issuer isolation + post-trigger reset + clock isolation prevent cross-issuer DoS and neutral-e queue floods.
+        let honest = [0x11; 32];
+        let attacker = [0x22; 32];
+        let mut disp = AlgedonicDispatcher::<u8>::new(8, 6, 1, 32, 1, 2_000_000)
+            .expect("valid dispatcher")
+            .with_open_issuers_for_test()
+            .with_max_issuers(2)
+            .expect("cap 2")
+            .with_mixture_eprocess(FixedMixtureEProcess::new(2, 2_000_000).expect("mix"));
+
+        // Honest accumulates sub-threshold evidence on e-CUSUM; extreme future timestamps fail
+        // unconditionally (even at clock_floor==0), while in-skew timestamps isolate cleanly!
+        assert!(!disp
+            .submit(honest, BundlePriority::DiscretionaryUrgent, 1_800_000, 1, 200, 10)
+            .expect("honest sub-threshold"));
+        assert!(matches!(
+            disp.submit([0x23; 32], BundlePriority::DiscretionaryUrgent, 500_000, 2, 40, 50),
+            Err(HostError::Crdt(CrdtError::InvalidDomain(_)))
+        ));
+        assert!(matches!(
+            disp.submit(attacker, BundlePriority::DiscretionaryUrgent, 500_000, 2, u64::MAX, u64::MAX - 1),
+            Err(HostError::InvalidConfiguration(_))
+        ));
+        assert!(!disp
+            .submit(attacker, BundlePriority::DiscretionaryUrgent, 500_000, 2, 200, 59)
+            .expect("attacker in-skew sub-threshold isolated"));
+        // Even after idle refill (>= 32s), Sybil [0x33] cannot evict honest whistleblower's accumulated evidence!
+        assert!(!disp
+            .submit([0x33; 32], BundlePriority::DiscretionaryUrgent, SCALE, 99, 200, 50)
+            .expect("sybil admitted without evicting honest active state"));
+        // Honest triggers at t=60 despite attacker's u64::MAX - 1 timestamp!
+        assert!(disp
+            .submit(honest, BundlePriority::DiscretionaryUrgent, 1_500_000, 3, 200, 60)
+            .expect("honest triggers with preserved S_t=1.8M"));
+        // Advancing trusted clock to 65 allows in-skew timestamps while rejecting per-issuer regression (64 < 65):
+        let _ = disp.advance_trusted_clock(65);
+        assert!(!disp
+            .submit(honest, BundlePriority::DiscretionaryUrgent, SCALE, 8, 200, 65)
+            .expect("sub-threshold advances honest clock"));
+        assert!(matches!(
+            disp.submit(honest, BundlePriority::DiscretionaryUrgent, SCALE, 9, 200, 64),
+            Err(HostError::InvalidConfiguration(_))
+        ));
+        assert!(matches!(
+            disp.submit_mixture(honest, &[SCALE, SCALE], 9, 200, 64),
+            Err(HostError::InvalidConfiguration(_))
+        ));
+        // Attested Routine future timestamp fails closed and cannot purge sentinels or lock out honest DiscretionaryUrgent!
+        assert!(matches!(
+            disp.submit([0x7E; 32], BundlePriority::Routine, SCALE, 55, u64::MAX, u64::MAX - 1),
+            Err(HostError::InvalidConfiguration(_))
+        ));
+        assert!(!disp
+            .submit([0x7E; 32], BundlePriority::Routine, SCALE, 55, u64::MAX, 59)
+            .expect("routine in-skew ok"));
+        assert!(disp
+            .submit([0x99; 32], BundlePriority::PhysicalSentinel, SCALE, 250, 200, 70)
+            .expect("sentinel queued despite attacker future ts"));
+        // Routine/discretionary submissions exceeding future skew bound after trusted clock init fail closed!
+        assert!(matches!(
+            disp.submit(honest, BundlePriority::Routine, SCALE, 56, u64::MAX, u64::MAX - 1),
+            Err(HostError::InvalidConfiguration(_))
+        ));
+        assert_eq!(disp.pop_ready(70).map(|b| b.payload), Some(250)); // PhysicalSentinel preserved intact!
+        // Post-trigger reset stops subsequent neutral e=SCALE from re-triggering or saturating StoreCarryQueue,
+        // and bounded max_issuers=2 prevented unrefilled 3rd Routine issuer [0x7E] from bypassing bucket caps!
+        assert!(!disp
+            .submit(honest, BundlePriority::DiscretionaryUrgent, SCALE, 4, 200, 70)
+            .expect("neutral e after auto-reset must not re-trigger"));
+        assert_eq!(disp.queue_len(), 1);
+        let item = disp.pop_ready(70).expect("queued bundle");
+        assert_ne!(item.payload, 4);
+        assert_eq!(disp.queue_len(), 0);
+
+        // Single issuer cannot exhaust non-sentinel StoreCarryQueue headroom for another honest issuer!
+        let mut fair_q = AlgedonicDispatcher::<u8>::new(5, 3, 1, 32, 1, 1_500_000)
+            .expect("fair")
+            .with_attested_registry([attacker, honest].into_iter().collect())
+            .with_max_per_issuer_queued(2)
+            .expect("per-issuer cap 2");
+        assert!(fair_q
+            .submit(attacker, BundlePriority::DiscretionaryUrgent, 2_000_000, 1, 50, 10)
+            .expect("1"));
+        assert!(fair_q
+            .submit(attacker, BundlePriority::DiscretionaryUrgent, 2_000_000, 2, 50, 11)
+            .expect("2"));
+        assert!(fair_q
+            .submit(attacker, BundlePriority::DiscretionaryUrgent, 2_000_000, 3, 50, 12)
+            .is_err()); // attacker hits per-issuer cap (2) while non_sentinel_cap is 4!
+        assert!(fair_q
+            .submit(honest, BundlePriority::DiscretionaryUrgent, 2_000_000, 9, 50, 12)
+            .expect("honest headroom preserved cleanly"));
+        // Stale already-expired bundle is rejected even before any PhysicalSentinel fires!
+        assert!(matches!(
+            fair_q.submit(honest, BundlePriority::DiscretionaryUrgent, 2_000_000, 99, 10, 12),
+            Err(HostError::Crdt(CrdtError::InvalidDomain(_)))
+        ));
+
+        // PhysicalSentinel eviction of a DiscretionaryUrgent bundle immediately frees that issuer's count!
+        let delayed_issuer = [0x44; 32];
+        let mut evict_disp = AlgedonicDispatcher::<u8>::new(2, 1, 1, 32, 1, 1_500_000)
+            .expect("evict")
+            .with_attested_registry([honest, delayed_issuer].into_iter().collect())
+            .with_max_per_issuer_queued(1)
+            .expect("cap 1");
+        assert!(evict_disp
+            .submit(honest, BundlePriority::DiscretionaryUrgent, 2_000_000, 1, 100, 10)
+            .expect("1"));
+        assert!(evict_disp
+            .submit(honest, BundlePriority::DiscretionaryUrgent, 2_000_000, 2, 100, 11)
+            .is_err()); // cap=1 full while live
+        assert!(evict_disp
+            .submit([0x99; 32], BundlePriority::PhysicalSentinel, SCALE, 250, 100, 12)
+            .expect("sentinel reserves 1 slot"));
+        assert!(evict_disp
+            .submit([0x98; 32], BundlePriority::PhysicalSentinel, SCALE, 251, 100, 13)
+            .expect("2nd sentinel evicts honest DiscretionaryUrgent from full queue"));
+        assert_eq!(evict_disp.queue_len(), 2);
+        // Because queue_meta synced with eviction, honest is no longer locked out once sentinels drain!
+        assert_eq!(evict_disp.pop_ready(14).map(|b| b.payload), Some(250));
+        assert!(evict_disp
+            .submit(honest, BundlePriority::DiscretionaryUrgent, 2_000_000, 3, 100, 15)
+            .expect("no phantom lockout after sentinel eviction"));
+
+        // Delayed discretionary alert expired wrt sentinel_last_sec is rejected BEFORE mutating bucket or e-CUSUM!
+        let _ = evict_disp.pop_ready(15);
+        let _ = evict_disp.pop_ready(15);
+        let _ = delayed_issuer;
+        assert!(matches!(
+            evict_disp.submit(delayed_issuer, BundlePriority::DiscretionaryUrgent, 2_000_000, 77, 12, 11),
+            Err(HostError::Crdt(CrdtError::InvalidDomain(_)))
+        ));
+        assert!(evict_disp
+            .submit(delayed_issuer, BundlePriority::DiscretionaryUrgent, 2_000_000, 78, 100, 11)
+            .expect("unmutated bucket and issuer clock succeed once expiry >= sentinel_last_sec"));
+
+        // F2 rollback: StoreCarryQueue / per-issuer cap rejection MUST leave bucket & e-CUSUM
+        // unmutated in RAM (so RAM cannot drift from persisted custody logs), while preserving
+        // previously accumulated sub-threshold evidence across capacity recovery.
+        let mut tiny_q = AlgedonicDispatcher::<u8>::new(2, 1, 1, 16, 1, 1_500_000)
+            .expect("tiny")
+            .with_attested_registry(std::iter::once(honest).collect());
+        assert!(tiny_q
+            .submit(honest, BundlePriority::DiscretionaryUrgent, 2_000_000, 10, 50, 10)
+            .expect("fills cap=1"));
+        assert!(!tiny_q
+            .submit(honest, BundlePriority::DiscretionaryUrgent, 1_300_000, 11, 50, 20)
+            .expect("accumulates below threshold cleanly"));
+        assert_eq!(tiny_q.ecusum_statistic(&honest), 1_300_000);
+        assert!(tiny_q
+            .submit(honest, BundlePriority::DiscretionaryUrgent, 1_300_000, 11, 50, 30)
+            .is_err()); // Cap reached -> rolled back!
+        assert_eq!(tiny_q.ecusum_statistic(&honest), 1_300_000);
+        let _ = tiny_q.pop_ready(30);
+        assert!(tiny_q
+            .submit(honest, BundlePriority::DiscretionaryUrgent, 1_300_000, 12, 50, 30)
+            .expect("preserved prior accumulator fires cleanly once queue drains"));
+
+        // Out-of-order 70+ distinct timestamps never evict earlier second's cue count to bypass C_human!
+        let mut fifo_disp = AlgedonicDispatcher::<u8>::new(128, 100, 1, 64, 8, 1_500_000)
+            .expect("fifo")
+            .with_attested_registry([[0x51; 32], [0x52; 32], [0x53; 32]].into_iter().collect())
+            .with_initial_trusted_clock(100)
+            .with_max_future_skew_secs(128)
+            .expect("skew 128")
+            .with_max_per_issuer_queued(100)
+            .expect("per-issuer cap")
+            .with_calibrated_ceiling(8)
+            .expect("8 bits/s = 1 cue/sec");
+        assert!(fifo_disp
+            .submit([0x51; 32], BundlePriority::DiscretionaryUrgent, 2_000_000, 1, 5000, 100)
+            .expect("1st cue at t=100 succeeds"));
+        for offset in 1..=70_u64 {
+            assert!(fifo_disp
+                .submit([0x52; 32], BundlePriority::DiscretionaryUrgent, 2_000_000, 2, 5000, 100 + offset)
+                .expect("later seconds ok"));
+        }
+        assert!(!fifo_disp
+            .submit([0x53; 32], BundlePriority::DiscretionaryUrgent, 2_000_000, 3, 5000, 100)
+            .expect("2nd cue at old t=100 still exceeds 8 bits/s without FIFO eviction"));
+    }
+
+    #[test]
+    fn issuer_token_bucket_bounds_cardinality_and_attested_registry() {
+        let mut reg = BTreeSet::new();
+        reg.insert([0x01; 32]);
+        reg.insert([0x02; 32]);
+        let mut bucket = IssuerTokenBucket::new_attested(8, 1, reg).expect("valid attested bucket");
+        assert_eq!(bucket.max_issuers(), 2); // auto-sized so all attested workers have unpinnable slots
+        assert!(!bucket.try_consume([0x99; 32], 8, 10)); // unattested key rejected
+        assert!(bucket.try_consume([0x01; 32], 8, 10));
+        assert!(bucket.try_consume([0x02; 32], 8, 10));
+
+        // Open bucket bounds Sybil cardinality to max_issuers=2 and refuses cross-issuer lagging-clock eviction!
+        let mut capped = IssuerTokenBucket::new(8, 1)
+            .expect("valid")
+            .with_max_issuers(2)
+            .expect("max 2");
+        assert!(capped.try_consume([0xA1; 32], 8, 10));
+        assert!(capped.try_consume([0xA2; 32], 8, 10));
+        assert!(!capped.try_consume([0xA3; 32], 8, 10)); // active exhaustion rejects 3rd key
+        assert_eq!(capped.tracked_issuers(), 2);
+        // Once [0xA1] refills after >= 8s idle, slot recycles boundedly without exceeding max_issuers=2.
+        assert!(capped.try_consume([0xA3; 32], 8, 20));
+        assert!(capped.try_consume([0xA2; 32], 8, 20));
+        assert_eq!(capped.tracked_issuers(), 2);
+        // Lagging-clock peer (now_secs = 19 < last_ts = 20) MUST NOT evict depleted [0xA3] or [0xA2]!
+        assert!(!capped.try_consume([0xA5; 32], 8, 19));
+        assert_eq!(capped.tracked_issuers(), 2);
+    }
+
+    #[test]
+    fn mixture_eprocess_and_calibrated_dispatcher_enforce_exact_per_sec_ceiling_and_queue_overflow() {
+        let mix = FixedMixtureEProcess::new(2, 2_000_000).expect("valid mixture");
+        let s1 = [0x55; 32];
+        let s2 = [0x56; 32];
+        let s3 = [0x57; 32];
+        let mut disp = AlgedonicDispatcher::<u8>::new(8, 4, 1, 32, 1, 2_000_000)
+            .expect("valid dispatcher")
+            .with_attested_registry([s1, s2, s3].into_iter().collect())
+            .with_calibrated_ceiling(16)
+            .expect("valid C_human")
+            .with_mixture_eprocess(mix);
+        assert!(Level1Cue::within_calibrated_ceiling(2, 16));
+        assert!(!Level1Cue::within_calibrated_ceiling(3, 16));
+        assert!(!Level1Cue::within_calibrated_ceiling(1, 4));
+        // 1st and 2nd cues at sec=10 stay within 16 bits/s (8, 16 <= 16) -> cued live (true).
+        assert!(disp
+            .submit_mixture(s1, &[3_000_000, 1_500_000], 77, 100, 10)
+            .expect("1st cue ok"));
+        assert!(disp
+            .submit_mixture(s2, &[2_000_000, 2_000_000], 78, 100, 10)
+            .expect("2nd cue ok"));
+        // 3rd cue at sec=10 would take 24 > 16 bits/s -> returns false (off-console), yet
+        // preserves payload 79 durably in StoreCarryQueue!
+        assert!(!disp
+            .submit_mixture(s3, &[2_000_000, 2_000_000], 79, 100, 10)
+            .expect("3rd cue queued off-console"));
+        assert_eq!(disp.queue_len(), 3);
+        assert_eq!(disp.pop_ready(10).map(|b| b.payload), Some(77));
+        assert_eq!(disp.pop_ready(10).map(|b| b.payload), Some(78));
+        assert_eq!(disp.pop_ready(10).map(|b| b.payload), Some(79));
+
+        // Sub-8-bit ceiling (e.g., 4 bits/s) must NEVER bypass the 1st cue check in a second.
+        let mut strict_disp = AlgedonicDispatcher::<u8>::new(4, 2, 1, 16, 1, 1_500_000)
+            .expect("valid")
+            .with_attested_registry(std::iter::once(s1).collect())
+            .with_calibrated_ceiling(4)
+            .expect("4 bits/s valid");
+        assert!(!strict_disp
+            .submit(s1, BundlePriority::DiscretionaryUrgent, 2_000_000, 91, 100, 20)
+            .expect("held off live console under 4 bits/s"));
+        assert_eq!(strict_disp.pop_ready(20).map(|b| b.payload), Some(91));
+
+        // F4 regression: lagging peer cannot evict depleted issuer holding calm-step StartHorizon
+        // history or wipe its issuer_last_sec clock.
+        let lag_h = [0x61; 32];
+        let lag_a = [0x62; 32];
+        let lag_p = [0x63; 32];
+        let mut lag_disp = AlgedonicDispatcher::<u8>::new(8, 4, 1, 8, 1, 2_000_000)
+            .expect("valid")
+            .with_open_issuers_for_test()
+            .with_initial_trusted_clock(100)
+            .with_max_issuers(2)
+            .expect("cap 2")
+            .with_mixture_eprocess(
+                FixedMixtureEProcess::with_start_horizon(2, 8, 2_000_000).expect("h_mix"),
+            );
+        // Honest sends calm sub-neutral step at t=100 (depleting 8/8 bits, statistic <= SCALE):
+        assert!(!lag_disp
+            .submit_mixture(lag_h, &[500_000, 500_000], 1, 500, 100)
+            .expect("calm step"));
+        // Even after idle refill on another slot, active StartHorizon history preserves lag_h,
+        // and lagging timestamp t=99 CANNOT evict depleted lag_h!
+        assert!(!lag_disp
+            .submit_mixture(lag_a, &[SCALE, SCALE], 2, 500, 100)
+            .expect("slot 2"));
+        assert!(!lag_disp
+            .submit_mixture(lag_p, &[SCALE, SCALE], 3, 500, 99)
+            .expect("lagging peer rejected"));
+        // lag_h still preserves its StartHorizon history and monotonic t=100 clock:
+        assert!(matches!(
+            lag_disp.submit_mixture(lag_h, &[SCALE, SCALE], 4, 500, 99),
+            Err(HostError::InvalidConfiguration(_))
+        ));
+
+        // F2 regression: > MAX_TRACKED_CUE_SECS (4096) forward cue seconds WITHOUT PhysicalSentinel
+        // MUST NOT permanently starve live Level1Cue delivery!
+        let mut long_disp = AlgedonicDispatcher::<u8>::new(16, 12, 1, 64, 8, 1_500_000)
+            .expect("valid long")
+            .with_attested_registry([[0x71; 32], [0x72; 32]].into_iter().collect())
+            .with_max_per_issuer_queued(16)
+            .expect("16 per issuer")
+            .with_calibrated_ceiling(8)
+            .expect("8 bits/s");
+        for sec in 1..=(MAX_TRACKED_CUE_SECS as u64 + 5) {
+            assert!(
+                long_disp
+                    .submit([0x71; 32], BundlePriority::DiscretionaryUrgent, 2_000_000, 1, sec + 10_000, sec)
+                    .expect("submit ok"),
+                "live cueing must stay alive at sec={sec} past MAX_TRACKED_CUE_SECS"
+            );
+            let _ = long_disp.pop_ready(sec);
+        }
+        // Evicted historical second (sec=1) still fails closed from live cueing:
+        assert!(!long_disp
+            .submit([0x72; 32], BundlePriority::DiscretionaryUrgent, 2_000_000, 2, 10_000, 1)
+            .expect("evicted historical sec stays closed"));
+    }
+
+    #[test]
+    fn novelty_intake_gate_separates_watchdogs_enforces_mandatory_dedup_and_bounds_imminent_relay() {
+        let wd1_sk = SigningKey::from_bytes(&[0xE9; 32]);
+        let wd2_sk = SigningKey::from_bytes(&[0xEA; 32]);
+        let trusted_wd = wd1_sk.verifying_key().to_bytes();
+        let second_wd = wd2_sk.verifying_key().to_bytes();
+        let mut watchdogs = BTreeSet::new();
+        watchdogs.insert(trusted_wd);
+        watchdogs.insert(second_wd);
+
+        let custodian_pk = [0xD1; 32];
+        let s3_sk = SigningKey::from_bytes(&[0xD2; 32]);
+        let s3_pk = s3_sk.verifying_key().to_bytes();
+        let noisy_sk = SigningKey::from_bytes(&[0xA1; 32]);
+        let honest_sk = SigningKey::from_bytes(&[0xA2; 32]);
+        let worker_three_sk = SigningKey::from_bytes(&[0xA3; 32]);
+        let noisy_issuer = noisy_sk.verifying_key().to_bytes();
+        let honest_worker = honest_sk.verifying_key().to_bytes();
+        let worker_three = worker_three_sk.verifying_key().to_bytes();
+        let mut attested_workers = BTreeSet::new();
+        attested_workers.insert(noisy_issuer);
+        attested_workers.insert(honest_worker);
+        attested_workers.insert(worker_three);
+
+        let sign_disc = |sk: &SigningKey, payload: &[u8], ts: u64| -> [u8; 64] {
+            let pk = sk.verifying_key().to_bytes();
+            let msg = NoveltyIntakeGate::<&'static [u8]>::discretionary_signing_payload(
+                &custodian_pk, &pk, ts, payload,
+            );
+            sk.sign(&msg).to_bytes()
+        };
+        let sign_imm = |sk: &SigningKey, payload: &[u8], ts: u64| -> [u8; 64] {
+            let pk = sk.verifying_key().to_bytes();
+            let msg = NoveltyIntakeGate::<&'static [u8]>::worker_imminent_signing_payload(
+                &custodian_pk, &pk, ts, payload,
+            );
+            sk.sign(&msg).to_bytes()
+        };
+        let sign_wd = |sk: &SigningKey, payload: &[u8], ts: u64| -> [u8; 64] {
+            let pk = sk.verifying_key().to_bytes();
+            let msg = NoveltyIntakeGate::<&'static [u8]>::watchdog_clock_signing_payload(
+                &custodian_pk, &pk, ts, payload,
+            );
+            sk.sign(&msg).to_bytes()
+        };
+
+        let mut bad_wd = BTreeSet::new();
+        bad_wd.insert(custodian_pk);
+        assert!(matches!(
+            NoveltyIntakeGate::<&'static [u8]>::new_attested(
+                2,
+                16,
+                1,
+                custodian_pk,
+                s3_pk,
+                attested_workers.clone(),
+                bad_wd,
+            ),
+            Err(HostError::LeaseViolation(_))
+        ));
+
+        let dir = std::env::temp_dir().join(format!(
+            "stoch-novelty-gate-test-{}-{}",
+            std::process::id(),
+            custodian_pk[0]
+        ));
+        let _ = std::fs::remove_dir_all(&dir);
+        let ledger = CustodyLedger::open_with_key(&dir, [0x7C; 32]).expect("open ledger");
+
+        let mut gate = NoveltyIntakeGate::<&'static [u8]>::from_ledger(
+            2,
+            16,
+            1,
+            custodian_pk,
+            s3_pk,
+            attested_workers.clone(),
+            watchdogs.clone(),
+            &ledger,
+        )
+        .expect("valid attested gate")
+        .with_imminent_limits(2, 16, 1)
+        .expect("valid imminent limits")
+        .with_max_per_issuer_immediate(1)
+        .expect("valid per-issuer cap")
+        .with_clock_alert_cap(1)
+        .expect("valid clock cap");
+        let tech_sk = SigningKey::from_bytes(&[0xE1; 32]);
+        let coll_sk = SigningKey::from_bytes(&[0xE2; 32]);
+        let mut halt_latch = AlgedonicHaltLatch::from_ledger(
+            custodian_pk,
+            tech_sk.verifying_key().to_bytes(),
+            coll_sk.verifying_key().to_bytes(),
+            &ledger,
+        )
+        .expect("halt latch");
+        let metrics = LockFreeMetrics::new();
+
+        // Spoofed/forged signature targeting an honest attested worker MUST be rejected BEFORE framing/quarantine!
+        assert!(matches!(
+            gate.submit_worker_imminent(honest_worker, b"spoofed", 10, &[0xBB; 64], &ledger),
+            Err(HostError::MalformedSignature)
+        ));
+        assert!(!gate.is_issuer_quarantined(&honest_worker));
+
+        assert_eq!(
+            gate.submit_discretionary(
+                noisy_issuer,
+                b"disc-1",
+                10,
+                &sign_disc(&noisy_sk, b"disc-1", 10),
+                &ledger,
+            )
+            .expect("disc-1"),
+            NoveltyAdmission::AdmittedOffConsole
+        );
+        // Active duplicate in pending is suppressed; draining allows next admission within burst=16.
+        assert_eq!(
+            gate.submit_discretionary(
+                honest_worker,
+                b"disc-1",
+                10,
+                &sign_disc(&honest_sk, b"disc-1", 10),
+                &ledger,
+            )
+            .expect("dup"),
+            NoveltyAdmission::DuplicateSuppressed
+        );
+        assert_eq!(gate.pop_next(), Some(b"disc-1".as_slice()));
+        assert_eq!(
+            gate.submit_discretionary(
+                noisy_issuer,
+                b"disc-2",
+                10,
+                &sign_disc(&noisy_sk, b"disc-2", 10),
+                &ledger,
+            )
+            .expect("disc-2"),
+            NoveltyAdmission::AdmittedOffConsole
+        );
+        assert_eq!(gate.pop_next(), Some(b"disc-2".as_slice()));
+        // Discretionary bucket is now exhausted for noisy_issuer at sec=10:
+        assert_eq!(
+            gate.submit_discretionary(
+                noisy_issuer,
+                b"disc-3",
+                10,
+                &sign_disc(&noisy_sk, b"disc-3", 10),
+                &ledger,
+            )
+            .expect("rate limit"),
+            NoveltyAdmission::RateLimited
+        );
+        // Unattested Sybil issuer is rejected without entering gate or quarantine:
+        assert_eq!(
+            gate.submit_worker_imminent([0x99; 32], b"sybil", 10, &[0; 64], &ledger)
+                .expect("ok"),
+            NoveltyAdmission::RateLimited
+        );
+        // Unattested watchdog cannot poison clock_alerts:
+        assert_eq!(
+            gate.submit_watchdog_clock_alert(
+                [0xFE; 32],
+                b"wd-rogue",
+                10,
+                &[0; 64],
+                &ledger,
+                &mut halt_latch,
+                &metrics,
+            )
+            .expect("ok"),
+            NoveltyAdmission::RateLimited
+        );
+        // Attested watchdog enforces Ed25519 signature, dedup, per-watchdog cap, and global clock_alerts cap (cap=1):
+        assert_eq!(
+            gate.submit_watchdog_clock_alert(
+                trusted_wd,
+                b"wd-clock-1",
+                10,
+                &sign_wd(&wd1_sk, b"wd-clock-1", 10),
+                &ledger,
+                &mut halt_latch,
+                &metrics,
+            )
+            .expect("ok"),
+            NoveltyAdmission::ImmediateImminenceRelay
+        );
+        assert_eq!(
+            gate.submit_watchdog_clock_alert(
+                second_wd,
+                b"wd-clock-1",
+                10,
+                &sign_wd(&wd2_sk, b"wd-clock-1", 10),
+                &ledger,
+                &mut halt_latch,
+                &metrics,
+            )
+            .expect("ok"),
+            NoveltyAdmission::DuplicateSuppressed
+        );
+        assert_eq!(
+            gate.submit_watchdog_clock_alert(
+                trusted_wd,
+                b"wd-clock-2",
+                10,
+                &sign_wd(&wd1_sk, b"wd-clock-2", 10),
+                &ledger,
+                &mut halt_latch,
+                &metrics,
+            )
+            .expect("ok"),
+            NoveltyAdmission::RateLimited
+        );
+        assert!(!halt_latch.is_latched());
+        // Overflowing clock_alerts seals payload onto CONTINGENCY_TAPE AND latches Regime III-B!
+        let mut wd_latch = AlgedonicHaltLatch::from_ledger(
+            custodian_pk,
+            tech_sk.verifying_key().to_bytes(),
+            coll_sk.verifying_key().to_bytes(),
+            &ledger,
+        )
+        .expect("wd latch");
+        assert_eq!(
+            gate.submit_watchdog_clock_alert(
+                second_wd,
+                b"wd-clock-2",
+                10,
+                &sign_wd(&wd2_sk, b"wd-clock-2", 10),
+                &ledger,
+                &mut wd_latch,
+                &metrics,
+            )
+            .expect("ok"),
+            NoveltyAdmission::OverflowQuarantine
+        );
+        assert!(wd_latch.is_latched());
+        assert_eq!(gate.watchdog_overflow_events(), 1);
+        assert_eq!(gate.clock_alert_len(), 1);
+        assert_eq!(gate.immediate_len(), 0); // watchdog saturation did NOT consume worker relay!
+
+        // Reserved worker_imminent track still escalates ahead of exhausted discretionary quota:
+        assert_eq!(
+            gate.submit_worker_imminent(
+                noisy_issuer,
+                b"hazard-alpha",
+                10,
+                &sign_imm(&noisy_sk, b"hazard-alpha", 10),
+                &ledger,
+            )
+            .expect("ok"),
+            NoveltyAdmission::ImmediateImminenceRelay
+        );
+        assert_eq!(
+            gate.submit_worker_imminent(
+                honest_worker,
+                b"hazard-beta",
+                10,
+                &sign_imm(&honest_sk, b"hazard-beta", 10),
+                &ledger,
+            )
+            .expect("ok"),
+            NoveltyAdmission::ImmediateImminenceRelay
+        );
+        // Global overflow (max_immediate=2) debits worker_three BEFORE spilling payload + durable S3* escalation,
+        // and a compromised repeated overflow attempt by worker_three hits CredentialQuarantined immediately!
+        assert_eq!(
+            gate.submit_worker_imminent(
+                worker_three,
+                b"hazard-gamma",
+                10,
+                &sign_imm(&worker_three_sk, b"hazard-gamma", 10),
+                &ledger,
+            )
+            .expect("ok"),
+            NoveltyAdmission::OverflowQuarantine
+        );
+        assert!(!halt_latch.is_latched()); // Worker relay saturation MUST NOT trigger unit-wide physical III-B lockout!
+        assert!(!gate.is_issuer_quarantined(&worker_three));
+        assert!(gate.overflow_escalation_active());
+        assert_eq!(gate.imminent_overflow_events(), 1);
+        assert_eq!(gate.overflow_spill_len(), 1);
+        assert_eq!(
+            gate.submit_worker_imminent(
+                worker_three,
+                b"hazard-gamma-flood",
+                10,
+                &sign_imm(&worker_three_sk, b"hazard-gamma-flood", 10),
+                &ledger,
+            )
+            .expect("flood attempt quarantined"),
+            NoveltyAdmission::CredentialQuarantined
+        );
+        assert!(gate.is_issuer_quarantined(&worker_three));
+        let audit_w3 = [0x5B; 32];
+        let clr_w3 = gate.quarantine_clearance_message(&worker_three, 1, &audit_w3, 10);
+        let sig_w3: [u8; 64] = s3_sk.sign(&clr_w3).to_bytes();
+        assert!(gate
+            .clear_issuer_quarantine_persisted(&worker_three, &audit_w3, 10, &sig_w3, &ledger)
+            .expect("clear w3"));
+        let seq_gamma = gate.next_imminent_overflow_seq().expect("gamma seq");
+        let insp_gamma = gate.imminent_overflow_inspect_message(seq_gamma, 10);
+        let insp_gamma_sig: [u8; 64] = s3_sk.sign(&insp_gamma).to_bytes();
+        // Forged S3* signature cannot pop overflow spill:
+        assert!(matches!(
+            gate.pop_overflow_spill(10, &[0xCC; 64], &ledger),
+            Err(HostError::MalformedSignature)
+        ));
+        assert_eq!(gate.overflow_spill_len(), 1);
+        assert_eq!(
+            gate.pop_overflow_spill(10, &insp_gamma_sig, &ledger).expect("signed spill pop"),
+            Some(b"hazard-gamma".as_slice())
+        );
+        let ovf_clr_msg = gate.overflow_clearance_message(gate.overflow_escalation_seq(), &audit_w3, 10);
+        let ovf_clr_sig: [u8; 64] = s3_sk.sign(&ovf_clr_msg).to_bytes();
+        assert!(gate
+            .clear_overflow_escalation_persisted(&audit_w3, 10, &ovf_clr_sig, &ledger)
+            .expect("clear overflow escalation"));
+        assert!(!gate.overflow_escalation_active());
+
+        // 2nd distinct simultaneous hazard by same issuer spills without immediate lockout;
+        // 3rd hazard hitting overflow quota + exhausted bucket isolates in CredentialQuarantined (S3*):
+        assert_eq!(
+            gate.submit_worker_imminent(
+                noisy_issuer,
+                b"hazard-second-ok",
+                10,
+                &sign_imm(&noisy_sk, b"hazard-second-ok", 10),
+                &ledger,
+            )
+            .expect("2nd hazard spills without silencing"),
+            NoveltyAdmission::OverflowQuarantine
+        );
+        assert!(!gate.is_issuer_quarantined(&noisy_issuer));
+        assert_eq!(
+            gate.submit_worker_imminent(
+                noisy_issuer,
+                b"hazard-spam",
+                10,
+                &sign_imm(&noisy_sk, b"hazard-spam", 10),
+                &ledger,
+            )
+            .expect("ok"),
+            NoveltyAdmission::CredentialQuarantined
+        );
+        assert!(gate.is_issuer_quarantined(&noisy_issuer));
+        assert_eq!(gate.s3_star_quarantine_events(), 2);
+        assert_eq!(gate.quarantine_seq(&noisy_issuer), 1);
+        // Quarantined noisy_issuer is ALSO blocked from flooding discretionary pending buffer:
+        assert_eq!(
+            gate.submit_discretionary(
+                noisy_issuer,
+                b"disc-blocked",
+                20,
+                &sign_disc(&noisy_sk, b"disc-blocked", 20),
+                &ledger,
+            )
+            .expect("quarantined"),
+            NoveltyAdmission::CredentialQuarantined
+        );
+
+        // Simulated restart recovers quarantined_issuers AND overflow S3* escalation from CustodyLedger!
+        let mut restarted_gate = NoveltyIntakeGate::<&'static [u8]>::from_ledger(
+            2,
+            16,
+            1,
+            custodian_pk,
+            s3_pk,
+            attested_workers.clone(),
+            watchdogs.clone(),
+            &ledger,
+        )
+        .expect("from_ledger succeeds");
+        assert!(restarted_gate.is_issuer_quarantined(&noisy_issuer));
+        assert_eq!(restarted_gate.s3_star_quarantine_events(), 2);
+        assert_eq!(restarted_gate.imminent_overflow_events(), 2);
+        assert!(restarted_gate.overflow_escalation_active());
+        assert_eq!(
+            restarted_gate
+                .submit_discretionary(
+                    noisy_issuer,
+                    b"disc-after-restart",
+                    20,
+                    &sign_disc(&noisy_sk, b"disc-after-restart", 20),
+                    &ledger,
+                )
+                .expect("quarantined after restart"),
+            NoveltyAdmission::CredentialQuarantined
+        );
+
+        // Duplicate identical payload WHILE queued suppresses queue growth while preserving
+        // distinct-credential corroboration count; AFTER pop_immediate drains it, recurring
+        // identical hazards are admitted cleanly!
+        assert_eq!(gate.corroborating_witness_count(b"hazard-alpha"), 1);
+        assert_eq!(
+            gate.submit_worker_imminent(
+                honest_worker,
+                b"hazard-alpha",
+                10,
+                &sign_imm(&honest_sk, b"hazard-alpha", 10),
+                &ledger,
+            )
+            .expect("ok"),
+            NoveltyAdmission::DuplicateSuppressed
+        );
+        assert_eq!(gate.corroborating_witness_count(b"hazard-alpha"), 2);
+        assert_eq!(gate.pop_immediate(), Some(b"wd-clock-1".as_slice()));
+        assert_eq!(gate.pop_immediate(), Some(b"hazard-alpha".as_slice()));
+        assert_eq!(gate.corroborating_witness_count(b"hazard-alpha"), 0);
+        assert_eq!(gate.pop_immediate(), Some(b"hazard-beta".as_slice()));
+        assert_eq!(
+            gate.submit_worker_imminent(
+                worker_three,
+                b"hazard-gamma",
+                10,
+                &sign_imm(&worker_three_sk, b"hazard-gamma", 10),
+                &ledger,
+            )
+            .expect("retry succeeds cleanly"),
+            NoveltyAdmission::ImmediateImminenceRelay
+        );
+        assert_eq!(
+            gate.submit_worker_imminent(
+                honest_worker,
+                b"hazard-alpha",
+                20,
+                &sign_imm(&honest_sk, b"hazard-alpha", 20),
+                &ledger,
+            )
+            .expect("ok"),
+            NoveltyAdmission::ImmediateImminenceRelay
+        );
+        assert_eq!(gate.pop_immediate(), Some(b"hazard-gamma".as_slice()));
+
+        // Forged / non-S3* clearance is rejected; valid signed S3* clearance persists across restart!
+        let audit_digest = [0x5A; 32];
+        let clr_msg = restarted_gate.quarantine_clearance_message(&noisy_issuer, 1, &audit_digest, 25);
+        let forged_sk = SigningKey::from_bytes(&[0xD3; 32]);
+        let forged_sig: [u8; 64] = forged_sk.sign(&clr_msg).to_bytes();
+        assert!(matches!(
+            restarted_gate.clear_issuer_quarantine_persisted(
+                &noisy_issuer,
+                &audit_digest,
+                25,
+                &forged_sig,
+                &ledger
+            ),
+            Err(HostError::MalformedSignature)
+        ));
+        assert!(restarted_gate.is_issuer_quarantined(&noisy_issuer));
+
+        let s3_sig: [u8; 64] = s3_sk.sign(&clr_msg).to_bytes();
+        assert!(restarted_gate
+            .clear_issuer_quarantine_persisted(&noisy_issuer, &audit_digest, 25, &s3_sig, &ledger)
+            .expect("valid S3* clearance succeeds"));
+        assert!(!restarted_gate.is_issuer_quarantined(&noisy_issuer));
+
+        let cleared_after_restart = NoveltyIntakeGate::<&'static [u8]>::from_ledger(
+            2,
+            16,
+            1,
+            custodian_pk,
+            s3_pk,
+            attested_workers,
+            watchdogs,
+            &ledger,
+        )
+        .expect("rehydrate after clearance");
+        assert!(!cleared_after_restart.is_issuer_quarantined(&noisy_issuer));
+
+        let sec_seq = gate.next_imminent_overflow_seq().expect("hazard-second-ok seq");
+        let sec_insp = gate.imminent_overflow_inspect_message(sec_seq, 25);
+        let sec_insp_sig: [u8; 64] = s3_sk.sign(&sec_insp).to_bytes();
+        assert_eq!(
+            gate.pop_overflow_spill(25, &sec_insp_sig, &ledger).expect("drain hazard-second-ok"),
+            Some(b"hazard-second-ok".as_slice())
+        );
+        assert!(gate
+            .clear_issuer_quarantine_persisted(&noisy_issuer, &audit_digest, 25, &s3_sig, &ledger)
+            .expect("mem gate clear"));
+        assert_eq!(
+            gate.submit_worker_imminent(
+                noisy_issuer,
+                b"hazard-delta",
+                25,
+                &sign_imm(&noisy_sk, b"hazard-delta", 25),
+                &ledger,
+            )
+            .expect("ok"),
+            NoveltyAdmission::ImmediateImminenceRelay
+        );
+        // Attested workers fill max_pending=2; remaining worker saturating pending trips durable OverflowQuarantine!
+        assert_eq!(
+            gate.submit_discretionary(
+                noisy_issuer,
+                b"disc-fill-1",
+                25,
+                &sign_disc(&noisy_sk, b"disc-fill-1", 25),
+                &ledger,
+            )
+            .expect("fill-1"),
+            NoveltyAdmission::AdmittedOffConsole
+        );
+        assert_eq!(
+            gate.submit_discretionary(
+                honest_worker,
+                b"disc-fill-2",
+                25,
+                &sign_disc(&honest_sk, b"disc-fill-2", 25),
+                &ledger,
+            )
+            .expect("fill-2"),
+            NoveltyAdmission::AdmittedOffConsole
+        );
+        assert_eq!(
+            gate.submit_discretionary(
+                worker_three,
+                b"disc-overflow",
+                25,
+                &sign_disc(&worker_three_sk, b"disc-overflow", 25),
+                &ledger,
+            )
+            .expect("overflow sealed"),
+            NoveltyAdmission::OverflowQuarantine
+        );
+        assert_eq!(gate.discretionary_overflow_events(), 1);
+        assert_eq!(gate.pending_len(), 2);
+        assert_eq!(gate.pop_next(), Some(b"disc-fill-1".as_slice()));
+        let _ = std::fs::remove_dir_all(&dir);
+    }
+
+    #[test]
+    fn submit_preserves_active_mixture_detector_across_bucket_eviction() {
+        let a = [0xA1; 32];
+        let b = [0xB2; 32];
+        let mut disp = AlgedonicDispatcher::<u8>::new(8, 4, 1, 8, 1, 2_000_000)
+            .expect("dispatcher")
+            .with_open_issuers_for_test()
+            .with_max_issuers(1)
+            .expect("cap 1")
+            .with_mixture_eprocess(
+                FixedMixtureEProcess::with_start_horizon(2, 4, 2_000_000).expect("sh"),
+            );
+        // Issuer `a` initiates a StartHorizon Track-2 mixture with partial calm history (`statistic == SCALE`, `has_active_history() == true`).
+        assert!(!disp.submit_mixture(a, &[1_000_000, 1_000_000], 1, 100, 10).expect("a step 1"));
+        // Even on Track-1 `submit` at `max_issuers=1`, `b` MUST NOT evict active Track-2 issuer `a`!
+        assert!(!disp
+            .submit(b, BundlePriority::DiscretionaryUrgent, 2_500_000, 2, 100, 20)
+            .expect("b cannot evict active mixture issuer a"));
+        // Issuer `a` triggers on its accumulated Track-2 history (`step_count` stayed at 1, never reset)!
+        assert!(disp.submit_mixture(a, &[4_000_000, 4_000_000], 3, 100, 25).expect("a triggers"));
+    }
+
+    #[test]
+    fn advance_trusted_clock_purges_expired_discretionary_without_sentinels() {
+        let iss = [0xC3; 32];
+        let mut disp = AlgedonicDispatcher::<u8>::new(4, 3, 1, 64, 8, 1_500_000)
+            .expect("dispatcher")
+            .with_attested_registry(std::iter::once(iss).collect())
+            .with_max_per_issuer_queued(1)
+            .expect("per-issuer cap 1");
+        assert!(disp
+            .submit(iss, BundlePriority::DiscretionaryUrgent, 2_000_000, 10, 50, 10)
+            .expect("enqueued until epoch 50"));
+        assert_eq!(disp.queue_len(), 1);
+        // Without any PhysicalSentinel traffic or pop_ready, advancing trusted clock reclaims expired slot:
+        assert_eq!(disp.advance_trusted_clock(51), 1);
+        assert_eq!(disp.queue_len(), 0);
+        assert!(disp
+            .submit(iss, BundlePriority::DiscretionaryUrgent, 2_000_000, 11, 80, 52)
+            .expect("new discretionary succeeds cleanly after expiry purge"));
+    }
+
+    #[test]
+    fn novelty_overflow_spill_saturation_latches_halt_seals_payload_and_clears_via_s3_star() {
+        let mut dir = std::env::temp_dir();
+        let pid = std::process::id();
+        dir.push(format!("stoch_host_ovf_sat_{pid}"));
+        let _ = std::fs::remove_dir_all(&dir);
+        let ledger = CustodyLedger::open_with_key(&dir, [0x7E; 32]).expect("open ledger");
+
+        let custodian_pk = [0x11; 32];
+        let s3_sk = SigningKey::from_bytes(&[0x33; 32]);
+        let s3_pk = s3_sk.verifying_key().to_bytes();
+        let tech_sk = SigningKey::from_bytes(&[0x44; 32]);
+        let coll_sk = SigningKey::from_bytes(&[0x55; 32]);
+        let latch = AlgedonicHaltLatch::from_ledger(
+            custodian_pk,
+            tech_sk.verifying_key().to_bytes(),
+            coll_sk.verifying_key().to_bytes(),
+            &ledger,
+        )
+        .expect("latch");
+        let _metrics = LockFreeMetrics::new();
+
+        let a1_sk = SigningKey::from_bytes(&[0xA1; 32]);
+        let a2_sk = SigningKey::from_bytes(&[0xA2; 32]);
+        let a3_sk = SigningKey::from_bytes(&[0xA3; 32]);
+        let a1_pk = a1_sk.verifying_key().to_bytes();
+        let a2_pk = a2_sk.verifying_key().to_bytes();
+        let a3_pk = a3_sk.verifying_key().to_bytes();
+        let workers: BTreeSet<[u8; 32]> = [a1_pk, a2_pk, a3_pk].into_iter().collect();
+        let watchdogs: BTreeSet<[u8; 32]> = [SigningKey::from_bytes(&[0xD1; 32]).verifying_key().to_bytes()]
+            .into_iter()
+            .collect();
+        let mut gate = NoveltyIntakeGate::<&'static [u8]>::from_ledger(
+            1,
+            16,
+            1,
+            custodian_pk,
+            s3_pk,
+            workers.clone(),
+            watchdogs.clone(),
+            &ledger,
+        )
+        .expect("gate");
+
+        let sign_imm = |sk: &SigningKey, payload: &[u8], ts: u64| -> [u8; 64] {
+            let pk = sk.verifying_key().to_bytes();
+            let msg = NoveltyIntakeGate::<&'static [u8]>::worker_imminent_signing_payload(
+                &custodian_pk, &pk, ts, payload,
+            );
+            sk.sign(&msg).to_bytes()
+        };
+
+        // Fill immediate_relay (cap 1):
+        assert_eq!(
+            gate.submit_worker_imminent(a1_pk, b"imm-1", 10, &sign_imm(&a1_sk, b"imm-1", 10), &ledger)
+                .expect("imm"),
+            NoveltyAdmission::ImmediateImminenceRelay
+        );
+        // Fill overflow_spill (cap 1) without latching halt:
+        assert_eq!(
+            gate.submit_worker_imminent(a2_pk, b"spill-1", 11, &sign_imm(&a2_sk, b"spill-1", 11), &ledger)
+                .expect("spill"),
+            NoveltyAdmission::OverflowQuarantine
+        );
+        assert!(!latch.is_latched());
+        assert_eq!(gate.overflow_spill_len(), 1);
+        // Saturating BOTH immediate_relay AND overflow_spill seals excess payload + escalates S3*
+        // Regime III-A WITHOUT letting compromised workers lock out unrelated physical operations!
+        assert_eq!(
+            gate.submit_worker_imminent(a3_pk, b"excess-2", 12, &sign_imm(&a3_sk, b"excess-2", 12), &ledger)
+                .expect("saturated overflow"),
+            NoveltyAdmission::OverflowQuarantine
+        );
+        assert!(!latch.is_latched());
+        assert_eq!(gate.imminent_overflow_events(), 2);
+        assert_eq!(gate.overflow_escalation_seq(), 2);
+        assert_eq!(gate.overflow_spill_len(), 1);
+        // Duplicate of saturated payload hits DuplicateSuppressed instead of flooding CONTINGENCY_TAPE:
+        assert_eq!(
+            gate.submit_worker_imminent(a1_pk, b"excess-2", 12, &sign_imm(&a1_sk, b"excess-2", 12), &ledger)
+                .expect("dedup saturated"),
+            NoveltyAdmission::DuplicateSuppressed
+        );
+        assert_eq!(gate.corroborating_witness_count(b"excess-2"), 2);
+        // Confirms excess-2 payload bytes actually sealed on CONTINGENCY_TAPE:
+        let heads = ledger.heads().expect("heads");
+        let sealed_excess = (1..=heads.contingency_total_sealed)
+            .filter_map(|seq| ledger.read_contingency(seq).ok())
+            .any(|rec| {
+                rec.payload.starts_with(DOMAIN_IMMINENT_OVERFLOW)
+                    && rec.payload.ends_with(b"excess-2")
+            });
+        assert!(sealed_excess);
+
+        // Restart reconstructs rehydrated_imminent_overflow, overflow_fingerprints, AND overflow_by_issuer!
+        let mut restored_gate = NoveltyIntakeGate::<&'static [u8]>::from_ledger(
+            1, 16, 1, custodian_pk, s3_pk, workers, watchdogs, &ledger,
+        )
+        .expect("restored gate");
+        assert!(restored_gate.overflow_escalation_active());
+        assert_eq!(restored_gate.overflow_escalation_seq(), 2);
+        assert_eq!(restored_gate.rehydrated_imminent_overflow_len(), 2);
+        // Post-restart dedup & per-issuer overflow quota hold BEFORE clearing!
+        assert_eq!(
+            restored_gate
+                .submit_worker_imminent(a1_pk, b"excess-2", 12, &sign_imm(&a1_sk, b"excess-2", 12), &ledger)
+                .expect("post-restart dedup"),
+            NoveltyAdmission::DuplicateSuppressed
+        );
+        assert_eq!(
+            restored_gate
+                .submit_worker_imminent(a2_pk, b"a2-more", 12, &sign_imm(&a2_sk, b"a2-more", 12), &ledger)
+                .expect("post-restart per-issuer overflow quota holds"),
+            NoveltyAdmission::CredentialQuarantined
+        );
+
+        // Cannot clear S3* overflow escalation while spill or rehydrated overflow backlog remains undrained!
+        let digest = [0x9F; 32];
+        let clr_msg = gate.overflow_clearance_message(2, &digest, 20);
+        let clr_sig: [u8; 64] = s3_sk.sign(&clr_msg).to_bytes();
+        assert!(gate
+            .clear_overflow_escalation_persisted(&digest, 20, &clr_sig, &ledger)
+            .is_err());
+        assert!(restored_gate
+            .clear_overflow_escalation_persisted(&digest, 20, &clr_sig, &ledger)
+            .is_err());
+        let seq1 = restored_gate.next_imminent_overflow_seq().expect("seq1");
+        let insp1 = restored_gate.imminent_overflow_inspect_message(seq1, 20);
+        let insp1_sig: [u8; 64] = s3_sk.sign(&insp1).to_bytes();
+        assert_eq!(
+            restored_gate
+                .pop_rehydrated_imminent_overflow(20, &insp1_sig, &ledger)
+                .expect("signed pop1")
+                .map(|(_, _, p)| p),
+            Some(b"spill-1".to_vec())
+        );
+        assert!(restored_gate
+            .clear_overflow_escalation_persisted(&digest, 20, &clr_sig, &ledger)
+            .is_err());
+        let seq2 = restored_gate.next_imminent_overflow_seq().expect("seq2");
+        let insp2 = restored_gate.imminent_overflow_inspect_message(seq2, 20);
+        let insp2_sig: [u8; 64] = s3_sk.sign(&insp2).to_bytes();
+        assert_eq!(
+            restored_gate
+                .pop_rehydrated_imminent_overflow(20, &insp2_sig, &ledger)
+                .expect("signed pop2")
+                .map(|(_, _, p)| p),
+            Some(b"excess-2".to_vec())
+        );
+        assert!(restored_gate
+            .clear_overflow_escalation_persisted(&digest, 20, &clr_sig, &ledger)
+            .expect("clear overflow after draining all rehydrated overflow items"));
+        assert!(!restored_gate.overflow_escalation_active());
+        let _ = gate.hydrate_from_ledger(&ledger).expect("rehydrate");
+        assert!(!gate.overflow_escalation_active());
+        let _ = std::fs::remove_dir_all(&dir);
+    }
+
+    #[test]
+    fn future_timestamp_poisoning_cannot_suppress_honest_level1_cues() {
+        let mut disp = AlgedonicDispatcher::<u8>::new(16, 12, 1, 64, 8, 1_500_000)
+            .expect("disp")
+            .with_attested_registry(std::iter::once([0xA1; 32]).collect())
+            .with_calibrated_ceiling(8)
+            .expect("8 bits/s");
+        // Unconditional future-skew bound blocks attacker future-dated triggers EVEN at startup (clock_floor==0):
+        assert!(matches!(
+            disp.submit(
+                [0xA1; 32],
+                BundlePriority::DiscretionaryUrgent,
+                2_000_000,
+                1,
+                u64::MAX,
+                1_000_000_001,
+            ),
+            Err(HostError::InvalidConfiguration(_))
+        ));
+        // Even with in-skew triggers (e.g., t=1001..1008 anchored at 1000) followed by pop_ready(1000),
+        // or Routine submissions past burst, Routine is strictly bucket- & clock-bounded!
+        let mut anchored_reg: BTreeSet<[u8; 32]> =
+            [[0xAA; 32], [0xBB; 32], [0xCC; 32]].into_iter().collect();
+        for sec_off in 1..=8_u64 {
+            let mut attacker = [0_u8; 32];
+            attacker[0] = u8::try_from(sec_off).unwrap_or(1);
+            anchored_reg.insert(attacker);
+        }
+        let mut anchored = AlgedonicDispatcher::<u8>::new(16, 12, 1, 16, 1, 1_500_000)
+            .expect("disp2")
+            .with_attested_registry(anchored_reg)
+            .with_initial_trusted_clock(1000)
+            .with_calibrated_ceiling(8)
+            .expect("8 bits/s");
+        for sec_off in 1..=8_u64 {
+            let mut attacker = [0_u8; 32];
+            attacker[0] = u8::try_from(sec_off).unwrap_or(1);
+            assert!(anchored
+                .submit(
+                    attacker,
+                    BundlePriority::DiscretionaryUrgent,
+                    2_000_000,
+                    1,
+                    u64::MAX,
+                    1000 + sec_off,
+                )
+                .expect("within 60s skew ok"));
+        }
+        for _ in 0..8 {
+            assert!(anchored.pop_ready(1000).is_some());
+        }
+        assert!(matches!(
+            anchored.submit(
+                [0xAA; 32],
+                BundlePriority::DiscretionaryUrgent,
+                2_000_000,
+                2,
+                u64::MAX,
+                1061,
+            ),
+            Err(HostError::InvalidConfiguration(_))
+        ));
+        assert!(anchored
+            .submit(
+                [0xBB; 32],
+                BundlePriority::DiscretionaryUrgent,
+                2_000_000,
+                3,
+                2000,
+                1009,
+            )
+            .expect("honest at 1009 still succeeds"));
+        // Routine intake now enforces token bucket (burst=16 -> 2 msgs at t=1009, 3rd skipped) and monotonic issuer clock:
+        let routine_iss = [0xCC; 32];
+        assert!(!anchored
+            .submit(routine_iss, BundlePriority::Routine, SCALE, 10, 2000, 1009)
+            .expect("r1"));
+        assert!(!anchored
+            .submit(routine_iss, BundlePriority::Routine, SCALE, 11, 2000, 1009)
+            .expect("r2"));
+        let len_before = anchored.queue_len();
+        assert!(!anchored
+            .submit(routine_iss, BundlePriority::Routine, SCALE, 12, 2000, 1009)
+            .expect("r3 rate-limited without growing queue"));
+        assert_eq!(anchored.queue_len(), len_before);
+        assert!(matches!(
+            anchored.submit(routine_iss, BundlePriority::Routine, SCALE, 13, 2000, 1000),
+            Err(HostError::InvalidConfiguration(_))
+        ));
+    }
+
+    #[test]
+    fn discretionary_novelty_dedup_per_issuer_cap_quarantine_and_r0_survival() {
+        let mut dir = std::env::temp_dir();
+        let pid = std::process::id();
+        dir.push(format!("stoch_host_disc_r0_{pid}"));
+        let _ = std::fs::remove_dir_all(&dir);
+        let ledger = CustodyLedger::open_with_key(&dir, [0x4D; 32]).expect("open ledger");
+        ledger.create_r0_snapshot(1).expect("r0 snapshot");
+
+        let custodian_pk = [0x11; 32];
+        let s3_sk = SigningKey::from_bytes(&[0x33; 32]);
+        let s3_pk = s3_sk.verifying_key().to_bytes();
+        let w1_sk = SigningKey::from_bytes(&[0xB1; 32]);
+        let w2_sk = SigningKey::from_bytes(&[0xB2; 32]);
+        let w1 = w1_sk.verifying_key().to_bytes();
+        let w2 = w2_sk.verifying_key().to_bytes();
+        let workers: BTreeSet<[u8; 32]> = [w1, w2].into_iter().collect();
+        let watchdogs: BTreeSet<[u8; 32]> = [[0xD1; 32]].into_iter().collect();
+        let mut gate = NoveltyIntakeGate::<&'static [u8]>::from_ledger(
+            1, 64, 8, custodian_pk, s3_pk, workers.clone(), watchdogs.clone(), &ledger,
+        )
+        .expect("gate");
+        let sign_disc = |sk: &SigningKey, payload: &[u8], ts: u64| -> [u8; 64] {
+            let pk = sk.verifying_key().to_bytes();
+            let msg = NoveltyIntakeGate::<&'static [u8]>::discretionary_signing_payload(
+                &custodian_pk, &pk, ts, payload,
+            );
+            sk.sign(&msg).to_bytes()
+        };
+
+        // Unattested Rejected:
+        assert_eq!(
+            gate.submit_discretionary([0xFF; 32], b"rogue", 10, &[0; 64], &ledger)
+                .expect("ok"),
+            NoveltyAdmission::RateLimited
+        );
+        // First routine claim admitted into pending (cap=1):
+        assert_eq!(
+            gate.submit_discretionary(w1, b"disc-alpha", 10, &sign_disc(&w1_sk, b"disc-alpha", 10), &ledger)
+                .expect("ok"),
+            NoveltyAdmission::AdmittedOffConsole
+        );
+        // Same payload by another credential hits DuplicateSuppressed:
+        assert_eq!(
+            gate.submit_discretionary(w2, b"disc-alpha", 10, &sign_disc(&w2_sk, b"disc-alpha", 10), &ledger)
+                .expect("dup"),
+            NoveltyAdmission::DuplicateSuppressed
+        );
+        // Distinct payload by w2 when pending is full seals durable DOMAIN_DISCRETIONARY_OVERFLOW + enables persistent throttle:
+        assert_eq!(
+            gate.submit_discretionary(
+                w2,
+                b"disc-overflow-w2",
+                10,
+                &sign_disc(&w2_sk, b"disc-overflow-w2", 10),
+                &ledger,
+            )
+            .expect("overflow"),
+            NoveltyAdmission::OverflowQuarantine
+        );
+        assert_eq!(gate.discretionary_overflow_events(), 1);
+        assert!(gate.discretionary_overflow_throttle_active());
+        // Replaying the overflowed payload hits DuplicateSuppressed; sending a new distinct payload by w2 hits CredentialQuarantined!
+        assert_eq!(
+            gate.submit_discretionary(
+                w1,
+                b"disc-overflow-w2",
+                10,
+                &sign_disc(&w1_sk, b"disc-overflow-w2", 10),
+                &ledger,
+            )
+            .expect("dup overflow"),
+            NoveltyAdmission::DuplicateSuppressed
+        );
+        assert_eq!(
+            gate.submit_discretionary(
+                w2,
+                b"disc-flood-w2",
+                10,
+                &sign_disc(&w2_sk, b"disc-flood-w2", 10),
+                &ledger,
+            )
+            .expect("overflow quota quarantines w2"),
+            NoveltyAdmission::CredentialQuarantined
+        );
+        // Single-issuer flood past max_per_issuer_pending=1 triggers persisted S3* quarantine!
+        assert_eq!(
+            gate.submit_discretionary(
+                w1,
+                b"disc-flood-w1",
+                10,
+                &sign_disc(&w1_sk, b"disc-flood-w1", 10),
+                &ledger,
+            )
+            .expect("quarantined"),
+            NoveltyAdmission::CredentialQuarantined
+        );
+        assert!(gate.is_issuer_quarantined(&w1));
+        assert!(gate.is_issuer_quarantined(&w2));
+
+        // R0 snapshot rollback CANNOT erase persisted S3* quarantine, discretionary overflow count, OR active Regime III-A throttle!
+        let _ = ledger.rollback_r0(1).expect("rollback r0");
+        let mut after_r0 = NoveltyIntakeGate::<&'static [u8]>::from_ledger(
+            1, 64, 8, custodian_pk, s3_pk, workers.clone(), watchdogs.clone(), &ledger,
+        )
+        .expect("hydrates past r0 rollback");
+        assert!(after_r0.is_issuer_quarantined(&w1));
+        assert!(after_r0.is_issuer_quarantined(&w2));
+        assert!(after_r0.discretionary_overflow_throttle_active());
+        assert_eq!(after_r0.s3_star_quarantine_events(), 2);
+        assert_eq!(after_r0.discretionary_overflow_events(), 1);
+        assert_eq!(after_r0.rehydrated_discretionary_overflow_len(), 1);
+        // Active immediate/pending queues ALSO survive restart via DOMAIN_NOVELTY_ADMIT!
+        // Note: gate called pop_next() in RAM (unpersisted), so active `disc-alpha` remains unconsumed on ledger:
+        assert_eq!(after_r0.rehydrated_pending_len(), 1);
+        let p_seq = after_r0.next_pending_seq().expect("p_seq");
+        let p_msg = after_r0.novelty_consume_message(2, p_seq, 15);
+        let p_sig: [u8; 64] = s3_sk.sign(&p_msg).to_bytes();
+        // Forged S3* signature MUST NOT consume active pending item:
+        assert!(matches!(
+            after_r0.pop_rehydrated_pending_persisted(15, &[0xCC; 64], &ledger),
+            Err(HostError::MalformedSignature)
+        ));
+        assert_eq!(after_r0.rehydrated_pending_len(), 1);
+        assert_eq!(
+            after_r0
+                .pop_rehydrated_pending_persisted(15, &p_sig, &ledger)
+                .expect("consume persisted pending")
+                .map(|(_, _, p)| p),
+            Some(b"disc-alpha".to_vec())
+        );
+
+        // Vacuous clear on restarted gate FAILS until rehydrated_discretionary_overflow is drained!
+        let disc_clr_digest = [0x6E; 32];
+        let disc_clr_msg =
+            after_r0.discretionary_overflow_clearance_message(1, &disc_clr_digest, 15);
+        let disc_clr_sig: [u8; 64] = s3_sk.sign(&disc_clr_msg).to_bytes();
+        assert!(after_r0
+            .clear_discretionary_overflow_throttle_persisted(
+                &disc_clr_digest,
+                15,
+                &disc_clr_sig,
+                &ledger,
+            )
+            .is_err());
+        let d_seq = after_r0.next_discretionary_overflow_seq().expect("d_seq");
+        let d_insp = after_r0.discretionary_overflow_inspect_message(d_seq, 15);
+        let d_insp_sig: [u8; 64] = s3_sk.sign(&d_insp).to_bytes();
+        assert_eq!(
+            after_r0
+                .pop_rehydrated_discretionary_overflow(15, &d_insp_sig, &ledger)
+                .expect("signed pop disc")
+                .map(|(_, _, p)| p),
+            Some(b"disc-overflow-w2".to_vec())
+        );
+        assert!(after_r0
+            .clear_discretionary_overflow_throttle_persisted(
+                &disc_clr_digest,
+                15,
+                &disc_clr_sig,
+                &ledger,
+            )
+            .expect("s3* clears disc throttle after draining rehydrated overflow"));
+        assert!(!after_r0.discretionary_overflow_throttle_active());
+        let _ = gate.hydrate_from_ledger(&ledger).expect("rehydrate");
+        assert!(!gate.discretionary_overflow_throttle_active());
+
+        // In-session overflow drain refusal + pop_sealed_imminent_overflow / pop_sealed_discretionary_overflow
+        // + active queue persisted survival across restart + local mac_key forged S3* clearance rejection!
+        let s_cust = [0x7F; 32];
+        let mut s_gate = NoveltyIntakeGate::<&'static [u8]>::from_ledger(
+            1,
+            64,
+            8,
+            s_cust,
+            s3_pk,
+            workers.clone(),
+            watchdogs.clone(),
+            &ledger,
+        )
+        .expect("s_gate");
+        // Unhydrated new_attested fails closed:
+        let mut unhyd = NoveltyIntakeGate::<&'static [u8]>::new_attested(
+            1,
+            64,
+            8,
+            [0x7D; 32],
+            s3_pk,
+            workers.clone(),
+            watchdogs.clone(),
+        )
+        .expect("raw unhydrated");
+        assert!(matches!(
+            unhyd.submit_discretionary(w1, b"u1", 10, &sign_disc(&w1_sk, b"u1", 10), &ledger),
+            Err(HostError::LeaseViolation(_))
+        ));
+        let sign_s_imm = |sk: &SigningKey, payload: &[u8], ts: u64| -> [u8; 64] {
+            let pk = sk.verifying_key().to_bytes();
+            let msg = NoveltyIntakeGate::<&'static [u8]>::worker_imminent_signing_payload(
+                &s_cust, &pk, ts, payload,
+            );
+            sk.sign(&msg).to_bytes()
+        };
+        let sign_s_disc = |sk: &SigningKey, payload: &[u8], ts: u64| -> [u8; 64] {
+            let pk = sk.verifying_key().to_bytes();
+            let msg = NoveltyIntakeGate::<&'static [u8]>::discretionary_signing_payload(
+                &s_cust, &pk, ts, payload,
+            );
+            sk.sign(&msg).to_bytes()
+        };
+        assert_eq!(
+            s_gate
+                .submit_worker_imminent(w1, b"s-imm-1", 10, &sign_s_imm(&w1_sk, b"s-imm-1", 10), &ledger)
+                .expect("s-imm-1"),
+            NoveltyAdmission::ImmediateImminenceRelay
+        );
+        // Overflow #1 goes into overflow_spill (cap 1); Overflow #2 saturates spill_full -> uninspected_imminent_ledger_seqs!
+        let mut workers3 = workers.clone();
+        let w3_sk = SigningKey::from_bytes(&[0xB3; 32]);
+        let w3 = w3_sk.verifying_key().to_bytes();
+        workers3.insert(w3);
+        let mut s_gate2 = NoveltyIntakeGate::<&'static [u8]>::from_ledger(
+            1,
+            64,
+            8,
+            [0x7B; 32],
+            s3_pk,
+            workers3.clone(),
+            watchdogs.clone(),
+            &ledger,
+        )
+        .expect("s_gate2");
+        let s2_cust = [0x7B; 32];
+        let sign_s2_imm = |sk: &SigningKey, payload: &[u8], ts: u64| -> [u8; 64] {
+            let pk = sk.verifying_key().to_bytes();
+            let msg = NoveltyIntakeGate::<&'static [u8]>::worker_imminent_signing_payload(
+                &s2_cust, &pk, ts, payload,
+            );
+            sk.sign(&msg).to_bytes()
+        };
+        let _sign_s2_disc = |sk: &SigningKey, payload: &[u8], ts: u64| -> [u8; 64] {
+            let pk = sk.verifying_key().to_bytes();
+            let msg = NoveltyIntakeGate::<&'static [u8]>::discretionary_signing_payload(
+                &s2_cust, &pk, ts, payload,
+            );
+            sk.sign(&msg).to_bytes()
+        };
+        assert_eq!(
+            s_gate2
+                .submit_worker_imminent(w1, b"s2-imm-1", 10, &sign_s2_imm(&w1_sk, b"s2-imm-1", 10), &ledger)
+                .expect("s2-imm-1"),
+            NoveltyAdmission::ImmediateImminenceRelay
+        );
+        assert_eq!(
+            s_gate2
+                .submit_worker_imminent(w2, b"s2-ovf-1", 10, &sign_s2_imm(&w2_sk, b"s2-ovf-1", 10), &ledger)
+                .expect("s2-ovf-1"),
+            NoveltyAdmission::OverflowQuarantine
+        );
+        assert_eq!(
+            s_gate2
+                .submit_worker_imminent(w3, b"s2-ovf-2", 10, &sign_s2_imm(&w3_sk, b"s2-ovf-2", 10), &ledger)
+                .expect("s2-ovf-2"),
+            NoveltyAdmission::OverflowQuarantine
+        );
+        assert_eq!(s_gate2.sealed_imminent_overflow_len(), 1);
+        let spill_seq = s_gate2.next_imminent_overflow_seq().expect("spill seq");
+        let spill_insp = s_gate2.imminent_overflow_inspect_message(spill_seq, 12);
+        let spill_insp_sig: [u8; 64] = s3_sk.sign(&spill_insp).to_bytes();
+        assert_eq!(
+            s_gate2.pop_overflow_spill(12, &spill_insp_sig, &ledger).expect("signed pop spill"),
+            Some(b"s2-ovf-1".as_slice())
+        );
+        // Crash BEFORE clear_overflow_escalation_persisted MUST NOT resurrect already-inspected spill payload!
+        let s_gate2_crash = NoveltyIntakeGate::<&'static [u8]>::from_ledger(
+            1, 64, 8, s2_cust, s3_pk, workers3.clone(), watchdogs.clone(), &ledger,
+        )
+        .expect("s_gate2 crash recover");
+        assert_eq!(s_gate2_crash.rehydrated_imminent_overflow_len(), 1);
+
+        let s2_clr = s_gate2.overflow_clearance_message(2, &[0x21; 32], 12);
+        let s2_clr_sig = s3_sk.sign(&s2_clr).to_bytes();
+        // MUST STILL FAIL because s2-ovf-2 was spilled beyond overflow_spill onto CONTINGENCY_TAPE!
+        assert!(matches!(
+            s_gate2.clear_overflow_escalation_persisted(&[0x21; 32], 12, &s2_clr_sig, &ledger),
+            Err(HostError::LeaseViolation(_))
+        ));
+        let sealed_seq = s_gate2.next_sealed_imminent_overflow_seq().expect("sealed seq");
+        let sealed_insp = s_gate2.imminent_overflow_inspect_message(sealed_seq, 12);
+        let sealed_insp_sig: [u8; 64] = s3_sk.sign(&sealed_insp).to_bytes();
+        assert_eq!(
+            s_gate2
+                .pop_sealed_imminent_overflow(12, &sealed_insp_sig, &ledger)
+                .expect("pop sealed imminent")
+                .map(|(_, _, p)| p),
+            Some(b"s2-ovf-2".to_vec())
+        );
+        assert!(s_gate2
+            .clear_overflow_escalation_persisted(&[0x21; 32], 12, &s2_clr_sig, &ledger)
+            .expect("clears once sealed imminent overflow is inspected"));
+
+        // Discretionary overflow cannot clear in-session while sealed backlog remains!
+        assert_eq!(
+            s_gate.submit_discretionary(w1, b"s-d1", 10, &sign_s_disc(&w1_sk, b"s-d1", 10), &ledger).expect("s-d1"),
+            NoveltyAdmission::AdmittedOffConsole
+        );
+        assert_eq!(
+            s_gate.submit_discretionary(w2, b"s-d2-ovf", 10, &sign_s_disc(&w2_sk, b"s-d2-ovf", 10), &ledger).expect("s-d2"),
+            NoveltyAdmission::OverflowQuarantine
+        );
+        let s_d1_seq = s_gate.next_pending_seq().expect("s_d1_seq");
+        let s_d1_msg = s_gate.novelty_consume_message(2, s_d1_seq, 11);
+        let s_d1_sig: [u8; 64] = s3_sk.sign(&s_d1_msg).to_bytes();
+        assert_eq!(
+            s_gate
+                .pop_next_persisted(11, &s_d1_sig, &ledger)
+                .expect("pop persisted"),
+            Some(b"s-d1".as_slice())
+        );
+        let sd_clr = s_gate.discretionary_overflow_clearance_message(1, &[0x22; 32], 12);
+        let sd_clr_sig = s3_sk.sign(&sd_clr).to_bytes();
+        assert!(matches!(
+            s_gate.clear_discretionary_overflow_throttle_persisted(&[0x22; 32], 12, &sd_clr_sig, &ledger),
+            Err(HostError::LeaseViolation(_))
+        ));
+        let disc_seq = s_gate.next_discretionary_overflow_seq().expect("disc seq");
+        let disc_insp = s_gate.discretionary_overflow_inspect_message(disc_seq, 12);
+        let disc_insp_sig: [u8; 64] = s3_sk.sign(&disc_insp).to_bytes();
+        assert_eq!(
+            s_gate
+                .pop_sealed_discretionary_overflow(12, &disc_insp_sig, &ledger)
+                .expect("pop sealed disc")
+                .map(|(_, _, p)| p),
+            Some(b"s-d2-ovf".to_vec())
+        );
+        // Active unconsumed immediate (`s-imm-1`) survives restart!
+        let mut s_restarted = NoveltyIntakeGate::<&'static [u8]>::from_ledger(
+            1, 64, 8, s_cust, s3_pk, workers.clone(), watchdogs.clone(), &ledger,
+        )
+        .expect("s_restarted");
+        assert_eq!(s_restarted.rehydrated_immediate_len(), 1);
+        let s_imm_seq = s_restarted.next_immediate_seq().expect("s_imm_seq");
+        let s_imm_msg = s_restarted.novelty_consume_message(1, s_imm_seq, 13);
+        let s_imm_sig: [u8; 64] = s3_sk.sign(&s_imm_msg).to_bytes();
+        assert_eq!(
+            s_restarted
+                .pop_rehydrated_immediate_persisted(13, &s_imm_sig, &ledger)
+                .expect("consume imm")
+                .map(|(_, _, p)| p),
+            Some(b"s-imm-1".to_vec())
+        );
+        // Forged mac_key S3* clearance without valid Ed25519 sig MUST fail from_ledger!
+        let mut forged_sd_clr = sd_clr.clone();
+        forged_sd_clr.extend_from_slice(&[0x4D; 64]);
+        ledger.append_contingency(13, 13, &forged_sd_clr).expect("mac-authenticated forged s3 clear");
+        assert!(matches!(
+            NoveltyIntakeGate::<&'static [u8]>::from_ledger(
+                1, 64, 8, s_cust, s3_pk, workers, watchdogs, &ledger,
+            ),
+            Err(HostError::MalformedSignature)
+        ));
+        let _ = std::fs::remove_dir_all(&dir);
+    }
+
+    #[test]
+    fn r19_f2_f3_f4_transactional_dtn_key_rotation_and_watchdog_saturation() {
+        let mut dir = std::env::temp_dir();
+        dir.push(format!("stoch_host_r19_f234_{}", std::process::id()));
+        let _ = std::fs::remove_dir_all(&dir);
+        let ledger = CustodyLedger::open_with_key(&dir, [0x92; 32]).expect("open");
+
+        let cust = SigningKey::from_bytes(&[0xD1; 32]);
+        let tech = SigningKey::from_bytes(&[0xD2; 32]);
+        let coll = SigningKey::from_bytes(&[0xD3; 32]);
+        let s3 = SigningKey::from_bytes(&[0xD4; 32]);
+        let w1 = SigningKey::from_bytes(&[0xD5; 32]);
+        let w2 = SigningKey::from_bytes(&[0xD6; 32]);
+        let wd1 = SigningKey::from_bytes(&[0xD7; 32]);
+        let wd2 = SigningKey::from_bytes(&[0xD8; 32]);
+        let evil = SigningKey::from_bytes(&[0xD9; 32]);
+
+        let cust_pk = cust.verifying_key().to_bytes();
+        let s3_pk = s3.verifying_key().to_bytes();
+        let w1_pk = w1.verifying_key().to_bytes();
+        let w2_pk = w2.verifying_key().to_bytes();
+        let wd1_pk = wd1.verifying_key().to_bytes();
+        let wd2_pk = wd2.verifying_key().to_bytes();
+
+        // F2: Routine eviction + ceiling hit reports enqueued=true & state_mutated=true, and Err rolls back RAM!
+        let mut disp = AlgedonicDispatcher::<Vec<u8>>::new(3, 2, 1, 16, 1, 2_000_000)
+            .expect("disp")
+            .with_attested_registry([w1_pk, w2_pk].into_iter().collect())
+            .with_watchdog_registry([wd1_pk].into_iter().collect())
+            .with_max_per_issuer_queued(1)
+            .expect("per issuer");
+        // Fill 2 non-sentinel Routine slots from w2 cleanly at sec 10, 20:
+        for i in 0..2_u64 {
+            let ts = 10 + i * 10;
+            let m = AlgedonicDispatcher::<Vec<u8>>::submit_signing_payload(
+                &cust_pk,
+                &w2_pk,
+                BundlePriority::Routine,
+                SCALE,
+                100,
+                ts,
+                b"r",
+            );
+            let out = disp
+                .submit_authenticated_detailed(
+                    &cust_pk,
+                    w2_pk,
+                    BundlePriority::Routine,
+                    SCALE,
+                    b"r".to_vec(),
+                    100,
+                    ts,
+                    &w2.sign(&m).to_bytes(),
+                )
+                .expect("routine ok");
+            assert!(out.enqueued && out.state_mutated && !out.cued);
+        }
+        // Saturate C_human cue ceiling (10 bits/s -> 1 cue allowed per sec at 8 bits/cue) at sec 20 via PhysicalSentinel:
+        let sm = AlgedonicDispatcher::<Vec<u8>>::submit_signing_payload(
+            &cust_pk,
+            &wd1_pk,
+            BundlePriority::PhysicalSentinel,
+            SCALE,
+            100,
+            20,
+            b"wd",
+        );
+        let sout = disp
+            .submit_authenticated_detailed(
+                &cust_pk,
+                wd1_pk,
+                BundlePriority::PhysicalSentinel,
+                SCALE,
+                b"wd".to_vec(),
+                100,
+                20,
+                &wd1.sign(&sm).to_bytes(),
+            )
+            .expect("wd");
+        assert!(sout.cued && sout.enqueued);
+        assert_eq!(disp.queue_len(), 3);
+        // Urgent alert evicting Routine (queue_len stays 3) while cue ceiling is saturated and eCusum resets back to SCALE:
+        let u1m = AlgedonicDispatcher::<Vec<u8>>::submit_signing_payload(
+            &cust_pk,
+            &w1_pk,
+            BundlePriority::DiscretionaryUrgent,
+            2_500_000,
+            100,
+            20,
+            b"urg1",
+        );
+        let u1out = disp
+            .submit_authenticated_detailed(
+                &cust_pk,
+                w1_pk,
+                BundlePriority::DiscretionaryUrgent,
+                2_500_000,
+                b"urg1".to_vec(),
+                100,
+                20,
+                &w1.sign(&u1m).to_bytes(),
+            )
+            .expect("urg1");
+        assert!(u1out.enqueued && u1out.detector_mutated && u1out.state_mutated && !u1out.cued);
+        assert_eq!(disp.queue_len(), 3);
+        // 2nd Urgent from w1 hits max_per_issuer_queued=1: Err MUST roll back eCusum / bucket / clock!
+        let stat_before = disp.ecusum_statistic(&w1_pk);
+        let u2m = AlgedonicDispatcher::<Vec<u8>>::submit_signing_payload(
+            &cust_pk,
+            &w1_pk,
+            BundlePriority::DiscretionaryUrgent,
+            2_500_000,
+            100,
+            30,
+            b"urg2",
+        );
+        assert!(matches!(
+            disp.submit_authenticated_detailed(
+                &cust_pk,
+                w1_pk,
+                BundlePriority::DiscretionaryUrgent,
+                2_500_000,
+                b"urg2".to_vec(),
+                100,
+                30,
+                &w1.sign(&u2m).to_bytes(),
+            ),
+            Err(HostError::LeaseViolation(_))
+        ));
+        assert_eq!(disp.ecusum_statistic(&w1_pk), stat_before);
+
+        // F4: Daemon-like max_clock_alerts=32 with 2 watchdogs still trips halt_latch on 2nd watchdog!
+        let mut metrics = LockFreeMetrics::new();
+        let mut latch2 = AlgedonicHaltLatch::from_ledger(
+            cust_pk,
+            tech.verifying_key().to_bytes(),
+            coll.verifying_key().to_bytes(),
+            &ledger,
+        )
+        .expect("latch2");
+        let mut gate_f4 = NoveltyIntakeGate::<Vec<u8>>::from_ledger(
+            32,
+            16,
+            1,
+            cust_pk,
+            s3_pk,
+            [w1_pk].into_iter().collect(),
+            [wd1_pk, wd2_pk].into_iter().collect(),
+            &ledger,
+        )
+        .expect("gate_f4");
+        let wd1_sig = wd1
+            .sign(&NoveltyIntakeGate::<Vec<u8>>::watchdog_clock_signing_payload(
+                &cust_pk, &wd1_pk, 10, b"clk-1",
+            ))
+            .to_bytes();
+        assert_eq!(
+            gate_f4
+                .submit_watchdog_clock_alert(wd1_pk, b"clk-1".to_vec(), 10, &wd1_sig, &ledger, &mut latch2, &metrics)
+                .expect("wd1"),
+            NoveltyAdmission::ImmediateImminenceRelay
+        );
+        let wd2_sig = wd2
+            .sign(&NoveltyIntakeGate::<Vec<u8>>::watchdog_clock_signing_payload(
+                &cust_pk, &wd2_pk, 10, b"clk-2",
+            ))
+            .to_bytes();
+        assert_eq!(
+            gate_f4
+                .submit_watchdog_clock_alert(wd2_pk, b"clk-2".to_vec(), 10, &wd2_sig, &ledger, &mut latch2, &metrics)
+                .expect("wd2 saturates"),
+            NoveltyAdmission::OverflowQuarantine
+        );
+        assert!(latch2.is_latched());
+
+        // Single-watchdog deployment also trips halt_latch if operator leaves 1st alert unpopped & 2nd alert arrives:
+        let mut dir_sw = std::env::temp_dir();
+        dir_sw.push(format!("stoch_host_r19_sw_{}", std::process::id()));
+        let _ = std::fs::remove_dir_all(&dir_sw);
+        let ledger_sw = CustodyLedger::open_with_key(&dir_sw, [0x93; 32]).expect("open sw");
+        let mut latch_sw = AlgedonicHaltLatch::from_ledger(
+            cust_pk,
+            tech.verifying_key().to_bytes(),
+            coll.verifying_key().to_bytes(),
+            &ledger_sw,
+        )
+        .expect("latch_sw");
+        let mut gate_sw = NoveltyIntakeGate::<Vec<u8>>::from_ledger(
+            32,
+            16,
+            1,
+            cust_pk,
+            s3_pk,
+            [w1_pk].into_iter().collect(),
+            [wd1_pk].into_iter().collect(),
+            &ledger_sw,
+        )
+        .expect("gate_sw");
+        assert_eq!(
+            gate_sw
+                .submit_watchdog_clock_alert(wd1_pk, b"sw-1".to_vec(), 10, &wd1.sign(&NoveltyIntakeGate::<Vec<u8>>::watchdog_clock_signing_payload(&cust_pk, &wd1_pk, 10, b"sw-1")).to_bytes(), &ledger_sw, &mut latch_sw, &metrics)
+                .expect("sw1"),
+            NoveltyAdmission::ImmediateImminenceRelay
+        );
+        assert_eq!(
+            gate_sw
+                .submit_watchdog_clock_alert(wd1_pk, b"sw-2".to_vec(), 11, &wd1.sign(&NoveltyIntakeGate::<Vec<u8>>::watchdog_clock_signing_payload(&cust_pk, &wd1_pk, 11, b"sw-2")).to_bytes(), &ledger_sw, &mut latch_sw, &metrics)
+                .expect("sw2 halts"),
+            NoveltyAdmission::OverflowQuarantine
+        );
+        assert!(latch_sw.is_latched());
+
+        // F3: S3*-signed key rotation keeps prior W1/WD1 admits rehydratable on restart while barring W1/evil live!
+        let _ = &mut metrics;
+        let w1_sig = w1
+            .sign(&NoveltyIntakeGate::<Vec<u8>>::worker_imminent_signing_payload(
+                &cust_pk, &w1_pk, 15, b"imm-era1",
+            ))
+            .to_bytes();
+        assert_eq!(
+            gate_f4
+                .submit_worker_imminent(w1_pk, b"imm-era1".to_vec(), 15, &w1_sig, &ledger)
+                .expect("imm"),
+            NoveltyAdmission::ImmediateImminenceRelay
+        );
+        let new_w: BTreeSet<[u8; 32]> = [w2_pk].into_iter().collect();
+        let new_wd: BTreeSet<[u8; 32]> = [wd2_pk].into_iter().collect();
+        let ret_w: BTreeSet<[u8; 32]> = [w1_pk].into_iter().collect();
+        let ret_wd: BTreeSet<[u8; 32]> = [wd1_pk].into_iter().collect();
+        // F3(a): Omitting outgoing keys from retired_workers / retired_watchdogs MUST fail closed!
+        let empty_ret: BTreeSet<[u8; 32]> = BTreeSet::new();
+        let bad_era_msg = NoveltyIntakeGate::<Vec<u8>>::key_era_message(
+            &cust_pk, &s3_pk, 1, &new_w, &new_wd, &empty_ret, &ret_wd, 16,
+        );
+        assert!(matches!(
+            gate_f4.rotate_keys_persisted(
+                1,
+                new_w.clone(),
+                new_wd.clone(),
+                empty_ret.clone(),
+                ret_wd.clone(),
+                16,
+                &s3.sign(&bad_era_msg).to_bytes(),
+                &ledger,
+            ),
+            Err(HostError::LeaseViolation(_))
+        ));
+        let bad_era_msg2 = NoveltyIntakeGate::<Vec<u8>>::key_era_message(
+            &cust_pk, &s3_pk, 1, &new_w, &new_wd, &ret_w, &empty_ret, 16,
+        );
+        assert!(matches!(
+            gate_f4.rotate_keys_persisted(
+                1,
+                new_w.clone(),
+                new_wd.clone(),
+                ret_w.clone(),
+                empty_ret,
+                16,
+                &s3.sign(&bad_era_msg2).to_bytes(),
+                &ledger,
+            ),
+            Err(HostError::LeaseViolation(_))
+        ));
+        let era_msg = NoveltyIntakeGate::<Vec<u8>>::key_era_message(
+            &cust_pk, &s3_pk, 1, &new_w, &new_wd, &ret_w, &ret_wd, 16,
+        );
+        gate_f4
+            .rotate_keys_persisted(
+                1,
+                new_w.clone(),
+                new_wd.clone(),
+                ret_w,
+                ret_wd,
+                16,
+                &s3.sign(&era_msg).to_bytes(),
+                &ledger,
+            )
+            .expect("rotate keys");
+        // Retired w1 is barred from live intake immediately:
+        assert_eq!(
+            gate_f4
+                .submit_worker_imminent(w1_pk, b"imm-after-retire".to_vec(), 17, &w1_sig, &ledger)
+                .expect("rate limited"),
+            NoveltyAdmission::RateLimited
+        );
+        // R21 F2: Restarting with pre-rotation [w1_pk]/[wd1_pk] OR mixed [w1_pk, w2_pk] MUST fail closed!
+        assert!(matches!(
+            NoveltyIntakeGate::<Vec<u8>>::from_ledger(
+                32,
+                16,
+                1,
+                cust_pk,
+                s3_pk,
+                [w1_pk].into_iter().collect(),
+                new_wd.clone(),
+                &ledger,
+            ),
+            Err(HostError::LeaseViolation(_))
+        ));
+        assert!(matches!(
+            NoveltyIntakeGate::<Vec<u8>>::from_ledger(
+                32,
+                16,
+                1,
+                cust_pk,
+                s3_pk,
+                [w1_pk, w2_pk].into_iter().collect(),
+                new_wd.clone(),
+                &ledger,
+            ),
+            Err(HostError::LeaseViolation(_))
+        ));
+        assert!(matches!(
+            NoveltyIntakeGate::<Vec<u8>>::from_ledger(
+                32,
+                16,
+                1,
+                cust_pk,
+                s3_pk,
+                new_w.clone(),
+                [wd1_pk].into_iter().collect(),
+                &ledger,
+            ),
+            Err(HostError::LeaseViolation(_))
+        ));
+
+        // Restarting with ONLY [w2_pk] and [wd2_pk] MUST rehydrate historical w1/wd1 alerts cleanly!
+        let gate_restarted = NoveltyIntakeGate::<Vec<u8>>::from_ledger(
+            32, 16, 1, cust_pk, s3_pk, new_w.clone(), new_wd.clone(), &ledger,
+        )
+        .expect("rehydrate across key rotation");
+        assert_eq!(gate_restarted.key_era_seq(), 1);
+        assert_eq!(gate_restarted.rehydrated_immediate_len(), 1);
+        assert_eq!(gate_restarted.rehydrated_clock_alerts_len(), 1);
+
+        // Uncertified arbitrary key admit on CONTINGENCY_TAPE MUST still fail closed!
+        let evil_pk = evil.verifying_key().to_bytes();
+        let evil_msg = NoveltyIntakeGate::<Vec<u8>>::worker_imminent_signing_payload(
+            &cust_pk, &evil_pk, 18, b"forged-key",
+        );
+        let evil_sig = evil.sign(&evil_msg).to_bytes();
+        let mut fake_admit = Vec::new();
+        fake_admit.extend_from_slice(DOMAIN_NOVELTY_ADMIT);
+        fake_admit.extend_from_slice(&cust_pk);
+        fake_admit.push(1);
+        fake_admit.extend_from_slice(&evil_pk);
+        fake_admit.extend_from_slice(blake3::hash(b"forged-key").as_bytes());
+        fake_admit.extend_from_slice(&18_u64.to_le_bytes());
+        fake_admit.extend_from_slice(&10_u32.to_le_bytes());
+        fake_admit.extend_from_slice(b"forged-key");
+        fake_admit.extend_from_slice(&evil_sig);
+        ledger.append_contingency(18, 18, &fake_admit).expect("mac append");
+        assert!(matches!(
+            NoveltyIntakeGate::<Vec<u8>>::from_ledger(32, 16, 1, cust_pk, s3_pk, new_w, new_wd, &ledger),
+            Err(HostError::LeaseViolation(_))
+        ));
+
+        let _ = std::fs::remove_dir_all(&dir);
+        let _ = std::fs::remove_dir_all(&dir_sw);
+    }
+}
