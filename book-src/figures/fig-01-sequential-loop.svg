@@ -1,8 +1,11 @@
-<svg xmlns="http://www.w3.org/2000/svg" width="1080" height="360" viewBox="0 0 1080 360" fill="none" role="img" aria-labelledby="title-fig-01-loop">
-  <title id="title-fig-01-loop">The Sequential Agent–World–Institution Loop</title>
+<svg xmlns="http://www.w3.org/2000/svg" width="1080" height="460" viewBox="0 0 1080 460" fill="none" role="img" aria-labelledby="title-fig-01-loop">
+  <title id="title-fig-01-loop">Visual Map of the Sequential Agent-World-Institution Loop: four-box clockwise live mediation circuit across World and Reserve, Filter I Archive, Agent and Institution, and Filter II and III Action and Clocks with an absorbing ruin barrier, plus a separate dashed bottom retrospective fold from completed trajectories with zero feedback to live control.</title>
   <defs>
     <marker id="loop-arrow" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6.5" markerHeight="6.5" orient="auto">
       <path d="M 0 1 L 9 5 L 0 9 z" fill="var(--muted)"/>
+    </marker>
+    <marker id="loop-arrow-amber" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6.5" markerHeight="6.5" orient="auto">
+      <path d="M 0 1 L 9 5 L 0 9 z" fill="var(--amber)"/>
     </marker>
   <style>
     svg:root {
@@ -66,48 +69,61 @@
   </defs>
 
   <!-- Canvas Backdrop -->
-  <rect x="1" y="1" width="1078" height="358" rx="14" fill="var(--canvas)" stroke="var(--border)" stroke-width="1.5"/>
-  <text x="540" y="34" text-anchor="middle" fill="var(--ink)" class="mono" font-size="13" font-weight="800" letter-spacing="0.05em">SEQUENTIAL AGENT–WORLD–INSTITUTION LOOP</text>
+  <rect x="1" y="1" width="1078" height="458" rx="14" fill="var(--canvas)" stroke="var(--border)" stroke-width="1.5"/>
+  <text x="540" y="34" text-anchor="middle" fill="var(--ink)" class="mono" font-size="13" font-weight="800" letter-spacing="0.05em">SEQUENTIAL AGENT · WORLD · INSTITUTION LOOP</text>
 
   <!-- World & Reserve -->
-  <rect x="28" y="62" width="300" height="264" rx="12" fill="var(--elevated)" stroke="var(--emerald)" stroke-width="2.2"/>
-  <text x="178" y="92" text-anchor="middle" fill="var(--emerald)" class="mono" font-size="11.5" font-weight="800" letter-spacing="0.04em">WORLD &amp; RESERVE (S<tspan dy="2.5" font-size="72%">t</tspan><tspan dy="-2.5">, R</tspan><tspan dy="2.5" font-size="72%">t</tspan><tspan dy="-2.5">)</tspan></text>
-  <text x="178" y="122" text-anchor="middle" fill="var(--ink)" font-size="13.5" font-weight="750">Clustered Population (c = 1..C)</text>
-  <text x="178" y="152" text-anchor="middle" fill="var(--muted)" font-size="12">• Pareto tail surges (α ≤ 2)</text>
-  <text x="178" y="178" text-anchor="middle" fill="var(--muted)" font-size="12">• Kingman queue ρ / (1 − ρ)</text>
-  <text x="178" y="204" text-anchor="middle" fill="var(--muted)" font-size="12">• Performative feedback D(θ)</text>
-  <rect x="48" y="232" width="260" height="68" rx="8" fill="var(--rose-bg)" stroke="var(--rose)" stroke-width="1.6"/>
-  <text x="178" y="260" text-anchor="middle" fill="var(--rose)" class="mono" font-size="11.5" font-weight="800">ABSORBING RUIN BARRIER</text>
-  <text x="178" y="282" text-anchor="middle" fill="var(--ink)" class="mono" font-size="11" font-weight="700">R<tspan dy="2.5" font-size="72%">t+1</tspan><tspan dy="-2.5"> ≤ 0  (TTS</tspan><tspan dy="2.5" font-size="72%">survival</tspan><tspan dy="-2.5"> ≤ TTR</tspan><tspan dy="2.5" font-size="72%">recovery</tspan><tspan dy="-2.5">)</tspan></text>
+  <rect x="28" y="62" width="316" height="264" rx="12" fill="var(--elevated)" stroke="var(--emerald)" stroke-width="2.2"/>
+  <text x="186" y="90" text-anchor="middle" fill="var(--emerald)" class="mono" font-size="11.5" font-weight="800" letter-spacing="0.04em">WORLD &amp; RESERVE (S<tspan dy="2.5" font-size="72%">t</tspan><tspan dy="-2.5">, R</tspan><tspan dy="2.5" font-size="72%">t</tspan><tspan dy="-2.5">)</tspan></text>
+  <text x="186" y="116" text-anchor="middle" fill="var(--ink)" font-size="12" font-weight="750">Clustered Community (N households)</text>
+  <text x="186" y="142" text-anchor="middle" fill="var(--muted)" font-size="9.5">• GI/G/1 (fin. var., 0 &lt; ρ<tspan dy="2.5" font-size="72%">t</tspan><tspan dy="-2.5"> &lt; 1): bound &amp; reg. lim.</tspan></text>
+  <text x="186" y="164" text-anchor="middle" fill="var(--muted)" font-size="9.5">• Pareto: α &gt; 2 (fin. var.) · α ≤ 2 (var. diverges)</text>
+  <text x="186" y="186" text-anchor="middle" fill="var(--muted)" font-size="11">• Performative proxy feedback (β<tspan dy="2.5" font-size="72%">proxy</tspan><tspan dy="-2.5">)</tspan></text>
+  <rect x="46" y="212" width="280" height="96" rx="8" fill="var(--rose-bg)" stroke="var(--rose)" stroke-width="1.6"/>
+  <text x="186" y="236" text-anchor="middle" fill="var(--rose)" class="mono" font-size="11" font-weight="800">ABSORBING RUIN BARRIER</text>
+  <text x="186" y="262" text-anchor="middle" fill="var(--ink)" class="mono" font-size="10" font-weight="700">R<tspan dy="2.5" font-size="72%">t+1</tspan><tspan dy="-5" font-size="72%">bal</tspan><tspan dy="2.5"> ≤ 0 → ruin latched</tspan></text>
+  <text x="186" y="286" text-anchor="middle" fill="var(--muted)" class="mono" font-size="10" font-weight="700">R<tspan dy="2.5" font-size="72%">t+1</tspan><tspan dy="-2.5"> = 0, C</tspan><tspan dy="2.5" font-size="72%">τ</tspan><tspan dy="-2.5"> = 0 (τ &gt; t)</tspan></text>
 
   <!-- Filter I: Mutilated Archive -->
-  <rect x="390" y="62" width="300" height="116" rx="12" fill="var(--elevated)" stroke="var(--sky)" stroke-width="2.2"/>
+  <rect x="382" y="62" width="316" height="118" rx="12" fill="var(--elevated)" stroke="var(--sky)" stroke-width="2.2"/>
   <text x="540" y="90" text-anchor="middle" fill="var(--sky)" class="mono" font-size="11.5" font-weight="800" letter-spacing="0.04em">FILTER I · ARCHIVE O<tspan dy="2.5" font-size="72%">t</tspan></text>
-  <text x="540" y="118" text-anchor="middle" fill="var(--ink)" font-size="13" font-weight="750">Selective Exclusion (ρ<tspan dy="2.5" font-size="72%">R,Y</tspan><tspan dy="-2.5"> ≠ 0)</tspan></text>
-  <text x="540" y="142" text-anchor="middle" fill="var(--muted)" font-size="12">Cluster echo DEFF<tspan dy="2.5" font-size="72%">total</tspan><tspan dy="-2.5"> &amp; bitemporal vintages</tspan></text>
-  <text x="540" y="162" text-anchor="middle" fill="var(--muted)" class="mono" font-size="11">Manski–Lee [L<tspan dy="2.5" font-size="72%">t</tspan><tspan dy="-2.5">, U</tspan><tspan dy="2.5" font-size="72%">t</tspan><tspan dy="-2.5">] · Keynes V(n</tspan><tspan dy="2.5" font-size="72%">eff</tspan><tspan dy="-2.5">)</tspan></text>
+  <text x="540" y="116" text-anchor="middle" fill="var(--ink)" font-size="12.5" font-weight="750">Selective Recording (ρ<tspan dy="2.5" font-size="72%">R,Y</tspan><tspan dy="-2.5"> ≠ 0)</tspan></text>
+  <text x="540" y="140" text-anchor="middle" fill="var(--muted)" font-size="11">Joint DEFF &amp; bitemporal vintages</text>
+  <text x="540" y="162" text-anchor="middle" fill="var(--muted)" class="mono" font-size="10">Demand [L<tspan dy="2.5" font-size="72%">t</tspan><tspan dy="-5" font-size="72%">dem</tspan><tspan dy="2.5">, U</tspan><tspan dy="2.5" font-size="72%">t</tspan><tspan dy="-5" font-size="72%">dem</tspan><tspan dy="2.5">] · Evidential Weight V</tspan></text>
 
   <!-- Agent & Institution -->
-  <rect x="752" y="62" width="300" height="264" rx="12" fill="var(--elevated)" stroke="var(--rose)" stroke-width="2.2"/>
-  <text x="902" y="92" text-anchor="middle" fill="var(--rose)" class="mono" font-size="11.5" font-weight="800" letter-spacing="0.04em">AGENT &amp; INSTITUTION (A<tspan dy="2.5" font-size="72%">t</tspan><tspan dy="-2.5">)</tspan></text>
-  <text x="902" y="122" text-anchor="middle" fill="var(--ink)" font-size="13" font-weight="750">Nuclear Triad (M<tspan dy="2.5" font-size="72%">Leontief</tspan><tspan dy="-2.5">, ex post)</tspan></text>
-  <text x="902" y="152" text-anchor="middle" fill="var(--muted)" font-size="12">1. Epistemic Margin [L<tspan dy="2.5" font-size="72%">t</tspan><tspan dy="-2.5">, U</tspan><tspan dy="2.5" font-size="72%">t</tspan><tspan dy="-2.5">], n</tspan><tspan dy="2.5" font-size="72%">eff</tspan></text>
-  <text x="902" y="178" text-anchor="middle" fill="var(--muted)" font-size="12">2. Vital Margin (Kingman + Kelly)</text>
-  <text x="902" y="204" text-anchor="middle" fill="var(--muted)" font-size="12">3. Institutional Governance (S<tspan dy="2.5" font-size="72%">gov</tspan><tspan dy="-2.5">)</tspan></text>
-  <rect x="772" y="232" width="260" height="68" rx="8" fill="var(--amber-bg)" stroke="var(--amber)" stroke-width="1.6"/>
-  <text x="902" y="260" text-anchor="middle" fill="var(--amber)" class="mono" font-size="11.5" font-weight="800">ALGEDONIC S3* &amp; TELIC SEAL</text>
-  <text x="902" y="282" text-anchor="middle" fill="var(--ink)" class="mono" font-size="11.5" font-weight="700">Temporal Vault · 7 Guard Sites</text>
+  <rect x="736" y="62" width="316" height="264" rx="12" fill="var(--elevated)" stroke="var(--rose)" stroke-width="2.2"/>
+  <text x="894" y="90" text-anchor="middle" fill="var(--rose)" class="mono" font-size="11.5" font-weight="800" letter-spacing="0.04em">AGENT &amp; INSTITUTION (A<tspan dy="2.5" font-size="72%">t</tspan><tspan dy="-2.5">)</tspan></text>
+  <text x="894" y="116" text-anchor="middle" fill="var(--ink)" font-size="12.5" font-weight="750">Live Per-Step Safeguards</text>
+  <text x="894" y="142" text-anchor="middle" fill="var(--muted)" font-size="11">1. Epistemic Margin (S<tspan dy="2.5" font-size="72%">epi</tspan><tspan dy="-2.5">)</tspan></text>
+  <text x="894" y="164" text-anchor="middle" fill="var(--muted)" font-size="11">2. Vital Margin (S<tspan dy="2.5" font-size="72%">vital</tspan><tspan dy="-2.5">)</tspan></text>
+  <text x="894" y="186" text-anchor="middle" fill="var(--muted)" font-size="11">3. Institutional Governance (S<tspan dy="2.5" font-size="72%">gov</tspan><tspan dy="-2.5">)</tspan></text>
+  <rect x="754" y="212" width="280" height="96" rx="8" fill="var(--amber-bg)" stroke="var(--amber)" stroke-width="1.6"/>
+  <text x="894" y="230" text-anchor="middle" fill="var(--amber)" class="mono" font-size="9.5" font-weight="800">ALGEDONIC CHANNEL · S3* AUDIT · SEAL</text>
+  <text x="894" y="248" text-anchor="middle" fill="var(--ink)" class="mono" font-size="9.5" font-weight="700">Temporal Vault · 7 Guard Sites</text>
+  <text x="894" y="268" text-anchor="middle" fill="var(--rose)" class="mono" font-size="8.5" font-weight="700">1a: Latched halt / clock tamper</text>
+  <text x="894" y="282" text-anchor="middle" fill="var(--rose)" class="mono" font-size="8.5" font-weight="700">or active alarm corruption → III-B</text>
+  <text x="894" y="298" text-anchor="middle" fill="var(--muted)" class="mono" font-size="9" font-weight="700">1b: Invalid/stale clocks → III-A</text>
 
-  <!-- Filter II & III: Action, Time & Brakes -->
-  <rect x="390" y="210" width="300" height="116" rx="12" fill="var(--elevated)" stroke="var(--amber)" stroke-width="2.2"/>
-  <text x="540" y="238" text-anchor="middle" fill="var(--amber)" class="mono" font-size="11.5" font-weight="800" letter-spacing="0.04em">FILTER II &amp; III · ACTION, TIME &amp; BRAKES</text>
-  <text x="540" y="266" text-anchor="middle" fill="var(--ink)" font-size="13" font-weight="750">Capacity C<tspan dy="2.5" font-size="72%">t</tspan><tspan dy="-2.5">, Buffer B</tspan><tspan dy="2.5" font-size="72%">t</tspan><tspan dy="-2.5">, Leverage f</tspan><tspan dy="2.5" font-size="72%">t</tspan></text>
-  <text x="540" y="290" text-anchor="middle" fill="var(--muted)" font-size="12">TTS<tspan dy="2.5" font-size="72%">survival</tspan><tspan dy="-2.5"> &gt; TTR</tspan><tspan dy="2.5" font-size="72%">recovery</tspan></text>
-  <text x="540" y="310" text-anchor="middle" fill="var(--muted)" class="mono" font-size="11">4 Reflexive Goodhart Brakes (ex post)</text>
+  <!-- Filter II & III: Action & Clocks -->
+  <rect x="382" y="208" width="316" height="118" rx="12" fill="var(--elevated)" stroke="var(--amber)" stroke-width="2.2"/>
+  <text x="540" y="226" text-anchor="middle" fill="var(--amber)" class="mono" font-size="10.5" font-weight="800" letter-spacing="0.04em">FILTER II &amp; III · ACTION &amp; CLOCKS</text>
+  <text x="540" y="245" text-anchor="middle" fill="var(--ink)" font-size="11" font-weight="750">Capacity C<tspan dy="2.5" font-size="72%">t</tspan><tspan dy="-2.5">, Buffer B</tspan><tspan dy="2.5" font-size="72%">t</tspan><tspan dy="-2.5">, Leverage f</tspan><tspan dy="2.5" font-size="72%">t</tspan></text>
+  <text x="540" y="264" text-anchor="middle" fill="var(--muted)" font-size="9">1c Valid clocks: TTS<tspan dy="2.5" font-size="72%">survival</tspan><tspan dy="-2.5"> ≤ TTR</tspan><tspan dy="2.5" font-size="72%">eff</tspan><tspan dy="-2.5"> → III-B</tspan></text>
+  <text x="540" y="281" text-anchor="middle" fill="var(--muted)" font-size="8.2">B3 ind. fast-path (τ<tspan dy="2.5" font-size="72%">fast</tspan><tspan dy="-2.5"> &lt; TTS &lt; τ</tspan><tspan dy="2.5" font-size="72%">bur</tspan><tspan dy="-2.5">): uses TTR</tspan><tspan dy="2.5" font-size="72%">eff</tspan><tspan dy="-5" font-size="72%">fast</tspan></text>
+  <text x="540" y="296" text-anchor="middle" fill="var(--muted)" font-size="8.2">pre-auth. def. release / 1-way halt only (sunset+hyst.)</text>
+  <text x="540" y="314" text-anchor="middle" fill="var(--muted)" font-size="9.5">Step 4: exact-candidate non-export seal</text>
 
-  <!-- Sequential Mediation Arrows -->
-  <line x1="328" y1="120" x2="384" y2="120" stroke="var(--muted)" stroke-width="2.4" marker-end="url(#loop-arrow)"/>
-  <line x1="690" y1="120" x2="746" y2="120" stroke="var(--muted)" stroke-width="2.4" marker-end="url(#loop-arrow)"/>
-  <line x1="752" y1="268" x2="696" y2="268" stroke="var(--muted)" stroke-width="2.4" marker-end="url(#loop-arrow)"/>
-  <line x1="390" y1="268" x2="334" y2="268" stroke="var(--muted)" stroke-width="2.4" marker-end="url(#loop-arrow)"/>
+  <!-- Sequential Mediation Arrows (Clockwise Live Loop Only) -->
+  <line x1="344" y1="121" x2="376" y2="121" stroke="var(--muted)" stroke-width="2.4" marker-end="url(#loop-arrow)"/>
+  <line x1="698" y1="121" x2="730" y2="121" stroke="var(--muted)" stroke-width="2.4" marker-end="url(#loop-arrow)"/>
+  <line x1="736" y1="267" x2="704" y2="267" stroke="var(--muted)" stroke-width="2.4" marker-end="url(#loop-arrow)"/>
+  <line x1="382" y1="267" x2="350" y2="267" stroke="var(--muted)" stroke-width="2.4" marker-end="url(#loop-arrow)"/>
+
+  <!-- Separate Ex-Post Diagnostic Fold (Strict Non-Control Boundary) -->
+  <line x1="540" y1="326" x2="540" y2="366" stroke="var(--amber)" stroke-width="2.2" stroke-dasharray="5 3" marker-end="url(#loop-arrow-amber)"/>
+  <text x="554" y="352" text-anchor="start" fill="var(--amber)" class="mono" font-size="10" font-weight="800">COMPLETED TRAJECTORY</text>
+  <rect x="28" y="370" width="1024" height="74" rx="12" fill="var(--amber-bg)" stroke="var(--amber)" stroke-width="2" stroke-dasharray="6 4"/>
+  <text x="540" y="397" text-anchor="middle" fill="var(--amber)" class="mono" font-size="11" font-weight="800">EX-POST RETROSPECTIVE FOLD ONLY (NO CONTROL, BONUS, OR PROXY TARGET)</text>
+  <text x="540" y="422" text-anchor="middle" fill="var(--ink)" class="mono" font-size="9.5" font-weight="800">D<tspan dy="2.5" font-size="72%">diag</tspan><tspan dy="-2.5"> = (M</tspan><tspan dy="2.5" font-size="72%">Leontief</tspan><tspan dy="-2.5"> [if defined], Θ</tspan><tspan dy="2.5" font-size="72%">basin</tspan><tspan dy="-2.5">) · first-step ruin: ruin record + Θ</tspan><tspan dy="2.5" font-size="72%">basin</tspan><tspan dy="-2.5"> only · Brakes 1, 2, 4 &amp; B3 escrow/post-audits (ex post)</tspan></text>
 </svg>
