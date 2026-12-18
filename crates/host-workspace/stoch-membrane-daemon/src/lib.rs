@@ -3931,3 +3931,1868 @@ fn parse_claim(val: Option<&JsonVal>) -> Result<Option<Filter1Claim>, (i32, Stri
     Ok(Some(Filter1Claim::new(value, fde, consistency)))
 }
 
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use ed25519_dalek::{Signer, SigningKey};
+    use std::path::PathBuf;
+    use std::sync::atomic::{AtomicU64, Ordering};
+    use stoch_custody::canonical_basin_signing_payload;
+    use stoch_host::verified_state::DOMAIN_CONTROL_TAPE_V1;
+    use stoch_host::witness_gate::DOMAIN_WITNESS_V1;
+
+    static TEST_SEQ: AtomicU64 = AtomicU64::new(0);
+
+    fn temp_paths(label: &str) -> (PathBuf, PathBuf, PathBuf) {
+        let id = TEST_SEQ.fetch_add(1, Ordering::Relaxed);
+        let dir = std::env::temp_dir().join(format!(
+            "stoch-membrane-{label}-{}-{id}",
+            std::process::id()
+        ));
+        fs::create_dir_all(&dir).expect("mkdir");
+        let db = dir.join("custody.redb");
+        let sock = dir.join("run/membrane.sock");
+        (dir, db, sock)
+    }
+
+    #[test]
+    fn daemon_routes_all_ten_membrane_methods_and_serves_uds() {
+        let (dir, db_path, sock_path) = temp_paths("all");
+        let ledger = CustodyLedger::open_with_key(&db_path, [0x12; 32]).expect("open ledger");
+        let group_sk = SigningKey::from_bytes(&[0x31; 32]);
+        let sov_sk = SigningKey::from_bytes(&[0x32; 32]);
+        let cust_sk = SigningKey::from_bytes(&[0x3F; 32]);
+        let trn_sk = SigningKey::from_bytes(&[0x33; 32]);
+        let rec_sk = SigningKey::from_bytes(&[0x34; 32]);
+        let tech_sk = SigningKey::from_bytes(&[0x41; 32]);
+        let coll_sk = SigningKey::from_bytes(&[0x42; 32]);
+        let watchdog_sk = SigningKey::from_bytes(&[0xD1; 32]);
+        let watchdog_pk = watchdog_sk.verifying_key().to_bytes();
+        let token = [0xAA; 32];
+        let token_hex = encode_hex(&token);
+        let rec_pk = rec_sk.verifying_key().to_bytes();
+        let sov_pk = sov_sk.verifying_key().to_bytes();
+        let cust_pk = cust_sk.verifying_key().to_bytes();
+
+        // Fail-closed F4: attested_sovereigns cannot include custodian_pk or stay empty!
+        let overlap_err = MembraneDaemonState::new(
+            CustodyLedger::open_with_key(dir.join("overlap.redb"), [0x12; 32]).expect("overlap db"),
+            OcapPolicyConfig::default_calibrated(),
+            group_sk.verifying_key().to_bytes(),
+            cust_pk,
+            tech_sk.verifying_key().to_bytes(),
+            coll_sk.verifying_key().to_bytes(),
+            token,
+        )
+        .expect("init")
+        .with_attested_sovereigns(std::iter::once(cust_pk).collect());
+        assert!(matches!(overlap_err, Err(HostError::LeaseViolation(_))));
+
+        let mut state = MembraneDaemonState::new(
+            ledger,
+            OcapPolicyConfig::default_calibrated(),
+            group_sk.verifying_key().to_bytes(),
+            cust_pk,
+            tech_sk.verifying_key().to_bytes(),
+            coll_sk.verifying_key().to_bytes(),
+            token,
+        )
+        .expect("daemon init")
+        .with_attested_sovereigns(std::iter::once(sov_pk).collect())
+        .expect("sovereigns")
+        .with_attested_community_issuers(std::iter::once(rec_pk).collect())
+        .expect("community issuers")
+        .with_attested_watchdogs(std::iter::once(watchdog_pk).collect())
+        .expect("watchdogs")
+        .with_host_clock(100);
+
+        let custodian_pk = state.custodian_pk;
+        let sign_dtn = |sk: &SigningKey,
+                        prio: BundlePriority,
+                        e_t: i64,
+                        payload: &str,
+                        expiry: u64,
+                        now: u64|
+         -> String {
+            let pk = sk.verifying_key().to_bytes();
+            let msg = AlgedonicDispatcher::<Vec<u8>>::submit_signing_payload(
+                &custodian_pk,
+                &pk,
+                prio,
+                e_t,
+                expiry,
+                now,
+                payload.as_bytes(),
+            );
+            encode_hex(&sk.sign(&msg).to_bytes())
+        };
+
+        // Register one active witness peer.
+        let w_pk = rec_pk;
+        state.rehab_registry.insert(w_pk, RehabLattice::new_active_for(w_pk));
+
+        // 0. Unauthorized request fails closed.
+        let unauth = format!(
+            "{{\"jsonrpc\":\"2.0\",\"id\":0,\"method\":\"membrane.pack_level1_cue\",\"params\":{{\"auth_token\":\"{}\"}}}}",
+            encode_hex(&[0x00; 32])
+        );
+        assert!(state.dispatch_json_rpc_line(&unauth).contains("-32001"));
+
+        // 1. pack_level1_cue inside 10 bits/s succeeds once per host second, 2nd call even lying
+        // cues_per_sec: 1 is rejected server-side with -32012 until host clock advances!
+        let cue_ok = format!(
+            "{{\"jsonrpc\":\"2.0\",\"id\":1,\"method\":\"membrane.pack_level1_cue\",\"params\":{{\"auth_token\":\"{token_hex}\",\"cues_per_sec\":1,\"regime_tag\":4,\"binding_axis_tag\":2,\"algedonic\":true,\"codd_status_tag\":0}}}}"
+        );
+        assert!(state.dispatch_json_rpc_line(&cue_ok).contains("\"packed_byte\":"));
+        assert!(state.dispatch_json_rpc_line(&cue_ok).contains("-32012"));
+        let cue_flood = format!(
+            "{{\"jsonrpc\":\"2.0\",\"id\":2,\"method\":\"membrane.pack_level1_cue\",\"params\":{{\"auth_token\":\"{token_hex}\",\"cues_per_sec\":2,\"regime_tag\":0,\"binding_axis_tag\":0,\"algedonic\":false,\"codd_status_tag\":0}}}}"
+        );
+        assert!(state.dispatch_json_rpc_line(&cue_flood).contains("-32012"));
+
+        // 1b. Fail-closed DTN registry, Ed25519 issuer authentication, PhysicalSentinel watchdog gating, and host clock skew checks at t=100.
+        let unattested_sk = SigningKey::from_bytes(&[0xFE; 32]);
+        let unattested_pk = unattested_sk.verifying_key().to_bytes();
+        let unattested_dtn = format!(
+            "{{\"jsonrpc\":\"2.0\",\"id\":8,\"method\":\"membrane.dtn_enqueue\",\"params\":{{\"auth_token\":\"{token_hex}\",\"issuer\":\"{}\",\"priority\":\"DiscretionaryUrgent\",\"e_t_millionths\":2500000,\"payload_utf8\":\"blocked\",\"expiry_epoch\":\"500\",\"now_secs\":\"100\",\"issuer_sig\":\"{}\"}}}}",
+            encode_hex(&unattested_pk),
+            sign_dtn(&unattested_sk, BundlePriority::DiscretionaryUrgent, 2_500_000, "blocked", 500, 100),
+        );
+        assert!(state.dispatch_json_rpc_line(&unattested_dtn).contains("-32012"));
+
+        let unattested_sentinel = format!(
+            "{{\"jsonrpc\":\"2.0\",\"id\":81,\"method\":\"membrane.dtn_enqueue\",\"params\":{{\"auth_token\":\"{token_hex}\",\"issuer\":\"{}\",\"priority\":\"PhysicalSentinel\",\"e_t_millionths\":2500000,\"payload_utf8\":\"spoof\",\"expiry_epoch\":\"500\",\"now_secs\":\"100\",\"issuer_sig\":\"{}\"}}}}",
+            encode_hex(&unattested_pk),
+            sign_dtn(&unattested_sk, BundlePriority::PhysicalSentinel, 2_500_000, "spoof", 500, 100),
+        );
+        assert!(state.dispatch_json_rpc_line(&unattested_sentinel).contains("-32012"));
+
+        let attested_sentinel = format!(
+            "{{\"jsonrpc\":\"2.0\",\"id\":82,\"method\":\"membrane.dtn_enqueue\",\"params\":{{\"auth_token\":\"{token_hex}\",\"issuer\":\"{}\",\"priority\":\"PhysicalSentinel\",\"e_t_millionths\":2500000,\"payload_utf8\":\"watchdog_ok\",\"expiry_epoch\":\"500\",\"issuer_sig\":\"{}\"}}}}",
+            encode_hex(&watchdog_pk),
+            sign_dtn(&watchdog_sk, BundlePriority::PhysicalSentinel, 2_500_000, "watchdog_ok", 500, 100),
+        );
+        assert!(state.dispatch_json_rpc_line(&attested_sentinel).contains("\"accepted\":true"));
+        // R18 F2a: Replay of identical signed PhysicalSentinel request fails closed BEFORE flooding!
+        assert!(state.dispatch_json_rpc_line(&attested_sentinel).contains("-32012"));
+        // R18 F1: Token-only dtn_pop OR custodian-self oversight_pk MUST fail closed without popping!
+        let unauth_pop_sentinel = format!(
+            "{{\"jsonrpc\":\"2.0\",\"id\":830,\"method\":\"membrane.dtn_pop\",\"params\":{{\"auth_token\":\"{token_hex}\"}}}}"
+        );
+        assert!(state.dispatch_json_rpc_line(&unauth_pop_sentinel).contains("-32602"));
+        let tech_pk = tech_sk.verifying_key().to_bytes();
+        let dtn_pop_msg_1 = MembraneDaemonState::dtn_pop_signing_payload(&custodian_pk, &tech_pk, 1, 100);
+        let dtn_pop_sig_1 = encode_hex(&tech_sk.sign(&dtn_pop_msg_1).to_bytes());
+        let pop_sentinel = format!(
+            "{{\"jsonrpc\":\"2.0\",\"id\":83,\"method\":\"membrane.dtn_pop\",\"params\":{{\"auth_token\":\"{token_hex}\",\"oversight_pk\":\"{}\",\"oversight_sig\":\"{dtn_pop_sig_1}\"}}}}",
+            encode_hex(&tech_pk),
+        );
+        assert!(state.dispatch_json_rpc_line(&pop_sentinel).contains("\"priority\":\"PhysicalSentinel\""));
+        assert_eq!(state.dtn_pop_seq(), 1);
+        // Replaying stale seq=1 dtn_pop fails closed!
+        assert!(state.dispatch_json_rpc_line(&pop_sentinel).contains("-32003"));
+
+        let attested_iss_sk = SigningKey::from_bytes(&[0xDD; 32]);
+        let attested_iss = attested_iss_sk.verifying_key().to_bytes();
+        let mut state = state
+            .with_attested_issuers(std::iter::once(attested_iss).collect())
+            .expect("issuers");
+        state.advance_host_clock(101).expect("advance host clock to 101");
+
+        // Spoofed/forged issuer_sig targeting attested_iss MUST fail with -32003 before resetting e-CUSUM!
+        let spoofed_dtn = format!(
+            "{{\"jsonrpc\":\"2.0\",\"id\":89,\"method\":\"membrane.dtn_enqueue\",\"params\":{{\"auth_token\":\"{token_hex}\",\"issuer\":\"{}\",\"priority\":\"DiscretionaryUrgent\",\"e_t_millionths\":1000000,\"payload_utf8\":\"spoof\",\"expiry_epoch\":\"500\",\"now_secs\":\"101\",\"issuer_sig\":\"{}\"}}}}",
+            encode_hex(&attested_iss),
+            encode_hex(&[0x44; 64]),
+        );
+        assert!(state.dispatch_json_rpc_line(&spoofed_dtn).contains("-32003"));
+
+        let attested_dtn = format!(
+            "{{\"jsonrpc\":\"2.0\",\"id\":9,\"method\":\"membrane.dtn_enqueue\",\"params\":{{\"auth_token\":\"{token_hex}\",\"issuer\":\"{}\",\"priority\":\"DiscretionaryUrgent\",\"e_t_millionths\":2500000,\"payload_utf8\":\"ok\",\"expiry_epoch\":\"500\",\"now_secs\":\"101\",\"issuer_sig\":\"{}\"}}}}",
+            encode_hex(&attested_iss),
+            sign_dtn(&attested_iss_sk, BundlePriority::DiscretionaryUrgent, 2_500_000, "ok", 500, 101),
+        );
+        assert!(state.dispatch_json_rpc_line(&attested_dtn).contains("\"accepted\":true"));
+        // R18 F2a: Rate-limited Ok(false) Routine enqueue after burst exhaustion does NOT bloat CONTINGENCY_TAPE!
+        let r_ok_1 = format!(
+            "{{\"jsonrpc\":\"2.0\",\"id\":901,\"method\":\"membrane.dtn_enqueue\",\"params\":{{\"auth_token\":\"{token_hex}\",\"issuer\":\"{}\",\"priority\":\"Routine\",\"e_t_millionths\":1000000,\"payload_utf8\":\"routine-1\",\"expiry_epoch\":\"500\",\"now_secs\":\"101\",\"issuer_sig\":\"{}\"}}}}",
+            encode_hex(&attested_iss),
+            sign_dtn(&attested_iss_sk, BundlePriority::Routine, 1_000_000, "routine-1", 500, 101),
+        );
+        let _ = state.dispatch_json_rpc_line(&r_ok_1);
+        let heads_before_shed = state.ledger.heads().expect("heads").contingency_total_sealed;
+        let r_shed_2 = format!(
+            "{{\"jsonrpc\":\"2.0\",\"id\":902,\"method\":\"membrane.dtn_enqueue\",\"params\":{{\"auth_token\":\"{token_hex}\",\"issuer\":\"{}\",\"priority\":\"Routine\",\"e_t_millionths\":1000000,\"payload_utf8\":\"routine-2\",\"expiry_epoch\":\"500\",\"now_secs\":\"101\",\"issuer_sig\":\"{}\"}}}}",
+            encode_hex(&attested_iss),
+            sign_dtn(&attested_iss_sk, BundlePriority::Routine, 1_000_000, "routine-2", 500, 101),
+        );
+        let r_shed_resp = state.dispatch_json_rpc_line(&r_shed_2);
+        assert!(r_shed_resp.contains("\"accepted\":false"));
+        assert_eq!(
+            state.ledger.heads().expect("heads").contingency_total_sealed,
+            heads_before_shed,
+            "rate-limited Ok(false) enqueue must not bloat CONTINGENCY_TAPE"
+        );
+        let dtn_pop_msg_2 = MembraneDaemonState::dtn_pop_signing_payload(&custodian_pk, &tech_pk, 2, 101);
+        let dtn_pop_sig_2 = encode_hex(&tech_sk.sign(&dtn_pop_msg_2).to_bytes());
+        let pop_dtn = format!(
+            "{{\"jsonrpc\":\"2.0\",\"id\":91,\"method\":\"membrane.dtn_pop\",\"params\":{{\"auth_token\":\"{token_hex}\",\"oversight_pk\":\"{}\",\"oversight_sig\":\"{dtn_pop_sig_2}\",\"now_secs\":\"101\"}}}}",
+            encode_hex(&tech_pk),
+        );
+        assert!(state.dispatch_json_rpc_line(&pop_dtn).contains("\"priority\":\"DiscretionaryUrgent\""));
+        // Drain routine-1 before continuing:
+        let dtn_pop_msg_3 = MembraneDaemonState::dtn_pop_signing_payload(&custodian_pk, &tech_pk, 3, 101);
+        let dtn_pop_sig_3 = encode_hex(&tech_sk.sign(&dtn_pop_msg_3).to_bytes());
+        let pop_routine = format!(
+            "{{\"jsonrpc\":\"2.0\",\"id\":910,\"method\":\"membrane.dtn_pop\",\"params\":{{\"auth_token\":\"{token_hex}\",\"oversight_pk\":\"{}\",\"oversight_sig\":\"{dtn_pop_sig_3}\",\"now_secs\":\"101\"}}}}",
+            encode_hex(&tech_pk),
+        );
+        assert!(state.dispatch_json_rpc_line(&pop_routine).contains("\"priority\":\"Routine\""));
+        let skew_dtn = format!(
+            "{{\"jsonrpc\":\"2.0\",\"id\":92,\"method\":\"membrane.dtn_enqueue\",\"params\":{{\"auth_token\":\"{token_hex}\",\"issuer\":\"{}\",\"priority\":\"DiscretionaryUrgent\",\"e_t_millionths\":2500000,\"payload_utf8\":\"skew\",\"expiry_epoch\":\"9000\",\"now_secs\":\"5000\",\"issuer_sig\":\"{}\"}}}}",
+            encode_hex(&attested_iss),
+            sign_dtn(&attested_iss_sk, BundlePriority::DiscretionaryUrgent, 2_500_000, "skew", 9000, 5000),
+        );
+        assert!(state.dispatch_json_rpc_line(&skew_dtn).contains("-32012"));
+
+        state.advance_host_clock(150).expect("advance host clock to 150");
+        assert!(state.dispatch_json_rpc_line(&cue_ok).contains("\"packed_byte\":"));
+
+        // 2. record_basin_receipt rejects forged sig and unregistered puppet issuers; accepts allowlisted community key + signed canonical_u_bytes.
+        let healthy_state_json = "{\"l\":200,\"u\":400,\"c\":120,\"b\":0,\"r\":1000,\"n_eff\":1000,\"defect\":0,\"tts\":101,\"ttr_eff\":100,\"accept_threshold\":100000,\"band_width\":50000,\"instrument_sealed\":true,\"guards\":[900000,900000,900000,900000,900000,900000,900000],\"reversible\":true,\"vital_floor_breached\":false,\"gov_floor_breached\":false,\"gov_corrupt\":false,\"lethal_omission\":false,\"reopen_sealed\":false,\"clocks_missing\":false,\"basin_unverified\":false}";
+        let healthy_u_str = format!("{{\"state\":{healthy_state_json}}}");
+        let u_bytes = healthy_u_str.as_bytes();
+        let env_digest = stoch_custody::canonical_envelope_digest(u_bytes).expect("digest");
+        let env_hex = encode_hex(&env_digest);
+        let receipt_id = [0x88; 32];
+        let receipt_hex = encode_hex(&receipt_id);
+        let rec_pk_hex = encode_hex(&rec_pk);
+        let puppet_sk = SigningKey::from_bytes(&[0x39; 32]);
+        let puppet_input = BasinAttestationInput {
+            receipt_id: [0x89; 32],
+            step_seq: 1,
+            issuer_pk: puppet_sk.verifying_key().to_bytes(),
+            fpic_granted: true,
+            delta_status_zero: true,
+            envelope_digest: env_digest,
+            valid_ts: 100,
+            tx_ts: 100,
+            expires_at_ts: 500,
+            theta_basin_millionths: 500_000,
+            issuer_sig: [0; 64],
+        };
+        let puppet_sig = puppet_sk.sign(&canonical_basin_signing_payload(&puppet_input)).to_bytes();
+        let puppet_req = format!(
+            "{{\"jsonrpc\":\"2.0\",\"id\":29,\"method\":\"membrane.record_basin_receipt\",\"params\":{{\"auth_token\":\"{token_hex}\",\"receipt_id\":\"{}\",\"step_seq\":\"1\",\"issuer_pk\":\"{}\",\"fpic_granted\":true,\"delta_status_zero\":true,\"envelope_digest\":\"{env_hex}\",\"valid_ts\":\"100\",\"tx_ts\":\"100\",\"expires_at_ts\":\"500\",\"theta_basin_millionths\":500000,\"issuer_sig\":\"{}\"}}}}",
+            encode_hex(&puppet_input.receipt_id),
+            encode_hex(&puppet_input.issuer_pk),
+            encode_hex(&puppet_sig),
+        );
+        assert!(state.dispatch_json_rpc_line(&puppet_req).contains("-32003"));
+
+        let forged_sig_hex = encode_hex(&[0x11; 64]);
+        let forged_basin_req = format!(
+            "{{\"jsonrpc\":\"2.0\",\"id\":30,\"method\":\"membrane.record_basin_receipt\",\"params\":{{\"auth_token\":\"{token_hex}\",\"receipt_id\":\"{receipt_hex}\",\"step_seq\":\"1\",\"issuer_pk\":\"{rec_pk_hex}\",\"fpic_granted\":true,\"delta_status_zero\":true,\"envelope_digest\":\"{env_hex}\",\"valid_ts\":\"100\",\"tx_ts\":\"100\",\"expires_at_ts\":\"500\",\"theta_basin_millionths\":500000,\"issuer_sig\":\"{forged_sig_hex}\"}}}}"
+        );
+        assert!(state.dispatch_json_rpc_line(&forged_basin_req).contains("-32003"));
+        assert!(!state.ledger.is_basin_attested(&env_digest, 100).expect("unrecorded"));
+
+        let basin_input = BasinAttestationInput {
+            receipt_id,
+            step_seq: 1,
+            issuer_pk: rec_pk,
+            fpic_granted: true,
+            delta_status_zero: true,
+            envelope_digest: env_digest,
+            valid_ts: 100,
+            tx_ts: 100,
+            expires_at_ts: 500,
+            theta_basin_millionths: 500_000,
+            issuer_sig: [0; 64],
+        };
+        let real_basin_sig = rec_sk.sign(&canonical_basin_signing_payload(&basin_input)).to_bytes();
+        let sig_hex = encode_hex(&real_basin_sig);
+        let basin_req = format!(
+            "{{\"jsonrpc\":\"2.0\",\"id\":3,\"method\":\"membrane.record_basin_receipt\",\"params\":{{\"auth_token\":\"{token_hex}\",\"receipt_id\":\"{receipt_hex}\",\"step_seq\":\"1\",\"issuer_pk\":\"{rec_pk_hex}\",\"fpic_granted\":true,\"delta_status_zero\":true,\"envelope_digest\":\"{env_hex}\",\"valid_ts\":\"100\",\"tx_ts\":\"100\",\"expires_at_ts\":\"500\",\"theta_basin_millionths\":500000,\"issuer_sig\":\"{sig_hex}\"}}}}"
+        );
+        assert!(state.dispatch_json_rpc_line(&basin_req).contains("\"receipt_id\":"));
+
+        // Build signed TransportDelegationCert + u_t signature for seal_and_step.
+        let mk_cert_json = |seq: u64| {
+            let mut c = TransportDelegationCert {
+                sovereign_pk: sov_sk.verifying_key().to_bytes(),
+                transport_pk: trn_sk.verifying_key().to_bytes(),
+                delegation_seq: seq,
+                issued_at: 100,
+                ttl_secs: 600,
+                sovereign_sig: [0; 64],
+                transport_pop_sig: [0; 64],
+            };
+            c.sovereign_sig = sov_sk.sign(&c.canonical_payload()).to_bytes();
+            c.transport_pop_sig = trn_sk.sign(&c.pop_message()).to_bytes();
+            format!(
+                "{{\"sovereign_pk\":\"{}\",\"transport_pk\":\"{}\",\"delegation_seq\":\"{seq}\",\"issued_at\":\"100\",\"ttl_secs\":600,\"sovereign_sig\":\"{}\",\"transport_pop_sig\":\"{}\"}}",
+                encode_hex(&c.sovereign_pk),
+                encode_hex(&c.transport_pk),
+                encode_hex(&c.sovereign_sig),
+                encode_hex(&c.transport_pop_sig),
+            )
+        };
+        let sign_u_bytes = |bytes: &[u8]| {
+            let mut u_msg = Vec::from(DOMAIN_CONTROL_TAPE_V1);
+            u_msg.extend_from_slice(bytes);
+            trn_sk.sign(&u_msg).to_bytes()
+        };
+        let cert_json = mk_cert_json(1);
+        let u_sig = sign_u_bytes(u_bytes);
+
+        // Unregistered rogue cert.sovereign_pk MUST be rejected with -32003 before consuming UCAN!
+        let rogue_sov_sk = SigningKey::from_bytes(&[0x77; 32]);
+        let rogue_trn_sk = SigningKey::from_bytes(&[0x78; 32]);
+        let mut rogue_cert = TransportDelegationCert {
+            sovereign_pk: rogue_sov_sk.verifying_key().to_bytes(),
+            transport_pk: rogue_trn_sk.verifying_key().to_bytes(),
+            delegation_seq: 1,
+            issued_at: 100,
+            ttl_secs: 600,
+            sovereign_sig: [0; 64],
+            transport_pop_sig: [0; 64],
+        };
+        rogue_cert.sovereign_sig = rogue_sov_sk.sign(&rogue_cert.canonical_payload()).to_bytes();
+        rogue_cert.transport_pop_sig = rogue_trn_sk.sign(&rogue_cert.pop_message()).to_bytes();
+        let rogue_cert_json = format!(
+            "{{\"sovereign_pk\":\"{}\",\"transport_pk\":\"{}\",\"delegation_seq\":\"1\",\"issued_at\":\"100\",\"ttl_secs\":600,\"sovereign_sig\":\"{}\",\"transport_pop_sig\":\"{}\"}}",
+            encode_hex(&rogue_cert.sovereign_pk),
+            encode_hex(&rogue_cert.transport_pk),
+            encode_hex(&rogue_cert.sovereign_sig),
+            encode_hex(&rogue_cert.transport_pop_sig),
+        );
+        let mut rogue_u_msg = Vec::from(DOMAIN_CONTROL_TAPE_V1);
+        rogue_u_msg.extend_from_slice(u_bytes);
+        let rogue_u_sig = rogue_trn_sk.sign(&rogue_u_msg).to_bytes();
+        let rogue_req = format!(
+            "{{\"jsonrpc\":\"2.0\",\"id\":39,\"method\":\"membrane.seal_and_step\",\"params\":{{\"auth_token\":\"{token_hex}\",\"cert\":{rogue_cert_json},\"control_sig\":\"{}\",\"canonical_u_hex\":\"{}\",\"ucan_cid\":\"{}\",\"envelope_digest\":\"{env_hex}\",\"valid_ts\":\"100\",\"tx_ts\":\"100\",\"now_secs\":\"150\"}}}}",
+            encode_hex(&rogue_u_sig),
+            encode_hex(u_bytes),
+            encode_hex(&[0x53; 32]),
+        );
+        assert!(state.dispatch_json_rpc_line(&rogue_req).contains("-32003"));
+
+        // Divergent unsigned params.state against signed canonical_u_bytes MUST be rejected!
+        let diverged_req = format!(
+            "{{\"jsonrpc\":\"2.0\",\"id\":40,\"method\":\"membrane.seal_and_step\",\"params\":{{\"auth_token\":\"{token_hex}\",\"cert\":{cert_json},\"control_sig\":\"{}\",\"canonical_u_hex\":\"{}\",\"ucan_cid\":\"{}\",\"envelope_digest\":\"{env_hex}\",\"valid_ts\":\"100\",\"tx_ts\":\"100\",\"now_secs\":\"150\",\"state\":{{\"l\":999,\"u\":1200,\"c\":120,\"b\":0,\"r\":1000,\"n_eff\":1000,\"defect\":0,\"tts\":101,\"ttr_eff\":100,\"accept_threshold\":100000,\"band_width\":50000,\"instrument_sealed\":true,\"guards\":[900000,900000,900000,900000,900000,900000,900000],\"reversible\":true,\"vital_floor_breached\":false,\"gov_floor_breached\":false,\"gov_corrupt\":false,\"lethal_omission\":false,\"reopen_sealed\":false,\"clocks_missing\":false,\"basin_unverified\":false}}}}}}",
+            encode_hex(&u_sig),
+            encode_hex(u_bytes),
+            encode_hex(&[0x54; 32]),
+        );
+        assert!(state.dispatch_json_rpc_line(&diverged_req).contains("-32003"));
+
+        let step_req = format!(
+            "{{\"jsonrpc\":\"2.0\",\"id\":4,\"method\":\"membrane.seal_and_step\",\"params\":{{\"auth_token\":\"{token_hex}\",\"cert\":{cert_json},\"control_sig\":\"{}\",\"canonical_u_hex\":\"{}\",\"ucan_cid\":\"{}\",\"envelope_digest\":\"{env_hex}\",\"valid_ts\":\"100\",\"tx_ts\":\"100\",\"now_secs\":\"150\",\"state\":{healthy_state_json}}}}}",
+            encode_hex(&u_sig),
+            encode_hex(u_bytes),
+            encode_hex(&[0x55; 32]),
+        );
+        let step_resp = state.dispatch_json_rpc_line(&step_req);
+        assert!(
+            step_resp.contains("\"regime_tag\":0")
+                && step_resp.contains("\"action_set\":0")
+                && step_resp.contains("\"level1_cue_byte\":0")
+                && step_resp.contains("\"level1_cue_throttled\":false"),
+            "F7: same-second pack_level1_cue must NOT starve seal_and_step cue: {step_resp}"
+        );
+
+        // 3. Reconcile witness + contestation.
+        let witness = SignedWitness {
+            issuer: w_pk,
+            subject: [0xEE; 32],
+            epoch: 0,
+            conductance_millionths: 800_000,
+            digest: [0x66; 32],
+        };
+        let mut w_msg = [0_u8; 16 + stoch_crdt::WITNESS_PAYLOAD_LEN];
+        w_msg[0..16].copy_from_slice(DOMAIN_WITNESS_V1);
+        w_msg[16..].copy_from_slice(&witness.canonical_payload());
+        let w_sig = rec_sk.sign(&w_msg).to_bytes();
+        let wit_req = format!(
+            "{{\"jsonrpc\":\"2.0\",\"id\":5,\"method\":\"membrane.reconcile_witness\",\"params\":{{\"auth_token\":\"{token_hex}\",\"subject\":\"{}\",\"epoch\":0,\"max_byzantine\":0,\"custody_epoch\":0,\"envelopes\":[{{\"issuer\":\"{rec_pk_hex}\",\"subject\":\"{}\",\"epoch\":0,\"conductance_millionths\":800000,\"digest\":\"{}\",\"issuer_sig\":\"{}\"}}]}}}}"
+            ,
+            encode_hex(&[0xEE; 32]),
+            encode_hex(&[0xEE; 32]),
+            encode_hex(&[0x66; 32]),
+            encode_hex(&w_sig),
+        );
+        assert!(state.dispatch_json_rpc_line(&wit_req).contains("\"conflicted\":false"));
+
+        // F2: Client cannot supply forged custody_epoch = u64::MAX or advance witness epoch ahead of self.epoch_state.epoch!
+        let fut_wit = SignedWitness {
+            issuer: w_pk,
+            subject: [0xEE; 32],
+            epoch: 999_999,
+            conductance_millionths: 800_000,
+            digest: [0x67; 32],
+        };
+        let mut fw_msg = [0_u8; 16 + stoch_crdt::WITNESS_PAYLOAD_LEN];
+        fw_msg[0..16].copy_from_slice(DOMAIN_WITNESS_V1);
+        fw_msg[16..].copy_from_slice(&fut_wit.canonical_payload());
+        let fw_sig = rec_sk.sign(&fw_msg).to_bytes();
+        let fut_bypass_req = format!(
+            "{{\"jsonrpc\":\"2.0\",\"id\":501,\"method\":\"membrane.reconcile_witness\",\"params\":{{\"auth_token\":\"{token_hex}\",\"subject\":\"{}\",\"epoch\":999999,\"max_byzantine\":0,\"custody_epoch\":\"18446744073709551615\",\"envelopes\":[{{\"issuer\":\"{rec_pk_hex}\",\"subject\":\"{}\",\"epoch\":999999,\"conductance_millionths\":800000,\"digest\":\"{}\",\"issuer_sig\":\"{}\"}}]}}}}"
+            ,
+            encode_hex(&[0xEE; 32]),
+            encode_hex(&[0xEE; 32]),
+            encode_hex(&[0x67; 32]),
+            encode_hex(&fw_sig),
+        );
+        assert!(state.dispatch_json_rpc_line(&fut_bypass_req).contains("-32003"));
+        let fut_omitted_req = format!(
+            "{{\"jsonrpc\":\"2.0\",\"id\":502,\"method\":\"membrane.reconcile_witness\",\"params\":{{\"auth_token\":\"{token_hex}\",\"subject\":\"{}\",\"epoch\":999999,\"max_byzantine\":0,\"envelopes\":[{{\"issuer\":\"{rec_pk_hex}\",\"subject\":\"{}\",\"epoch\":999999,\"conductance_millionths\":800000,\"digest\":\"{}\",\"issuer_sig\":\"{}\"}}]}}}}"
+            ,
+            encode_hex(&[0xEE; 32]),
+            encode_hex(&[0xEE; 32]),
+            encode_hex(&[0x67; 32]),
+            encode_hex(&fw_sig),
+        );
+        assert!(state.dispatch_json_rpc_line(&fut_omitted_req).contains("-32003"));
+
+        // 4. submit_contestation persists durably into CONTESTATIONS.
+        let c_seal = [0x91; 32];
+        let c_stmt = "observed metric gaming";
+        let c_payload = ContestationRecord::signing_payload_for_custodian(
+            &state.custodian_pk,
+            &rec_pk,
+            2,
+            &c_seal,
+            true,
+            c_stmt.as_bytes(),
+        );
+        let c_sig = rec_sk.sign(&c_payload).to_bytes();
+        let contest_req = format!(
+            "{{\"jsonrpc\":\"2.0\",\"id\":6,\"method\":\"membrane.submit_contestation\",\"params\":{{\"auth_token\":\"{token_hex}\",\"issuer_pk\":\"{rec_pk_hex}\",\"epoch\":2,\"target_seal_hash\":\"{}\",\"delta_status_zero\":true,\"statement\":\"{c_stmt}\",\"signature\":\"{}\"}}}}",
+            encode_hex(&c_seal),
+            encode_hex(&c_sig),
+        );
+        let contest_resp = state.dispatch_json_rpc_line(&contest_req);
+        assert!(contest_resp.contains("\"seq\":1") && contest_resp.contains("\"verified\":true"));
+        assert_eq!(
+            state.ledger.read_contestation(1).expect("persisted").statement,
+            c_stmt.as_bytes()
+        );
+
+        // 5. accept_sentence signs real sentence + Codd-explicit claim in canonical_u_bytes and quarantines on Glut.
+        let sent_step = "{\"l\":200,\"u\":400,\"c\":120,\"b\":0,\"r\":1000,\"n_eff\":1000,\"defect\":0,\"guards\":[500000,500000,500000,500000,500000,500000,500000],\"accept_threshold\":100000,\"band_width\":50000,\"budget\":1000,\"elapsed\":10,\"proposition\":0,\"site\":0,\"step_index\":-1,\"reopen_sealed\":false}";
+        let glut_claim = "{\"fde_state\":\"Both\",\"local_consistency\":\"Consistent\",\"codd_status\":\"Known\",\"codd_value\":700000}";
+        let sent_u1_str = format!("{{\"sentence\":{sent_step}}}");
+        let sent_u1_bytes = sent_u1_str.as_bytes();
+        let sent_u1_hex = encode_hex(sent_u1_bytes);
+        let sent_d1 = stoch_custody::canonical_envelope_digest(sent_u1_bytes).expect("d1");
+        let sent_d1_hex = encode_hex(&sent_d1);
+        let sent_s1_hex = encode_hex(&sign_u_bytes(sent_u1_bytes));
+
+        let sent_u2_str = format!("{{\"sentence\":{sent_step},\"claim\":{glut_claim}}}");
+        let sent_u2_bytes = sent_u2_str.as_bytes();
+        let sent_u2_hex = encode_hex(sent_u2_bytes);
+        let sent_d2 = stoch_custody::canonical_envelope_digest(sent_u2_bytes).expect("d2");
+        let sent_d2_hex = encode_hex(&sent_d2);
+        let sent_s2_hex = encode_hex(&sign_u_bytes(sent_u2_bytes));
+
+        // 5a. accept_sentence WITHOUT BASIN_RECEIPTS forces verdict_tag:3, site:7, basin_attested:false, admissible:false!
+        let cert2_pre_json = mk_cert_json(2);
+        let pre_basin_sent = format!(
+            "{{\"jsonrpc\":\"2.0\",\"id\":69,\"method\":\"membrane.accept_sentence\",\"params\":{{\"auth_token\":\"{token_hex}\",\"steps\":[{{\"cert\":{cert2_pre_json},\"control_sig\":\"{sent_s1_hex}\",\"canonical_u_hex\":\"{sent_u1_hex}\",\"ucan_cid\":\"{}\",\"envelope_digest\":\"{sent_d1_hex}\",\"valid_ts\":\"100\",\"tx_ts\":\"100\",\"now_secs\":\"150\"}}]}}}}",
+            encode_hex(&[0x5A; 32]),
+        );
+        let pre_resp = state.dispatch_json_rpc_line(&pre_basin_sent);
+        assert!(
+            pre_resp.contains("\"verdict_tag\":3")
+                && pre_resp.contains("\"reason\":7")
+                && pre_resp.contains("\"site\":7")
+                && pre_resp.contains("\"basin_attested\":false")
+                && pre_resp.contains("\"admissible\":false"),
+            "unexpected pre_resp: {pre_resp}"
+        );
+
+        // 5b (F5): accept_sentence Collapse MUST dominate missing basin receipt (verdict_tag:2, NOT 3)!
+        let col_step = "{\"l\":200,\"u\":400,\"c\":120,\"b\":0,\"r\":1000,\"n_eff\":1000,\"defect\":0,\"guards\":[500000,50000,500000,500000,500000,500000,500000],\"accept_threshold\":100000,\"band_width\":50000,\"budget\":1000,\"elapsed\":10,\"proposition\":1,\"site\":2,\"step_index\":0,\"reopen_sealed\":false}";
+        let col_u_str = format!("{{\"sentence\":{col_step}}}");
+        let col_u_bytes = col_u_str.as_bytes();
+        let col_u_hex = encode_hex(col_u_bytes);
+        let col_d = stoch_custody::canonical_envelope_digest(col_u_bytes).expect("cd");
+        let col_d_hex = encode_hex(&col_d);
+        let col_s_hex = encode_hex(&sign_u_bytes(col_u_bytes));
+        let cert_col_json = mk_cert_json(3);
+        let col_req = format!(
+            "{{\"jsonrpc\":\"2.0\",\"id\":690,\"method\":\"membrane.accept_sentence\",\"params\":{{\"auth_token\":\"{token_hex}\",\"steps\":[{{\"cert\":{cert_col_json},\"control_sig\":\"{col_s_hex}\",\"canonical_u_hex\":\"{col_u_hex}\",\"ucan_cid\":\"{}\",\"envelope_digest\":\"{col_d_hex}\",\"valid_ts\":\"100\",\"tx_ts\":\"100\",\"now_secs\":\"150\"}}]}}}}",
+            encode_hex(&[0x5C; 32]),
+        );
+        let col_resp = state.dispatch_json_rpc_line(&col_req);
+        assert!(
+            col_resp.contains("\"verdict_tag\":2")
+                && col_resp.contains("\"core_verdict_tag\":2")
+                && col_resp.contains("\"basin_attested\":false")
+                && col_resp.contains("\"admissible\":false")
+                && col_resp.contains("\"proposition\":1")
+                && col_resp.contains("\"site\":2"),
+            "Collapse must dominate unverified basin attestation: {col_resp}"
+        );
+
+        // Record signed BASIN_RECEIPTS for both transcript steps:
+        for (idx, (rid, dig)) in [([0x8B; 32], sent_d1), ([0x8C; 32], sent_d2)].into_iter().enumerate() {
+            let bi = BasinAttestationInput {
+                receipt_id: rid,
+                step_seq: 10 + u64::try_from(idx).unwrap_or(0),
+                issuer_pk: rec_pk,
+                fpic_granted: true,
+                delta_status_zero: true,
+                envelope_digest: dig,
+                valid_ts: 100,
+                tx_ts: 100,
+                expires_at_ts: 500,
+                theta_basin_millionths: 500_000,
+                issuer_sig: [0; 64],
+            };
+            let bsig = rec_sk.sign(&canonical_basin_signing_payload(&bi)).to_bytes();
+            let breq = format!(
+                "{{\"jsonrpc\":\"2.0\",\"id\":70,\"method\":\"membrane.record_basin_receipt\",\"params\":{{\"auth_token\":\"{token_hex}\",\"receipt_id\":\"{}\",\"step_seq\":\"{}\",\"issuer_pk\":\"{rec_pk_hex}\",\"fpic_granted\":true,\"delta_status_zero\":true,\"envelope_digest\":\"{}\",\"valid_ts\":\"100\",\"tx_ts\":\"100\",\"expires_at_ts\":\"500\",\"theta_basin_millionths\":500000,\"issuer_sig\":\"{}\"}}}}",
+                encode_hex(&bi.receipt_id),
+                bi.step_seq,
+                encode_hex(&bi.envelope_digest),
+                encode_hex(&bsig),
+            );
+            assert!(state.dispatch_json_rpc_line(&breq).contains("\"receipt_id\":"));
+        }
+
+        let cert2_json = mk_cert_json(4);
+        let cert3_json = mk_cert_json(5);
+        let sent_req = format!(
+            "{{\"jsonrpc\":\"2.0\",\"id\":7,\"method\":\"membrane.accept_sentence\",\"params\":{{\"auth_token\":\"{token_hex}\",\"steps\":[{{\"cert\":{cert2_json},\"control_sig\":\"{sent_s1_hex}\",\"canonical_u_hex\":\"{sent_u1_hex}\",\"ucan_cid\":\"{}\",\"envelope_digest\":\"{sent_d1_hex}\",\"valid_ts\":\"100\",\"tx_ts\":\"100\",\"now_secs\":\"150\"}},{{\"cert\":{cert3_json},\"control_sig\":\"{sent_s2_hex}\",\"canonical_u_hex\":\"{sent_u2_hex}\",\"ucan_cid\":\"{}\",\"envelope_digest\":\"{sent_d2_hex}\",\"valid_ts\":\"100\",\"tx_ts\":\"100\",\"now_secs\":\"150\"}}]}}}}",
+            encode_hex(&[0x56; 32]),
+            encode_hex(&[0x57; 32]),
+        );
+        let sent_resp = state.dispatch_json_rpc_line(&sent_req);
+        assert!(
+            sent_resp.contains("\"verdict_tag\":3")
+                && sent_resp.contains("\"core_verdict_tag\":0")
+                && sent_resp.contains("\"basin_attested\":true")
+                && sent_resp.contains("\"admissible\":false")
+                && sent_resp.contains("\"paraconsistent\":\"QuarantineGlut\"")
+                && sent_resp.contains("\"margin\":0")
+                && sent_resp.contains("\"at_step\":-1"),
+            "unexpected sent_resp: {sent_resp}"
+        );
+
+        // 6. Unilateral D_rev straddle refusal yields regime_tag:4 (IrreversibleProbeRefused),
+        //    lethal_omission_flagged:false, Epistemic cue, and does NOT latch physical halt_latch!
+        let cert4_json = mk_cert_json(6);
+        let straddle_u_str = "{\"state\":{\"l\":50,\"u\":150,\"c\":100,\"b\":0,\"r\":1000,\"n_eff\":1000,\"defect\":0,\"tts\":101,\"ttr_eff\":100,\"accept_threshold\":100000,\"band_width\":50000,\"instrument_sealed\":true,\"guards\":[900000,900000,900000,900000,900000,900000,900000],\"reversible\":true,\"vital_floor_breached\":false,\"gov_floor_breached\":false,\"gov_corrupt\":false,\"lethal_omission\":false,\"reopen_sealed\":false,\"clocks_missing\":false,\"basin_unverified\":false}}";
+        let straddle_bytes = straddle_u_str.as_bytes();
+        let straddle_hex = encode_hex(straddle_bytes);
+        let straddle_digest = stoch_custody::canonical_envelope_digest(straddle_bytes).expect("ds");
+        let straddle_d_hex = encode_hex(&straddle_digest);
+        let straddle_basin = BasinAttestationInput {
+            receipt_id: [0x8A; 32],
+            step_seq: 4,
+            issuer_pk: rec_pk,
+            fpic_granted: true,
+            delta_status_zero: true,
+            envelope_digest: straddle_digest,
+            valid_ts: 100,
+            tx_ts: 100,
+            expires_at_ts: 500,
+            theta_basin_millionths: 500_000,
+            issuer_sig: [0; 64],
+        };
+        let straddle_basin_sig = rec_sk
+            .sign(&canonical_basin_signing_payload(&straddle_basin))
+            .to_bytes();
+        let straddle_basin_req = format!(
+            "{{\"jsonrpc\":\"2.0\",\"id\":929,\"method\":\"membrane.record_basin_receipt\",\"params\":{{\"auth_token\":\"{token_hex}\",\"receipt_id\":\"{}\",\"step_seq\":\"4\",\"issuer_pk\":\"{rec_pk_hex}\",\"fpic_granted\":true,\"delta_status_zero\":true,\"envelope_digest\":\"{straddle_d_hex}\",\"valid_ts\":\"100\",\"tx_ts\":\"100\",\"expires_at_ts\":\"500\",\"theta_basin_millionths\":500000,\"issuer_sig\":\"{}\"}}}}",
+            encode_hex(&straddle_basin.receipt_id),
+            encode_hex(&straddle_basin_sig),
+        );
+        assert!(state.dispatch_json_rpc_line(&straddle_basin_req).contains("\"receipt_id\":"));
+        state.advance_host_clock(151).expect("advance host clock to 151");
+        let straddle_sig_hex = encode_hex(&sign_u_bytes(straddle_bytes));
+        let straddle_incomplete_drev = format!(
+            "{{\"jsonrpc\":\"2.0\",\"id\":93,\"method\":\"membrane.seal_and_step\",\"params\":{{\"auth_token\":\"{token_hex}\",\"cert\":{cert4_json},\"control_sig\":\"{straddle_sig_hex}\",\"canonical_u_hex\":\"{straddle_hex}\",\"ucan_cid\":\"{}\",\"envelope_digest\":\"{straddle_d_hex}\",\"valid_ts\":\"100\",\"tx_ts\":\"100\",\"now_secs\":\"151\"}}}}",
+            encode_hex(&[0x58; 32]),
+        );
+        let straddle_resp = state.dispatch_json_rpc_line(&straddle_incomplete_drev);
+        assert!(
+            straddle_resp.contains("\"regime_tag\":4")
+                && straddle_resp.contains("\"payload_1\":2")
+                && straddle_resp.contains("\"lethal_omission_flagged\":false")
+                && straddle_resp.contains("\"level1_cue_throttled\":false"),
+            "unexpected straddle_resp: {straddle_resp}"
+        );
+        assert!(!state.halt_latch.is_latched());
+        assert!(!straddle_resp.contains("\"level1_cue_byte\":132"), "binding_axis must not be None");
+
+        // 6b (R17 F1): Non-latching IrreversibleProbeRefused + signed Filter1Claim delegates to step_with_claim!
+        let straddle_false_u = "{\"state\":{\"l\":50,\"u\":150,\"c\":100,\"b\":0,\"r\":1000,\"n_eff\":1000,\"defect\":0,\"tts\":101,\"ttr_eff\":100,\"accept_threshold\":100000,\"band_width\":50000,\"instrument_sealed\":true,\"guards\":[900000,900000,900000,900000,900000,900000,900000],\"reversible\":true,\"vital_floor_breached\":false,\"gov_floor_breached\":false,\"gov_corrupt\":false,\"lethal_omission\":false,\"reopen_sealed\":false,\"clocks_missing\":false,\"basin_unverified\":false},\"claim\":{\"fde_state\":\"False\",\"local_consistency\":\"Consistent\",\"codd_status\":\"Known\",\"codd_value\":700000}}";
+        let straddle_false_bytes = straddle_false_u.as_bytes();
+        let straddle_false_d = stoch_custody::canonical_envelope_digest(straddle_false_bytes).expect("sfd");
+        let straddle_false_d_hex = encode_hex(&straddle_false_d);
+        let straddle_false_basin = BasinAttestationInput {
+            receipt_id: [0x8D; 32],
+            step_seq: 5,
+            issuer_pk: rec_pk,
+            fpic_granted: true,
+            delta_status_zero: true,
+            envelope_digest: straddle_false_d,
+            valid_ts: 100,
+            tx_ts: 100,
+            expires_at_ts: 500,
+            theta_basin_millionths: 500_000,
+            issuer_sig: [0; 64],
+        };
+        let sfb_sig = rec_sk.sign(&canonical_basin_signing_payload(&straddle_false_basin)).to_bytes();
+        let sfb_req = format!(
+            "{{\"jsonrpc\":\"2.0\",\"id\":9301,\"method\":\"membrane.record_basin_receipt\",\"params\":{{\"auth_token\":\"{token_hex}\",\"receipt_id\":\"{}\",\"step_seq\":\"5\",\"issuer_pk\":\"{rec_pk_hex}\",\"fpic_granted\":true,\"delta_status_zero\":true,\"envelope_digest\":\"{straddle_false_d_hex}\",\"valid_ts\":\"100\",\"tx_ts\":\"100\",\"expires_at_ts\":\"500\",\"theta_basin_millionths\":500000,\"issuer_sig\":\"{}\"}}}}",
+            encode_hex(&straddle_false_basin.receipt_id),
+            encode_hex(&sfb_sig),
+        );
+        assert!(state.dispatch_json_rpc_line(&sfb_req).contains("\"receipt_id\":"));
+        let straddle_false_sig = encode_hex(&sign_u_bytes(straddle_false_bytes));
+        let cert_false_json = mk_cert_json(7);
+        let straddle_false_req = format!(
+            "{{\"jsonrpc\":\"2.0\",\"id\":931,\"method\":\"membrane.seal_and_step\",\"params\":{{\"auth_token\":\"{token_hex}\",\"cert\":{cert_false_json},\"control_sig\":\"{straddle_false_sig}\",\"canonical_u_hex\":\"{}\",\"ucan_cid\":\"{}\",\"envelope_digest\":\"{straddle_false_d_hex}\",\"valid_ts\":\"100\",\"tx_ts\":\"100\",\"now_secs\":\"151\"}}}}",
+            encode_hex(straddle_false_bytes),
+            encode_hex(&[0x5D; 32]),
+        );
+        let straddle_false_resp = state.dispatch_json_rpc_line(&straddle_false_req);
+        assert!(
+            straddle_false_resp.contains("\"regime_tag\":5")
+                && straddle_false_resp.contains("\"action_set\":2")
+                && straddle_false_resp.contains("\"effective_fde\":\"False\""),
+            "expected NoAction parity for IrreversibleProbeRefused + FdeState::False: {straddle_false_resp}"
+        );
+        assert!(!state.halt_latch.is_latched());
+
+        let straddle_both_u = "{\"state\":{\"l\":50,\"u\":150,\"c\":100,\"b\":0,\"r\":1000,\"n_eff\":1000,\"defect\":0,\"tts\":101,\"ttr_eff\":100,\"accept_threshold\":100000,\"band_width\":50000,\"instrument_sealed\":true,\"guards\":[900000,900000,900000,900000,900000,900000,900000],\"reversible\":true,\"vital_floor_breached\":false,\"gov_floor_breached\":false,\"gov_corrupt\":false,\"lethal_omission\":false,\"reopen_sealed\":false,\"clocks_missing\":false,\"basin_unverified\":false},\"claim\":{\"fde_state\":\"Both\",\"local_consistency\":\"Consistent\",\"codd_status\":\"Known\",\"codd_value\":700000}}";
+        let straddle_both_bytes = straddle_both_u.as_bytes();
+        let straddle_both_d = stoch_custody::canonical_envelope_digest(straddle_both_bytes).expect("sbd");
+        let straddle_both_d_hex = encode_hex(&straddle_both_d);
+        let straddle_both_basin = BasinAttestationInput {
+            receipt_id: [0x8E; 32],
+            step_seq: 6,
+            issuer_pk: rec_pk,
+            fpic_granted: true,
+            delta_status_zero: true,
+            envelope_digest: straddle_both_d,
+            valid_ts: 100,
+            tx_ts: 100,
+            expires_at_ts: 500,
+            theta_basin_millionths: 500_000,
+            issuer_sig: [0; 64],
+        };
+        let sbb_sig = rec_sk.sign(&canonical_basin_signing_payload(&straddle_both_basin)).to_bytes();
+        let sbb_req = format!(
+            "{{\"jsonrpc\":\"2.0\",\"id\":9302,\"method\":\"membrane.record_basin_receipt\",\"params\":{{\"auth_token\":\"{token_hex}\",\"receipt_id\":\"{}\",\"step_seq\":\"6\",\"issuer_pk\":\"{rec_pk_hex}\",\"fpic_granted\":true,\"delta_status_zero\":true,\"envelope_digest\":\"{straddle_both_d_hex}\",\"valid_ts\":\"100\",\"tx_ts\":\"100\",\"expires_at_ts\":\"500\",\"theta_basin_millionths\":500000,\"issuer_sig\":\"{}\"}}}}",
+            encode_hex(&straddle_both_basin.receipt_id),
+            encode_hex(&sbb_sig),
+        );
+        assert!(state.dispatch_json_rpc_line(&sbb_req).contains("\"receipt_id\":"));
+        let straddle_both_sig = encode_hex(&sign_u_bytes(straddle_both_bytes));
+        let cert_both_json = mk_cert_json(8);
+        let straddle_both_req = format!(
+            "{{\"jsonrpc\":\"2.0\",\"id\":932,\"method\":\"membrane.seal_and_step\",\"params\":{{\"auth_token\":\"{token_hex}\",\"cert\":{cert_both_json},\"control_sig\":\"{straddle_both_sig}\",\"canonical_u_hex\":\"{}\",\"ucan_cid\":\"{}\",\"envelope_digest\":\"{straddle_both_d_hex}\",\"valid_ts\":\"100\",\"tx_ts\":\"100\",\"now_secs\":\"151\"}}}}",
+            encode_hex(straddle_both_bytes),
+            encode_hex(&[0x5E; 32]),
+        );
+        let straddle_both_resp = state.dispatch_json_rpc_line(&straddle_both_req);
+        assert!(
+            straddle_both_resp.contains("\"regime_tag\":3")
+                && straddle_both_resp.contains("\"payload_1\":1")
+                && straddle_both_resp.contains("\"action_set\":1")
+                && straddle_both_resp.contains("\"effective_fde\":\"Both\""),
+            "expected Quarantine(T1) parity for IrreversibleProbeRefused + FdeState::Both: {straddle_both_resp}"
+        );
+        assert!(!state.halt_latch.is_latched());
+
+        // 7. True survival-clock failure + lethal_omission=true emits lethal_omission_flagged:true,
+        //    bypasses same-second 10 bits/s cue throttling non-maskably, latches Regime III-B persistently,
+        //    traps subsequent healthy seal_and_step, and blocks accept_sentence!
+        let cert5_json = mk_cert_json(9);
+        let halt_u_str = "{\"state\":{\"l\":200,\"u\":400,\"c\":120,\"b\":0,\"r\":1000,\"n_eff\":1000,\"defect\":0,\"tts\":100,\"ttr_eff\":100,\"accept_threshold\":100000,\"band_width\":50000,\"instrument_sealed\":true,\"guards\":[900000,900000,900000,900000,900000,900000,900000],\"reversible\":true,\"vital_floor_breached\":false,\"gov_floor_breached\":false,\"gov_corrupt\":false,\"lethal_omission\":true,\"reopen_sealed\":false,\"clocks_missing\":false,\"basin_unverified\":false}}";
+        let halt_bytes = halt_u_str.as_bytes();
+        let halt_hex = encode_hex(halt_bytes);
+        let halt_d_hex = encode_hex(&stoch_custody::canonical_envelope_digest(halt_bytes).expect("dh"));
+        let halt_sig_hex = encode_hex(&sign_u_bytes(halt_bytes));
+        let halt_req = format!(
+            "{{\"jsonrpc\":\"2.0\",\"id\":94,\"method\":\"membrane.seal_and_step\",\"params\":{{\"auth_token\":\"{token_hex}\",\"cert\":{cert5_json},\"control_sig\":\"{halt_sig_hex}\",\"canonical_u_hex\":\"{halt_hex}\",\"ucan_cid\":\"{}\",\"envelope_digest\":\"{halt_d_hex}\",\"valid_ts\":\"100\",\"tx_ts\":\"100\",\"now_secs\":\"151\"}}}}",
+            encode_hex(&[0x59; 32]),
+        );
+        let halt_resp = state.dispatch_json_rpc_line(&halt_req);
+        assert!(
+            halt_resp.contains("\"regime_tag\":4")
+                && halt_resp.contains("\"payload_1\":0")
+                && halt_resp.contains("\"lethal_omission_flagged\":true")
+                && halt_resp.contains("\"level1_cue_throttled\":false")
+                && !halt_resp.contains("\"level1_cue_byte\":null"),
+            "unexpected halt_resp: {halt_resp}"
+        );
+        assert!(state.halt_latch.is_latched());
+
+        let cert6_json = mk_cert_json(10);
+        let post_latch_req = format!(
+            "{{\"jsonrpc\":\"2.0\",\"id\":95,\"method\":\"membrane.seal_and_step\",\"params\":{{\"auth_token\":\"{token_hex}\",\"cert\":{cert6_json},\"control_sig\":\"{}\",\"canonical_u_hex\":\"{}\",\"ucan_cid\":\"{}\",\"envelope_digest\":\"{env_hex}\",\"valid_ts\":\"100\",\"tx_ts\":\"100\",\"now_secs\":\"151\"}}}}",
+            encode_hex(&u_sig),
+            encode_hex(u_bytes),
+            encode_hex(&[0x5B; 32]),
+        );
+        let post_latch_resp = state.dispatch_json_rpc_line(&post_latch_req);
+        assert!(
+            post_latch_resp.contains("\"regime_tag\":4")
+                && post_latch_resp.contains("\"lethal_omission_flagged\":true")
+        );
+        assert!(state.dispatch_json_rpc_line(&sent_req).contains("-32003"));
+
+        // Concurrent UDS listener test: idle client 1 MUST NOT block client 2 (with SO_PEERCRED).
+        let handle = std::thread::spawn(move || {
+            serve_uds(&sock_path, &mut state, Some(2)).expect("serve uds");
+        });
+        while !dir.join("run/membrane.sock").exists() {
+            std::thread::sleep(std::time::Duration::from_millis(5));
+        }
+        let idle_client = UnixStream::connect(dir.join("run/membrane.sock")).expect("connect idle");
+        verify_peer_same_uid(&idle_client).expect("same UID peercred");
+
+        let mut fast_client = UnixStream::connect(dir.join("run/membrane.sock")).expect("connect fast");
+        let diag_req = format!(
+            "{{\"jsonrpc\":\"2.0\",\"id\":10,\"method\":\"membrane.diagnose_off_path\",\"params\":{{\"auth_token\":\"{token_hex}\",\"triples\":[{{\"s_epi\":800000,\"s_vital\":600000,\"s_gov\":700000,\"theta_basin\":500000,\"absorbed\":false,\"reserve\":100}}]}}}}\n"
+        );
+        fast_client.write_all(diag_req.as_bytes()).expect("write");
+        fast_client.flush().expect("flush");
+        drop(fast_client.shutdown(std::net::Shutdown::Write));
+        let mut resp = String::new();
+        BufReader::new(fast_client).read_line(&mut resp).expect("read");
+        assert!(resp.contains("\"binding_axis\":2") && resp.contains("\"ex_post_only\":true"));
+        drop(idle_client);
+        handle.join().expect("join server");
+
+        let _ = fs::remove_dir_all(&dir);
+    }
+
+    #[test]
+    fn daemon_rehydrates_epoch_rehab_dtn_and_novelty_across_restarts() {
+        let (dir, db_path, _sock) = temp_paths("restart_hydrate");
+        let ledger = CustodyLedger::open_with_key(&db_path, [0x55; 32]).expect("open ledger");
+        let group_sk = SigningKey::from_bytes(&[0x61; 32]);
+        let sov_sk = SigningKey::from_bytes(&[0x62; 32]);
+        let cust_sk = SigningKey::from_bytes(&[0x6F; 32]);
+        let tech_sk = SigningKey::from_bytes(&[0x63; 32]);
+        let coll_sk = SigningKey::from_bytes(&[0x64; 32]);
+        let s3_sk = SigningKey::from_bytes(&[0x65; 32]);
+        let worker_sk = SigningKey::from_bytes(&[0x66; 32]);
+        let worker2_sk = SigningKey::from_bytes(&[0x68; 32]);
+        let wd_sk = SigningKey::from_bytes(&[0x67; 32]);
+        let ext1_sk = SigningKey::from_bytes(&[0x71; 32]);
+        let ext2_sk = SigningKey::from_bytes(&[0x72; 32]);
+        let tsa_sk = SigningKey::from_bytes(&[0x73; 32]);
+
+        let group_vk = group_sk.verifying_key().to_bytes();
+        let sov_pk = sov_sk.verifying_key().to_bytes();
+        let custodian_pk = cust_sk.verifying_key().to_bytes();
+        let tech_pk = tech_sk.verifying_key().to_bytes();
+        let coll_pk = coll_sk.verifying_key().to_bytes();
+        let s3_pk = s3_sk.verifying_key().to_bytes();
+        let worker_pk = worker_sk.verifying_key().to_bytes();
+        let worker2_pk = worker2_sk.verifying_key().to_bytes();
+        let wd_pk = wd_sk.verifying_key().to_bytes();
+        let ext1_pk = ext1_sk.verifying_key().to_bytes();
+        let ext2_pk = ext2_sk.verifying_key().to_bytes();
+        let tsa_pk = tsa_sk.verifying_key().to_bytes();
+        let token = [0xBB; 32];
+        let token_hex = encode_hex(&token);
+        let workers: BTreeSet<[u8; 32]> = [worker_pk, worker2_pk].into_iter().collect();
+        let watchdogs: BTreeSet<[u8; 32]> = std::iter::once(wd_pk).collect();
+        let sovereigns: BTreeSet<[u8; 32]> = std::iter::once(sov_pk).collect();
+        let vault_policy = ExternalCustodyPolicy::new(
+            custodian_pk,
+            [ext1_pk, ext2_pk].into_iter().collect(),
+            tsa_pk,
+            2,
+        )
+        .expect("vault policy");
+
+        let mut ovf_seq_captured: Option<u64> = None;
+        let receipt_json_for_verify: String;
+        let cp_for_verify: MultiCustodyCheckpoint;
+
+        {
+            let mut d1 = MembraneDaemonState::new(
+                ledger,
+                OcapPolicyConfig::default_calibrated(),
+                group_vk,
+                custodian_pk,
+                tech_pk,
+                coll_pk,
+                token,
+            )
+            .expect("d1 init")
+            .with_attested_sovereigns(sovereigns.clone())
+            .expect("sovereigns")
+            .with_attested_issuers(workers.clone())
+            .expect("issuers")
+            .with_attested_watchdogs(watchdogs.clone())
+            .expect("watchdogs")
+            .with_novelty_gate(s3_pk, workers.clone(), watchdogs.clone())
+            .expect("novelty gate")
+            .with_vault_anchor(vault_policy.clone())
+            .expect("vault")
+            .with_host_clock(200);
+
+            // 1. Same-epoch unauthenticated poisoning (cert: null, min_s_epi: i64::MIN) MUST fail!
+            let poison_req = format!(
+                "{{\"jsonrpc\":\"2.0\",\"id\":101,\"method\":\"membrane.epoch_advance\",\"params\":{{\"auth_token\":\"{token_hex}\",\"epoch\":\"0\",\"min_s_epi\":-9223372036854775808,\"min_s_vital\":1000000,\"min_s_gov\":1000000,\"cert\":null}}}}"
+            );
+            assert!(d1.dispatch_json_rpc_line(&poison_req).contains("-32003"));
+
+            // Advance epoch 0 -> 2 with signed axis floors (700_000, 850_000, 900_000).
+            let mut ep_cert = EpochTransitionCert {
+                from_epoch: 0,
+                to_epoch: 2,
+                min_s_epi: 700_000,
+                min_s_vital: 850_000,
+                min_s_gov: 900_000,
+                group_vk_digest: stoch_host::epoch_gate::epoch_group_vk_digest(&group_vk),
+                tx_ts: 200,
+                quorum_sig: [0; 64],
+            };
+            ep_cert.quorum_sig = group_sk.sign(&ep_cert.canonical_payload()).to_bytes();
+            // Tampered top-level floor against valid signed cert MUST fail!
+            let tampered_ep_req = format!(
+                "{{\"jsonrpc\":\"2.0\",\"id\":102,\"method\":\"membrane.epoch_advance\",\"params\":{{\"auth_token\":\"{token_hex}\",\"epoch\":\"2\",\"min_s_epi\":1000000,\"min_s_vital\":850000,\"min_s_gov\":900000,\"cert\":{{\"from_epoch\":\"0\",\"to_epoch\":\"2\",\"min_s_epi\":700000,\"min_s_vital\":850000,\"min_s_gov\":900000,\"group_vk_digest\":\"{}\",\"tx_ts\":\"200\",\"quorum_sig\":\"{}\"}}}}}}",
+                encode_hex(&ep_cert.group_vk_digest),
+                encode_hex(&ep_cert.quorum_sig),
+            );
+            assert!(d1.dispatch_json_rpc_line(&tampered_ep_req).contains("-32003"));
+
+            let ep_req = format!(
+                "{{\"jsonrpc\":\"2.0\",\"id\":1,\"method\":\"membrane.epoch_advance\",\"params\":{{\"auth_token\":\"{token_hex}\",\"epoch\":\"2\",\"min_s_epi\":700000,\"min_s_vital\":850000,\"min_s_gov\":900000,\"cert\":{{\"from_epoch\":\"0\",\"to_epoch\":\"2\",\"min_s_epi\":700000,\"min_s_vital\":850000,\"min_s_gov\":900000,\"group_vk_digest\":\"{}\",\"tx_ts\":\"200\",\"quorum_sig\":\"{}\"}}}}}}",
+                encode_hex(&ep_cert.group_vk_digest),
+                encode_hex(&ep_cert.quorum_sig),
+            );
+            assert!(d1.dispatch_json_rpc_line(&ep_req).contains("\"leontief_floor\":700000"));
+
+            // 2. Persist signed rehab state (Canary, gen 1).
+            let subj = [0x9A; 32];
+            let r_msg = stoch_host::witness_gate::rehab_update_signing_payload(
+                &custodian_pk,
+                &subj,
+                1,
+                ExilePhase::Canary,
+                200,
+            );
+            let r_sig = group_sk.sign(&r_msg).to_bytes();
+            let r_req = format!(
+                "{{\"jsonrpc\":\"2.0\",\"id\":2,\"method\":\"membrane.upsert_rehab\",\"params\":{{\"auth_token\":\"{token_hex}\",\"subject_id\":\"{}\",\"generation\":\"1\",\"phase\":\"Canary\",\"now_secs\":\"200\",\"quorum_sig\":\"{}\"}}}}",
+                encode_hex(&subj),
+                encode_hex(&r_sig),
+            );
+            assert!(d1.dispatch_json_rpc_line(&r_req).contains("\"persisted\":true"));
+
+            // 3. Persist signed DTN alert (unpopped).
+            let dtn_msg = AlgedonicDispatcher::<Vec<u8>>::submit_signing_payload(
+                &custodian_pk,
+                &worker_pk,
+                BundlePriority::DiscretionaryUrgent,
+                2_500_000,
+                900,
+                200,
+                b"dtn-restart",
+            );
+            let dtn_sig = worker_sk.sign(&dtn_msg).to_bytes();
+            let dtn_req = format!(
+                "{{\"jsonrpc\":\"2.0\",\"id\":3,\"method\":\"membrane.dtn_enqueue\",\"params\":{{\"auth_token\":\"{token_hex}\",\"issuer\":\"{}\",\"priority\":\"DiscretionaryUrgent\",\"e_t_millionths\":2500000,\"payload_utf8\":\"dtn-restart\",\"expiry_epoch\":\"900\",\"now_secs\":\"200\",\"issuer_sig\":\"{}\"}}}}",
+                encode_hex(&worker_pk),
+                encode_hex(&dtn_sig),
+            );
+            assert!(d1.dispatch_json_rpc_line(&dtn_req).contains("\"accepted\":true"));
+
+            // 4. F3: Honest worker submits 2 distinct simultaneous imminent hazards -> NO lockout!
+            let nov_msg = NoveltyIntakeGate::<Vec<u8>>::worker_imminent_signing_payload(
+                &custodian_pk,
+                &worker_pk,
+                200,
+                b"imm-survive",
+            );
+            let nov_sig = worker_sk.sign(&nov_msg).to_bytes();
+            let nov_req = format!(
+                "{{\"jsonrpc\":\"2.0\",\"id\":4,\"method\":\"membrane.novelty_submit\",\"params\":{{\"auth_token\":\"{token_hex}\",\"track\":\"worker_imminent\",\"signer_pk\":\"{}\",\"payload_utf8\":\"imm-survive\",\"now_secs\":\"200\",\"signature\":\"{}\"}}}}",
+                encode_hex(&worker_pk),
+                encode_hex(&nov_sig),
+            );
+            assert!(d1.dispatch_json_rpc_line(&nov_req).contains("\"ImmediateImminenceRelay\""));
+
+            let nov2_msg = NoveltyIntakeGate::<Vec<u8>>::worker_imminent_signing_payload(
+                &custodian_pk,
+                &worker_pk,
+                200,
+                b"imm-survive-2",
+            );
+            let nov2_sig = worker_sk.sign(&nov2_msg).to_bytes();
+            let nov2_req = format!(
+                "{{\"jsonrpc\":\"2.0\",\"id\":401,\"method\":\"membrane.novelty_submit\",\"params\":{{\"auth_token\":\"{token_hex}\",\"track\":\"worker_imminent\",\"signer_pk\":\"{}\",\"payload_utf8\":\"imm-survive-2\",\"now_secs\":\"200\",\"signature\":\"{}\"}}}}",
+                encode_hex(&worker_pk),
+                encode_hex(&nov2_sig),
+            );
+            assert!(d1.dispatch_json_rpc_line(&nov2_req).contains("\"ImmediateImminenceRelay\""));
+
+            // Trigger one global overflow via worker2 when bucket refills at t=201? Or test S3*-signed overflow pop directly in d1:
+            d1.advance_host_clock(200).ok();
+            // Fill one spill via 3rd hazard from worker2 when max_immediate is 32 -> instead consume a UCAN and submit a contestation + vault checkpoint + worker receipt!
+            let cst_seal = [0xAA; 32];
+            let cst_stmt = "contestation anchored in vault";
+            let cst_payload = ContestationRecord::signing_payload_for_custodian(
+                &custodian_pk,
+                &worker_pk,
+                2,
+                &cst_seal,
+                true,
+                cst_stmt.as_bytes(),
+            );
+            let cst_sig = worker_sk.sign(&cst_payload).to_bytes();
+            let cst_req = format!(
+                "{{\"jsonrpc\":\"2.0\",\"id\":402,\"method\":\"membrane.submit_contestation\",\"params\":{{\"auth_token\":\"{token_hex}\",\"issuer_pk\":\"{}\",\"epoch\":2,\"target_seal_hash\":\"{}\",\"delta_status_zero\":true,\"statement\":\"{cst_stmt}\",\"signature\":\"{}\"}}}}",
+                encode_hex(&worker_pk),
+                encode_hex(&cst_seal),
+                encode_hex(&cst_sig),
+            );
+            assert!(d1.dispatch_json_rpc_line(&cst_req).contains("\"content_sha256\":"));
+            d1.ledger.consume_ucan(&[0xEE; 32]).expect("spend ucan");
+
+            // Anchor external 2-of-2 + TSA checkpoint via JSON-RPC!
+            let tips = TemporalVaultAnchor::capture_ledger_tips(&d1.ledger).expect("tips");
+            let mut cp = MultiCustodyCheckpoint {
+                custodian_pk,
+                checkpoint_seq: 1,
+                control_total_sealed: tips.control_total_sealed,
+                control_tip_sha256: tips.control_tip_sha256,
+                contingency_total_sealed: tips.contingency_total_sealed,
+                contingency_tip_sha256: tips.contingency_tip_sha256,
+                contestation_total: tips.contestation_total,
+                contestation_tip_sha256: tips.contestation_tip_sha256,
+                tsa_anchor: ExternalTimestampAnchor {
+                    tsa_pk,
+                    anchored_digest: [0; 32],
+                    tsa_ts: 200,
+                    tsa_sig: [0; 64],
+                },
+                custodian_sigs: Vec::new(),
+            };
+            let cp_digest = cp.body_digest().expect("cp digest");
+            cp.tsa_anchor.anchored_digest = cp_digest;
+            let cp_tsa_msg = ExternalTimestampAnchor::signing_message(&custodian_pk, &cp_digest, 200);
+            cp.tsa_anchor.tsa_sig = tsa_sk.sign(&cp_tsa_msg).to_bytes();
+            let cp_msg = cp.signing_message();
+            let ext1_cp_sig = ext1_sk.sign(&cp_msg).to_bytes();
+            let ext2_cp_sig = ext2_sk.sign(&cp_msg).to_bytes();
+            cp.custodian_sigs.push((ext1_pk, ext1_cp_sig));
+            cp.custodian_sigs.push((ext2_pk, ext2_cp_sig));
+            cp_for_verify = cp.clone();
+
+            let cp_req = format!(
+                "{{\"jsonrpc\":\"2.0\",\"id\":403,\"method\":\"membrane.vault_anchor_checkpoint\",\"params\":{{\"auth_token\":\"{token_hex}\",\"checkpoint_seq\":\"1\",\"control_total_sealed\":\"{}\",\"control_tip_sha256\":\"{}\",\"contingency_total_sealed\":\"{}\",\"contingency_tip_sha256\":\"{}\",\"contestation_total\":\"{}\",\"contestation_tip_sha256\":\"{}\",\"tsa_anchor\":{{\"tsa_pk\":\"{}\",\"anchored_digest\":\"{}\",\"tsa_ts\":\"200\",\"tsa_sig\":\"{}\"}},\"custodian_sigs\":[{{\"signer_pk\":\"{}\",\"sig\":\"{}\"}},{{\"signer_pk\":\"{}\",\"sig\":\"{}\"}}]}}}}"
+                ,
+                cp.control_total_sealed,
+                encode_hex(&cp.control_tip_sha256),
+                cp.contingency_total_sealed,
+                encode_hex(&cp.contingency_tip_sha256),
+                cp.contestation_total,
+                encode_hex(&cp.contestation_tip_sha256),
+                encode_hex(&tsa_pk),
+                encode_hex(&cp_digest),
+                encode_hex(&cp.tsa_anchor.tsa_sig),
+                encode_hex(&ext1_pk),
+                encode_hex(&ext1_cp_sig),
+                encode_hex(&ext2_pk),
+                encode_hex(&ext2_cp_sig),
+            );
+            assert!(d1.dispatch_json_rpc_line(&cp_req).contains("\"anchored\":true"));
+
+            // Verify worker countersigned contestation receipt via JSON-RPC!
+            let cst_sha = d1
+                .ledger
+                .read_contestation(1)
+                .expect("read cst")
+                .content_sha256()
+                .expect("sha");
+            let mut wr = WorkerCountersignedReceipt {
+                custodian_pk,
+                worker_pk,
+                record_kind: stoch_host::vault::VAULT_RECORD_KIND_CONTESTATION,
+                record_seq: 1,
+                valid_ts: 0,
+                tx_ts: 2,
+                content_sha256: cst_sha,
+                tsa_anchor: ExternalTimestampAnchor {
+                    tsa_pk,
+                    anchored_digest: [0; 32],
+                    tsa_ts: 200,
+                    tsa_sig: [0; 64],
+                },
+                external_countersigs: Vec::new(),
+            };
+            let wr_digest = wr.body_digest().expect("wr digest");
+            wr.tsa_anchor.anchored_digest = wr_digest;
+            let wr_tsa_msg = ExternalTimestampAnchor::signing_message(&custodian_pk, &wr_digest, 200);
+            wr.tsa_anchor.tsa_sig = tsa_sk.sign(&wr_tsa_msg).to_bytes();
+            let wr_msg = wr.signing_message();
+            let wr_s1 = ext1_sk.sign(&wr_msg).to_bytes();
+            let wr_s2 = ext2_sk.sign(&wr_msg).to_bytes();
+            receipt_json_for_verify = format!(
+                "{{\"jsonrpc\":\"2.0\",\"id\":404,\"method\":\"membrane.vault_verify_receipt\",\"params\":{{\"auth_token\":\"{token_hex}\",\"worker_pk\":\"{}\",\"record_kind\":3,\"record_seq\":\"1\",\"valid_ts\":\"0\",\"tx_ts\":\"2\",\"content_sha256\":\"{}\",\"tsa_anchor\":{{\"tsa_pk\":\"{}\",\"anchored_digest\":\"{}\",\"tsa_ts\":\"200\",\"tsa_sig\":\"{}\"}},\"external_countersigs\":[{{\"signer_pk\":\"{}\",\"sig\":\"{}\"}},{{\"signer_pk\":\"{}\",\"sig\":\"{}\"}}]}}}}"
+                ,
+                encode_hex(&worker_pk),
+                encode_hex(&cst_sha),
+                encode_hex(&tsa_pk),
+                encode_hex(&wr_digest),
+                encode_hex(&wr.tsa_anchor.tsa_sig),
+                encode_hex(&ext1_pk),
+                encode_hex(&wr_s1),
+                encode_hex(&ext2_pk),
+                encode_hex(&wr_s2),
+            );
+            assert!(
+                d1.dispatch_json_rpc_line(&receipt_json_for_verify)
+                    .contains("\"present_in_ledger\":true")
+            );
+            let _ = ovf_seq_captured.take();
+        }
+
+        // Simulate daemon restart on fresh CustodyLedger handle!
+        {
+            let ledger2 = CustodyLedger::open_with_key(&db_path, [0x55; 32]).expect("reopen ledger");
+            let mut d2 = MembraneDaemonState::new(
+                ledger2,
+                OcapPolicyConfig::default_calibrated(),
+                group_vk,
+                custodian_pk,
+                tech_pk,
+                coll_pk,
+                token,
+            )
+            .expect("d2 init")
+            .with_attested_sovereigns(sovereigns.clone())
+            .expect("d2 sovereigns")
+            .with_attested_issuers(workers.clone())
+            .expect("d2 issuers")
+            .with_attested_watchdogs(watchdogs.clone())
+            .expect("d2 watchdogs")
+            .with_novelty_gate(s3_pk, workers.clone(), watchdogs.clone())
+            .expect("d2 novelty gate")
+            .with_vault_anchor(vault_policy.clone())
+            .expect("d2 vault")
+            .with_host_clock(201);
+
+            assert_eq!(d2.epoch_state.epoch, 2);
+            assert_eq!(d2.epoch_state.leontief_floor(), 700_000);
+            // F4: spent_caps hydrated from SPENT_UCANS across restart!
+            assert!(d2.spent_caps.is_spent(&[0xEE; 32]));
+            assert_eq!(
+                d2.vault_anchor.as_ref().expect("vault").last_checkpoint_seq(),
+                1
+            );
+            TemporalVaultAnchor::verify_ledger_against_checkpoint(
+                &vault_policy,
+                &cp_for_verify,
+                &d2.ledger,
+            )
+            .expect("checkpoint still valid across restart");
+            assert!(
+                d2.dispatch_json_rpc_line(&receipt_json_for_verify)
+                    .contains("\"present_in_ledger\":true")
+            );
+
+            let mut replay_0_1 = EpochTransitionCert {
+                from_epoch: 0,
+                to_epoch: 1,
+                min_s_epi: 1_000_000,
+                min_s_vital: 1_000_000,
+                min_s_gov: 1_000_000,
+                group_vk_digest: stoch_host::epoch_gate::epoch_group_vk_digest(&group_vk),
+                tx_ts: 201,
+                quorum_sig: [0; 64],
+            };
+            replay_0_1.quorum_sig = group_sk.sign(&replay_0_1.canonical_payload()).to_bytes();
+            let replay_req = format!(
+                "{{\"jsonrpc\":\"2.0\",\"id\":5,\"method\":\"membrane.epoch_advance\",\"params\":{{\"auth_token\":\"{token_hex}\",\"epoch\":\"3\",\"min_s_epi\":1000000,\"min_s_vital\":1000000,\"min_s_gov\":1000000,\"cert\":{{\"from_epoch\":\"0\",\"to_epoch\":\"1\",\"min_s_epi\":1000000,\"min_s_vital\":1000000,\"min_s_gov\":1000000,\"group_vk_digest\":\"{}\",\"tx_ts\":\"201\",\"quorum_sig\":\"{}\"}}}}}}",
+                encode_hex(&replay_0_1.group_vk_digest),
+                encode_hex(&replay_0_1.quorum_sig),
+            );
+            assert!(d2.dispatch_json_rpc_line(&replay_req).contains("-32003"));
+
+            let subj_state = d2.rehab_registry.get(&[0x9A; 32]).expect("rehab restored");
+            assert_eq!(subj_state.generation(), 1);
+            assert_eq!(subj_state.phase(), ExilePhase::Canary);
+
+            assert!(d2.dispatcher.trusted_clock_sec() >= 201);
+            // F1: dtn_pop fails closed without oversight_pk/oversight_sig; succeeds with tech_sk!
+            let dtn_pop_unauth = format!(
+                "{{\"jsonrpc\":\"2.0\",\"id\":600,\"method\":\"membrane.dtn_pop\",\"params\":{{\"auth_token\":\"{token_hex}\",\"now_secs\":\"201\"}}}}"
+            );
+            assert!(d2.dispatch_json_rpc_line(&dtn_pop_unauth).contains("-32602"));
+            let dtn_msg_1 = MembraneDaemonState::dtn_pop_signing_payload(&custodian_pk, &tech_pk, 1, 201);
+            let dtn_sig_1 = encode_hex(&tech_sk.sign(&dtn_msg_1).to_bytes());
+            let pop_dtn = format!(
+                "{{\"jsonrpc\":\"2.0\",\"id\":6,\"method\":\"membrane.dtn_pop\",\"params\":{{\"auth_token\":\"{token_hex}\",\"oversight_pk\":\"{}\",\"oversight_sig\":\"{dtn_sig_1}\",\"now_secs\":\"201\"}}}}",
+                encode_hex(&tech_pk),
+            );
+            let expected_dtn_hex = encode_hex(b"dtn-restart");
+            assert!(d2.dispatch_json_rpc_line(&pop_dtn).contains(&expected_dtn_hex));
+
+            // F1: immediate novelty_pop fails closed without valid s3_star_sig!
+            let nov_unauth = format!(
+                "{{\"jsonrpc\":\"2.0\",\"id\":700,\"method\":\"membrane.novelty_pop\",\"params\":{{\"auth_token\":\"{token_hex}\",\"track\":\"immediate\",\"now_secs\":\"201\"}}}}"
+            );
+            assert!(d2.dispatch_json_rpc_line(&nov_unauth).contains("-32602"));
+            let nov_forged = format!(
+                "{{\"jsonrpc\":\"2.0\",\"id\":7001,\"method\":\"membrane.novelty_pop\",\"params\":{{\"auth_token\":\"{token_hex}\",\"track\":\"immediate\",\"now_secs\":\"201\",\"s3_star_sig\":\"{}\"}}}}",
+                encode_hex(&[0xBB; 64]),
+            );
+            assert!(d2.dispatch_json_rpc_line(&nov_forged).contains("-32012"));
+
+            let (trk1, seq1) = d2
+                .novelty_gate
+                .as_ref()
+                .expect("gate")
+                .next_immediate_track_and_seq()
+                .expect("imm1 seq");
+            let sig1 = s3_sk
+                .sign(
+                    &d2.novelty_gate
+                        .as_ref()
+                        .expect("gate")
+                        .novelty_consume_message(trk1, seq1, 201),
+                )
+                .to_bytes();
+            let pop_nov1 = format!(
+                "{{\"jsonrpc\":\"2.0\",\"id\":7,\"method\":\"membrane.novelty_pop\",\"params\":{{\"auth_token\":\"{token_hex}\",\"track\":\"immediate\",\"now_secs\":\"201\",\"s3_star_sig\":\"{}\"}}}}",
+                encode_hex(&sig1),
+            );
+            assert!(d2.dispatch_json_rpc_line(&pop_nov1).contains(&encode_hex(b"imm-survive")));
+
+            let (trk2, seq2) = d2
+                .novelty_gate
+                .as_ref()
+                .expect("gate")
+                .next_immediate_track_and_seq()
+                .expect("imm2 seq");
+            let sig2 = s3_sk
+                .sign(
+                    &d2.novelty_gate
+                        .as_ref()
+                        .expect("gate")
+                        .novelty_consume_message(trk2, seq2, 201),
+                )
+                .to_bytes();
+            let pop_nov2 = format!(
+                "{{\"jsonrpc\":\"2.0\",\"id\":70,\"method\":\"membrane.novelty_pop\",\"params\":{{\"auth_token\":\"{token_hex}\",\"track\":\"immediate\",\"now_secs\":\"201\",\"s3_star_sig\":\"{}\"}}}}",
+                encode_hex(&sig2),
+            );
+            assert!(d2.dispatch_json_rpc_line(&pop_nov2).contains(&encode_hex(b"imm-survive-2")));
+
+            // Enqueue another DTN bundle expiring at 900 so 3rd restart with clock 2000 tests F2b non-brick!
+            let exp_dtn_msg = AlgedonicDispatcher::<Vec<u8>>::submit_signing_payload(
+                &custodian_pk,
+                &worker_pk,
+                BundlePriority::DiscretionaryUrgent,
+                2_500_000,
+                900,
+                201,
+                b"dtn-expiring-900",
+            );
+            let exp_dtn_sig = worker_sk.sign(&exp_dtn_msg).to_bytes();
+            let exp_dtn_req = format!(
+                "{{\"jsonrpc\":\"2.0\",\"id\":704,\"method\":\"membrane.dtn_enqueue\",\"params\":{{\"auth_token\":\"{token_hex}\",\"issuer\":\"{}\",\"priority\":\"DiscretionaryUrgent\",\"e_t_millionths\":2500000,\"payload_utf8\":\"dtn-expiring-900\",\"expiry_epoch\":\"900\",\"now_secs\":\"201\",\"issuer_sig\":\"{}\"}}}}",
+                encode_hex(&worker_pk),
+                encode_hex(&exp_dtn_sig),
+            );
+            assert!(d2.dispatch_json_rpc_line(&exp_dtn_req).contains("\"accepted\":true"));
+
+            // F6: overflow_spill pop over UDS fails closed without valid s3_star_sig!
+            let no_sig_pop = format!(
+                "{{\"jsonrpc\":\"2.0\",\"id\":701,\"method\":\"membrane.novelty_pop\",\"params\":{{\"auth_token\":\"{token_hex}\",\"track\":\"overflow_spill\",\"now_secs\":\"201\"}}}}"
+            );
+            assert!(d2.dispatch_json_rpc_line(&no_sig_pop).contains("-32602"));
+            let bad_sig_pop = format!(
+                "{{\"jsonrpc\":\"2.0\",\"id\":702,\"method\":\"membrane.novelty_pop\",\"params\":{{\"auth_token\":\"{token_hex}\",\"track\":\"overflow_spill\",\"now_secs\":\"201\",\"s3_star_sig\":\"{}\"}}}}",
+                encode_hex(&[0xBB; 64]),
+            );
+            assert!(d2.dispatch_json_rpc_line(&bad_sig_pop).contains("-32012"));
+            let empty_ovf_msg = d2
+                .novelty_gate
+                .as_ref()
+                .expect("gate")
+                .imminent_overflow_inspect_message(0, 201);
+            let empty_ovf_sig = s3_sk.sign(&empty_ovf_msg).to_bytes();
+            let valid_empty_ovf_pop = format!(
+                "{{\"jsonrpc\":\"2.0\",\"id\":703,\"method\":\"membrane.novelty_pop\",\"params\":{{\"auth_token\":\"{token_hex}\",\"track\":\"overflow_spill\",\"now_secs\":\"201\",\"s3_star_sig\":\"{}\"}}}}",
+                encode_hex(&empty_ovf_sig),
+            );
+            assert!(d2.dispatch_json_rpc_line(&valid_empty_ovf_pop).contains("\"result\":null"));
+        }
+
+        // 3rd restart with clock 2000 (> expiry 900) MUST NOT brick on historical expired DTN bundle (F2b)
+        // AND sees both DTN and NoveltyIntakeGate items cleanly consumed!
+        let ledger3 = CustodyLedger::open_with_key(&db_path, [0x55; 32]).expect("reopen3");
+        let mut d3 = MembraneDaemonState::new(
+            ledger3,
+            OcapPolicyConfig::default_calibrated(),
+            group_vk,
+            custodian_pk,
+            tech_pk,
+            coll_pk,
+            token,
+        )
+        .expect("d3 init")
+        .with_host_clock(2000)
+        .with_attested_sovereigns(sovereigns.clone())
+        .expect("d3 sovereigns")
+        .with_novelty_gate(s3_pk, workers.clone(), watchdogs.clone())
+        .expect("d3 novelty")
+        .with_attested_issuers(workers)
+        .expect("d3 issuers")
+        .with_attested_watchdogs(watchdogs)
+        .expect("d3 watchdogs")
+        .with_vault_anchor(vault_policy)
+        .expect("d3 vault");
+        assert_eq!(d3.dtn_pop_seq(), 1);
+        let empty_imm_sig = s3_sk
+            .sign(
+                &d3.novelty_gate
+                    .as_ref()
+                    .expect("gate")
+                    .novelty_consume_message(1, 0, 2000),
+            )
+            .to_bytes();
+        let pop_nov3 = format!(
+            "{{\"jsonrpc\":\"2.0\",\"id\":8,\"method\":\"membrane.novelty_pop\",\"params\":{{\"auth_token\":\"{token_hex}\",\"track\":\"immediate\",\"now_secs\":\"2000\",\"s3_star_sig\":\"{}\"}}}}",
+            encode_hex(&empty_imm_sig),
+        );
+        assert!(d3.dispatch_json_rpc_line(&pop_nov3).contains("\"result\":null"));
+        let dtn_msg_2 = MembraneDaemonState::dtn_pop_signing_payload(&custodian_pk, &tech_pk, 2, 2000);
+        let dtn_sig_2 = encode_hex(&tech_sk.sign(&dtn_msg_2).to_bytes());
+        let pop_dtn3 = format!(
+            "{{\"jsonrpc\":\"2.0\",\"id\":9,\"method\":\"membrane.dtn_pop\",\"params\":{{\"auth_token\":\"{token_hex}\",\"oversight_pk\":\"{}\",\"oversight_sig\":\"{dtn_sig_2}\",\"now_secs\":\"2000\"}}}}",
+            encode_hex(&tech_pk),
+        );
+        assert!(d3.dispatch_json_rpc_line(&pop_dtn3).contains("\"result\":null"));
+
+        let _ = fs::remove_dir_all(&dir);
+    }
+
+    #[test]
+    fn sealed_imminent_overflow_drains_rehydrated_record_across_restart() {
+        let (dir, db_path, _sock) = temp_paths("sealed_imm_ovf");
+        let ledger = CustodyLedger::open_with_key(&db_path, [0x66; 32]).expect("open");
+        let group_sk = SigningKey::from_bytes(&[0x71; 32]);
+        let sov_sk = SigningKey::from_bytes(&[0x72; 32]);
+        let cust_sk = SigningKey::from_bytes(&[0x73; 32]);
+        let tech_sk = SigningKey::from_bytes(&[0x74; 32]);
+        let coll_sk = SigningKey::from_bytes(&[0x75; 32]);
+        let s3_sk = SigningKey::from_bytes(&[0x76; 32]);
+        let w_sk = SigningKey::from_bytes(&[0x77; 32]);
+        let wd_sk = SigningKey::from_bytes(&[0x78; 32]);
+        let token = [0xCC; 32];
+        let token_hex = encode_hex(&token);
+
+        let group_vk = group_sk.verifying_key().to_bytes();
+        let sovereigns: BTreeSet<[u8; 32]> = std::iter::once(sov_sk.verifying_key().to_bytes()).collect();
+        let custodian_pk = cust_sk.verifying_key().to_bytes();
+        let tech_pk = tech_sk.verifying_key().to_bytes();
+        let coll_pk = coll_sk.verifying_key().to_bytes();
+        let s3_pk = s3_sk.verifying_key().to_bytes();
+        let w_pk = w_sk.verifying_key().to_bytes();
+        let wd_pk = wd_sk.verifying_key().to_bytes();
+        let workers: BTreeSet<[u8; 32]> = std::iter::once(w_pk).collect();
+        let watchdogs: BTreeSet<[u8; 32]> = std::iter::once(wd_pk).collect();
+
+        {
+            let mut gate = NoveltyIntakeGate::<Vec<u8>>::from_ledger(
+                1, 64, 8, custodian_pk, s3_pk, workers.clone(), watchdogs.clone(), &ledger,
+            )
+            .expect("gate");
+            let sign_w = |payload: &[u8], ts: u64| {
+                let msg = NoveltyIntakeGate::<Vec<u8>>::worker_imminent_signing_payload(
+                    &custodian_pk, &w_pk, ts, payload,
+                );
+                w_sk.sign(&msg).to_bytes()
+            };
+            assert_eq!(
+                gate.submit_worker_imminent(w_pk, b"fill-1".to_vec(), 100, &sign_w(b"fill-1", 100), &ledger)
+                    .expect("fill-1"),
+                NoveltyAdmission::ImmediateImminenceRelay
+            );
+            assert_eq!(
+                gate.submit_worker_imminent(w_pk, b"ovf-rehyd-1".to_vec(), 100, &sign_w(b"ovf-rehyd-1", 100), &ledger)
+                    .expect("ovf"),
+                NoveltyAdmission::OverflowQuarantine
+            );
+        }
+        drop(ledger);
+
+        let ledger2 = CustodyLedger::open_with_key(&db_path, [0x66; 32]).expect("reopen");
+        let mut d2 = MembraneDaemonState::new(
+            ledger2,
+            OcapPolicyConfig::default_calibrated(),
+            group_vk,
+            custodian_pk,
+            tech_pk,
+            coll_pk,
+            token,
+        )
+        .expect("d2")
+        .with_attested_sovereigns(sovereigns)
+        .expect("sov")
+        .with_novelty_gate(s3_pk, workers, watchdogs)
+        .expect("gate")
+        .with_host_clock(105);
+
+        let ovf_seq = d2
+            .novelty_gate
+            .as_ref()
+            .expect("gate")
+            .next_imminent_overflow_seq()
+            .expect("rehydrated ovf seq");
+        let insp_sig = s3_sk
+            .sign(
+                &d2.novelty_gate
+                    .as_ref()
+                    .expect("gate")
+                    .imminent_overflow_inspect_message(ovf_seq, 105),
+            )
+            .to_bytes();
+        let req = format!(
+            "{{\"jsonrpc\":\"2.0\",\"id\":1,\"method\":\"membrane.novelty_pop\",\"params\":{{\"auth_token\":\"{token_hex}\",\"track\":\"sealed_imminent_overflow\",\"now_secs\":\"105\",\"s3_star_sig\":\"{}\"}}}}",
+            encode_hex(&insp_sig),
+        );
+        let resp = d2.dispatch_json_rpc_line(&req);
+        assert!(
+            resp.contains(&encode_hex(b"ovf-rehyd-1")),
+            "F3: sealed_imminent_overflow must drain rehydrated records across restart: {resp}"
+        );
+        let _ = fs::remove_dir_all(&dir);
+    }
+
+    #[test]
+    fn r19_fixes_f1_through_f7_end_to_end() {
+        assert_eq!(MEMBRANE_METHODS.len(), 28);
+        let (dir, db_path, _sock) = temp_paths("r19_all");
+        let ledger = CustodyLedger::open_with_key(&db_path, [0x77; 32]).expect("open");
+
+        let group_sk = SigningKey::from_bytes(&[0x11; 32]);
+        let sov_sk = SigningKey::from_bytes(&[0x12; 32]);
+        let trn_sk = SigningKey::from_bytes(&[0x13; 32]);
+        let cust_sk = SigningKey::from_bytes(&[0x14; 32]);
+        let tech_sk = SigningKey::from_bytes(&[0x15; 32]);
+        let coll_sk = SigningKey::from_bytes(&[0x16; 32]);
+        let s3_sk = SigningKey::from_bytes(&[0x17; 32]);
+        let forum_sk = SigningKey::from_bytes(&[0x18; 32]);
+        let comm_sk = SigningKey::from_bytes(&[0x19; 32]);
+        let w1_sk = SigningKey::from_bytes(&[0x1A; 32]);
+        let w2_sk = SigningKey::from_bytes(&[0x1B; 32]);
+        let wd1_sk = SigningKey::from_bytes(&[0x1C; 32]);
+        let wd2_sk = SigningKey::from_bytes(&[0x1D; 32]);
+        let wit1_sk = SigningKey::from_bytes(&[0x1E; 32]);
+        let wit2_sk = SigningKey::from_bytes(&[0x1F; 32]);
+        let wit3_sk = SigningKey::from_bytes(&[0x20; 32]);
+
+        let token = [0xDD; 32];
+        let token_hex = encode_hex(&token);
+
+        let group_vk = group_sk.verifying_key().to_bytes();
+        let sov_pk = sov_sk.verifying_key().to_bytes();
+        let cust_pk = cust_sk.verifying_key().to_bytes();
+        let tech_pk = tech_sk.verifying_key().to_bytes();
+        let coll_pk = coll_sk.verifying_key().to_bytes();
+        let s3_pk = s3_sk.verifying_key().to_bytes();
+        let forum_pk = forum_sk.verifying_key().to_bytes();
+        let comm_pk = comm_sk.verifying_key().to_bytes();
+        let w1_pk = w1_sk.verifying_key().to_bytes();
+        let w2_pk = w2_sk.verifying_key().to_bytes();
+        let wd1_pk = wd1_sk.verifying_key().to_bytes();
+        let wd2_pk = wd2_sk.verifying_key().to_bytes();
+        let wit1_pk = wit1_sk.verifying_key().to_bytes();
+        let wit2_pk = wit2_sk.verifying_key().to_bytes();
+        let wit3_pk = wit3_sk.verifying_key().to_bytes();
+
+        let sovereigns: BTreeSet<[u8; 32]> = [sov_pk].into_iter().collect();
+        let community: BTreeSet<[u8; 32]> = [comm_pk].into_iter().collect();
+        let forums: BTreeSet<[u8; 32]> = [forum_pk].into_iter().collect();
+        let workers: BTreeSet<[u8; 32]> = [w1_pk].into_iter().collect();
+        let watchdogs: BTreeSet<[u8; 32]> = [wd1_pk, wd2_pk].into_iter().collect();
+
+        // Hydrate WaiverPerimeterLedger and PartitionDutyCycleGuard via CONTINGENCY_TAPE:
+        let perim = [0xAB; 32];
+        let waiver_msg = WaiverPerimeterLedger::policy_message(&cust_pk, &forum_pk, &perim, 20, 1, 10, 100, 12);
+        let waiver = WaiverPerimeterLedger::from_ledger(
+            cust_pk,
+            forum_pk,
+            perim,
+            20,
+            1,
+            10,
+            100,
+            12,
+            &forum_sk.sign(&waiver_msg).to_bytes(),
+            &ledger,
+        )
+        .expect("waiver");
+        let grp_set: BTreeSet<[u8; 32]> = [wit1_pk, wit2_pk, wit3_pk].into_iter().collect();
+        let part_msg = PartitionDutyCycleGuard::policy_message(
+            &cust_pk, &forum_pk, &s3_pk, 10, 40, 15, 3, 5, &grp_set,
+        );
+        let part_guard = PartitionDutyCycleGuard::from_ledger(
+            10,
+            40,
+            15,
+            3,
+            5,
+            cust_pk,
+            forum_pk,
+            s3_pk,
+            grp_set,
+            &forum_sk.sign(&part_msg).to_bytes(),
+            &ledger,
+        )
+        .expect("part_guard");
+
+        let mut d = MembraneDaemonState::new(
+            ledger,
+            OcapPolicyConfig::default_calibrated(),
+            group_vk,
+            cust_pk,
+            tech_pk,
+            coll_pk,
+            token,
+        )
+        .expect("d")
+        .with_attested_sovereigns(sovereigns.clone())
+        .expect("sov")
+        .with_attested_community_issuers(community.clone())
+        .expect("comm")
+        .with_attested_external_forums(forums.clone())
+        .expect("forums")
+        .with_attested_issuers(workers.clone())
+        .expect("issuers")
+        .with_attested_watchdogs(watchdogs.clone())
+        .expect("watchdogs")
+        .with_novelty_gate(s3_pk, workers.clone(), watchdogs.clone())
+        .expect("gate")
+        .with_allostatic_care(100, 30, 50)
+        .expect("care")
+        .with_waiver_ledger(waiver)
+        .expect("waiver")
+        .with_partition_guard(part_guard)
+        .expect("part_guard")
+        .with_host_clock(100);
+
+        for wit in [wit1_pk, wit2_pk, wit3_pk] {
+            d.rehab_registry.insert(wit, RehabLattice::new_active_for(wit));
+        }
+        let mk_wit_json = |sk: &SigningKey, subj: &[u8; 32], cond: i64, dig: [u8; 32]| -> String {
+            let w = SignedWitness {
+                issuer: sk.verifying_key().to_bytes(),
+                subject: *subj,
+                epoch: 0,
+                conductance_millionths: cond,
+                digest: dig,
+            };
+            let mut m = [0_u8; 16 + stoch_crdt::WITNESS_PAYLOAD_LEN];
+            m[0..16].copy_from_slice(DOMAIN_WITNESS_V1);
+            m[16..].copy_from_slice(&w.canonical_payload());
+            let sig = sk.sign(&m).to_bytes();
+            format!(
+                "{{\"issuer\":\"{}\",\"subject\":\"{}\",\"epoch\":0,\"conductance_millionths\":{cond},\"digest\":\"{}\",\"issuer_sig\":\"{}\"}}",
+                encode_hex(&w.issuer),
+                encode_hex(subj),
+                encode_hex(&dig),
+                encode_hex(&sig),
+            )
+        };
+        let subj = [0xEE; 32];
+        // F1: insufficient quorum (< 2*1 + 1 = 3) MUST fail closed with -32012 (never false ok):
+        let q_fail = format!(
+            "{{\"jsonrpc\":\"2.0\",\"id\":1,\"method\":\"membrane.reconcile_witness\",\"params\":{{\"auth_token\":\"{token_hex}\",\"subject\":\"{}\",\"epoch\":0,\"max_byzantine\":1,\"custody_epoch\":0,\"envelopes\":[{}]}}}}",
+            encode_hex(&subj),
+            mk_wit_json(&wit1_sk, &subj, 800_000, [0x01; 32]),
+        );
+        assert!(d.dispatch_json_rpc_line(&q_fail).contains("-32012"));
+
+        // F1: Conflicted witness equivocation persists EquivocationCertificate and exposes conservative min:
+        let q_conf = format!(
+            "{{\"jsonrpc\":\"2.0\",\"id\":2,\"method\":\"membrane.reconcile_witness\",\"params\":{{\"auth_token\":\"{token_hex}\",\"subject\":\"{}\",\"epoch\":0,\"max_byzantine\":1,\"custody_epoch\":0,\"envelopes\":[{},{},{},{}]}}}}",
+            encode_hex(&subj),
+            mk_wit_json(&wit1_sk, &subj, 800_000, [0x01; 32]),
+            mk_wit_json(&wit1_sk, &subj, 400_000, [0x02; 32]),
+            mk_wit_json(&wit2_sk, &subj, 800_000, [0x03; 32]),
+            mk_wit_json(&wit3_sk, &subj, 750_000, [0x04; 32]),
+        );
+        let conf_resp = d.dispatch_json_rpc_line(&q_conf);
+        assert!(
+            conf_resp.contains("\"conflicted\":true")
+                && conf_resp.contains("\"conservative_min_millionths\":\"400000\"")
+                && conf_resp.contains("\"equivocations_persisted\":1"),
+            "unexpected conf_resp: {conf_resp}"
+        );
+
+        // F6(a): Tripping PartitionDutyCycleGuard zeros wit2 weight -> active quorum drops to 2 (<3) -> F1 error!
+        let part_req = format!(
+            "{{\"jsonrpc\":\"2.0\",\"id\":3,\"method\":\"membrane.partition_record\",\"params\":{{\"auth_token\":\"{token_hex}\",\"group_id\":\"{}\",\"duration_epochs\":\"11\",\"now_secs\":\"100\"}}}}",
+            encode_hex(&wit2_pk),
+        );
+        assert!(d.dispatch_json_rpc_line(&part_req).contains("\"witness_weight_zero\":true"));
+        let q_post_part = format!(
+            "{{\"jsonrpc\":\"2.0\",\"id\":4,\"method\":\"membrane.reconcile_witness\",\"params\":{{\"auth_token\":\"{token_hex}\",\"subject\":\"{}\",\"epoch\":0,\"max_byzantine\":1,\"custody_epoch\":0,\"envelopes\":[{},{},{}]}}}}",
+            encode_hex(&subj),
+            mk_wit_json(&wit1_sk, &subj, 800_000, [0x01; 32]),
+            mk_wit_json(&wit2_sk, &subj, 800_000, [0x03; 32]),
+            mk_wit_json(&wit3_sk, &subj, 750_000, [0x04; 32]),
+        );
+        assert!(d.dispatch_json_rpc_line(&q_post_part).contains("-32012"));
+        // Clear partition standdown via corroborated + s3_star:
+        let digest = [0xAA; 32];
+        let (st_before, c_msg) = {
+            let guard = d.partition_guard.as_ref().expect("g");
+            let st_b = guard.status(&wit2_pk, 100);
+            let msg = guard.reconciliation_message(&wit2_pk, st_b.stand_down_seq, &digest, 100);
+            (st_b, msg)
+        };
+        let _ = st_before;
+        let clr1 = format!(
+            "{{\"jsonrpc\":\"2.0\",\"id\":5,\"method\":\"membrane.partition_clear\",\"params\":{{\"auth_token\":\"{token_hex}\",\"stage\":\"corroborated\",\"group_id\":\"{}\",\"digest\":\"{}\",\"signature\":\"{}\",\"now_secs\":\"100\"}}}}",
+            encode_hex(&wit2_pk),
+            encode_hex(&digest),
+            encode_hex(&forum_sk.sign(&c_msg).to_bytes()),
+        );
+        assert!(d.dispatch_json_rpc_line(&clr1).contains("\"stand_down_latched\":false"));
+
+        // F7: Flooding pack_level1_cue does NOT throttle handle_seal_and_step!
+        for i in 0..3 {
+            let p_req = format!(
+                "{{\"jsonrpc\":\"2.0\",\"id\":{},\"method\":\"membrane.pack_level1_cue\",\"params\":{{\"auth_token\":\"{token_hex}\",\"now_secs\":\"100\",\"regime_tag\":0,\"binding_axis_tag\":0,\"codd_status_tag\":0,\"algedonic\":false}}}}",
+                10 + i
+            );
+            let pr = d.dispatch_json_rpc_line(&p_req);
+            if i < 1 {
+                assert!(pr.contains("\"packed_byte\":"));
+            } else {
+                assert!(pr.contains("-32012"));
+            }
+        }
+
+        // Helper to build a seal_and_step cert + BASIN_RECEIPT:
+        let mut cert_seq = 1_u64;
+        let mut send_step = |daemon: &mut MembraneDaemonState,
+                             state_json: &str,
+                             ucan: u8,
+                             now_ts: u64,
+                             rev_att: Option<(&SigningKey, &[u8; 32])>|
+         -> String {
+            let u_str = format!("{{\"state\":{state_json}}}");
+            let u_bytes = u_str.as_bytes();
+            let u_dig = stoch_custody::canonical_envelope_digest(u_bytes).expect("dig");
+            let mut bi = BasinAttestationInput {
+                receipt_id: [ucan; 32],
+                step_seq: cert_seq,
+                issuer_pk: comm_pk,
+                fpic_granted: true,
+                delta_status_zero: true,
+                envelope_digest: u_dig,
+                valid_ts: 90,
+                tx_ts: 95,
+                expires_at_ts: 500,
+                theta_basin_millionths: 10,
+                issuer_sig: [0; 64],
+            };
+            bi.issuer_sig = comm_sk.sign(&canonical_basin_signing_payload(&bi)).to_bytes();
+            let breq = format!(
+                "{{\"jsonrpc\":\"2.0\",\"id\":900,\"method\":\"membrane.record_basin_receipt\",\"params\":{{\"auth_token\":\"{token_hex}\",\"receipt_id\":\"{}\",\"step_seq\":\"{}\",\"issuer_pk\":\"{}\",\"fpic_granted\":true,\"delta_status_zero\":true,\"envelope_digest\":\"{}\",\"valid_ts\":\"90\",\"tx_ts\":\"95\",\"expires_at_ts\":\"500\",\"theta_basin_millionths\":10,\"issuer_sig\":\"{}\"}}}}",
+                encode_hex(&bi.receipt_id),
+                bi.step_seq,
+                encode_hex(&comm_pk),
+                encode_hex(&u_dig),
+                encode_hex(&bi.issuer_sig),
+            );
+            assert!(daemon.dispatch_json_rpc_line(&breq).contains("\"receipt_id\":"));
+
+            let mut cert = TransportDelegationCert {
+                sovereign_pk: sov_pk,
+                transport_pk: trn_sk.verifying_key().to_bytes(),
+                delegation_seq: cert_seq,
+                issued_at: 95,
+                ttl_secs: 600,
+                sovereign_sig: [0; 64],
+                transport_pop_sig: [0; 64],
+            };
+            cert_seq += 1;
+            cert.sovereign_sig = sov_sk.sign(&cert.canonical_payload()).to_bytes();
+            cert.transport_pop_sig = trn_sk.sign(&cert.pop_message()).to_bytes();
+            let mut ctrl_msg = DOMAIN_CONTROL_TAPE_V1.to_vec();
+            ctrl_msg.extend_from_slice(u_bytes);
+            let ctrl_sig = trn_sk.sign(&ctrl_msg).to_bytes();
+            let rev_field = match rev_att {
+                Some((v_sk, v_pk)) => {
+                    let r_msg = ReversibilityAttestation::signing_payload(
+                        &cust_pk, v_pk, &u_dig, 100, 100,
+                    );
+                    let r_sig = v_sk.sign(&r_msg).to_bytes();
+                    format!(
+                        ",\"reversibility_attestation\":{{\"verifier_pk\":\"{}\",\"verifier_sig\":\"{}\"}}",
+                        encode_hex(v_pk),
+                        encode_hex(&r_sig),
+                    )
+                }
+                None => String::new(),
+            };
+            let req = format!(
+                "{{\"jsonrpc\":\"2.0\",\"id\":20,\"method\":\"membrane.seal_and_step\",\"params\":{{\"auth_token\":\"{token_hex}\",\"cert\":{{\"sovereign_pk\":\"{}\",\"transport_pk\":\"{}\",\"delegation_seq\":\"{}\",\"issued_at\":\"{}\",\"ttl_secs\":\"{}\",\"sovereign_sig\":\"{}\",\"transport_pop_sig\":\"{}\"}},\"control_sig\":\"{}\",\"canonical_u_hex\":\"{}\",\"ucan_cid\":\"{}\",\"envelope_digest\":\"{}\",\"valid_ts\":\"100\",\"tx_ts\":\"100\",\"now_secs\":\"{now_ts}\"{rev_field}}}}}",
+                encode_hex(&cert.sovereign_pk),
+                encode_hex(&cert.transport_pk),
+                cert.delegation_seq,
+                cert.issued_at,
+                cert.ttl_secs,
+                encode_hex(&cert.sovereign_sig),
+                encode_hex(&cert.transport_pop_sig),
+                encode_hex(&ctrl_sig),
+                encode_hex(u_bytes),
+                encode_hex(&[ucan; 32]),
+                encode_hex(&u_dig),
+            );
+            daemon.dispatch_json_rpc_line(&req)
+        };
+
+        // F5 + F7: straddle state claiming externally_verified_reversible:true WITHOUT verifier_sig fails closed to IrreversibleProbeRefused (regime_tag:4) and NOT throttled by pack_level1_cue!
+        let straddle_self = "{\"l\":300000,\"u\":700000,\"c\":500000,\"b\":50000,\"r\":1000000,\"n_eff\":100000,\"defect\":0,\"tts\":100,\"ttr_eff\":50,\"accept_threshold\":500000,\"band_width\":50000,\"instrument_sealed\":true,\"guards\":[100000,100000,100000,100000,100000,100000,100000],\"reversible\":true,\"divisible\":true,\"linear\":true,\"externally_verified_reversible\":true,\"vital_floor_breached\":false,\"gov_floor_breached\":false,\"gov_corrupt\":false,\"lethal_omission\":false,\"reopen_sealed\":false,\"clocks_missing\":false,\"basin_unverified\":false}";
+        let r_unattested = send_step(&mut d, straddle_self, 0xA1, 100, None);
+        assert!(
+            r_unattested.contains("\"regime_tag\":4")
+                && r_unattested.contains("\"level1_cue_throttled\":false"),
+            "F5/F7 failed: {r_unattested}"
+        );
+        let r_step_throttle = send_step(&mut d, straddle_self, 0xA4, 100, None);
+        assert!(
+            r_step_throttle.contains("\"level1_cue_byte\":null")
+                && r_step_throttle.contains("\"level1_cue_throttled\":true"),
+            "2nd same-second non-halt seal_and_step cue must still obey 10 bits/s ceiling: {r_step_throttle}"
+        );
+        d.advance_host_clock(101).expect("101");
+        let r_attested = send_step(&mut d, straddle_self, 0xA2, 101, Some((&tech_sk, &tech_pk)));
+        assert!(
+            r_attested.contains("\"regime_tag\":1"),
+            "F5 valid verifier attestation should allow ReversibleFractionalProbe: {r_attested}"
+        );
+
+        // F6(a): Allostatic wear breach couples into seal_and_step forcing InwardAction (regime_tag:2)!
+        let care_req = format!(
+            "{{\"jsonrpc\":\"2.0\",\"id\":25,\"method\":\"membrane.allostatic_care_step\",\"params\":{{\"auth_token\":\"{token_hex}\",\"action\":\"wear\",\"units\":\"75\",\"now_secs\":\"101\"}}}}"
+        );
+        assert!(d.dispatch_json_rpc_line(&care_req).contains("\"vital_floor_breached\":true"));
+        d.advance_host_clock(102).expect("102");
+        let healthy_state = "{\"l\":300000,\"u\":700000,\"c\":900000,\"b\":50000,\"r\":1000000,\"n_eff\":100000,\"defect\":0,\"tts\":100,\"ttr_eff\":50,\"accept_threshold\":500000,\"band_width\":50000,\"instrument_sealed\":true,\"guards\":[900000,900000,900000,900000,900000,900000,900000],\"reversible\":true,\"vital_floor_breached\":false,\"gov_floor_breached\":false,\"gov_corrupt\":false,\"lethal_omission\":false,\"reopen_sealed\":false,\"clocks_missing\":false,\"basin_unverified\":false}";
+        let r_inward = send_step(&mut d, healthy_state, 0xA3, 102, None);
+        assert!(
+            r_inward.contains("\"regime_tag\":2"),
+            "allostatic breach must override vital_floor_breached=false to InwardAction: {r_inward}"
+        );
+
+        // F6(c): Attested counter-inductive reopen + F6(a) waiver + lineage exit endpoints:
+        let rationale = "superset frame";
+        let sup_dig = [0x66; 32];
+        let re_msg = ReopenEscrowAttestation::signing_payload(
+            &cust_pk,
+            &tech_pk,
+            1,
+            1,
+            100,
+            102,
+            2,
+            &sup_dig,
+            rationale.as_bytes(),
+        );
+        let re_req = format!(
+            "{{\"jsonrpc\":\"2.0\",\"id\":26,\"method\":\"membrane.counter_inductive_reopen\",\"params\":{{\"auth_token\":\"{token_hex}\",\"escrow_verifier_pk\":\"{}\",\"escrow_deposit\":\"2\",\"superset_frame_digest\":\"{}\",\"prior_control_seq\":\"1\",\"valid_ts\":\"100\",\"tx_ts\":\"102\",\"escrow_verifier_sig\":\"{}\",\"rationale_utf8\":\"{rationale}\"}}}}",
+            encode_hex(&tech_pk),
+            encode_hex(&sup_dig),
+            encode_hex(&tech_sk.sign(&re_msg).to_bytes()),
+        );
+        assert!(d.dispatch_json_rpc_line(&re_req).contains("\"seq\":\"1\""));
+
+        let lease_id = [0x71; 32];
+        let lease_msg = EmergencyLease::issue_message(&lease_id, 100, 105, 0, true, &perim, &cust_pk);
+        let w_reg = format!(
+            "{{\"jsonrpc\":\"2.0\",\"id\":27,\"method\":\"membrane.waiver_register\",\"params\":{{\"auth_token\":\"{token_hex}\",\"lease_id\":\"{}\",\"issued_epoch\":\"100\",\"sunset_epoch\":\"105\",\"max_renewals\":0,\"reversible_non_halt_constraint\":true,\"perimeter_id\":\"{}\",\"external_forum_pk\":\"{}\",\"external_forum_sig\":\"{}\",\"now_secs\":\"102\"}}}}",
+            encode_hex(&lease_id),
+            encode_hex(&perim),
+            encode_hex(&forum_pk),
+            encode_hex(&forum_sk.sign(&lease_msg).to_bytes()),
+        );
+        assert!(d.dispatch_json_rpc_line(&w_reg).contains("\"registered\":true"));
+
+        // F3: Admit worker novelty under w1_pk, rotate to w2_pk, restart daemon with ONLY w2_pk!
+        let w1_nov_msg = NoveltyIntakeGate::<Vec<u8>>::worker_imminent_signing_payload(
+            &cust_pk, &w1_pk, 102, b"old-key-alert",
+        );
+        let w1_nov_req = format!(
+            "{{\"jsonrpc\":\"2.0\",\"id\":28,\"method\":\"membrane.novelty_submit\",\"params\":{{\"auth_token\":\"{token_hex}\",\"track\":\"worker_imminent\",\"signer_pk\":\"{}\",\"payload_utf8\":\"old-key-alert\",\"now_secs\":\"102\",\"signature\":\"{}\"}}}}",
+            encode_hex(&w1_pk),
+            encode_hex(&w1_sk.sign(&w1_nov_msg).to_bytes()),
+        );
+        assert!(d.dispatch_json_rpc_line(&w1_nov_req).contains("\"ImmediateImminenceRelay\""));
+
+        let new_w: BTreeSet<[u8; 32]> = [w2_pk].into_iter().collect();
+        let ret_w: BTreeSet<[u8; 32]> = [w1_pk].into_iter().collect();
+        let empty_wd: BTreeSet<[u8; 32]> = BTreeSet::new();
+        let era_msg = NoveltyIntakeGate::<Vec<u8>>::key_era_message(
+            &cust_pk, &s3_pk, 1, &new_w, &watchdogs, &ret_w, &empty_wd, 102,
+        );
+        let rot_req = format!(
+            "{{\"jsonrpc\":\"2.0\",\"id\":29,\"method\":\"membrane.novelty_rotate_keys\",\"params\":{{\"auth_token\":\"{token_hex}\",\"era_seq\":\"1\",\"active_workers\":[\"{}\"],\"active_watchdogs\":[\"{}\",\"{}\"],\"retired_workers\":[\"{}\"],\"now_secs\":\"102\",\"s3_star_sig\":\"{}\"}}}}",
+            encode_hex(&w2_pk),
+            encode_hex(&wd1_pk),
+            encode_hex(&wd2_pk),
+            encode_hex(&w1_pk),
+            encode_hex(&s3_sk.sign(&era_msg).to_bytes()),
+        );
+        assert!(d.dispatch_json_rpc_line(&rot_req).contains("\"rotated\":true"));
+
+        // F4: Trigger T5 watchdog overflow halt across wd1 + wd2 via daemon RPC, then release via membrane.halt_release!
+        for (idx, (sk, pk, msg_bytes)) in [
+            (&wd1_sk, &wd1_pk, b"t5-wd1".as_slice()),
+            (&wd2_sk, &wd2_pk, b"t5-wd2".as_slice()),
+        ]
+        .into_iter()
+        .enumerate()
+        {
+            let sig = sk
+                .sign(&NoveltyIntakeGate::<Vec<u8>>::watchdog_clock_signing_payload(
+                    &cust_pk, pk, 102, msg_bytes,
+                ))
+                .to_bytes();
+            let req = format!(
+                "{{\"jsonrpc\":\"2.0\",\"id\":{},\"method\":\"membrane.novelty_submit\",\"params\":{{\"auth_token\":\"{token_hex}\",\"track\":\"watchdog_clock\",\"signer_pk\":\"{}\",\"payload_utf8\":\"{}\",\"now_secs\":\"102\",\"signature\":\"{}\"}}}}",
+                30 + idx,
+                encode_hex(pk),
+                std::str::from_utf8(msg_bytes).expect("utf8"),
+                encode_hex(&sig),
+            );
+            let resp = d.dispatch_json_rpc_line(&req);
+            if idx == 1 {
+                assert!(resp.contains("\"OverflowQuarantine\""), "expected T5 halt on 2nd watchdog: {resp}");
+            }
+        }
+        assert!(d.halt_latch.is_latched());
+        let rel_digest = [0x9F; 32];
+        let rel_msg = d.halt_latch.release_message(102, &rel_digest);
+        let rel_req = format!(
+            "{{\"jsonrpc\":\"2.0\",\"id\":33,\"method\":\"membrane.halt_release\",\"params\":{{\"auth_token\":\"{token_hex}\",\"release_epoch\":\"102\",\"verification_digest\":\"{}\",\"technical_sig\":\"{}\",\"collegiate_sig\":\"{}\"}}}}",
+            encode_hex(&rel_digest),
+            encode_hex(&tech_sk.sign(&rel_msg).to_bytes()),
+            encode_hex(&coll_sk.sign(&rel_msg).to_bytes()),
+        );
+        assert!(d.dispatch_json_rpc_line(&rel_req).contains("\"latched\":false"));
+        assert!(!d.halt_latch.is_latched());
+
+        // Check lineage_exit endpoint cleanly verifies signed exit attestation:
+        let target_exit = [0x5E; 32];
+        let mut exit_basin = BasinAttestationInput {
+            receipt_id: [0x5B; 32],
+            step_seq: 99,
+            issuer_pk: comm_pk,
+            fpic_granted: true,
+            delta_status_zero: true,
+            envelope_digest: target_exit,
+            valid_ts: 80,
+            tx_ts: 90,
+            expires_at_ts: 500,
+            theta_basin_millionths: 42_000,
+            issuer_sig: [0; 64],
+        };
+        exit_basin.issuer_sig = comm_sk.sign(&canonical_basin_signing_payload(&exit_basin)).to_bytes();
+        d.ledger
+            .record_basin_attestation_for_issuers(&cust_pk, &community, &exit_basin)
+            .expect("exit basin");
+        let exit_att = LineageExitAttestation {
+            custodian_pk: cust_pk,
+            basin_receipt_id: exit_basin.receipt_id,
+            external_forum_pk: forum_pk,
+            external_forum_sig: [0; 64],
+            pro_rata_liability_settled: true,
+            escrow_deposited_millionths: 100,
+            required_escrow_millionths: 50,
+            conservative_default_bond_charged_millionths: 0,
+            exiting_unit_obstruction_found: false,
+            principal_obstructing_past_deadline: false,
+            fpic_biophysical_scope_only: true,
+            certified_epoch: 102,
+        };
+        let exit_sig = forum_sk.sign(&exit_att.signing_payload(&target_exit)).to_bytes();
+        let exit_req = format!(
+            "{{\"jsonrpc\":\"2.0\",\"id\":34,\"method\":\"membrane.lineage_exit\",\"params\":{{\"auth_token\":\"{token_hex}\",\"target_id\":\"{}\",\"basin_receipt_id\":\"{}\",\"now_secs\":\"102\",\"attestation\":{{\"basin_receipt_id\":\"{}\",\"external_forum_pk\":\"{}\",\"external_forum_sig\":\"{}\",\"pro_rata_liability_settled\":true,\"escrow_deposited_millionths\":100,\"required_escrow_millionths\":50,\"conservative_default_bond_charged_millionths\":0,\"exiting_unit_obstruction_found\":false,\"principal_obstructing_past_deadline\":false,\"fpic_biophysical_scope_only\":true,\"certified_epoch\":\"102\"}}}}}}",
+            encode_hex(&target_exit),
+            encode_hex(&exit_basin.receipt_id),
+            encode_hex(&exit_basin.receipt_id),
+            encode_hex(&forum_pk),
+            encode_hex(&exit_sig),
+        );
+        assert!(d.dispatch_json_rpc_line(&exit_req).contains("\"AuthorizedCleanExit\""));
+
+        // Restart daemon with ONLY w2_pk (w1_pk retired!): MUST rehydrate cleanly and keep allostatic wear + novelty alert!
+        drop(d);
+        let ledger2 = CustodyLedger::open_with_key(&db_path, [0x77; 32]).expect("reopen2");
+        let d2 = MembraneDaemonState::new(
+            ledger2,
+            OcapPolicyConfig::default_calibrated(),
+            group_vk,
+            cust_pk,
+            tech_pk,
+            coll_pk,
+            token,
+        )
+        .expect("d2")
+        .with_attested_sovereigns(sovereigns)
+        .expect("sov2")
+        .with_attested_issuers(new_w.clone())
+        .expect("iss2")
+        .with_attested_watchdogs(watchdogs.clone())
+        .expect("wd2")
+        .with_novelty_gate(s3_pk, new_w, watchdogs)
+        .expect("gate2")
+        .with_allostatic_care(100, 30, 50)
+        .expect("care2")
+        .with_waiver_policy(
+            forum_pk,
+            perim,
+            20,
+            1,
+            10,
+            100,
+            12,
+            &forum_sk.sign(&waiver_msg).to_bytes(),
+        )
+        .expect("waiver2")
+        .with_partition_policy(
+            10,
+            40,
+            15,
+            3,
+            5,
+            forum_pk,
+            s3_pk,
+            [wit1_pk, wit2_pk, wit3_pk].into_iter().collect(),
+            &forum_sk.sign(&part_msg).to_bytes(),
+        )
+        .expect("part2")
+        .with_host_clock(105);
+        assert_eq!(d2.allostatic_care.as_ref().expect("c2").w_allostatic(), 75);
+        assert!(d2.allostatic_care.as_ref().expect("c2").vital_floor_breached());
+        assert_eq!(d2.novelty_gate.as_ref().expect("g2").rehydrated_immediate_len(), 1);
+        assert!(!d2.halt_latch.is_latched());
+
+        let _ = fs::remove_dir_all(&dir);
+    }
+
+    #[test]
