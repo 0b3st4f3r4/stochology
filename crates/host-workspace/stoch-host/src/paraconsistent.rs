@@ -70,11 +70,12 @@ const T2_MISSING_SLOT: MissingSlot = match MissingSlot::new(2) {
 
 /// Coupled Regime wrapper around [`stoch_core::step`] coupled with Belnap--Dunn [`FdeState`] (`4A + 4-R2`).
 ///
-/// Survival latency, governance-channel integrity, and clock-loss (`T5`) preempt any epistemic
-/// gap or glut. Under `FdeState::False`, post-guard Q3 action regimes (`BufferedAction`,
-/// `ReversibleFractionalProbe`, `IrreversibleProbeRefused`, and `Err(ProbeUnderflow)`) fold
-/// safely to `Ok(Regime::NoAction)`, while `Incomplete`, `reopen_sealed`, step floors, `T7`,
-/// and `LethalOmissionImpasse` remain untouched ahead of Q3.
+/// Survival latency, governance-channel integrity, clock-loss (`T5`), step floors (`InwardAction`),
+/// `T7` unverified basin quarantine (`Quarantine { missing: MissingSlot::T7 }`), and binary
+/// `LethalOmissionImpasse` preempt any epistemic gap or glut. Under `FdeState::False`, post-guard
+/// Q3 action regimes (`BufferedAction`, `ReversibleFractionalProbe`, `IrreversibleProbeRefused`,
+/// and `Err(ProbeUnderflow)`) fold safely to `Ok(Regime::NoAction)`, while `Incomplete`,
+/// `reopen_sealed`, step floors, `T7`, and `LethalOmissionImpasse` remain untouched ahead of Q3.
 pub fn step_paraconsistent(s: &State, epistemic_state: FdeState) -> Result<Regime, Error> {
     let base = step(s);
     match epistemic_state {
@@ -94,10 +95,12 @@ pub fn step_paraconsistent(s: &State, epistemic_state: FdeState) -> Result<Regim
                 cause:
                     HaltCause::SurvivalLatency
                     | HaltCause::SurvivalAndGovernance
-                    | HaltCause::GovernanceChannel,
+                    | HaltCause::GovernanceChannel
+                    | HaltCause::LethalOmissionImpasse,
             })
+            | Ok(Regime::InwardAction { .. })
             | Ok(Regime::Quarantine {
-                missing: MissingSlot::T5,
+                missing: MissingSlot::T5 | MissingSlot::T7,
             }) => base,
             _ => Ok(Regime::Quarantine {
                 missing: MissingSlot::T1,
@@ -108,10 +111,12 @@ pub fn step_paraconsistent(s: &State, epistemic_state: FdeState) -> Result<Regim
                 cause:
                     HaltCause::SurvivalLatency
                     | HaltCause::SurvivalAndGovernance
-                    | HaltCause::GovernanceChannel,
+                    | HaltCause::GovernanceChannel
+                    | HaltCause::LethalOmissionImpasse,
             })
+            | Ok(Regime::InwardAction { .. })
             | Ok(Regime::Quarantine {
-                missing: MissingSlot::T5,
+                missing: MissingSlot::T5 | MissingSlot::T7,
             }) => base,
             _ => Ok(Regime::Quarantine {
                 missing: T2_MISSING_SLOT,
@@ -281,6 +286,64 @@ mod tests {
             step_with_claim(&healthy, unsealable_known_gap),
             Ok(Regime::Quarantine {
                 missing: MissingSlot::T1
+            })
+        );
+
+        // Both, Neither, and unsealable Filter1Claim must NEVER mask LethalOmissionImpasse,
+        // VitalFloor / GovernanceFloor InwardAction, or Quarantine(T7).
+        for ep in [FdeState::Both, FdeState::Neither] {
+            assert_eq!(
+                step_paraconsistent(&lethal, ep),
+                Ok(Regime::AlgedonicHalt {
+                    cause: HaltCause::LethalOmissionImpasse
+                })
+            );
+            assert_eq!(
+                step_paraconsistent(&floored, ep),
+                Ok(Regime::InwardAction {
+                    breached: Constraint::VitalFloor
+                })
+            );
+        }
+        assert_eq!(
+            step_with_claim(&lethal, unsealable_known_gap),
+            Ok(Regime::AlgedonicHalt {
+                cause: HaltCause::LethalOmissionImpasse
+            })
+        );
+        let gov_floor_params = Params::new(200, 100, true, false, true, false, thresh);
+        let gov_floored = sealed_state(buffered_bounds, cap, guards, gov_floor_params);
+        assert_eq!(
+            step_paraconsistent(&gov_floored, FdeState::Both),
+            Ok(Regime::InwardAction {
+                breached: Constraint::GovernanceFloor
+            })
+        );
+        assert_eq!(
+            step_paraconsistent(&gov_floored, FdeState::Neither),
+            Ok(Regime::InwardAction {
+                breached: Constraint::GovernanceFloor
+            })
+        );
+        let t7_params =
+            Params::new(200, 100, true, false, false, false, thresh).with_basin_unverified(true);
+        let t7_unverified = sealed_state(buffered_bounds, cap, guards, t7_params);
+        assert_eq!(
+            step_paraconsistent(&t7_unverified, FdeState::Both),
+            Ok(Regime::Quarantine {
+                missing: MissingSlot::T7
+            })
+        );
+        assert_eq!(
+            step_paraconsistent(&t7_unverified, FdeState::Neither),
+            Ok(Regime::Quarantine {
+                missing: MissingSlot::T7
+            })
+        );
+        assert_eq!(
+            step_with_claim(&t7_unverified, unsealable_known_gap),
+            Ok(Regime::Quarantine {
+                missing: MissingSlot::T7
             })
         );
     }

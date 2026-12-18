@@ -3,13 +3,16 @@
 //! Ensures no untrusted caller (such as a compromised TypeScript/OpenClaw plugin) can
 //! forge `ControlTape::Attested` or bypass linear `SPENT_UCANS` / `BASIN_RECEIPTS` checks.
 
+use std::collections::BTreeSet;
+
 use ed25519_dalek::{Signature, VerifyingKey};
 use stoch_core::{
     Bounds, Capacity, ControlTape, Guards, Params, Sentence, State, Transcript,
 };
 use stoch_crdt::SpentCapabilities;
 use stoch_custody::{
-    canonical_basin_signing_payload, BasinAttestationInput, BasinAttestationRecord, CustodyLedger,
+    canonical_basin_signing_payload, canonical_envelope_digest, BasinAttestationInput,
+    BasinAttestationRecord, CustodyLedger,
 };
 
 use crate::config::OcapPolicyConfig;
@@ -19,6 +22,72 @@ use crate::HostError;
 
 /// Domain-separation prefix for signing canonical `u_t` control-tape payloads (`21` bytes).
 pub const DOMAIN_CONTROL_TAPE_V1: &[u8] = b"STOCH_CONTROL_TAPE_V1";
+
+/// Domain-separation prefix for independent external reversibility verification (`27` bytes).
+pub const DOMAIN_REVERSIBILITY_ATTEST_V1: &[u8] = b"STOCH_REVERSIBILITY_ATTEST_V1";
+
+/// External technical-verifier attestation certifying `externally_verified_reversible` for one
+/// sealed `u_t` control envelope (`F5`, preventing operational caller self-certification).
+#[derive(Clone, Copy, PartialEq, Eq, Debug)]
+pub struct ReversibilityAttestation {
+    /// Verifying key of the external technical verifier (`!= custodian_pk` and allowlisted).
+    pub verifier_pk: [u8; 32],
+    /// Strict Ed25519 signature over [`Self::signing_payload`].
+    pub verifier_sig: [u8; 64],
+}
+
+impl ReversibilityAttestation {
+    /// Canonical domain-separated message signed by an external verifier (`DOMAIN_REVERSIBILITY_ATTEST_V1 || custodian_pk || verifier_pk || envelope_digest || valid_ts || tx_ts`).
+    #[must_use]
+    pub fn signing_payload(
+        custodian_pk: &[u8; 32],
+        verifier_pk: &[u8; 32],
+        envelope_digest: &[u8; 32],
+        valid_ts: u64,
+        tx_ts: u64,
+    ) -> Vec<u8> {
+        let mut msg = Vec::with_capacity(DOMAIN_REVERSIBILITY_ATTEST_V1.len() + 112);
+        msg.extend_from_slice(DOMAIN_REVERSIBILITY_ATTEST_V1);
+        msg.extend_from_slice(custodian_pk);
+        msg.extend_from_slice(verifier_pk);
+        msg.extend_from_slice(envelope_digest);
+        msg.extend_from_slice(&valid_ts.to_le_bytes());
+        msg.extend_from_slice(&tx_ts.to_le_bytes());
+        msg
+    }
+
+    /// Validates verifier allowlist membership, custodian separation, and strict Ed25519 signature.
+    pub fn verify(
+        &self,
+        custodian_pk: &[u8; 32],
+        attested_verifiers: &BTreeSet<[u8; 32]>,
+        envelope_digest: &[u8; 32],
+        valid_ts: u64,
+        tx_ts: u64,
+    ) -> Result<(), HostError> {
+        if attested_verifiers.is_empty() || attested_verifiers.contains(custodian_pk) {
+            return Err(HostError::LeaseViolation(
+                "attested reversibility verifier registry must be non-empty and disjoint from custodian_pk",
+            ));
+        }
+        if self.verifier_pk == *custodian_pk || !attested_verifiers.contains(&self.verifier_pk) {
+            return Err(HostError::LeaseViolation(
+                "reversibility verifier_pk is unregistered or equals custodian_pk",
+            ));
+        }
+        let vk = VerifyingKey::from_bytes(&self.verifier_pk)
+            .map_err(|_| HostError::MalformedSignature)?;
+        let msg = Self::signing_payload(
+            custodian_pk,
+            &self.verifier_pk,
+            envelope_digest,
+            valid_ts,
+            tx_ts,
+        );
+        vk.verify_strict(&msg, &Signature::from_bytes(&self.verifier_sig))
+            .map_err(|_| HostError::MalformedSignature)
+    }
+}
 
 /// Pre-seal authenticated inputs required to promote a control tape to `ControlTape::Attested`.
 pub struct VerifiedControlEnvelope<'a> {
@@ -30,13 +99,13 @@ pub struct VerifiedControlEnvelope<'a> {
     pub canonical_u_bytes: &'a [u8],
     /// Single-use 32-byte linear capability identifier (`SPENT_UCANS` + `SpentCapabilities`).
     pub ucan_cid: [u8; 32],
-    /// Digest binding external `BASIN_RECEIPTS` (`G_basin(t)`) to this envelope.
+    /// Digest binding external `BASIN_RECEIPTS` (`G_basin(t)`) to `canonical_u_bytes` (`SHA-256`).
     pub envelope_digest: [u8; 32],
-    /// Bitemporal event validity timestamp (`valid_ts <= tx_ts`).
+    /// Bitemporal event validity timestamp in UNIX seconds (`valid_ts <= tx_ts <= now_secs`).
     pub valid_ts: u64,
-    /// Archive commitment timestamp.
+    /// Archive commitment timestamp in UNIX seconds (`valid_ts <= tx_ts <= now_secs`).
     pub tx_ts: u64,
-    /// Host wall-clock timestamp in seconds for delegation TTL check.
+    /// Trusted host live decision instant in UNIX seconds (delegation TTL and receipt freshness).
     pub now_secs: u64,
 }
 
@@ -53,29 +122,48 @@ pub struct StateInputs {
     pub params: Params,
 }
 
-/// Host builder that verifies OCap delegation, Ed25519 control signature, UCAN linear
-/// consumption, bitemporal custody commit, and `BASIN_RECEIPTS` before sealing core types.
+/// Host builder for live decision-time verification (not archive-as-of replay): validates OCap
+/// delegation, Ed25519 control signature over `DOMAIN_CONTROL_TAPE_V1 || canonical_u_bytes`,
+/// canonical digest identity `env.envelope_digest == SHA-256(canonical_u_bytes)`, monotonic
+/// UNIX-second timestamps (`valid_ts <= tx_ts <= now_secs`), UCAN linear consumption, bitemporal
+/// custody commit, and active `BASIN_RECEIPTS` for that derived digest at `env.now_secs`.
+/// Callers at the trusted host boundary must construct `StateInputs` / `Sentence` from the same
+/// authenticated `canonical_u_bytes` payload prior to calling [`Self::seal_verified_state`] or
+/// [`Self::seal_verified_transcript`], as those helpers do not deserialize `canonical_u_bytes`.
 pub struct VerifiedStateBuilder;
 
 impl VerifiedStateBuilder {
-    fn verify_and_commit_envelope(
+    fn verify_and_commit_control_envelope(
         ledger: &CustodyLedger,
         spent_caps: &mut SpentCapabilities,
         policy: OcapPolicyConfig,
+        attested_sovereigns: &BTreeSet<[u8; 32]>,
         env: &VerifiedControlEnvelope<'_>,
         metrics: &LockFreeMetrics,
-    ) -> Result<([u8; 32], bool), HostError> {
+    ) -> Result<([u8; 32], [u8; 32]), HostError> {
         if env.canonical_u_bytes.is_empty() {
             return Err(HostError::OcapDenied("empty control-tape payload rejected"));
+        }
+        if env.valid_ts > env.tx_ts || env.tx_ts > env.now_secs {
+            return Err(HostError::OcapDenied(
+                "control envelope timestamps must satisfy valid_ts <= tx_ts <= now_secs",
+            ));
+        }
+        let derived_digest = canonical_envelope_digest(env.canonical_u_bytes)?;
+        if env.envelope_digest != derived_digest {
+            return Err(HostError::OcapDenied(
+                "envelope_digest does not match SHA-256(canonical_u_bytes)",
+            ));
         }
         if spent_caps.is_spent(&env.ucan_cid) {
             return Err(HostError::OcapDenied(
                 "linear capability already spent in CRDT set",
             ));
         }
-        env.cert.verify_and_activate_with_policy(
+        env.cert.verify_and_activate_for_sovereigns(
             env.now_secs,
             policy,
+            attested_sovereigns,
             ledger,
             metrics,
         )?;
@@ -93,23 +181,64 @@ impl VerifiedStateBuilder {
         ledger.consume_ucan(&env.ucan_cid)?;
         let _fresh = spent_caps.consume(env.ucan_cid);
         let tape_rec = ledger.append_control(env.valid_ts, env.tx_ts, env.canonical_u_bytes)?;
-        let basin_attested = ledger.is_basin_attested(&env.envelope_digest, env.tx_ts)?;
-        Ok((tape_rec.seal_hash, basin_attested))
+        Ok((tape_rec.seal_hash, derived_digest))
     }
 
-    /// Verifies `env` and seals a [`stoch_core::State`] with [`ControlTape::Attested`],
-    /// forcing `inputs.params.basin_unverified = true` whenever `BASIN_RECEIPTS` lacks an active receipt.
+    fn verify_and_commit_envelope(
+        ledger: &CustodyLedger,
+        spent_caps: &mut SpentCapabilities,
+        policy: OcapPolicyConfig,
+        attested_sovereigns: &BTreeSet<[u8; 32]>,
+        attested_community_issuers: &BTreeSet<[u8; 32]>,
+        env: &VerifiedControlEnvelope<'_>,
+        metrics: &LockFreeMetrics,
+    ) -> Result<([u8; 32], bool), HostError> {
+        let (seal_hash, derived_digest) = Self::verify_and_commit_control_envelope(
+            ledger,
+            spent_caps,
+            policy,
+            attested_sovereigns,
+            env,
+            metrics,
+        )?;
+        let basin_attested = ledger.is_basin_attested_by(
+            &derived_digest,
+            env.now_secs,
+            attested_community_issuers,
+        )?;
+        Ok((seal_hash, basin_attested))
+    }
+
+    /// Verifies `env` (including pinned `cert.sovereign_pk` in `attested_sovereigns` and
+    /// `env.envelope_digest == SHA-256(canonical_u_bytes)`) and seals a [`stoch_core::State`]
+    /// with [`ControlTape::Attested`], forcing `inputs.params.basin_unverified = true` whenever
+    /// `BASIN_RECEIPTS` lacks an active receipt issued by `attested_community_issuers` for that
+    /// derived digest at `env.now_secs` and fail-closed clearing `externally_verified_reversible = false`
+    /// (use [`Self::seal_verified_state_with_reversibility`] when an external verifier certifies
+    /// reversibility). Callers must derive `inputs` from the authenticated `canonical_u_bytes`
+    /// step payload.
+    #[allow(clippy::too_many_arguments)]
     pub fn seal_verified_state(
         ledger: &CustodyLedger,
         spent_caps: &mut SpentCapabilities,
         policy: OcapPolicyConfig,
+        attested_sovereigns: &BTreeSet<[u8; 32]>,
+        attested_community_issuers: &BTreeSet<[u8; 32]>,
         env: &VerifiedControlEnvelope<'_>,
         mut inputs: StateInputs,
         metrics: &LockFreeMetrics,
     ) -> Result<(State, [u8; 32]), HostError> {
-        let (seal_hash, basin_attested) =
-            Self::verify_and_commit_envelope(ledger, spent_caps, policy, env, metrics)?;
+        let (seal_hash, basin_attested) = Self::verify_and_commit_envelope(
+            ledger,
+            spent_caps,
+            policy,
+            attested_sovereigns,
+            attested_community_issuers,
+            env,
+            metrics,
+        )?;
         inputs.params.basin_unverified = inputs.params.basin_unverified || !basin_attested;
+        inputs.params.externally_verified_reversible = false;
         let state = State::seal(
             ControlTape::Attested,
             inputs.bounds,
@@ -120,29 +249,119 @@ impl VerifiedStateBuilder {
         Ok((state, seal_hash))
     }
 
-    /// Verifies `env` and seals a [`stoch_core::Transcript`] with [`ControlTape::Attested`].
+    /// Verifies `env` plus optional external [`ReversibilityAttestation`] BEFORE consuming any
+    /// linear UCAN or committing `CONTROL_TAPE`, forcing `inputs.params.externally_verified_reversible = false`
+    /// whenever no valid verifier-signed attestation is supplied (`F5`).
+    #[allow(clippy::too_many_arguments)]
+    pub fn seal_verified_state_with_reversibility(
+        ledger: &CustodyLedger,
+        spent_caps: &mut SpentCapabilities,
+        policy: OcapPolicyConfig,
+        custodian_pk: &[u8; 32],
+        attested_sovereigns: &BTreeSet<[u8; 32]>,
+        attested_community_issuers: &BTreeSet<[u8; 32]>,
+        attested_reversibility_verifiers: &BTreeSet<[u8; 32]>,
+        env: &VerifiedControlEnvelope<'_>,
+        mut inputs: StateInputs,
+        reversibility_attestation: Option<&ReversibilityAttestation>,
+        metrics: &LockFreeMetrics,
+    ) -> Result<(State, [u8; 32]), HostError> {
+        let derived_digest = canonical_envelope_digest(env.canonical_u_bytes)?;
+        if env.envelope_digest != derived_digest {
+            return Err(HostError::OcapDenied(
+                "envelope_digest does not match SHA-256(canonical_u_bytes)",
+            ));
+        }
+        if let Some(att) = reversibility_attestation {
+            if att.verifier_pk == env.cert.sovereign_pk || att.verifier_pk == env.cert.transport_pk {
+                return Err(HostError::LeaseViolation(
+                    "reversibility verifier cannot equal sovereign_pk or transport_pk",
+                ));
+            }
+            att.verify(
+                custodian_pk,
+                attested_reversibility_verifiers,
+                &derived_digest,
+                env.valid_ts,
+                env.tx_ts,
+            )?;
+        }
+        let (seal_hash, basin_attested) = Self::verify_and_commit_envelope(
+            ledger,
+            spent_caps,
+            policy,
+            attested_sovereigns,
+            attested_community_issuers,
+            env,
+            metrics,
+        )?;
+        inputs.params.basin_unverified = inputs.params.basin_unverified || !basin_attested;
+        inputs.params.externally_verified_reversible =
+            inputs.params.externally_verified_reversible && reversibility_attestation.is_some();
+        let state = State::seal(
+            ControlTape::Attested,
+            inputs.bounds,
+            inputs.capacity,
+            inputs.guards,
+            inputs.params,
+        )?;
+        Ok((state, seal_hash))
+    }
+
+    /// Verifies `env` (including pinned `cert.sovereign_pk` in `attested_sovereigns` and
+    /// `env.envelope_digest == SHA-256(canonical_u_bytes)`), checks `BASIN_RECEIPTS` clearance via
+    /// `attested_community_issuers` at `env.now_secs`, and seals a [`stoch_core::Transcript`] with
+    /// [`ControlTape::Attested`], returning `(transcript, seal_hash, basin_attested)`.
+    #[allow(clippy::too_many_arguments)]
     pub fn seal_verified_transcript(
         ledger: &CustodyLedger,
         spent_caps: &mut SpentCapabilities,
         policy: OcapPolicyConfig,
+        attested_sovereigns: &BTreeSet<[u8; 32]>,
+        attested_community_issuers: &BTreeSet<[u8; 32]>,
         env: &VerifiedControlEnvelope<'_>,
         mut sentence: Sentence,
         metrics: &LockFreeMetrics,
-    ) -> Result<(Transcript, [u8; 32]), HostError> {
-        let (seal_hash, _basin_attested) =
-            Self::verify_and_commit_envelope(ledger, spent_caps, policy, env, metrics)?;
+    ) -> Result<(Transcript, [u8; 32], bool), HostError> {
+        let (seal_hash, basin_attested) = Self::verify_and_commit_envelope(
+            ledger,
+            spent_caps,
+            policy,
+            attested_sovereigns,
+            attested_community_issuers,
+            env,
+            metrics,
+        )?;
         sentence.tape = ControlTape::Attested;
         let tx = Transcript::seal(sentence)?;
-        Ok((tx, seal_hash))
+        Ok((tx, seal_hash, basin_attested))
     }
 
-    /// Cryptographically verifies an external reception-basin non-export attestation (`issuer_sig`
-    /// over the 168-byte [`canonical_basin_signing_payload`]) before recording it into [`BASIN_RECEIPTS`].
+    /// Cryptographically verifies an allowlisted community issuer's reception-basin non-export
+    /// attestation (`issuer_sig` over the 168-byte [`canonical_basin_signing_payload`]) before
+    /// recording it into [`BASIN_RECEIPTS`]. Rejects empty allowlists, custodian self-inclusion,
+    /// and unregistered `issuer_pk` keys.
     pub fn verify_and_record_basin_receipt(
         ledger: &CustodyLedger,
         custodian_pk: &[u8; 32],
+        attested_community_issuers: &BTreeSet<[u8; 32]>,
         input: &BasinAttestationInput,
     ) -> Result<BasinAttestationRecord, HostError> {
+        if attested_community_issuers.is_empty() {
+            return Err(HostError::OcapDenied(
+                "attested_community_issuers allowlist cannot be empty",
+            ));
+        }
+        if attested_community_issuers.contains(custodian_pk) {
+            return Err(HostError::OcapDenied(
+                "custodian_pk cannot appear in attested_community_issuers",
+            ));
+        }
+        if !attested_community_issuers.contains(&input.issuer_pk) {
+            return Err(HostError::OcapDenied(
+                "basin receipt issuer_pk missing from attested_community_issuers",
+            ));
+        }
         let issuer_vk = VerifyingKey::from_bytes(&input.issuer_pk)
             .map_err(|_| HostError::MalformedSignature)?;
         let preimage = canonical_basin_signing_payload(input);
@@ -150,7 +369,11 @@ impl VerifiedStateBuilder {
         issuer_vk
             .verify_strict(&preimage, &sig)
             .map_err(|_| HostError::MalformedSignature)?;
-        Ok(ledger.record_basin_attestation(custodian_pk, input)?)
+        Ok(ledger.record_basin_attestation_for_issuers(
+            custodian_pk,
+            attested_community_issuers,
+            input,
+        )?)
     }
 }
 
@@ -216,8 +439,12 @@ mod tests {
         let sov = SigningKey::from_bytes(&[0x11; 32]);
         let trn = SigningKey::from_bytes(&[0x22; 32]);
         let receiver = SigningKey::from_bytes(&[0x33; 32]);
+        let mut sovereigns = BTreeSet::new();
+        sovereigns.insert(sov.verifying_key().to_bytes());
+        let mut community_issuers = BTreeSet::new();
+        community_issuers.insert(receiver.verifying_key().to_bytes());
         let u_bytes = b"{\"step\":1,\"l\":200,\"u\":400}";
-        let env_digest = [0x99; 32];
+        let env_digest = canonical_envelope_digest(u_bytes).expect("canonical envelope digest");
 
         let inputs = StateInputs {
             bounds: Bounds::new(200, 400, 1000, 0),
@@ -241,11 +468,34 @@ mod tests {
         };
         assert!(matches!(
             VerifiedStateBuilder::seal_verified_state(
-                &ledger, &mut spent, policy, &env_bad, inputs, &metrics
+                &ledger, &mut spent, policy, &sovereigns, &community_issuers, &env_bad, inputs, &metrics
             ),
             Err(HostError::MalformedSignature)
         ));
         assert!(!spent.is_spent(&[0xA1; 32]));
+
+        // 1b. Unregistered rogue sovereign key (even with valid self-consistent Ed25519 cert) MUST fail!
+        let rogue_sov = SigningKey::from_bytes(&[0x44; 32]);
+        let rogue_trn = SigningKey::from_bytes(&[0x45; 32]);
+        let rogue_cert = make_cert(&rogue_sov, &rogue_trn, 1, 100, 600);
+        let rogue_sig = sign_u(&rogue_trn, u_bytes);
+        let env_rogue = VerifiedControlEnvelope {
+            cert: &rogue_cert,
+            control_sig: &rogue_sig,
+            canonical_u_bytes: u_bytes,
+            ucan_cid: [0xA9; 32],
+            envelope_digest: env_digest,
+            valid_ts: 100,
+            tx_ts: 100,
+            now_secs: 150,
+        };
+        assert!(matches!(
+            VerifiedStateBuilder::seal_verified_state(
+                &ledger, &mut spent, policy, &sovereigns, &community_issuers, &env_rogue, inputs, &metrics
+            ),
+            Err(HostError::OcapDenied(_))
+        ));
+        assert!(!spent.is_spent(&[0xA9; 32]));
 
         // 2. Valid signature WITHOUT BASIN_RECEIPTS forces Quarantine(T7) on step().
         let cert2 = make_cert(&sov, &trn, 2, 100, 600);
@@ -264,6 +514,8 @@ mod tests {
             &ledger,
             &mut spent,
             policy,
+            &sovereigns,
+            &community_issuers,
             &env_no_basin,
             inputs,
             &metrics,
@@ -285,7 +537,7 @@ mod tests {
         };
         assert!(matches!(
             VerifiedStateBuilder::seal_verified_state(
-                &ledger, &mut spent, policy, &env_replay, inputs, &metrics
+                &ledger, &mut spent, policy, &sovereigns, &community_issuers, &env_replay, inputs, &metrics
             ),
             Err(HostError::OcapDenied(_))
         ));
@@ -301,38 +553,539 @@ mod tests {
             valid_ts: 90,
             tx_ts: 100,
             expires_at_ts: 500,
-            theta_basin_millionths: -1,
+            theta_basin_millionths: 500_000,
             issuer_sig: [0x01; 64],
         };
         assert!(matches!(
             VerifiedStateBuilder::verify_and_record_basin_receipt(
                 &ledger,
                 &sov.verifying_key().to_bytes(),
+                &community_issuers,
                 &basin_input,
             ),
             Err(HostError::MalformedSignature)
         ));
         assert!(!ledger.is_basin_attested(&env_digest, 100).expect("not recorded"));
 
-        // 5. With valid signed BASIN_RECEIPTS attestation, state steps to BufferedAction.
+        // 4b. Unregistered puppet key (even with valid self-consistent Ed25519 sig) is rejected!
+        let puppet = SigningKey::from_bytes(&[0x55; 32]);
+        let mut puppet_basin = BasinAttestationInput {
+            receipt_id: [0xB9; 32],
+            issuer_pk: puppet.verifying_key().to_bytes(),
+            issuer_sig: [0; 64],
+            ..basin_input
+        };
+        puppet_basin.issuer_sig = puppet
+            .sign(&canonical_basin_signing_payload(&puppet_basin))
+            .to_bytes();
+        assert!(matches!(
+            VerifiedStateBuilder::verify_and_record_basin_receipt(
+                &ledger,
+                &sov.verifying_key().to_bytes(),
+                &community_issuers,
+                &puppet_basin,
+            ),
+            Err(HostError::OcapDenied(_))
+        ));
+
+        // 5. Decision-time receipt checks at `env.now_secs` (never archive `env.tx_ts`):
+        //    (a) future-archived envelope (`tx_ts > now_secs`) fails before consuming UCAN;
+        //    (b) live decision before receipt `tx_ts` quarantines on T7;
+        //    (c) older envelope commit (`tx_ts < receipt.tx_ts < now_secs < expires_at_ts`) passes;
+        //    (d) stale envelope whose receipt expired by `now_secs >= expires_at_ts` quarantines on T7.
         let basin_payload = canonical_basin_signing_payload(&basin_input);
         basin_input.issuer_sig = receiver.sign(&basin_payload).to_bytes();
         VerifiedStateBuilder::verify_and_record_basin_receipt(
             &ledger,
             &sov.verifying_key().to_bytes(),
+            &community_issuers,
             &basin_input,
         )
         .expect("record verified basin receipt");
-        let env_ok = VerifiedControlEnvelope {
+
+        let env_future_tx = VerifiedControlEnvelope {
             cert: &cert3,
+            ucan_cid: [0xA4; 32],
+            valid_ts: 90,
+            tx_ts: 160,
+            now_secs: 150,
+            ..env_no_basin
+        };
+        assert!(matches!(
+            VerifiedStateBuilder::seal_verified_state(
+                &ledger,
+                &mut spent,
+                policy,
+                &sovereigns,
+                &community_issuers,
+                &env_future_tx,
+                inputs,
+                &metrics,
+            ),
+            Err(HostError::OcapDenied(_))
+        ));
+        assert!(!spent.is_spent(&[0xA4; 32]));
+
+        let cert_early = make_cert(&sov, &trn, 4, 90, 600);
+        let env_before_receipt = VerifiedControlEnvelope {
+            cert: &cert_early,
+            ucan_cid: [0xA5; 32],
+            valid_ts: 90,
+            tx_ts: 95,
+            now_secs: 95,
+            ..env_no_basin
+        };
+        let (state_before, _) = VerifiedStateBuilder::seal_verified_state(
+            &ledger,
+            &mut spent,
+            policy,
+            &sovereigns,
+            &community_issuers,
+            &env_before_receipt,
+            inputs,
+            &metrics,
+        )
+        .expect("seals with basin_unverified=true before receipt tx_ts");
+        assert_eq!(
+            step(&state_before),
+            Ok(Regime::Quarantine {
+                missing: MissingSlot::T7
+            })
+        );
+
+        let cert_timely = make_cert(&sov, &trn, 5, 100, 600);
+        let env_older_commit_timely = VerifiedControlEnvelope {
+            cert: &cert_timely,
+            ucan_cid: [0xA6; 32],
+            valid_ts: 90,
+            tx_ts: 95,
+            now_secs: 150,
+            ..env_no_basin
+        };
+        let (state_timely, _) = VerifiedStateBuilder::seal_verified_state(
+            &ledger,
+            &mut spent,
+            policy,
+            &sovereigns,
+            &community_issuers,
+            &env_older_commit_timely,
+            inputs,
+            &metrics,
+        )
+        .expect("timely decision after active receipt succeeds even for older envelope commit");
+        assert_eq!(step(&state_timely), Ok(Regime::BufferedAction));
+
+        let cert_exp = make_cert(&sov, &trn, 6, 400, 600);
+        let env_expired = VerifiedControlEnvelope {
+            cert: &cert_exp,
+            ucan_cid: [0xA7; 32],
+            valid_ts: 100,
+            tx_ts: 100,
+            now_secs: 500,
+            ..env_no_basin
+        };
+        let (state_expired, _) = VerifiedStateBuilder::seal_verified_state(
+            &ledger,
+            &mut spent,
+            policy,
+            &sovereigns,
+            &community_issuers,
+            &env_expired,
+            inputs,
+            &metrics,
+        )
+        .expect("expired receipt at live decision time forces basin_unverified=true");
+        assert_eq!(
+            step(&state_expired),
+            Ok(Regime::Quarantine {
+                missing: MissingSlot::T7
+            })
+        );
+
+        let cert4 = make_cert(&sov, &trn, 7, 100, 600);
+        let env_ok = VerifiedControlEnvelope {
+            cert: &cert4,
             ucan_cid: [0xA3; 32],
             ..env_no_basin
         };
         let (state_ok, _) = VerifiedStateBuilder::seal_verified_state(
-            &ledger, &mut spent, policy, &env_ok, inputs, &metrics,
+            &ledger,
+            &mut spent,
+            policy,
+            &sovereigns,
+            &community_issuers,
+            &env_ok,
+            inputs,
+            &metrics,
         )
         .expect("seals with verified basin");
         assert_eq!(step(&state_ok), Ok(Regime::BufferedAction));
+
+        // 6. Identity binding:
+        //    (a) mismatched envelope_digest fails before spending UCAN or sealing State;
+        //    (b) an active receipt bound to a different envelope's digest never passes for u_bytes.
+        let env_mismatch = VerifiedControlEnvelope {
+            cert: &cert4,
+            ucan_cid: [0xA8; 32],
+            envelope_digest: [0x99; 32],
+            ..env_no_basin
+        };
+        assert!(matches!(
+            VerifiedStateBuilder::seal_verified_state(
+                &ledger,
+                &mut spent,
+                policy,
+                &sovereigns,
+                &community_issuers,
+                &env_mismatch,
+                inputs,
+                &metrics,
+            ),
+            Err(HostError::OcapDenied(_))
+        ));
+        assert!(!spent.is_spent(&[0xA8; 32]));
+
+        let other_u_bytes = b"{\"step\":2,\"l\":200,\"u\":400}";
+        let other_digest = canonical_envelope_digest(other_u_bytes).expect("other digest");
+        let mut other_basin = BasinAttestationInput {
+            receipt_id: [0xB2; 32],
+            step_seq: 2,
+            issuer_pk: receiver.verifying_key().to_bytes(),
+            fpic_granted: true,
+            delta_status_zero: true,
+            envelope_digest: other_digest,
+            valid_ts: 90,
+            tx_ts: 100,
+            expires_at_ts: 500,
+            theta_basin_millionths: -1,
+            issuer_sig: [0; 64],
+        };
+        let other_payload = canonical_basin_signing_payload(&other_basin);
+        other_basin.issuer_sig = receiver.sign(&other_payload).to_bytes();
+        VerifiedStateBuilder::verify_and_record_basin_receipt(
+            &ledger,
+            &sov.verifying_key().to_bytes(),
+            &community_issuers,
+            &other_basin,
+        )
+        .expect("record other envelope basin receipt");
+
+        let cert5 = make_cert(&sov, &trn, 8, 100, 600);
+        let other_sig = sign_u(&trn, other_u_bytes);
+        let env_wrong_basin_step = VerifiedControlEnvelope {
+            cert: &cert5,
+            control_sig: &other_sig,
+            canonical_u_bytes: other_u_bytes,
+            ucan_cid: [0xA8; 32],
+            envelope_digest: env_digest,
+            valid_ts: 100,
+            tx_ts: 100,
+            now_secs: 150,
+        };
+        assert!(matches!(
+            VerifiedStateBuilder::seal_verified_state(
+                &ledger,
+                &mut spent,
+                policy,
+                &sovereigns,
+                &community_issuers,
+                &env_wrong_basin_step,
+                inputs,
+                &metrics,
+            ),
+            Err(HostError::OcapDenied(_))
+        ));
+
+        let unattested_u = b"{\"step\":3,\"l\":200,\"u\":400}";
+        let unattested_digest = canonical_envelope_digest(unattested_u).expect("unattested digest");
+        let unattested_sig = sign_u(&trn, unattested_u);
+        let env_other_receipt_only = VerifiedControlEnvelope {
+            cert: &cert5,
+            control_sig: &unattested_sig,
+            canonical_u_bytes: unattested_u,
+            ucan_cid: [0xA8; 32],
+            envelope_digest: unattested_digest,
+            valid_ts: 100,
+            tx_ts: 100,
+            now_secs: 150,
+        };
+        let (state_wrong_receipt, _) = VerifiedStateBuilder::seal_verified_state(
+            &ledger,
+            &mut spent,
+            policy,
+            &sovereigns,
+            &community_issuers,
+            &env_other_receipt_only,
+            inputs,
+            &metrics,
+        )
+        .expect("seals with basin_unverified=true when receipt is for another envelope");
+        assert_eq!(
+            step(&state_wrong_receipt),
+            Ok(Regime::Quarantine {
+                missing: MissingSlot::T7
+            })
+        );
+
+        let _ = std::fs::remove_dir_all(&dir);
+    }
+
+    #[test]
+    fn reversibility_attestation_blocks_caller_self_certification_and_gates_straddle_probe() {
+        let mut dir = std::env::temp_dir();
+        dir.push(format!("stoch_host_rev_attest_{}", std::process::id()));
+        let _ = std::fs::remove_dir_all(&dir);
+        let ledger = CustodyLedger::open_with_key(&dir, [0x4D; 32]).expect("open ledger");
+        let mut spent = SpentCapabilities::new();
+        let metrics = LockFreeMetrics::new();
+        let policy = OcapPolicyConfig::default_calibrated();
+
+        let sov = SigningKey::from_bytes(&[0x51; 32]);
+        let trn = SigningKey::from_bytes(&[0x52; 32]);
+        let cust = SigningKey::from_bytes(&[0x53; 32]);
+        let comm = SigningKey::from_bytes(&[0x54; 32]);
+        let ver = SigningKey::from_bytes(&[0x55; 32]);
+
+        let sovereigns: BTreeSet<[u8; 32]> = std::iter::once(sov.verifying_key().to_bytes()).collect();
+        let community_issuers: BTreeSet<[u8; 32]> =
+            std::iter::once(comm.verifying_key().to_bytes()).collect();
+        let verifiers: BTreeSet<[u8; 32]> =
+            std::iter::once(ver.verifying_key().to_bytes()).collect();
+        let custodian_pk = cust.verifying_key().to_bytes();
+
+        let u_bytes = b"{\"step\":99,\"straddle\":true}";
+        let env_digest = canonical_envelope_digest(u_bytes).expect("digest");
+        let mut basin = BasinAttestationInput {
+            receipt_id: [0x99; 32],
+            step_seq: 1,
+            issuer_pk: comm.verifying_key().to_bytes(),
+            fpic_granted: true,
+            delta_status_zero: true,
+            envelope_digest: env_digest,
+            valid_ts: 90,
+            tx_ts: 100,
+            expires_at_ts: 500,
+            theta_basin_millionths: 500_000,
+            issuer_sig: [0; 64],
+        };
+        basin.issuer_sig = comm.sign(&canonical_basin_signing_payload(&basin)).to_bytes();
+        VerifiedStateBuilder::verify_and_record_basin_receipt(
+            &ledger,
+            &custodian_pk,
+            &community_issuers,
+            &basin,
+        )
+        .expect("basin");
+
+        let straddle_inputs = StateInputs {
+            bounds: Bounds::new(300_000, 700_000, 100_000, 0),
+            capacity: Capacity::new(500_000, 50_000, 1_000_000),
+            guards: Guards::new(stoch_core::Instrument::Sealed(SevenReadings::new([100_000; 7]))),
+            params: Params::new(
+                100,
+                50,
+                true,
+                false,
+                false,
+                false,
+                Thresholds::new(500_000, 50_000),
+            )
+            .with_d_rev(true, true, true),
+        };
+
+        let cert1 = make_cert(&sov, &trn, 1, 100, 600);
+        let sig1 = sign_u(&trn, u_bytes);
+        let env1 = VerifiedControlEnvelope {
+            cert: &cert1,
+            control_sig: &sig1,
+            canonical_u_bytes: u_bytes,
+            ucan_cid: [0xC1; 32],
+            envelope_digest: env_digest,
+            valid_ts: 100,
+            tx_ts: 100,
+            now_secs: 150,
+        };
+        // Unattested caller-supplied `externally_verified_reversible = true` MUST fail closed to false:
+        let (state_unattested, _) = VerifiedStateBuilder::seal_verified_state_with_reversibility(
+            &ledger,
+            &mut spent,
+            policy,
+            &custodian_pk,
+            &sovereigns,
+            &community_issuers,
+            &verifiers,
+            &env1,
+            straddle_inputs,
+            None,
+            &metrics,
+        )
+        .expect("seal unattested");
+        assert_eq!(
+            step(&state_unattested),
+            Ok(Regime::AlgedonicHalt {
+                cause: stoch_core::HaltCause::IrreversibleProbeRefused,
+            })
+        );
+
+        // Sovereign self-attestation or forged signature is rejected BEFORE UCAN consumption:
+        let sov_att = ReversibilityAttestation {
+            verifier_pk: sov.verifying_key().to_bytes(),
+            verifier_sig: sov
+                .sign(&ReversibilityAttestation::signing_payload(
+                    &custodian_pk,
+                    &sov.verifying_key().to_bytes(),
+                    &env_digest,
+                    100,
+                    100,
+                ))
+                .to_bytes(),
+        };
+        let cert2 = make_cert(&sov, &trn, 2, 100, 600);
+        let env2 = VerifiedControlEnvelope {
+            cert: &cert2,
+            control_sig: &sig1,
+            canonical_u_bytes: u_bytes,
+            ucan_cid: [0xC2; 32],
+            envelope_digest: env_digest,
+            valid_ts: 100,
+            tx_ts: 100,
+            now_secs: 150,
+        };
+        assert!(matches!(
+            VerifiedStateBuilder::seal_verified_state_with_reversibility(
+                &ledger,
+                &mut spent,
+                policy,
+                &custodian_pk,
+                &sovereigns,
+                &community_issuers,
+                &verifiers,
+                &env2,
+                straddle_inputs,
+                Some(&sov_att),
+                &metrics,
+            ),
+            Err(HostError::LeaseViolation(_))
+        ));
+        assert!(!spent.is_spent(&[0xC2; 32]));
+
+        // Valid external verifier attestation permits ReversibleFractionalProbe:
+        let rev_msg = ReversibilityAttestation::signing_payload(
+            &custodian_pk,
+            &ver.verifying_key().to_bytes(),
+            &env_digest,
+            100,
+            100,
+        );
+        let ver_att = ReversibilityAttestation {
+            verifier_pk: ver.verifying_key().to_bytes(),
+            verifier_sig: ver.sign(&rev_msg).to_bytes(),
+        };
+        let (state_attested, _) = VerifiedStateBuilder::seal_verified_state_with_reversibility(
+            &ledger,
+            &mut spent,
+            policy,
+            &custodian_pk,
+            &sovereigns,
+            &community_issuers,
+            &verifiers,
+            &env2,
+            straddle_inputs,
+            Some(&ver_att),
+            &metrics,
+        )
+        .expect("seal attested");
+        assert!(matches!(
+            step(&state_attested),
+            Ok(Regime::ReversibleFractionalProbe { .. })
+        ));
+
+        // R23 F4: A signed basin receipt with theta_basin_millionths == 0 (exhausted basin) MUST
+        // NOT satisfy live basin attestation on seal_verified_state_with_reversibility!
+        let zero_u = b"{\"step\":100,\"zero_basin\":true}";
+        let zero_d = canonical_envelope_digest(zero_u).expect("zero digest");
+        let mut zero_basin = BasinAttestationInput {
+            receipt_id: [0x9A; 32],
+            step_seq: 2,
+            issuer_pk: comm.verifying_key().to_bytes(),
+            fpic_granted: true,
+            delta_status_zero: true,
+            envelope_digest: zero_d,
+            valid_ts: 90,
+            tx_ts: 100,
+            expires_at_ts: 500,
+            theta_basin_millionths: 0,
+            issuer_sig: [0; 64],
+        };
+        zero_basin.issuer_sig = comm
+            .sign(&canonical_basin_signing_payload(&zero_basin))
+            .to_bytes();
+        VerifiedStateBuilder::verify_and_record_basin_receipt(
+            &ledger,
+            &custodian_pk,
+            &community_issuers,
+            &zero_basin,
+        )
+        .expect("zero basin records forensically");
+        let zero_cert = make_cert(&sov, &trn, 3, 100, 600);
+        let zero_sig = sign_u(&trn, zero_u);
+        let zero_env = VerifiedControlEnvelope {
+            cert: &zero_cert,
+            control_sig: &zero_sig,
+            canonical_u_bytes: zero_u,
+            ucan_cid: [0xC3; 32],
+            envelope_digest: zero_d,
+            valid_ts: 100,
+            tx_ts: 100,
+            now_secs: 150,
+        };
+        let zero_inputs = StateInputs {
+            bounds: Bounds::new(300_000, 700_000, 100_000, 0),
+            capacity: Capacity::new(500_000, 50_000, 1_000_000),
+            guards: Guards::new(stoch_core::Instrument::Sealed(SevenReadings::new([100_000; 7]))),
+            params: Params::new(
+                100,
+                50,
+                true,
+                false,
+                false,
+                false,
+                Thresholds::new(500_000, 50_000),
+            )
+            .with_d_rev(true, true, true),
+        };
+        let zero_rev_msg = ReversibilityAttestation::signing_payload(
+            &custodian_pk,
+            &ver.verifying_key().to_bytes(),
+            &zero_d,
+            100,
+            100,
+        );
+        let zero_att = ReversibilityAttestation {
+            verifier_pk: ver.verifying_key().to_bytes(),
+            verifier_sig: ver.sign(&zero_rev_msg).to_bytes(),
+        };
+        let (zero_state, _) = VerifiedStateBuilder::seal_verified_state_with_reversibility(
+            &ledger,
+            &mut spent,
+            policy,
+            &custodian_pk,
+            &sovereigns,
+            &community_issuers,
+            &verifiers,
+            &zero_env,
+            zero_inputs,
+            Some(&zero_att),
+            &metrics,
+        )
+        .expect("seal zero basin");
+        assert!(!ledger
+            .is_basin_attested_by(&zero_d, 150, &community_issuers)
+            .expect("check non-positive basin attestation"));
+        assert!(matches!(
+            step(&zero_state),
+            Ok(Regime::Quarantine { .. })
+        ));
 
         let _ = std::fs::remove_dir_all(&dir);
     }

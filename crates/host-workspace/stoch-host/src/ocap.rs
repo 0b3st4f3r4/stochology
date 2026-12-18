@@ -2,6 +2,8 @@
 //! from short-lived host transport key delegations (`Level 2`, exact 113-byte payload).
 
 use core::sync::atomic::Ordering;
+use std::collections::BTreeSet;
+
 use ed25519_dalek::{Signature, VerifyingKey};
 use stoch_custody::CustodyLedger;
 
@@ -158,6 +160,28 @@ impl TransportDelegationCert {
             ledger,
             metrics,
         )
+    }
+
+    /// Pins `self.sovereign_pk` against a non-empty `attested_sovereigns` allowlist (incrementing
+    /// `metrics.ocap_violations_total` and refusing empty allowlists or unlisted sovereign keys
+    /// before signature checks or `DELEGATION_SEQS` advancement), then delegates to
+    /// [`Self::verify_and_activate_with_policy`].
+    pub fn verify_and_activate_for_sovereigns(
+        &self,
+        now_secs: u64,
+        policy: OcapPolicyConfig,
+        attested_sovereigns: &BTreeSet<[u8; 32]>,
+        ledger: &CustodyLedger,
+        metrics: &LockFreeMetrics,
+    ) -> Result<(), HostError> {
+        policy.validate()?;
+        if attested_sovereigns.is_empty() || !attested_sovereigns.contains(&self.sovereign_pk) {
+            metrics.ocap_violations_total.fetch_add(1, Ordering::Relaxed);
+            return Err(HostError::OcapDenied(
+                "cert.sovereign_pk missing from attested_sovereigns allowlist",
+            ));
+        }
+        self.verify_and_activate_with_policy(now_secs, policy, ledger, metrics)
     }
 
     /// Verifies TTL limits against `policy`, expiry against `now_secs`, both strict Ed25519

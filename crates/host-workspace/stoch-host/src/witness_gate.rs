@@ -14,6 +14,54 @@ use crate::HostError;
 /// Domain-separation prefix for Ed25519 witness signatures (`16` bytes).
 pub const DOMAIN_WITNESS_V1: &[u8] = b"STOCH_WITNESS_V1";
 
+/// Domain-separation prefix for quorum-signed witness rehabilitation state persistence.
+pub const DOMAIN_REHAB_UPSERT_V1: &[u8] = b"stoch-host/rehab-upsert/v1";
+
+fn encode_exile_phase(phase: ExilePhase) -> u8 {
+    match phase {
+        ExilePhase::Quarantined => 0,
+        ExilePhase::Canary => 1,
+        ExilePhase::Pharmacovigilance => 2,
+        ExilePhase::Active => 3,
+    }
+}
+
+/// Canonical domain-separated signing payload authorizing daemon rehabilitation lattice persistence
+/// against `group_vk` (`custodian_pk || subject_id || generation || phase_tag || now_secs`).
+#[must_use]
+pub fn rehab_update_signing_payload(
+    custodian_pk: &[u8; 32],
+    subject_id: &[u8; 32],
+    generation: u64,
+    phase: ExilePhase,
+    now_secs: u64,
+) -> Vec<u8> {
+    let mut msg = Vec::with_capacity(DOMAIN_REHAB_UPSERT_V1.len() + 81);
+    msg.extend_from_slice(DOMAIN_REHAB_UPSERT_V1);
+    msg.extend_from_slice(custodian_pk);
+    msg.extend_from_slice(subject_id);
+    msg.extend_from_slice(&generation.to_le_bytes());
+    msg.push(encode_exile_phase(phase));
+    msg.extend_from_slice(&now_secs.to_le_bytes());
+    msg
+}
+
+/// Strictly verifies a quorum Ed25519 signature (`group_vk`) over [`rehab_update_signing_payload`].
+pub fn verify_rehab_update_signature(
+    group_vk: &[u8; 32],
+    custodian_pk: &[u8; 32],
+    subject_id: &[u8; 32],
+    generation: u64,
+    phase: ExilePhase,
+    now_secs: u64,
+    quorum_sig: &[u8; 64],
+) -> Result<(), HostError> {
+    let vk = VerifyingKey::from_bytes(group_vk).map_err(|_| HostError::MalformedSignature)?;
+    let msg = rehab_update_signing_payload(custodian_pk, subject_id, generation, phase, now_secs);
+    vk.verify_strict(&msg, &Signature::from_bytes(quorum_sig))
+        .map_err(|_| HostError::MalformedSignature)
+}
+
 /// Cryptographically signed witness envelope verified before CRDT reconciliation.
 #[derive(Clone, Copy, PartialEq, Eq, Debug)]
 pub struct AuthenticatedWitnessEnvelope {
@@ -35,6 +83,30 @@ pub fn reconcile_verified_witnesses(
     rehab_registry: &BTreeMap<[u8; 32], RehabLattice>,
     custody_epoch: u64,
 ) -> Result<WitnessAuditReport, HostError> {
+    reconcile_verified_witnesses_guarded(
+        subject,
+        epoch,
+        max_byzantine,
+        envelopes,
+        rehab_registry,
+        custody_epoch,
+        None,
+    )
+}
+
+/// Extends [`reconcile_verified_witnesses`] by forcing `ExilePhase::Quarantined` (zero witness
+/// weight) for any witness issuer currently under stand-down, `S3*` audit, or probation in an
+/// optional [`crate::governance::PartitionDutyCycleGuard`] (`F6(a)`), evaluated against explicit
+/// host-clock `guard_now_secs` (`F1`).
+pub fn reconcile_verified_witnesses_guarded(
+    subject: &[u8; 32],
+    epoch: u64,
+    max_byzantine: usize,
+    envelopes: &[AuthenticatedWitnessEnvelope],
+    rehab_registry: &BTreeMap<[u8; 32], RehabLattice>,
+    custody_epoch: u64,
+    partition_guard: Option<(&crate::governance::PartitionDutyCycleGuard, u64)>,
+) -> Result<WitnessAuditReport, HostError> {
     let mut phases: Vec<ExilePhase> = Vec::with_capacity(envelopes.len());
     for env in envelopes {
         if env.witness.epoch > custody_epoch {
@@ -51,9 +123,15 @@ pub fn reconcile_verified_witnesses(
         vk.verify_strict(&msg, &sig)
             .map_err(|_| HostError::MalformedSignature)?;
 
-        let phase = rehab_registry
+        let mut phase = rehab_registry
             .get(&env.witness.issuer)
             .map_or(ExilePhase::Quarantined, RehabLattice::phase);
+        if partition_guard.is_some_and(|(g, guard_now_secs)| {
+            g.status(&env.witness.issuer, guard_now_secs)
+                .witness_weight_zero
+        }) {
+            phase = ExilePhase::Quarantined;
+        }
         phases.push(phase);
     }
 
@@ -187,5 +265,133 @@ mod tests {
             Err(HostError::OcapDenied(_))
         ));
         let _ = policy;
+
+        // 6. PartitionDutyCycleGuard stand-down zeroes witness weight even for Active rehab peers.
+        let cust_sk = SigningKey::from_bytes(&[0xC1; 32]);
+        let corr_sk = SigningKey::from_bytes(&[0xC2; 32]);
+        let s3_sk = SigningKey::from_bytes(&[0xC3; 32]);
+        let w1_pk = sk1.verifying_key().to_bytes();
+        let w2_pk = sk2.verifying_key().to_bytes();
+        let mut attested_groups = std::collections::BTreeSet::new();
+        attested_groups.insert(w1_pk);
+        attested_groups.insert(w2_pk);
+        let mut dir = std::env::temp_dir();
+        dir.push(format!("stoch_host_wgate_part_{}", std::process::id()));
+        let _ = std::fs::remove_dir_all(&dir);
+        let ledger = stoch_custody::CustodyLedger::open_with_key(&dir, [0x71; 32]).expect("open");
+        let p_msg = crate::governance::PartitionDutyCycleGuard::policy_message(
+            &cust_sk.verifying_key().to_bytes(),
+            &corr_sk.verifying_key().to_bytes(),
+            &s3_sk.verifying_key().to_bytes(),
+            10,
+            40,
+            15,
+            3,
+            5,
+            &attested_groups,
+        );
+        let mut guard = crate::governance::PartitionDutyCycleGuard::from_ledger(
+            10,
+            40,
+            15,
+            3,
+            5,
+            cust_sk.verifying_key().to_bytes(),
+            corr_sk.verifying_key().to_bytes(),
+            s3_sk.verifying_key().to_bytes(),
+            attested_groups,
+            &corr_sk.sign(&p_msg).to_bytes(),
+            &ledger,
+        )
+        .expect("guard");
+        let st = guard
+            .record_uncorroborated_partition(w1_pk, 11, &ledger, 5)
+            .expect("trip standdown");
+        assert!(st.witness_weight_zero);
+        let guarded = reconcile_verified_witnesses_guarded(
+            &subject,
+            5,
+            1,
+            &[e1, e2, e3],
+            &registry,
+            5,
+            Some((&guard, 5)),
+        )
+        .expect("audited");
+        assert!(matches!(guarded.outcome, Err(CrdtError::QuorumViolation(_))));
+        assert_eq!(guarded.discards.len(), 1);
+
+        // R21 F1: When guard uses host_now (UNIX seconds ~1.79e9) while custody_epoch=0, clearing
+        // S3* after probation elapses restores witness weight rather than permanent quarantine!
+        let mut dir2 = std::env::temp_dir();
+        dir2.push(format!("stoch_host_wit_f1_{}", std::process::id()));
+        let _ = std::fs::remove_dir_all(&dir2);
+        let ledger2 = stoch_custody::CustodyLedger::open_with_key(&dir2, [0x72; 32]).expect("open2");
+        let base_ts = 1_797_000_000_u64;
+        let w3_pk = sk3.verifying_key().to_bytes();
+        let attested2: std::collections::BTreeSet<[u8; 32]> = [w1_pk, w2_pk, w3_pk].into_iter().collect();
+        let p_msg2 = crate::governance::PartitionDutyCycleGuard::policy_message(
+            &cust_sk.verifying_key().to_bytes(),
+            &corr_sk.verifying_key().to_bytes(),
+            &s3_sk.verifying_key().to_bytes(),
+            10,
+            40,
+            15,
+            3,
+            5,
+            &attested2,
+        );
+        let mut g2 = crate::governance::PartitionDutyCycleGuard::from_ledger(
+            10,
+            40,
+            15,
+            3,
+            5,
+            cust_sk.verifying_key().to_bytes(),
+            corr_sk.verifying_key().to_bytes(),
+            s3_sk.verifying_key().to_bytes(),
+            attested2,
+            &corr_sk.sign(&p_msg2).to_bytes(),
+            &ledger2,
+        )
+        .expect("g2");
+        let st2 = g2
+            .record_uncorroborated_partition(w1_pk, 11, &ledger2, base_ts)
+            .expect("trip2");
+        let dig2 = [0xD2; 32];
+        let corr_sig2 = corr_sk
+            .sign(&g2.reconciliation_message(&w1_pk, st2.stand_down_seq, &dig2, base_ts + 1))
+            .to_bytes();
+        g2.clear_with_corroborated_reconciliation(w1_pk, &dig2, base_ts + 1, &corr_sig2, &ledger2)
+            .expect("corr2");
+        let s3_sig2 = s3_sk
+            .sign(&g2.s3_star_clearance_message(&w1_pk, st2.stand_down_seq, &dig2, base_ts + 10))
+            .to_bytes();
+        g2.clear_s3_star_audit(w1_pk, &dig2, base_ts + 10, &s3_sig2, &ledger2)
+            .expect("s3_2");
+        let s0 = make_w(&sk1, 0, 800_000);
+        let s0_2 = make_w(&sk2, 0, 820_000);
+        let s0_3 = make_w(&sk3, 0, 840_000);
+        let restored = reconcile_verified_witnesses_guarded(
+            &subject,
+            0,
+            1,
+            &[
+                sign_witness(&sk1, &s0),
+                sign_witness(&sk2, &s0_2),
+                sign_witness(&sk3, &s0_3),
+            ],
+            &registry,
+            0,
+            Some((&g2, base_ts + 10)),
+        )
+        .expect("restored");
+        assert!(matches!(
+            restored.outcome,
+            Ok(stoch_crdt::WitnessOutcome::Consistent { .. })
+        ));
+        assert!(restored.discards.is_empty());
+        let _ = std::fs::remove_dir_all(&dir);
+        let _ = std::fs::remove_dir_all(&dir2);
     }
 }
