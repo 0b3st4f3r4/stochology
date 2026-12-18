@@ -245,9 +245,9 @@ rejecting **all $k^\ast$ null hypotheses** ranked $1, \dots, k^\ast$ (setting $k
 
 | Sorted Rank $k$ | Step-Up Bar $K/(k\alpha)$ | Symbolic Case $E\_{(k)}$ | Meets Rank-$k$ Bar? | Final $e$-BH Decision (at $k^\ast = 2$) |
 | :---: | :---: | :--- | :---: | :--- |
-| $1$ | $\dfrac{K}{\alpha}$ | $\dfrac{K}{2\alpha} \le E\_{(2)} \le E\_{(1)} < \dfrac{K}{\alpha}$ | No ($< K/\alpha$) | **Reject $H\_{0,(1)}$** (pulled up by $k^\ast = 2$) |
-| $2$ | $\dfrac{K}{2\alpha}$ | $E\_{(2)} \ge \dfrac{K}{2\alpha}$ | Yes ($\ge K/(2\alpha)$) | **Reject $H\_{0,(2)}$** ($k^\ast = 2$, largest passing rank) |
-| $3 \dots K$ | $\dfrac{K}{k\alpha}$ | $E\_{(k)} < \dfrac{K}{k\alpha}$ | No | **Do not reject** (inconclusive, never validated) |
+| $1$ | $\frac{K}{\alpha}$ | $\frac{K}{2\alpha} \le E\_{(2)} \le E\_{(1)} < \frac{K}{\alpha}$ | No ($< K/\alpha$) | **Reject $H\_{0,(1)}$** (pulled up by $k^\ast = 2$) |
+| $2$ | $\frac{K}{2\alpha}$ | $E\_{(2)} \ge \frac{K}{2\alpha}$ | Yes ($\ge K/(2\alpha)$) | **Reject $H\_{0,(2)}$** ($k^\ast = 2$, largest passing rank) |
+| $3 \dots K$ | $\frac{K}{k\alpha}$ | $E\_{(k)} < \frac{K}{k\alpha}$ | No | **Do not reject** (inconclusive, never validated) |
 
 Takeaway: optional effect-direction summaries stay separate from $e$-BH guarantees (see *Technical boundary reference*, part C), and even unanimous rejection across $K$ models **never fixes a Type III wrong question** (Kimball 1957) if all $K$ models omit offline youths or external pollution. That leaves the hardest governance question before data arrive: even given the same probability, whose loss sets the trigger to act?
 
