@@ -168,9 +168,17 @@ fn compress(state: &mut [u32; 8], block: &[u8; 64]) {
     state[7] = state[7].wrapping_add(h);
 }
 
-fn sha256_digest(data: &[u8]) -> Result<[u8; 32], CustodyError> {
+pub(crate) fn sha256_digest(data: &[u8]) -> Result<[u8; 32], CustodyError> {
     let mut h = Sha256::new();
     h.update(data)?;
+    Ok(h.finalize())
+}
+
+pub(crate) fn sha256_parts(parts: &[&[u8]]) -> Result<[u8; 32], CustodyError> {
+    let mut h = Sha256::new();
+    for part in parts {
+        h.update(part)?;
+    }
     Ok(h.finalize())
 }
 

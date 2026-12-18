@@ -1,5 +1,8 @@
-//! Host-side bitemporal two-tape custody ledger backed by `redb` (2PC + immediate durability)
-//! and keyed RFC 2104 `HMAC-SHA256` per-read integrity verification.
+//! Host-side bitemporal two-tape local custody storage engine backed by `redb` (2PC + immediate
+//! durability) and keyed RFC 2104 `HMAC-SHA256` per-read integrity verification, exposing keyless
+//! `SHA-256` content commitments (`TapeRecord::content_sha256`, `ContestationLogRecord::content_sha256`)
+//! for external multi-custody quorum anchoring, TSA anchoring, and worker-retained countersigned receipts
+//! enforced in `stoch-host::vault::TemporalVaultAnchor` (`Ch. 40 §5`).
 //!
 //! Preserves strict linear `SPENT_UCANS` anti-replay records and `REFUSED_R2_TARGETS` across
 //! `rollback_r0`, keeps `CONTROL_TAPE`, `CONTINGENCY_TAPE`, and `REOPEN_LOG` immutable, and
@@ -15,20 +18,22 @@ mod error;
 mod hmac_sha256;
 mod tables;
 
-use std::collections::BTreeMap;
+use std::collections::{BTreeMap, BTreeSet};
 use std::path::Path;
 
 use redb::{Database, Durability, ReadableTable, ReadableTableMetadata};
 use zeroize::Zeroizing;
 
 pub use crate::codec::{
-    canonical_basin_signing_payload, BasinAttestationInput, BasinAttestationRecord,
-    ContestationLogInput, ContestationLogRecord, CounterInductiveReopen, CustodyHeads, TapeRecord,
+    canonical_basin_signing_payload, contestation_submission_digest, BasinAttestationInput,
+    BasinAttestationRecord, ContestationLogInput, ContestationLogRecord, CounterInductiveReopen,
+    CustodyHeads, TapeRecord,
 };
 pub use crate::error::CustodyError;
 pub use crate::tables::{
-    BASIN_RECEIPTS, CONTESTATIONS, CONTINGENCY_TAPE, CONTROL_TAPE, DELEGATION_SEQS, META,
-    R0_SNAPSHOTS, REFUSED_R2_TARGETS, REOPEN_COUNTS, REOPEN_LOG, SPENT_UCANS,
+    BASIN_RECEIPTS, CONTESTATIONS, CONTESTATION_DIGESTS, CONTINGENCY_TAPE, CONTROL_TAPE,
+    DELEGATION_SEQS, META, R0_SNAPSHOTS, REFUSED_R2_TARGETS, REOPEN_COUNTS, REOPEN_LOG,
+    SPENT_UCANS,
 };
 
 use crate::codec::{
@@ -40,13 +45,20 @@ use crate::codec::{
     ensure_bitemporal, verify_deleg_seq, verify_prev_link, verify_tag, SnapshotRecord,
 };
 use crate::error::map_storage;
-use crate::hmac_sha256::HmacKey;
+use crate::hmac_sha256::{ct_eq, HmacKey};
 use crate::tables::{
-    DOMAIN_CONTINGENCY, DOMAIN_CONTROL, DOMAIN_R2_REFUSAL, DOMAIN_UCAN, META_HEADS_KEY,
+    DOMAIN_CONTESTATION_SEEN_MAC, DOMAIN_CONTINGENCY, DOMAIN_CONTROL, DOMAIN_R2_REFUSAL,
+    DOMAIN_UCAN, META_HEADS_KEY,
 };
 
 #[cfg(test)]
 const DEFAULT_LOCAL_MAC_KEY: [u8; 32] = *b"stoch-custody:default-mac-key-v1";
+
+/// Computes the canonical 32-byte `SHA-256` digest of `canonical_u_bytes`
+/// binding signed control-tape payloads to `BASIN_RECEIPTS` lookup (`G_basin(t)`).
+pub fn canonical_envelope_digest(canonical_u_bytes: &[u8]) -> Result<[u8; 32], CustodyError> {
+    crate::hmac_sha256::sha256_digest(canonical_u_bytes)
+}
 
 /// Host custody ledger wrapping `redb` (2PC + `Durability::Immediate`) and keyed `HMAC-SHA256`.
 pub struct CustodyLedger {
@@ -88,6 +100,7 @@ impl CustodyLedger {
                 let _ = tx.open_table(DELEGATION_SEQS).map_err(map_storage)?;
                 let _ = tx.open_table(BASIN_RECEIPTS).map_err(map_storage)?;
                 let _ = tx.open_table(CONTESTATIONS).map_err(map_storage)?;
+                let _ = tx.open_table(CONTESTATION_DIGESTS).map_err(map_storage)?;
                 let mut meta = tx.open_table(META).map_err(map_storage)?;
                 let existing = meta
                     .get(META_HEADS_KEY)
@@ -295,6 +308,19 @@ impl CustodyLedger {
             }
             None => Ok(false),
         }
+    }
+
+    /// Returns all `HMAC`-verified spent `UCAN` identifiers currently persisted in [`SPENT_UCANS`].
+    pub fn list_spent_ucans(&self) -> Result<Vec<[u8; 32]>, CustodyError> {
+        let tx = self.db.begin_read().map_err(map_storage)?;
+        let table = tx.open_table(SPENT_UCANS).map_err(map_storage)?;
+        let mut out = Vec::new();
+        for entry in table.iter().map_err(map_storage)? {
+            let (k, v) = entry.map_err(map_storage)?;
+            verify_tag(&self.mac_key, DOMAIN_UCAN, k.value(), v.value())?;
+            out.push(*k.value());
+        }
+        Ok(out)
     }
 
     /// Records a persistent peaceful lineage refusal target (`REFUSED_R2_TARGETS`).
@@ -778,12 +804,56 @@ impl CustodyLedger {
 
         let contestations = tx.open_table(CONTESTATIONS).map_err(map_storage)?;
         let contest_count = contestations.len().map_err(map_storage)?;
+        let seen_tbl = tx.open_table(CONTESTATION_DIGESTS).map_err(map_storage)?;
+        let mut seen_digests = BTreeSet::new();
+        for entry in seen_tbl.iter().map_err(map_storage)? {
+            let (k, v) = entry.map_err(map_storage)?;
+            verify_tag(
+                &self.mac_key,
+                DOMAIN_CONTESTATION_SEEN_MAC,
+                k.value(),
+                v.value(),
+            )?;
+            if !seen_digests.insert(*k.value()) {
+                return Err(CustodyError::IntegrityCorruption(
+                    "duplicate contestation_digests key",
+                ));
+            }
+        }
+        let mut expected_prev_hash = [0_u8; 32];
+        let mut expected_sub_digests = Vec::with_capacity(usize::try_from(contest_count).unwrap_or(0));
         for seq in 1..=contest_count {
             let guard = contestations
                 .get(seq)
                 .map_err(map_storage)?
                 .ok_or(CustodyError::IntegrityCorruption("missing contestation sequence"))?;
-            let _ = decode_contestation_record(&self.mac_key, seq, guard.value())?;
+            let rec = decode_contestation_record(&self.mac_key, seq, guard.value())?;
+            if !ct_eq(&rec.prev_hash, &expected_prev_hash) {
+                return Err(CustodyError::IntegrityCorruption(
+                    "contestation prev_hash mismatch",
+                ));
+            }
+            expected_sub_digests.push(contestation_submission_digest(&ContestationLogInput {
+                issuer_pk: rec.issuer_pk,
+                epoch: rec.epoch,
+                target_seal_hash: rec.target_seal_hash,
+                delta_status_zero: rec.delta_status_zero,
+                statement: rec.statement,
+                signature: rec.signature,
+            })?);
+            expected_prev_hash = rec.seal_hash;
+        }
+        for sub_digest in expected_sub_digests {
+            if !seen_digests.remove(&sub_digest) {
+                return Err(CustodyError::IntegrityCorruption(
+                    "missing contestation_digests entry for contestation record",
+                ));
+            }
+        }
+        if !seen_digests.is_empty() {
+            return Err(CustodyError::IntegrityCorruption(
+                "contestation_digests parity mismatch",
+            ));
         }
 
         Ok(heads)
@@ -840,6 +910,33 @@ impl CustodyLedger {
         Ok(rec)
     }
 
+    /// Enforces `attested_community_issuers` allowlist membership (non-empty and strictly
+    /// disjoint from `custodian_pk`) before recording a verified [`BasinAttestationInput`] into
+    /// [`BASIN_RECEIPTS`].
+    pub fn record_basin_attestation_for_issuers(
+        &self,
+        custodian_pk: &[u8; 32],
+        attested_community_issuers: &BTreeSet<[u8; 32]>,
+        input: &BasinAttestationInput,
+    ) -> Result<BasinAttestationRecord, CustodyError> {
+        if attested_community_issuers.is_empty() {
+            return Err(CustodyError::IntegrityCorruption(
+                "attested_community_issuers must be non-empty",
+            ));
+        }
+        if attested_community_issuers.contains(custodian_pk) {
+            return Err(CustodyError::IntegrityCorruption(
+                "attested_community_issuers cannot include custodian_pk",
+            ));
+        }
+        if !attested_community_issuers.contains(&input.issuer_pk) {
+            return Err(CustodyError::IntegrityCorruption(
+                "basin receipt issuer_pk missing from attested_community_issuers",
+            ));
+        }
+        self.record_basin_attestation(custodian_pk, input)
+    }
+
     /// Reads and `HMAC`-verifies a basin attestation receipt by `receipt_id`.
     pub fn read_basin_attestation(
         &self,
@@ -855,8 +952,10 @@ impl CustodyLedger {
     }
 
     /// Returns `true` iff at least one `HMAC`-verified receipt in [`BASIN_RECEIPTS`] attests
-    /// `envelope_digest` with `fpic_granted == true`, `delta_status_zero == true`, and
-    /// active window `valid_ts <= now_ts < expires_at_ts`.
+    /// Returns `true` iff at least one `HMAC`-verified receipt in [`BASIN_RECEIPTS`] attests
+    /// `envelope_digest` with `fpic_granted == true`, `delta_status_zero == true`, strictly
+    /// positive reception-basin capacity `theta_basin_millionths > 0`, and strictly prior custody
+    /// sealing window `valid_ts <= now_ts`, `tx_ts < now_ts`, and `now_ts < expires_at_ts`.
     pub fn is_basin_attested(
         &self,
         envelope_digest: &[u8; 32],
@@ -870,7 +969,9 @@ impl CustodyLedger {
             if &rec.envelope_digest == envelope_digest
                 && rec.fpic_granted
                 && rec.delta_status_zero
+                && rec.theta_basin_millionths > 0
                 && rec.valid_ts <= now_ts
+                && rec.tx_ts < now_ts
                 && now_ts < rec.expires_at_ts
             {
                 return Ok(true);
@@ -879,20 +980,77 @@ impl CustodyLedger {
         Ok(false)
     }
 
-    /// Appends a verified frontline contestation entry into [`CONTESTATIONS`] with 2PC durability.
+    /// Returns `true` iff at least one `HMAC`-verified receipt in [`BASIN_RECEIPTS`] attests
+    /// `envelope_digest` under an allowlisted `issuer_pk` in `attested_community_issuers`, with
+    /// `fpic_granted == true`, `delta_status_zero == true`, strictly positive reception-basin
+    /// capacity `theta_basin_millionths > 0`, `valid_ts <= now_ts`, `tx_ts < now_ts`, and
+    /// `now_ts < expires_at_ts`.
+    pub fn is_basin_attested_by(
+        &self,
+        envelope_digest: &[u8; 32],
+        now_ts: u64,
+        attested_community_issuers: &BTreeSet<[u8; 32]>,
+    ) -> Result<bool, CustodyError> {
+        if attested_community_issuers.is_empty() {
+            return Ok(false);
+        }
+        let tx = self.db.begin_read().map_err(map_storage)?;
+        let table = tx.open_table(BASIN_RECEIPTS).map_err(map_storage)?;
+        for entry in table.iter().map_err(map_storage)? {
+            let (k, v) = entry.map_err(map_storage)?;
+            let rec = decode_basin_receipt(&self.mac_key, k.value(), v.value())?;
+            if attested_community_issuers.contains(&rec.issuer_pk)
+                && &rec.envelope_digest == envelope_digest
+                && rec.fpic_granted
+                && rec.delta_status_zero
+                && rec.theta_basin_millionths > 0
+                && rec.valid_ts <= now_ts
+                && rec.tx_ts < now_ts
+                && now_ts < rec.expires_at_ts
+            {
+                return Ok(true);
+            }
+        }
+        Ok(false)
+    }
+
+    /// Appends a verified frontline contestation entry into [`CONTESTATIONS`] with `prev_hash`
+    /// hash-chaining (`[0; 32]` at `seq=1`, prior `seal_hash` thereafter) and 2PC durability.
     pub fn append_contestation(
         &self,
         input: &ContestationLogInput,
     ) -> Result<ContestationLogRecord, CustodyError> {
+        let sub_digest = contestation_submission_digest(input)?;
         let tx = self.begin_durable_write()?;
         let rec = {
+            let mut seen_tbl = tx.open_table(CONTESTATION_DIGESTS).map_err(map_storage)?;
+            if let Some(existing) = seen_tbl.get(&sub_digest).map_err(map_storage)? {
+                verify_tag(
+                    &self.mac_key,
+                    DOMAIN_CONTESTATION_SEEN_MAC,
+                    &sub_digest,
+                    existing.value(),
+                )?;
+                return Err(CustodyError::ReplayRejected(sub_digest));
+            }
             let mut table = tx.open_table(CONTESTATIONS).map_err(map_storage)?;
-            let next_seq = match table.last().map_err(map_storage)? {
-                Some((last_k, _)) => last_k.value().checked_add(1).ok_or(CustodyError::Overflow)?,
-                None => 1,
+            let (next_seq, prev_hash) = match table.last().map_err(map_storage)? {
+                Some((last_k, last_v)) => {
+                    let last_seq = last_k.value();
+                    let last_rec =
+                        decode_contestation_record(&self.mac_key, last_seq, last_v.value())?;
+                    let next_seq = last_seq.checked_add(1).ok_or(CustodyError::Overflow)?;
+                    (next_seq, last_rec.seal_hash)
+                }
+                None => (1, [0_u8; 32]),
             };
-            let rec = build_contestation_record(&self.mac_key, next_seq, input)?;
+            let rec = build_contestation_record(&self.mac_key, next_seq, prev_hash, input)?;
             let encoded = encode_contestation_record(&rec)?;
+            let seen_tag =
+                compute_key_tag(&self.mac_key, DOMAIN_CONTESTATION_SEEN_MAC, &sub_digest)?;
+            seen_tbl
+                .insert(&sub_digest, &seen_tag)
+                .map_err(map_storage)?;
             table
                 .insert(next_seq, encoded.as_slice())
                 .map_err(map_storage)?;
@@ -911,6 +1069,13 @@ impl CustodyLedger {
             .map_err(map_storage)?
             .ok_or(CustodyError::MissingRecord("contestation record absent"))?;
         decode_contestation_record(&self.mac_key, seq, guard.value())
+    }
+
+    /// Returns the total number of immutable records sealed in [`CONTESTATIONS`].
+    pub fn contestation_total(&self) -> Result<u64, CustodyError> {
+        let tx = self.db.begin_read().map_err(map_storage)?;
+        let table = tx.open_table(CONTESTATIONS).map_err(map_storage)?;
+        table.len().map_err(map_storage)
     }
 
     /// Compacts the underlying `redb` database file to reclaim freelist pages after

@@ -5,19 +5,26 @@ use alloc::collections::BTreeSet;
 use crate::{CrdtError, JoinSemilattice};
 
 /// Domain-separation prefix for host-signed epoch transition certificates (`19` bytes).
-pub const DOMAIN_EPOCH_CERT: &[u8] = b"STOCH_EPOCH_CERT_V1";
+pub const DOMAIN_EPOCH_CERT: &[u8] = b"STOCH_EPOCH_CERT_V2";
 
 /// Quorum-signed certificate authorizing an epoch advance on [`LeontiefEpochState`].
 ///
 /// `stoch-crdt` remains `#![no_std]` with zero cryptographic dependencies: the host layer
 /// verifies `quorum_sig` over [`EpochTransitionCert::canonical_payload`] against the active
-/// group key before passing `epoch_verified = true` to [`LeontiefEpochState::join_if_authorized`].
+/// group key and validates `0..=UNIT` axis floors before passing `epoch_verified = true`
+/// to [`LeontiefEpochState::join_if_authorized`].
 #[derive(Clone, Copy, PartialEq, Eq, Debug)]
 pub struct EpochTransitionCert {
     /// Epoch being closed.
     pub from_epoch: u64,
     /// Target causal epoch (`to_epoch > from_epoch`).
     pub to_epoch: u64,
+    /// Signed conservative floor along the epistemic axis (`0..=UNIT`).
+    pub min_s_epi: i64,
+    /// Signed conservative floor along the vital axis (`0..=UNIT`).
+    pub min_s_vital: i64,
+    /// Signed conservative floor along the governance axis (`0..=UNIT`).
+    pub min_s_gov: i64,
     /// Hash digest of the active FROST / quorum verifying key package.
     pub group_vk_digest: [u8; 32],
     /// Custody transaction timestamp authorizing the epoch transition.
@@ -27,15 +34,29 @@ pub struct EpochTransitionCert {
 }
 
 impl EpochTransitionCert {
-    /// Serializes the canonical 75-byte signing preimage (`DOMAIN_EPOCH_CERT || fields`).
+    /// Returns `true` iff all three signed axis floors lie in `[0, crate::UNIT]`.
     #[must_use]
-    pub fn canonical_payload(&self) -> [u8; 75] {
-        let mut out = [0u8; 75];
+    pub const fn floors_in_unit_range(&self) -> bool {
+        self.min_s_epi >= 0
+            && self.min_s_epi <= crate::UNIT
+            && self.min_s_vital >= 0
+            && self.min_s_vital <= crate::UNIT
+            && self.min_s_gov >= 0
+            && self.min_s_gov <= crate::UNIT
+    }
+
+    /// Serializes the canonical 99-byte signing preimage (`DOMAIN_EPOCH_CERT || fields`).
+    #[must_use]
+    pub fn canonical_payload(&self) -> [u8; 99] {
+        let mut out = [0u8; 99];
         out[0..19].copy_from_slice(DOMAIN_EPOCH_CERT);
         out[19..27].copy_from_slice(&self.from_epoch.to_le_bytes());
         out[27..35].copy_from_slice(&self.to_epoch.to_le_bytes());
-        out[35..67].copy_from_slice(&self.group_vk_digest);
-        out[67..75].copy_from_slice(&self.tx_ts.to_le_bytes());
+        out[35..43].copy_from_slice(&self.min_s_epi.to_le_bytes());
+        out[43..51].copy_from_slice(&self.min_s_vital.to_le_bytes());
+        out[51..59].copy_from_slice(&self.min_s_gov.to_le_bytes());
+        out[59..91].copy_from_slice(&self.group_vk_digest);
+        out[91..99].copy_from_slice(&self.tx_ts.to_le_bytes());
         out
     }
 }
@@ -138,6 +159,15 @@ impl LeontiefEpochState {
         other: &Self,
         epoch_verified: bool,
     ) -> Result<(), CrdtError> {
+        if other.min_s_epi < 0
+            || other.min_s_epi > crate::UNIT
+            || other.min_s_vital < 0
+            || other.min_s_vital > crate::UNIT
+            || other.min_s_gov < 0
+            || other.min_s_gov > crate::UNIT
+        {
+            return Err(CrdtError::InvalidDomain("epoch axis floor out of [0, UNIT]"));
+        }
         if other.epoch > self.epoch && !epoch_verified {
             return Err(CrdtError::QuorumViolation(
                 "unauthenticated epoch advance rejected",
@@ -233,13 +263,34 @@ mod tests {
         let cert = EpochTransitionCert {
             from_epoch: 3,
             to_epoch: 4,
+            min_s_epi: 900_000,
+            min_s_vital: 850_000,
+            min_s_gov: 800_000,
             group_vk_digest: [0xAB; 32],
             tx_ts: 1234,
             quorum_sig: [0xCD; 64],
         };
+        assert!(cert.floors_in_unit_range());
         let payload = cert.canonical_payload();
+        assert_eq!(payload.len(), 99);
         assert_eq!(&payload[0..19], DOMAIN_EPOCH_CERT);
         assert_eq!(&payload[19..27], &3_u64.to_le_bytes());
         assert_eq!(&payload[27..35], &4_u64.to_le_bytes());
+        assert_eq!(&payload[35..43], &900_000_i64.to_le_bytes());
+        assert_eq!(&payload[43..51], &850_000_i64.to_le_bytes());
+        assert_eq!(&payload[51..59], &800_000_i64.to_le_bytes());
+        assert_eq!(&payload[59..91], &[0xAB; 32]);
+        assert_eq!(&payload[91..99], &1234_u64.to_le_bytes());
+
+        let neg_floor = LeontiefEpochState::new(4, i64::MIN, 900_000, 900_000);
+        assert_eq!(
+            local.join_if_authorized(&neg_floor, false),
+            Err(CrdtError::InvalidDomain("epoch axis floor out of [0, UNIT]"))
+        );
+        let over_floor = LeontiefEpochState::new(4, crate::UNIT + 1, 900_000, 900_000);
+        assert_eq!(
+            local.join_if_authorized(&over_floor, true),
+            Err(CrdtError::InvalidDomain("epoch axis floor out of [0, UNIT]"))
+        );
     }
 }

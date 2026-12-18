@@ -1,10 +1,11 @@
 //! Canonical record structs and keyed HMAC-SHA256 serialization codecs for `stoch-custody`.
 
 use crate::error::CustodyError;
-use crate::hmac_sha256::{ct_eq, HmacKey};
+use crate::hmac_sha256::{ct_eq, sha256_parts, HmacKey};
 use crate::tables::{
-    DOMAIN_BASIN_RECEIPT, DOMAIN_CONTESTATION_LOG, DOMAIN_DELEG_SEQ, DOMAIN_META,
-    DOMAIN_REOPEN, DOMAIN_REOPEN_COUNT, DOMAIN_SNAPSHOT,
+    DOMAIN_BASIN_RECEIPT, DOMAIN_CONTESTATION_CONTENT_SHA256, DOMAIN_CONTESTATION_DIGEST,
+    DOMAIN_CONTESTATION_LOG, DOMAIN_DELEG_SEQ, DOMAIN_META, DOMAIN_REOPEN, DOMAIN_REOPEN_COUNT,
+    DOMAIN_SNAPSHOT, DOMAIN_TAPE_CONTENT_SHA256,
 };
 
 /// Decoded and HMAC-SHA256-verified entry on either [`crate::CONTROL_TAPE`] or [`crate::CONTINGENCY_TAPE`].
@@ -24,6 +25,24 @@ pub struct TapeRecord {
     pub payload: Vec<u8>,
     /// Domain-separated `RFC 2104 HMAC-SHA256` tag sealing the record fields and payload.
     pub seal_hash: [u8; 32],
+}
+
+impl TapeRecord {
+    /// Keyless canonical `SHA-256` content commitment across all record fields (excluding the
+    /// local host `mac_key` HMAC tag) for external multi-custody anchoring and worker receipts.
+    pub fn content_sha256(&self) -> Result<[u8; 32], CustodyError> {
+        let payload_len = u32::try_from(self.payload.len()).map_err(|_| CustodyError::Overflow)?;
+        sha256_parts(&[
+            DOMAIN_TAPE_CONTENT_SHA256,
+            &self.seq.to_le_bytes(),
+            &self.valid_ts.to_le_bytes(),
+            &self.tx_ts.to_le_bytes(),
+            &self.prev_seq.to_le_bytes(),
+            &self.prev_hash,
+            &payload_len.to_le_bytes(),
+            &self.payload,
+        ])
+    }
 }
 
 /// Decoded and `RFC 2104 HMAC-SHA256`-verified entry from [`crate::REOPEN_LOG`].
@@ -817,6 +836,8 @@ pub struct ContestationLogInput {
 pub struct ContestationLogRecord {
     /// Monotonic 1-based sequence number in `CONTESTATIONS`.
     pub seq: u64,
+    /// Predecessor contestation HMAC seal digest (`[0; 32]` for `seq == 1`).
+    pub prev_hash: [u8; 32],
     /// Signing frontline observer/custodian public key.
     pub issuer_pk: [u8; 32],
     /// Epoch in which the contestation is filed.
@@ -833,9 +854,52 @@ pub struct ContestationLogRecord {
     pub seal_hash: [u8; 32],
 }
 
+impl ContestationLogRecord {
+    /// Keyless canonical `SHA-256` content commitment across `prev_hash`, all contestation
+    /// fields, and worker signature (excluding local `mac_key` HMAC) for external multi-custody &
+    /// worker receipts (`F1` chain binding).
+    pub fn content_sha256(&self) -> Result<[u8; 32], CustodyError> {
+        let stmt_len = u32::try_from(self.statement.len()).map_err(|_| CustodyError::Overflow)?;
+        sha256_parts(&[
+            DOMAIN_CONTESTATION_CONTENT_SHA256,
+            &self.seq.to_le_bytes(),
+            &self.prev_hash,
+            &self.issuer_pk,
+            &self.epoch.to_le_bytes(),
+            &self.target_seal_hash,
+            &[u8::from(self.delta_status_zero)],
+            &stmt_len.to_le_bytes(),
+            &self.statement,
+            &self.signature,
+        ])
+    }
+}
+
+/// Keyless canonical `SHA-256` submission identity digest for deduplicating signed contestations
+/// across `(issuer_pk, epoch, target_seal_hash, delta_status_zero, statement, signature)`.
+pub fn contestation_submission_digest(input: &ContestationLogInput) -> Result<[u8; 32], CustodyError> {
+    if !input.delta_status_zero || input.statement.is_empty() {
+        return Err(CustodyError::IntegrityCorruption(
+            "contestation requires delta_status_zero == true and non-empty statement",
+        ));
+    }
+    let stmt_len = u32::try_from(input.statement.len()).map_err(|_| CustodyError::Overflow)?;
+    sha256_parts(&[
+        DOMAIN_CONTESTATION_DIGEST,
+        &input.issuer_pk,
+        &input.epoch.to_le_bytes(),
+        &input.target_seal_hash,
+        &[u8::from(input.delta_status_zero)],
+        &stmt_len.to_le_bytes(),
+        &input.statement,
+        &input.signature,
+    ])
+}
+
 pub(crate) fn build_contestation_record(
     mac_key: &HmacKey,
     seq: u64,
+    prev_hash: [u8; 32],
     input: &ContestationLogInput,
 ) -> Result<ContestationLogRecord, CustodyError> {
     if !input.delta_status_zero || input.statement.is_empty() {
@@ -843,10 +907,16 @@ pub(crate) fn build_contestation_record(
             "contestation requires delta_status_zero == true and non-empty statement",
         ));
     }
+    if seq == 1 && !ct_eq(&prev_hash, &[0_u8; 32]) {
+        return Err(CustodyError::IntegrityCorruption(
+            "genesis contestation prev_hash must be zero",
+        ));
+    }
     let stmt_len = u32::try_from(input.statement.len()).map_err(|_| CustodyError::Overflow)?;
     let seal_hash = mac_key.mac(&[
         DOMAIN_CONTESTATION_LOG,
         &seq.to_le_bytes(),
+        &prev_hash,
         &input.issuer_pk,
         &input.epoch.to_le_bytes(),
         &input.target_seal_hash,
@@ -857,6 +927,7 @@ pub(crate) fn build_contestation_record(
     ])?;
     Ok(ContestationLogRecord {
         seq,
+        prev_hash,
         issuer_pk: input.issuer_pk,
         epoch: input.epoch,
         target_seal_hash: input.target_seal_hash,
@@ -869,12 +940,13 @@ pub(crate) fn build_contestation_record(
 
 pub(crate) fn encode_contestation_record(rec: &ContestationLogRecord) -> Result<Vec<u8>, CustodyError> {
     let stmt_len = u32::try_from(rec.statement.len()).map_err(|_| CustodyError::Overflow)?;
-    let total_len = 149_usize
+    let total_len = 181_usize
         .checked_add(rec.statement.len())
         .and_then(|n| n.checked_add(32))
         .ok_or(CustodyError::Overflow)?;
     let mut out = Vec::with_capacity(total_len);
     out.extend_from_slice(&rec.seq.to_le_bytes());
+    out.extend_from_slice(&rec.prev_hash);
     out.extend_from_slice(&rec.issuer_pk);
     out.extend_from_slice(&rec.epoch.to_le_bytes());
     out.extend_from_slice(&rec.target_seal_hash);
@@ -891,43 +963,47 @@ pub(crate) fn decode_contestation_record(
     expected_seq: u64,
     bytes: &[u8],
 ) -> Result<ContestationLogRecord, CustodyError> {
-    if bytes.len() < 182 {
+    if bytes.len() < 214 {
         return Err(CustodyError::IntegrityCorruption("truncated contestation record"));
     }
     let seq = read_u64(&bytes[0..8])?;
     if seq != expected_seq {
         return Err(CustodyError::IntegrityCorruption("contestation seq mismatch"));
     }
-    let issuer_pk: [u8; 32] = bytes[8..40]
+    let prev_hash: [u8; 32] = bytes[8..40]
+        .try_into()
+        .map_err(|_| CustodyError::IntegrityCorruption("contestation prev_hash width"))?;
+    let issuer_pk: [u8; 32] = bytes[40..72]
         .try_into()
         .map_err(|_| CustodyError::IntegrityCorruption("contestation issuer_pk width"))?;
-    let epoch = read_u64(&bytes[40..48])?;
-    let target_seal_hash: [u8; 32] = bytes[48..80]
+    let epoch = read_u64(&bytes[72..80])?;
+    let target_seal_hash: [u8; 32] = bytes[80..112]
         .try_into()
         .map_err(|_| CustodyError::IntegrityCorruption("contestation target_seal_hash width"))?;
-    let delta_status_zero = bytes[80] == 1;
+    let delta_status_zero = bytes[112] == 1;
     if !delta_status_zero {
         return Err(CustodyError::IntegrityCorruption("invalid contestation delta_status_zero"));
     }
-    let signature: [u8; 64] = bytes[81..145]
+    let signature: [u8; 64] = bytes[113..177]
         .try_into()
         .map_err(|_| CustodyError::IntegrityCorruption("contestation signature width"))?;
-    let stmt_len = usize::try_from(read_u32(&bytes[145..149])?).map_err(|_| CustodyError::Overflow)?;
+    let stmt_len = usize::try_from(read_u32(&bytes[177..181])?).map_err(|_| CustodyError::Overflow)?;
     if stmt_len == 0 {
         return Err(CustodyError::IntegrityCorruption("empty contestation statement"));
     }
-    let stmt_end = 149_usize.checked_add(stmt_len).ok_or(CustodyError::Overflow)?;
+    let stmt_end = 181_usize.checked_add(stmt_len).ok_or(CustodyError::Overflow)?;
     let expected_total = stmt_end.checked_add(32).ok_or(CustodyError::Overflow)?;
     if bytes.len() != expected_total {
         return Err(CustodyError::IntegrityCorruption("contestation record length mismatch"));
     }
-    let statement = bytes[149..stmt_end].to_vec();
+    let statement = bytes[181..stmt_end].to_vec();
     let stored_hash: [u8; 32] = bytes[stmt_end..expected_total]
         .try_into()
         .map_err(|_| CustodyError::IntegrityCorruption("contestation seal_hash width"))?;
     let expected = build_contestation_record(
         mac_key,
         seq,
+        prev_hash,
         &ContestationLogInput {
             issuer_pk,
             epoch,

@@ -35,6 +35,9 @@ pub const BASIN_RECEIPTS: TableDefinition<'static, &'static [u8; 32], &'static [
 /// Durable sequential frontline contestation records (`delta_status_zero == true`).
 pub const CONTESTATIONS: TableDefinition<'static, u64, &'static [u8]> =
     TableDefinition::new("contestations");
+/// Monotone grow-only set of seen `SHA-256` contestation submission digests preventing replay bloat.
+pub const CONTESTATION_DIGESTS: TableDefinition<'static, &'static [u8; 32], &'static [u8; 32]> =
+    TableDefinition::new("contestation_digests");
 
 pub(crate) const META_HEADS_KEY: &str = "heads_v1";
 
@@ -49,3 +52,8 @@ pub(crate) const DOMAIN_SNAPSHOT: &[u8] = b"stoch-custody/r0-snapshot/v1";
 pub(crate) const DOMAIN_META: &[u8] = b"stoch-custody/meta-heads/v1";
 pub(crate) const DOMAIN_BASIN_RECEIPT: &[u8] = b"stoch-custody/basin-receipt/v1";
 pub(crate) const DOMAIN_CONTESTATION_LOG: &[u8] = b"stoch-custody/contestation-log/v1";
+pub(crate) const DOMAIN_TAPE_CONTENT_SHA256: &[u8] = b"stoch-custody/tape-content-sha256/v1";
+pub(crate) const DOMAIN_CONTESTATION_CONTENT_SHA256: &[u8] =
+    b"stoch-custody/contestation-content-sha256/v1";
+pub(crate) const DOMAIN_CONTESTATION_DIGEST: &[u8] = b"stoch-custody/contestation-digest/v1";
+pub(crate) const DOMAIN_CONTESTATION_SEEN_MAC: &[u8] = b"stoch-custody/contestation-seen/v1";

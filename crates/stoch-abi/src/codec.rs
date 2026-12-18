@@ -195,7 +195,9 @@ pub struct StateRec {
     pub n_eff: i64,
     /// `10`: design effect, in integer millionths.
     pub defect: i64,
-    /// `11`: `1` when the proposed action can be undone, `0` otherwise.
+    /// `11`: In frozen 256-byte C-ABI v2 [`StateRec`], encodes the caller's pre-verified full `D_rev`
+    /// conjunction (`reversible && divisible && linear && externally_verified_reversible`; `1` = holds, `0` = fails; Ch. 41 §5).
+    /// Host callers evaluating the four conjuncts independently construct `stoch_core::Params::with_d_rev`.
     pub reversible: i32,
     /// `12`: `1` when the governance channel is corrupt, `0` otherwise.
     pub gov_corrupt: i32,

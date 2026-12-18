@@ -136,7 +136,7 @@ pub use accept::{
 pub use diagnose::{
     diagnose, AxisMask, Diagnosis, DiagnosisFold, DiagnosisView, StepReading, Trajectory,
 };
-pub use step::{probe_fraction, step};
+pub use step::{probe_fraction, step, step_with_impasse};
 
 /// Fixed point scale: 1_000_000 units per whole quantity (100 %).
 ///
@@ -652,8 +652,16 @@ pub struct Params {
     pub tts: i64,
     /// Effective time to restore, in whole time units.
     pub ttr_eff: i64,
-    /// Whether the proposed action can be undone.
+    /// Whether the proposed action is physically and institutionally reversible.
+    /// Full `D_rev` qualification for `Regime II` additionally requires `divisible`, `linear`,
+    /// and `externally_verified_reversible` via [`Params::satisfies_d_rev`].
     pub reversible: bool,
+    /// Whether the proposed action is finely divisible in commitment scale (`D_rev`).
+    pub divisible: bool,
+    /// Whether cost and mitigation effectiveness scale linearly with probe fraction (`D_rev`).
+    pub linear: bool,
+    /// Whether physical and institutional reversibility is externally verified (`D_rev`).
+    pub externally_verified_reversible: bool,
     /// Whether the vital floor is breached.
     pub vital_floor_breached: bool,
     /// Whether the governance floor is breached.
@@ -688,6 +696,9 @@ impl Params {
             tts,
             ttr_eff,
             reversible,
+            divisible: reversible,
+            linear: reversible,
+            externally_verified_reversible: reversible,
             vital_floor_breached,
             gov_floor_breached,
             gov_corrupt,
@@ -721,6 +732,45 @@ impl Params {
     pub const fn with_basin_unverified(mut self, basin_unverified: bool) -> Params {
         self.basin_unverified = basin_unverified;
         self
+    }
+
+    /// Sets the remaining three `D_rev` conjuncts (`divisible`, `linear`,
+    /// `externally_verified_reversible`) jointly (`Ch. 41 §5`).
+    pub const fn with_d_rev(
+        mut self,
+        divisible: bool,
+        linear: bool,
+        externally_verified_reversible: bool,
+    ) -> Params {
+        self.divisible = divisible;
+        self.linear = linear;
+        self.externally_verified_reversible = externally_verified_reversible;
+        self
+    }
+
+    /// Set whether the proposed action is divisible (`D_rev` conjunct).
+    pub const fn with_divisible(mut self, divisible: bool) -> Params {
+        self.divisible = divisible;
+        self
+    }
+
+    /// Set whether cost and mitigation effectiveness are linear (`D_rev` conjunct).
+    pub const fn with_linear(mut self, linear: bool) -> Params {
+        self.linear = linear;
+        self
+    }
+
+    /// Set whether reversibility is externally verified (`D_rev` conjunct).
+    pub const fn with_externally_verified_reversible(mut self, verified: bool) -> Params {
+        self.externally_verified_reversible = verified;
+        self
+    }
+
+    /// Returns `true` iff every `D_rev` conjunct (`reversible`, `divisible`, `linear`, and
+    /// `externally_verified_reversible`) holds (`Ch. 41 §5`).
+    #[must_use]
+    pub const fn satisfies_d_rev(&self) -> bool {
+        self.reversible && self.divisible && self.linear && self.externally_verified_reversible
     }
 }
 
@@ -835,6 +885,13 @@ impl State {
             guards,
             params,
         })
+    }
+
+    /// Returns `true` when this sealed step declares a binary lethal-omission impasse
+    /// (`a in {0, 1}` where halting external actuation guarantees ruin, `Ch. 41 §5`).
+    #[must_use]
+    pub const fn lethal_omission(&self) -> bool {
+        self.params.lethal_omission
     }
 }
 

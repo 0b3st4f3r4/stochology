@@ -87,7 +87,9 @@ pub fn probe_fraction(bounds: Bounds, c: i64) -> Result<i64, Error> {
     Ok(q)
 }
 
-/// The canonical operator: `State -> Regime`, total over the sealed state space.
+/// The canonical operator: `State -> Regime`, total over the sealed state space except
+/// fixed-point `Error::ProbeUnderflow` on sub-quantum reversible straddles
+/// (`0 < U - C < (U - L) / SCALE`) and `Error::ScaleOverflow`.
 ///
 /// Survival latency (`tts <= ttr_eff`) is tested first so missing instrumentation
 /// cannot trap an expiring vessel inside a compliance-DoS quarantine (`41` §5), and
@@ -218,7 +220,7 @@ pub fn step(s: &State) -> Result<Regime, Error> {
     match (s.bounds.l.cmp(&s.capacity.c), s.bounds.u.cmp(&s.capacity.c)) {
         (Greater, _) | (Equal, Greater) => Ok(Regime::BufferedAction),
         (Less, Greater) => {
-            if s.params.reversible {
+            if s.params.satisfies_d_rev() {
                 Ok(Regime::ReversibleFractionalProbe {
                     fraction: probe_fraction(s.bounds, s.capacity.c)?,
                 })
@@ -229,12 +231,18 @@ pub fn step(s: &State) -> Result<Regime, Error> {
                 })
             }
         }
-        // `U <= C` (`U < C`, `L < C == U`, or `L == U == C`): `a*_MMR = 0`, so abstaining is
-        // licensed whenever inaction is non-lethal (`36`, `41` §5 lines 337–340, `44`).
+        // `(Less, Less) | (Less, Equal) | (Equal, Equal)`:
         (Less, Less) | (Less, Equal) | (Equal, Equal) => Ok(Regime::NoAction),
         // Unreachable for sealed `Bounds` (`L <= U`), kept total for raw internal states.
         (Equal, Less) => Err(Error::BoundsInverted),
     }
+}
+
+/// Evaluates the canonical per-step operator while co-flagging whether a concurrent binary
+/// lethal-omission impasse (`s.params.lethal_omission`) requires standpoint governance
+/// escalation alongside any earlier Step 1, Step 2, or `T7` stop (`Ch. 41 §5`, `lines 290, 319`).
+pub fn step_with_impasse(s: &State) -> Result<(Regime, bool), Error> {
+    Ok((step(s)?, s.params.lethal_omission))
 }
 
 #[cfg(test)]
@@ -441,6 +449,34 @@ mod tests {
             Ok(Regime::Quarantine {
                 missing: MissingSlot::T7
             })
+        );
+        // Additive `step_with_impasse` preserves the Step 1-3 stop while co-flagging lethal omission.
+        assert_eq!(
+            step_with_impasse(&unverified),
+            Ok((
+                Regime::Quarantine {
+                    missing: MissingSlot::T7
+                },
+                true
+            ))
+        );
+        let survival_and_lethal = State::seal(
+            ControlTape::Attested,
+            Bounds::new(50, 100, 1000, 0),
+            Capacity::new(200, 0, 1000),
+            Guards::new(Instrument::Sealed(SevenReadings::new([SCALE; 7]))),
+            Params::new(10, 10, true, false, false, false, Thresholds::new(100_000, 50_000))
+                .with_lethal_omission(true),
+        )
+        .unwrap();
+        assert_eq!(
+            step_with_impasse(&survival_and_lethal),
+            Ok((
+                Regime::AlgedonicHalt {
+                    cause: HaltCause::SurvivalLatency
+                },
+                true
+            ))
         );
     }
 
@@ -1000,6 +1036,44 @@ mod grid_tests {
                 cause: HaltCause::SurvivalLatency
             })
         );
+    }
+
+    #[test]
+    fn straddle_requires_full_d_rev_conjunction() {
+        let base_params = Params::new(11, 10, true, false, false, false, Thresholds::new(0, 0));
+        let full_d_rev = State::seal(
+            ControlTape::Attested,
+            Bounds::new(50, 150, 1000, 0),
+            Capacity::new(100, 0, 1000),
+            Guards::new(Instrument::Sealed(SevenReadings::new([SCALE; 7]))),
+            base_params,
+        )
+        .unwrap();
+        assert!(matches!(
+            step(&full_d_rev),
+            Ok(Regime::ReversibleFractionalProbe { .. })
+        ));
+
+        for params in [
+            base_params.with_divisible(false),
+            base_params.with_linear(false),
+            base_params.with_externally_verified_reversible(false),
+        ] {
+            let s = State::seal(
+                ControlTape::Attested,
+                Bounds::new(50, 150, 1000, 0),
+                Capacity::new(100, 0, 1000),
+                Guards::new(Instrument::Sealed(SevenReadings::new([SCALE; 7]))),
+                params,
+            )
+            .unwrap();
+            assert_eq!(
+                step(&s),
+                Ok(Regime::AlgedonicHalt {
+                    cause: HaltCause::IrreversibleProbeRefused
+                })
+            );
+        }
     }
 }
 

@@ -186,8 +186,14 @@ impl RehabLattice {
     /// Constructs a lattice snapshot directly at `(generation, phase)` for property testing or replay.
     #[must_use]
     pub const fn at_state(generation: u64, phase: ExilePhase) -> Self {
+        Self::at_state_for([0_u8; 32], generation, phase)
+    }
+
+    /// Constructs a lattice snapshot bound to `subject_id` at `(generation, phase)` for verified replay.
+    #[must_use]
+    pub const fn at_state_for(subject_id: [u8; 32], generation: u64, phase: ExilePhase) -> Self {
         Self {
-            subject_id: [0_u8; 32],
+            subject_id,
             generation,
             phase,
             attested_fraud_logs: BTreeSet::new(),

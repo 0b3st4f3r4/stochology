@@ -410,7 +410,7 @@ fn basin_receipts_enforce_non_self_fpic_bitemporal_window_and_hmac() {
             valid_ts: 10,
             tx_ts: 20,
             expires_at_ts: 100,
-            theta_basin_millionths: -1,
+            theta_basin_millionths: 500_000,
             issuer_sig: [0xAA; 64],
         };
         assert!(matches!(
@@ -429,7 +429,8 @@ fn basin_receipts_enforce_non_self_fpic_bitemporal_window_and_hmac() {
             Err(CustodyError::IntegrityCorruption(_))
         ));
 
-        // Valid external FPIC receipt commits and verifies across window [valid_ts, expires_at_ts).
+        // Valid external FPIC receipt commits and verifies across window (max(valid_ts, tx_ts), expires_at_ts)
+        // requiring strictly prior custody seal (`tx_ts < now_ts`).
         let valid = BasinAttestationInput {
             issuer_pk: receiver_pk,
             delta_status_zero: true,
@@ -440,7 +441,13 @@ fn basin_receipts_enforce_non_self_fpic_bitemporal_window_and_hmac() {
             .expect("record valid receipt");
         assert_eq!(rec.receipt_id, receipt_id);
         assert_eq!(ledger.read_basin_attestation(&receipt_id).expect("read"), rec);
-        assert!(ledger.is_basin_attested(&envelope_digest, 20).expect("active"));
+        assert!(!ledger
+            .is_basin_attested(&envelope_digest, 15)
+            .expect("late-recorded receipt rejected before tx_ts"));
+        assert!(!ledger
+            .is_basin_attested(&envelope_digest, 20)
+            .expect("same-second receipt rejected; must precede decision instant"));
+        assert!(ledger.is_basin_attested(&envelope_digest, 21).expect("active"));
         assert!(!ledger.is_basin_attested(&envelope_digest, 100).expect("expired"));
 
         // Duplicate receipt_id replay rejected.
@@ -448,6 +455,72 @@ fn basin_receipts_enforce_non_self_fpic_bitemporal_window_and_hmac() {
             ledger.record_basin_attestation(&custodian_pk, &valid),
             Err(CustodyError::ReplayRejected(_))
         ));
+
+        // Community-issuer allowlist enforcement blocks empty allowlists, custodian self-inclusion,
+        // and unregistered puppet issuers both on write and on lookup!
+        let mut empty_issuers = std::collections::BTreeSet::new();
+        assert!(!ledger
+            .is_basin_attested_by(&envelope_digest, 21, &empty_issuers)
+            .expect("empty allowlist query"));
+        assert!(matches!(
+            ledger.record_basin_attestation_for_issuers(&custodian_pk, &empty_issuers, &valid),
+            Err(CustodyError::IntegrityCorruption(_))
+        ));
+        let mut self_allowlist = std::collections::BTreeSet::new();
+        self_allowlist.insert(custodian_pk);
+        assert!(matches!(
+            ledger.record_basin_attestation_for_issuers(&custodian_pk, &self_allowlist, &valid),
+            Err(CustodyError::IntegrityCorruption(_))
+        ));
+        let mut other_issuers = std::collections::BTreeSet::new();
+        other_issuers.insert([0xFE; 32]);
+        assert!(!ledger
+            .is_basin_attested_by(&envelope_digest, 21, &other_issuers)
+            .expect("unregistered receiver_pk excluded from allowlisted lookup"));
+        assert!(matches!(
+            ledger.record_basin_attestation_for_issuers(
+                &custodian_pk,
+                &other_issuers,
+                &BasinAttestationInput {
+                    receipt_id: [0xC9; 32],
+                    ..valid
+                },
+            ),
+            Err(CustodyError::IntegrityCorruption(_))
+        ));
+        empty_issuers.insert(receiver_pk);
+        assert!(ledger
+            .is_basin_attested_by(&envelope_digest, 21, &empty_issuers)
+            .expect("allowlisted issuer passes lookup"));
+
+        // Non-positive theta_basin_millionths (0 = exhausted, -1 = missing sentinel) can be logged
+        // forensically but MUST NOT pass live admission in is_basin_attested or is_basin_attested_by.
+        for (idx, non_pos_theta) in [0_i64, -1_i64].into_iter().enumerate() {
+            let bad_digest = [0x60 + idx as u8; 32];
+            let bad_input = BasinAttestationInput {
+                receipt_id: [0x70 + idx as u8; 32],
+                step_seq: 2 + idx as u64,
+                issuer_pk: receiver_pk,
+                fpic_granted: true,
+                delta_status_zero: true,
+                envelope_digest: bad_digest,
+                valid_ts: 10,
+                tx_ts: 20,
+                expires_at_ts: 100,
+                theta_basin_millionths: non_pos_theta,
+                issuer_sig: [0xBB; 64],
+            };
+            ledger
+                .record_basin_attestation_for_issuers(&custodian_pk, &empty_issuers, &bad_input)
+                .expect("record forensic non-positive basin");
+            assert!(!ledger
+                .is_basin_attested(&bad_digest, 21)
+                .expect("non-positive theta_basin rejected"));
+            assert!(!ledger
+                .is_basin_attested_by(&bad_digest, 21, &empty_issuers)
+                .expect("non-positive theta_basin rejected on allowlisted lookup"));
+        }
+
         ledger.verify_full_chain().expect("full chain verified with BASIN_RECEIPTS");
     }
 
@@ -530,4 +603,90 @@ fn contestations_persist_audit_and_reject_corruption() {
         tampered.verify_full_chain(),
         Err(CustodyError::IntegrityCorruption(_))
     ));
+    drop(tampered);
+
+    // Chained contestation rewrite even with recomputed mac_key HMAC on seq=1 MUST break prev_hash at seq=2!
+    let tmp2 = TempDb::new("contestations_chain");
+    {
+        let ledger = CustodyLedger::open_with_key(&tmp2.db_path, key).expect("open");
+        let r1 = ledger
+            .append_contestation(&ContestationLogInput {
+                issuer_pk: [0x11; 32],
+                epoch: 1,
+                target_seal_hash: [0x21; 32],
+                delta_status_zero: true,
+                statement: b"c1".to_vec(),
+                signature: [0x31; 64],
+            })
+            .expect("c1");
+        let r2 = ledger
+            .append_contestation(&ContestationLogInput {
+                issuer_pk: [0x12; 32],
+                epoch: 2,
+                target_seal_hash: [0x22; 32],
+                delta_status_zero: true,
+                statement: b"c2".to_vec(),
+                signature: [0x32; 64],
+            })
+            .expect("c2");
+        assert_eq!(r1.prev_hash, [0_u8; 32]);
+        assert_eq!(r2.prev_hash, r1.seal_hash);
+        assert_ne!(r1.content_sha256().expect("s1"), r2.content_sha256().expect("s2"));
+    }
+    let tmp_forged = TempDb::new("contestations_forged");
+    let forged_r1_raw = {
+        let f_ledger = CustodyLedger::open_with_key(&tmp_forged.db_path, key).expect("open forged");
+        let _ = f_ledger
+            .append_contestation(&ContestationLogInput {
+                issuer_pk: [0x11; 32],
+                epoch: 1,
+                target_seal_hash: [0x21; 32],
+                delta_status_zero: true,
+                statement: b"NOMINAL_REWRITTEN".to_vec(),
+                signature: [0x31; 64],
+            })
+            .expect("f1");
+        drop(f_ledger);
+        let db_f = Database::open(&tmp_forged.db_path).expect("raw f");
+        let rtx = db_f.begin_read().expect("rtx");
+        let tbl = rtx.open_table(CONTESTATIONS).expect("tbl");
+        tbl.get(1).expect("g").expect("p").value().to_vec()
+    };
+    {
+        let db2 = Database::open(&tmp2.db_path).expect("raw 2");
+        let mut wtx = db2.begin_write().expect("wtx");
+        wtx.set_durability(Durability::Immediate);
+        {
+            let mut tbl = wtx.open_table(CONTESTATIONS).expect("tbl");
+            tbl.insert(1, forged_r1_raw.as_slice()).expect("overwrite 1");
+        }
+        wtx.commit().expect("commit");
+    }
+    let broken_chain = CustodyLedger::open_with_key(&tmp2.db_path, key).expect("reopen2");
+    assert!(matches!(
+        broken_chain.verify_full_chain(),
+        Err(CustodyError::IntegrityCorruption("contestation prev_hash mismatch"))
+    ));
+
+    // Replaying identical contestation input MUST fail closed without inflating CONTESTATIONS:
+    let tmp_replay = TempDb::new("contestations_replay");
+    {
+        let ledger = CustodyLedger::open_with_key(&tmp_replay.db_path, key).expect("open");
+        let input = ContestationLogInput {
+            issuer_pk: [0x11; 32],
+            epoch: 1,
+            target_seal_hash: [0x21; 32],
+            delta_status_zero: true,
+            statement: b"unique-contestation".to_vec(),
+            signature: [0x31; 64],
+        };
+        let r1 = ledger.append_contestation(&input).expect("first append");
+        assert_eq!(r1.seq, 1);
+        assert!(matches!(
+            ledger.append_contestation(&input),
+            Err(CustodyError::ReplayRejected(_))
+        ));
+        assert_eq!(ledger.contestation_total().expect("total"), 1);
+        ledger.verify_full_chain().expect("full chain ok after replay reject");
+    }
 }
