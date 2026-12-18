@@ -32,10 +32,14 @@ pub mod metrics;
 pub mod ocap;
 pub mod paraconsistent;
 pub mod solar;
+pub mod vault;
 pub mod verified_state;
 pub mod witness_gate;
 
-pub use crate::governance::ForkLocalLineage;
+pub use crate::governance::{
+    ForkLocalLineage, LineageExitAttestation, LineageExitOutcome, PartitionDutyCycleGuard,
+    PartitionStatus, WaiverPerimeterLedger,
+};
 
 use stoch_core::{Axis, Diagnosis, DiagnosisView, Score};
 use stoch_crdt::CrdtError;

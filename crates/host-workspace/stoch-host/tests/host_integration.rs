@@ -26,13 +26,14 @@ use stoch_host::config::{HostConfig, OcapPolicyConfig};
 use stoch_host::disclosure::{
     BindingAxisTag, CoddStatusTag, Level1Cue, Level2AuditDrilldown, RegimeTag,
 };
-use stoch_host::emergency::LocalEmergencyController;
+use stoch_host::emergency::{AlgedonicHaltLatch, LocalEmergencyController};
 use stoch_host::frost::{
     aggregate_with_independent_verification, run_dkg_3_rounds, verify_group_signature,
     CeremonyKey, SignedFraudProof, SigningOutcome, SingleUseNonceStore,
 };
 use stoch_host::governance::{
     AllostaticCareLedger, ContestationRecord, EmergencyLease, ForkLocalLineage,
+    WaiverPerimeterLedger,
 };
 #[cfg(feature = "simulated-hsm-ffi")]
 use stoch_host::hsm::HsmSigner;
@@ -533,35 +534,89 @@ fn solar_watchdog_maps_lvd_blackout_to_codd_and_checkpoints_without_fraud() {
 
 #[test]
 fn leases_contestation_allostatic_care_and_correlated_brownout_regime_iiib() {
+    let tmp = TempDb::new("leases_gov");
+    let ledger = CustodyLedger::open_with_key(&tmp.path, [0x4B_u8; 32]).expect("open");
+    let metrics = LockFreeMetrics::new();
+
     let custodian_sk = SigningKey::from_bytes(&[0x66; 32]);
     let forum_sk = SigningKey::from_bytes(&[0x77; 32]);
-    let mut lease = EmergencyLease::new(
+    let custodian_pk = custodian_sk.verifying_key().to_bytes();
+    let forum_pk = forum_sk.verifying_key().to_bytes();
+    let perim = [0x91; 32];
+
+    let policy_msg = WaiverPerimeterLedger::policy_message(
+        &custodian_pk,
+        &forum_pk,
+        &perim,
+        100,
+        1,
+        100,
+        200,
+        120,
+    );
+    let policy_sig = forum_sk.sign(&policy_msg).to_bytes();
+    let mut waivers = WaiverPerimeterLedger::from_ledger(
+        custodian_pk,
+        forum_pk,
+        perim,
+        100,
+        1,
+        100,
+        200,
+        120,
+        &policy_sig,
+        &ledger,
+    )
+    .expect("ledger");
+    let mut halt_latch =
+        AlgedonicHaltLatch::from_ledger(custodian_pk, [0x81; 32], [0x82; 32], &ledger)
+            .expect("latch");
+
+    let issue_msg = EmergencyLease::issue_message(
+        &[0x01; 32],
+        10,
+        50,
+        1,
+        true,
+        &perim,
+        &custodian_pk,
+    );
+    let issue_sig = forum_sk.sign(&issue_msg).to_bytes();
+    let mut lease = EmergencyLease::new_attested(
         [0x01; 32],
         10,
         50,
         1,
-        custodian_sk.verifying_key().to_bytes(),
-        forum_sk.verifying_key().to_bytes(),
+        true,
+        perim,
+        custodian_pk,
+        forum_pk,
+        &issue_sig,
     )
-    .expect("lease");
+    .expect("attested lease");
     assert!(lease.is_active(49));
     assert!(!lease.is_active(50));
+    waivers
+        .register_lease(perim, &lease, &ledger, &mut halt_latch, 20, &metrics)
+        .expect("register lease");
 
-    // Self-countersigning by custodian must fail.
+    // Self-countersigning by custodian must fail cleanly inside WaiverPerimeterLedger.
     let msg = lease.renewal_message(90);
     let self_sig = custodian_sk.sign(&msg).to_bytes();
     assert!(matches!(
-        lease.renew(90, &self_sig),
+        waivers.renew_lease(perim, &mut lease, 90, &self_sig, &ledger, &mut halt_latch, 40, &metrics),
         Err(HostError::LeaseViolation(_))
     ));
-    // External accountability forum counter-signature succeeds once (`max_renewals = 1`).
+    // External accountability forum counter-signature succeeds once while active (`max_renewals = 1`).
     let forum_sig = forum_sk.sign(&msg).to_bytes();
-    lease.renew(90, &forum_sig).expect("external renew");
+    waivers
+        .renew_lease(perim, &mut lease, 90, &forum_sig, &ledger, &mut halt_latch, 40, &metrics)
+        .expect("external renew");
     assert!(lease.is_active(80));
     let msg2 = lease.renewal_message(120);
     let forum_sig2 = forum_sk.sign(&msg2).to_bytes();
     assert!(matches!(
-        lease.renew(120, &forum_sig2),
+        waivers.renew_lease(perim, &mut lease, 120, &forum_sig2, &ledger, &mut halt_latch, 60, &metrics),
         Err(HostError::LeaseViolation(_))
     ));
 
@@ -594,11 +649,11 @@ fn leases_contestation_allostatic_care_and_correlated_brownout_regime_iiib() {
     assert_eq!(lease.renewals_used(), 1);
 
     // Allostatic caregiver wear drives Params.vital_floor_breached -> LocalEmergencyController.
-    let mut care = AllostaticCareLedger::new(100);
+    let mut care = AllostaticCareLedger::new(100, 30, 60).expect("valid care ledger");
     care.record_shift_wear(40);
-    assert!(!care.vital_floor_breached(30));
+    assert!(!care.vital_floor_breached());
     care.record_shift_wear(35);
-    assert!(care.vital_floor_breached(30));
+    assert!(care.vital_floor_breached());
 
     // Even under >1/3 (750_000 = 75%) correlated brownout freezing 2/3 FROST quorums,
     // LocalEmergencyController fires Regime III-B AlgedonicHalt immediately.
@@ -612,7 +667,7 @@ fn leases_contestation_allostatic_care_and_correlated_brownout_regime_iiib() {
             10, // tts < ttr_eff triggers SurvivalLatency Regime III-B halt
             50,
             true,
-            care.vital_floor_breached(30),
+            care.vital_floor_breached(),
             false,
             false,
             Thresholds::new(1, 1),
@@ -634,17 +689,21 @@ fn leases_contestation_allostatic_care_and_correlated_brownout_regime_iiib() {
         750_000
     );
 
-    // Invalid wake_threshold <= floor_threshold must fail cleanly.
+    // Invalid wake_threshold <= floor_threshold or > r0_care must fail at construction.
     assert!(matches!(
-        care.record_rest_recovery(20, 30, 30),
+        AllostaticCareLedger::new(100, 30, 30),
+        Err(HostError::InvalidConfiguration(_))
+    ));
+    assert!(matches!(
+        AllostaticCareLedger::new(100, 30, 101),
         Err(HostError::InvalidConfiguration(_))
     ));
     // Partial rest brings s_vital_care from 25 -> 45 (above floor 30, below wake 60): stays latched.
-    assert!(care.record_rest_recovery(20, 30, 60).expect("partial rest"));
-    assert!(care.vital_floor_breached(30));
+    assert!(care.record_rest_recovery(20));
+    assert!(care.vital_floor_breached());
     // Further rest brings s_vital_care to 65 >= wake 60: clears hysteresis latch.
-    assert!(!care.record_rest_recovery(20, 30, 60).expect("full recovery"));
-    assert!(!care.vital_floor_breached(30));
+    assert!(!care.record_rest_recovery(20));
+    assert!(!care.vital_floor_breached());
 }
 
 #[test]

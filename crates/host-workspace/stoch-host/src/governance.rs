@@ -2591,3 +2591,2493 @@ impl WaiverPerimeterLedger {
 
 /// Snapshot status returned by [`PartitionDutyCycleGuard`].
 #[derive(Clone, Copy, PartialEq, Eq, Debug)]
+pub struct PartitionStatus {
+    /// Cumulative uncorroborated partition duration in the active rolling window.
+    pub cumulative_duty_epochs: u64,
+    /// Distinct uncorroborated partition events in the active rolling window.
+    pub uncorroborated_events: usize,
+    /// Monotonic stand-down sequence number isolating reconciliation clearances against replay.
+    pub stand_down_seq: u64,
+    /// Whether safety-critical actuators must remain in automatic `Regime III-A` stand-down.
+    pub stand_down_latched: bool,
+    /// Whether repeated or jittered uncorroborated blackouts require independent `S3*` audit clearance.
+    pub s3_star_audit_required: bool,
+    /// Epoch until which post-clearance exponential-backoff probation holds witness weight at zero.
+    pub probation_until_epoch: u64,
+    /// `true` while in stand-down, pending `S3*` audit clearance, or inside probation (`now_epoch < probation_until_epoch`).
+    pub witness_weight_zero: bool,
+}
+
+#[derive(Clone, Copy, PartialEq, Eq, Debug)]
+struct PartitionEpisode {
+    ended_epoch: u64,
+    duration_epochs: u64,
+}
+
+#[derive(Clone, Debug, Default)]
+struct GroupPartitionState {
+    episodes: VecDeque<PartitionEpisode>,
+    stand_down_latched: bool,
+    s3_star_audit_required: bool,
+    stand_down_seq: u64,
+    violation_strikes: u32,
+    probation_until_epoch: u64,
+    last_epoch: Option<u64>,
+}
+
+/// Codd *A-mark* cumulative silent-partition guard enforcing automatic `Regime III-A` stand-down
+/// and mandatory separate `S3*` escalation past `D_max`, on jittered `< D_max` blackouts tripping
+/// per-group OR custodian-wide consolidated rolling duty-cycle or event caps across attested
+/// actuator groups (`attested_groups`), or on blackouts during probation; witness weight remains
+/// zero until BOTH probation expires AND `s3_star_audit_required` clears (`Ch. 40 §5`).
+#[derive(Clone, Debug)]
+pub struct PartitionDutyCycleGuard {
+    d_max_epochs: u64,
+    rolling_window_epochs: u64,
+    max_uncorroborated_duty_epochs: u64,
+    max_uncorroborated_events: usize,
+    base_probation_epochs: u64,
+    custodian_pk: [u8; 32],
+    external_corroborator_pk: [u8; 32],
+    s3_star_auditor_pk: [u8; 32],
+    attested_groups: BTreeSet<[u8; 32]>,
+    policy_digest: [u8; 32],
+    policy_pinned_on_ledger: bool,
+    hydrated: bool,
+    last_epoch: Option<u64>,
+    groups: BTreeMap<[u8; 32], GroupPartitionState>,
+}
+
+impl PartitionDutyCycleGuard {
+    /// Canonical domain-separated message signed by `external_corroborator_pk` to certify the
+    /// attested actuator group registry and cumulative partition thresholds (`Ch. 40 §5`).
+    #[allow(clippy::too_many_arguments)]
+    #[must_use]
+    pub fn policy_message(
+        custodian_pk: &[u8; 32],
+        external_corroborator_pk: &[u8; 32],
+        s3_star_auditor_pk: &[u8; 32],
+        d_max_epochs: u64,
+        rolling_window_epochs: u64,
+        max_uncorroborated_duty_epochs: u64,
+        max_uncorroborated_events: usize,
+        base_probation_epochs: u64,
+        attested_groups: &BTreeSet<[u8; 32]>,
+    ) -> Vec<u8> {
+        let events_u64 = u64::try_from(max_uncorroborated_events).unwrap_or(u64::MAX);
+        let grp_len = u64::try_from(attested_groups.len()).unwrap_or(u64::MAX);
+        let mut msg =
+            Vec::with_capacity(DOMAIN_PARTITION_POLICY.len() + 144 + attested_groups.len() * 32);
+        msg.extend_from_slice(DOMAIN_PARTITION_POLICY);
+        msg.extend_from_slice(custodian_pk);
+        msg.extend_from_slice(external_corroborator_pk);
+        msg.extend_from_slice(s3_star_auditor_pk);
+        msg.extend_from_slice(&d_max_epochs.to_le_bytes());
+        msg.extend_from_slice(&rolling_window_epochs.to_le_bytes());
+        msg.extend_from_slice(&max_uncorroborated_duty_epochs.to_le_bytes());
+        msg.extend_from_slice(&events_u64.to_le_bytes());
+        msg.extend_from_slice(&base_probation_epochs.to_le_bytes());
+        msg.extend_from_slice(&grp_len.to_le_bytes());
+        for grp in attested_groups {
+            msg.extend_from_slice(grp);
+        }
+        msg
+    }
+
+    #[allow(clippy::too_many_arguments)]
+    fn new(
+        d_max_epochs: u64,
+        rolling_window_epochs: u64,
+        max_uncorroborated_duty_epochs: u64,
+        max_uncorroborated_events: usize,
+        base_probation_epochs: u64,
+        custodian_pk: [u8; 32],
+        external_corroborator_pk: [u8; 32],
+        s3_star_auditor_pk: [u8; 32],
+        attested_groups: BTreeSet<[u8; 32]>,
+        external_corroborator_policy_sig: &[u8; 64],
+    ) -> Result<Self, HostError> {
+        if d_max_epochs == 0
+            || rolling_window_epochs == 0
+            || max_uncorroborated_duty_epochs == 0
+            || max_uncorroborated_duty_epochs >= rolling_window_epochs
+            || max_uncorroborated_events == 0
+            || base_probation_epochs == 0
+            || attested_groups.is_empty()
+        {
+            return Err(HostError::InvalidConfiguration(
+                "PartitionDutyCycleGuard requires positive thresholds, non-empty attested_groups, base_probation >= 1, and duty cap < rolling window",
+            ));
+        }
+        if custodian_pk == external_corroborator_pk
+            || custodian_pk == s3_star_auditor_pk
+            || external_corroborator_pk == s3_star_auditor_pk
+        {
+            return Err(HostError::LeaseViolation(
+                "partition custodian, external corroborator, and S3* auditor keys must be pairwise distinct",
+            ));
+        }
+        let corr_vk = VerifyingKey::from_bytes(&external_corroborator_pk)
+            .map_err(|_| HostError::MalformedSignature)?;
+        let policy_msg = Self::policy_message(
+            &custodian_pk,
+            &external_corroborator_pk,
+            &s3_star_auditor_pk,
+            d_max_epochs,
+            rolling_window_epochs,
+            max_uncorroborated_duty_epochs,
+            max_uncorroborated_events,
+            base_probation_epochs,
+            &attested_groups,
+        );
+        corr_vk
+            .verify_strict(&policy_msg, &Signature::from_bytes(external_corroborator_policy_sig))
+            .map_err(|_| HostError::MalformedSignature)?;
+        let policy_digest = *blake3::hash(&policy_msg).as_bytes();
+        Ok(Self {
+            d_max_epochs,
+            rolling_window_epochs,
+            max_uncorroborated_duty_epochs,
+            max_uncorroborated_events,
+            base_probation_epochs,
+            custodian_pk,
+            external_corroborator_pk,
+            s3_star_auditor_pk,
+            attested_groups,
+            last_epoch: None,
+            policy_digest,
+            policy_pinned_on_ledger: false,
+            hydrated: false,
+            groups: BTreeMap::new(),
+        })
+    }
+
+    /// Reconstructs and hydrates partition duty-cycle, stand-down, `S3*`, and probation state
+    /// from persisted `CONTINGENCY_TAPE` records in `ledger`.
+    #[allow(clippy::too_many_arguments)]
+    pub fn from_ledger(
+        d_max_epochs: u64,
+        rolling_window_epochs: u64,
+        max_uncorroborated_duty_epochs: u64,
+        max_uncorroborated_events: usize,
+        base_probation_epochs: u64,
+        custodian_pk: [u8; 32],
+        external_corroborator_pk: [u8; 32],
+        s3_star_auditor_pk: [u8; 32],
+        attested_groups: BTreeSet<[u8; 32]>,
+        external_corroborator_policy_sig: &[u8; 64],
+        ledger: &CustodyLedger,
+    ) -> Result<Self, HostError> {
+        let mut instance = Self::new(
+            d_max_epochs,
+            rolling_window_epochs,
+            max_uncorroborated_duty_epochs,
+            max_uncorroborated_events,
+            base_probation_epochs,
+            custodian_pk,
+            external_corroborator_pk,
+            s3_star_auditor_pk,
+            attested_groups,
+            external_corroborator_policy_sig,
+        )?;
+        let _ = instance.hydrate_from_ledger(ledger)?;
+        instance.ensure_policy_pinned(ledger, instance.last_epoch.unwrap_or(0))?;
+        Ok(instance)
+    }
+
+    fn prune_window(state: &mut GroupPartitionState, rolling_window_epochs: u64, now_epoch: u64) {
+        let win_start = now_epoch.saturating_sub(rolling_window_epochs);
+        while let Some(front) = state.episodes.front() {
+            if front.ended_epoch <= win_start {
+                state.episodes.pop_front();
+            } else {
+                break;
+            }
+        }
+    }
+
+    fn consolidated_in_window(&self, now_epoch: u64) -> (u64, usize) {
+        let win_start = now_epoch.saturating_sub(self.rolling_window_epochs);
+        let mut duty = 0_u64;
+        let mut events = 0_usize;
+        for state in self.groups.values() {
+            for e in &state.episodes {
+                if e.ended_epoch > win_start {
+                    duty = duty.saturating_add(e.duration_epochs);
+                    events = events.saturating_add(1);
+                }
+            }
+        }
+        (duty, events)
+    }
+
+    /// Replays all matching partition episode, stand-down clearance, and `S3*` clearance records
+    /// from `CONTINGENCY_TAPE`, restoring rolling episodes, probation, and latches idempotently.
+    /// Replays all persisted partition episodes, consolidated latches, and Ed25519-verified
+    /// clearances for `self.custodian_pk` from `CONTINGENCY_TAPE`, rejecting forged or unsigned clearances.
+    pub fn hydrate_from_ledger(&mut self, ledger: &CustodyLedger) -> Result<usize, HostError> {
+        self.hydrated = false;
+        self.groups.clear();
+        self.last_epoch = None;
+        self.policy_pinned_on_ledger = false;
+        let ep_len = DOMAIN_PARTITION_EPISODE.len() + 32 + 32 + 8 + 8 + 8 + 1 + 1;
+        let cons_len = DOMAIN_PARTITION_CONSOLIDATED_LATCH.len() + 32 + 32 + 8 + 8;
+        let clr_v1_len = DOMAIN_PARTITION_CLEAR_V1.len() + 32 + 32 + 8 + 8 + 8 + 32;
+        let clr_len = DOMAIN_PARTITION_CLEAR.len() + 32 + 32 + 8 + 8 + 8 + 32 + 64;
+        let s3_v1_len = DOMAIN_PARTITION_S3_CLEAR_V1.len() + 32 + 32 + 8 + 8 + 32;
+        let s3_len = DOMAIN_PARTITION_S3_CLEAR.len() + 32 + 32 + 8 + 8 + 32 + 64;
+        let pin_len = DOMAIN_PARTITION_POLICY_PIN.len() + 32 + 32;
+        let total = ledger.heads()?.contingency_total_sealed;
+        let mut replayed = 0_usize;
+        for seq in 1..=total {
+            let rec = ledger.read_contingency(seq)?;
+            if rec.payload.len() == ep_len && rec.payload.starts_with(DOMAIN_PARTITION_EPISODE) {
+                let off = DOMAIN_PARTITION_EPISODE.len();
+                let rec_custodian: [u8; 32] = rec.payload[off..off + 32]
+                    .try_into()
+                    .map_err(|_| HostError::InvalidConfiguration("corrupt partition custodian"))?;
+                if rec_custodian != self.custodian_pk {
+                    continue;
+                }
+                let group_id: [u8; 32] = rec.payload[off + 32..off + 64]
+                    .try_into()
+                    .map_err(|_| HostError::InvalidConfiguration("corrupt partition group_id"))?;
+                let now_epoch = u64::from_le_bytes(
+                    rec.payload[off + 64..off + 72]
+                        .try_into()
+                        .map_err(|_| HostError::InvalidConfiguration("corrupt partition now"))?,
+                );
+                let duration_epochs = u64::from_le_bytes(
+                    rec.payload[off + 72..off + 80]
+                        .try_into()
+                        .map_err(|_| HostError::InvalidConfiguration("corrupt partition duration"))?,
+                );
+                let stand_down_seq = u64::from_le_bytes(
+                    rec.payload[off + 80..off + 88]
+                        .try_into()
+                        .map_err(|_| HostError::InvalidConfiguration("corrupt partition seq"))?,
+                );
+                let stand_down_latched = rec.payload[off + 88] != 0;
+                let s3_star_audit_required = rec.payload[off + 89] != 0;
+                let state = self.groups.entry(group_id).or_default();
+                Self::prune_window(state, self.rolling_window_epochs, now_epoch);
+                state.episodes.push_back(PartitionEpisode {
+                    ended_epoch: now_epoch,
+                    duration_epochs,
+                });
+                state.stand_down_seq = stand_down_seq;
+                state.stand_down_latched = stand_down_latched;
+                state.s3_star_audit_required = s3_star_audit_required;
+                state.last_epoch = Some(state.last_epoch.map_or(now_epoch, |p| p.max(now_epoch)));
+                self.last_epoch = Some(self.last_epoch.map_or(now_epoch, |p| p.max(now_epoch)));
+                replayed = replayed.saturating_add(1);
+            } else if rec.payload.len() == cons_len
+                && rec.payload.starts_with(DOMAIN_PARTITION_CONSOLIDATED_LATCH)
+            {
+                let off = DOMAIN_PARTITION_CONSOLIDATED_LATCH.len();
+                let rec_custodian: [u8; 32] = rec.payload[off..off + 32]
+                    .try_into()
+                    .map_err(|_| HostError::InvalidConfiguration("corrupt consolidated custodian"))?;
+                if rec_custodian != self.custodian_pk {
+                    continue;
+                }
+                let group_id: [u8; 32] = rec.payload[off + 32..off + 64]
+                    .try_into()
+                    .map_err(|_| HostError::InvalidConfiguration("corrupt consolidated group_id"))?;
+                let now_epoch = u64::from_le_bytes(
+                    rec.payload[off + 64..off + 72]
+                        .try_into()
+                        .map_err(|_| HostError::InvalidConfiguration("corrupt consolidated now"))?,
+                );
+                let stand_down_seq = u64::from_le_bytes(
+                    rec.payload[off + 72..off + 80]
+                        .try_into()
+                        .map_err(|_| HostError::InvalidConfiguration("corrupt consolidated seq"))?,
+                );
+                let state = self.groups.entry(group_id).or_default();
+                state.stand_down_seq = state.stand_down_seq.max(stand_down_seq);
+                state.stand_down_latched = true;
+                state.s3_star_audit_required = true;
+                state.last_epoch = Some(state.last_epoch.map_or(now_epoch, |p| p.max(now_epoch)));
+                self.last_epoch = Some(self.last_epoch.map_or(now_epoch, |p| p.max(now_epoch)));
+                replayed = replayed.saturating_add(1);
+            } else if rec.payload.len() == clr_v1_len
+                && rec.payload.starts_with(DOMAIN_PARTITION_CLEAR_V1)
+            {
+                let off = DOMAIN_PARTITION_CLEAR_V1.len();
+                let rec_custodian: [u8; 32] = rec.payload[off..off + 32]
+                    .try_into()
+                    .map_err(|_| HostError::InvalidConfiguration("corrupt v1 clear custodian"))?;
+                if rec_custodian == self.custodian_pk {
+                    return Err(HostError::MalformedSignature);
+                }
+            } else if rec.payload.len() == clr_len && rec.payload.starts_with(DOMAIN_PARTITION_CLEAR)
+            {
+                let off = DOMAIN_PARTITION_CLEAR.len();
+                let rec_custodian: [u8; 32] = rec.payload[off..off + 32]
+                    .try_into()
+                    .map_err(|_| HostError::InvalidConfiguration("corrupt clear custodian"))?;
+                if rec_custodian != self.custodian_pk {
+                    continue;
+                }
+                let group_id: [u8; 32] = rec.payload[off + 32..off + 64]
+                    .try_into()
+                    .map_err(|_| HostError::InvalidConfiguration("corrupt clear group_id"))?;
+                let stand_down_seq = u64::from_le_bytes(
+                    rec.payload[off + 64..off + 72]
+                        .try_into()
+                        .map_err(|_| HostError::InvalidConfiguration("corrupt clear seq"))?,
+                );
+                let probation_until_epoch = u64::from_le_bytes(
+                    rec.payload[off + 72..off + 80]
+                        .try_into()
+                        .map_err(|_| HostError::InvalidConfiguration("corrupt clear probation"))?,
+                );
+                let now_epoch = u64::from_le_bytes(
+                    rec.payload[off + 80..off + 88]
+                        .try_into()
+                        .map_err(|_| HostError::InvalidConfiguration("corrupt clear now"))?,
+                );
+                let reconciliation_digest: [u8; 32] = rec.payload[off + 88..off + 120]
+                    .try_into()
+                    .map_err(|_| HostError::InvalidConfiguration("corrupt clear digest"))?;
+                let corroborator_sig: [u8; 64] = rec.payload[off + 120..off + 184]
+                    .try_into()
+                    .map_err(|_| HostError::InvalidConfiguration("corrupt clear sig"))?;
+                if !self.attested_groups.contains(&group_id)
+                    || !self
+                        .groups
+                        .get(&group_id)
+                        .is_some_and(|st| st.stand_down_latched && st.stand_down_seq == stand_down_seq)
+                {
+                    return Err(HostError::LeaseViolation(
+                        "forged or mismatched partition reconciliation clearance on CONTINGENCY_TAPE",
+                    ));
+                }
+                let expected_msg = self.reconciliation_message(
+                    &group_id,
+                    stand_down_seq,
+                    &reconciliation_digest,
+                    now_epoch,
+                );
+                let corr_vk = VerifyingKey::from_bytes(&self.external_corroborator_pk)
+                    .map_err(|_| HostError::MalformedSignature)?;
+                corr_vk
+                    .verify_strict(&expected_msg, &Signature::from_bytes(&corroborator_sig))
+                    .map_err(|_| HostError::MalformedSignature)?;
+                let state = self.groups.entry(group_id).or_default();
+                Self::prune_window(state, self.rolling_window_epochs, now_epoch);
+                state.violation_strikes = state.violation_strikes.saturating_add(1);
+                state.probation_until_epoch = probation_until_epoch;
+                state.stand_down_latched = false;
+                state.last_epoch = Some(state.last_epoch.map_or(now_epoch, |p| p.max(now_epoch)));
+                self.last_epoch = Some(self.last_epoch.map_or(now_epoch, |p| p.max(now_epoch)));
+                replayed = replayed.saturating_add(1);
+            } else if rec.payload.len() == s3_v1_len
+                && rec.payload.starts_with(DOMAIN_PARTITION_S3_CLEAR_V1)
+            {
+                let off = DOMAIN_PARTITION_S3_CLEAR_V1.len();
+                let rec_custodian: [u8; 32] = rec.payload[off..off + 32]
+                    .try_into()
+                    .map_err(|_| HostError::InvalidConfiguration("corrupt v1 s3 custodian"))?;
+                if rec_custodian == self.custodian_pk {
+                    return Err(HostError::MalformedSignature);
+                }
+            } else if rec.payload.len() == s3_len
+                && rec.payload.starts_with(DOMAIN_PARTITION_S3_CLEAR)
+            {
+                let off = DOMAIN_PARTITION_S3_CLEAR.len();
+                let rec_custodian: [u8; 32] = rec.payload[off..off + 32]
+                    .try_into()
+                    .map_err(|_| HostError::InvalidConfiguration("corrupt s3 custodian"))?;
+                if rec_custodian != self.custodian_pk {
+                    continue;
+                }
+                let group_id: [u8; 32] = rec.payload[off + 32..off + 64]
+                    .try_into()
+                    .map_err(|_| HostError::InvalidConfiguration("corrupt s3 group_id"))?;
+                let stand_down_seq = u64::from_le_bytes(
+                    rec.payload[off + 64..off + 72]
+                        .try_into()
+                        .map_err(|_| HostError::InvalidConfiguration("corrupt s3 seq"))?,
+                );
+                let now_epoch = u64::from_le_bytes(
+                    rec.payload[off + 72..off + 80]
+                        .try_into()
+                        .map_err(|_| HostError::InvalidConfiguration("corrupt s3 now"))?,
+                );
+                let audit_digest: [u8; 32] = rec.payload[off + 80..off + 112]
+                    .try_into()
+                    .map_err(|_| HostError::InvalidConfiguration("corrupt s3 digest"))?;
+                let auditor_sig: [u8; 64] = rec.payload[off + 112..off + 176]
+                    .try_into()
+                    .map_err(|_| HostError::InvalidConfiguration("corrupt s3 sig"))?;
+                if !self.attested_groups.contains(&group_id)
+                    || !self.groups.get(&group_id).is_some_and(|st| {
+                        !st.stand_down_latched
+                            && st.s3_star_audit_required
+                            && st.stand_down_seq == stand_down_seq
+                            && now_epoch >= st.probation_until_epoch
+                    })
+                {
+                    return Err(HostError::LeaseViolation(
+                        "forged or premature partition S3* clearance on CONTINGENCY_TAPE",
+                    ));
+                }
+                let expected_msg = self.s3_star_clearance_message(
+                    &group_id,
+                    stand_down_seq,
+                    &audit_digest,
+                    now_epoch,
+                );
+                let s3_vk = VerifyingKey::from_bytes(&self.s3_star_auditor_pk)
+                    .map_err(|_| HostError::MalformedSignature)?;
+                s3_vk
+                    .verify_strict(&expected_msg, &Signature::from_bytes(&auditor_sig))
+                    .map_err(|_| HostError::MalformedSignature)?;
+                let state = self.groups.entry(group_id).or_default();
+                state.s3_star_audit_required = false;
+                state.last_epoch = Some(state.last_epoch.map_or(now_epoch, |p| p.max(now_epoch)));
+                self.last_epoch = Some(self.last_epoch.map_or(now_epoch, |p| p.max(now_epoch)));
+                replayed = replayed.saturating_add(1);
+            } else if rec.payload.len() == pin_len
+                && rec.payload.starts_with(DOMAIN_PARTITION_POLICY_PIN)
+            {
+                let off = DOMAIN_PARTITION_POLICY_PIN.len();
+                let rec_custodian: [u8; 32] = rec.payload[off..off + 32].try_into().map_err(
+                    |_| HostError::InvalidConfiguration("corrupt partition policy pin"),
+                )?;
+                if rec_custodian != self.custodian_pk {
+                    continue;
+                }
+                let rec_digest: [u8; 32] = rec.payload[off + 32..off + 64].try_into().map_err(
+                    |_| HostError::InvalidConfiguration("corrupt partition pin digest"),
+                )?;
+                if rec_digest != self.policy_digest {
+                    return Err(HostError::LeaseViolation(
+                        "PartitionDutyCycleGuard policy downgrade or mismatch rejected against pinned CONTINGENCY_TAPE policy",
+                    ));
+                }
+                self.policy_pinned_on_ledger = true;
+                replayed = replayed.saturating_add(1);
+            }
+        }
+        self.hydrated = true;
+        Ok(replayed)
+    }
+
+    /// Returns the canonical BLAKE3 digest of this guard's corroborator-attested partition policy.
+    #[must_use]
+    pub const fn policy_digest(&self) -> [u8; 32] {
+        self.policy_digest
+    }
+
+    /// Explicitly pins `policy_digest` onto `CONTINGENCY_TAPE` (`DOMAIN_PARTITION_POLICY_PIN`) and
+    /// rejects any conflicting policy pin already sealed for `custodian_pk`.
+    pub fn pin_policy_persisted(&mut self, ledger: &CustodyLedger) -> Result<(), HostError> {
+        if !self.hydrated {
+            return Err(HostError::LeaseViolation(
+                "PartitionDutyCycleGuard must be hydrated from CustodyLedger",
+            ));
+        }
+        self.ensure_policy_pinned(ledger, self.last_epoch.unwrap_or(0))
+    }
+
+    fn ensure_policy_pinned(
+        &mut self,
+        ledger: &CustodyLedger,
+        now_epoch: u64,
+    ) -> Result<(), HostError> {
+        if self.policy_pinned_on_ledger {
+            return Ok(());
+        }
+        let pin_len = DOMAIN_PARTITION_POLICY_PIN.len() + 32 + 32;
+        let total = ledger.heads()?.contingency_total_sealed;
+        for seq in 1..=total {
+            let rec = ledger.read_contingency(seq)?;
+            if rec.payload.len() == pin_len
+                && rec.payload.starts_with(DOMAIN_PARTITION_POLICY_PIN)
+            {
+                let off = DOMAIN_PARTITION_POLICY_PIN.len();
+                let rec_custodian: [u8; 32] = rec.payload[off..off + 32].try_into().map_err(
+                    |_| HostError::InvalidConfiguration("corrupt partition policy pin"),
+                )?;
+                if rec_custodian != self.custodian_pk {
+                    continue;
+                }
+                let rec_digest: [u8; 32] = rec.payload[off + 32..off + 64].try_into().map_err(
+                    |_| HostError::InvalidConfiguration("corrupt partition pin digest"),
+                )?;
+                if rec_digest != self.policy_digest {
+                    return Err(HostError::LeaseViolation(
+                        "PartitionDutyCycleGuard policy downgrade or mismatch rejected against pinned CONTINGENCY_TAPE policy",
+                    ));
+                }
+                self.policy_pinned_on_ledger = true;
+                return Ok(());
+            }
+        }
+        let mut payload = Vec::with_capacity(pin_len);
+        payload.extend_from_slice(DOMAIN_PARTITION_POLICY_PIN);
+        payload.extend_from_slice(&self.custodian_pk);
+        payload.extend_from_slice(&self.policy_digest);
+        ledger.append_contingency(now_epoch, now_epoch, &payload)?;
+        self.policy_pinned_on_ledger = true;
+        Ok(())
+    }
+
+    /// Canonical replay-protected message signed by `external_corroborator_pk` bound to
+    /// `(custodian_pk, external_corroborator_pk, group_id, stand_down_seq, reconciliation_digest, now_epoch)`.
+    #[must_use]
+    pub fn reconciliation_message(
+        &self,
+        group_id: &[u8; 32],
+        stand_down_seq: u64,
+        reconciliation_digest: &[u8; 32],
+        now_epoch: u64,
+    ) -> Vec<u8> {
+        let mut msg = Vec::with_capacity(DOMAIN_PARTITION_CLEAR.len() + 144);
+        msg.extend_from_slice(DOMAIN_PARTITION_CLEAR);
+        msg.extend_from_slice(&self.custodian_pk);
+        msg.extend_from_slice(&self.external_corroborator_pk);
+        msg.extend_from_slice(group_id);
+        msg.extend_from_slice(&stand_down_seq.to_le_bytes());
+        msg.extend_from_slice(reconciliation_digest);
+        msg.extend_from_slice(&now_epoch.to_le_bytes());
+        msg
+    }
+
+    /// Canonical replay-protected message signed by `s3_star_auditor_pk` to clear `s3_star_audit_required`
+    /// once post-clearance probation has elapsed (`custodian_pk, s3_star_auditor_pk, group_id, stand_down_seq, audit_digest, now_epoch`; `Ch. 40 §5`).
+    #[must_use]
+    pub fn s3_star_clearance_message(
+        &self,
+        group_id: &[u8; 32],
+        stand_down_seq: u64,
+        audit_digest: &[u8; 32],
+        now_epoch: u64,
+    ) -> Vec<u8> {
+        let mut msg = Vec::with_capacity(DOMAIN_PARTITION_S3_CLEAR.len() + 144);
+        msg.extend_from_slice(DOMAIN_PARTITION_S3_CLEAR);
+        msg.extend_from_slice(&self.custodian_pk);
+        msg.extend_from_slice(&self.s3_star_auditor_pk);
+        msg.extend_from_slice(group_id);
+        msg.extend_from_slice(&stand_down_seq.to_le_bytes());
+        msg.extend_from_slice(audit_digest);
+        msg.extend_from_slice(&now_epoch.to_le_bytes());
+        msg
+    }
+
+    /// Records an uncorroborated silent partition episode for attested actuator `group_id`,
+    /// summing duty across BOTH `group_id` and all custodian-wide attested groups in the rolling
+    /// window so sharding cannot evade `Regime III-A` stand-down + `S3*` escalation.
+    pub fn record_uncorroborated_partition(
+        &mut self,
+        group_id: [u8; 32],
+        duration_epochs: u64,
+        ledger: &CustodyLedger,
+        now_epoch: u64,
+    ) -> Result<PartitionStatus, HostError> {
+        if !self.hydrated {
+            return Err(HostError::LeaseViolation(
+                "PartitionDutyCycleGuard must be hydrated from CustodyLedger",
+            ));
+        }
+        if duration_epochs == 0 {
+            return Err(HostError::InvalidConfiguration(
+                "partition duration_epochs must be positive",
+            ));
+        }
+        if !self.attested_groups.contains(&group_id) {
+            return Err(HostError::LeaseViolation(
+                "unregistered actuator group_id rejected by PartitionDutyCycleGuard",
+            ));
+        }
+        self.ensure_policy_pinned(ledger, now_epoch)?;
+        if let Some(prev) = self.last_epoch {
+            if now_epoch < prev {
+                return Err(HostError::InvalidConfiguration(
+                    "PartitionDutyCycleGuard requires custodian-wide monotonic now_epoch",
+                ));
+            }
+        }
+        let prev_groups = self.groups.clone();
+        {
+            let state = self.groups.entry(group_id).or_default();
+            if let Some(prev) = state.last_epoch {
+                if now_epoch < prev {
+                    return Err(HostError::InvalidConfiguration(
+                        "PartitionDutyCycleGuard requires monotonic now_epoch",
+                    ));
+                }
+            }
+            Self::prune_window(state, self.rolling_window_epochs, now_epoch);
+            state.episodes.push_back(PartitionEpisode {
+                ended_epoch: now_epoch,
+                duration_epochs,
+            });
+            state.last_epoch = Some(now_epoch);
+        }
+
+        let (cons_duty, cons_events) = self.consolidated_in_window(now_epoch);
+        let consolidated_tripped = cons_duty > self.max_uncorroborated_duty_epochs
+            || cons_events >= self.max_uncorroborated_events;
+        let (
+            cumulative_duty_epochs,
+            uncorroborated_events,
+            stand_down_seq,
+            stand_down_latched,
+            s3_star_audit_required,
+            probation_until_epoch,
+        ) = {
+            let state = self.groups.entry(group_id).or_default();
+            let cumulative_duty_epochs = state
+                .episodes
+                .iter()
+                .fold(0_u64, |acc, e| acc.saturating_add(e.duration_epochs));
+            let uncorroborated_events = state.episodes.len();
+
+            let in_probation = state.probation_until_epoch > 0
+                && (now_epoch < state.probation_until_epoch
+                    || (duration_epochs > 0
+                        && now_epoch.saturating_sub(duration_epochs) < state.probation_until_epoch));
+            let tripped = duration_epochs > self.d_max_epochs
+                || cumulative_duty_epochs > self.max_uncorroborated_duty_epochs
+                || uncorroborated_events >= self.max_uncorroborated_events
+                || consolidated_tripped
+                || in_probation;
+            if tripped {
+                if !state.stand_down_latched {
+                    state.stand_down_seq = state.stand_down_seq.saturating_add(1);
+                }
+                state.stand_down_latched = true;
+                state.s3_star_audit_required = true;
+            }
+            (
+                cumulative_duty_epochs,
+                uncorroborated_events,
+                state.stand_down_seq,
+                state.stand_down_latched,
+                state.s3_star_audit_required,
+                state.probation_until_epoch,
+            )
+        };
+
+        let mut payload = Vec::with_capacity(DOMAIN_PARTITION_EPISODE.len() + 90);
+        payload.extend_from_slice(DOMAIN_PARTITION_EPISODE);
+        payload.extend_from_slice(&self.custodian_pk);
+        payload.extend_from_slice(&group_id);
+        payload.extend_from_slice(&now_epoch.to_le_bytes());
+        payload.extend_from_slice(&duration_epochs.to_le_bytes());
+        payload.extend_from_slice(&stand_down_seq.to_le_bytes());
+        payload.push(u8::from(stand_down_latched));
+        payload.push(u8::from(s3_star_audit_required));
+        if let Err(err) = ledger.append_contingency(now_epoch, now_epoch, &payload) {
+            self.groups = prev_groups;
+            return Err(err.into());
+        }
+
+        if consolidated_tripped {
+            let win_start = now_epoch.saturating_sub(self.rolling_window_epochs);
+            let other_contributing: Vec<[u8; 32]> = self
+                .groups
+                .iter()
+                .filter_map(|(&gid, st)| {
+                    if gid != group_id && st.episodes.iter().any(|e| e.ended_epoch > win_start) {
+                        Some(gid)
+                    } else {
+                        None
+                    }
+                })
+                .collect();
+            for other_gid in other_contributing {
+                let seq = {
+                    let st = self.groups.entry(other_gid).or_default();
+                    if !st.stand_down_latched {
+                        st.stand_down_seq = st.stand_down_seq.saturating_add(1);
+                    }
+                    st.stand_down_latched = true;
+                    st.s3_star_audit_required = true;
+                    st.last_epoch = Some(st.last_epoch.map_or(now_epoch, |p| p.max(now_epoch)));
+                    st.stand_down_seq
+                };
+                let mut c_payload =
+                    Vec::with_capacity(DOMAIN_PARTITION_CONSOLIDATED_LATCH.len() + 80);
+                c_payload.extend_from_slice(DOMAIN_PARTITION_CONSOLIDATED_LATCH);
+                c_payload.extend_from_slice(&self.custodian_pk);
+                c_payload.extend_from_slice(&other_gid);
+                c_payload.extend_from_slice(&now_epoch.to_le_bytes());
+                c_payload.extend_from_slice(&seq.to_le_bytes());
+                if let Err(err) = ledger.append_contingency(now_epoch, now_epoch, &c_payload) {
+                    self.groups = prev_groups;
+                    return Err(err.into());
+                }
+            }
+        }
+
+        self.last_epoch = Some(now_epoch);
+
+        Ok(PartitionStatus {
+            cumulative_duty_epochs,
+            uncorroborated_events,
+            stand_down_seq,
+            stand_down_latched,
+            s3_star_audit_required,
+            probation_until_epoch,
+            witness_weight_zero: stand_down_latched
+                || s3_star_audit_required
+                || now_epoch < probation_until_epoch,
+        })
+    }
+
+    /// Current partition status for `group_id` evaluated across the rolling window ending at `now_epoch`.
+    #[must_use]
+    pub fn status(&self, group_id: &[u8; 32], now_epoch: u64) -> PartitionStatus {
+        let Some(state) = self.groups.get(group_id) else {
+            return PartitionStatus {
+                cumulative_duty_epochs: 0,
+                uncorroborated_events: 0,
+                stand_down_seq: 0,
+                stand_down_latched: false,
+                s3_star_audit_required: false,
+                probation_until_epoch: 0,
+                witness_weight_zero: false,
+            };
+        };
+        let win_start = now_epoch.saturating_sub(self.rolling_window_epochs);
+        let mut cumulative_duty_epochs = 0_u64;
+        let mut uncorroborated_events = 0_usize;
+        for e in &state.episodes {
+            if e.ended_epoch > win_start {
+                cumulative_duty_epochs = cumulative_duty_epochs.saturating_add(e.duration_epochs);
+                uncorroborated_events = uncorroborated_events.saturating_add(1);
+            }
+        }
+        PartitionStatus {
+            cumulative_duty_epochs,
+            uncorroborated_events,
+            stand_down_seq: state.stand_down_seq,
+            stand_down_latched: state.stand_down_latched,
+            s3_star_audit_required: state.s3_star_audit_required,
+            probation_until_epoch: state.probation_until_epoch,
+            witness_weight_zero: state.stand_down_latched
+                || state.s3_star_audit_required
+                || now_epoch < state.probation_until_epoch,
+        }
+    }
+
+    /// Pinned custodian verifying key bound to this partition duty-cycle guard.
+    #[must_use]
+    pub const fn custodian_pk(&self) -> [u8; 32] {
+        self.custodian_pk
+    }
+
+    /// Returns `true` if ANY attested actuator group currently carries a latched `Regime III-A`
+    /// stand-down (`F2(b)`).
+    #[must_use]
+    pub fn any_stand_down_latched(&self) -> bool {
+        self.groups.values().any(|st| st.stand_down_latched)
+    }
+
+    /// Clears a latched partition stand-down ONLY on verified `stand_down_seq`-bound external
+    /// corroborator signature over offline log reconciliation, retaining in-window blackout history
+    /// and `s3_star_audit_required`, entering exponential-backoff zero-witness-weight probation,
+    /// and persisting the clearance record to `CustodyLedger`.
+    pub fn clear_with_corroborated_reconciliation(
+        &mut self,
+        group_id: [u8; 32],
+        reconciliation_digest: &[u8; 32],
+        now_epoch: u64,
+        corroborator_sig: &[u8; 64],
+        ledger: &CustodyLedger,
+    ) -> Result<(), HostError> {
+        if !self.hydrated {
+            return Err(HostError::LeaseViolation(
+                "PartitionDutyCycleGuard must be hydrated from CustodyLedger",
+            ));
+        }
+        if !self.attested_groups.contains(&group_id) {
+            return Err(HostError::LeaseViolation(
+                "unregistered actuator group_id rejected by PartitionDutyCycleGuard",
+            ));
+        }
+        self.ensure_policy_pinned(ledger, now_epoch)?;
+        if let Some(prev) = self.last_epoch {
+            if now_epoch < prev {
+                return Err(HostError::InvalidConfiguration(
+                    "PartitionDutyCycleGuard requires custodian-wide monotonic now_epoch",
+                ));
+            }
+        }
+        let (stand_down_seq, violation_strikes, last_epoch) = {
+            let state = self
+                .groups
+                .get(&group_id)
+                .ok_or(HostError::LeaseViolation("no active partition state for group_id"))?;
+            if !state.stand_down_latched {
+                return Err(HostError::LeaseViolation(
+                    "partition group is not currently latched in stand-down",
+                ));
+            }
+            if let Some(prev) = state.last_epoch {
+                if now_epoch < prev {
+                    return Err(HostError::InvalidConfiguration(
+                        "PartitionDutyCycleGuard requires monotonic now_epoch",
+                    ));
+                }
+            }
+            (state.stand_down_seq, state.violation_strikes, state.last_epoch)
+        };
+        let _ = last_epoch;
+        let vk = VerifyingKey::from_bytes(&self.external_corroborator_pk)
+            .map_err(|_| HostError::MalformedSignature)?;
+        let msg = self.reconciliation_message(
+            &group_id,
+            stand_down_seq,
+            reconciliation_digest,
+            now_epoch,
+        );
+        vk.verify_strict(&msg, &Signature::from_bytes(corroborator_sig))
+            .map_err(|_| HostError::MalformedSignature)?;
+
+        let shift = violation_strikes.min(20);
+        let backoff = self
+            .base_probation_epochs
+            .saturating_mul(1_u64 << shift);
+        let next_probation = now_epoch.saturating_add(backoff);
+
+        let mut payload = Vec::with_capacity(DOMAIN_PARTITION_CLEAR.len() + 184);
+        payload.extend_from_slice(DOMAIN_PARTITION_CLEAR);
+        payload.extend_from_slice(&self.custodian_pk);
+        payload.extend_from_slice(&group_id);
+        payload.extend_from_slice(&stand_down_seq.to_le_bytes());
+        payload.extend_from_slice(&next_probation.to_le_bytes());
+        payload.extend_from_slice(&now_epoch.to_le_bytes());
+        payload.extend_from_slice(reconciliation_digest);
+        payload.extend_from_slice(corroborator_sig);
+        ledger.append_contingency(now_epoch, now_epoch, &payload)?;
+
+        if let Some(state) = self.groups.get_mut(&group_id) {
+            Self::prune_window(state, self.rolling_window_epochs, now_epoch);
+            state.violation_strikes = state.violation_strikes.saturating_add(1);
+            state.probation_until_epoch = next_probation;
+            state.stand_down_latched = false;
+            state.last_epoch = Some(now_epoch);
+        }
+        self.last_epoch = Some(now_epoch);
+        Ok(())
+    }
+
+    /// Clears `s3_star_audit_required` strictly AFTER stand-down clearance and probation expiry
+    /// (`now_epoch >= probation_until_epoch`), gated on a strict `s3_star_auditor_pk` signature
+    /// bound to `(custodian_pk, s3_star_auditor_pk, group_id, stand_down_seq, audit_digest, now_epoch)`
+    /// and persisted to `CustodyLedger`.
+    pub fn clear_s3_star_audit(
+        &mut self,
+        group_id: [u8; 32],
+        audit_digest: &[u8; 32],
+        now_epoch: u64,
+        auditor_sig: &[u8; 64],
+        ledger: &CustodyLedger,
+    ) -> Result<(), HostError> {
+        if !self.hydrated {
+            return Err(HostError::LeaseViolation(
+                "PartitionDutyCycleGuard must be hydrated from CustodyLedger",
+            ));
+        }
+        if !self.attested_groups.contains(&group_id) {
+            return Err(HostError::LeaseViolation(
+                "unregistered actuator group_id rejected by PartitionDutyCycleGuard",
+            ));
+        }
+        self.ensure_policy_pinned(ledger, now_epoch)?;
+        if let Some(prev) = self.last_epoch {
+            if now_epoch < prev {
+                return Err(HostError::InvalidConfiguration(
+                    "PartitionDutyCycleGuard requires custodian-wide monotonic now_epoch",
+                ));
+            }
+        }
+        let stand_down_seq = {
+            let state = self
+                .groups
+                .get(&group_id)
+                .ok_or(HostError::LeaseViolation("no active partition state for group_id"))?;
+            if state.stand_down_latched {
+                return Err(HostError::LeaseViolation(
+                    "cannot clear S3* audit while stand-down remains latched",
+                ));
+            }
+            if !state.s3_star_audit_required {
+                return Err(HostError::LeaseViolation(
+                    "partition group has no pending S3* audit requirement",
+                ));
+            }
+            if let Some(prev) = state.last_epoch {
+                if now_epoch < prev {
+                    return Err(HostError::InvalidConfiguration(
+                        "PartitionDutyCycleGuard requires monotonic now_epoch",
+                    ));
+                }
+            }
+            if now_epoch < state.probation_until_epoch {
+                return Err(HostError::LeaseViolation(
+                    "cannot clear S3* audit before probation_until_epoch elapses",
+                ));
+            }
+            state.stand_down_seq
+        };
+        let vk = VerifyingKey::from_bytes(&self.s3_star_auditor_pk)
+            .map_err(|_| HostError::MalformedSignature)?;
+        let msg = self.s3_star_clearance_message(
+            &group_id,
+            stand_down_seq,
+            audit_digest,
+            now_epoch,
+        );
+        vk.verify_strict(&msg, &Signature::from_bytes(auditor_sig))
+            .map_err(|_| HostError::MalformedSignature)?;
+
+        let mut payload = Vec::with_capacity(DOMAIN_PARTITION_S3_CLEAR.len() + 176);
+        payload.extend_from_slice(DOMAIN_PARTITION_S3_CLEAR);
+        payload.extend_from_slice(&self.custodian_pk);
+        payload.extend_from_slice(&group_id);
+        payload.extend_from_slice(&stand_down_seq.to_le_bytes());
+        payload.extend_from_slice(&now_epoch.to_le_bytes());
+        payload.extend_from_slice(audit_digest);
+        payload.extend_from_slice(auditor_sig);
+        ledger.append_contingency(now_epoch, now_epoch, &payload)?;
+
+        if let Some(state) = self.groups.get_mut(&group_id) {
+            state.s3_star_audit_required = false;
+            state.last_epoch = Some(now_epoch);
+        }
+        self.last_epoch = Some(now_epoch);
+        Ok(())
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use ed25519_dalek::{Signer, SigningKey};
+    use std::path::PathBuf;
+
+    struct TempDirGuard(PathBuf);
+    impl Drop for TempDirGuard {
+        fn drop(&mut self) {
+            let _ = std::fs::remove_dir_all(&self.0);
+        }
+    }
+
+    fn temp_ledger() -> (TempDirGuard, CustodyLedger) {
+        let nanos = std::time::SystemTime::now()
+            .duration_since(std::time::UNIX_EPOCH)
+            .expect("time")
+            .as_nanos();
+        let dir = std::env::temp_dir().join(format!(
+            "stoch_gov_test_{}_{}",
+            std::process::id(),
+            nanos
+        ));
+        std::fs::create_dir_all(&dir).expect("mkdir");
+        let path = dir.join("custody.redb");
+        let ledger = CustodyLedger::open_with_key(&path, [0x42; 32]).expect("open");
+        (TempDirGuard(dir), ledger)
+    }
+
+    fn sign_attestation(
+        forum: &SigningKey,
+        target: &[u8; 32],
+        mut att: LineageExitAttestation,
+    ) -> LineageExitAttestation {
+        att.external_forum_pk = forum.verifying_key().to_bytes();
+        let payload = att.signing_payload(target);
+        att.external_forum_sig = forum.sign(&payload).to_bytes();
+        att
+    }
+
+    #[test]
+    fn authorize_lineage_exit_enforces_sigs_latch_escrow_and_immutable_custody() {
+        let (_dir, ledger) = temp_ledger();
+        let target = [0xAA; 32];
+        let custodian_sk = SigningKey::from_bytes(&[0x11; 32]);
+        let verifier_sk = SigningKey::from_bytes(&[0x12; 32]);
+        let collegiate_sk = SigningKey::from_bytes(&[0x13; 32]);
+        let forum_sk = SigningKey::from_bytes(&[0x14; 32]);
+        let receiver_sk = SigningKey::from_bytes(&[0x22; 32]);
+        let custodian_pk = custodian_sk.verifying_key().to_bytes();
+        let mut community_issuers = BTreeSet::new();
+        community_issuers.insert(receiver_sk.verifying_key().to_bytes());
+        let mut forums = BTreeSet::new();
+        forums.insert(forum_sk.verifying_key().to_bytes());
+        let metrics = LockFreeMetrics::new();
+
+        // AllostaticCareLedger pins floor/wake hysteresis bounds at construction and latches during shift wear.
+        assert!(AllostaticCareLedger::new(100, 0, 50).is_err());
+        assert!(AllostaticCareLedger::new(100, 30, 30).is_err());
+        assert!(AllostaticCareLedger::new(100, 30, 101).is_err());
+        let mut care = AllostaticCareLedger::new(100, 30, 50).expect("valid care");
+        care.record_shift_wear(75);
+        assert!(care.vital_floor_breached());
+        assert!(care.record_rest_recovery(20)); // s_vital = 45 < wake=50 remains latched!
+        assert!(!care.record_rest_recovery(5)); // s_vital = 50 == wake clears cleanly!
+
+        let mut latch = AlgedonicHaltLatch::from_ledger(
+            custodian_pk,
+            verifier_sk.verifying_key().to_bytes(),
+            collegiate_sk.verifying_key().to_bytes(),
+            &ledger,
+        )
+        .expect("valid latch");
+
+        let receipt_id = [0xB3; 32];
+        let base_att = LineageExitAttestation {
+            custodian_pk,
+            basin_receipt_id: receipt_id,
+            external_forum_pk: [0; 32],
+            external_forum_sig: [0; 64],
+            pro_rata_liability_settled: true,
+            escrow_deposited_millionths: 1_000_000,
+            required_escrow_millionths: 1_000_000,
+            conservative_default_bond_charged_millionths: 0,
+            exiting_unit_obstruction_found: false,
+            principal_obstructing_past_deadline: false,
+            fpic_biophysical_scope_only: true,
+            certified_epoch: 100,
+        };
+        let signed_valid = sign_attestation(&forum_sk, &target, base_att);
+
+        // Unregistered external_forum_pk (even != custodian_pk and validly signed) cannot forge obstruction or default halt!
+        let rogue_forum_sk = SigningKey::from_bytes(&[0x59; 32]);
+        let mut rogue_att = base_att;
+        rogue_att.principal_obstructing_past_deadline = true;
+        rogue_att.conservative_default_bond_charged_millionths = 1_000_000;
+        let signed_rogue = sign_attestation(&rogue_forum_sk, &[0x91; 32], rogue_att);
+        assert!(matches!(
+            ForkLocalLineage::authorize_lineage_exit(
+                &ledger,
+                &[0x91; 32],
+                &custodian_pk,
+                &community_issuers,
+                &forums,
+                None,
+                &signed_rogue,
+                &mut latch,
+                100,
+                &metrics,
+            ),
+            Err(HostError::LeaseViolation(_))
+        ));
+        assert!(!latch.is_latched());
+        let mut rogue_block_att = base_att;
+        rogue_block_att.exiting_unit_obstruction_found = true;
+        let signed_rogue_block = sign_attestation(&rogue_forum_sk, &[0x92; 32], rogue_block_att);
+        assert!(matches!(
+            ForkLocalLineage::authorize_lineage_exit(
+                &ledger,
+                &[0x92; 32],
+                &custodian_pk,
+                &community_issuers,
+                &forums,
+                Some(&receipt_id),
+                &signed_rogue_block,
+                &mut latch,
+                100,
+                &metrics,
+            ),
+            Err(HostError::LeaseViolation(_))
+        ));
+
+        // Unsigned/forged attestation from pinned forum must still fail before exit.
+        let mut bad_sig_att = signed_valid;
+        bad_sig_att.external_forum_sig[0] ^= 0x55;
+        assert!(matches!(
+            ForkLocalLineage::authorize_lineage_exit(
+                &ledger,
+                &target,
+                &custodian_pk,
+                &community_issuers,
+                &forums,
+                Some(&receipt_id),
+                &bad_sig_att,
+                &mut latch,
+                100,
+                &metrics,
+            ),
+            Err(HostError::MalformedSignature)
+        ));
+
+        // Signed basin receipt with theta_basin == 0 (or < 0) is rejected!
+        let mut zero_theta = BasinAttestationInput {
+            receipt_id: [0xB1; 32],
+            step_seq: 1,
+            issuer_pk: receiver_sk.verifying_key().to_bytes(),
+            fpic_granted: true,
+            delta_status_zero: true,
+            envelope_digest: target,
+            valid_ts: 90,
+            tx_ts: 100,
+            expires_at_ts: 500,
+            theta_basin_millionths: 0,
+            issuer_sig: [0; 64],
+        };
+        zero_theta.issuer_sig = receiver_sk
+            .sign(&canonical_basin_signing_payload(&zero_theta))
+            .to_bytes();
+        ledger
+            .record_basin_attestation(&custodian_pk, &zero_theta)
+            .expect("record zero theta");
+        let mut zero_att = base_att;
+        zero_att.basin_receipt_id = [0xB1; 32];
+        let signed_zero = sign_attestation(&forum_sk, &target, zero_att);
+        assert!(ForkLocalLineage::authorize_lineage_exit(
+            &ledger,
+            &target,
+            &custodian_pk,
+            &community_issuers,
+            &forums,
+            Some(&[0xB1; 32]),
+            &signed_zero,
+            &mut latch,
+            100,
+            &metrics,
+        )
+        .is_err());
+
+        // Non-registry alternate signer in BASIN_RECEIPTS is rejected even if != custodian_pk!
+        let rogues_sk = SigningKey::from_bytes(&[0x77; 32]);
+        let mut unreg_basin = BasinAttestationInput {
+            receipt_id: [0xB2; 32],
+            issuer_pk: rogues_sk.verifying_key().to_bytes(),
+            theta_basin_millionths: 500_000,
+            issuer_sig: [0; 64],
+            ..zero_theta
+        };
+        unreg_basin.issuer_sig = rogues_sk
+            .sign(&canonical_basin_signing_payload(&unreg_basin))
+            .to_bytes();
+        ledger
+            .record_basin_attestation(&custodian_pk, &unreg_basin)
+            .expect("record unreg issuer");
+        let mut unreg_att = base_att;
+        unreg_att.basin_receipt_id = [0xB2; 32];
+        let signed_unreg = sign_attestation(&forum_sk, &target, unreg_att);
+        assert!(ForkLocalLineage::authorize_lineage_exit(
+            &ledger,
+            &target,
+            &custodian_pk,
+            &community_issuers,
+            &forums,
+            Some(&[0xB2; 32]),
+            &signed_unreg,
+            &mut latch,
+            100,
+            &metrics,
+        )
+        .is_err());
+
+        // Valid signed BASIN_RECEIPTS + positive theta_basin cleanly authorizes immutable exit:
+        let mut valid_basin = BasinAttestationInput {
+            receipt_id,
+            theta_basin_millionths: 500_000,
+            issuer_sig: [0; 64],
+            ..zero_theta
+        };
+        valid_basin.issuer_sig = receiver_sk
+            .sign(&canonical_basin_signing_payload(&valid_basin))
+            .to_bytes();
+        ledger
+            .record_basin_attestation(&custodian_pk, &valid_basin)
+            .expect("record valid basin");
+        // Strict tx_ts < now_ts parity with CustodyLedger::is_basin_attested rejects tx_ts == now_ts.
+        assert!(ForkLocalLineage::authorize_lineage_exit(
+            &ledger,
+            &target,
+            &custodian_pk,
+            &community_issuers,
+            &forums,
+            Some(&receipt_id),
+            &signed_valid,
+            &mut latch,
+            100,
+            &metrics,
+        )
+        .is_err());
+        let clean_out = ForkLocalLineage::authorize_lineage_exit(
+            &ledger,
+            &target,
+            &custodian_pk,
+            &community_issuers,
+            &forums,
+            Some(&receipt_id),
+            &signed_valid,
+            &mut latch,
+            101,
+            &metrics,
+        )
+        .expect("clean exit succeeds");
+        assert!(matches!(
+            clean_out,
+            LineageExitOutcome::AuthorizedCleanExit { .. }
+        ));
+        // Replaying the same exit target fails durably!
+        assert!(ForkLocalLineage::authorize_lineage_exit(
+            &ledger,
+            &target,
+            &custodian_pk,
+            &community_issuers,
+            &forums,
+            Some(&receipt_id),
+            &signed_valid,
+            &mut latch,
+            101,
+            &metrics,
+        )
+        .is_err());
+
+        // Missed clean-exit escrow latches AlgedonicHaltLatch on principal immediately!
+        let short_target = [0xBB; 32];
+        let mut short_att = base_att;
+        short_att.escrow_deposited_millionths = 500_000;
+        let signed_short = sign_attestation(&forum_sk, &short_target, short_att);
+        assert!(ForkLocalLineage::authorize_lineage_exit(
+            &ledger,
+            &short_target,
+            &custodian_pk,
+            &community_issuers,
+            &forums,
+            Some(&receipt_id),
+            &signed_short,
+            &mut latch,
+            100,
+            &metrics,
+        )
+        .is_err());
+        assert!(latch.is_latched());
+
+        // Obstructing principal must charge conservative default bond >= required AND actively latch AlgedonicHaltLatch!
+        ledger.create_r0_snapshot(77).expect("r0 snapshot before obstructed exit");
+        let mut latch2 = AlgedonicHaltLatch::from_ledger(
+            custodian_pk,
+            verifier_sk.verifying_key().to_bytes(),
+            collegiate_sk.verifying_key().to_bytes(),
+            &ledger,
+        )
+        .expect("latch2");
+        let obstructed_target = [0xCC; 32];
+        let mut obs_bad_bond = base_att;
+        obs_bad_bond.basin_receipt_id = [0; 32];
+        obs_bad_bond.pro_rata_liability_settled = false;
+        obs_bad_bond.escrow_deposited_millionths = 0;
+        obs_bad_bond.principal_obstructing_past_deadline = true;
+        obs_bad_bond.conservative_default_bond_charged_millionths = 1_000_000;
+        let signed_obs_ok = sign_attestation(&forum_sk, &obstructed_target, obs_bad_bond);
+        let obs_out = ForkLocalLineage::authorize_lineage_exit(
+            &ledger,
+            &obstructed_target,
+            &custodian_pk,
+            &community_issuers,
+            &forums,
+            None,
+            &signed_obs_ok,
+            &mut latch2,
+            100,
+            &metrics,
+        )
+        .expect("obstructed exit charges principal and latches halt");
+        assert!(matches!(
+            obs_out,
+            LineageExitOutcome::CertifiedOnConservativeDefault {
+                principal_halt_latched: true,
+                ..
+            }
+        ));
+        assert!(latch2.is_latched());
+
+        // R0 rollback CANNOT erase either persisted lineage exit uniqueness or principal halt latch!
+        let _ = ledger.rollback_r0(77).expect("rollback r0");
+        let mut fresh_after_r0 = AlgedonicHaltLatch::from_ledger(
+            custodian_pk,
+            verifier_sk.verifying_key().to_bytes(),
+            collegiate_sk.verifying_key().to_bytes(),
+            &ledger,
+        )
+        .expect("halt latch survives r0 rollback");
+        assert!(fresh_after_r0.is_latched());
+        assert!(ForkLocalLineage::authorize_lineage_exit(
+            &ledger,
+            &obstructed_target,
+            &custodian_pk,
+            &community_issuers,
+            &forums,
+            None,
+            &signed_obs_ok,
+            &mut fresh_after_r0,
+            101,
+            &metrics,
+        )
+        .is_err());
+    }
+
+    #[test]
+    fn waiver_perimeter_ledger_and_partition_duty_guard_stop_paced_reissuance_and_flapping() {
+        let (_dir, ledger) = temp_ledger();
+        let custodian_pk = [0x11; 32];
+        let forum_sk = SigningKey::from_bytes(&[0x14; 32]);
+        let forum_pk = forum_sk.verifying_key().to_bytes();
+        let s3_sk = SigningKey::from_bytes(&[0x15; 32]);
+        let s3_pk = s3_sk.verifying_key().to_bytes();
+        let metrics = LockFreeMetrics::new();
+
+        let perim = [0x55; 32];
+
+        // WaiverPerimeterLedger rejects max_rolling_waivers > 1, vacuous u64::MAX budgets, and forged policy sigs!
+        let bad_policy_sig = forum_sk
+            .sign(&WaiverPerimeterLedger::policy_message(
+                &custodian_pk, &forum_pk, &perim, 20, 1, 10, 100, 100,
+            ))
+            .to_bytes();
+        assert!(WaiverPerimeterLedger::new(
+            custodian_pk, forum_pk, perim, 20, 2, 10, 100, 12, &bad_policy_sig
+        )
+        .is_err());
+        assert!(WaiverPerimeterLedger::new(
+            custodian_pk, forum_pk, perim, 20, 1, 10, 100, 100, &bad_policy_sig
+        )
+        .is_err());
+        let policy_msg = WaiverPerimeterLedger::policy_message(
+            &custodian_pk, &forum_pk, &perim, 20, 1, 10, 100, 12,
+        );
+        let policy_sig = forum_sk.sign(&policy_msg).to_bytes();
+        assert!(WaiverPerimeterLedger::new(
+            custodian_pk, forum_pk, perim, 20, 1, 10, 100, 12, &[0; 64]
+        )
+        .is_err());
+
+        let tech_sk = SigningKey::from_bytes(&[0x12; 32]);
+        let coll_sk = SigningKey::from_bytes(&[0x13; 32]);
+        let tech_pk = tech_sk.verifying_key().to_bytes();
+        let coll_pk = coll_sk.verifying_key().to_bytes();
+        let mut latch =
+            AlgedonicHaltLatch::from_ledger(custodian_pk, tech_pk, coll_pk, &ledger)
+                .expect("latch");
+        let mut waivers = WaiverPerimeterLedger::from_ledger(
+            custodian_pk, forum_pk, perim, 20, 1, 10, 100, 12, &policy_sig, &ledger,
+        )
+        .expect("ledger");
+
+        // Wrong perimeter_id / sharded sub-entity perimeter and wrong-forum leases are refused!
+        let shard_perim = [0x56; 32];
+        let shard_issue =
+            EmergencyLease::issue_message(&[0x08; 32], 1, 6, 1, true, &shard_perim, &custodian_pk);
+        let shard_sig = forum_sk.sign(&shard_issue).to_bytes();
+        let shard_lease = EmergencyLease::new_attested(
+            [0x08; 32], 1, 6, 1, true, shard_perim, custodian_pk, forum_pk, &shard_sig,
+        )
+        .expect("shard lease");
+        assert!(waivers
+            .register_lease(shard_perim, &shard_lease, &ledger, &mut latch, 2, &metrics)
+            .is_err());
+
+        let sockpuppet_sk = SigningKey::from_bytes(&[0x66; 32]);
+        let sock_pk = sockpuppet_sk.verifying_key().to_bytes();
+        let sock_issue =
+            EmergencyLease::issue_message(&[0x09; 32], 1, 6, 1, true, &perim, &custodian_pk);
+        let sock_sig = sockpuppet_sk.sign(&sock_issue).to_bytes();
+        let sock_lease = EmergencyLease::new_attested(
+            [0x09; 32], 1, 6, 1, true, perim, custodian_pk, sock_pk, &sock_sig,
+        )
+        .expect("sockpuppet locally valid");
+        assert!(waivers
+            .register_lease(perim, &sock_lease, &ledger, &mut latch, 2, &metrics)
+            .is_err());
+
+        let issue1 =
+            EmergencyLease::issue_message(&[0x01; 32], 1, 6, 2, true, &perim, &custodian_pk);
+        let sig1 = forum_sk.sign(&issue1).to_bytes();
+        let mut l1 = EmergencyLease::new_attested(
+            [0x01; 32],
+            1,
+            6,
+            2,
+            true,
+            perim,
+            custodian_pk,
+            forum_pk,
+            &sig1,
+        )
+        .expect("l1 attested");
+
+        // Post-expiry renewal of expired lease is rejected cleanly (closes max_rolling_waivers == 1 bypass)!
+        let mut l_exp = l1.clone();
+        let exp_renew_msg = l_exp.renewal_message(11);
+        let exp_renew_sig = forum_sk.sign(&exp_renew_msg).to_bytes();
+
+        waivers
+            .register_lease(perim, &l1, &ledger, &mut latch, 2, &metrics)
+            .expect("first lease ok");
+        assert!(waivers
+            .renew_lease(perim, &mut l_exp, 11, &exp_renew_sig, &ledger, &mut latch, 6, &metrics)
+            .is_err());
+        assert!(!l_exp.is_active(6));
+
+        let renew_msg = l1.renewal_message(11);
+        let renew_sig = forum_sk.sign(&renew_msg).to_bytes();
+        // Cross-custodian renewal signature binds custodian_pk + perimeter_id + external_forum_pk!
+        let other_cust_issue =
+            EmergencyLease::issue_message(&[0x01; 32], 1, 6, 2, true, &perim, &[0xAC; 32]);
+        let other_cust_sig = forum_sk.sign(&other_cust_issue).to_bytes();
+        let other_custodian_lease = EmergencyLease::new_attested(
+            [0x01; 32],
+            1,
+            6,
+            2,
+            true,
+            perim,
+            [0xAC; 32],
+            forum_pk,
+            &other_cust_sig,
+        )
+        .expect("attested struct");
+        assert_ne!(other_custodian_lease.renewal_message(11), renew_msg);
+        let cross_cust_renew_sig = forum_sk.sign(&other_custodian_lease.renewal_message(11)).to_bytes();
+        assert!(waivers
+            .renew_lease(perim, &mut l1, 11, &cross_cust_renew_sig, &ledger, &mut latch, 5, &metrics)
+            .is_err());
+        // Shrinking or non-extending sunset_epoch AND copied-handle stale renewals_used MUST fail!
+        let mut l1_stale = l1.clone();
+        let shrink_msg = l1_stale.renewal_message(10);
+        let shrink_sig = forum_sk.sign(&shrink_msg).to_bytes();
+        let replay_adv_msg = l1_stale.renewal_message(12);
+        let replay_adv_sig = forum_sk.sign(&replay_adv_msg).to_bytes();
+        waivers
+            .renew_lease(perim, &mut l1, 11, &renew_sig, &ledger, &mut latch, 5, &metrics)
+            .expect("renew within active budget ok");
+        assert!(waivers
+            .renew_lease(perim, &mut l1_stale, 10, &shrink_sig, &ledger, &mut latch, 5, &metrics)
+            .is_err());
+        assert!(waivers
+            .renew_lease(perim, &mut l1_stale, 12, &replay_adv_sig, &ledger, &mut latch, 5, &metrics)
+            .is_err());
+
+        // Hydrating WaiverPerimeterLedger after simulated restart restores active waivers, seen_lease_ids,
+        // and unreleased breach T7 halt latches across both structs!
+        let mut rehydrated_waivers = WaiverPerimeterLedger::from_ledger(
+            custodian_pk,
+            forum_pk,
+            perim,
+            20,
+            1,
+            10,
+            100,
+            12,
+            &policy_sig,
+            &ledger,
+        )
+        .expect("rehydrated waivers");
+        let issue2 =
+            EmergencyLease::issue_message(&[0x02; 32], 6, 9, 0, true, &perim, &custodian_pk);
+        let sig2 = forum_sk.sign(&issue2).to_bytes();
+        let l2 = EmergencyLease::new_attested(
+            [0x02; 32], 6, 9, 0, true, perim, custodian_pk, forum_pk, &sig2,
+        )
+        .expect("l2 attested");
+        assert!(rehydrated_waivers
+            .register_lease(perim, &l2, &ledger, &mut latch, 7, &metrics)
+            .is_err());
+        assert!(latch.is_latched());
+
+        // Simulated restart with fresh RAM objects still restores latched T7 halt and unreleased breach!
+        let mut fresh_latch =
+            AlgedonicHaltLatch::from_ledger(custodian_pk, tech_pk, coll_pk, &ledger)
+                .expect("fresh latch");
+        let mut fresh_waivers = WaiverPerimeterLedger::from_ledger(
+            custodian_pk, forum_pk, perim, 20, 1, 10, 100, 12, &policy_sig, &ledger,
+        )
+        .expect("fresh waivers");
+        fresh_waivers
+            .hydrate_with_latch(&ledger, &mut fresh_latch)
+            .expect("hydrate_with_latch");
+        assert!(fresh_waivers.has_unreleased_breach());
+        assert!(fresh_latch.is_latched());
+        assert!(fresh_waivers
+            .register_lease(perim, &l2, &ledger, &mut fresh_latch, 8, &metrics)
+            .is_err());
+
+        // Dual-signature halt latch release alone does NOT clear WaiverPerimeterLedger breach
+        // until external_forum_pk explicitly signs perimeter-scoped breach clearance!
+        let audit_digest = [0xEE; 32];
+        let rel_msg = fresh_latch.release_message(9, &audit_digest);
+        let tech_rel_sig = tech_sk.sign(&rel_msg).to_bytes();
+        let coll_rel_sig = coll_sk.sign(&rel_msg).to_bytes();
+        fresh_latch
+            .release_persisted(9, &audit_digest, &tech_rel_sig, &coll_rel_sig, &ledger)
+            .expect("halt latch released independently");
+        assert!(!fresh_latch.is_latched());
+        assert!(fresh_waivers.has_unreleased_breach());
+        let mut post_rel_waivers = WaiverPerimeterLedger::from_ledger(
+            custodian_pk, forum_pk, perim, 20, 1, 10, 100, 12, &policy_sig, &ledger,
+        )
+        .expect("post release rehydration");
+        assert!(post_rel_waivers.has_unreleased_breach());
+        assert!(post_rel_waivers
+            .register_lease(perim, &l2, &ledger, &mut fresh_latch, 9, &metrics)
+            .is_err());
+
+        let breach_clear_msg = post_rel_waivers.breach_clearance_message(
+            7,
+            fresh_latch.release_seq(),
+            &audit_digest,
+            10,
+        );
+        let breach_clear_sig = forum_sk.sign(&breach_clear_msg).to_bytes();
+        post_rel_waivers
+            .clear_breach_persisted(
+                &fresh_latch,
+                &audit_digest,
+                10,
+                &breach_clear_sig,
+                &ledger,
+            )
+            .expect("forum-signed breach clearance succeeds");
+        assert!(!post_rel_waivers.has_unreleased_breach());
+        let post_clear_waivers = WaiverPerimeterLedger::from_ledger(
+            custodian_pk, forum_pk, perim, 20, 1, 10, 100, 12, &policy_sig, &ledger,
+        )
+        .expect("post clear rehydration");
+        assert!(!post_clear_waivers.has_unreleased_breach());
+
+        // PartitionDutyCycleGuard enforces attested_groups, consolidated sharding cap, rolling
+        // episodes, separate S3* clearance BEFORE restoring witness weight, and hydration!
+        let group = [0x77; 32];
+        let group_b = [0x78; 32];
+        let mut attested_groups = BTreeSet::new();
+        attested_groups.insert(group);
+        attested_groups.insert(group_b);
+        let guard_policy_msg = PartitionDutyCycleGuard::policy_message(
+            &custodian_pk,
+            &forum_pk,
+            &s3_pk,
+            10,
+            40,
+            15,
+            3,
+            5,
+            &attested_groups,
+        );
+        let guard_policy_sig = forum_sk.sign(&guard_policy_msg).to_bytes();
+        let mut guard = PartitionDutyCycleGuard::from_ledger(
+            10,
+            40,
+            15,
+            3,
+            5,
+            custodian_pk,
+            forum_pk,
+            s3_pk,
+            attested_groups.clone(),
+            &guard_policy_sig,
+            &ledger,
+        )
+        .expect("guard");
+
+        // Unregistered group_id is rejected cleanly:
+        assert!(guard
+            .record_uncorroborated_partition([0xFA; 32], 5, &ledger, 10)
+            .is_err());
+
+        // Cross-group sharding (group 9 + group_b 7 = 16 > cap 15) trips consolidated guard!
+        let shard_custodian_pk = [0xAA; 32];
+        let mut shard_guard = PartitionDutyCycleGuard::from_ledger(
+            10,
+            40,
+            15,
+            10,
+            5,
+            shard_custodian_pk,
+            forum_pk,
+            s3_pk,
+            attested_groups.clone(),
+            &forum_sk
+                .sign(&PartitionDutyCycleGuard::policy_message(
+                    &shard_custodian_pk,
+                    &forum_pk,
+                    &s3_pk,
+                    10,
+                    40,
+                    15,
+                    10,
+                    5,
+                    &attested_groups,
+                ))
+                .to_bytes(),
+            &ledger,
+        )
+        .expect("shard guard");
+        let _ = shard_guard
+            .record_uncorroborated_partition(group, 9, &ledger, 10)
+            .expect("g1");
+        let sg_trip = shard_guard
+            .record_uncorroborated_partition(group_b, 7, &ledger, 12)
+            .expect("g2 consolidated cap trips");
+        // Cross-group backdated epoch (11 < custodian-wide 12) rejected before and after restart!
+        assert!(matches!(
+            shard_guard.record_uncorroborated_partition(group, 1, &ledger, 11),
+            Err(HostError::InvalidConfiguration(_))
+        ));
+        assert!(sg_trip.stand_down_latched && sg_trip.s3_star_audit_required);
+        let sg_g1_after = shard_guard.status(&group, 12);
+        assert!(
+            sg_g1_after.stand_down_latched
+                && sg_g1_after.s3_star_audit_required
+                && sg_g1_after.witness_weight_zero,
+            "consolidated cap trip must also latch prior contributing group"
+        );
+        let mut rehydrated_shard = PartitionDutyCycleGuard::from_ledger(
+            10,
+            40,
+            15,
+            10,
+            5,
+            shard_custodian_pk,
+            forum_pk,
+            s3_pk,
+            attested_groups.clone(),
+            &forum_sk
+                .sign(&PartitionDutyCycleGuard::policy_message(
+                    &shard_custodian_pk,
+                    &forum_pk,
+                    &s3_pk,
+                    10,
+                    40,
+                    15,
+                    10,
+                    5,
+                    &attested_groups,
+                ))
+                .to_bytes(),
+            &ledger,
+        )
+        .expect("rehydrated shard guard");
+        assert_eq!(rehydrated_shard.status(&group, 12), sg_g1_after);
+        assert_eq!(rehydrated_shard.status(&group_b, 12), sg_trip);
+        assert!(matches!(
+            rehydrated_shard.record_uncorroborated_partition(group, 1, &ledger, 11),
+            Err(HostError::InvalidConfiguration(_))
+        ));
+
+        let s1 = guard
+            .record_uncorroborated_partition(group, 9, &ledger, 10)
+            .expect("p1");
+        assert!(!s1.stand_down_latched && !s1.s3_star_audit_required);
+        let s2 = guard
+            .record_uncorroborated_partition(group, 9, &ledger, 20)
+            .expect("p2");
+        assert!(s2.stand_down_latched && s2.s3_star_audit_required && s2.stand_down_seq == 1);
+
+        let digest = [0x88; 32];
+        let msg = guard.reconciliation_message(&group, s2.stand_down_seq, &digest, 30);
+        let sig = forum_sk.sign(&msg).to_bytes();
+        // Cross-custodian replay of `guard` corroborator_sig MUST fail on `rehydrated_shard`!
+        assert!(matches!(
+            rehydrated_shard.clear_with_corroborated_reconciliation(
+                group, &digest, 30, &sig, &ledger
+            ),
+            Err(HostError::MalformedSignature)
+        ));
+        assert!(rehydrated_shard.status(&group, 30).stand_down_latched);
+
+        guard
+            .clear_with_corroborated_reconciliation(group, &digest, 30, &sig, &ledger)
+            .expect("corroborated reconciliation clears stand-down into backoff probation");
+        let cleared = guard.status(&group, 30);
+        assert!(
+            !cleared.stand_down_latched
+                && cleared.s3_star_audit_required
+                && cleared.cumulative_duty_epochs == 18
+                && cleared.witness_weight_zero
+                && cleared.probation_until_epoch == 35
+        );
+        // Even AFTER probation_until_epoch (epoch 35), witness_weight_zero stays TRUE while S3* audit is pending!
+        assert!(guard.status(&group, 35).witness_weight_zero);
+
+        // S3* clearance fails before probation expires (epoch 34) and succeeds at epoch 35!
+        let early_s3_msg =
+            guard.s3_star_clearance_message(&group, s2.stand_down_seq, &digest, 34);
+        let early_s3_sig = s3_sk.sign(&early_s3_msg).to_bytes();
+        assert!(guard
+            .clear_s3_star_audit(group, &digest, 34, &early_s3_sig, &ledger)
+            .is_err());
+
+        // Hydrating after restart restores episodes, stand_down_seq, s3_star_audit_required, and probation!
+        let mut rehydrated_guard = PartitionDutyCycleGuard::from_ledger(
+            10,
+            40,
+            15,
+            3,
+            5,
+            custodian_pk,
+            forum_pk,
+            s3_pk,
+            attested_groups.clone(),
+            &guard_policy_sig,
+            &ledger,
+        )
+        .expect("rehydrated guard");
+        let rs = rehydrated_guard.status(&group, 30);
+        assert_eq!(rs, cleared);
+
+        let s3_msg =
+            rehydrated_guard.s3_star_clearance_message(&group, s2.stand_down_seq, &digest, 35);
+        let s3_sig = s3_sk.sign(&s3_msg).to_bytes();
+        // Cross-custodian replay of `guard` S3* clearance sig MUST fail on `rehydrated_shard`!
+        let shard_rec_msg =
+            rehydrated_shard.reconciliation_message(&group, 1, &digest, 30);
+        let shard_rec_sig = forum_sk.sign(&shard_rec_msg).to_bytes();
+        rehydrated_shard
+            .clear_with_corroborated_reconciliation(group, &digest, 30, &shard_rec_sig, &ledger)
+            .expect("shard own corroboration succeeds");
+        assert!(matches!(
+            rehydrated_shard.clear_s3_star_audit(group, &digest, 35, &s3_sig, &ledger),
+            Err(HostError::MalformedSignature)
+        ));
+        assert!(rehydrated_shard.status(&group, 35).s3_star_audit_required);
+
+        rehydrated_guard
+            .clear_s3_star_audit(group, &digest, 35, &s3_sig, &ledger)
+            .expect("S3* clears cleanly after probation");
+        let after_s3 = rehydrated_guard.status(&group, 35);
+        assert!(!after_s3.s3_star_audit_required && !after_s3.witness_weight_zero);
+
+        // Any blackout in the same rolling window (even 1 epoch) or saturating u64::MAX sum re-latches cleanly without overflow panic!
+        let s3 = rehydrated_guard
+            .record_uncorroborated_partition(group, 1, &ledger, 40)
+            .expect("p3 inside rolling window re-trips");
+        assert!(s3.stand_down_latched && s3.s3_star_audit_required && s3.stand_down_seq == 2);
+        // Replay of stand_down_seq=1 reconciliation signature fails on stand_down_seq == 2!
+        assert!(matches!(
+            rehydrated_guard.clear_with_corroborated_reconciliation(
+                group, &digest, 40, &sig, &ledger
+            ),
+            Err(HostError::MalformedSignature)
+        ));
+
+        let sat_custodian_pk = [0xAB; 32];
+        let mut sat_groups = BTreeSet::new();
+        let sg = [0x99; 32];
+        sat_groups.insert(sg);
+        let sat_sig = forum_sk
+            .sign(&PartitionDutyCycleGuard::policy_message(
+                &sat_custodian_pk,
+                &forum_pk,
+                &s3_pk,
+                u64::MAX,
+                u64::MAX,
+                u64::MAX - 1,
+                10,
+                5,
+                &sat_groups,
+            ))
+            .to_bytes();
+        let mut sat_guard = PartitionDutyCycleGuard::from_ledger(
+            u64::MAX,
+            u64::MAX,
+            u64::MAX - 1,
+            10,
+            5,
+            sat_custodian_pk,
+            forum_pk,
+            s3_pk,
+            sat_groups,
+            &sat_sig,
+            &ledger,
+        )
+        .expect("sat guard");
+        ledger.create_r0_snapshot(91).expect("r0 snapshot before sat_guard and waiver breach");
+        let _ = sat_guard
+            .record_uncorroborated_partition(sg, u64::MAX - 4, &ledger, 10)
+            .expect("large duration ok");
+        let s_sat = sat_guard
+            .record_uncorroborated_partition(sg, 10, &ledger, 20)
+            .expect("saturates to u64::MAX without panic or wrap");
+        assert_eq!(s_sat.cumulative_duty_epochs, u64::MAX);
+        assert!(s_sat.stand_down_latched && s_sat.s3_star_audit_required);
+
+        // Fresh custodian incurs a WaiverPerimeterLedger breach after snapshot 91, then invokes rollback_r0(91).
+        let r0_cust = [0x91; 32];
+        let mut r0_latch =
+            AlgedonicHaltLatch::from_ledger(r0_cust, tech_pk, coll_pk, &ledger).expect("r0 latch");
+        let r0_policy_msg = WaiverPerimeterLedger::policy_message(
+            &r0_cust, &forum_pk, &perim, 20, 1, 10, 100, 12,
+        );
+        let r0_policy_sig = forum_sk.sign(&r0_policy_msg).to_bytes();
+        let mut r0_waivers = WaiverPerimeterLedger::from_ledger(
+            r0_cust, forum_pk, perim, 20, 1, 10, 100, 12, &r0_policy_sig, &ledger,
+        )
+        .expect("r0 waivers");
+        let r0_issue =
+            EmergencyLease::issue_message(&[0x9A; 32], 1, 12, 0, true, &perim, &r0_cust);
+        let r0_lease = EmergencyLease::new_attested(
+            [0x9A; 32],
+            1,
+            12,
+            0,
+            true,
+            perim,
+            r0_cust,
+            forum_pk,
+            &forum_sk.sign(&r0_issue).to_bytes(),
+        )
+        .expect("r0 lease");
+        assert!(r0_waivers
+            .register_lease(perim, &r0_lease, &ledger, &mut r0_latch, 2, &metrics)
+            .is_err());
+
+        let _ = ledger.rollback_r0(91).expect("rollback r0");
+        let restored_sat_guard = PartitionDutyCycleGuard::from_ledger(
+            u64::MAX,
+            u64::MAX,
+            u64::MAX - 1,
+            10,
+            5,
+            sat_custodian_pk,
+            forum_pk,
+            s3_pk,
+            std::iter::once(sg).collect(),
+            &sat_sig,
+            &ledger,
+        )
+        .expect("partition guard survives r0 rollback");
+        let restored_sat_status = restored_sat_guard.status(&sg, 20);
+        assert!(restored_sat_status.stand_down_latched && restored_sat_status.s3_star_audit_required);
+
+        let restored_r0_waivers = WaiverPerimeterLedger::from_ledger(
+            r0_cust,
+            forum_pk,
+            perim,
+            20,
+            1,
+            10,
+            100,
+            12,
+            &r0_policy_sig,
+            &ledger,
+        )
+        .expect("waivers survive r0 rollback");
+        assert!(restored_r0_waivers.has_unreleased_breach());
+
+        // Policy-downgrade on restart (even legitimately signed by external_forum_sk) MUST fail
+        // against the CONTINGENCY_TAPE policy pin for both WaiverPerimeterLedger and PartitionDutyCycleGuard!
+        let looser_waiver_msg = WaiverPerimeterLedger::policy_message(
+            &custodian_pk, &forum_pk, &perim, 20, 1, 10, 100, 99,
+        );
+        let looser_waiver_sig = forum_sk.sign(&looser_waiver_msg).to_bytes();
+        assert!(matches!(
+            WaiverPerimeterLedger::from_ledger(
+                custodian_pk, forum_pk, perim, 20, 1, 10, 100, 99, &looser_waiver_sig, &ledger,
+            ),
+            Err(HostError::LeaseViolation(_))
+        ));
+        // R22 F1: Switching consolidated perimeter_id_2 for the same custodian_pk on restart MUST fail closed!
+        let sharded_perim = [0xEF; 32];
+        let sharded_msg = WaiverPerimeterLedger::policy_message(
+            &custodian_pk,
+            &forum_pk,
+            &sharded_perim,
+            20,
+            1,
+            10,
+            100,
+            12,
+        );
+        let sharded_sig = forum_sk.sign(&sharded_msg).to_bytes();
+        assert!(matches!(
+            WaiverPerimeterLedger::from_ledger(
+                custodian_pk,
+                forum_pk,
+                sharded_perim,
+                20,
+                1,
+                10,
+                100,
+                12,
+                &sharded_sig,
+                &ledger,
+            ),
+            Err(HostError::LeaseViolation(_))
+        ));
+        let mut unhydrated_waiver = WaiverPerimeterLedger::new(
+            custodian_pk, forum_pk, perim, 20, 1, 10, 100, 99, &looser_waiver_sig,
+        )
+        .expect("locally signed looser waiver policy");
+        assert!(matches!(
+            unhydrated_waiver.pin_policy_persisted(&ledger),
+            Err(HostError::LeaseViolation(_))
+        ));
+
+        let looser_part_msg = PartitionDutyCycleGuard::policy_message(
+            &sat_custodian_pk,
+            &forum_pk,
+            &s3_pk,
+            500,
+            u64::MAX,
+            u64::MAX - 1,
+            10,
+            5,
+            &std::iter::once(sg).collect(),
+        );
+        let looser_part_sig = forum_sk.sign(&looser_part_msg).to_bytes();
+        assert!(matches!(
+            PartitionDutyCycleGuard::from_ledger(
+                500,
+                u64::MAX,
+                u64::MAX - 1,
+                10,
+                5,
+                sat_custodian_pk,
+                forum_pk,
+                s3_pk,
+                std::iter::once(sg).collect(),
+                &looser_part_sig,
+                &ledger,
+            ),
+            Err(HostError::LeaseViolation(_))
+        ));
+        let mut unhydrated_part = PartitionDutyCycleGuard::new(
+            500,
+            u64::MAX,
+            u64::MAX - 1,
+            10,
+            5,
+            sat_custodian_pk,
+            forum_pk,
+            s3_pk,
+            std::iter::once(sg).collect(),
+            &looser_part_sig,
+        )
+        .expect("locally signed looser partition policy");
+        assert!(matches!(
+            unhydrated_part.record_uncorroborated_partition(sg, 1, &ledger, 25),
+            Err(HostError::LeaseViolation(_))
+        ));
+
+        // Local host mac_key forgery of waiver breach clearance or partition clearance fails Ed25519
+        // verification during from_ledger hydration!
+        let mut forged_waiver_clr = post_clear_waivers.breach_clearance_message(7, 1, &audit_digest, 11);
+        forged_waiver_clr.extend_from_slice(&[0xBB; 64]);
+        // Append after a simulated fresh breach on another custodian:
+        let f_cust = [0x9C; 32];
+        let mut f_latch =
+            AlgedonicHaltLatch::from_ledger(f_cust, tech_pk, coll_pk, &ledger).expect("f latch");
+        let f_pmsg = WaiverPerimeterLedger::policy_message(&f_cust, &forum_pk, &perim, 20, 1, 10, 100, 12);
+        let f_psig = forum_sk.sign(&f_pmsg).to_bytes();
+        let mut f_waivers = WaiverPerimeterLedger::from_ledger(
+            f_cust, forum_pk, perim, 20, 1, 10, 100, 12, &f_psig, &ledger,
+        )
+        .expect("f waivers");
+        let f_iss = EmergencyLease::issue_message(&[0x9B; 32], 1, 12, 0, true, &perim, &f_cust);
+        let f_lease = EmergencyLease::new_attested(
+            [0x9B; 32],
+            1,
+            12,
+            0,
+            true,
+            perim,
+            f_cust,
+            forum_pk,
+            &forum_sk.sign(&f_iss).to_bytes(),
+        )
+        .expect("f lease");
+        assert!(f_waivers
+            .register_lease(perim, &f_lease, &ledger, &mut f_latch, 2, &metrics)
+            .is_err());
+        let mut f_clr_payload = f_waivers.breach_clearance_message(2, 1, &audit_digest, 10);
+        f_clr_payload.extend_from_slice(&[0x5A; 64]);
+        ledger
+            .append_contingency(10, 10, &f_clr_payload)
+            .expect("mac-authenticated forged breach clear");
+        assert!(matches!(
+            WaiverPerimeterLedger::from_ledger(
+                f_cust, forum_pk, perim, 20, 1, 10, 100, 12, &f_psig, &ledger,
+            ),
+            Err(HostError::MalformedSignature)
+        ));
+
+        let mut fp_payload = Vec::with_capacity(DOMAIN_PARTITION_CLEAR.len() + 184);
+        fp_payload.extend_from_slice(DOMAIN_PARTITION_CLEAR);
+        fp_payload.extend_from_slice(&rehydrated_guard.custodian_pk);
+        fp_payload.extend_from_slice(&group);
+        fp_payload.extend_from_slice(&s3.stand_down_seq.to_le_bytes());
+        fp_payload.extend_from_slice(&50_u64.to_le_bytes());
+        fp_payload.extend_from_slice(&41_u64.to_le_bytes());
+        fp_payload.extend_from_slice(&digest);
+        fp_payload.extend_from_slice(&[0x6B; 64]);
+        ledger
+            .append_contingency(41, 41, &fp_payload)
+            .expect("mac-authenticated forged partition clear");
+        assert!(matches!(
+            PartitionDutyCycleGuard::from_ledger(
+                10,
+                40,
+                15,
+                3,
+                5,
+                custodian_pk,
+                forum_pk,
+                s3_pk,
+                attested_groups,
+                &guard_policy_sig,
+                &ledger,
+            ),
+            Err(HostError::MalformedSignature)
+        ));
+    }
+
+    #[test]
+    fn allostatic_care_persists_across_restart_and_reopen_requires_external_escrow_attestation() {
+        let mut dir = std::env::temp_dir();
+        dir.push(format!("stoch_host_care_reopen_{}", std::process::id()));
+        let _ = std::fs::remove_dir_all(&dir);
+        let ledger = CustodyLedger::open_with_key(&dir, [0x7B; 32]).expect("open ledger");
+
+        let cust_sk = SigningKey::from_bytes(&[0x31; 32]);
+        let ver_sk = SigningKey::from_bytes(&[0x32; 32]);
+        let coll_sk = SigningKey::from_bytes(&[0x33; 32]);
+        let cust_pk = cust_sk.verifying_key().to_bytes();
+        let ver_pk = ver_sk.verifying_key().to_bytes();
+        let coll_pk = coll_sk.verifying_key().to_bytes();
+        let verifiers: BTreeSet<[u8; 32]> = std::iter::once(ver_pk).collect();
+
+        // Self-shared key is rejected fail-closed:
+        assert!(matches!(
+            AllostaticCareLedger::from_ledger(cust_pk, cust_pk, coll_pk, 100, 30, 50, &ledger),
+            Err(HostError::LeaseViolation(_))
+        ));
+
+        {
+            let mut care =
+                AllostaticCareLedger::from_ledger(cust_pk, ver_pk, coll_pk, 100, 30, 50, &ledger)
+                    .expect("care");
+            assert!(care
+                .record_shift_wear_persisted(&cust_pk, 75, 10, &ledger)
+                .expect("breach"));
+            let bad_rec =
+                care.record_rest_recovery_persisted(&cust_pk, &ver_pk, 40, 11, &[0; 64], &ledger);
+            assert!(matches!(bad_rec, Err(HostError::MalformedSignature)));
+            assert!(care.vital_floor_breached());
+            // Partial rest leaves s_vital_care = 45 in Schmitt band [30, 50): still breached!
+            let r_msg = AllostaticCareLedger::rest_recovery_message(&cust_pk, &ver_pk, 1, 20, 12);
+            let r_sig = ver_sk.sign(&r_msg).to_bytes();
+            assert!(care
+                .record_rest_recovery_persisted(&cust_pk, &ver_pk, 20, 12, &r_sig, &ledger)
+                .expect("schmitt latched"));
+            // R22 F2: Replaying same-second verifier_sig MUST fail closed without draining w_allostatic!
+            assert!(matches!(
+                care.record_rest_recovery_persisted(&cust_pk, &ver_pk, 20, 12, &r_sig, &ledger),
+                Err(HostError::MalformedSignature)
+            ));
+            assert_eq!(care.w_allostatic(), 55);
+        }
+
+        // Across restart, wear + recovery replay identically and Schmitt latch stays active:
+        let mut care2 =
+            AllostaticCareLedger::from_ledger(cust_pk, ver_pk, coll_pk, 100, 30, 50, &ledger)
+                .expect("care2");
+        assert_eq!(care2.w_allostatic(), 55);
+        assert!(care2.vital_floor_breached());
+        let r2_msg = AllostaticCareLedger::rest_recovery_message(&cust_pk, &ver_pk, 2, 10, 13);
+        let r2_sig = ver_sk.sign(&r2_msg).to_bytes();
+        assert!(!care2
+            .record_rest_recovery_persisted(&cust_pk, &ver_pk, 10, 13, &r2_sig, &ledger)
+            .expect("clears at wake threshold"));
+
+        // Counter-inductive reopen requires non-zero superset frame digest and attested verifier sig:
+        let ctrl = ledger.append_control(5, 5, b"control-step-1").expect("ctrl");
+        let rationale = b"superset frame expands state horizon safely";
+        let zero_att = ReopenEscrowAttestation {
+            escrow_verifier_pk: ver_pk,
+            escrow_deposit: 2,
+            superset_frame_digest: [0; 32],
+            prior_control_seq: ctrl.seq,
+            expected_reopen_seq: 1,
+            valid_ts: 10,
+            tx_ts: 10,
+            escrow_verifier_sig: [0; 64],
+        };
+        assert!(matches!(
+            verify_and_append_counter_inductive_reopen(
+                &ledger, &cust_pk, &verifiers, &zero_att, rationale,
+            ),
+            Err(HostError::LeaseViolation(_))
+        ));
+
+        let sup = [0x99; 32];
+        let re_msg = ReopenEscrowAttestation::signing_payload(
+            &cust_pk, &ver_pk, ctrl.seq, 1, 10, 10, 4, &sup, rationale,
+        );
+        let valid_att = ReopenEscrowAttestation {
+            escrow_verifier_pk: ver_pk,
+            escrow_deposit: 4,
+            superset_frame_digest: sup,
+            prior_control_seq: ctrl.seq,
+            expected_reopen_seq: 1,
+            valid_ts: 10,
+            tx_ts: 10,
+            escrow_verifier_sig: ver_sk.sign(&re_msg).to_bytes(),
+        };
+        let reopened = verify_and_append_counter_inductive_reopen(
+            &ledger, &cust_pk, &verifiers, &valid_att, rationale,
+        )
+        .expect("attested reopen succeeds");
+        assert_eq!(reopened.seq, 1);
+        assert_eq!(reopened.escrow_deposit, 4);
+
+        // R22 F6: Replaying identical ReopenEscrowAttestation in the same second MUST fail closed!
+        assert!(matches!(
+            verify_and_append_counter_inductive_reopen(
+                &ledger, &cust_pk, &verifiers, &valid_att, rationale,
+            ),
+            Err(HostError::LeaseViolation(_))
+        ));
+
+        // R20 F3(c): AllostaticCareLedger preserves recovery records across tech_0 -> tech_1 certifier rotation!
+        let mut dir_rot = std::env::temp_dir();
+        dir_rot.push(format!("stoch_host_care_rot_{}", std::process::id()));
+        let _ = std::fs::remove_dir_all(&dir_rot);
+        let ledger_rot = CustodyLedger::open_with_key(&dir_rot, [0x7C; 32]).expect("open rot");
+        let tech0_sk = SigningKey::from_bytes(&[0x41; 32]);
+        let coll0_sk = SigningKey::from_bytes(&[0x42; 32]);
+        let tech1_sk = SigningKey::from_bytes(&[0x43; 32]);
+        let coll1_sk = SigningKey::from_bytes(&[0x44; 32]);
+        let rogue_sk = SigningKey::from_bytes(&[0x45; 32]);
+        let tech0_pk = tech0_sk.verifying_key().to_bytes();
+        let coll0_pk = coll0_sk.verifying_key().to_bytes();
+        let tech1_pk = tech1_sk.verifying_key().to_bytes();
+        let coll1_pk = coll1_sk.verifying_key().to_bytes();
+        let rogue_pk = rogue_sk.verifying_key().to_bytes();
+        let mut latch_rot =
+            AlgedonicHaltLatch::from_ledger(cust_pk, tech0_pk, coll0_pk, &ledger_rot)
+                .expect("latch rot");
+        let mut care_rot = AllostaticCareLedger::from_ledger(
+            cust_pk, tech0_pk, coll0_pk, 100, 30, 50, &ledger_rot,
+        )
+        .expect("care rot");
+        assert!(care_rot
+            .record_shift_wear_persisted(&cust_pk, 75, 10, &ledger_rot)
+            .expect("wear"));
+        let r0_msg = AllostaticCareLedger::rest_recovery_message(&cust_pk, &tech0_pk, 1, 35, 11);
+        assert!(!care_rot
+            .record_rest_recovery_persisted(
+                &cust_pk,
+                &tech0_pk,
+                35,
+                11,
+                &tech0_sk.sign(&r0_msg).to_bytes(),
+                &ledger_rot,
+            )
+            .expect("recovered by tech0"));
+        let rot_msg = latch_rot.rotation_message(&tech1_pk, &coll1_pk, &[0xBB; 32], 12);
+        latch_rot
+            .rotate_certifiers_persisted(
+                tech1_pk,
+                coll1_pk,
+                [0xBB; 32],
+                12,
+                &tech0_sk.sign(&rot_msg).to_bytes(),
+                &coll0_sk.sign(&rot_msg).to_bytes(),
+                &ledger_rot,
+            )
+            .expect("rotate certifiers");
+        let care_after_rot = AllostaticCareLedger::from_ledger(
+            cust_pk, tech0_pk, coll0_pk, 100, 30, 50, &ledger_rot,
+        )
+        .expect("hydrate across rotation");
+        assert_eq!(care_after_rot.verifier_pk(), tech1_pk);
+        assert_eq!(care_after_rot.w_allostatic(), 40);
+        assert!(!care_after_rot.vital_floor_breached());
+
+        // R21 F4(a): Injecting an unanchored/self-signed rotation edge (rogue -> tech1) MUST fail closed!
+        let rogue_coll_sk = SigningKey::from_bytes(&[0x46; 32]);
+        let rogue_coll_pk = rogue_coll_sk.verifying_key().to_bytes();
+        let mut dir_f4a = std::env::temp_dir();
+        dir_f4a.push(format!("stoch_host_care_f4a_{}", std::process::id()));
+        let _ = std::fs::remove_dir_all(&dir_f4a);
+        let ledger_f4a = CustodyLedger::open_with_key(&dir_f4a, [0x7D; 32]).expect("open f4a");
+        let mut forged_rot = crate::emergency::DOMAIN_HALT_CERTIFIER_ROTATE.to_vec();
+        forged_rot.extend_from_slice(&cust_pk);
+        forged_rot.extend_from_slice(&rogue_pk);
+        forged_rot.extend_from_slice(&rogue_coll_pk);
+        forged_rot.extend_from_slice(&0_u64.to_le_bytes());
+        forged_rot.extend_from_slice(&tech1_pk);
+        forged_rot.extend_from_slice(&coll1_pk);
+        forged_rot.extend_from_slice(&[0xBB; 32]);
+        forged_rot.extend_from_slice(&12_u64.to_le_bytes());
+        let rt_sig = rogue_sk.sign(&forged_rot).to_bytes();
+        let rc_sig = rogue_coll_sk.sign(&forged_rot).to_bytes();
+        forged_rot.extend_from_slice(&rt_sig);
+        forged_rot.extend_from_slice(&rc_sig);
+        ledger_f4a
+            .append_contingency(12, 12, &forged_rot)
+            .expect("mac append forged rot");
+        assert!(matches!(
+            AllostaticCareLedger::from_ledger(cust_pk, tech0_pk, coll0_pk, 100, 30, 50, &ledger_f4a),
+            Err(HostError::LeaseViolation(_))
+        ));
+
+        // R21 F4(b): Appending an unanchored rogue recovery record directly via mac_key MUST fail closed!
+        let rogue_msg = AllostaticCareLedger::rest_recovery_message(&cust_pk, &rogue_pk, 2, 40, 13);
+        let mut rogue_rec = rogue_msg.clone();
+        rogue_rec.extend_from_slice(&rogue_sk.sign(&rogue_msg).to_bytes());
+        ledger_rot
+            .append_contingency(13, 13, &rogue_rec)
+            .expect("append unlinked rogue");
+        assert!(matches!(
+            AllostaticCareLedger::from_ledger(cust_pk, tech0_pk, coll0_pk, 100, 30, 50, &ledger_rot),
+            Err(HostError::LeaseViolation(_))
+        ));
+
+        // R23 F1/F3/F5/F6 unit verifications:
+        // F1: T1 counter-inductive reopening stays quarantined across restarts and certifier rotations
+        // until dual-signed external closure over the active certifier era!
+        assert_eq!(
+            active_counter_inductive_reopen_seq(&cust_pk, &tech0_pk, &coll0_pk, &ledger_rot)
+                .expect("clean reopen state"),
+            None
+        );
+        let prior_ctrl_rot = ledger_rot.append_control(10, 10, b"ctrl-rot").expect("ctrl rot");
+        let re_msg_rot = ReopenEscrowAttestation::signing_payload(
+            &cust_pk,
+            &tech1_pk,
+            prior_ctrl_rot.seq,
+            1,
+            12,
+            13,
+            2,
+            &[0xCC; 32],
+            b"reopen-r23-f1",
+        );
+        let re_att_rot = ReopenEscrowAttestation {
+            escrow_verifier_pk: tech1_pk,
+            escrow_deposit: 2,
+            superset_frame_digest: [0xCC; 32],
+            prior_control_seq: prior_ctrl_rot.seq,
+            expected_reopen_seq: 1,
+            valid_ts: 12,
+            tx_ts: 13,
+            escrow_verifier_sig: tech1_sk.sign(&re_msg_rot).to_bytes(),
+        };
+        let r_verifiers: BTreeSet<[u8; 32]> = [tech1_pk].into_iter().collect();
+        let reopened_rot = verify_and_append_counter_inductive_reopen(
+            &ledger_rot,
+            &cust_pk,
+            &r_verifiers,
+            &re_att_rot,
+            b"reopen-r23-f1",
+        )
+        .expect("reopen under active tech1");
+        assert_eq!(reopened_rot.seq, 1);
+        assert_eq!(
+            active_counter_inductive_reopen_seq(&cust_pk, &tech0_pk, &coll0_pk, &ledger_rot)
+                .expect("quarantine active"),
+            Some(1)
+        );
+        let bad_close_msg = counter_inductive_reopen_close_message(
+            &cust_pk,
+            &tech0_pk,
+            &coll0_pk,
+            0,
+            1,
+            &[0xDD; 32],
+            14,
+        );
+        assert!(verify_and_close_counter_inductive_reopen(
+            &ledger_rot,
+            &latch_rot,
+            1,
+            &[0xDD; 32],
+            14,
+            &tech0_sk.sign(&bad_close_msg).to_bytes(),
+            &coll0_sk.sign(&bad_close_msg).to_bytes(),
+        )
+        .is_err());
+        let good_close_msg = counter_inductive_reopen_close_message(
+            &cust_pk,
+            &tech1_pk,
+            &coll1_pk,
+            latch_rot.certifier_epoch(),
+            1,
+            &[0xDD; 32],
+            14,
+        );
+        assert_eq!(
+            verify_and_close_counter_inductive_reopen(
+                &ledger_rot,
+                &latch_rot,
+                1,
+                &[0xDD; 32],
+                14,
+                &tech1_sk.sign(&good_close_msg).to_bytes(),
+                &coll1_sk.sign(&good_close_msg).to_bytes(),
+            )
+            .expect("close active reopen"),
+            1
+        );
+        assert_eq!(
+            active_counter_inductive_reopen_seq(&cust_pk, &tech0_pk, &coll0_pk, &ledger_rot)
+                .expect("quarantine cleared after dual closure"),
+            None
+        );
+
+        // F5: In-session live certifier rotation on shared ledger immediately updates
+        // AllostaticCareLedger so retired tech0 is rejected and rotated tech1 is accepted!
+        let mut dir_live_care = std::env::temp_dir();
+        dir_live_care.push(format!("stoch_host_care_live_{}", std::process::id()));
+        let _ = std::fs::remove_dir_all(&dir_live_care);
+        let ledger_live =
+            CustodyLedger::open_with_key(&dir_live_care, [0x7E; 32]).expect("open live care");
+        let mut latch_live =
+            AlgedonicHaltLatch::from_ledger(cust_pk, tech0_pk, coll0_pk, &ledger_live)
+                .expect("latch live");
+        let mut care_live = AllostaticCareLedger::from_ledger(
+            cust_pk,
+            tech0_pk,
+            coll0_pk,
+            100,
+            30,
+            50,
+            &ledger_live,
+        )
+        .expect("care live");
+        assert!(care_live
+            .record_shift_wear_persisted(&cust_pk, 75, 10, &ledger_live)
+            .expect("wear live"));
+        let rot_live_msg = latch_live.rotation_message(&tech1_pk, &coll1_pk, &[0xAB; 32], 11);
+        latch_live
+            .rotate_certifiers_persisted(
+                tech1_pk,
+                coll1_pk,
+                [0xAB; 32],
+                11,
+                &tech0_sk.sign(&rot_live_msg).to_bytes(),
+                &coll0_sk.sign(&rot_live_msg).to_bytes(),
+                &ledger_live,
+            )
+            .expect("rotate live");
+        let stale_rec_msg =
+            AllostaticCareLedger::rest_recovery_message(&cust_pk, &tech0_pk, 1, 35, 12);
+        assert!(care_live
+            .record_rest_recovery_persisted(
+                &cust_pk,
+                &tech0_pk,
+                35,
+                12,
+                &tech0_sk.sign(&stale_rec_msg).to_bytes(),
+                &ledger_live,
+            )
+            .is_err());
+        let fresh_rec_msg =
+            AllostaticCareLedger::rest_recovery_message(&cust_pk, &tech1_pk, 1, 35, 12);
+        assert!(!care_live
+            .record_rest_recovery_persisted(
+                &cust_pk,
+                &tech1_pk,
+                35,
+                12,
+                &tech1_sk.sign(&fresh_rec_msg).to_bytes(),
+                &ledger_live,
+            )
+            .expect("rotated tech1 accepted immediately without restart"));
+        assert_eq!(care_live.verifier_pk(), tech1_pk);
+
+        // F3: Blackout spanning probation ([101, 110) reported at t=110 with probation_until=110)
+        // MUST trigger stand-down!
+        let mut dir_prob = std::env::temp_dir();
+        dir_prob.push(format!("stoch_host_prob_span_{}", std::process::id()));
+        let _ = std::fs::remove_dir_all(&dir_prob);
+        let ledger_prob = CustodyLedger::open_with_key(&dir_prob, [0x7F; 32]).expect("open prob");
+        let mut prob_groups = BTreeSet::new();
+        let grp_p = [0x91; 32];
+        prob_groups.insert(grp_p);
+        let pol_p_msg = PartitionDutyCycleGuard::policy_message(
+            &cust_pk,
+            &tech0_pk,
+            &coll0_pk,
+            10,
+            100,
+            30,
+            3,
+            10,
+            &prob_groups,
+        );
+        let mut p_guard = PartitionDutyCycleGuard::from_ledger(
+            10,
+            100,
+            30,
+            3,
+            10,
+            cust_pk,
+            tech0_pk,
+            coll0_pk,
+            prob_groups,
+            &tech0_sk.sign(&pol_p_msg).to_bytes(),
+            &ledger_prob,
+        )
+        .expect("prob guard");
+        let st1 = p_guard
+            .record_uncorroborated_partition(grp_p, 11, &ledger_prob, 100)
+            .expect("trip 1");
+        assert!(st1.stand_down_latched);
+        let clr_msg = p_guard.reconciliation_message(&grp_p, 1, &[0x33; 32], 100);
+        p_guard
+            .clear_with_corroborated_reconciliation(
+                grp_p,
+                &[0x33; 32],
+                100,
+                &tech0_sk.sign(&clr_msg).to_bytes(),
+                &ledger_prob,
+            )
+            .expect("clear 1");
+        assert!(!p_guard.any_stand_down_latched());
+        let st_span = p_guard
+            .record_uncorroborated_partition(grp_p, 9, &ledger_prob, 110)
+            .expect("span probation [101, 110)");
+        assert!(
+            st_span.stand_down_latched,
+            "blackout starting inside probation and reported at probation_until_epoch MUST trip"
+        );
+
+        // F6: ContestationRecord::verify_non_self rejects cross-custodian replays & v1 payloads!
+        let other_cust = [0x99; 32];
+        let v2_msg = ContestationRecord::signing_payload_for_custodian(
+            &cust_pk,
+            &tech0_pk,
+            7,
+            &[0x44; 32],
+            true,
+            b"bound-cust",
+        );
+        let cst_bound = ContestationRecord {
+            issuer_pk: tech0_pk,
+            epoch: 7,
+            target_seal_hash: [0x44; 32],
+            delta_status_zero: true,
+            statement: b"bound-cust".to_vec(),
+            signature: tech0_sk.sign(&v2_msg).to_bytes(),
+        };
+        cst_bound.verify_non_self(&cust_pk).expect("bound passes");
+        assert!(cst_bound.verify_non_self(&other_cust).is_err());
+        let v1_msg = ContestationRecord::signing_payload(7, &[0x44; 32], true, b"bound-cust");
+        let cst_v1 = ContestationRecord {
+            signature: tech0_sk.sign(&v1_msg).to_bytes(),
+            ..cst_bound
+        };
+        assert!(cst_v1.verify_non_self(&cust_pk).is_err());
+
+        let _ = std::fs::remove_dir_all(&dir);
+        let _ = std::fs::remove_dir_all(&dir_rot);
+        let _ = std::fs::remove_dir_all(&dir_f4a);
+        let _ = std::fs::remove_dir_all(&dir_live_care);
+        let _ = std::fs::remove_dir_all(&dir_prob);
+    }
+}
