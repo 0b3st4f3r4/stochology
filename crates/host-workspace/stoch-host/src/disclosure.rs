@@ -1,15 +1,67 @@
 //! Two-level disclosure interface keeping synchronous operator cues strictly within 10 bits/s
 //! while relegating forensic ledger drilldowns to off-shift inspection.
 
-use std::collections::BTreeMap;
+use std::collections::{BTreeMap, BTreeSet, VecDeque};
 
+use ed25519_dalek::{Signature, VerifyingKey};
 use stoch_core::{Axis, Regime, SCALE};
 use stoch_crdt::{BundlePriority, CrdtError, PriorityBundle, StoreCarryQueue};
-use stoch_custody::CustodyHeads;
+use stoch_custody::{CustodyHeads, CustodyLedger};
 use stoch_math::CoddValue;
 
-use crate::metrics::MetricsSnapshot;
+use crate::emergency::AlgedonicHaltLatch;
+use crate::metrics::{LockFreeMetrics, MetricsSnapshot};
 use crate::{HostError, RetrospectiveAudit};
+
+const DOMAIN_S3STAR_QUARANTINE: &[u8] = b"stoch-host/s3star-quarantine/v1";
+const DOMAIN_S3STAR_QUARANTINE_CLEAR: &[u8] = b"stoch-host/s3star-quarantine-clear/v2";
+const DOMAIN_S3STAR_QUARANTINE_CLEAR_V1: &[u8] = b"stoch-host/s3star-quarantine-clear/v1";
+const DOMAIN_IMMINENT_OVERFLOW: &[u8] = b"stoch-host/imminent-overflow/v2";
+const DOMAIN_IMMINENT_OVERFLOW_INSPECTED: &[u8] = b"stoch-host/imminent-overflow-inspected/v2";
+const DOMAIN_IMMINENT_OVERFLOW_INSPECTED_V1: &[u8] =
+    b"stoch-host/imminent-overflow-inspected/v1";
+const DOMAIN_IMMINENT_OVERFLOW_CLEAR: &[u8] = b"stoch-host/imminent-overflow-clear/v2";
+const DOMAIN_IMMINENT_OVERFLOW_CLEAR_V1: &[u8] = b"stoch-host/imminent-overflow-clear/v1";
+const DOMAIN_DISCRETIONARY_OVERFLOW: &[u8] = b"stoch-host/discretionary-overflow/v2";
+const DOMAIN_DISCRETIONARY_OVERFLOW_INSPECTED: &[u8] =
+    b"stoch-host/discretionary-overflow-inspected/v2";
+const DOMAIN_DISCRETIONARY_OVERFLOW_INSPECTED_V1: &[u8] =
+    b"stoch-host/discretionary-overflow-inspected/v1";
+const DOMAIN_DISCRETIONARY_OVERFLOW_CLEAR: &[u8] = b"stoch-host/discretionary-overflow-clear/v2";
+const DOMAIN_DISCRETIONARY_OVERFLOW_CLEAR_V1: &[u8] =
+    b"stoch-host/discretionary-overflow-clear/v1";
+const DOMAIN_WATCHDOG_OVERFLOW: &[u8] = b"stoch-host/watchdog-overflow/v1";
+const DOMAIN_NOVELTY_ADMIT: &[u8] = b"stoch-host/novelty-admit/v1";
+const DOMAIN_NOVELTY_CONSUMED: &[u8] = b"stoch-host/novelty-consumed/v2";
+const DOMAIN_NOVELTY_CONSUMED_V1: &[u8] = b"stoch-host/novelty-consumed/v1";
+const DOMAIN_NOVELTY_KEY_ERA_V1: &[u8] = b"stoch-host/novelty-key-era/v1";
+const DOMAIN_NOVELTY_DISCRETIONARY_SIG: &[u8] = b"stoch-host/novelty-discretionary-sig/v1";
+const DOMAIN_NOVELTY_IMMINENT_SIG: &[u8] = b"stoch-host/novelty-imminent-sig/v1";
+const DOMAIN_NOVELTY_WATCHDOG_SIG: &[u8] = b"stoch-host/novelty-watchdog-sig/v1";
+const DOMAIN_DTN_SUBMIT_V1: &[u8] = b"stoch-host/dtn-submit-sig/v1";
+const DOMAIN_DTN_MIXTURE_V1: &[u8] = b"stoch-host/dtn-mixture-sig/v1";
+const MAX_SEALED_OVERFLOW_PAYLOAD_BYTES: usize = 4096;
+const MAX_SEEN_DTN_DIGESTS: usize = 4096;
+const MAX_TRACKED_CUE_SECS: usize = 4096;
+const DEFAULT_MAX_FUTURE_SKEW_SECS: u64 = 60;
+const MAX_CONFIGURABLE_FUTURE_SKEW_SECS: u64 = 2048;
+
+type RehydratedNoveltyRecord = (u64, [u8; 32], [u8; 32], Vec<u8>);
+
+/// Explicit structural outcome returned by [`AlgedonicDispatcher::submit_authenticated_detailed`]
+/// and [`AlgedonicDispatcher::submit_mixture_authenticated_detailed`] separating human cue emission,
+/// `StoreCarryQueue` admission/eviction, sequential detector updates, and total state mutation (`F2`).
+#[derive(Clone, Copy, PartialEq, Eq, Debug)]
+pub struct DtnSubmissionOutcome {
+    /// Whether a synchronous Level-1 human cue was emitted inside `calibrated_bits_per_sec`.
+    pub cued: bool,
+    /// Whether a bundle was admitted into `StoreCarryQueue` (including evicting lower priority).
+    pub enqueued: bool,
+    /// Whether `FixedECusum` or `FixedMixtureEProcess` state updated (including trigger+reset).
+    pub detector_mutated: bool,
+    /// Whether ANY dispatcher state (queue, detector, token bucket, or sentinel clock) mutated.
+    pub state_mutated: bool,
+}
 
 /// Compact 3-bit regime discriminant matching `stoch_core::Regime::tag()`.
 #[derive(Clone, Copy, PartialEq, Eq, Debug)]
@@ -152,10 +204,21 @@ pub struct Level1Cue {
 
 impl Level1Cue {
     /// Returns `true` iff emitting one 8-bit cue at `cues_per_sec` stays within
-    /// the `10 bits/s` synchronous human deliberation ceiling (`8 * cues_per_sec <= 10`).
+    /// the nominal `10 bits/s` synchronous human deliberation context (`8 * cues_per_sec <= 10`).
     #[must_use]
     pub const fn within_throughput_ceiling(cues_per_sec: u32) -> bool {
-        cues_per_sec.saturating_mul(8) <= 10
+        Self::within_calibrated_ceiling(cues_per_sec, 10)
+    }
+
+    /// Returns `true` iff emitting cues at `cues_per_sec` (`8` bits per cue) stays within the
+    /// locally calibrated human deliberation capacity `calibrated_bits_per_sec > 0`.
+    #[must_use]
+    pub const fn within_calibrated_ceiling(
+        cues_per_sec: u32,
+        calibrated_bits_per_sec: u32,
+    ) -> bool {
+        calibrated_bits_per_sec > 0
+            && (cues_per_sec as u64).saturating_mul(8) <= (calibrated_bits_per_sec as u64)
     }
 
     /// Packs the cue into exactly 8 bits (`1` byte), well within the `10 bits/s` ceiling at `<= 1 cue/s`.
@@ -193,12 +256,18 @@ pub struct Level2AuditDrilldown {
     pub metrics: MetricsSnapshot,
 }
 
+const DEFAULT_MAX_ISSUERS: usize = 1024;
+
 /// Integer-only per-sender token bucket bounding discretionary alerts inside the
-/// `10 bits/s` (`8 bits/cue`) synchronous human deliberation ceiling (`Ch. 95`, `Frente E`).
+/// `10 bits/s` (`8 bits/cue`) synchronous human deliberation ceiling (`Ch. 95`, `Frente E`),
+/// with bounded issuer cardinality (`max_issuers`) and optional attested issuer registry against
+/// Sybil key growth.
 #[derive(Clone, Debug)]
 pub struct IssuerTokenBucket {
     burst_cap_bits: u64,
     refill_bits_per_sec: u64,
+    max_issuers: usize,
+    allowed_issuers: Option<BTreeSet<[u8; 32]>>,
     buckets: BTreeMap<[u8; 32], (u64, u64)>,
 }
 
@@ -213,13 +282,125 @@ impl IssuerTokenBucket {
         Ok(Self {
             burst_cap_bits,
             refill_bits_per_sec,
+            max_issuers: DEFAULT_MAX_ISSUERS,
+            allowed_issuers: None,
             buckets: BTreeMap::new(),
         })
     }
 
+    /// Creates a token bucket pre-populated and capacity-sized for an attested registry
+    /// (`max_issuers == issuers.len()`), guaranteeing one unpinnable slot per worker.
+    pub fn new_attested(
+        burst_cap_bits: u64,
+        refill_bits_per_sec: u64,
+        issuers: BTreeSet<[u8; 32]>,
+    ) -> Result<Self, HostError> {
+        if issuers.is_empty() {
+            return Err(HostError::InvalidConfiguration(
+                "IssuerTokenBucket::new_attested requires non-empty issuer registry",
+            ));
+        }
+        let cap = issuers.len();
+        Ok(Self::new(burst_cap_bits, refill_bits_per_sec)?
+            .with_max_issuers(cap)?
+            .with_attested_registry(issuers))
+    }
+
+    /// Configures a strict cardinality bound `max_issuers >= 1` (and `>= allowed_issuers.len()`
+    /// when attested) preventing unbounded Sybil map growth or colluding-key starvation.
+    pub fn with_max_issuers(mut self, max_issuers: usize) -> Result<Self, HostError> {
+        if max_issuers == 0
+            || self
+                .allowed_issuers
+                .as_ref()
+                .is_some_and(|allowed| max_issuers < allowed.len())
+        {
+            return Err(HostError::InvalidConfiguration(
+                "IssuerTokenBucket requires max_issuers >= 1 and >= attested registry size",
+            ));
+        }
+        self.max_issuers = max_issuers;
+        Ok(self)
+    }
+
+    /// Binds admission strictly to a pre-attested set of credential public keys / identifiers,
+    /// sizing `max_issuers` to accommodate every attested member without slot pinning.
+    #[must_use]
+    pub fn with_attested_registry(mut self, issuers: BTreeSet<[u8; 32]>) -> Self {
+        self.max_issuers = self.max_issuers.max(issuers.len().max(1));
+        self.allowed_issuers = Some(issuers);
+        self
+    }
+
+    /// Maximum distinct issuers tracked concurrently by this bucket.
+    #[must_use]
+    pub const fn max_issuers(&self) -> usize {
+        self.max_issuers
+    }
+
+    /// Number of currently tracked issuer entries.
+    #[must_use]
+    pub fn tracked_issuers(&self) -> usize {
+        self.buckets.len()
+    }
+
+    /// Returns `true` when `issuer` is permitted under any configured attested registry.
+    #[must_use]
+    pub fn is_attested(&self, issuer: &[u8; 32]) -> bool {
+        self.allowed_issuers
+            .as_ref()
+            .is_none_or(|allowed| allowed.contains(issuer))
+    }
+
+    /// Returns `true` if `issuer` currently holds an active bucket entry.
+    #[must_use]
+    pub fn contains(&self, issuer: &[u8; 32]) -> bool {
+        self.buckets.contains_key(issuer)
+    }
+
     /// Consumes `cost_bits` (typically `8` for one [`Level1Cue`]) for `issuer` at `now_secs`.
-    /// Returns `true` if admitted and `false` if rate-shed.
+    /// Returns `true` if admitted and `false` if unattested, bucket-saturated, or rate-shed.
     pub fn try_consume(&mut self, issuer: [u8; 32], cost_bits: u64, now_secs: u64) -> bool {
+        self.try_consume_preserving_active(issuer, cost_bits, now_secs, |_| false)
+    }
+
+    /// Consumes `cost_bits` for `issuer` at `now_secs`, never evicting any tracked key for which
+    /// `preserve(&key)` returns `true` when recycling idle slots under `max_issuers` saturation.
+    pub fn try_consume_preserving_active<F>(
+        &mut self,
+        issuer: [u8; 32],
+        cost_bits: u64,
+        now_secs: u64,
+        preserve: F,
+    ) -> bool
+    where
+        F: Fn(&[u8; 32]) -> bool,
+    {
+        if !self.is_attested(&issuer) {
+            return false;
+        }
+        if !self.buckets.contains_key(&issuer) && self.buckets.len() >= self.max_issuers {
+            let idle_key = self.buckets.iter().find_map(|(&k, &(tokens, last_ts))| {
+                if preserve(&k) {
+                    return None;
+                }
+                if now_secs >= last_ts {
+                    let elapsed = now_secs - last_ts;
+                    let refilled = tokens
+                        .saturating_add(elapsed.saturating_mul(self.refill_bits_per_sec))
+                        .min(self.burst_cap_bits);
+                    if refilled >= self.burst_cap_bits {
+                        return Some(k);
+                    }
+                }
+                None
+            });
+            if let Some(evict) = idle_key {
+                self.buckets.remove(&evict);
+            } else {
+                return false;
+            }
+        }
         let entry = self
             .buckets
             .entry(issuer)
@@ -268,12 +449,12 @@ impl FixedECusum {
         self.stat_millionths
     }
 
-    /// Updates the sequential statistic with non-negative evidence multiplier `e_t_millionths`
-    /// (`SCALE = 1_000_000` is neutral) and returns `true` when `S_t >= threshold`.
+    /// Updates the sequential statistic with strictly positive evidence multiplier `e_t_millionths`
+    /// (`SCALE = 1_000_000` is neutral) under Cromwell's rule and returns `true` when `S_t >= threshold`.
     pub fn update(&mut self, e_t_millionths: i64) -> Result<bool, HostError> {
-        if e_t_millionths < 0 {
+        if e_t_millionths <= 0 {
             return Err(HostError::InvalidConfiguration(
-                "FixedECusum requires non-negative e_t_millionths",
+                "FixedECusum requires strictly positive e_t_millionths (Cromwell bound)",
             ));
         }
         let prod = (i128::from(self.stat_millionths) * i128::from(e_t_millionths)) / i128::from(SCALE);
@@ -288,191 +469,1932 @@ impl FixedECusum {
     }
 }
 
-/// Two-track algedonic dispatcher pairing [`IssuerTokenBucket`] + [`FixedECusum`] for
-/// discretionary alerts with direct non-preemptible bypass for [`BundlePriority::PhysicalSentinel`].
-pub struct AlgedonicDispatcher<T> {
-    bucket: IssuerTokenBucket,
-    ecusum: FixedECusum,
-    queue: StoreCarryQueue<T>,
-    last_human_cue_sec: Option<u64>,
+#[derive(Clone, PartialEq, Eq, Debug)]
+enum MixtureHorizonMode {
+    SingleTrajectory(Vec<(u64, i32)>),
+    StartHorizon {
+        h_mix: usize,
+        step_count: usize,
+        trajectories: Vec<Vec<(u64, i32)>>,
+    },
+    UnboundedPrior {
+        step_count: usize,
+        accumulators: Vec<(u64, i32)>,
+    },
 }
 
-impl<T> AlgedonicDispatcher<T> {
-    /// Constructs a dispatcher with a bounded [`StoreCarryQueue`] reserving `sentinel_reserve`
-    /// slots exclusively for physical sentinels (`TTS <= TTR_eff`).
-    pub fn new(
-        capacity: usize,
-        shed_threshold: usize,
-        sentinel_reserve: usize,
-        burst_cap_bits: u64,
-        refill_bits_per_sec: u64,
-        ecusum_threshold_millionths: i64,
-    ) -> Result<Self, HostError> {
-        Ok(Self {
-            bucket: IssuerTokenBucket::new(burst_cap_bits, refill_bits_per_sec)?,
-            ecusum: FixedECusum::new(ecusum_threshold_millionths)?,
-            queue: StoreCarryQueue::new_with_reserve(capacity, shed_threshold, sentinel_reserve)?,
-            last_human_cue_sec: None,
-        })
+/// Integer-only fixed-point anytime-valid mixture *e*-process across `K >= 1` alternative components
+/// represented in exact binary mantissa-exponent form `(mantissa, exp2)` (`SCALE <= mantissa < 2 * SCALE`
+/// down to extreme underflow) with zero upward rounding and zero floating-point arithmetic,
+/// preserving $\mathbb{E}_{H_0}[E_t] \le 1$ and Ville's inequality across any step count and
+/// supporting both `Appendix A §A.3 (19)` start-time horizon mixtures and $O(1)$-memory
+/// $w_k = 1 / (k(k+1))$ changepoint priors.
+#[derive(Clone, PartialEq, Eq, Debug)]
+pub struct FixedMixtureEProcess {
+    mode: MixtureHorizonMode,
+    num_components: usize,
+    threshold_millionths: i64,
+}
+
+impl FixedMixtureEProcess {
+    const fn scale_u64() -> u64 {
+        if SCALE > 0 {
+            SCALE as u64
+        } else {
+            1_000_000
+        }
     }
 
-    /// Submits a signal along the bifurcated two-track intake:
-    /// - [`BundlePriority::PhysicalSentinel`] bypasses bucket and `e`-CUSUM directly into the
-    ///   non-preemptible reserve.
-    /// - [`BundlePriority::DiscretionaryUrgent`] must pass [`IssuerTokenBucket`] and accumulate
-    ///   [`FixedECusum`] >= threshold before entering urgent custody.
-    /// - [`BundlePriority::Routine`] enters below `shed_threshold` without operator cueing.
-    pub fn submit(
-        &mut self,
-        issuer: [u8; 32],
-        priority: BundlePriority,
-        e_t_millionths: i64,
-        payload: T,
-        expiry_epoch: u64,
-        now_secs: u64,
-    ) -> Result<bool, HostError> {
-        match priority {
-            BundlePriority::PhysicalSentinel => {
-                self.queue.enqueue_priority(
-                    PriorityBundle {
-                        payload,
-                        expiry_epoch,
-                        priority,
-                    },
-                    now_secs,
-                )?;
-                self.last_human_cue_sec = Some(now_secs);
-                Ok(true)
+    fn mul_floor(mantissa: u64, mut exp2: i32, ev_u64: u64) -> (u64, i32) {
+        if mantissa == 0 || ev_u64 == 0 {
+            return (0, 0);
+        }
+        let scale = u128::from(Self::scale_u64());
+        let mut prod = u128::from(mantissa) * u128::from(ev_u64);
+        while prod < scale * scale && exp2 > i32::MIN + 64 {
+            prod <<= 1;
+            exp2 -= 1;
+        }
+        let mut q = prod / scale;
+        while q >= 2 * scale {
+            q >>= 1;
+            exp2 = exp2.saturating_add(1);
+        }
+        (u64::try_from(q).unwrap_or(u64::MAX), exp2)
+    }
+
+    fn add_floor(a: (u64, i32), b: (u64, i32)) -> (u64, i32) {
+        if a.0 == 0 {
+            return b;
+        }
+        if b.0 == 0 {
+            return a;
+        }
+        let ((hi_m, mut hi_e), (lo_m, lo_e)) = if a.1 >= b.1 { (a, b) } else { (b, a) };
+        let diff = hi_e.saturating_sub(lo_e);
+        if diff >= 64 {
+            return (hi_m, hi_e);
+        }
+        let shift = u32::try_from(diff).unwrap_or(63);
+        let scale = u128::from(Self::scale_u64());
+        let mut sum = u128::from(hi_m) + (u128::from(lo_m) >> shift);
+        while sum >= 2 * scale {
+            sum >>= 1;
+            hi_e = hi_e.saturating_add(1);
+        }
+        (u64::try_from(sum).unwrap_or(u64::MAX), hi_e)
+    }
+
+    fn unit_weight_pair(k: usize) -> (u64, i32) {
+        let ku = u128::try_from(k).unwrap_or(1);
+        let denom = ku.saturating_mul(ku.saturating_add(1)).max(1);
+        let scale = u128::from(Self::scale_u64());
+        let mut exp2 = 0_i32;
+        let mut numer = scale;
+        while numer < scale.saturating_mul(denom) && exp2 > i32::MIN + 64 {
+            numer <<= 1;
+            exp2 -= 1;
+        }
+        let mut q = numer / denom;
+        while q >= 2 * scale {
+            q >>= 1;
+            exp2 = exp2.saturating_add(1);
+        }
+        (u64::try_from(q).unwrap_or(0), exp2)
+    }
+
+    fn pair_to_millionths(m: u64, e: i32) -> u128 {
+        if m == 0 {
+            return 0;
+        }
+        let max_u128 = u128::from(u64::try_from(i64::MAX).unwrap_or(u64::MAX));
+        if e >= 0 {
+            let shift = u32::try_from(e).unwrap_or(u32::MAX);
+            if shift >= 64 {
+                max_u128
+            } else {
+                (u128::from(m) << shift).min(max_u128)
             }
-            BundlePriority::DiscretionaryUrgent => {
-                if !self.bucket.try_consume(issuer, 8, now_secs) {
-                    return Ok(false);
-                }
-                if !self.ecusum.update(e_t_millionths)? {
-                    return Ok(false);
-                }
-                if self.last_human_cue_sec == Some(now_secs)
-                    && !Level1Cue::within_throughput_ceiling(2)
-                {
-                    return Ok(false);
-                }
-                self.queue.enqueue_priority(
-                    PriorityBundle {
-                        payload,
-                        expiry_epoch,
-                        priority,
-                    },
-                    now_secs,
-                )?;
-                self.last_human_cue_sec = Some(now_secs);
-                Ok(true)
-            }
-            BundlePriority::Routine => {
-                self.queue.enqueue_priority(
-                    PriorityBundle {
-                        payload,
-                        expiry_epoch,
-                        priority,
-                    },
-                    now_secs,
-                )?;
-                Ok(false)
+        } else {
+            let neg = e.unsigned_abs();
+            if neg >= 64 {
+                0_u128
+            } else {
+                u128::from(m >> neg)
             }
         }
     }
 
-    /// Pops the next ready custody bundle, always prioritizing [`BundlePriority::PhysicalSentinel`].
-    pub fn pop_ready(&mut self, now_secs: u64) -> Option<PriorityBundle<T>> {
-        self.queue.pop_ready_priority(now_secs)
+    /// Creates an anytime-valid mixture *e*-process over `num_components >= 1` priors (`H_mix = 1`,
+    /// `w_1 = 1`) with strict alert threshold `threshold_millionths > SCALE`.
+    pub fn new(num_components: usize, threshold_millionths: i64) -> Result<Self, HostError> {
+        if num_components == 0 || threshold_millionths <= SCALE {
+            return Err(HostError::InvalidConfiguration(
+                "FixedMixtureEProcess requires num_components >= 1 and threshold_millionths > SCALE",
+            ));
+        }
+        let scale_u64 = Self::scale_u64();
+        Ok(Self {
+            mode: MixtureHorizonMode::SingleTrajectory(vec![(scale_u64, 0); num_components]),
+            num_components,
+            threshold_millionths,
+        })
     }
 
-    /// Returns queue error directly if needed for testing capacity/reserve state.
-    pub fn queue_len(&self) -> usize {
-        self.queue.len()
+    /// Creates an `Appendix A §A.3 (19)` start-time horizon mixture *e*-process over
+    /// `num_components >= 1` priors and uniform start-time weights `w_k = 1 / h_mix` (`1 <= k <= h_mix`).
+    pub fn with_start_horizon(
+        num_components: usize,
+        h_mix: usize,
+        threshold_millionths: i64,
+    ) -> Result<Self, HostError> {
+        if num_components == 0 || h_mix == 0 || threshold_millionths <= SCALE {
+            return Err(HostError::InvalidConfiguration(
+                "FixedMixtureEProcess::with_start_horizon requires num_components >= 1, h_mix >= 1, and threshold_millionths > SCALE",
+            ));
+        }
+        Ok(Self {
+            mode: MixtureHorizonMode::StartHorizon {
+                h_mix,
+                step_count: 0,
+                trajectories: vec![Vec::new(); num_components],
+            },
+            num_components,
+            threshold_millionths,
+        })
     }
 
-    /// Returns `true` when `cues_per_sec` respects `8 * cues_per_sec <= 10`.
+    /// Creates an $O(1)$-memory anytime-valid changepoint mixture *e*-process using normalized
+    /// prior weights `w_k = 1 / (k * (k + 1))` ($\sum_{k=1}^\infty w_k = 1$), remaining sensitive
+    /// to abrupt hazards after arbitrarily long calm periods without losing Ville's inequality.
+    pub fn with_unbounded_changepoint_prior(
+        num_components: usize,
+        threshold_millionths: i64,
+    ) -> Result<Self, HostError> {
+        if num_components == 0 || threshold_millionths <= SCALE {
+            return Err(HostError::InvalidConfiguration(
+                "FixedMixtureEProcess requires num_components >= 1 and threshold_millionths > SCALE",
+            ));
+        }
+        Ok(Self {
+            mode: MixtureHorizonMode::UnboundedPrior {
+                step_count: 0,
+                accumulators: vec![(0, 0); num_components],
+            },
+            num_components,
+            threshold_millionths,
+        })
+    }
+
+    /// Current integer mixture statistic `floor(sum_j E_t^{(j)} / K)` in millionths.
     #[must_use]
-    pub const fn within_human_ceiling(cues_per_sec: u32) -> bool {
-        Level1Cue::within_throughput_ceiling(cues_per_sec)
+    pub fn statistic(&self) -> i64 {
+        let count = u128::try_from(self.num_components).unwrap_or(1);
+        let sum: u128 = match &self.mode {
+            MixtureHorizonMode::SingleTrajectory(comps) => comps
+                .iter()
+                .map(|&(m, e)| Self::pair_to_millionths(m, e))
+                .sum(),
+            MixtureHorizonMode::StartHorizon {
+                h_mix,
+                step_count,
+                trajectories,
+            } => {
+                if *step_count == 0 {
+                    return SCALE;
+                }
+                let h_u128 = u128::try_from(*h_mix).unwrap_or(1);
+                trajectories
+                    .iter()
+                    .map(|comp| {
+                        let comp_sum: u128 = comp
+                            .iter()
+                            .map(|&(m, e)| Self::pair_to_millionths(m, e))
+                            .sum();
+                        comp_sum / h_u128
+                    })
+                    .sum()
+            }
+            MixtureHorizonMode::UnboundedPrior {
+                step_count,
+                accumulators,
+            } => {
+                if *step_count == 0 {
+                    return SCALE;
+                }
+                accumulators
+                    .iter()
+                    .map(|&(m, e)| Self::pair_to_millionths(m, e))
+                    .sum()
+            }
+        };
+        i64::try_from(sum / count).unwrap_or(i64::MAX)
+    }
+
+    /// Updates each mixture component multiplicatively with strictly positive per-step *e*-values
+    /// using binary mantissa-exponent normalization and strict floor division (never rounding up),
+    /// returning `true` when the anytime-valid mixture meets `threshold_millionths`.
+    pub fn update(&mut self, e_components_millionths: &[i64]) -> Result<bool, HostError> {
+        if e_components_millionths.len() != self.num_components
+            || e_components_millionths.iter().any(|&v| v <= 0)
+        {
+            return Err(HostError::InvalidConfiguration(
+                "FixedMixtureEProcess requires matching length and strictly positive component e-values (Cromwell bound)",
+            ));
+        }
+        let scale_u64 = Self::scale_u64();
+        match &mut self.mode {
+            MixtureHorizonMode::SingleTrajectory(comps) => {
+                for ((mantissa, exp2), &ev) in comps.iter_mut().zip(e_components_millionths.iter())
+                {
+                    let ev_u64 = u64::try_from(ev).map_err(|_| {
+                        HostError::InvalidConfiguration(
+                            "e-value conversion overflow in FixedMixtureEProcess",
+                        )
+                    })?;
+                    (*mantissa, *exp2) = Self::mul_floor(*mantissa, *exp2, ev_u64);
+                }
+            }
+            MixtureHorizonMode::StartHorizon {
+                h_mix,
+                step_count,
+                trajectories,
+            } => {
+                *step_count = step_count.saturating_add(1);
+                for (comp, &ev) in trajectories.iter_mut().zip(e_components_millionths.iter()) {
+                    let ev_u64 = u64::try_from(ev).map_err(|_| {
+                        HostError::InvalidConfiguration(
+                            "e-value conversion overflow in FixedMixtureEProcess",
+                        )
+                    })?;
+                    if *step_count <= *h_mix {
+                        comp.push((scale_u64, 0));
+                    }
+                    for pair in comp.iter_mut() {
+                        *pair = Self::mul_floor(pair.0, pair.1, ev_u64);
+                    }
+                }
+            }
+            MixtureHorizonMode::UnboundedPrior {
+                step_count,
+                accumulators,
+            } => {
+                *step_count = step_count.saturating_add(1);
+                let wt = Self::unit_weight_pair(*step_count);
+                for (acc, &ev) in accumulators.iter_mut().zip(e_components_millionths.iter()) {
+                    let ev_u64 = u64::try_from(ev).map_err(|_| {
+                        HostError::InvalidConfiguration(
+                            "e-value conversion overflow in FixedMixtureEProcess",
+                        )
+                    })?;
+                    let combined = Self::add_floor(*acc, wt);
+                    *acc = Self::mul_floor(combined.0, combined.1, ev_u64);
+                }
+            }
+        }
+        Ok(self.statistic() >= self.threshold_millionths)
+    }
+
+    /// Returns `true` when all active mixture components remain strictly positive (`> 0`).
+    #[must_use]
+    pub fn is_strictly_positive(&self) -> bool {
+        match &self.mode {
+            MixtureHorizonMode::SingleTrajectory(comps) => comps.iter().all(|&(m, _)| m > 0),
+            MixtureHorizonMode::StartHorizon {
+                step_count,
+                trajectories,
+                ..
+            } => *step_count == 0 || trajectories.iter().all(|c| c.iter().all(|&(m, _)| m > 0)),
+            MixtureHorizonMode::UnboundedPrior {
+                step_count,
+                accumulators,
+            } => *step_count == 0 || accumulators.iter().all(|&(m, _)| m > 0),
+        }
+    }
+
+    /// Returns `true` strictly when accumulated evidence rises above neutral capital (`statistic() > SCALE`),
+    /// preventing sub-neutral `E_t <= 1` noise from pinning open `IssuerTokenBucket` slots.
+    #[must_use]
+    pub fn has_non_neutral_evidence(&self) -> bool {
+        self.statistic() > SCALE
+    }
+
+    /// Returns `true` when the mixture either holds super-neutral capital (`statistic() > SCALE`)
+    /// OR tracks active `StartHorizon` / `UnboundedPrior` step history (`step_count > 0`) that must
+    /// remain preserved across `IssuerTokenBucket` eviction.
+    #[must_use]
+    pub fn has_active_history(&self) -> bool {
+        if self.has_non_neutral_evidence() {
+            return true;
+        }
+        match &self.mode {
+            MixtureHorizonMode::SingleTrajectory(_) => false,
+            MixtureHorizonMode::StartHorizon { step_count, .. }
+            | MixtureHorizonMode::UnboundedPrior { step_count, .. } => *step_count > 0,
+        }
+    }
+
+    /// Resets all mixture components back to the neutral starting capital `SCALE`.
+    pub fn reset(&mut self) {
+        let scale_u64 = Self::scale_u64();
+        match &mut self.mode {
+            MixtureHorizonMode::SingleTrajectory(comps) => comps.fill((scale_u64, 0)),
+            MixtureHorizonMode::StartHorizon {
+                step_count,
+                trajectories,
+                ..
+            } => {
+                *step_count = 0;
+                for comp in trajectories.iter_mut() {
+                    comp.clear();
+                }
+            }
+            MixtureHorizonMode::UnboundedPrior {
+                step_count,
+                accumulators,
+            } => {
+                *step_count = 0;
+                accumulators.fill((0, 0));
+            }
+        }
     }
 }
 
-/// Maps a [`CrdtError`] explicitly when callers inspect queue backpressure.
-#[allow(dead_code)]
-fn _ensure_crdt_error_mapped(e: CrdtError) -> HostError {
-    HostError::Crdt(e)
+/// Admission outcome for unmodeled novelty (`Omega_unspec`) hazard claims (`Ch. 40`, `Ch. 85`).
+#[derive(Clone, Copy, PartialEq, Eq, Debug)]
+pub enum NoveltyAdmission {
+    /// Admitted to the bounded off-console independent screening buffer.
+    AdmittedOffConsole,
+    /// Escalated immediately to the independent external/union imminence relay or halt triage.
+    ImmediateImminenceRelay,
+    /// Rejected by per-credential rate-limiting or unattested key rejection.
+    RateLimited,
+    /// Quarantined strictly at the saturated issuer credential (`Regime III-A` per-credential
+    /// isolation triggering `S3*` inspection without locking out other workers or hardware).
+    CredentialQuarantined,
+    /// Suppressed as an exact duplicate unmodeled report on the imminence relay.
+    DuplicateSuppressed,
+    /// Novelty capacity cap saturated; trips fail-closed `Regime III-A` overflow quarantine.
+    OverflowQuarantine,
 }
 
-#[cfg(test)]
-mod tests {
-    use super::*;
-
-    #[test]
-    fn algedonic_dispatcher_throttles_discretionary_bursts_while_preserving_physical_sentinel() {
-        let mut disp = AlgedonicDispatcher::<u8>::new(4, 2, 1, 8, 1, 2_000_000)
-            .expect("valid dispatcher");
-        let sender = [0x44; 32];
-
-        // Sub-threshold discretionary evidence (e_t = 1_500_000 -> S_t = 1_500_000 < 2_000_000)
-        // does not escalate yet.
-        assert!(!disp
-            .submit(
-                sender,
-                BundlePriority::DiscretionaryUrgent,
-                1_500_000,
-                1,
-                50,
-                10,
-            )
-            .expect("sub-threshold ok"));
-        // Same-second second burst is shed by IssuerTokenBucket (burst=8 bits, 1 bit/s refill).
-        assert!(!disp
-            .submit(
-                sender,
-                BundlePriority::DiscretionaryUrgent,
-                2_000_000,
-                2,
-                50,
-                10,
-            )
-            .expect("rate-shed ok"));
-        // 8 seconds later bucket refilled; S_t = floor(1.5 * 2.0) = 3.0 >= 2.0 -> escalates!
-        assert!(disp
-            .submit(
-                sender,
-                BundlePriority::DiscretionaryUrgent,
-                2_000_000,
-                3,
-                50,
-                18,
-            )
-            .expect("escalates ok"));
-
-        // Even inside the exact same second (now_secs=18), a PhysicalSentinel bypasses rate limit
-        // and e-CUSUM directly into the non-preemptible reserve!
-        assert!(disp
-            .submit(
-                [0x99; 32],
-                BundlePriority::PhysicalSentinel,
-                1_000_000,
-                255,
-                50,
-                18,
-            )
-            .expect("sentinel bypasses"));
-        assert_eq!(disp.pop_ready(18).map(|b| b.payload), Some(255));
-        assert_eq!(disp.pop_ready(18).map(|b| b.payload), Some(3));
-        assert!(AlgedonicDispatcher::<u8>::within_human_ceiling(1));
-        assert!(!AlgedonicDispatcher::<u8>::within_human_ceiling(2));
-    }
-
-    #[test]
-    fn fixed_ecusum_rejects_threshold_at_or_below_scale() {
-        assert!(FixedECusum::new(SCALE).is_err());
-        assert!(FixedECusum::new(SCALE - 1).is_err());
-        let mut detector = FixedECusum::new(SCALE + 1).expect("strictly above SCALE is valid");
-        assert!(!detector.update(0).expect("zero multiplier is valid"));
-        assert_eq!(detector.statistic(), SCALE);
-    }
+/// Per-credential rate-limited, cryptographically deduplicated, and fail-closed intake gate
+/// separating attested watchdog survival-clock escalations from worker-credential `Omega_unspec`
+/// reports (`Ch. 40`, `Ch. 85`).
+pub struct NoveltyIntakeGate<T> {
+    bucket: IssuerTokenBucket,
+    imminent_bucket: IssuerTokenBucket,
+    watchdog_bucket: IssuerTokenBucket,
+    custodian_pk: [u8; 32],
+    s3_star_auditor_pk: [u8; 32],
+    max_pending: usize,
+    max_per_issuer_pending: usize,
+    max_immediate: usize,
+    max_clock_alerts: usize,
+    max_per_issuer_immediate: usize,
+    max_per_watchdog_clock: usize,
+    max_overflow_spill: usize,
+    s3_star_quarantine_events: usize,
+    imminent_overflow_events: usize,
+    discretionary_overflow_events: usize,
+    watchdog_overflow_events: usize,
+    overflow_escalation_seq: u64,
+    overflow_last_sec: u64,
+    overflow_s3_star_escalation: bool,
+    discretionary_overflow_throttle: bool,
+    discretionary_overflow_seq: u64,
+    discretionary_overflow_last_sec: u64,
+    hydrated: bool,
+    pending: VecDeque<(u64, [u8; 32], [u8; 32], T)>,
+    pending_by_issuer: BTreeMap<[u8; 32], usize>,
+    discretionary_overflow_by_issuer: BTreeMap<[u8; 32], usize>,
+    active_pending_fingerprints: BTreeSet<[u8; 32]>,
+    discretionary_overflow_fingerprints: BTreeSet<[u8; 32]>,
+    immediate_relay: VecDeque<(u64, [u8; 32], [u8; 32], T)>,
+    overflow_spill: VecDeque<(u64, [u8; 32], [u8; 32], T)>,
+    immediate_by_issuer: BTreeMap<[u8; 32], usize>,
+    overflow_by_issuer: BTreeMap<[u8; 32], usize>,
+    quarantined_issuers: BTreeSet<[u8; 32]>,
+    quarantine_seq: BTreeMap<[u8; 32], u64>,
+    quarantine_last_sec: BTreeMap<[u8; 32], u64>,
+    clock_alerts: VecDeque<(u64, [u8; 32], [u8; 32], T)>,
+    clock_by_watchdog: BTreeMap<[u8; 32], usize>,
+    active_clock_fingerprints: BTreeSet<[u8; 32]>,
+    watchdog_overflow_fingerprints: BTreeSet<[u8; 32]>,
+    active_imminent_fingerprints: BTreeSet<[u8; 32]>,
+    overflow_fingerprints: BTreeSet<[u8; 32]>,
+    imminent_corroborators: BTreeMap<[u8; 32], BTreeSet<[u8; 32]>>,
+    uninspected_imminent_ledger_seqs: VecDeque<(u64, [u8; 32], [u8; 32])>,
+    uninspected_discretionary_ledger_seqs: VecDeque<(u64, [u8; 32], [u8; 32])>,
+    rehydrated_imminent_overflow: VecDeque<RehydratedNoveltyRecord>,
+    rehydrated_discretionary_overflow: VecDeque<RehydratedNoveltyRecord>,
+    rehydrated_clock_alerts: VecDeque<RehydratedNoveltyRecord>,
+    rehydrated_immediate: VecDeque<RehydratedNoveltyRecord>,
+    rehydrated_pending: VecDeque<RehydratedNoveltyRecord>,
+    issuer_last_sec: BTreeMap<[u8; 32], u64>,
+    watchdog_last_sec: BTreeMap<[u8; 32], u64>,
+    allowed_watchdogs: Option<BTreeSet<[u8; 32]>>,
+    key_era_seq: u64,
+    historical_workers: BTreeSet<[u8; 32]>,
+    historical_watchdogs: BTreeSet<[u8; 32]>,
 }
+
+impl<T> NoveltyIntakeGate<T> {
+    fn new(
+        max_pending: usize,
+        burst_cap_bits: u64,
+        refill_bits_per_sec: u64,
+        custodian_pk: [u8; 32],
+        s3_star_auditor_pk: [u8; 32],
+    ) -> Result<Self, HostError> {
+        if max_pending == 0 {
+            return Err(HostError::InvalidConfiguration(
+                "NoveltyIntakeGate requires max_pending >= 1",
+            ));
+        }
+        if custodian_pk == s3_star_auditor_pk {
+            return Err(HostError::LeaseViolation(
+                "NoveltyIntakeGate requires s3_star_auditor_pk distinct from custodian_pk",
+            ));
+        }
+        if VerifyingKey::from_bytes(&s3_star_auditor_pk).is_err() {
+            return Err(HostError::MalformedSignature);
+        }
+        let default_per_issuer_imm = usize::try_from((burst_cap_bits / 8).max(1))
+            .unwrap_or(1)
+            .min(max_pending);
+        Ok(Self {
+            bucket: IssuerTokenBucket::new(burst_cap_bits, refill_bits_per_sec)?,
+            imminent_bucket: IssuerTokenBucket::new(burst_cap_bits, refill_bits_per_sec)?,
+            watchdog_bucket: IssuerTokenBucket::new(burst_cap_bits, refill_bits_per_sec)?,
+            custodian_pk,
+            s3_star_auditor_pk,
+            max_pending,
+            max_per_issuer_pending: 1,
+            max_immediate: max_pending,
+            max_clock_alerts: max_pending,
+            max_per_issuer_immediate: default_per_issuer_imm,
+            max_per_watchdog_clock: 1,
+            max_overflow_spill: max_pending,
+            s3_star_quarantine_events: 0,
+            imminent_overflow_events: 0,
+            discretionary_overflow_events: 0,
+            watchdog_overflow_events: 0,
+            overflow_escalation_seq: 0,
+            overflow_last_sec: 0,
+            overflow_s3_star_escalation: false,
+            discretionary_overflow_throttle: false,
+            discretionary_overflow_seq: 0,
+            discretionary_overflow_last_sec: 0,
+            hydrated: false,
+            pending: VecDeque::with_capacity(max_pending),
+            pending_by_issuer: BTreeMap::new(),
+            discretionary_overflow_by_issuer: BTreeMap::new(),
+            active_pending_fingerprints: BTreeSet::new(),
+            discretionary_overflow_fingerprints: BTreeSet::new(),
+            immediate_relay: VecDeque::with_capacity(max_pending),
+            overflow_spill: VecDeque::with_capacity(max_pending),
+            immediate_by_issuer: BTreeMap::new(),
+            overflow_by_issuer: BTreeMap::new(),
+            quarantined_issuers: BTreeSet::new(),
+            quarantine_seq: BTreeMap::new(),
+            quarantine_last_sec: BTreeMap::new(),
+            clock_alerts: VecDeque::with_capacity(max_pending),
+            clock_by_watchdog: BTreeMap::new(),
+            active_clock_fingerprints: BTreeSet::new(),
+            watchdog_overflow_fingerprints: BTreeSet::new(),
+            active_imminent_fingerprints: BTreeSet::new(),
+            overflow_fingerprints: BTreeSet::new(),
+            imminent_corroborators: BTreeMap::new(),
+            uninspected_imminent_ledger_seqs: VecDeque::new(),
+            uninspected_discretionary_ledger_seqs: VecDeque::new(),
+            rehydrated_imminent_overflow: VecDeque::new(),
+            rehydrated_discretionary_overflow: VecDeque::new(),
+            rehydrated_clock_alerts: VecDeque::new(),
+            rehydrated_immediate: VecDeque::new(),
+            rehydrated_pending: VecDeque::new(),
+            issuer_last_sec: BTreeMap::new(),
+            watchdog_last_sec: BTreeMap::new(),
+            allowed_watchdogs: None,
+            key_era_seq: 0,
+            historical_workers: BTreeSet::new(),
+            historical_watchdogs: BTreeSet::new(),
+        })
+    }
+
+    #[allow(clippy::too_many_arguments)]
+    fn new_attested(
+        max_pending: usize,
+        burst_cap_bits: u64,
+        refill_bits_per_sec: u64,
+        custodian_pk: [u8; 32],
+        s3_star_auditor_pk: [u8; 32],
+        attested_workers: BTreeSet<[u8; 32]>,
+        attested_watchdogs: BTreeSet<[u8; 32]>,
+    ) -> Result<Self, HostError> {
+        if attested_workers.is_empty() || attested_watchdogs.is_empty() {
+            return Err(HostError::InvalidConfiguration(
+                "NoveltyIntakeGate::new_attested requires non-empty worker and watchdog registries",
+            ));
+        }
+        if attested_workers.contains(&custodian_pk)
+            || attested_workers.contains(&s3_star_auditor_pk)
+        {
+            return Err(HostError::LeaseViolation(
+                "NoveltyIntakeGate workers must remain disjoint from custodian_pk and s3_star_auditor_pk",
+            ));
+        }
+        if attested_watchdogs.contains(&custodian_pk)
+            || attested_watchdogs.contains(&s3_star_auditor_pk)
+            || !attested_watchdogs.is_disjoint(&attested_workers)
+        {
+            return Err(HostError::LeaseViolation(
+                "NoveltyIntakeGate watchdogs must remain disjoint from custodian_pk, s3_star_auditor_pk, and attested_workers",
+            ));
+        }
+        Ok(Self::new(
+            max_pending,
+            burst_cap_bits,
+            refill_bits_per_sec,
+            custodian_pk,
+            s3_star_auditor_pk,
+        )?
+        .with_attested_registry(attested_workers)
+        .with_watchdog_registry(attested_watchdogs))
+    }
+
+    /// Constructs an attested novelty intake gate and hydrates persisted `S3*` credential
+    /// quarantines, clearances, and imminent-relay overflow escalations from `CustodyLedger`.
+    #[allow(clippy::too_many_arguments)]
+    pub fn from_ledger(
+        max_pending: usize,
+        burst_cap_bits: u64,
+        refill_bits_per_sec: u64,
+        custodian_pk: [u8; 32],
+        s3_star_auditor_pk: [u8; 32],
+        attested_workers: BTreeSet<[u8; 32]>,
+        attested_watchdogs: BTreeSet<[u8; 32]>,
+        ledger: &CustodyLedger,
+    ) -> Result<Self, HostError> {
+        let mut instance = Self::new_attested(
+            max_pending,
+            burst_cap_bits,
+            refill_bits_per_sec,
+            custodian_pk,
+            s3_star_auditor_pk,
+            attested_workers,
+            attested_watchdogs,
+        )?;
+        let _ = instance.hydrate_from_ledger(ledger)?;
+        Ok(instance)
+    }
+
+    /// Configures dedicated bounded capacity and reserved per-credential burst/refill limits
+    /// for `worker_imminent` escalation claims.
+    pub fn with_imminent_limits(
+        mut self,
+        max_immediate: usize,
+        burst_cap_bits: u64,
+        refill_bits_per_sec: u64,
+    ) -> Result<Self, HostError> {
+        if max_immediate == 0 {
+            return Err(HostError::InvalidConfiguration(
+                "NoveltyIntakeGate requires max_immediate >= 1",
+            ));
+        }
+        self.max_immediate = max_immediate;
+        self.max_overflow_spill = max_immediate.max(self.max_pending);
+        let existing_max = self.imminent_bucket.max_issuers();
+        let existing_reg = self.imminent_bucket.allowed_issuers.clone();
+        let mut bucket = IssuerTokenBucket::new(burst_cap_bits, refill_bits_per_sec)?;
+        if let Some(reg) = existing_reg {
+            bucket = bucket.with_attested_registry(reg);
+        }
+        let next_max = existing_max.max(bucket.max_issuers());
+        bucket = bucket.with_max_issuers(next_max)?;
+        self.imminent_bucket = bucket;
+        Ok(self)
+    }
+
+    /// Configures `max_issuers` cardinality cap across discretionary and worker-imminent intake.
+    pub fn with_max_issuers(mut self, max_issuers: usize) -> Result<Self, HostError> {
+        self.bucket = self.bucket.with_max_issuers(max_issuers)?;
+        self.imminent_bucket = self.imminent_bucket.with_max_issuers(max_issuers)?;
+        Ok(self)
+    }
+
+    /// Restricts discretionary and worker-imminent admission strictly to attested credentials.
+    #[must_use]
+    pub fn with_attested_registry(mut self, issuers: BTreeSet<[u8; 32]>) -> Self {
+        self.bucket = self.bucket.with_attested_registry(issuers.clone());
+        self.imminent_bucket = self.imminent_bucket.with_attested_registry(issuers);
+        self
+    }
+
+    /// Caps queued immediate-relay claims attributable to any single credential (`>= 1`).
+    pub fn with_max_per_issuer_immediate(
+        mut self,
+        max_per_issuer_immediate: usize,
+    ) -> Result<Self, HostError> {
+        if max_per_issuer_immediate == 0 {
+            return Err(HostError::InvalidConfiguration(
+                "NoveltyIntakeGate requires max_per_issuer_immediate >= 1",
+            ));
+        }
+        self.max_per_issuer_immediate = max_per_issuer_immediate;
+        Ok(self)
+    }
+
+    /// Caps queued off-console discretionary `pending` claims attributable to any single
+    /// credential (`>= 1`, default `1`).
+    pub fn with_max_per_issuer_pending(
+        mut self,
+        max_per_issuer_pending: usize,
+    ) -> Result<Self, HostError> {
+        if max_per_issuer_pending == 0 {
+            return Err(HostError::InvalidConfiguration(
+                "NoveltyIntakeGate requires max_per_issuer_pending >= 1",
+            ));
+        }
+        self.max_per_issuer_pending = max_per_issuer_pending;
+        Ok(self)
+    }
+
+    /// Count of discretionary off-console `pending` saturation events sealed onto `CONTINGENCY_TAPE`.
+    #[must_use]
+    pub const fn discretionary_overflow_events(&self) -> usize {
+        self.discretionary_overflow_events
+    }
+
+    /// Count of attested watchdog survival-clock overflow events sealed onto `CONTINGENCY_TAPE`.
+    #[must_use]
+    pub const fn watchdog_overflow_events(&self) -> usize {
+        self.watchdog_overflow_events
+    }
+
+    /// Returns `true` while routine discretionary intake remains in persisted `Regime III-A`
+    /// overflow throttling pending `S3*` backlog drain and signed clearance.
+    #[must_use]
+    pub const fn discretionary_overflow_throttle_active(&self) -> bool {
+        self.discretionary_overflow_throttle
+    }
+
+    /// Monotonic sequence counter of persisted discretionary-overflow `S3*` escalations.
+    #[must_use]
+    pub const fn discretionary_overflow_seq(&self) -> u64 {
+        self.discretionary_overflow_seq
+    }
+
+    /// Canonical domain-separated payload signed by `s3_star_auditor_pk` to clear a persisted
+    /// discretionary-overflow `Regime III-A` throttle (`custodian_pk || s3_star_auditor_pk || discretionary_seq || now_secs || audit_digest`).
+    #[must_use]
+    pub fn discretionary_overflow_clearance_message(
+        &self,
+        discretionary_seq: u64,
+        audit_digest: &[u8; 32],
+        now_secs: u64,
+    ) -> Vec<u8> {
+        let mut msg = Vec::with_capacity(DOMAIN_DISCRETIONARY_OVERFLOW_CLEAR.len() + 112);
+        msg.extend_from_slice(DOMAIN_DISCRETIONARY_OVERFLOW_CLEAR);
+        msg.extend_from_slice(&self.custodian_pk);
+        msg.extend_from_slice(&self.s3_star_auditor_pk);
+        msg.extend_from_slice(&discretionary_seq.to_le_bytes());
+        msg.extend_from_slice(&now_secs.to_le_bytes());
+        msg.extend_from_slice(audit_digest);
+        msg
+    }
+
+    /// Canonical domain-separated signing payload for [`Self::submit_discretionary`] (`custodian_pk || issuer || now_secs || blake3(payload)`).
+    #[must_use]
+    pub fn discretionary_signing_payload(
+        custodian_pk: &[u8; 32],
+        issuer: &[u8; 32],
+        now_secs: u64,
+        payload: &[u8],
+    ) -> Vec<u8> {
+        let fp = *blake3::hash(payload).as_bytes();
+        let mut msg = Vec::with_capacity(DOMAIN_NOVELTY_DISCRETIONARY_SIG.len() + 104);
+        msg.extend_from_slice(DOMAIN_NOVELTY_DISCRETIONARY_SIG);
+        msg.extend_from_slice(custodian_pk);
+        msg.extend_from_slice(issuer);
+        msg.extend_from_slice(&now_secs.to_le_bytes());
+        msg.extend_from_slice(&fp);
+        msg
+    }
+
+    /// Canonical domain-separated signing payload for [`Self::submit_worker_imminent`] (`custodian_pk || issuer || now_secs || blake3(payload)`).
+    #[must_use]
+    pub fn worker_imminent_signing_payload(
+        custodian_pk: &[u8; 32],
+        issuer: &[u8; 32],
+        now_secs: u64,
+        payload: &[u8],
+    ) -> Vec<u8> {
+        let fp = *blake3::hash(payload).as_bytes();
+        let mut msg = Vec::with_capacity(DOMAIN_NOVELTY_IMMINENT_SIG.len() + 104);
+        msg.extend_from_slice(DOMAIN_NOVELTY_IMMINENT_SIG);
+        msg.extend_from_slice(custodian_pk);
+        msg.extend_from_slice(issuer);
+        msg.extend_from_slice(&now_secs.to_le_bytes());
+        msg.extend_from_slice(&fp);
+        msg
+    }
+
+    /// Canonical domain-separated signing payload for [`Self::submit_watchdog_clock_alert`] (`custodian_pk || watchdog_id || now_secs || blake3(payload)`).
+    #[must_use]
+    pub fn watchdog_clock_signing_payload(
+        custodian_pk: &[u8; 32],
+        watchdog_id: &[u8; 32],
+        now_secs: u64,
+        payload: &[u8],
+    ) -> Vec<u8> {
+        let fp = *blake3::hash(payload).as_bytes();
+        let mut msg = Vec::with_capacity(DOMAIN_NOVELTY_WATCHDOG_SIG.len() + 104);
+        msg.extend_from_slice(DOMAIN_NOVELTY_WATCHDOG_SIG);
+        msg.extend_from_slice(custodian_pk);
+        msg.extend_from_slice(watchdog_id);
+        msg.extend_from_slice(&now_secs.to_le_bytes());
+        msg.extend_from_slice(&fp);
+        msg
+    }
+
+    fn require_hydrated(&self) -> Result<(), HostError> {
+        if !self.hydrated {
+            return Err(HostError::LeaseViolation(
+                "NoveltyIntakeGate must be hydrated from CustodyLedger",
+            ));
+        }
+        Ok(())
+    }
+
+    /// Verifies `s3_star_auditor_pk` signature AFTER draining `pending`, rehydrated active pending
+    /// items, rehydrated discretionary overflow records, AND in-session sealed discretionary
+    /// overflow records (`pop_sealed_discretionary_overflow`), seals the Ed25519-signed clearance
+    /// record onto `CONTINGENCY_TAPE`, and clears persistent discretionary `Regime III-A` throttling.
+    pub fn clear_discretionary_overflow_throttle_persisted(
+        &mut self,
+        audit_digest: &[u8; 32],
+        now_secs: u64,
+        s3_star_sig: &[u8; 64],
+        ledger: &CustodyLedger,
+    ) -> Result<bool, HostError> {
+        self.require_hydrated()?;
+        if !self.discretionary_overflow_throttle {
+            return Ok(false);
+        }
+        if !self.pending.is_empty()
+            || !self.rehydrated_pending.is_empty()
+            || !self.rehydrated_discretionary_overflow.is_empty()
+            || !self.uninspected_discretionary_ledger_seqs.is_empty()
+        {
+            return Err(HostError::LeaseViolation(
+                "drain pending, rehydrated pending, and all sealed discretionary overflow backlogs before clearing S3* throttle",
+            ));
+        }
+        if now_secs < self.discretionary_overflow_last_sec {
+            return Err(HostError::InvalidConfiguration(
+                "S3* discretionary overflow clearance now_secs cannot precede overflow timestamp",
+            ));
+        }
+        let s3_vk = VerifyingKey::from_bytes(&self.s3_star_auditor_pk)
+            .map_err(|_| HostError::MalformedSignature)?;
+        let msg = self.discretionary_overflow_clearance_message(
+            self.discretionary_overflow_seq,
+            audit_digest,
+            now_secs,
+        );
+        s3_vk
+            .verify_strict(&msg, &Signature::from_bytes(s3_star_sig))
+            .map_err(|_| HostError::MalformedSignature)?;
+
+        let mut payload = Vec::with_capacity(msg.len() + 64);
+        payload.extend_from_slice(&msg);
+        payload.extend_from_slice(s3_star_sig);
+        ledger.append_contingency(now_secs, now_secs, &payload)?;
+        self.discretionary_overflow_throttle = false;
+        self.discretionary_overflow_last_sec =
+            self.discretionary_overflow_last_sec.max(now_secs);
+        self.discretionary_overflow_fingerprints.clear();
+        self.discretionary_overflow_by_issuer.clear();
+        Ok(true)
+    }
+
+    /// Caps queued watchdog `clock_alerts` attributable to any single attested watchdog (`>= 1`).
+    pub fn with_max_per_watchdog_clock(
+        mut self,
+        max_per_watchdog_clock: usize,
+    ) -> Result<Self, HostError> {
+        if max_per_watchdog_clock == 0 {
+            return Err(HostError::InvalidConfiguration(
+                "NoveltyIntakeGate requires max_per_watchdog_clock >= 1",
+            ));
+        }
+        self.max_per_watchdog_clock = max_per_watchdog_clock;
+        Ok(self)
+    }
+
+    /// Configures dedicated bounded capacity for attested watchdog survival-clock alerts.
+    pub fn with_clock_alert_cap(mut self, max_clock_alerts: usize) -> Result<Self, HostError> {
+        self.set_clock_alert_cap(max_clock_alerts)?;
+        Ok(self)
+    }
+
+    /// Updates dedicated bounded capacity for attested watchdog survival-clock alerts in place.
+    pub fn set_clock_alert_cap(&mut self, max_clock_alerts: usize) -> Result<(), HostError> {
+        if max_clock_alerts == 0 {
+            return Err(HostError::InvalidConfiguration(
+                "NoveltyIntakeGate requires max_clock_alerts >= 1",
+            ));
+        }
+        self.max_clock_alerts = max_clock_alerts;
+        Ok(())
+    }
+
+    /// Restricts watchdog clock-uncalibrated escalation strictly to attested hardware/watchdog IDs.
+    #[must_use]
+    pub fn with_watchdog_registry(mut self, watchdogs: BTreeSet<[u8; 32]>) -> Self {
+        self.watchdog_bucket = self.watchdog_bucket.with_attested_registry(watchdogs.clone());
+        self.allowed_watchdogs = Some(watchdogs);
+        self
+    }
+
+    /// Monotonic custody-certified key-era rotation sequence (`0` at genesis).
+    #[must_use]
+    pub const fn key_era_seq(&self) -> u64 {
+        self.key_era_seq
+    }
+
+    /// Configured active discretionary/imminent worker allowlist, if attested.
+    #[must_use]
+    pub const fn active_workers(&self) -> Option<&BTreeSet<[u8; 32]>> {
+        self.bucket.allowed_issuers.as_ref()
+    }
+
+    /// Configured active physical sentinel watchdog allowlist, if attested.
+    #[must_use]
+    pub const fn active_watchdogs(&self) -> Option<&BTreeSet<[u8; 32]>> {
+        self.allowed_watchdogs.as_ref()
+    }
+
+    /// Historical worker keys certified across `DOMAIN_NOVELTY_KEY_ERA_V1` manifests (`CONTINGENCY_TAPE`).
+    #[must_use]
+    pub const fn historical_workers(&self) -> &BTreeSet<[u8; 32]> {
+        &self.historical_workers
+    }
+
+    /// Historical watchdog keys certified across `DOMAIN_NOVELTY_KEY_ERA_V1` manifests (`CONTINGENCY_TAPE`).
+    #[must_use]
+    pub const fn historical_watchdogs(&self) -> &BTreeSet<[u8; 32]> {
+        &self.historical_watchdogs
+    }
+
+    /// Canonical domain-separated payload signed by `s3_star_auditor_pk` authorizing key-era
+    /// rotation so retired keys are barred from live intake without bricking immutable ledger
+    /// rehydration (`F3`).
+    #[allow(clippy::too_many_arguments)]
+    #[must_use]
+    pub fn key_era_message(
+        custodian_pk: &[u8; 32],
+        s3_star_auditor_pk: &[u8; 32],
+        era_seq: u64,
+        active_workers: &BTreeSet<[u8; 32]>,
+        active_watchdogs: &BTreeSet<[u8; 32]>,
+        retired_workers: &BTreeSet<[u8; 32]>,
+        retired_watchdogs: &BTreeSet<[u8; 32]>,
+        now_secs: u64,
+    ) -> Vec<u8> {
+        let mut msg = Vec::with_capacity(
+            DOMAIN_NOVELTY_KEY_ERA_V1.len()
+                + 96
+                + (active_workers.len()
+                    + active_watchdogs.len()
+                    + retired_workers.len()
+                    + retired_watchdogs.len())
+                    * 32,
+        );
+        msg.extend_from_slice(DOMAIN_NOVELTY_KEY_ERA_V1);
+        msg.extend_from_slice(custodian_pk);
+        msg.extend_from_slice(s3_star_auditor_pk);
+        msg.extend_from_slice(&era_seq.to_le_bytes());
+        msg.extend_from_slice(&now_secs.to_le_bytes());
+        for set in [active_workers, active_watchdogs, retired_workers, retired_watchdogs] {
+            let count = u32::try_from(set.len()).unwrap_or(u32::MAX);
+            msg.extend_from_slice(&count.to_le_bytes());
+            for pk in set {
+                msg.extend_from_slice(pk);
+            }
+        }
+        msg
+    }
+
+    fn validate_key_era_sets(
+        custodian_pk: &[u8; 32],
+        s3_star_auditor_pk: &[u8; 32],
+        active_workers: &BTreeSet<[u8; 32]>,
+        active_watchdogs: &BTreeSet<[u8; 32]>,
+        retired_workers: &BTreeSet<[u8; 32]>,
+        retired_watchdogs: &BTreeSet<[u8; 32]>,
+    ) -> Result<(), HostError> {
+        if active_workers.is_empty() || active_watchdogs.is_empty() {
+            return Err(HostError::InvalidConfiguration(
+                "NoveltyIntakeGate key era requires non-empty active worker and watchdog sets",
+            ));
+        }
+        for set in [active_workers, active_watchdogs, retired_workers, retired_watchdogs] {
+            if set.contains(custodian_pk) || set.contains(s3_star_auditor_pk) {
+                return Err(HostError::LeaseViolation(
+                    "NoveltyIntakeGate key era must remain disjoint from custodian_pk and s3_star_auditor_pk",
+                ));
+            }
+        }
+        if !active_workers.is_disjoint(retired_workers)
+            || !active_watchdogs.is_disjoint(retired_watchdogs)
+        {
+            return Err(HostError::LeaseViolation(
+                "NoveltyIntakeGate active and retired key sets must be disjoint within each role",
+            ));
+        }
+        let all_workers: BTreeSet<[u8; 32]> =
+            active_workers.union(retired_workers).copied().collect();
+        let all_watchdogs: BTreeSet<[u8; 32]> =
+            active_watchdogs.union(retired_watchdogs).copied().collect();
+        if !all_workers.is_disjoint(&all_watchdogs) {
+            return Err(HostError::LeaseViolation(
+                "NoveltyIntakeGate worker and watchdog roles must remain pairwise disjoint across eras",
+            ));
+        }
+        Ok(())
+    }
+
+    /// Verifies an `S3*`-signed key-era rotation manifest (`era_seq == key_era_seq + 1`),
+    /// persists it onto `CONTINGENCY_TAPE`, updates live allowlists to `(active_workers, active_watchdogs)`,
+    /// and retains historical attestations so existing unconsumed ledger alerts still rehydrate (`F3`).
+    #[allow(clippy::too_many_arguments)]
+    pub fn rotate_keys_persisted(
+        &mut self,
+        era_seq: u64,
+        active_workers: BTreeSet<[u8; 32]>,
+        active_watchdogs: BTreeSet<[u8; 32]>,
+        retired_workers: BTreeSet<[u8; 32]>,
+        retired_watchdogs: BTreeSet<[u8; 32]>,
+        now_secs: u64,
+        s3_star_sig: &[u8; 64],
+        ledger: &CustodyLedger,
+    ) -> Result<(), HostError> {
+        self.require_hydrated()?;
+        if era_seq == 0 || era_seq != self.key_era_seq.saturating_add(1) {
+            return Err(HostError::LeaseViolation(
+                "NoveltyIntakeGate key era must advance sequentially by 1",
+            ));
+        }
+        Self::validate_key_era_sets(
+            &self.custodian_pk,
+            &self.s3_star_auditor_pk,
+            &active_workers,
+            &active_watchdogs,
+            &retired_workers,
+            &retired_watchdogs,
+        )?;
+        if let Some(ref cur_w) = self.imminent_bucket.allowed_issuers {
+            if cur_w.iter().any(|k| !active_workers.contains(k) && !retired_workers.contains(k)) {
+                return Err(HostError::LeaseViolation(
+                    "retired_workers must include every outgoing worker key being rotated out",
+                ));
+            }
+        }
+        if let Some(ref cur_wd) = self.allowed_watchdogs {
+            if cur_wd
+                .iter()
+                .any(|k| !active_watchdogs.contains(k) && !retired_watchdogs.contains(k))
+            {
+                return Err(HostError::LeaseViolation(
+                    "retired_watchdogs must include every outgoing watchdog key being rotated out",
+                ));
+            }
+        }
+        let s3_vk = VerifyingKey::from_bytes(&self.s3_star_auditor_pk)
+            .map_err(|_| HostError::MalformedSignature)?;
+        let msg = Self::key_era_message(
+            &self.custodian_pk,
+            &self.s3_star_auditor_pk,
+            era_seq,
+            &active_workers,
+            &active_watchdogs,
+            &retired_workers,
+            &retired_watchdogs,
+            now_secs,
+        );
+        s3_vk
+            .verify_strict(&msg, &Signature::from_bytes(s3_star_sig))
+            .map_err(|_| HostError::MalformedSignature)?;
+
+        let mut payload = Vec::with_capacity(msg.len() + 64);
+        payload.extend_from_slice(&msg);
+        payload.extend_from_slice(s3_star_sig);
+        ledger.append_contingency(now_secs, now_secs, &payload)?;
+
+        if let Some(ref cur_w) = self.imminent_bucket.allowed_issuers {
+            self.historical_workers.extend(cur_w.iter().copied());
+        }
+        if let Some(ref cur_wd) = self.allowed_watchdogs {
+            self.historical_watchdogs.extend(cur_wd.iter().copied());
+        }
+        self.historical_workers.extend(active_workers.iter().copied());
+        self.historical_workers.extend(retired_workers.iter().copied());
+        self.historical_watchdogs
+            .extend(active_watchdogs.iter().copied());
+        self.historical_watchdogs
+            .extend(retired_watchdogs.iter().copied());
+
+        self.bucket = self.bucket.clone().with_attested_registry(active_workers.clone());
+        self.imminent_bucket = self
+            .imminent_bucket
+            .clone()
+            .with_attested_registry(active_workers);
+        self.watchdog_bucket = self
+            .watchdog_bucket
+            .clone()
+            .with_attested_registry(active_watchdogs.clone());
+        self.allowed_watchdogs = Some(active_watchdogs);
+        self.key_era_seq = era_seq;
+        Ok(())
+    }
+
+    /// Returns `true` when `issuer` is currently isolated under per-credential `S3*` quarantine.
+    #[must_use]
+    pub fn is_issuer_quarantined(&self, issuer: &[u8; 32]) -> bool {
+        self.quarantined_issuers.contains(issuer)
+    }
+
+    /// Current monotonic quarantine sequence for `issuer` (starts at `0`).
+    #[must_use]
+    pub fn quarantine_seq(&self, issuer: &[u8; 32]) -> u64 {
+        self.quarantine_seq.get(issuer).copied().unwrap_or(0)
+    }
+
+    /// Count of `S3*` operational-review escalations triggered by credential quarantine.
+    #[must_use]
+    pub const fn s3_star_quarantine_events(&self) -> usize {
+        self.s3_star_quarantine_events
+    }
+
+    /// Count of imminent-relay saturation events escalated into `S3*` custody overflow.
+    #[must_use]
+    pub const fn imminent_overflow_events(&self) -> usize {
+        self.imminent_overflow_events
+    }
+
+    /// `true` once worker-imminent saturation has escalated to `S3*` review.
+    #[must_use]
+    pub const fn overflow_escalation_active(&self) -> bool {
+        self.overflow_s3_star_escalation
+    }
+
+    /// Monotonic sequence counter of persisted imminent-relay `S3*` overflow escalations.
+    #[must_use]
+    pub const fn overflow_escalation_seq(&self) -> u64 {
+        self.overflow_escalation_seq
+    }
+
+    /// Number of distinct attested credentials corroborating an active or overflow-spilled
+    /// imminent claim matching `BLAKE3(payload)`.
+    #[must_use]
+    pub fn corroborating_witness_count(&self, payload: &[u8]) -> usize {
+        let fp = *blake3::hash(payload).as_bytes();
+        self.imminent_corroborators.get(&fp).map_or(0, BTreeSet::len)
+    }
+
+    /// Canonical domain-separated payload signed by `s3_star_auditor_pk` to clear a persisted
+    /// imminent-overflow escalation (`custodian_pk || s3_star_auditor_pk || escalation_seq || now_secs || audit_digest`).
+    #[must_use]
+    pub fn overflow_clearance_message(
+        &self,
+        escalation_seq: u64,
+        audit_digest: &[u8; 32],
+        now_secs: u64,
+    ) -> Vec<u8> {
+        let mut msg = Vec::with_capacity(DOMAIN_IMMINENT_OVERFLOW_CLEAR.len() + 112);
+        msg.extend_from_slice(DOMAIN_IMMINENT_OVERFLOW_CLEAR);
+        msg.extend_from_slice(&self.custodian_pk);
+        msg.extend_from_slice(&self.s3_star_auditor_pk);
+        msg.extend_from_slice(&escalation_seq.to_le_bytes());
+        msg.extend_from_slice(&now_secs.to_le_bytes());
+        msg.extend_from_slice(audit_digest);
+        msg
+    }
+
+    /// Verifies `s3_star_auditor_pk` signature AFTER draining in-memory `overflow_spill`,
+    /// rehydrated `rehydrated_imminent_overflow` records, AND any in-session sealed
+    /// imminent overflow records (`pop_sealed_imminent_overflow`), seals the Ed25519-signed
+    /// clearance record onto `CONTINGENCY_TAPE`, and clears active `Regime III-A` overflow escalation.
+    pub fn clear_overflow_escalation_persisted(
+        &mut self,
+        audit_digest: &[u8; 32],
+        now_secs: u64,
+        s3_star_sig: &[u8; 64],
+        ledger: &CustodyLedger,
+    ) -> Result<bool, HostError> {
+        self.require_hydrated()?;
+        if !self.overflow_s3_star_escalation {
+            return Ok(false);
+        }
+        if !self.overflow_spill.is_empty()
+            || !self.rehydrated_imminent_overflow.is_empty()
+            || !self.uninspected_imminent_ledger_seqs.is_empty()
+        {
+            return Err(HostError::LeaseViolation(
+                "drain overflow_spill, rehydrated_imminent_overflow, and all sealed imminent overflow records before clearing S3* overflow escalation",
+            ));
+        }
+        if now_secs < self.overflow_last_sec {
+            return Err(HostError::InvalidConfiguration(
+                "S3* overflow clearance now_secs cannot precede overflow timestamp",
+            ));
+        }
+        let s3_vk = VerifyingKey::from_bytes(&self.s3_star_auditor_pk)
+            .map_err(|_| HostError::MalformedSignature)?;
+        let msg = self.overflow_clearance_message(
+            self.overflow_escalation_seq,
+            audit_digest,
+            now_secs,
+        );
+        s3_vk
+            .verify_strict(&msg, &Signature::from_bytes(s3_star_sig))
+            .map_err(|_| HostError::MalformedSignature)?;
+
+        let mut payload = Vec::with_capacity(msg.len() + 64);
+        payload.extend_from_slice(&msg);
+        payload.extend_from_slice(s3_star_sig);
+        ledger.append_contingency(now_secs, now_secs, &payload)?;
+        self.overflow_s3_star_escalation = false;
+        self.overflow_last_sec = self.overflow_last_sec.max(now_secs);
+        self.overflow_by_issuer.clear();
+        for fp in std::mem::take(&mut self.overflow_fingerprints) {
+            if !self.active_imminent_fingerprints.contains(&fp) {
+                self.imminent_corroborators.remove(&fp);
+            }
+        }
+        Ok(true)
+    }
+
+    /// Number of in-session sealed imminent overflow payloads waiting on `CONTINGENCY_TAPE`
+    /// beyond `overflow_spill` capacity for `S3*` inspection.
+    #[must_use]
+    pub fn sealed_imminent_overflow_len(&self) -> usize {
+        self.uninspected_imminent_ledger_seqs.len()
+    }
+
+    /// Number of in-session sealed discretionary overflow payloads waiting on `CONTINGENCY_TAPE`
+    /// for `S3*` inspection.
+    #[must_use]
+    pub fn sealed_discretionary_overflow_len(&self) -> usize {
+        self.uninspected_discretionary_ledger_seqs.len()
+    }
+
+    /// Configured independent `S3*` auditor verifying key.
+    #[must_use]
+    pub const fn s3_star_auditor_pk(&self) -> [u8; 32] {
+        self.s3_star_auditor_pk
+    }
+
+    /// Next queued watchdog survival-clock sequence number (`rehydrated_clock_alerts`, else
+    /// `clock_alerts`).
+    #[must_use]
+    pub fn next_clock_alert_seq(&self) -> Option<u64> {
+        self.rehydrated_clock_alerts
+            .front()
+            .map(|(seq, _, _, _)| *seq)
+            .or_else(|| self.clock_alerts.front().map(|(seq, _, _, _)| *seq))
+    }
+
+    /// Next queued `(track, admit_seq)` for `immediate` pop (`0` clock alert, else `1` worker
+    /// immediate).
+    #[must_use]
+    pub fn next_immediate_track_and_seq(&self) -> Option<(u8, u64)> {
+        if let Some(seq) = self.next_clock_alert_seq() {
+            Some((0, seq))
+        } else {
+            self.rehydrated_immediate
+                .front()
+                .map(|(seq, _, _, _)| (1, *seq))
+                .or_else(|| self.immediate_relay.front().map(|(seq, _, _, _)| (1, *seq)))
+        }
+    }
+
+    /// Next queued `admit_seq` for `immediate` pop (clock alert prioritized ahead of worker relay).
+    #[must_use]
+    pub fn next_immediate_seq(&self) -> Option<u64> {
+        self.next_immediate_track_and_seq().map(|(_, seq)| seq)
+    }
+
+    /// Next queued discretionary `pending` sequence number (`rehydrated_pending`, else `pending`).
+    #[must_use]
+    pub fn next_pending_seq(&self) -> Option<u64> {
+        self.rehydrated_pending
+            .front()
+            .map(|(seq, _, _, _)| *seq)
+            .or_else(|| self.pending.front().map(|(seq, _, _, _)| *seq))
+    }
+
+    /// Canonical domain-separated payload signed by `s3_star_auditor_pk` to authorize consuming
+    /// a queued item (`DOMAIN_NOVELTY_CONSUMED || custodian_pk || s3_star_auditor_pk || track || admit_seq || now_secs`).
+    #[must_use]
+    pub fn novelty_consume_message(&self, track: u8, admit_seq: u64, now_secs: u64) -> Vec<u8> {
+        let mut msg = Vec::with_capacity(DOMAIN_NOVELTY_CONSUMED.len() + 81);
+        msg.extend_from_slice(DOMAIN_NOVELTY_CONSUMED);
+        msg.extend_from_slice(&self.custodian_pk);
+        msg.extend_from_slice(&self.s3_star_auditor_pk);
+        msg.push(track);
+        msg.extend_from_slice(&admit_seq.to_le_bytes());
+        msg.extend_from_slice(&now_secs.to_le_bytes());
+        msg
+    }
+
+    /// Verifies `s3_star_sig` strictly against `s3_star_auditor_pk` over
+    /// [`Self::novelty_consume_message`], returning the signed message bytes.
+    pub fn verify_novelty_consume_sig(
+        &self,
+        track: u8,
+        admit_seq: u64,
+        now_secs: u64,
+        s3_star_sig: &[u8; 64],
+    ) -> Result<Vec<u8>, HostError> {
+        let s3_vk = VerifyingKey::from_bytes(&self.s3_star_auditor_pk)
+            .map_err(|_| HostError::MalformedSignature)?;
+        let msg = self.novelty_consume_message(track, admit_seq, now_secs);
+        s3_vk
+            .verify_strict(&msg, &Signature::from_bytes(s3_star_sig))
+            .map_err(|_| HostError::MalformedSignature)?;
+        Ok(msg)
+    }
+
+    /// Next queued imminent overflow sequence number (`rehydrated_imminent_overflow`, else
+    /// `overflow_spill`, else `uninspected_imminent_ledger_seqs`) requiring `S3*` inspection.
+    #[must_use]
+    pub fn next_imminent_overflow_seq(&self) -> Option<u64> {
+        self.rehydrated_imminent_overflow
+            .front()
+            .map(|(seq, _, _, _)| *seq)
+            .or_else(|| self.overflow_spill.front().map(|(seq, _, _, _)| *seq))
+            .or_else(|| {
+                self.uninspected_imminent_ledger_seqs
+                    .front()
+                    .map(|(seq, _, _)| *seq)
+            })
+    }
+
+    /// Next queued in-session sealed imminent overflow sequence number beyond `overflow_spill`.
+    #[must_use]
+    pub fn next_sealed_imminent_overflow_seq(&self) -> Option<u64> {
+        self.uninspected_imminent_ledger_seqs
+            .front()
+            .map(|(seq, _, _)| *seq)
+    }
+
+    /// Next queued discretionary overflow sequence number (`rehydrated_discretionary_overflow`,
+    /// else `uninspected_discretionary_ledger_seqs`) requiring `S3*` inspection.
+    #[must_use]
+    pub fn next_discretionary_overflow_seq(&self) -> Option<u64> {
+        self.rehydrated_discretionary_overflow
+            .front()
+            .map(|(seq, _, _, _)| *seq)
+            .or_else(|| {
+                self.uninspected_discretionary_ledger_seqs
+                    .front()
+                    .map(|(seq, _, _)| *seq)
+            })
+    }
+
+    /// Canonical domain-separated payload signed by `s3_star_auditor_pk` to authorize inspecting
+    /// and popping an imminent overflow record (`DOMAIN_IMMINENT_OVERFLOW_INSPECTED || custodian_pk || s3_star_auditor_pk || target_seq || now_secs`).
+    #[must_use]
+    pub fn imminent_overflow_inspect_message(&self, target_seq: u64, now_secs: u64) -> Vec<u8> {
+        let mut msg = Vec::with_capacity(DOMAIN_IMMINENT_OVERFLOW_INSPECTED.len() + 80);
+        msg.extend_from_slice(DOMAIN_IMMINENT_OVERFLOW_INSPECTED);
+        msg.extend_from_slice(&self.custodian_pk);
+        msg.extend_from_slice(&self.s3_star_auditor_pk);
+        msg.extend_from_slice(&target_seq.to_le_bytes());
+        msg.extend_from_slice(&now_secs.to_le_bytes());
+        msg
+    }
+
+    /// Canonical domain-separated payload signed by `s3_star_auditor_pk` to authorize inspecting
+    /// and popping a discretionary overflow record (`DOMAIN_DISCRETIONARY_OVERFLOW_INSPECTED || custodian_pk || s3_star_auditor_pk || target_seq || now_secs`).
+    #[must_use]
+    pub fn discretionary_overflow_inspect_message(
+        &self,
+        target_seq: u64,
+        now_secs: u64,
+    ) -> Vec<u8> {
+        let mut msg = Vec::with_capacity(DOMAIN_DISCRETIONARY_OVERFLOW_INSPECTED.len() + 80);
+        msg.extend_from_slice(DOMAIN_DISCRETIONARY_OVERFLOW_INSPECTED);
+        msg.extend_from_slice(&self.custodian_pk);
+        msg.extend_from_slice(&self.s3_star_auditor_pk);
+        msg.extend_from_slice(&target_seq.to_le_bytes());
+        msg.extend_from_slice(&now_secs.to_le_bytes());
+        msg
+    }
+
+    /// Verifies `s3_star_sig` over [`Self::imminent_overflow_inspect_message`] (`imminent == true`)
+    /// or [`Self::discretionary_overflow_inspect_message`] (`imminent == false`).
+    pub fn verify_overflow_inspect_sig(
+        &self,
+        imminent: bool,
+        target_seq: u64,
+        now_secs: u64,
+        s3_star_sig: &[u8; 64],
+    ) -> Result<Vec<u8>, HostError> {
+        let s3_vk = VerifyingKey::from_bytes(&self.s3_star_auditor_pk)
+            .map_err(|_| HostError::MalformedSignature)?;
+        let msg = if imminent {
+            self.imminent_overflow_inspect_message(target_seq, now_secs)
+        } else {
+            self.discretionary_overflow_inspect_message(target_seq, now_secs)
+        };
+        s3_vk
+            .verify_strict(&msg, &Signature::from_bytes(s3_star_sig))
+            .map_err(|_| HostError::MalformedSignature)?;
+        Ok(msg)
+    }
+
+    fn append_overflow_inspected(
+        &self,
+        imminent: bool,
+        target_seq: u64,
+        now_secs: u64,
+        s3_star_sig: &[u8; 64],
+        ledger: &CustodyLedger,
+    ) -> Result<(), HostError> {
+        let msg = self.verify_overflow_inspect_sig(imminent, target_seq, now_secs, s3_star_sig)?;
+        let mut mark = Vec::with_capacity(msg.len() + 64);
+        mark.extend_from_slice(&msg);
+        mark.extend_from_slice(s3_star_sig);
+        ledger.append_contingency(now_secs, now_secs, &mark)?;
+        Ok(())
+    }
+
+    fn release_imminent_overflow_accounting(&mut self, issuer: [u8; 32], fingerprint: [u8; 32]) {
+        let still_present = self
+            .overflow_spill
+            .iter()
+            .any(|(_, _, fp, _)| *fp == fingerprint)
+            || self
+                .rehydrated_imminent_overflow
+                .iter()
+                .any(|(_, _, fp, _)| *fp == fingerprint)
+            || self
+                .uninspected_imminent_ledger_seqs
+                .iter()
+                .any(|(_, _, fp)| *fp == fingerprint);
+        if !still_present {
+            self.overflow_fingerprints.remove(&fingerprint);
+            if !self.active_imminent_fingerprints.contains(&fingerprint) {
+                self.imminent_corroborators.remove(&fingerprint);
+            }
+        }
+        if let Some(count) = self.overflow_by_issuer.get_mut(&issuer) {
+            if *count <= 1 {
+                self.overflow_by_issuer.remove(&issuer);
+            } else {
+                *count -= 1;
+            }
+        }
+    }
+
+    fn release_discretionary_overflow_accounting(
+        &mut self,
+        issuer: [u8; 32],
+        fingerprint: [u8; 32],
+    ) {
+        let still_present = self
+            .rehydrated_discretionary_overflow
+            .iter()
+            .any(|(_, _, fp, _)| *fp == fingerprint)
+            || self
+                .uninspected_discretionary_ledger_seqs
+                .iter()
+                .any(|(_, _, fp)| *fp == fingerprint);
+        if !still_present {
+            self.discretionary_overflow_fingerprints.remove(&fingerprint);
+        }
+        if let Some(count) = self.discretionary_overflow_by_issuer.get_mut(&issuer) {
+            if *count <= 1 {
+                self.discretionary_overflow_by_issuer.remove(&issuer);
+            } else {
+                *count -= 1;
+            }
+        }
+    }
+
+    /// Reads and marks `S3*`-inspected on `CONTINGENCY_TAPE` the next in-session sealed imminent
+    /// overflow payload `(issuer, fingerprint, bytes)` beyond `overflow_spill` capacity.
+    #[allow(clippy::type_complexity)]
+    pub fn pop_sealed_imminent_overflow(
+        &mut self,
+        now_secs: u64,
+        s3_star_sig: &[u8; 64],
+        ledger: &CustodyLedger,
+    ) -> Result<Option<([u8; 32], [u8; 32], Vec<u8>)>, HostError> {
+        self.require_hydrated()?;
+        let Some(&(seq, _, _)) = self.uninspected_imminent_ledger_seqs.front() else {
+            return Ok(None);
+        };
+        let rec = ledger.read_contingency(seq)?;
+        let min_ovf_len = DOMAIN_IMMINENT_OVERFLOW.len() + 116;
+        if rec.payload.len() < min_ovf_len || !rec.payload.starts_with(DOMAIN_IMMINENT_OVERFLOW) {
+            return Err(HostError::InvalidConfiguration(
+                "corrupt sealed imminent overflow record on inspection",
+            ));
+        }
+        let off = DOMAIN_IMMINENT_OVERFLOW.len();
+        let sealed_len_u32 = u32::from_le_bytes(
+            rec.payload[off + 112..off + 116]
+                .try_into()
+                .map_err(|_| HostError::InvalidConfiguration("corrupt overflow payload len"))?,
+        );
+        let sealed_len = usize::try_from(sealed_len_u32)
+            .map_err(|_| HostError::InvalidConfiguration("corrupt overflow len cast"))?;
+        if sealed_len > MAX_SEALED_OVERFLOW_PAYLOAD_BYTES
+            || rec.payload.len() != min_ovf_len + sealed_len
+        {
+            return Err(HostError::InvalidConfiguration("corrupt overflow payload bounds"));
+        }
+        self.append_overflow_inspected(true, seq, now_secs, s3_star_sig, ledger)?;
+        let (_, issuer, fingerprint) = self
+            .uninspected_imminent_ledger_seqs
+            .pop_front()
+            .ok_or(HostError::InvalidConfiguration("missing uninspected imminent overflow"))?;
+        self.release_imminent_overflow_accounting(issuer, fingerprint);
+        Ok(Some((
+            issuer,
+            fingerprint,
+            rec.payload[min_ovf_len..min_ovf_len + sealed_len].to_vec(),
+        )))
+    }
+
+    /// Reads and marks `S3*`-inspected on `CONTINGENCY_TAPE` the next in-session sealed discretionary
+    /// overflow payload `(issuer, fingerprint, bytes)`.
+    #[allow(clippy::type_complexity)]
+    pub fn pop_sealed_discretionary_overflow(
+        &mut self,
+        now_secs: u64,
+        s3_star_sig: &[u8; 64],
+        ledger: &CustodyLedger,
+    ) -> Result<Option<([u8; 32], [u8; 32], Vec<u8>)>, HostError> {
+        self.require_hydrated()?;
+        let Some(&(seq, _, _)) = self.uninspected_discretionary_ledger_seqs.front() else {
+            return Ok(None);
+        };
+        let rec = ledger.read_contingency(seq)?;
+        let min_disc_ovf_len = DOMAIN_DISCRETIONARY_OVERFLOW.len() + 116;
+        if rec.payload.len() < min_disc_ovf_len
+            || !rec.payload.starts_with(DOMAIN_DISCRETIONARY_OVERFLOW)
+        {
+            return Err(HostError::InvalidConfiguration(
+                "corrupt sealed discretionary overflow record on inspection",
+            ));
+        }
+        let off = DOMAIN_DISCRETIONARY_OVERFLOW.len();
+        let sealed_len_u32 = u32::from_le_bytes(
+            rec.payload[off + 112..off + 116]
+                .try_into()
+                .map_err(|_| HostError::InvalidConfiguration("corrupt disc overflow len"))?,
+        );
+        let sealed_len = usize::try_from(sealed_len_u32)
+            .map_err(|_| HostError::InvalidConfiguration("corrupt disc overflow len cast"))?;
+        if sealed_len > MAX_SEALED_OVERFLOW_PAYLOAD_BYTES
+            || rec.payload.len() != min_disc_ovf_len + sealed_len
+        {
+            return Err(HostError::InvalidConfiguration("corrupt disc overflow bounds"));
+        }
+        self.append_overflow_inspected(false, seq, now_secs, s3_star_sig, ledger)?;
+        let (_, issuer, fingerprint) = self
+            .uninspected_discretionary_ledger_seqs
+            .pop_front()
+            .ok_or(HostError::InvalidConfiguration(
+                "missing uninspected discretionary overflow",
+            ))?;
+        self.release_discretionary_overflow_accounting(issuer, fingerprint);
+        Ok(Some((
+            issuer,
+            fingerprint,
+            rec.payload[min_disc_ovf_len..min_disc_ovf_len + sealed_len].to_vec(),
+        )))
+    }
+
+    /// Number of overflowed imminent claims held in bounded auxiliary `S3*` spill storage.
+    #[must_use]
+    pub fn overflow_spill_len(&self) -> usize {
+        self.overflow_spill.len()
+    }
+
+    /// Number of rehydrated un-cleared imminent overflow payloads reconstructed from `CONTINGENCY_TAPE`.
+    #[must_use]
+    pub fn rehydrated_imminent_overflow_len(&self) -> usize {
+        self.rehydrated_imminent_overflow.len()
+    }
+
+    /// Verifies `s3_star_sig`, marks `DOMAIN_IMMINENT_OVERFLOW_INSPECTED` on `CONTINGENCY_TAPE`,
+    /// and pops the next rehydrated un-cleared imminent overflow payload `(issuer, fingerprint, bytes)`.
+    #[allow(clippy::type_complexity)]
+    pub fn pop_rehydrated_imminent_overflow(
+        &mut self,
+        now_secs: u64,
+        s3_star_sig: &[u8; 64],
+        ledger: &CustodyLedger,
+    ) -> Result<Option<([u8; 32], [u8; 32], Vec<u8>)>, HostError> {
+        self.require_hydrated()?;
+        let Some(&(seq, _, _, _)) = self.rehydrated_imminent_overflow.front() else {
+            return Ok(None);
+        };
+        self.append_overflow_inspected(true, seq, now_secs, s3_star_sig, ledger)?;
+        let (_, issuer, fingerprint, payload) = self
+            .rehydrated_imminent_overflow
+            .pop_front()
+            .ok_or(HostError::InvalidConfiguration("missing rehydrated imminent overflow"))?;
+        self.release_imminent_overflow_accounting(issuer, fingerprint);
+        Ok(Some((issuer, fingerprint, payload)))
+    }
+
+    /// Number of rehydrated un-cleared discretionary overflow payloads reconstructed from `CONTINGENCY_TAPE`.
+    #[must_use]
+    pub fn rehydrated_discretionary_overflow_len(&self) -> usize {
+        self.rehydrated_discretionary_overflow.len()
+    }
+
+    /// Verifies `s3_star_sig`, marks `DOMAIN_DISCRETIONARY_OVERFLOW_INSPECTED` on
+    /// `CONTINGENCY_TAPE`, and pops the next rehydrated un-cleared discretionary overflow payload
+    /// `(issuer, fingerprint, bytes)`.
+    #[allow(clippy::type_complexity)]
+    pub fn pop_rehydrated_discretionary_overflow(
+        &mut self,
+        now_secs: u64,
+        s3_star_sig: &[u8; 64],
+        ledger: &CustodyLedger,
+    ) -> Result<Option<([u8; 32], [u8; 32], Vec<u8>)>, HostError> {
+        self.require_hydrated()?;
+        let Some(&(seq, _, _, _)) = self.rehydrated_discretionary_overflow.front() else {
+            return Ok(None);
+        };
+        self.append_overflow_inspected(false, seq, now_secs, s3_star_sig, ledger)?;
+        let (_, issuer, fingerprint, payload) = self
+            .rehydrated_discretionary_overflow
+            .pop_front()
+            .ok_or(HostError::InvalidConfiguration(
+                "missing rehydrated discretionary overflow",
+            ))?;
+        self.release_discretionary_overflow_accounting(issuer, fingerprint);
+        Ok(Some((issuer, fingerprint, payload)))
+    }
+
+    /// Verifies `s3_star_sig`, marks `DOMAIN_IMMINENT_OVERFLOW_INSPECTED` on `CONTINGENCY_TAPE`,
+    /// and pops the next overflowed imminent claim held for `S3*` forensic inspection without loss.
+    pub fn pop_overflow_spill(
+        &mut self,
+        now_secs: u64,
+        s3_star_sig: &[u8; 64],
+        ledger: &CustodyLedger,
+    ) -> Result<Option<T>, HostError> {
+        self.require_hydrated()?;
+        let Some(&(seq, _, _, _)) = self.overflow_spill.front() else {
+            return Ok(None);
+        };
+        self.append_overflow_inspected(true, seq, now_secs, s3_star_sig, ledger)?;
+        let (_, issuer, fingerprint, payload) = self
+            .overflow_spill
+            .pop_front()
+            .ok_or(HostError::InvalidConfiguration("missing overflow spill"))?;
+        self.release_imminent_overflow_accounting(issuer, fingerprint);
+        Ok(Some(payload))
+    }
+
+    /// Canonical domain-separated payload signed by `s3_star_auditor_pk` to clear a persisted
+    /// credential quarantine (`custodian_pk || s3_star_auditor_pk || issuer || quarantine_seq || now_secs || audit_digest`).
+    #[must_use]
+    pub fn quarantine_clearance_message(
+        &self,
+        issuer: &[u8; 32],
+        quarantine_seq: u64,
+        audit_digest: &[u8; 32],
+        now_secs: u64,
+    ) -> Vec<u8> {
+        let mut msg = Vec::with_capacity(DOMAIN_S3STAR_QUARANTINE_CLEAR.len() + 144);
+        msg.extend_from_slice(DOMAIN_S3STAR_QUARANTINE_CLEAR);
+        msg.extend_from_slice(&self.custodian_pk);
+        msg.extend_from_slice(&self.s3_star_auditor_pk);
+        msg.extend_from_slice(issuer);
+        msg.extend_from_slice(&quarantine_seq.to_le_bytes());
+        msg.extend_from_slice(&now_secs.to_le_bytes());
+        msg.extend_from_slice(audit_digest);
+        msg
+    }
+
+    /// Verifies `s3_star_auditor_pk` signature, persists an Ed25519-signed immutable clearance seal
+    /// onto `CONTINGENCY_TAPE`, and clears `issuer` quarantine across future restarts.
+    pub fn clear_issuer_quarantine_persisted(
+        &mut self,
+        issuer: &[u8; 32],
+        audit_digest: &[u8; 32],
+        now_secs: u64,
+        s3_star_sig: &[u8; 64],
+        ledger: &CustodyLedger,
+    ) -> Result<bool, HostError> {
+        self.require_hydrated()?;
+        if !self.quarantined_issuers.contains(issuer) {
+            return Ok(false);
+        }
+        let min_sec = self.quarantine_last_sec.get(issuer).copied().unwrap_or(0);
+        if now_secs < min_sec {
+            return Err(HostError::InvalidConfiguration(
+                "S3* quarantine clearance now_secs cannot precede quarantine timestamp",
+            ));
+        }
+        let current_seq = self.quarantine_seq(issuer);
+        let s3_vk = VerifyingKey::from_bytes(&self.s3_star_auditor_pk)
+            .map_err(|_| HostError::MalformedSignature)?;
+        let msg = self.quarantine_clearance_message(issuer, current_seq, audit_digest, now_secs);
+        s3_vk
+            .verify_strict(&msg, &Signature::from_bytes(s3_star_sig))
+            .map_err(|_| HostError::MalformedSignature)?;
+
+        let mut payload = Vec::with_capacity(msg.len() + 64);
+        payload.extend_from_slice(&msg);
+        payload.extend_from_slice(s3_star_sig);
+        ledger.append_contingency(now_secs, now_secs, &payload)?;
+
+        self.quarantined_issuers.remove(issuer);
+        self.quarantine_last_sec.insert(*issuer, now_secs);
+        Ok(true)
+    }
+
+    /// Replays all matching quarantine, Ed25519-verified `S3*` clearances, active novelty queue items,
+    /// consumed markers, and imminent/discretionary/watchdog overflow records from `CONTINGENCY_TAPE`.
+    pub fn hydrate_from_ledger(&mut self, ledger: &CustodyLedger) -> Result<usize, HostError> {
+        self.hydrated = false;
+        self.quarantined_issuers.clear();
+        self.quarantine_seq.clear();
+        self.quarantine_last_sec.clear();
+        self.s3_star_quarantine_events = 0;
+        self.imminent_overflow_events = 0;
+        self.discretionary_overflow_events = 0;
+        self.watchdog_overflow_events = 0;
+        self.overflow_escalation_seq = 0;
+        self.overflow_last_sec = 0;
+        self.overflow_s3_star_escalation = false;
+        self.discretionary_overflow_throttle = false;
+        self.discretionary_overflow_seq = 0;
+        self.discretionary_overflow_last_sec = 0;
+        self.discretionary_overflow_by_issuer.clear();
+        self.discretionary_overflow_fingerprints.clear();
+        self.watchdog_overflow_fingerprints.clear();
+        self.overflow_by_issuer.clear();
+        self.overflow_fingerprints.clear();
+        self.imminent_corroborators.clear();
+        self.uninspected_imminent_ledger_seqs.clear();
+        self.uninspected_discretionary_ledger_seqs.clear();
+        self.rehydrated_imminent_overflow.clear();
+        self.rehydrated_discretionary_overflow.clear();
+        self.rehydrated_clock_alerts.clear();
+        self.rehydrated_immediate.clear();
+        self.rehydrated_pending.clear();
+        self.pending_by_issuer.clear();
+        self.immediate_by_issuer.clear();
+        self.clock_by_watchdog.clear();
+        self.active_pending_fingerprints.clear();
+        self.active_imminent_fingerprints.clear();
+        self.active_clock_fingerprints.clear();
+        self.issuer_last_sec.clear();
+        self.watchdog_last_sec.clear();
+        self.key_era_seq = 0;
+        self.historical_workers.clear();
+        self.historical_watchdogs.clear();
+
+        let q_len = DOMAIN_S3STAR_QUARANTINE.len() + 80;
+        let clr_v1_len = DOMAIN_S3STAR_QUARANTINE_CLEAR_V1.len() + 112;
+        let clr_len = DOMAIN_S3STAR_QUARANTINE_CLEAR.len() + 144 + 64;
+        let min_ovf_len = DOMAIN_IMMINENT_OVERFLOW.len() + 116;
+        let ovf_insp_v1_len = DOMAIN_IMMINENT_OVERFLOW_INSPECTED_V1.len() + 40;
+        let ovf_insp_len = DOMAIN_IMMINENT_OVERFLOW_INSPECTED.len() + 80 + 64;
+        let clr_ovf_v1_len = DOMAIN_IMMINENT_OVERFLOW_CLEAR_V1.len() + 112;
+        let clr_ovf_len = DOMAIN_IMMINENT_OVERFLOW_CLEAR.len() + 112 + 64;
+        let min_disc_ovf_len = DOMAIN_DISCRETIONARY_OVERFLOW.len() + 116;
+        let disc_insp_v1_len = DOMAIN_DISCRETIONARY_OVERFLOW_INSPECTED_V1.len() + 40;
+        let disc_insp_len = DOMAIN_DISCRETIONARY_OVERFLOW_INSPECTED.len() + 80 + 64;
+        let clr_disc_v1_len = DOMAIN_DISCRETIONARY_OVERFLOW_CLEAR_V1.len() + 112;
+        let clr_disc_len = DOMAIN_DISCRETIONARY_OVERFLOW_CLEAR.len() + 112 + 64;
+        let min_wd_ovf_len = DOMAIN_WATCHDOG_OVERFLOW.len() + 108;
+        let min_admit_len = DOMAIN_NOVELTY_ADMIT.len() + 109 + 64;
+        let consumed_v1_len = DOMAIN_NOVELTY_CONSUMED_V1.len() + 41;
+        let consumed_len = DOMAIN_NOVELTY_CONSUMED.len() + 81 + 64;
+        let min_key_era_len = DOMAIN_NOVELTY_KEY_ERA_V1.len() + 96 + 64;
+        let total = ledger.heads()?.contingency_total_sealed;
+        let mut replayed = 0_usize;
+        let mut latest_worker_era: Option<BTreeSet<[u8; 32]>> = None;
+        let mut latest_watchdog_era: Option<BTreeSet<[u8; 32]>> = None;
+
+        // Pass 1: Replay S3*-signed key-era rotation manifests so previously attested keys remain
+        // valid for historical immutable admit records while staying barred from live intake (`F3`).
+        for seq in 1..=total {
+            let rec = ledger.read_contingency(seq)?;
+            if rec.payload.len() >= min_key_era_len
+                && rec.payload.starts_with(DOMAIN_NOVELTY_KEY_ERA_V1)
+            {
+                let off = DOMAIN_NOVELTY_KEY_ERA_V1.len();
+                let rec_cust: [u8; 32] = rec.payload[off..off + 32]
+                    .try_into()
+                    .map_err(|_| HostError::InvalidConfiguration("corrupt key era custodian"))?;
+                let rec_aud: [u8; 32] = rec.payload[off + 32..off + 64]
+                    .try_into()
+                    .map_err(|_| HostError::InvalidConfiguration("corrupt key era auditor"))?;
+                if rec_cust != self.custodian_pk || rec_aud != self.s3_star_auditor_pk {
+                    continue;
+                }
+                let era_seq = u64::from_le_bytes(
+                    rec.payload[off + 64..off + 72]
+                        .try_into()
+                        .map_err(|_| HostError::InvalidConfiguration("corrupt key era seq"))?,
+                );
+                let _rec_sec = u64::from_le_bytes(
+                    rec.payload[off + 72..off + 80]
+                        .try_into()
+                        .map_err(|_| HostError::InvalidConfiguration("corrupt key era sec"))?,
+                );
+                if era_seq == 0 || era_seq != self.key_era_seq.saturating_add(1) {
+                    return Err(HostError::LeaseViolation(
+                        "non-sequential key era record in CONTINGENCY_TAPE",
+                    ));
+                }
+                let sig_start = rec.payload.len() - 64;
+                let s3_sig: [u8; 64] = rec.payload[sig_start..]
+                    .try_into()
+                    .map_err(|_| HostError::InvalidConfiguration("corrupt key era sig"))?;
+                let s3_vk = VerifyingKey::from_bytes(&self.s3_star_auditor_pk)
+                    .map_err(|_| HostError::MalformedSignature)?;
+                s3_vk
+                    .verify_strict(&rec.payload[..sig_start], &Signature::from_bytes(&s3_sig))
+                    .map_err(|_| HostError::MalformedSignature)?;
+
+                let mut cursor = off + 80;
+                let mut sets: [BTreeSet<[u8; 32]>; 4] = [
+                    BTreeSet::new(),
+                    BTreeSet::new(),
+                    BTreeSet::new(),
+                    BTreeSet::new(),
+                ];
+                for set in &mut sets {
+                    if cursor + 4 > sig_start {
+                        return Err(HostError::InvalidConfiguration("truncated key era set header"));
+                    }
+                    let count = usize::try_from(u32::from_le_bytes(
+                        rec.payload[cursor..cursor + 4]
+                            .try_into()
+                            .map_err(|_| HostError::InvalidConfiguration("corrupt key era count"))?,
+                    ))
+                    .map_err(|_| HostError::InvalidConfiguration("key era count cast"))?;
+                    cursor += 4;
+                    let bytes_needed = count.saturating_mul(32);
+                    if cursor.saturating_add(bytes_needed) > sig_start {
+                        return Err(HostError::InvalidConfiguration("truncated key era keys"));
+                    }
+                    for _ in 0..count {
+                        let pk: [u8; 32] = rec.payload[cursor..cursor + 32]
+                            .try_into()
+                            .map_err(|_| HostError::InvalidConfiguration("corrupt key era pk"))?;
+                        set.insert(pk);
+                        cursor += 32;
+                    }
+                }
+                if cursor != sig_start {
+                    return Err(HostError::InvalidConfiguration("trailing bytes in key era record"));
+                }
+                let [active_w, active_wd, retired_w, retired_wd] = sets;
+                Self::validate_key_era_sets(
+                    &self.custodian_pk,
+                    &self.s3_star_auditor_pk,
+                    &active_w,
+                    &active_wd,
+                    &retired_w,
+                    &retired_wd,
+                )?;
+                self.historical_workers.extend(active_w.iter().copied());
+                self.historical_workers.extend(retired_w);
+                self.historical_watchdogs.extend(active_wd.iter().copied());
+                self.historical_watchdogs.extend(retired_wd);
+                self.key_era_seq = era_seq;
+                latest_worker_era = Some(active_w);
+                latest_watchdog_era = Some(active_wd);
+                replayed = replayed.saturating_add(1);
+            }
+        }
+        if let (Some(latest_w), Some(latest_wd)) = (latest_worker_era, latest_watchdog_era) {
+            if self.bucket.allowed_issuers.as_ref() != Some(&latest_w)
+                || self.allowed_watchdogs.as_ref() != Some(&latest_wd)
+            {
+                return Err(HostError::LeaseViolation(
+                    "startup worker/watchdog allowlist contradicts latest S3*-signed key era",
+                ));
+            }
+        }
+
+        for seq in 1..=total {
+            let rec = ledger.read_contingency(seq)?;
+            if rec.payload.len() == q_len && rec.payload.starts_with(DOMAIN_S3STAR_QUARANTINE) {
+                let off = DOMAIN_S3STAR_QUARANTINE.len();
+                let rec_custodian: [u8; 32] = rec.payload[off..off + 32]
+                    .try_into()
+                    .map_err(|_| HostError::InvalidConfiguration("corrupt quarantine custodian"))?;
+                if rec_custodian != self.custodian_pk {
+                    continue;
+                }
+                let issuer: [u8; 32] = rec.payload[off + 32..off + 64]
+                    .try_into()
+                    .map_err(|_| HostError::InvalidConfiguration("corrupt quarantine issuer"))?;
+                let q_seq = u64::from_le_bytes(
+                    rec.payload[off + 64..off + 72]
+                        .try_into()
+                        .map_err(|_| HostError::InvalidConfiguration("corrupt quarantine seq"))?,
+                );
+                let rec_sec = u64::from_le_bytes(
+                    rec.payload[off + 72..off + 80]
+                        .try_into()
+                        .map_err(|_| HostError::InvalidConfiguration("corrupt quarantine sec"))?,
+                );
+                let prev_seq = self.quarantine_seq.get(&issuer).copied().unwrap_or(0);
+                if q_seq >= prev_seq {
+                    self.quarantine_seq.insert(issuer, q_seq);
+                    self.quarantined_issuers.insert(issuer);
+                }
+                let prev_sec = self.quarantine_last_sec.get(&issuer).copied().unwrap_or(0);
+                self.quarantine_last_sec.insert(issuer, prev_sec.max(rec_sec));
+                self.s3_star_quarantine_events = self.s3_star_quarantine_events.saturating_add(1);
+                replayed = replayed.saturating_add(1);
+            } else if rec.payload.len() == clr_v1_len
+                && rec.payload.starts_with(DOMAIN_S3STAR_QUARANTINE_CLEAR_V1)
+            {
+                let off = DOMAIN_S3STAR_QUARANTINE_CLEAR_V1.len();
+                let rec_custodian: [u8; 32] = rec.payload[off..off + 32]
+                    .try_into()
+                    .map_err(|_| HostError::InvalidConfiguration("corrupt v1 clear custodian"))?;
+                if rec_custodian == self.custodian_pk {
+                    return Err(HostError::MalformedSignature);
+                }
+            } else if rec.payload.len() == clr_len
+                && rec.payload.starts_with(DOMAIN_S3STAR_QUARANTINE_CLEAR)
+            {
+                let off = DOMAIN_S3STAR_QUARANTINE_CLEAR.len();
+                let rec_custodian: [u8; 32] = rec.payload[off..off + 32]
+                    .try_into()
+                    .map_err(|_| HostError::InvalidConfiguration("corrupt clear custodian"))?;
+                let rec_auditor: [u8; 32] = rec.payload[off + 32..off + 64]
+                    .try_into()
+                    .map_err(|_| HostError::InvalidConfiguration("corrupt clear auditor"))?;
+                if rec_custodian != self.custodian_pk || rec_auditor != self.s3_star_auditor_pk {
+                    continue;
+                }
+                let issuer: [u8; 32] = rec.payload[off + 64..off + 96]
+                    .try_into()
+                    .map_err(|_| HostError::InvalidConfiguration("corrupt clear issuer"))?;
+                let q_seq = u64::from_le_bytes(
+                    rec.payload[off + 96..off + 104]
+                        .try_into()
+                        .map_err(|_| HostError::InvalidConfiguration("corrupt clear seq"))?,
+                );
+                let rec_sec = u64::from_le_bytes(
+                    rec.payload[off + 104..off + 112]
+                        .try_into()
+                        .map_err(|_| HostError::InvalidConfiguration("corrupt clear sec"))?,
+                );
+                let audit_digest: [u8; 32] = rec.payload[off + 112..off + 144]
+                    .try_into()
+                    .map_err(|_| HostError::InvalidConfiguration("corrupt clear digest"))?;
+                let s3_sig: [u8; 64] = rec.payload[off + 144..off + 208]
+                    .try_into()
+                    .map_err(|_| HostError::InvalidConfiguration("corrupt clear sig"))?;
+                let expected_msg =
+                    self.quarantine_clearance_message(&issuer, q_seq, &audit_digest, rec_sec);
+                let s3_vk = VerifyingKey::from_bytes(&self.s3_star_auditor_pk)
+                    .map_err(|_| HostError::MalformedSignature)?;
+                s3_vk
+                    .verify_strict(&expected_msg, &Signature::from_bytes(&s3_sig))
+                    .map_err(|_| HostError::MalformedSignature)?;
+                let cur_seq = self.quarantine_seq.get(&issuer).copied().unwrap_or(0);
+                if q_seq >= cur_seq {
+                    self.quarantine_seq.insert(issuer, q_seq);
+                    self.quarantined_issuers.remove(&issuer);
+                }
+                let prev_sec = self.quarantine_last_sec.get(&issuer).copied().unwrap_or(0);
+                self.quarantine_last_sec.insert(issuer, prev_sec.max(rec_sec));
+                replayed = replayed.saturating_add(1);
+            } else if rec.payload.len() >= min_ovf_len
+                && rec.payload.starts_with(DOMAIN_IMMINENT_OVERFLOW)
+            {
+                let off = DOMAIN_IMMINENT_OVERFLOW.len();
+                let rec_custodian: [u8; 32] = rec.payload[off..off + 32]
+                    .try_into()
+                    .map_err(|_| HostError::InvalidConfiguration("corrupt overflow custodian"))?;
+                if rec_custodian != self.custodian_pk {
+                    continue;
+                }
+                let issuer: [u8; 32] = rec.payload[off + 32..off + 64]
+                    .try_into()
+                    .map_err(|_| HostError::InvalidConfiguration("corrupt overflow issuer"))?;
