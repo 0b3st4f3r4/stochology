@@ -923,53 +923,6 @@ proptest! {
     }
 
     #[test]
-    fn prop_solar_watchdog_never_emits_fraud_and_bounds_kappa(
-        readings in prop::collection::vec((-100_000i64..=1_200_000i64, -100_000i64..=1_200_000i64, any::<bool>()), 1..=16),
-    ) {
-        use std::sync::atomic::{AtomicU64, Ordering};
-        static PROP_DB_ID: AtomicU64 = AtomicU64::new(0);
-
-        struct TempDirGuard(std::path::PathBuf);
-        impl Drop for TempDirGuard {
-            fn drop(&mut self) {
-                let _ = std::fs::remove_dir_all(&self.0);
-            }
-        }
-
-        let dir = std::env::temp_dir().join(format!(
-            "stoch-proptest-solar-{}-{}",
-            std::process::id(),
-            PROP_DB_ID.fetch_add(1, Ordering::Relaxed)
-        ));
-        std::fs::create_dir_all(&dir).expect("create temp dir");
-        let _guard = TempDirGuard(dir.clone());
-        let ledger = stoch_custody::CustodyLedger::open_with_key(dir.join("solar.redb"), [0x5A_u8; 32]).expect("open");
-        let metrics = LockFreeMetrics::new();
-        let mut engine = SolarWatchdogEngine::new(SolarWatchdogConfig::default_calibrated())
-            .expect("valid default config");
-        for (step, (v, soc, powered)) in readings.into_iter().enumerate() {
-            let ts = (step + 1) as u64;
-            let out = engine
-                .step_reading(
-                    SolarReading {
-                        voltage_scaled: v,
-                        soc_scaled: soc,
-                        bus_powered: powered,
-                    },
-                    ts,
-                    ts,
-                    &ledger,
-                    &metrics,
-                )
-                .expect("watchdog step");
-            prop_assert!((0..=UNIT).contains(&out.energy_kappa_scale_millionths));
-            if !powered {
-                prop_assert_eq!(out.voltage_codd, CoddValue::ApplicableUnknown);
-            }
-        }
-    }
-
-    #[test]
     fn prop_fde_info_join_aci_and_filter1_blocks_gaps_and_gluts(
         a_idx in 0u8..=3u8,
         b_idx in 0u8..=3u8,
@@ -1356,4 +1309,58 @@ proptest! {
             ));
         }
     }
+}
+
+#[test]
+fn prop_solar_watchdog_never_emits_fraud_and_bounds_kappa() {
+    use proptest::test_runner::{Config as ProptestRunnerConfig, TestRunner};
+    use std::sync::atomic::{AtomicU64, Ordering};
+
+    struct TempDirGuard(std::path::PathBuf);
+    impl Drop for TempDirGuard {
+        fn drop(&mut self) {
+            let _ = std::fs::remove_dir_all(&self.0);
+        }
+    }
+
+    let dir = std::env::temp_dir().join(format!("stoch-proptest-solar-{}", std::process::id()));
+    let _ = std::fs::remove_dir_all(&dir);
+    std::fs::create_dir_all(&dir).expect("create temp dir");
+    let _guard = TempDirGuard(dir.clone());
+    let ledger = stoch_custody::CustodyLedger::open_with_key(dir.join("solar.redb"), [0x5A_u8; 32])
+        .expect("open shared proptest ledger");
+    let metrics = LockFreeMetrics::new();
+    let ts_seq = AtomicU64::new(1);
+    let strategy = prop::collection::vec(
+        (-100_000i64..=1_200_000i64, -100_000i64..=1_200_000i64, any::<bool>()),
+        1..=16,
+    );
+    let mut runner = TestRunner::new(ProptestRunnerConfig::default());
+    runner
+        .run(&strategy, |readings| {
+            let mut engine = SolarWatchdogEngine::new(SolarWatchdogConfig::default_calibrated())
+                .expect("valid default config");
+            for (v, soc, powered) in readings {
+                let ts = ts_seq.fetch_add(1, Ordering::Relaxed);
+                let out = engine
+                    .step_reading(
+                        SolarReading {
+                            voltage_scaled: v,
+                            soc_scaled: soc,
+                            bus_powered: powered,
+                        },
+                        ts,
+                        ts,
+                        &ledger,
+                        &metrics,
+                    )
+                    .expect("watchdog step");
+                prop_assert!((0..=UNIT).contains(&out.energy_kappa_scale_millionths));
+                if !powered {
+                    prop_assert_eq!(out.voltage_codd, CoddValue::ApplicableUnknown);
+                }
+            }
+            Ok(())
+        })
+        .expect("prop_solar_watchdog_never_emits_fraud_and_bounds_kappa");
 }

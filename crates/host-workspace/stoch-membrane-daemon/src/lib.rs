@@ -4652,7 +4652,16 @@ mod tests {
         let handle = std::thread::spawn(move || {
             serve_uds(&sock_path, &mut state, Some(2)).expect("serve uds");
         });
+        let start = std::time::Instant::now();
         while !dir.join("run/membrane.sock").exists() {
+            assert!(
+                !handle.is_finished(),
+                "UDS server thread exited before binding socket (check path len <= SUN_LEN)"
+            );
+            assert!(
+                start.elapsed() < Duration::from_secs(5),
+                "timed out waiting for UDS server socket bind"
+            );
             std::thread::sleep(std::time::Duration::from_millis(5));
         }
         let idle_client = UnixStream::connect(dir.join("run/membrane.sock")).expect("connect idle");

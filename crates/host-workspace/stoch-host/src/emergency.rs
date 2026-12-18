@@ -69,12 +69,16 @@ impl LocalEmergencyController {
         fleet_brownout_ratio_millionths: u64,
         metrics: &LockFreeMetrics,
     ) -> Result<Regime, CoreError> {
-        Ok(Self::evaluate_local_survival_with_impasse(
-            state,
-            fleet_brownout_ratio_millionths,
-            metrics,
-        )?
-        .regime)
+        metrics
+            .fleet_brownout_ratio_millionths
+            .store(fleet_brownout_ratio_millionths, Ordering::Relaxed);
+        let regime = stoch_core::step(state)?;
+        if matches!(regime, Regime::AlgedonicHalt { .. }) {
+            metrics
+                .local_halt_triggers_total
+                .fetch_add(1, Ordering::Relaxed);
+        }
+        Ok(regime)
     }
 }
 
