@@ -97,6 +97,15 @@ mod ffi {
     pub const HSM_ERR_ARG: c_int = -1;
     pub const HSM_ERR_PANIC: c_int = -2;
 
+    #[cfg(all(test, not(kani)))]
+    static DESTROYED_SLOTS: core::sync::atomic::AtomicUsize =
+        core::sync::atomic::AtomicUsize::new(0);
+
+    #[cfg(all(test, not(kani)))]
+    pub fn destroyed_slot_count() -> usize {
+        DESTROYED_SLOTS.load(Ordering::Relaxed)
+    }
+
     fn slot_key_from_seed(seed: &[u8; 32]) -> SlotKey {
         #[cfg(not(kani))]
         {
@@ -157,6 +166,8 @@ mod ffi {
     /// [`stoch_hsm_create_slot`] with exclusive ownership.
     unsafe fn destroy_slot_inner(slot: *mut OpaqueHsmSlot) {
         if !slot.is_null() {
+            #[cfg(all(test, not(kani)))]
+            DESTROYED_SLOTS.fetch_add(1, Ordering::Relaxed);
             // SAFETY: `slot` originated from `Box::into_raw` and is freed once on Drop.
             unsafe {
                 drop(Box::from_raw(slot));
@@ -529,8 +540,11 @@ pub use simulated_ffi::HsmSigner;
 mod tests {
     use super::ffi;
 
+    static SLOT_COUNT_LOCK: std::sync::Mutex<()> = std::sync::Mutex::new(());
+
     #[test]
     fn ffi_rejects_oversized_msg_len_and_nulls_without_panicking() {
+        let _guard = SLOT_COUNT_LOCK.lock().expect("slot count lock");
         #[allow(unsafe_code)]
         unsafe {
             assert!(ffi::stoch_hsm_create_slot(core::ptr::null()).is_null());
@@ -548,5 +562,20 @@ mod tests {
             assert_eq!(rc, ffi::HSM_ERR_ARG);
             ffi::stoch_hsm_destroy_slot(slot);
         }
+    }
+
+    #[test]
+    fn hsm_signer_verifying_key_error_codes_and_drop_cleanup() {
+        let _guard = SLOT_COUNT_LOCK.lock().expect("slot count lock");
+        assert_eq!(ffi::HSM_ERR_ARG, -1);
+        assert_eq!(ffi::HSM_ERR_PANIC, -2);
+
+        let seed = [0x22_u8; 32];
+        let expected_vk = ed25519_dalek::SigningKey::from_bytes(&seed).verifying_key();
+        let before = ffi::destroyed_slot_count();
+        let signer = super::HsmSigner::from_seed(seed).expect("init hsm slot");
+        assert_eq!(signer.verifying_key(), expected_vk);
+        drop(signer);
+        assert_eq!(ffi::destroyed_slot_count(), before + 1);
     }
 }

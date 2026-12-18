@@ -74,10 +74,14 @@ impl EquivocationCertificate {
         first: (i64, [u8; 32]),
         second: (i64, [u8; 32]),
     ) -> Result<Self, CrdtError> {
-        let (claim_a, claim_b) = if second < first {
-            (second, first)
-        } else {
-            (first, second)
+        let (claim_a, claim_b) = match first.cmp(&second) {
+            core::cmp::Ordering::Less => (first, second),
+            core::cmp::Ordering::Greater => (second, first),
+            core::cmp::Ordering::Equal => {
+                return Err(CrdtError::QuorumViolation(
+                    "equivocation certificate requires canonical claim_a < claim_b",
+                ));
+            }
         };
         let cert = Self {
             issuer,
@@ -659,5 +663,102 @@ mod tests {
         assert_eq!(&payload[64..72], &5_u64.to_le_bytes());
         assert_eq!(&payload[72..80], &650_000_i64.to_le_bytes());
         assert_eq!(&payload[80..112], &id(5));
+    }
+
+    #[test]
+    fn equivocation_ordering_duplicate_receipts_and_quorum_bounds() {
+        let issuer = id(10);
+        let subject = id(20);
+        let low = (100_000, id(1));
+        let high = (200_000, id(2));
+
+        let cert_asc = EquivocationCertificate::from_claims(issuer, subject, 3, low, high)
+            .expect("ascending distinct claims");
+        assert_eq!(cert_asc.claim_a, low);
+        assert_eq!(cert_asc.claim_b, high);
+
+        let cert_desc = EquivocationCertificate::from_claims(issuer, subject, 3, high, low)
+            .expect("descending distinct claims canonicalized");
+        assert_eq!(cert_desc.claim_a, low);
+        assert_eq!(cert_desc.claim_b, high);
+
+        assert!(matches!(
+            EquivocationCertificate::from_claims(issuer, subject, 3, low, low),
+            Err(CrdtError::QuorumViolation(_))
+        ));
+
+        let w1 = SignedWitness {
+            issuer,
+            subject,
+            epoch: 3,
+            conductance_millionths: 500_000,
+            digest: id(1),
+        };
+        let w1_dup = w1;
+        let dup_report = reconcile_with_quorum_audited(
+            &subject,
+            3,
+            1,
+            &[(&w1, ExilePhase::Active), (&w1_dup, ExilePhase::Active)],
+        );
+        assert_eq!(
+            dup_report.outcome,
+            Ok(WitnessOutcome::Consistent {
+                median_millionths: 500_000,
+            })
+        );
+
+        let w1_diff_digest = SignedWitness {
+            digest: id(2),
+            ..w1
+        };
+        let diff_digest_report = reconcile_with_quorum_audited(
+            &subject,
+            3,
+            1,
+            &[
+                (&w1, ExilePhase::Active),
+                (&w1_diff_digest, ExilePhase::Active),
+            ],
+        );
+        match diff_digest_report.outcome {
+            Ok(WitnessOutcome::Conflicted { certificates, .. }) => {
+                assert_eq!(certificates.len(), 1);
+            }
+            other => panic!("expected conflicted outcome on digest mismatch, got {other:?}"),
+        }
+
+        let w1_diff_val = SignedWitness {
+            conductance_millionths: 400_000,
+            ..w1
+        };
+        let diff_val_report = reconcile_with_quorum_audited(
+            &subject,
+            3,
+            1,
+            &[(&w1, ExilePhase::Active), (&w1_diff_val, ExilePhase::Active)],
+        );
+        match diff_val_report.outcome {
+            Ok(WitnessOutcome::Conflicted { certificates, .. }) => {
+                assert_eq!(certificates.len(), 1);
+            }
+            other => panic!("expected conflicted outcome on value mismatch, got {other:?}"),
+        }
+
+        let empty_min1 = reconcile_with_quorum_audited(&subject, 3, 1, &[]);
+        assert_eq!(
+            empty_min1.outcome,
+            Err(CrdtError::QuorumViolation(
+                "no active cross-witness receipts available"
+            ))
+        );
+
+        let empty_min2 = reconcile_with_quorum_audited(&subject, 3, 2, &[]);
+        assert_eq!(
+            empty_min2.outcome,
+            Err(CrdtError::QuorumViolation(
+                "active neighbor witness count below 2f + 1"
+            ))
+        );
     }
 }

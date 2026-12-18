@@ -837,7 +837,7 @@ jobs:
         run: |
           mkdir -p mutants-out-pure mutants-out-host
           set +e
-          cargo mutants --offline -j 2 \
+          cargo mutants -C --offline -j 2 \
             -f crates/stoch-math/src/paraconsistent.rs \
             -f crates/stoch-crdt/src/witness.rs \
             --exclude-re 'kani_proofs' \
@@ -845,7 +845,7 @@ jobs:
           pure_rc=$?
           (
             cd crates/host-workspace && \
-            cargo mutants --offline --locked -j 2 \
+            cargo mutants --in-place -C --offline -C --locked \
               -p stoch-host --features simulated-hsm-ffi \
               -f stoch-host/src/hsm.rs \
               --exclude-re 'kani_proofs' \

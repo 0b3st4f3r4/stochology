@@ -959,4 +959,116 @@ mod tests {
             }
         }
     }
+
+    #[test]
+    fn fde_gap_canonicalization_and_lpa2v_boundaries() {
+        assert!(FdeState::Neither.is_gap());
+        assert!(!FdeState::True.is_gap());
+        assert!(!FdeState::False.is_gap());
+        assert!(!FdeState::Both.is_gap());
+
+        let na_gap = Filter1Claim::new(
+            CoddValue::NotAskable,
+            FdeState::Neither,
+            LocalConsistency::Consistent,
+        );
+        assert_eq!(na_gap.canonicalize(), na_gap);
+
+        let na_true = Filter1Claim::new(
+            CoddValue::NotAskable,
+            FdeState::True,
+            LocalConsistency::Consistent,
+        );
+        assert_eq!(
+            na_true.canonicalize(),
+            Filter1Claim::new(
+                CoddValue::NotAskable,
+                FdeState::Both,
+                LocalConsistency::Contested
+            )
+        );
+
+        let known_both = Filter1Claim::new(
+            CoddValue::Known(7),
+            FdeState::Both,
+            LocalConsistency::Consistent,
+        );
+        assert_eq!(
+            known_both.canonicalize(),
+            Filter1Claim::new(
+                CoddValue::ApplicableUnknown,
+                FdeState::Both,
+                LocalConsistency::Contested
+            )
+        );
+
+        let known_gap = Filter1Claim::new(
+            CoddValue::Known(7),
+            FdeState::Neither,
+            LocalConsistency::Consistent,
+        );
+        let known_true = Filter1Claim::new(
+            CoddValue::Known(7),
+            FdeState::True,
+            LocalConsistency::Consistent,
+        );
+        assert_eq!(
+            known_gap.canonicalize(),
+            Filter1Claim::new(
+                CoddValue::Known(7),
+                FdeState::Neither,
+                LocalConsistency::Contested
+            )
+        );
+        assert!(!known_gap.merge_claim(known_true).can_seal());
+
+        let app_true = Filter1Claim::new(
+            CoddValue::ApplicableUnknown,
+            FdeState::True,
+            LocalConsistency::Consistent,
+        );
+        let app_false = Filter1Claim::new(
+            CoddValue::ApplicableUnknown,
+            FdeState::False,
+            LocalConsistency::Consistent,
+        );
+        assert_eq!(
+            app_true.canonicalize(),
+            Filter1Claim::new(
+                CoddValue::ApplicableUnknown,
+                FdeState::True,
+                LocalConsistency::Contested
+            )
+        );
+        assert_eq!(
+            app_false.canonicalize(),
+            Filter1Claim::new(
+                CoddValue::ApplicableUnknown,
+                FdeState::False,
+                LocalConsistency::Contested
+            )
+        );
+        assert!(!app_true.merge_claim(known_true).can_seal());
+
+        let ev = AnnotatedEvidence::new(600_000, 200_000).expect("valid");
+        assert_eq!(ev.mu(), 600_000);
+        assert_eq!(ev.lambda(), 200_000);
+
+        let sat = AnnotatedEvidence::new(500_000, 500_000).expect("valid");
+        assert_eq!(sat.contradiction_degree(), 0);
+        assert!(!sat.is_overdetermined());
+        assert!(!sat.is_underdetermined());
+
+        let sub_neg = AnnotatedEvidence::new(100_000, 200_000).expect("valid");
+        assert_eq!(
+            sub_neg.project_lpa2v(500_000, 500_000),
+            Ok(Lpa2vProjection::BilateralUnderdetermined)
+        );
+
+        let pure_gap = AnnotatedEvidence::new(0, 100_000).expect("valid");
+        assert_eq!(
+            pure_gap.project_lpa2v(500_000, 500_000),
+            Ok(Lpa2vProjection::PureGap)
+        );
+    }
 }
