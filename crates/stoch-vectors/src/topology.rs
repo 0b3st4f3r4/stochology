@@ -205,13 +205,21 @@ pub fn parse_table(text: &str) -> Result<Vec<TableRow>, String> {
     Ok(rows)
 }
 
+fn is_anchor_row(trimmed: &str) -> bool {
+    let Some(rest) = trimmed.strip_prefix('|') else {
+        return false;
+    };
+    let b = rest.trim_start().trim_start_matches('`').as_bytes();
+    b.len() >= 2 && b[0] == b'S' && b[1].is_ascii_digit()
+}
+
 /// Parse the seven stratum anchor declarations (`S1..S7`) from Part V's introduction.
 pub fn parse_anchors(text: &str) -> Result<Vec<Anchor>, String> {
     let mut anchors = Vec::new();
     for (idx, line) in text.lines().enumerate() {
         let line_no = idx + 1;
         let trimmed = line.trim();
-        if !trimmed.starts_with("| `S") {
+        if !is_anchor_row(trimmed) {
             continue;
         }
         let cells: Vec<&str> = trimmed
@@ -578,6 +586,18 @@ mod tests {
         assert!(parse_anchors("| `S1R1` · [*Bad*](x.md) | `T5` |\n").is_err());
         assert!(parse_anchors("| `S9` | `T5` |\n").is_err());
         assert!(parse_anchors("| `S1` | `T9` |\n").is_err());
+        assert_eq!(
+            parse_anchors(
+                "| Stratum & Opening | Anchor |\n| :--- | :---: |\n| S1 · [*Substrate*](x.md) | $T\\_5$ |\n"
+            )
+            .unwrap(),
+            vec![Anchor {
+                stratum: 1,
+                anchor: 5,
+                line: 3,
+            }]
+        );
+        assert!(parse_anchors("| S9 | `T5` |\n").is_err());
     }
 
     #[test]
