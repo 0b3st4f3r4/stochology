@@ -212,6 +212,7 @@ The six strands of argument do not map one-to-one onto the seven parts; the tabl
 - **Baron, J., & Hershey, J. C.** (1988). Outcome bias in decision evaluation. *Journal of Personality and Social Psychology*, 54(4), 569–579.
 - **Barr, E. T., Harman, M., McMinn, P., Shahbaz, M., & Yoo, S.** (2015). The oracle problem in software testing: A survey. *IEEE Transactions on Software Engineering*, 41(5), 507–525. <https://doi.org/10.1109/TSE.2014.2372785>
 - **Basel Committee on Banking Supervision** (2019). *Minimum Capital Requirements for Market Risk*. Bank for International Settlements, Basel, January 2019.
+- **Bastounis, A., Circelli, F., & Hansen, A. C.** (2026). Navier-Stokes lost in translation: Why Lean verification of AI autoformalisation does not guarantee correct natural language proofs. *arXiv preprint arXiv:2610.08144*. <https://arxiv.org/abs/2610.08144>
 - **Batens, D.** (2000). A survey of inconsistency-adaptive logics. In D. Batens, C. Mortensen, G. Priest, & J. P. Van Bendegem (Eds.), *Frontiers of Paraconsistent Logic* (pp. 49–73). Research Studies Press, Baldock.
 - **Bateson, G.** (1972/2000). *Steps to an Ecology of Mind: Collected Essays in Anthropology, Psychiatry, Evolution, and Epistemology*. University of Chicago Press.
 - **Bebchuk, L. A., & Fried, J. M.** (2004). *Pay Without Performance: The Unfulfilled Promise of Executive Compensation*. Harvard University Press.
@@ -663,6 +664,7 @@ The six strands of argument do not map one-to-one onto the seven parts; the tabl
 - **Laplace, P.-S.** (1814). *Essai philosophique sur les probabilités*. Courcier, Paris. <https://fr.wikisource.org/wiki/Essai%5Fphilosophique%5Fsur%5Fles%5Fprobabilit%C3%A9s/Texte%5Fentier>
 - **Larson, J., Mattu, S., Kirchner, L., & Angwin, J.** (2016). How we analyzed the COMPAS recidivism algorithm. *ProPublica*, 23 May 2016.
 - **Le Chatelier, H. L.** (1884). Sur un énoncé général des lois des équilibres chimiques. *Comptes Rendus de l'Académie des Sciences*, 99, 786–789.
+- **Lean FRO & Mathlib Initiative** (2026). *Joint statement by the Lean FRO and the Mathlib Initiative* (November 21, 2026; certifying Levent Alpöge's November 20, 2026 formal Lean proof of the Riemann Hypothesis). Lean Community Blog.
 - **LeBlanc, H. J., Zhang, H., Koutsoukos, X., & Sundaram, S.** (2013). Resilient asymptotic consensus in robust networks. *IEEE Journal on Selected Areas in Communications*, 31(4), 766–781. <https://doi.org/10.1109/JSAC.2013.130413>
 - **Lee, D. S.** (2009). Training, wages, and sample selection: Estimating sharp bounds on treatment effects. *Review of Economic Studies*, 76(3), 1071–1102.
 - **Lee, J., Williams, M. R., & Savitsky, T. D.** (2026). Design effect ratios for Bayesian survey models: A diagnostic framework for identifying survey-sensitive parameters. *arXiv preprint arXiv:2603.07791v3*. <https://arxiv.org/abs/2603.07791>
@@ -1034,6 +1036,7 @@ The six strands of argument do not map one-to-one onto the seven parts; the tabl
 - **Takáts, E.** (2011). A theory of "crying wolf": The economics of money laundering enforcement. *The Journal of Law, Economics, and Organization*, 27(1), 32–78. <https://doi.org/10.1093/jleo/ewp018>
 - **Taleb, N. N.** (2018). *Skin in the Game: Hidden Asymmetries in Daily Life*. Random House.
 - **Tang, M. L., McFarlane, I. S., Overton, C. E., Hani, E., Saliba, V., Hughes, G. J., Crook, P., Ward, T., & Mellor, J.** (2025). Nowcasting cases and trends during the measles 2023/24 outbreak in England. *Journal of Infection*, 91(3), 106569 (PMID 40782889). <https://doi.org/10.1016/j.jinf.2025.106569>
+- **Tao, T.** (2026). Mathematics in the Age of AI. *arXiv preprint arXiv:2608.16753* (based on the International Congress of Mathematicians 2026 public lecture, July 24, 2026). <https://arxiv.org/abs/2608.16753>
 - **Task Force on Incomes and Adjustment in the Atlantic Fishery** (1993). *Report of the Task Force on Incomes and Adjustment in the Atlantic Fishery* (the Cashin report). Fisheries and Oceans Canada, Ottawa.
 - **Terrin, N., Schmid, C. H., Lau, J., & Olkin, I.** (2003). Adjusting for publication bias in the presence of heterogeneity. *Statistics in Medicine*, 22(13), 2113–2126.
 - **Thompson, J. C., & Brier, G. W.** (1955). The economic utility of weather forecasts. *Monthly Weather Review*, 83(11), 249–253.
