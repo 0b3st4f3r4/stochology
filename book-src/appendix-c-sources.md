@@ -294,6 +294,7 @@ The six strands of argument do not map one-to-one onto the seven parts; the tabl
 - **Canguilhem, G.** (1943/1966). *Le Normal et le Pathologique*. Presses Universitaires de France.
 - **Cannon, W. B.** (1926). Physiological regulation of normal states: some tentative postulates concerning biological homeostatics. In *À Charles Richet: ses amis, ses collègues, ses élèves* (pp. 91–93). Les Éditions Médicales, Paris.
 - **Cannon, W. B.** (1932). *The Wisdom of the Body*. W. W. Norton & Company.
+- **Cantor, G.** (1874). Ueber eine Eigenschaft des Inbegriffes aller reellen algebraischen Zahlen. *Journal für die reine und angewandte Mathematik*, 77, 258–262. <https://doi.org/10.1515/crll.1874.77.258>
 - **Cardiac Arrhythmia Suppression Trial (CAST) Investigators** (1989). Preliminary report: Effect of encainide and flecainide on mortality in a randomized trial of arrhythmia suppression after myocardial infarction. *New England Journal of Medicine*, 321(6), 406–412.
 - **Carleman, T.** (1932). Application de la théorie des équations intégrales linéaires aux systèmes d'équations différentielles non linéaires. *Acta Mathematica*, 59, 63–87. <https://doi.org/10.1007/BF02546499>
 - **Carlson, M.** (2007). *A Brief History of the 1987 Stock Market Crash with a Discussion of the Federal Reserve Response*. Finance and Economics Discussion Series 2007-13, Board of Governors of the Federal Reserve System.
@@ -428,6 +429,8 @@ The six strands of argument do not map one-to-one onto the seven parts; the tabl
 - **Federal Energy Regulatory Commission & North American Electric Reliability Corporation** (2021). *The February 2021 Cold Weather Outages in Texas and the South Central United States*. FERC/NERC Staff Report, November 2021.
 - **Feldman, P.** (1987). A practical scheme for non-interactive verifiable secret sharing. In *Proceedings of the 28th Annual Symposium on Foundations of Computer Science (FOCS 1987)* (pp. 427–438). IEEE. <https://doi.org/10.1109/SFCS.1987.4>
 - **Ferguson, T. S.** (1989). Who solved the secretary problem? *Statistical Science*, 4(3), 282–289.
+- **Ferreirós, J.** (1993). On the relations between Georg Cantor and Richard Dedekind. *Historia Mathematica*, 20(4), 343–363. <https://doi.org/10.1006/hmat.1993.1030>
+- **Ferreirós, J., & Goos, D. N.** (2026). Two letters from Dedekind to Cantor. *The Mathematical Intelligencer*, 48(4), 375–382. <https://doi.org/10.1007/s00283-026-10558-7>
 - **Feyerabend, P. K.** (1970). Against method: Outline of an anarchistic theory of knowledge. In M. Radner & S. Winokur (Eds.), *Analyses of Theories and Methods of Physics and Psychology* (Minnesota Studies in the Philosophy of Science, Vol. IV, pp. 17–130). University of Minnesota Press.
 - **Fiat, A., & Shamir, A.** (1986). How to prove yourself: practical solutions to identification and signature problems. In *Advances in Cryptology, CRYPTO '86*, Lecture Notes in Computer Science 263, 186–194. Springer.
 - **Fichte, J. G.** (1794). *Grundlage der gesamten Wissenschaftslehre*. Gabler, Jena.
