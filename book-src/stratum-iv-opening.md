@@ -1,6 +1,6 @@
 # Stratum IV — The Interval Between the Decision and the Evidence
 
-Picture an emergency doctor deciding whether to start strong antibiotics before lab cultures come back hours later. Now picture a hospital running lean intensive-care staffing while ambulances line up at the door, and a student sorted by a single test score before guided practice has time to show what they can actually learn.
+An emergency doctor must decide whether to start strong antibiotics hours before lab cultures return; down the hall, a lean intensive-care unit faces a line of waiting ambulances; across town, a student is sorted by a single test score before guided practice can reveal what they are able to learn.
 
 All three scenes expose the same structural problem at the clinical and formative scale: **when action must precede conclusive evidence, keeping early commitments corrigible (open to honest revision) depends on separating frame-bound mismatches (differences that cannot be flattened onto one ruler) from split institutional ledgers, survival clocks, and archival blind spots.**
 

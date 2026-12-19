@@ -12,7 +12,7 @@
 2. **Audit the record ($P\_2$, Archive):** Derive how survival ratio $S\_1(T)/S\_2(T)$ and apparent historical growth $\frac{d}{dt}\ln O(t) = \frac{d}{dt}\ln R(t) + \lambda$ depend on window $T$, test exponential decay against linear/inverse rivals, and apply `Chao1`/Hájek inverse-survival bounds where positive survival holds.
 3. **Declare the boundary ($P\_3$, Institution):** Keep corpus shares and population shares distinct under `T7Liability`, state the frame disclosures and inclusion-rule seals a historical claim must print, and locate where zero-survival classes ($P(S \mid c\_0) = 0$) or composite custody ($\mathrm{DEFF}\_{\mathrm{cluster}} > 1$) block extrapolation.
 
-Imagine excavating a medieval coastal town and unearthing hundreds of glazed stoneware bowls beside only three scraps of woven linen. Soil bacteria rot plant cloth while leaving fired clay untouched, so an analyst who forgets that filter concludes townspeople barely used cloth. What sits in the museum tray is a filtered residue, not a faithful cross-section of life.
+In the excavation trench of a medieval coastal town, hundreds of glazed stoneware bowls turn up beside only three scraps of woven linen. Soil bacteria rot plant cloth while leaving fired clay untouched, so an analyst who forgets that filter concludes townspeople barely used cloth. What sits in the museum tray is a filtered residue, not a faithful cross-section of life.
 
 Power shapes that filter too. Cheap pamphlets, oral histories, and artifacts taken from colonized regions disappear at far higher rates than stone monuments or royal charters, leaving communities to carry the burden of proving an erased past existed.
 
@@ -66,7 +66,7 @@ Efremov (1940) made fossilization an active physical process, turning every arch
 
 $$P(S \mid A, c) = P(D \mid A, c)\mkern3mu P(B \mid D, c)\mkern3mu P(S \mid B, c).$$
 
-In plain words, reaching a shelf requires surviving death, burial, and discovery in order; a zero anywhere erases the product. Unweighted averages fail across mixed classes, and reworked fossils, contamination, or later text edits break nesting. Where nesting holds, soft tissues vanish from $S$, and oral speech is erased both physically and by who decides which languages merit writing down; sharper digging cannot multiply zero back into existence.
+Reaching a shelf requires surviving death, burial, and discovery in order; a zero anywhere erases the product. Unweighted averages fail across mixed classes, and reworked fossils, contamination, or later text edits break nesting. Where nesting holds, soft tissues vanish from $S$, and oral speech is erased both physically and by who decides which languages merit writing down; sharper digging cannot multiply zero back into existence.
 
 Two distinct failures sit at different links. A collection defect enters recovery $P(S \mid B, c)$ through coarse sieving or lost provenance, causing selection bias ($\rho\_{R,Y} \ne 0$; Meng 2018). The **taphonomic filter** acts upstream inside $P(D \mid A, c)P(B \mid D, c)$ via soil chemistry, transport, and routine disposal (**palimpsests**, scraped reused parchment, or scheduled shredding, distinct from deliberate suppression). Better recovery alone cannot undo upstream destruction.
 
@@ -96,7 +96,7 @@ $$\hat{p}\_{\mathrm{assemblage}, 1} = \frac{n\_1 / P(S \mid \text{class } 1)}{\s
 
 Each surviving count scales up by the inverse of its survival probability before dividing by the reconstructed total. For a general uncorrelated weighted mean, weights $w\_c = 1/P(S \mid \text{class } c) \ge 1$ inflate variance by Kish's weighting factor $\mathrm{DEFF}\_{\mathrm{Kish}} = 1 + \mathrm{CV}^2(w)$ (Kish 1965, where $\mathrm{CV}(w)$ is the weights' spread divided by their mean). For this **nonlinear class-share ratio**, however, variance distortion depends on both class shares and survival rates, so it can exceed or fall below $\mathrm{DEFF}\_{\mathrm{Kish}}$.
 
-Moreover, if vanished classes with combined true share $p\_0 \in (0, 1)$ have zero survival ($P(S \mid c\_0) = 0$) while all surviving classes hold known $P(S \mid c) > 0$ and $p\_{\mathrm{assemblage}, 1} > 0$, normalizing over survivors converges to $p\_{\mathrm{assemblage}, 1}/(1 - p\_0) > p\_{\mathrm{assemblage}, 1}$, inflating remaining shares even with exact survival probabilities.
+If vanished classes with combined true share $p\_0 \in (0, 1)$ have zero survival ($P(S \mid c\_0) = 0$) while all surviving classes hold known $P(S \mid c) > 0$ and $p\_{\mathrm{assemblage}, 1} > 0$, normalizing over survivors converges to $p\_{\mathrm{assemblage}, 1}/(1 - p\_0) > p\_{\mathrm{assemblage}, 1}$, inflating remaining shares even with exact survival probabilities.
 
 Capture–recapture on medieval texts shows both the power and limits of bounds. Finite-sample `Chao1` uses **singletons** ($f\_1$, works seen once) and **doubletons** ($f\_2$, seen twice) across $n$ total observations: $\hat{S}\_{\mathrm{Chao1}} = S\_{\mathrm{obs}} + \frac{n - 1}{n}\frac{f\_1^2}{2 f\_2}$ for $f\_2 > 0$ (Chao 1984; Chao & Colwell 2017).
 

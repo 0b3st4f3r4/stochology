@@ -1,6 +1,6 @@
 # Stratum VII — The Irreversible Decision
 
-Imagine a judge issuing a prison sentence, a city approving a floodplain dam, or a crew facing an overheating nuclear reactor. Unlike a bad software update you can undo before lunch, these choices cross a one-way door: once harm lands, no apology restores lost years, flooded homes, or contaminated water.
+Unlike a bad software update you can undo before lunch, a prison sentence, a floodplain dam approval, and an emergency response to an overheating nuclear reactor all cross a one-way door: once harm lands, no apology restores lost years, flooded homes, or contaminated water.
 
 Stratum VII (`T7*`, Chapters `81`–`85`) tests Stochology at that one-way door. Its thirty-five configurations follow the Vandermonde partition (`12 + 9 + 9 + 4 + 1 = 35`: `15` endogenous containing `T7*` and `20` exogenous) across five exposure-regime chapters: [S7R1 (Trans-Triadic Keystone)](81-s7-r1-legal-keystones.md), [S7R2 (Governance Axial Exposure)](82-s7-r2-legal-governance-exposure.md), [S7R3 (Vital Axial Exposure)](83-s7-r3-legal-vital-exposure.md), [S7R4 (Epistemic Axial Exposure)](84-s7-r4-legal-epistemic-exposure.md), and [S7R5 (Pure Epistemic Concentration)](85-s7-r5-legal-pure-epistemic.md).
 

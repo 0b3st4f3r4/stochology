@@ -12,7 +12,7 @@
 2. **Audit the record ($P\_2$, Archive):** Link Kingman (1961, 1962) single-server heavy-traffic wait scaling to Aiken et al. (2002) and Needleman et al. (2002) staffing-outcome associations, and trace expenditure-proxy disparity (Obermeyer et al. 2019) alongside **electronic health record (EHR)** ordering-timestamp dominance (Agniel, Kohane, & Weber 2018).
 3. **Declare the boundary ($P\_3$, Institution):** State why $(0, 2, 1)$ and $(0, 1, 2)$ hospital operations trigger **Collapse Proposition 1 (Blind Undersizing)** even when dashboards look compliant, and wrap deployment in Ch. 50 Reflexive Brakes 1–4 and upstream epistemic guards inside $\mathrm{Cone}(S\_4 R\_4)$.
 
-Picture an emergency department and ICU command desk running tight shift ratios, formal triage cutoffs, discharge throughput targets, and malpractice protocols. Every schedule balances on paper and every risk score hits its spending-prediction benchmark.
+Tight shift ratios, formal triage cutoffs, discharge throughput targets, and malpractice protocols govern an emergency department and ICU command desk. Every schedule balances on paper and every risk score hits its spending-prediction benchmark.
 
 Yet post-operative mortality climbs on understaffed wards, and sicker underserved patients wait behind healthier insured peers. How can a hospital satisfy its internal schedules and legal checklists while systematically undersizing both beds and clinical care?
 

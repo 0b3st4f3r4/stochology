@@ -1,6 +1,6 @@
 # Stratum VI — The Adversary Inside the Measurement
 
-Imagine a video-game economy or a bank's credit score where players can read the exact grading rule. The moment the number decides who gets loans, bonuses, or penalties, people stop trying to play well and start steering toward the number itself.
+What happens in a video-game economy or a credit-scoring system the day players can read the exact grading rule? Once the number decides who gets loans, bonuses, or penalties, people stop trying to play well and start steering toward the number itself.
 
 Stratum VI (Chapters `76`–`80`) tracks that shift across strategic markets, balance sheets, national ledgers, lean supply chains, and corporate contracts. It is anchored to `T6Performative` (`T6*`, meaning the risk that publishing a metric changes the behavior it measures), a **designation recorded rather than derived** from the triples.
 

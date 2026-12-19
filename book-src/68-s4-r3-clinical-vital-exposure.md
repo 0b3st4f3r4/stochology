@@ -12,7 +12,7 @@
 2. **Audit the record ($P\_2$):** Pair non-negative *e*-processes ($E\_t \ge 1/\alpha$) and *e*-BH discovery control ($E\_{(k)} \ge K/(\alpha k)$) with Chao1/Chao2 under-reporting bounds, $\mathrm{PRR}$/$\mathrm{ROR}$ disproportionality tables, Ioannidis $\mathrm{PPV}$ sensitivity, Rosenthal's fail-safe $N\_{\mathrm{fs}}$, and Smaldino–McElreath power drift.
 3. **Declare the boundary ($P\_3$):** Specify where $3/n$, $\mathrm{PRR}$/$\mathrm{ROR}$, point $\mathrm{PPV}$, trim-and-fill, and static *e*-BH break, and explain via **Collapse Proposition 2 (Impotent Lucidity Before Ruin)** why $k\_2 = 0$ fails when regulatory or replication lags outrun patient survival headroom.
 
-Picture a regulator holding an adverse-event dashboard and legal recall power, or a journal editor holding a registered trial archive alongside academic prestige incentives. While review committees deliberate or multi-year replication studies creep forward, millions of patients keep taking the drug and clinics keep acting on unverified effects.
+A regulator holds an adverse-event dashboard and legal recall power; a journal editor holds a registered trial archive alongside academic prestige incentives. While review committees deliberate or multi-year replication studies creep forward, millions of patients keep taking the drug and clinics keep acting on unverified effects.
 
 Here $(k\_1, k\_2, k\_3) := (E, V, G)$ counts local epistemic ($T\_1$ Framing, $T\_2^\ast$ Severity, $T\_3$ Archive), vital ($T\_4$ Formalization, $T\_5$ Temporal), and governance ($T\_6$ Performative, $T\_7$ Liability) guards. Stratum IV's anchor $T\_2^\ast$ is a **designation recorded rather than derived**.
 

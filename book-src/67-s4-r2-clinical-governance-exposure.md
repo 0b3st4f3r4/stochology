@@ -12,7 +12,7 @@
 2. **Audit the record ($P\_2$):** Bound next-generation thresholds $\rho(K\_{\mathrm{vac}})$, zero-event safety limits $\theta\_{\mathrm{upper}}(n) = 1 - 0.05^{1/n}$ ($T\_2^\ast$), selective reporting ($\rho\_{R,Y} \ne 0$, Chao2, phylodynamics, nowcasts; $T\_3$), and pharmacokinetic accumulation $R\_{\mathrm{acc}}$, trough-versus-$\mathrm{AUC}\_{24}/\mathrm{MIC}$ splits, and tracing clock ratios $d/T$ ($T\_5$).
 3. **Declare the boundary ($P\_3$):** Specify where bolus kinetics, surrogate endpoints (CAST), homogeneous herd thresholds, and symptom-only isolation fail, and show why $(2, 1, 0)$ and $(1, 2, 0)$ orders with $k\_3 = 0$ trigger **Collapse Proposition 3 (Cynical Capture)** when institutions split treatment and halting ledgers ($p^\ast\_{\mathrm{inst,treat}} < p^\ast\_{\mathrm{PK}}$, $p^\ast\_{\mathrm{inst,halt}} > p^\ast\_{\mathrm{PK,halt}}$).
 
-Picture two rooms inside one medical system on the same Monday morning. In an outpatient clinic, a doctor weighs a heart-rhythm drug with a razor-thin safety window. Two floors up, an epidemiology desk watches fever clusters double faster than lab confirmations clear.
+On a Monday morning, two rooms inside one medical system operate under one roof. In an outpatient clinic, a doctor weighs a heart-rhythm drug with a razor-thin safety window. Two floors up, an epidemiology desk watches fever clusters double faster than lab confirmations clear.
 
 Both rooms hold sharp diagnostic tests and real biological clocks. Yet neither holds authority over how the hospital prices patient harm, squeezes shift budgets, or rewrites case definitions.
 

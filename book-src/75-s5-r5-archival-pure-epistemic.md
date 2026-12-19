@@ -12,7 +12,7 @@
 2. **Audit the record ($P\_2$):** Separate partially correlated, oblique register dimensions (Biber 1988) from surface word counts (`T1Framing`), apply Meng's (2018) unweighted (§2) and weighted (Eq. 3.12) data-defect identities with effective fraction $f\_w = f/\mathrm{DEFF}\_{\mathrm{Kish}}$ (`T2Severity`), and trace associative citation-index exclusions (Garfield 1955) (`T3Archive`).
 3. **Declare the boundary ($P\_3$):** Explain why isolated `(3, 0, 0)` inquiry triggers **Collapse Propositions 2 and 3 jointly**, and specify how the twelve-node $\mathrm{Cone}(S\_5 R\_5)$ (via [S2R5](60-s2-r5-formal-pure-epistemic.md), [S5R1](71-s5-r1-archival-keystones.md), [S5R2](72-s5-r2-archival-governance-exposure.md), and deeper ancestors) supplies preservation clocks and custodial guards before institutional deployment.
 
-Imagine a team studying millions of digitized articles and historical records. Three fields meet here: **bibliometrics** (counting and mapping citations across studies), **corpus linguistics** (measuring language patterns across large text collections), and **forensic archival science** (testing documents for origin, tampering, and missing pieces).
+**Bibliometrics** (counting and mapping citations across studies), **corpus linguistics** (measuring language patterns across large text collections), and **forensic archival science** (testing documents for origin, tampering, and missing pieces) converge over millions of digitized articles and historical records.
 
 Their math looks spotless. Register patterns are mapped across spoken and written genres (`T1Framing`), selection-adjusted bounds control false alarms (`T2Severity`), and citation graphs trace decades of cross-references (`T3Archive`). Yet the moment universities turn citation counts into hiring quotas, or archivists publish unredacted scores over fragile collections, sharp analysis fuels metric gaming and physical loss. Why does deep accuracy inside an archive still leave survival and governance exposed?
 
@@ -32,7 +32,7 @@ Crucially, Biber (1988) rejected **orthogonal** (uncorrelated, `Varimax`) rotati
 
 ### Severe discrimination and the Big Data Paradox (`T2Severity`)
 
-Picture polling a school cafeteria by asking only students standing near the exit. Gathering ten times more exit answers does not fix the bias if loud groups walk past more often. Re-weighting quiet tables upward reduces tilt on paper, yet uneven weights inflate swing and shrink the effective sample size.
+Polling a school cafeteria by asking only students standing near the exit tilts the tally from the start. Gathering ten times more exit answers does not fix the bias if loud groups walk past more often. Re-weighting quiet tables upward reduces tilt on paper, yet uneven weights inflate swing and shrink the effective sample size.
 
 In Meng (2018), the unweighted identity (§2, constant-weight special case) and the weighted identity (Eq. 3.12) make that trap exact. Consider a finite roster of $N \ge 2$ items, binary recording indicator $R\_i \in \{0, 1\}$, interior sampling share $f = n/N \in (0, 1)$, and non-negative weights $W\_i \ge 0$ with strictly positive total recorded weight $\sum\_{i:R\_i=1} W\_i > 0$.
 

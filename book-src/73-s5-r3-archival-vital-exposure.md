@@ -12,7 +12,7 @@
 2. **Audit the record ($P\_2$, Archive):** Quantify culpability-driven negative missingness ($\rho\_{R,Y} < 0$), opposing collector tilts in `Chao2`, nested retrieval loss, performative variance collapse ($\theta\_{\mathrm{PS}}$ vs. $\theta\_{\mathrm{PO}}$, `MAD`, accumulating vintages $E\_{\mathrm{test}}^{\mathrm{Accum}}$), and multi-hop relay attrition $w\_k = \prod\_{i=1}^k(1 - \varepsilon\_i)$.
 3. **Declare the boundary ($P\_3$, Institution):** Enforce non-retaliation `HMAC` escrow, two-clock custody ($t\_{\mathrm{ev}} \le t\_{\mathrm{disp}}$), `FPIC`/CARE consent vetoes, and status-blind $S3^\ast$ channels (`T7Liability`), while diagnosing **Collapse Proposition 2 (*Impotent Lucidity Before Ruin*)** across all nine $k\_2 = 0$ configurations inside $\mathrm{Cone}(S\_5 R\_3)$.
 
-Imagine a truth commission handing victims an intake sheet with boxes only for battlefield combat. Beside it, picture a search engine ranking uncrawled rumors while tomorrow's AI retrains on yesterday's rankings, and a dispatch clerk turning hearsay into flat fact.
+Three institutional workflows lose or distort evidence before protection can catch up: a truth commission hands victims an intake sheet with boxes only for battlefield combat; a search engine ranks uncrawled rumors while tomorrow's AI retrains on yesterday's rankings; a dispatch clerk turns hearsay into flat fact.
 
 In all three scenes, rules and records look sharp on paper, yet real people disappear faster than protection arrives. Here $(k\_1, k\_2, k\_3) := (E, V, G)$ counts local epistemic ($T\_1$–$T\_3$), vital ($T\_4, T\_5$), and governance ($T\_6, T\_7$) guards.
 
@@ -26,7 +26,7 @@ In the six `(2, 0, 1)` triples ($\lbrace T\_1, T\_3, T\_7\rbrace$, $\lbrace T\_1
 
 ### 1.1 Critical archives, transitional justice, and alibi records ($\lbrace T\_1, T\_3, T\_7\rbrace$, legacy `L24`)
 
-Suppose a post-conflict truth commission hands out an intake form with checkboxes only for battlefield fatalities. Families reporting forced disappearances, starved detentions, or expulsions find no matching box, so those wrongs finish with zero rows in the final archive.
+At a post-conflict truth commission, an intake form offers checkboxes only for battlefield fatalities. Families reporting forced disappearances, starved detentions, or expulsions find no matching box, so those wrongs finish with zero rows in the final archive.
 
 Guard site `T1Framing` audits mandate categories upfront before anyone opens a dossier. Under Fricker's (2007) **hermeneutical injustice** (lacking shared public words to name a harm), the least powerful shape official labels least. Rivera Cusicanqui (2012) tracks a parallel co-optation in Bolivian multicultural state discourse, where narrow permitted terms keep deeper inequalities *Not askable*. Trouillot (1995) likewise locates archival silence at four moments: fact creation, assembly, retrieval, and significance.
 

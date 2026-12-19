@@ -12,7 +12,7 @@
 2. **Audit the record ($P\_2$):** Separate coherent Expected Shortfall ($\alpha > 1$) from Value-at-Risk, apply multiple-testing hurdles ($t > 3.0$) and Kelly shrinkage $s\_{\mathrm{Kelly}}(n\_{\mathrm{eff}}^{\mathrm{var}})$, track endogenous leverage spirals (`T6Performative`), reconcile bitemporal vintages and dual-coded breaks ($N\_2 - N\_2'$), and audit off-sheet conservation ($\Delta S\_k$, `Chao2`, `Repo 105`, Sen's $P\_S$).
 3. **Declare the boundary ($P\_3$):** Specify where thin-tailed capital, self-reported balance sheets, and point welfare indices break, and diagnose `(1, 1, 1)` failures across the nine-node $\mathrm{Cone}(S\_6 R\_1)$, Reflexive Brakes 1–4, and retrospective $\mathcal{D}\_{\mathrm{diag}}$.
 
-Picture a coastal insurer paying storm claims, a leveraged trading desk borrowing money every day, and a statistical bureau whose ledgers balance to the penny. In calm seasons, reserves sized to recent swings look safe. Yet giant storms, synchronized margin calls, and hidden off-sheet transfers can drain capital before anyone can sell.
+During calm seasons, reserves sized to recent swings look safe for a coastal insurer paying storm claims and a leveraged trading desk borrowing money every day, while a statistical bureau's ledgers balance to the penny. Yet giant storms, synchronized margin calls, and hidden off-sheet transfers can drain capital before anyone can sell.
 
 This chapter gathers all twelve `(1, 1, 1)` keystone configurations of Stratum VI, meaning one local guard sits on every triad axis at once. Its anchor `T6*` (`T6Performative`, where publishing a metric changes behavior) is a **designation recorded rather than derived** from the triples.
 
@@ -35,7 +35,7 @@ To block forged reopenings, lineage logs must use **asymmetric threshold signatu
 
 ## 2. Actuarial ruin, coherent tail risk, and endogenous leverage (`T2` with `{T4, T5}` and `{T6, T7}`)
 
-Having set what sits inside the frame (§1), `T2Severity` stops desks from mistaking calm-window fits or cherry-picked tests for tail solvency. Think of an insurer's reserve as a bathtub where steady premiums drip in while random storm claims gush out, and a **martingale** as a fair-game tracker whose expected future value equals today's reading.
+Having set what sits inside the frame (§1), `T2Severity` stops desks from mistaking calm-window fits or cherry-picked tests for tail solvency. An insurer's reserve behaves like a bathtub where steady premiums drip in while random storm claims gush out, and a **martingale** acts as a fair-game tracker whose expected future value equals today's reading.
 
 ### Cramér–Lundberg ruin and heavy-tailed breaks (`{T2, T4, T6}`, legacy `L28`)
 
@@ -47,7 +47,7 @@ Because $e^{-R U(t)}$ is a positive martingale starting at $e^{-R u\_0}$, **opti
 
 $$\psi(u\_0) \le e^{-R u\_0}.$$
 
-In plain words, light-tailed claims with positive premium cushion shrink ruin risk exponentially with capital $u\_0$. For exponential claims with mean $\mu\_X > 0$ (distinct from asset drift $\mu$) and safety loading $\theta = c/(\lambda\mu\_X) - 1 > 0$, $M\_X(R) = (1 - \mu\_X R)^{-1}$ gives $R = \theta/((1+\theta)\mu\_X)$.
+Light-tailed claims with positive premium cushion shrink ruin risk exponentially with capital $u\_0$. For exponential claims with mean $\mu\_X > 0$ (distinct from asset drift $\mu$) and safety loading $\theta = c/(\lambda\mu\_X) - 1 > 0$, $M\_X(R) = (1 - \mu\_X R)^{-1}$ gives $R = \theta/((1+\theta)\mu\_X)$.
 
 Real catastrophes break that comfort. In McNeil's (1997) Danish fire-loss dataset, generalized Pareto fits report shape estimates between $0.50$ and $0.72$ across thresholds (dropping at threshold $u\_{\mathrm{thr}} = 10$ million DKK from $0.50$ to $0.39$ without the single largest claim), showing heavy-tail pressure without settling the asymptotic variance regime.
 

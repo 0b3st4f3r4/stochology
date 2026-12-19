@@ -12,7 +12,7 @@
 2. **Audit the record ($P\_2$):** State Wald's `SPRT` overshoot bounds, Gittins index preconditions, and the Lai–Robbins $\ln T$ expected-regret floor (`T2Severity`) at both gap ends, measure adaptive selection bias $-\mathrm{Cov}(N\_i, \bar{X}\_{i,N\_i})/\mathbb{E}[N\_i]$ (`T3Archive`), and price Dixit–Pindyck real-option delay under `T5Temporal` within $\mathrm{TTS}\_{\mathrm{survival}}$.
 3. **Declare the boundary ($P\_3$):** Explain why `(2, 1, 0)` and `(1, 2, 0)` traces omitting $S\_{\mathrm{gov}}$ ($k\_3 = 0$, distinct from Stratum `S6`) hit Stage-2 missing axial coverage in isolation, price a waiting option the decider does not own, and trigger **Collapse Proposition 3 (*Cynical Capture and Pillaging*)** unless upstream governance in the twelve-node $\mathrm{Cone}(S\_6 R\_2)$ binds.
 
-Picture a utility board deciding whether to build a power plant now or wait for fuel prices to settle, a hiring panel interviewing candidates one by one, or a medical team testing competing treatments. Each choice weighs stopping too early against waiting past a deadline or draining the reserve dry.
+Deciding whether to build a power plant now or wait for fuel prices to settle, interviewing candidates one by one, and testing competing medical treatments share one structure. Each choice weighs stopping too early against waiting past a deadline or draining the reserve dry.
 
 In `S6R2`, all nine triples live in the Johnson subgraph $J(5, 3) \setminus \lbrace \lbrace T\_1, T\_2, T\_3\rbrace\rbrace$: epistemic checks and vital clocks sit locally intact, while institutional governance (`T6Performative`, `T7Liability`) sits empty ($k\_3 = 0$). Every triple is therefore **exogenous** to Stratum VI's anchor `T6*` (a **designation recorded rather than derived** from the triples), splitting into six `(2, 1, 0)` and three `(1, 2, 0)` configurations.
 
@@ -24,7 +24,7 @@ In the six `(2, 1, 0)` configurations (`{T1, T2, T4}`, `{T1, T2, T5}` legacy `L2
 
 ### 1.1 Pre-committed stopping rules and ranked search (`T1Framing`)
 
-Think of a **filtered probability space** as news arriving one day at a time without peeking into tomorrow, and **$L^1$ integrability** as payouts with a finite average size so the value of waiting stays well-defined. The **Snell envelope** compares "cash out right now" against "the best expected value of waiting one more step" (Snell 1952).
+A **filtered probability space** models news arriving one day at a time without peeking into tomorrow, and **$L^1$ integrability** keeps payouts at a finite average size so the value of waiting stays well-defined. The **Snell envelope** compares "cash out right now" against "the best expected value of waiting one more step" (Snell 1952).
 
 On finite horizons ($T < \infty$) with adapted rewards $Z\_t \in L^1$ ($0 \le t \le T$), backward recursion from $U\_T = Z\_T$ sets $U\_t = \max\bigl(Z\_t, \mathbb{E}[U\_{t+1} \mid \mathcal{F}\_t]\bigr)$ and gives the earliest optimal stop $\tau^\ast = \inf\lbrace t \in \lbrace 0, \dots, T\rbrace : Z\_t = U\_t\rbrace < \infty$.
 
@@ -36,7 +36,7 @@ This rule wins when the best overall arrives at position $j \ge r$ (chance $1/n$
 
 $$P(r) = \frac{r - 1}{n}\sum\_{j=r}^{n}\frac{1}{j - 1}, \qquad r \ge 2.$$
 
-In plain words, $P(r)$ multiplies the skipped fraction by the sum of reciprocal positions from $r$ onward. Differences $P(r + 1) - P(r) = \frac{1}{n}\bigl(\sum\_{m=r}^{n-1} m^{-1} - 1\bigr)$ decrease strictly in $r$, peaking at the smallest $r^\ast \ge 2$ with $\sum\_{m=r}^{n-1} m^{-1} \le 1$. Re-indexing $m = j - 1$ and bounding $m^{-1} > \int\_m^{m+1} t^{-1}\,dt$ gives $P(r) > -u\ln u$ for $u = (r - 1)/n$. Setting $x = r/n \in (0, 1)$ as $n \to \infty$, $P(r) \to -x\ln x$ peaks at $x^\ast = 1/e$ (probability $1/e$).
+$P(r)$ multiplies the skipped fraction by the sum of reciprocal positions from $r$ onward. Differences $P(r + 1) - P(r) = \frac{1}{n}\bigl(\sum\_{m=r}^{n-1} m^{-1} - 1\bigr)$ decrease strictly in $r$, peaking at the smallest $r^\ast \ge 2$ with $\sum\_{m=r}^{n-1} m^{-1} \le 1$. Re-indexing $m = j - 1$ and bounding $m^{-1} > \int\_m^{m+1} t^{-1}\,dt$ gives $P(r) > -u\ln u$ for $u = (r - 1)/n$. Setting $x = r/n \in (0, 1)$ as $n \to \infty$, $P(r) \to -x\ln x$ peaks at $x^\ast = 1/e$ (probability $1/e$).
 
 ### 1.2 Sequential error control and bandit regret floors (`T2Severity`)
 

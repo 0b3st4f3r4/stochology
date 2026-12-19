@@ -1,6 +1,6 @@
 # Stratum V — The Record and Its Author
 
-Picture a parish register that only recorded landowners, a library fire that spared marble statues while burning cheap pamphlets, or a social-media feed boosting outrage over quiet corrections. Stratum V ($T\_3^\ast$, a **designation recorded rather than derived**, Chapters 71–75) asks what survives to enter the record in the first place.
+A parish register that only recorded landowners, a library fire that spared marble statues while burning cheap pamphlets, and a social-media feed boosting outrage over quiet corrections all point to the same question. Stratum V ($T\_3^\ast$, a **designation recorded rather than derived**, Chapters 71–75) asks what survives to enter the record in the first place.
 
 Across thirty-five configurations (the Vandermonde split $12 + 9 + 9 + 4 + 1 = 35$, with 15 endogenous containing $T\_3^\ast$ and 20 exogenous), five exposure-regime chapters unpack the archival and media substrate: [S5R1 (Trans-Triadic Keystone)](71-s5-r1-archival-keystones.md), [S5R2 (Governance Axial Exposure)](72-s5-r2-archival-governance-exposure.md), [S5R3 (Vital Axial Exposure)](73-s5-r3-archival-vital-exposure.md), [S5R4 (Epistemic Axial Exposure)](74-s5-r4-archival-epistemic-exposure.md), and [S5R5 (Pure Epistemic Concentration)](75-s5-r5-archival-pure-epistemic.md).
 

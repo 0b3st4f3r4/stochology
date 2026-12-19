@@ -12,7 +12,7 @@
 2. **Audit the record ($P\_2$, Archive):** Apply the **Arrow Test** to construct framing (`T1Framing`), distinguish actuarial prediction rules from clinical intuition (Meehl 1954), evaluate construct validity (Cronbach & Meehl 1955; Messick 1995), and bound false-discovery risk via Ioannidis's (2005) $\mathrm{PPV}$ (`T2Severity`) and trial-eligibility selection ($\rho\_{R,Y} \ne 0$, `T3Archive`).
 3. **Declare the boundary ($P\_3$, Institution):** Explain why isolated `(3, 0, 0)` clinical trials and psychometric batteries trigger **Collapse Propositions 2 and 3 jointly**, and specify how upstream guards from `S4R1` (alongside conceptual wrapping with `S4R2` and `S4R3`) and Ch. 50 Brakes 1–4 restore vital margins and recourse before deployment.
 
-Picture a new pill tested mostly on healthy young adults, or a timed multiple-choice exam deciding who enters a school or qualifies for insurance coverage. Inside their sealed rules, both pass every accuracy check: goals are written down early, error math is strict, and spreadsheets are clean.
+Tested mostly on healthy young adults, a new pill can look unimpeachable; a timed multiple-choice exam deciding who enters a school or qualifies for insurance coverage can look just as rigorous. Inside their sealed rules, both pass every accuracy check: goals are written down early, error math is strict, and spreadsheets are clean.
 
 Yet real harm follows the moment a clinic gives that dose to a frail older patient living with **multimorbid** (several overlapping) illnesses and five other medicines, or a misclassified student loses admission with no appeal. Why does peak epistemic precision leave survival headroom and accountability exposed?
 

@@ -12,7 +12,7 @@
 2. **Audit the record ($P\_2$, Archive):** Show how error grading $\sigma$ and family tree $\tau$ depend on each other (`T2Severity`), count **Leiden** gap combinations $A^k$ (alphabet size $A \ge 2$, gap length $k \ge 1$), and state what the apparatus must print when trees disagree or materials age (`T5Temporal`).
 3. **Declare the boundary ($P\_3$, Institution):** State the combinatorial limit $(2r - 3)!!$ of parsimony as an ordering (`T4Formalization`), explain why $k\_3 = 0$ risks "history from square brackets" and **Collapse Proposition 3** without two-clock custody, and locate where *contaminatio* or a *codex unicus* halts stemmatics.
 
-Imagine comparing ten medieval manuscript copies of a classical speech and discovering that nine repeat the exact same skipped line and smudged word from page four of the tenth. You do not hold ten independent witnesses confirming the passage. You hold one witness echoed nine times.
+Side by side, ten medieval manuscript copies of a classical speech reveal that nine repeat the exact same skipped line and smudged word from page four of the tenth. You do not hold ten independent witnesses confirming the passage; you hold one witness echoed nine times.
 
 How many independent lines actually back a reading, and when does filling physical gaps turn into circular guesswork? To track which safeguards hold and which are missing, write $(k\_1, k\_2, k\_3) := (E, V, G)$ for active epistemic ($T\_1$–$T\_3$), vital ($T\_4, T\_5$), and governance ($T\_6, T\_7$) guards locally.
 
@@ -44,7 +44,7 @@ An **orthographic slip** (spelling change), line-end skip, harmonization, and de
 
 $$\tau = \hat{\tau}(\sigma), \qquad \sigma = \hat{\sigma}(\tau).$$
 
-In plain words, tree building depends on error weights, and error weights depend on which tree is assumed; a stable reading requires a unique **fixed point** (where updates stop changing; discrete iterations can also cycle or fail to converge). When two distinct trees agree with the weights each generates, $(\tau, \sigma)$ is **non-identified** (data cannot pick one winner). Only printing rejected readings beside the chosen text lets readers re-grade $\sigma$ and test rivals.
+Tree building depends on error weights, and error weights depend on which tree is assumed; a stable reading requires a unique **fixed point** (where updates stop changing; discrete iterations can also cycle or fail to converge). When two distinct trees agree with the weights each generates, $(\tau, \sigma)$ is **non-identified** (data cannot pick one winner). Only printing rejected readings beside the chosen text lets readers re-grade $\sigma$ and test rivals.
 
 **Epigraphy** (inscriptions on stone or metal) enforces that honesty through physical **lacunae** (missing gaps). Under the Leiden Convention (van Groningen 1932), `[abc]` marks restored letters, `[...]` a countable gap, `[---]` an unknown span, and `(abc)` expanded abbreviations. Outside alphabets, Urton (2003) **argued** that Andean **khipu** (knotted-cord archives) encoded structured binary accounting via spin, ply, color, knot orientation, and cord gaps.
 

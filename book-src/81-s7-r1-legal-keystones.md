@@ -12,7 +12,7 @@
 2. **Audit the record ($P\_2$):** Test how Learned Hand's $B < PL$ breaks under Jensen convexity $\Delta\_J$, thin equity ($W\_{\mathrm{eq}} < L$), and insolvency cliffs; apply post-floor Alexy proportionality, supermajority cores, Schaefer harvest buffers $D(H)$, replicator differential $\gamma\_{\mathrm{select}} = c - q$, and Ostrom's principles with `FAIR`, `FPIC`, `CARE`, and `DTN`.
 3. **Declare the boundary ($P\_3$):** Separate $\mathrm{Cone}(S\_7 R\_1)$ (`12` nodes) from the full `35`-node *ex-post* diagnostic $\mathcal{D}\_{\mathrm{diag}}$, apply **Brakes 1–4** and falsifiers $F\_1$–$F\_5$ (Ch. 50 §9.3, §9.5.1), and flag where endogenous loss tables ($\lambda \to 1^-$) and slow or exhaustible stocks break flow-based rules.
 
-Imagine a packed rodeo stadium where fewer than half the spectators bought tickets, and miles offshore a fleet hauls full nets from the last dense school of cod right before the fishery collapses. In both scenes, raw counts look convincing while individualized proof, physical slack, and accountable rules quietly come apart.
+In a packed rodeo stadium, fewer than half the spectators bought tickets; miles offshore, a fleet hauls full nets from the last dense school of cod right before the fishery collapses. In both scenes, raw counts look convincing while individualized proof, physical slack, and accountable rules quietly come apart.
 
 All twelve `(1, 1, 1)` configurations of Stratum VII are anchored by a **designation recorded rather than derived** on `T7Liability`. They hold one local guard on each axis inside the **mixed-radix Hamming graph** $H(3, 2, 2) = K\_3 \square K\_2 \square K\_2$ (`12` vertices, `24` edges, `4` vertex-disjoint triangles, non-bipartite, meaning it contains odd cycles): three epistemic guards (`T1`, `T2`, `T3`) crossed with the four vital–governance pairs (`T4` or `T5` with `T6` or `T7`).
 
@@ -26,7 +26,7 @@ Under `T1Framing`, civil adjudication (`{T1, T4, T7}`, legacy `L32`) and its com
 
 ### 1.1 Two thresholds, three standards, and individualized weight
 
-Picture a courtroom choosing between wrongly convicting an innocent person and wrongly freeing a guilty one. Two decision rules separate economic choices from legal burdens.
+Weighing a wrongful conviction against a wrongful acquittal exposes the gap between economic choices and legal burdens.
 
 Cost–loss sets $p^\ast\_{\mathrm{CL}} = \min(1, C/(\eta L\_{\mathrm{loss}}))$ ($C, L\_{\mathrm{loss}} > 0$, $\eta \in (0, 1]$, where $L\_{\mathrm{loss}}$ is preventable loss, distinct from wrongful-acquittal cost $L\_{\mathrm{FN}}$ and tort harm $L$). Expected regret sets $p^\ast\_{\mathrm{PK}} = C\_{\mathrm{FP}}/(C\_{\mathrm{FP}} + L\_{\mathrm{FN}}) \in (0, 1)$. Both match if and only if $\eta L\_{\mathrm{loss}} > C$ and $C\_{\mathrm{FP}}/L\_{\mathrm{FN}} = C/(\eta L\_{\mathrm{loss}} - C)$.
 
@@ -54,7 +54,7 @@ Although the Grush–Saunby memo was excluded at trial, other cost-benefit proof
 
 ### 1.3 Constitutional pre-commitments, proportionality, and supermajority cores
 
-Think of a town charter forbidding a narrow temporary majority from rewriting election rules overnight. Under `T7Liability`, a constitution acts as Elster's (1979) pre-commitment device. Bans on retroactive (*ex post facto*) laws and targeted punishments lock validity windows before outcomes arrive, while bicameral and judicial vetoes add conjunctive gates.
+A town charter that forbids a narrow temporary majority from rewriting election rules overnight illustrates constitutional restraint. Under `T7Liability`, a constitution acts as Elster's (1979) pre-commitment device. Bans on retroactive (*ex post facto*) laws and targeted punishments lock validity windows before outcomes arrive, while bicameral and judicial vetoes add conjunctive gates.
 
 Two distinct cybernetic channels keep warnings alive without confusing roles. **Beer's (1979) sporadic `System 3*` ($S3^\ast$) operational audit** (distinct from Stratum `S3` and triad axes $S\_{\mathrm{epi}}, S\_{\mathrm{vital}}, S\_{\mathrm{gov}}$) checks ground records directly under `T3Archive`. Separately, **Beer's (1972) ascending algedonic bypass** routes urgent frontline harm alerts outside middle-management vetoes (`T5`) with zero status discounting ($\delta\_{\mathrm{status}} = 0$).
 
@@ -76,11 +76,11 @@ $$F^{-1}(1 - q\_{\mathrm{sup}}) \le x \le F^{-1}(q\_{\mathrm{sup}}).$$
 
 As $q\_{\mathrm{sup}} \to (1/2)^+$, the core narrows to the median; higher $q\_{\mathrm{sup}}$ protects minorities from quick reversals while raising decision costs (Buchanan & Tullock 1962). In $d \ge 2$ dimensions with continuous convex preferences on a closed, bounded (**compact**) convex space, Helly's theorem (saying overlapping convex sets in $d$ dimensions need every $(d + 1)$ of them to overlap to share one common point) guarantees a **nonempty core** (at least one policy that no coalition can beat) under **strict** defeat ($> q\_{\mathrm{sup}}$) at $q\_{\mathrm{sup}} \ge d/(d + 1)$. With three voters on a triangle ($d = 2$), any two-voter majority beats every point under **weak** defeat ($\ge 2/3$), whereas strict defeat ($> 2/3$) fails once $d \ge 3$.
 
-Even single-subject anti-bundling rules ($d = 1$ per vote) cannot stop **sequential inter-bill logrolling** (trading votes across separate bills, including forum budgets or appointments) or minority blocking-coalition entrenchment. Moreover, $F$ counts only enfranchised voters, exporting harm onto outsiders across $\Theta\_{\mathrm{basin}}$. Breaking dead-hand immunity requires **justiciable transboundary *locus standi*** (legal right to sue, with independent future-cohort representatives and anti-collusion non-preclusion so sham representative suits cannot bar real victims), **pre-dispute independent forum budgets and appointments**, mandatory sunsets for emergency powers (never for safety ratchets), and **subsidized, fee-waived public-interest access** covering expert discovery costs, paired with bars on loser-pays, retaliatory lawsuits (**SLAPPs**, Ch. 76), and gag settlements (fee-waived access per Ch. 50 §9.7.3; zero witness tolls per Ch. 93).
+Even single-subject anti-bundling rules ($d = 1$ per vote) cannot stop **sequential inter-bill logrolling** (trading votes across separate bills, including forum budgets or appointments) or minority blocking-coalition entrenchment. $F$ also counts only enfranchised voters, exporting harm onto outsiders across $\Theta\_{\mathrm{basin}}$. Breaking dead-hand immunity requires **justiciable transboundary *locus standi*** (legal right to sue, with independent future-cohort representatives and anti-collusion non-preclusion so sham representative suits cannot bar real victims), **pre-dispute independent forum budgets and appointments**, mandatory sunsets for emergency powers (never for safety ratchets), and **subsidized, fee-waived public-interest access** covering expert discovery costs, paired with bars on loser-pays, retaliatory lawsuits (**SLAPPs**, Ch. 76), and gag settlements (fee-waived access per Ch. 50 §9.7.3; zero witness tolls per Ch. 93).
 
 ### 1.4 Decision bounds, interval dominance, and $T\_1$ block closure
 
-Imagine deciding whether to ban a risky chemical when science gives only a range of harm probabilities $[p\_L, p\_U]$. At the upper boundary, $C \ge \eta L\_{\mathrm{loss}}$ clamps $p^\ast\_{\mathrm{CL}} = 1$, whereas **incommensurable harms** (like non-reciprocal lethal risks in *Grimshaw*) sit outside cost–loss pricing.
+Deciding whether to ban a risky chemical when science gives only a range of harm probabilities $[p\_L, p\_U]$ pushes cost–loss formulas to their edge. At the upper boundary, $C \ge \eta L\_{\mathrm{loss}}$ clamps $p^\ast\_{\mathrm{CL}} = 1$, whereas **incommensurable harms** (like non-reciprocal lethal risks in *Grimshaw*) sit outside cost–loss pricing.
 
 For divisible reversible acts with avoidable-loss bounds $[L\_t, U\_t] := [p\_L \eta L\_{\mathrm{loss}}, p\_U \eta L\_{\mathrm{loss}}]$, if $C < L\_t$ or $L\_t = C < U\_t$, Regime I acts fully ($a = 1$); if $U\_t \le C$, Regime I takes no action ($a = 0$). Conflicted loss tables ($L\_{\mathrm{inst}} < L\_{\mathrm{affected}}$) anchor on independent affected-party bounds $p^\ast\_L = C/(\eta L\_{\mathrm{affected}})$. Strict interior straddles ($L\_t < C < U\_t$) enter Regime II minimax regret $a^\ast\_{\mathrm{MMR}} = (U\_t - C)/(U\_t - L\_t)$, while irreversible stakes enter Regime III refusal, exclusion, or escalation.
 
@@ -88,7 +88,7 @@ Rounding out the $T\_1$ block, `{T1, T4, T6}` pairs environmental framing and co
 
 ## 2. Severity-tested statutory thresholds ($T\_2$ with $T\_4, T\_5$ and $T\_6, T\_7$)
 
-Think of inspecting bridge cables under load instead of trusting averages on paper. Under `T2Severity`, severe statistical testing replaces `T1Framing` across four pairs:
+Inspecting bridge cables under load tests real strength instead of trusting averages on paper. Under `T2Severity`, severe statistical testing replaces `T1Framing` across four pairs:
 
 - **`{T2, T4, T6}` (exogenous):** Severe tail testing paired with convex scaling (`T4`, where Jensen gap $\Delta\_J$ diverges for quadratic-or-faster convex $\phi$ under heavy-tail index $1 < \alpha \le 2$; for $\alpha \le 1$, $\mathbb{E}[X]$ itself diverges) and offset markets (`T6`). Fails when offsets price $\phi(\mathbb{E}[X])$ rather than $\mathbb{E}[\phi(X)]$.
 - **`{T2, T4, T7}` (endogenous):** Dose-tail and engineering-margin testing bound directly to strict liability, $1/p\_{\mathrm{detect}}$ multipliers, and non-preemptive tort floors (`T7`).
