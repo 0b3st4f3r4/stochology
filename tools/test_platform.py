@@ -308,9 +308,12 @@ class TestStochCorpusHelpers(unittest.TestCase):
         self.assertEqual(sc.chapter_part(50), "IV")
         self.assertEqual(sc.chapter_part(51), "V")
         self.assertEqual(sc.chapter_part(85), "V")
-        self.assertEqual(sc.chapter_part(86), "VI")
-        self.assertEqual(sc.chapter_part(93), "VII")
-        self.assertEqual(sc.chapter_part(100), "Other")
+        self.assertEqual(sc.chapter_part(86), "V")
+        self.assertEqual(sc.chapter_part(90), "V")
+        self.assertEqual(sc.chapter_part(91), "VI")
+        self.assertEqual(sc.chapter_part(98), "VII")
+        self.assertEqual(sc.chapter_part(104), "VII")
+        self.assertEqual(sc.chapter_part(105), "Other")
 
     def test_citation_and_source_dedup_helpers(self) -> None:
         import _stoch_corpus as sc
@@ -1736,13 +1739,13 @@ class TestTier0To3UiUxAndHygiene(unittest.TestCase):
                 continue
             mh = re.search(r"^#\s+(.+)$", raw, re.M)
             self.assertIsNotNone(mh, f"Missing H1 in {p.name}")
-            sub = re.sub(r"^(?:S[1-7]R[1-5]:\s*|Appendix\s+[A-G]\s*[—-]\s*)", "", mh.group(1).strip()).upper()
+            sub = re.sub(r"^(?:S[0-7]R[1-5]:\s*|Appendix\s+[A-G]\s*[—-]\s*)", "", mh.group(1).strip()).upper()
             gm = grp_re.search(ms.group(0))
             self.assertIsNotNone(gm, f"Missing translate(148, 0) group in {p.name}")
             txts = [html.unescape(m.group(1)).strip() for m in txt_re.finditer(gm.group(1))]
             self.assertEqual(txts[2], sub, f"Hero Line 3 mismatch in {p.name}")
             checked += 1
-        self.assertEqual(checked, 106)
+        self.assertEqual(checked, 111)
 
     def test_translated_editions_ship_spectrum_js_for_dark_plates(self) -> None:
         """Verify translated editions ship spectrum.js so dark-mode SVG plate filters load."""
@@ -1792,7 +1795,7 @@ class TestTier0To3UiUxAndHygiene(unittest.TestCase):
         self.assertIn("…", rendered_ldots)
 
     def test_pdf_margin_ruler_plan_and_labels(self) -> None:
-        """Verify PDF margin-ruler exclusions, inner chapter (0..1) and outer Ch. 00..99 (0..1) indexing."""
+        """Verify PDF margin-ruler exclusions, inner chapter (0..1) and outer Ch. 00..104 (0..1) indexing."""
         checks_dir = str(ROOT / ".github" / "checks")
         if checks_dir not in sys.path:
             sys.path.insert(0, checks_dir)
@@ -1806,7 +1809,7 @@ class TestTier0To3UiUxAndHygiene(unittest.TestCase):
         e_prol = TocEntry("00 — Prologue", "00-preface", "00-preface.html", "front", "Front Matter", None)
         e_p1_i = TocEntry("Part I — Introduction", "part-i-introduction", "part-i-introduction.html", "part-i", "Part I", None)
         e_ch01 = TocEntry("01 — Deciding", "01-deciding", "01-deciding.html", "part-i", "Part I", None)
-        e_ch99 = TocEntry("99 — Unsealing", "99-unsealing", "99-unsealing.html", "part-vii", "Part VII", None)
+        e_ch99 = TocEntry("104 — Unsealing", "104-unsealing", "104-unsealing.html", "part-vii", "Part VII", None)
         e_p7_c = TocEntry("Part VII — Conclusion", "part-vii-conclusion", "part-vii-conclusion.html", "part-vii", "Part VII", None)
         e_appa = TocEntry("Appendix A", "appendix-a-mathematics", "appendix-a-mathematics.html", "appendices", "Appendices", None)
         parts = [
@@ -1824,7 +1827,7 @@ class TestTier0To3UiUxAndHygiene(unittest.TestCase):
             "doc-part-i-introduction": 14,
             "doc-01-deciding": 15,
             "part-part-vii": 17,
-            "doc-99-unsealing": 19,
+            "doc-104-unsealing": 19,
             "doc-part-vii-conclusion": 21,
             "part-appendices": 22,
             "doc-appendix-a-mathematics": 23,
@@ -1852,7 +1855,7 @@ class TestTier0To3UiUxAndHygiene(unittest.TestCase):
                 24: (1, 2),
             },
         )
-        # Outer all-chapters ruler spans Ch. 00 through Ch. 99 only (excludes TOC, Pres, Part VII Conclusion, App A).
+        # Outer all-chapters ruler spans Ch. 00 through Ch. 104 only (excludes TOC, Pres, Part VII Conclusion, App A).
         self.assertEqual(
             book_idx,
             {10: (0, 7), 11: (1, 7), 14: (2, 7), 15: (3, 7), 16: (4, 7), 19: (5, 7), 20: (6, 7)},
@@ -1916,7 +1919,7 @@ class TestTier0To3UiUxAndHygiene(unittest.TestCase):
         self.assertIn("@bottom-left { content: counter(page);", m_toc_left.group(1))
         self.assertIn("@bottom-right { content: counter(page);", m_toc_right.group(1))
 
-        # Edge case: no appendices and no post-Ch.99 conclusion falls back cleanly before closing plate & back cover
+        # Edge case: no appendices and no post-Ch.104 conclusion falls back cleanly before closing plate & back cover
         no_app_parts = [parts[0], parts[1]]
         no_app_spine = [e_prol, e_p1_i, e_ch01]
         no_app_dests = {
@@ -2169,7 +2172,7 @@ class TestH3ArchivalMetadataAndReleasePackager(unittest.TestCase):
         self.assertEqual(cff["version"], "1.0.0-rc.1")
         self.assertEqual(cff["date-released"], "2026-12-13")
         self.assertIn(
-            "35 canonical stratum-regime quotient chapters (7 strata x 5 Vandermonde exposure regimes) indexing 7 x 35 = 245 configurations across 12 published editions",
+            "5 dual meta-quotients plus 35 canonical stratum-regime quotient chapters (Stratum 0 plus 7 strata x 5 Vandermonde exposure regimes) indexing 35 + 7 x 35 = 280 configurations across 12 published editions",
             cff["abstract"],
         )
         self.assertNotIn("35-layer", cff["abstract"])

@@ -36,9 +36,9 @@ _VERDICT_RE = re.compile(
 _SPECIALIST_RE = re.compile(r"(?:^|\n)\s*(?:-\s*)?\*{0,2}Specialist\*{0,2}\s*:\s*`?([A-Za-z0-9._-]+)`?", re.IGNORECASE)
 _COMMIT_RE = re.compile(r"Commit\s+`([0-9a-f]{7,40})`", re.IGNORECASE)
 _WAVE_RE = re.compile(r"-w(\d+)(?:\.md)?$", re.IGNORECASE)
-_CH_DIR_RE = re.compile(r"^ch(\d{2})$", re.IGNORECASE)
-_CH_NAME_RE = re.compile(r"ch(\d{2})", re.IGNORECASE)
-_BOOK_SRC_CH_RE = re.compile(r"book-src/(\d{2})-", re.IGNORECASE)
+_CH_DIR_RE = re.compile(r"^ch(\d{2,3})$", re.IGNORECASE)
+_CH_NAME_RE = re.compile(r"ch(\d{2,3})", re.IGNORECASE)
+_BOOK_SRC_CH_RE = re.compile(r"book-src/(\d{2,3})-", re.IGNORECASE)
 _OPENCLAW_DATE_RE = re.compile(r"202612\d{2}")
 
 _KNOWN_SPECIALISTS = (

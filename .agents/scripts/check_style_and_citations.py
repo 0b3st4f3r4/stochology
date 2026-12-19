@@ -46,7 +46,7 @@ CONFUSABLE_LATIN_EXT_CODEPOINTS=_fs(ord(c) for c in "ıƖɑɡɢɩɪɴʀʋʏʙʜ�
 CONFUSABLE_GREEK_CHARS=_fs("ΑΒΕΖΗΙΚΜΝΟΡΤΥΧακνορυχιϲϹϳͿ")
 _AU=_fs("ΑΒΕΖΗΙΚΜΝΟΡΤΥΧϲϹϳͿο")
 _A2=[(k,_rc((r"(?:^|\.\s+)" if k.endswith(",") else r"\b")+k.replace("underscores","underscores?").replace(" ",r"\s+")+("" if k.endswith(",") else r"\b"),_I)) for k in ("delve into","tapestry","testament to","cornerstone of","multifaceted","paramount","pivotal role","it is worth noting","it is important to note","underscores the importance","moreover,","furthermore,")]
-_AX=_rc(r"\[(?:Prologue|Part\s+[IVX]+|Stratum\s+[IVX]+|Chapter\s+\d{2}|Appendix\s+[A-G])\s+\u2014[^\u2014\]]*\]\([^)\s]+?\.md(?:#[^)\s]+)?\)")
+_AX=_rc(r"\[(?:Prologue|Part\s+[IVX]+|Stratum\s+(?:0|[IVX]+)|Chapter\s+\d{2,3}|Appendix\s+[A-G])\s+\u2014[^\u2014\]]*\]\([^)\s]+?\.md(?:#[^)\s]+)?\)")
 _AD,_A9=_rc(r"<(/?)([A-Za-z][A-Za-z0-9-]*)(?=[\s/>]|$)"),_rc(r"[A-Za-z_:][A-Za-z0-9_.:-]*")
 _AE,_AS=_fs(("foreignobject","desc","title")),_fs(("text","tspan"))
 _AF=_fs(("svg",))|_AE|_AS

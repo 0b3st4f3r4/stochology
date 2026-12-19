@@ -2,11 +2,11 @@
 
 Unlike a bad software update you can undo before lunch, a prison sentence, a floodplain dam approval, and an emergency response to an overheating nuclear reactor all cross a one-way door: once harm lands, no apology restores lost years, flooded homes, or contaminated water.
 
-Stratum VII (`T7*`, Chapters `81`–`85`) tests Stochology at that one-way door. Its thirty-five configurations follow the Vandermonde partition (`12 + 9 + 9 + 4 + 1 = 35`: `15` endogenous containing `T7*` and `20` exogenous) across five exposure-regime chapters: [S7R1 (Trans-Triadic Keystone)](81-s7-r1-legal-keystones.md), [S7R2 (Governance Axial Exposure)](82-s7-r2-legal-governance-exposure.md), [S7R3 (Vital Axial Exposure)](83-s7-r3-legal-vital-exposure.md), [S7R4 (Epistemic Axial Exposure)](84-s7-r4-legal-epistemic-exposure.md), and [S7R5 (Pure Epistemic Concentration)](85-s7-r5-legal-pure-epistemic.md).
+Stratum VII (`T7*`, Chapters `86`–`90`) tests Stochology at that one-way door. Its thirty-five configurations follow the Vandermonde partition (`12 + 9 + 9 + 4 + 1 = 35`: `15` endogenous containing `T7*` and `20` exogenous) across five exposure-regime chapters: [S7R1 (Trans-Triadic Keystone)](86-s7-r1-legal-keystones.md), [S7R2 (Governance Axial Exposure)](87-s7-r2-legal-governance-exposure.md), [S7R3 (Vital Axial Exposure)](88-s7-r3-legal-vital-exposure.md), [S7R4 (Epistemic Axial Exposure)](89-s7-r4-legal-epistemic-exposure.md), and [S7R5 (Pure Epistemic Concentration)](90-s7-r5-legal-pure-epistemic.md).
 
 Together, these five chapters anchor Stratum VII on `T7Liability` (legally enforceable accountability when actions cause harm) as a **designation recorded rather than derived** around one rule: **when an outcome cannot be undone, ask who bears the ruin if the estimate fails, and what hard stop fires before impact.**
 
-Under the **Arrow Test** (`00`, `70`, `86`), irreversible systems reveal the sharpest gap between people who collect benefits and people who absorb ruin. Treating harmed communities, defendants, or exposed neighbors as statistical rounding errors drives **cognitive precarization** (`00`, `20`, `40`): stripping them of standing, voice, and time to challenge a decision before it locks in.
+Under the **Arrow Test** (`00`, `75`, `91`), irreversible systems reveal the sharpest gap between people who collect benefits and people who absorb ruin. Treating harmed communities, defendants, or exposed neighbors as statistical rounding errors drives **cognitive precarization** (`00`, `20`, `40`): stripping them of standing, voice, and time to challenge a decision before it locks in.
 
 ## What the five regimes reveal at the irreversible scale
 
@@ -20,11 +20,11 @@ Each regime tracks local guard counts $k\_1$ (epistemic), $k\_2$ (vital), and $k
 
 In the multilayer dependency graph $\mathcal{G}\_1$, the canonical map $\pi: V(P\_7 \square J(7, 3)) \to V(\mathcal{G}\_1)$ is a **set-level surjection** (every one of the `35` chapters receives at least one of the `245` configurations), **not a graph homomorphism** (edges do not automatically copy across). Direct parents wire Stratum VII exactly as each chapter's opening blockquote records:
 
-- **[S7R1](81-s7-r1-legal-keystones.md)** inherits from [S3R2](62-s3-r2-living-governance-exposure.md), [S4R2](67-s4-r2-clinical-governance-exposure.md), [S5R1](71-s5-r1-archival-keystones.md), and [S6R1](76-s6-r1-strategic-keystones.md).
-- **[S7R2](82-s7-r2-legal-governance-exposure.md)** builds on [S1R2](52-s1-r2-physical-governance-exposure.md), [S3R4](64-s3-r4-living-epistemic-exposure.md), and [S7R1](81-s7-r1-legal-keystones.md).
-- **[S7R3](83-s7-r3-legal-vital-exposure.md)** builds on [S5R3](73-s5-r3-archival-vital-exposure.md), [S6R3](78-s6-r3-strategic-vital-exposure.md), and [S7R1](81-s7-r1-legal-keystones.md).
-- **[S7R4](84-s7-r4-legal-epistemic-exposure.md)** builds on [S1R4](54-s1-r4-physical-epistemic-exposure.md), [S2R3](58-s2-r3-formal-vital-exposure.md), [S6R4](79-s6-r4-strategic-epistemic-exposure.md), and [S7R1](81-s7-r1-legal-keystones.md).
-- **[S7R5](85-s7-r5-legal-pure-epistemic.md)** builds on [S6R5](80-s6-r5-strategic-pure-epistemic.md), [S7R1](81-s7-r1-legal-keystones.md), and intra-stratum sibling [S7R3](83-s7-r3-legal-vital-exposure.md).
+- **[S7R1](86-s7-r1-legal-keystones.md)** inherits from [S3R2](67-s3-r2-living-governance-exposure.md), [S4R2](72-s4-r2-clinical-governance-exposure.md), [S5R1](76-s5-r1-archival-keystones.md), and [S6R1](81-s6-r1-strategic-keystones.md).
+- **[S7R2](87-s7-r2-legal-governance-exposure.md)** builds on [S1R2](57-s1-r2-physical-governance-exposure.md), [S3R4](69-s3-r4-living-epistemic-exposure.md), and [S7R1](86-s7-r1-legal-keystones.md).
+- **[S7R3](88-s7-r3-legal-vital-exposure.md)** builds on [S5R3](78-s5-r3-archival-vital-exposure.md), [S6R3](83-s6-r3-strategic-vital-exposure.md), and [S7R1](86-s7-r1-legal-keystones.md).
+- **[S7R4](89-s7-r4-legal-epistemic-exposure.md)** builds on [S1R4](59-s1-r4-physical-epistemic-exposure.md), [S2R3](63-s2-r3-formal-vital-exposure.md), [S6R4](84-s6-r4-strategic-epistemic-exposure.md), and [S7R1](86-s7-r1-legal-keystones.md).
+- **[S7R5](90-s7-r5-legal-pure-epistemic.md)** builds on [S6R5](85-s6-r5-strategic-pure-epistemic.md), [S7R1](86-s7-r1-legal-keystones.md), and intra-stratum sibling [S7R3](88-s7-r3-legal-vital-exposure.md).
 
 Combined, Stratum VII's five dependency cones cover `29` of the `35` Part V quotients (`|Cone(S7R5)| = 24`; missing `S1R3`, `S3R3`, `S3R5`, `S4R4`, `S4R5`, and `S5R4`). Separately, the full thirty-five-node corpus closes the **strictly *ex post*** diagnostic pair $\mathcal{D}\_{\mathrm{diag}} = (M\_{\mathrm{Leontief}}, \Theta\_{\mathrm{basin}})$ and cumulative audit $M\_{\mathrm{cumulative}}^{(1..35)}$, never used as a live control law.
 
@@ -32,11 +32,11 @@ Combined, Stratum VII's five dependency cones cover `29` of the `35` Part V quot
 
 | Quotient / Chapter | Regime & Fiber (Endogenous/Exogenous) | Problem Resolved |
 | :--- | :--- | :--- |
-| [S7R1 (Ch. 81)](81-s7-r1-legal-keystones.md) | `R1` Keystone · `12 (6/6)` | Legal case weight $V > 0$ (distinct from vital axis), Hand tail liability, supermajority cores, Ostrom principles, and planetary ceilings (`L32`, `L35`). |
-| [S7R2 (Ch. 82)](82-s7-r2-legal-governance-exposure.md) | `R2` Governance Exposure · `9 (0/9)` | Non-stationary hydrology, heavy-tailed extremes, Nordhaus (2011) dismal divergence (for tail-decay exponent $a > 0$ and relative risk aversion $b$, expected *marginal* utility diverges at $b \ge a$ while expected *total* utility magnitude diverges at $b \ge a + 1$), and levee-effect zoning under $k\_3 = 0$. |
-| [S7R3 (Ch. 83)](83-s7-r3-legal-vital-exposure.md) | `R3` Vital Exposure · `9 (6/3)` | Blackstone loss ratio, forensic likelihood ratios, Chouldechova's (2017) impossibility trilemma, and custody collapse under $k\_2 = 0$ (`L31`). |
-| [S7R4 (Ch. 84)](84-s7-r4-legal-epistemic-exposure.md) | `R4` Epistemic Exposure · `4 (3/1)` | Asynchronous deterministic crash impossibility (**FLP**, $f \ge 1$), **partially synchronous Byzantine replication** (servers agreeing even if up to $f$ lie or crash once message delays stay bounded: $n \ge 3f + 1$ total replicas, **quorum**, minimum agreeing group, $n - f \ge 2f + 1$), **retry storms** (floods of repeated requests), Hurst persistence, common-cause barriers, and **SCRAM** (emergency reactor shutdown) under $k\_1 = 0$ (`L33`, `L34`). |
-| [S7R5 (Ch. 85)](85-s7-r5-legal-pure-epistemic.md) | `R5` Pure Epistemic · `1 (0/1)` | Supreme Court jurimetrics, docket selection, appreciative cybernetics, and joint collapse under `(3, 0, 0)`. |
+| [S7R1 (Ch. 86)](86-s7-r1-legal-keystones.md) | `R1` Keystone · `12 (6/6)` | Legal case weight $V > 0$ (distinct from vital axis), Hand tail liability, supermajority cores, Ostrom principles, and planetary ceilings (`L32`, `L35`). |
+| [S7R2 (Ch. 87)](87-s7-r2-legal-governance-exposure.md) | `R2` Governance Exposure · `9 (0/9)` | Non-stationary hydrology, heavy-tailed extremes, Nordhaus (2011) dismal divergence (for tail-decay exponent $a > 0$ and relative risk aversion $b$, expected *marginal* utility diverges at $b \ge a$ while expected *total* utility magnitude diverges at $b \ge a + 1$), and levee-effect zoning under $k\_3 = 0$. |
+| [S7R3 (Ch. 88)](88-s7-r3-legal-vital-exposure.md) | `R3` Vital Exposure · `9 (6/3)` | Blackstone loss ratio, forensic likelihood ratios, Chouldechova's (2017) impossibility trilemma, and custody collapse under $k\_2 = 0$ (`L31`). |
+| [S7R4 (Ch. 89)](89-s7-r4-legal-epistemic-exposure.md) | `R4` Epistemic Exposure · `4 (3/1)` | Asynchronous deterministic crash impossibility (**FLP**, $f \ge 1$), **partially synchronous Byzantine replication** (servers agreeing even if up to $f$ lie or crash once message delays stay bounded: $n \ge 3f + 1$ total replicas, **quorum**, minimum agreeing group, $n - f \ge 2f + 1$), **retry storms** (floods of repeated requests), Hurst persistence, common-cause barriers, and **SCRAM** (emergency reactor shutdown) under $k\_1 = 0$ (`L33`, `L34`). |
+| [S7R5 (Ch. 90)](90-s7-r5-legal-pure-epistemic.md) | `R5` Pure Epistemic · `1 (0/1)` | Supreme Court jurimetrics, docket selection, appreciative cybernetics, and joint collapse under `(3, 0, 0)`. |
 
 ## Unsettled boundaries
 

@@ -2,8 +2,8 @@
 name: redteam-gov
 description: >-
   Strictly adversarial institutional, legal, and governance red-team auditor for
-  Stochology (Ch. 40, Part IV Chs. 48-50, Part V Strata S6-S7 Chs. 76-85, and
-  Part VII Chs. 93-98). Hunts capture vectors, algedonic-channel spoofing,
+  Stochology (Ch. 40, Part IV Chs. 48-50, Part V Strata S6-S7 Chs. 81-90, and
+  Part VII Chs. 98-103). Hunts capture vectors, algedonic-channel spoofing,
   Goodhart gaming of Reflexive Brakes 1-4, and falsifier loopholes. Never
   compliments the text.
 ---
@@ -29,14 +29,14 @@ Before auditing any target, read:
 ## 4. Adversarial Attack Vectors (Checklist)
 
 1. **`T1` Framing & Premise Rigging (`PRI`) Exploits:**
-   - How can an actor rig the denominator, partition boundaries, baseline vintage, or reference class before `T1` seals? Does attested `reopen` create a weaponized delay loop (`Ch. 93`, `97`)?
+   - How can an actor rig the denominator, partition boundaries, baseline vintage, or reference class before `T1` seals? Does attested `reopen` create a weaponized delay loop (`Ch. 98`, `102`)?
 2. **Algedonic Channel (`\delta_{status} = 0`) & Compliance DoS (`Ch. 49`, `95`):**
    - **Alert Flood / Spoofing Attack:** Can hostile managers or bots flood the channel with near-threshold noise to exhaust the `e`-process wealth budget (`E_trip`) or saturate human reviewers past $C_{\mathrm{human}} \approx 10\text{ bits/s}$ (`Compliance DoS`)?
    - **Retaliatory Redefinition:** Even if $\delta_{\mathrm{status}} = 0$ holds inside the telemetry log, how can institutions punish whistleblowers off-ledger (reassignment, scope starvation, double-bind traps $\mathrm{DB}_t$)?
 3. **Gaming Reflexive Brakes 1–4 (`Ch. 50` §9.3):**
    - *Brake 1:* Can modelers game `RES_CORP` + width constraints via selective stratification or synthetic regime splitting?
    - *Brake 2:* When does Scarf–Samuelson hoarding suppression get weaponized as "efficiency" to strip vital buffers before heavy-tail shocks?
-   - *Brake 3:* How can executives manufacture artificial urgency ($\mathrm{TTS}_{\mathrm{survival}} < \tau_{\mathrm{bureaucratic}}$) to force permanent `kairós` fast-path exceptions (`Ch. 97`) while evading post-hoc review?
+   - *Brake 3:* How can executives manufacture artificial urgency ($\mathrm{TTS}_{\mathrm{survival}} < \tau_{\mathrm{bureaucratic}}$) to force permanent `kairós` fast-path exceptions (`Ch. 102`) while evading post-hoc review?
    - *Brake 4:* Does any chapter covertly re-introduce $\mathcal{D}_{\mathrm{diag}}$ or scalar thresholds as de facto optimization targets or bureaucratic checklists?
 4. **Incentives, Limited Liability & Risk Externalization (`Ch. 40`, `48`, `78`, `80`, `82`, `96`):**
    - Can firms evade $B_{\mathrm{solvency}}$ surcharges, clawbacks, or $(X-K)_+$ liability caps through corporate shell splitting, subsidiary bankruptcy, or cross-perimeter arbitrage ($\Theta_{\mathrm{basin}}$)?
@@ -44,7 +44,7 @@ Before auditing any target, read:
 5. **Pre-Registered Falsifiers ($F_1$–$F_5$) & Sunset Clauses (`Ch. 50` §9.5, `82`, `85`, `97`):**
    - Can institutions exploit the inconclusive zone $(d_{\mathrm{crit}}^{\mathrm{obs}}, d_{\mathrm{corrob}}^{\mathrm{obs}})$ or $F_2$'s exposure gate to run perpetual "non-informative" pilots?
    - Stress-test sunset clauses, constitutional supermajority hysteresis, `CARE`/`FPIC` governance, and Black's `"multiple accountability disorder"` in polycentric forums.
-6. **Generator–Oracle Circularity (`Ch. 56`, `95`, `03-ai-custody-workflow.md`):**
+6. **Generator–Oracle Circularity (`Ch. 61`, `100`, `03-ai-custody-workflow.md`):**
    - Can automated verification gauntlets ($V_{\mathrm{gauntlet}} \subseteq \Omega_{\mathrm{spec}}$) be gamed by mocking integrations, overfitting to test coverage metrics, or generating self-congratulatory test suites inside the same agent context while ignoring $\Omega_{\mathrm{unspec}}$?
 7. **Operator Epistemic Atrophy (`Ch. 49`, `75`):**
    - Even when frontline workers retain nominal override authority ($\delta_{\mathrm{status}} = 0$), does passive automation atrophy reduce retained adroitness below $a^\star_{\mathrm{skill}}$, leaving $\tau_{\mathrm{detect}} > T_{\mathrm{rem}}^{\mathrm{detect}}$ and turning override protections into dead letters?

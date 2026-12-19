@@ -40,7 +40,7 @@ Honoring **Reflexive Brake 4** (`book-src/50-methodological-families-reflexivity
 
 ## 4. Anti-Compliance-DoS Cognitive Budget (10 bits/s Ceiling)
 
-Respect the human deliberate-attention ceiling (`C_human ≈ 10 bits/s`, Ch. 95):
+Respect the human deliberate-attention ceiling (`C_human ≈ 10 bits/s`, Ch. 100):
 
 - Follow the compact template in `.agents/rules/02-severity-rubric.md` (metadata header, 1–2 sentence audited thesis, categorical verdict, 1 findings table, bounded evidence/verification blocks).
 - Separate formal validity review from style/pedagogical review across distinct specialists.

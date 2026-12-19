@@ -9,7 +9,7 @@ description: >-
 
 # Non-Compensatory Leontief Triage Panel (`/synthesize-triage`)
 
-Consolidates multi-agent review outputs into one decision panel under **Phase 4 (Non-Compensatory Synthesis)** while respecting the `10 bits/s` Anti-Compliance-DoS ceiling (`Ch. 95`) and **Reflexive Brake 4** (`00-constitution.md`: zero numeric scores or averages).
+Consolidates multi-agent review outputs into one decision panel under **Phase 4 (Non-Compensatory Synthesis)** while respecting the `10 bits/s` Anti-Compliance-DoS ceiling (`Ch. 100`) and **Reflexive Brake 4** (`00-constitution.md`: zero numeric scores or averages).
 
 ## Procedure
 

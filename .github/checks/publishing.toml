@@ -6,7 +6,7 @@
 [site]
 domain = "stochology.org"
 github_pages_safe_mib = 950.0
-expected_edition_file_count = 143
+expected_edition_file_count = 149
 valid_themes = [
     "light",
     "dark",
@@ -143,7 +143,7 @@ tint = "#f5efd8"
 dark = "#000000"
 bright = "#f2cb4b"
 short = "PART V · MULTILAYER"
-range = "CHAPTERS 51–85 · 35 ORDERS"
+range = "CHAPTERS 51–90 · 5 META + 35 ORDERS"
 
 [pdf.part_styles.part-vi]
 roman = "VI"
@@ -152,7 +152,7 @@ tint = "#f9ebe2"
 dark = "#000000"
 bright = "#ffa14d"
 short = "PART VI · TRAJECTORY OF AIM"
-range = "CHAPTERS 86–92 · T1–T7"
+range = "CHAPTERS 91–97 · T1–T7"
 
 [pdf.part_styles.part-vii]
 roman = "VII"
@@ -161,7 +161,7 @@ tint = "#f8e5e5"
 dark = "#000000"
 bright = "#ff8078"
 short = "PART VII · SUPERPOSED AIM"
-range = "CHAPTERS 93–99 · INTERFERENCE"
+range = "CHAPTERS 98–104 · INTERFERENCE"
 
 [pdf.part_styles.appendices]
 roman = "A–G"
@@ -171,6 +171,12 @@ dark = "#000000"
 bright = "#cbd5e1"
 short = "APPENDICES"
 range = "APPENDICES A–G"
+
+[pdf.stratum_styles.0]
+roman = "0"
+orders = "S0R1–S0R5"
+accent = "#475569"
+tint = "#f1f4f8"
 
 [pdf.stratum_styles.1]
 roman = "I"
@@ -215,6 +221,7 @@ accent = "#b91c1c"
 tint = "#f8e5e5"
 
 [pdf.roman_to_stratum]
+0 = 0
 i = 1
 ii = 2
 iii = 3

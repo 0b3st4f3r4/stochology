@@ -42,7 +42,7 @@ class CheckResult:
 
 
 def _check_01_pinsker_fluency_cap() -> CheckResult:
-    """Ch. 95 §1: Pinsker fixed-budget power ceiling as KL(Q_s || P_0) -> 0+."""
+    """Ch. 100 §1: Pinsker fixed-budget power ceiling as KL(Q_s || P_0) -> 0+."""
     m, d_kl = sp.symbols("m d_kl", positive=True)
     pinsker_bound = sp.sqrt(m * d_kl / 2)
     bretagnolle_huber = sp.sqrt(1 - sp.exp(-m * d_kl))
@@ -70,7 +70,7 @@ def _check_01_pinsker_fluency_cap() -> CheckResult:
 
     return CheckResult(
         id="M01",
-        chapter_ref="Ch. 28, Ch. 95 §1",
+        chapter_ref="Ch. 28, Ch. 100 §1",
         name="Pinsker fixed-budget fluency power cap",
         passed=True,
         symbolic_note="lim_{D_KL->0+} sqrt(m*D_KL/2) = 0; Bretagnolle-Huber lim = 0; d/dD_KL > 0",
@@ -79,7 +79,7 @@ def _check_01_pinsker_fluency_cap() -> CheckResult:
 
 
 def _check_02_wald_sequential_latency() -> CheckResult:
-    """Ch. 95 §1: Sequential expected stopping time lower bound under Q_s (i.i.d. cues)."""
+    """Ch. 100 §1: Sequential expected stopping time lower bound under Q_s (i.i.d. cues)."""
     alpha_t, beta_t, d_kl = sp.symbols("alpha_t beta_t d_kl", positive=True)
     num = (1 - beta_t) * sp.log((1 - beta_t) / alpha_t) + beta_t * sp.log(beta_t / (1 - alpha_t))
     wald_lb = num / d_kl
@@ -102,7 +102,7 @@ def _check_02_wald_sequential_latency() -> CheckResult:
 
     return CheckResult(
         id="M02",
-        chapter_ref="Ch. 95 §1",
+        chapter_ref="Ch. 100 §1",
         name="Sequential fluency latency lower bound (Wald/Kullback-Leibler/Kaufmann)",
         passed=True,
         symbolic_note="E_Qs[N] >= d_bin(1-beta_test||alpha_test)/D_KL with d/dD_KL = -num/D_KL^2 < 0",
@@ -157,7 +157,7 @@ def _check_03_adroitness_latency_floor() -> CheckResult:
 
     return CheckResult(
         id="M03",
-        chapter_ref="Ch. 47, Ch. 49 §§8.2.2, 8.6.1; Ch. 75",
+        chapter_ref="Ch. 47, Ch. 49 §§8.2.2, 8.6.1; Ch. 80",
         name="Adroitness physical latency decay, floor a*_skill & joint threshold",
         passed=True,
         symbolic_note="d(tau)/da < 0, d(tau)/d(delta_status) > 0; (1-delta)*a >= a*_skill solves discrete clearance",
@@ -166,7 +166,7 @@ def _check_03_adroitness_latency_floor() -> CheckResult:
 
 
 def _check_04_regime3_survival_scaling() -> CheckResult:
-    """Ch. 84 §2.2: Non-ergodic Poisson ruin scaling under throughput multiplier M."""
+    """Ch. 89 §2.2: Non-ergodic Poisson ruin scaling under throughput multiplier M."""
     lam0, p_ruin, W, M = sp.symbols("lam0 p_ruin W M", positive=True)
     S1 = sp.exp(-lam0 * p_ruin * W)
     SM = sp.exp(-M * lam0 * p_ruin * W)
@@ -181,7 +181,7 @@ def _check_04_regime3_survival_scaling() -> CheckResult:
 
     return CheckResult(
         id="M04",
-        chapter_ref="Ch. 41 §5, Ch. 84 §2.2",
+        chapter_ref="Ch. 41 §5, Ch. 89 §2.2",
         name="Regime III Poisson survival scaling S(W; M) = S(W; 1)^M",
         passed=True,
         symbolic_note="S(W;M) - S(W;1)^M = 0; lim_{M->oo} S(W;M) = 0; d(1-S)/dM > 0",
@@ -318,7 +318,7 @@ def _check_08_chamfered_cube_volume() -> CheckResult:
         mc = float(np.mean(sums <= b_val))
         _require(abs(mc - exact) < 0.004, f"MC volume {mc} deviated from exact {exact}")
 
-    # Ch. 95 §2 reserved governance box [tau,1]^2 x [B_gov_min/k_gov, 1] inclusion-exclusion check
+    # Ch. 100 §2 reserved governance box [tau,1]^2 x [B_gov_min/k_gov, 1] inclusion-exclusion check
     tau_s, b_gov_s, k_gov_s, k_epi_s, k_vit_s, d_cut_s = sp.symbols(
         "tau_s b_gov_s k_gov_s k_epi_s k_vit_s d_cut_s", positive=True
     )
@@ -339,7 +339,7 @@ def _check_08_chamfered_cube_volume() -> CheckResult:
 
     return CheckResult(
         id="M08",
-        chapter_ref="Ch. 00, Ch. 95 §2, App. A",
+        chapter_ref="Ch. 00, Ch. 100 §2, App. A",
         name="Chamfered cognitive cube & reserved-governance box volume",
         passed=True,
         symbolic_note="C^1 Irwin-Hall cube + reserved-gov base (1-tau)^2*(1-B_gov_min/k_gov) matching inclusion-exclusion",
@@ -370,7 +370,7 @@ def _check_09_perdomo_ps_vs_po() -> CheckResult:
 
     return CheckResult(
         id="M09",
-        chapter_ref="Ch. 48, Ch. 78 §1.2, App. A",
+        chapter_ref="Ch. 48, Ch. 83 §1.2, App. A",
         name="Perdomo performative stability vs performative optimality gap",
         passed=True,
         symbolic_note="theta_PS = mu0/(1-eps+lam) != theta_PO = (1-eps)mu0/((1-eps)^2+lam) when eps,lam,mu0 != 0",
@@ -406,7 +406,7 @@ def _check_10_chouldechova_identity() -> CheckResult:
 
 
 def _check_11_brake2_kkt_ceiling() -> CheckResult:
-    """Ch. 50 §9.3.2, Ch. 90, Ch. 91: Reflexive Brake 2 covariant KKT hoarding ceiling."""
+    """Ch. 50 §9.3.2, Ch. 95, Ch. 96: Reflexive Brake 2 covariant KKT hoarding ceiling."""
     R, R_ref, k_prec, c_urg = sp.symbols(
         "R R_ref k_prec c_urg", positive=True
     )
@@ -421,7 +421,7 @@ def _check_11_brake2_kkt_ceiling() -> CheckResult:
     s = sp.Symbol("s", positive=True)
     _require(sp.simplify(W_wel.subs({R: s * R, R_ref: s * R_ref}) - W_wel) == 0, "Brake 2 ratio-scale covariance failed")
 
-    # Verify survival-floor lock blocks Ch. 90/91's unscaled max(0, k_prec/c_urg - 1) under-floor collapse
+    # Verify survival-floor lock blocks Ch. 95/96's unscaled max(0, k_prec/c_urg - 1) under-floor collapse
     r_floor_v, r_ref_v, kp_v, cu_v = 500.0, 100.0, 2.0, 0.5
     r_star_ch50 = max(r_floor_v, r_ref_v * (kp_v / cu_v - 1.0))
     r_unscaled = max(0.0, kp_v / cu_v - 1.0)
@@ -430,7 +430,7 @@ def _check_11_brake2_kkt_ceiling() -> CheckResult:
 
     return CheckResult(
         id="M11",
-        chapter_ref="Ch. 50 §9.3.2, Ch. 90, Ch. 91",
+        chapter_ref="Ch. 50 §9.3.2, Ch. 95, Ch. 96",
         name="Brake 2 covariant KKT hoarding ceiling & survival-floor lock",
         passed=True,
         symbolic_note="W_wel strictly concave; R* = max(R_floor, R_ref*(k_prec/c_urg - 1)) invariant under ratio rescaling",
@@ -439,7 +439,7 @@ def _check_11_brake2_kkt_ceiling() -> CheckResult:
 
 
 def _check_12_gerstgrasser_basel_and_guard_sites() -> CheckResult:
-    """Ch. 75 §3 & AGENTS.md §V-10: Basel pi^2/6 fixed-X_0 OLS ceiling & guard-site root P=3 => n=7."""
+    """Ch. 80 §3 & AGENTS.md §V-10: Basel pi^2/6 fixed-X_0 OLS ceiling & guard-site root P=3 => n=7."""
     k, P = sp.symbols("k P", positive=True)
     basel = sp.summation(1 / k**2, (k, 1, sp.oo))
     _require(sp.simplify(basel - sp.pi**2 / 6) == 0, "Basel sum identity failed")
@@ -476,7 +476,7 @@ def _check_12_gerstgrasser_basel_and_guard_sites() -> CheckResult:
 
     return CheckResult(
         id="M12",
-        chapter_ref="Ch. 75 §3, App. D, AGENTS.md §V-10",
+        chapter_ref="Ch. 80 §3, App. D, AGENTS.md §V-10",
         name="Gerstgrasser fixed-X0 Wishart pi^2/6 ceiling & guard-site n(3)=7, C(7,3)=35",
         passed=True,
         symbolic_note="sum_{k>=1} k^-2 = pi^2/6; fixed-X0 d/(T-d-1) scaling; P(P-1)+1=7 => P=3, C(7,3)=35",
@@ -485,7 +485,7 @@ def _check_12_gerstgrasser_basel_and_guard_sites() -> CheckResult:
 
 
 def _check_13_oracle_disjointness_and_correlated_survival() -> CheckResult:
-    """Ch. 56 §5 & Ch. 84 §2.2: Oracle set disjointness & correlated vs saturated survival."""
+    """Ch. 62 §5 & Ch. 89 §2.2: Oracle set disjointness & correlated vs saturated survival."""
     # Symbolic finite-set check: V_gauntlet <= Omega_spec and Omega_unspec = Omega_harm \ Omega_spec
     # => V_gauntlet intersect Omega_unspec = empty even when Omega_unspec is empty
     omega_spec = sp.FiniteSet(1, 2, 3)
@@ -513,7 +513,7 @@ def _check_13_oracle_disjointness_and_correlated_survival() -> CheckResult:
 
     return CheckResult(
         id="M13",
-        chapter_ref="Ch. 56 §5, Ch. 84 §2.2, App. A #19a",
+        chapter_ref="Ch. 62 §5, Ch. 89 §2.2, App. A #19a",
         name="Oracle set disjointness & correlated/saturated survival bounds",
         passed=True,
         symbolic_note="Intersection(V_gauntlet, Omega_unspec) = EmptySet; P(H in V | H in Omega_unspec)=0; S(W;M)=S_0(W;1) <=> p_ruin=p_0/M",

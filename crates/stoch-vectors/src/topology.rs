@@ -151,13 +151,13 @@ pub struct Anchor {
     pub line: usize,
 }
 
-/// Parse Quotient 1 Table B.1 rows from Appendix B (`| \`S1R1\` | 51 | \`S1\` | \`T5\` | ...`).
+/// Parse Quotient 1 Table B.1 rows from Appendix B (`| \`S1R1\` | 56 | \`S1\` | \`T5\` | ...`).
 pub fn parse_table(text: &str) -> Result<Vec<TableRow>, String> {
     let mut rows = Vec::new();
     for (idx, line) in text.lines().enumerate() {
         let line_no = idx + 1;
         let trimmed = line.trim();
-        if !trimmed.starts_with("| `S") {
+        if !trimmed.starts_with("| `S") || trimmed.starts_with("| `S0") {
             continue;
         }
         let cells: Vec<&str> = trimmed
@@ -210,7 +210,7 @@ fn is_anchor_row(trimmed: &str) -> bool {
         return false;
     };
     let b = rest.trim_start().trim_start_matches('`').as_bytes();
-    b.len() >= 2 && b[0] == b'S' && b[1].is_ascii_digit()
+    b.len() >= 2 && b[0] == b'S' && b[1].is_ascii_digit() && b[1] != b'0'
 }
 
 /// Parse the seven stratum anchor declarations (`S1..S7`) from Part V's introduction.
@@ -402,7 +402,7 @@ pub fn reconcile(table_text: &str, preface_text: &str) -> Result<Parity, Vec<Str
                 idx + 1, row.line, expected_q, row.quotient
             ));
         }
-        let expected_ch = (51 + idx) as u8;
+        let expected_ch = (56 + idx) as u8;
         if row.chapter != expected_ch {
             errors.push(format!(
                 "{} (line {}): expected chapter {}, found {}",
@@ -510,6 +510,219 @@ pub fn reconcile(table_text: &str, preface_text: &str) -> Result<Parity, Vec<Str
     }
 }
 
+/// One Stratum 0 meta-quotient row of Appendix B Table B.0a (`S0R1`–`S0R5`, Ch. 51–55).
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct MetaRow {
+    pub quotient: String,
+    pub chapter: u8,
+    pub regime: String,
+    pub signatures: Vec<(u8, u8, u8)>,
+    pub fiber_size: usize,
+    pub span_profile: [usize; 5],
+    pub e2e_count: usize,
+    pub contig_count: usize,
+    pub line: usize,
+}
+
+/// Summary of dual Stratum 0 topology verification.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct MetaParity {
+    pub meta_quotients: usize,
+    pub meta_configurations: usize,
+    pub total_part_v: usize,
+    pub j_s73_edges: usize,
+    pub span_palindrome: [usize; 5],
+    pub participation_per_stratum: [usize; 7],
+}
+
+/// Recorded stratum-to-anchor designation (`S1->T5, S2->T1, S3->T4, S4->T2, S5->T3, S6->T6, S7->T7`).
+pub fn stratum_anchor(stratum: u8) -> u8 {
+    match stratum {
+        1 => 5,
+        2 => 1,
+        3 => 4,
+        4 => 2,
+        5 => 3,
+        6 => 6,
+        7 => 7,
+        _ => panic!("no stratum S{stratum}"),
+    }
+}
+
+/// Canonical lexicographic list of all 35 unordered stratum-triples `{Sx, Sy, Sz}` (`1 <= x < y < z <= 7`).
+pub fn all_stratum_triples() -> Vec<[u8; 3]> {
+    all_triples()
+}
+
+/// Vertical emergence span `w_span({Sx, Sy, Sz}) = z - x` in `2..=6`.
+pub fn stratum_triple_span(triple: [u8; 3]) -> usize {
+    (triple[2] - triple[0]) as usize
+}
+
+/// Induced triad signature `(k_E, k_V, k_G)` of a stratum-triple under recorded anchor designations.
+pub fn meta_signature(triple: [u8; 3]) -> (u8, u8, u8) {
+    signature([
+        stratum_anchor(triple[0]),
+        stratum_anchor(triple[1]),
+        stratum_anchor(triple[2]),
+    ])
+}
+
+/// Parse Table B.0a meta-quotient rows (`| \`S0R1\` | 51 | \`S0\` | \`Δ\` | ...`).
+pub fn parse_meta_table(text: &str) -> Result<Vec<MetaRow>, String> {
+    let mut rows = Vec::new();
+    for (idx, line) in text.lines().enumerate() {
+        let line_no = idx + 1;
+        let trimmed = line.trim();
+        if !trimmed.starts_with("| `S0R") {
+            continue;
+        }
+        let cells: Vec<&str> = trimmed
+            .trim_matches('|')
+            .split('|')
+            .map(str::trim)
+            .collect();
+        if cells.len() < 9 {
+            return Err(format!("line {line_no}: expected >= 9 columns in Table B.0a, found {}", cells.len()));
+        }
+        let qid = cells[0].trim_matches('`');
+        let chapter: u8 = cells[1]
+            .parse()
+            .map_err(|_| format!("line {line_no}: malformed chapter {:?}", cells[1]))?;
+        let regime = cells[4].to_string();
+        let signatures = parse_signatures_list(cells[5])
+            .ok_or_else(|| format!("line {line_no}: malformed signatures {:?}", cells[5]))?;
+        let fiber_size: usize = cells[6]
+            .trim_matches('`')
+            .trim()
+            .parse()
+            .map_err(|_| format!("line {line_no}: malformed fiber {:?}", cells[6]))?;
+        let span_inner = cells[7]
+            .trim_matches('`')
+            .trim()
+            .trim_start_matches('(')
+            .trim_end_matches(')');
+        let sp_parts: Vec<&str> = span_inner.split(',').map(str::trim).collect();
+        if sp_parts.len() != 5 {
+            return Err(format!("line {line_no}: expected 5-tuple span profile, found {:?}", cells[7]));
+        }
+        let mut span_profile = [0usize; 5];
+        for (i, tok) in sp_parts.iter().enumerate() {
+            span_profile[i] = tok
+                .parse()
+                .map_err(|_| format!("line {line_no}: malformed span count {tok:?}"))?;
+        }
+        let e2e_ctg: Vec<&str> = cells[8].trim_matches('`').split('/').map(str::trim).collect();
+        if e2e_ctg.len() != 2 {
+            return Err(format!("line {line_no}: malformed E2E/Contig {:?}", cells[8]));
+        }
+        let e2e_count: usize = e2e_ctg[0]
+            .parse()
+            .map_err(|_| format!("line {line_no}: malformed E2E {:?}", e2e_ctg[0]))?;
+        let contig_count: usize = e2e_ctg[1]
+            .parse()
+            .map_err(|_| format!("line {line_no}: malformed Contig {:?}", e2e_ctg[1]))?;
+        rows.push(MetaRow {
+            quotient: qid.to_string(),
+            chapter,
+            regime,
+            signatures,
+            fiber_size,
+            span_profile,
+            e2e_count,
+            contig_count,
+            line: line_no,
+        });
+    }
+    Ok(rows)
+}
+
+/// Reconcile Table B.0a against `C(S, 3)` Vandermonde, Johnson duality, span palindrome, and `15/20` participation.
+pub fn reconcile_meta(table_text: &str) -> Result<MetaParity, Vec<String>> {
+    let mut errors = Vec::new();
+    let rows = match parse_meta_table(table_text) {
+        Ok(r) => r,
+        Err(e) => return Err(vec![e]),
+    };
+    if rows.len() != 5 {
+        errors.push(format!("table B.0a has {} rows, expected 5", rows.len()));
+    }
+    let triples = all_stratum_triples();
+    let mut by_regime: BTreeMap<String, Vec<[u8; 3]>> = BTreeMap::new();
+    let mut span_palindrome = [0usize; 5];
+    let mut participation = [0usize; 7];
+    for t in &triples {
+        let reg = exposure_of(meta_signature(*t)).to_string();
+        by_regime.entry(reg).or_default().push(*t);
+        span_palindrome[stratum_triple_span(*t) - 2] += 1;
+        for &s in t {
+            participation[(s - 1) as usize] += 1;
+        }
+    }
+    if span_palindrome != [5, 8, 9, 8, 5] {
+        errors.push(format!("span palindrome {span_palindrome:?} != [5, 8, 9, 8, 5]"));
+    }
+    if participation.iter().any(|&c| c != 15) {
+        errors.push(format!("stratum participation {participation:?} != [15; 7]"));
+    }
+
+    let mut total_meta = 0usize;
+    for (idx, row) in rows.iter().enumerate() {
+        let expected_q = format!("S0R{}", idx + 1);
+        let expected_ch = (51 + idx) as u8;
+        if row.quotient != expected_q {
+            errors.push(format!("row {}: expected {}, found {}", idx + 1, expected_q, row.quotient));
+        }
+        if row.chapter != expected_ch {
+            errors.push(format!("{}: expected chapter {}, found {}", row.quotient, expected_ch, row.chapter));
+        }
+        let mut expected_sigs = signatures_of_regime(&row.regime);
+        expected_sigs.sort_unstable();
+        let mut row_sigs = row.signatures.clone();
+        row_sigs.sort_unstable();
+        if expected_sigs.is_empty() || row_sigs != expected_sigs {
+            errors.push(format!("{}: signatures {:?} disagree with regime {:?}", row.quotient, row.signatures, row.regime));
+        }
+        if let Some(fiber) = by_regime.get(&row.regime) {
+            if row.fiber_size != fiber.len() {
+                errors.push(format!("{}: fiber {} != {}", row.quotient, row.fiber_size, fiber.len()));
+            }
+            let mut sp = [0usize; 5];
+            for t in fiber {
+                sp[stratum_triple_span(*t) - 2] += 1;
+            }
+            if row.span_profile != sp {
+                errors.push(format!("{}: span profile {:?} != {:?}", row.quotient, row.span_profile, sp));
+            }
+            if row.e2e_count != sp[4] || row.contig_count != sp[0] {
+                errors.push(format!("{}: e2e/contig {}/{} != {}/{}", row.quotient, row.e2e_count, row.contig_count, sp[4], sp[0]));
+            }
+        } else {
+            errors.push(format!("{}: unknown regime {:?}", row.quotient, row.regime));
+        }
+        total_meta += row.fiber_size;
+    }
+    if total_meta != 35 {
+        errors.push(format!("table B.0a fiber total {total_meta} != 35"));
+    }
+    let j_s73_edges = j73_edge_count(&triples);
+    if j_s73_edges != 210 {
+        errors.push(format!("J_S(7,3) edges {j_s73_edges} != 210"));
+    }
+    if errors.is_empty() {
+        Ok(MetaParity {
+            meta_quotients: rows.len(),
+            meta_configurations: total_meta,
+            total_part_v: total_meta + 245,
+            j_s73_edges,
+            span_palindrome,
+            participation_per_stratum: participation,
+        })
+    } else {
+        Err(errors)
+    }
+}
+
 /// Human-readable parity summary report.
 pub fn render(p: &Parity) -> String {
     let mut out = String::new();
@@ -609,7 +822,7 @@ mod tests {
         assert!(reconcile("", bad_anchors).is_err());
 
         // Valid single row + duplicate/mismatch anchors triggers every reconcile error branch cleanly.
-        let one_row = "| `S1R2` | 52 | `S1` | `T5` | Unknown Regime | `(1,1,1)` | `12 (5/6)` |\n";
+        let one_row = "| `S1R2` | 57 | `S1` | `T5` | Unknown Regime | `(1,1,1)` | `12 (5/6)` |\n";
         let dup_anchors = "| `S1` | `T4` |\n| `S1` | `T4` |\n";
         let errs = reconcile(one_row, dup_anchors).unwrap_err();
         assert!(errs.iter().any(|e| e.contains("expected 35")));
@@ -617,7 +830,7 @@ mod tests {
         assert!(errs.iter().any(|e| e.contains("duplicate or out-of-range stratum")));
         assert!(errs.iter().any(|e| e.contains("duplicate or invalid anchor site")));
         assert!(errs.iter().any(|e| e.contains("expected quotient S1R1")));
-        assert!(errs.iter().any(|e| e.contains("expected chapter 51")));
+        assert!(errs.iter().any(|e| e.contains("expected chapter 56")));
         assert!(errs.iter().any(|e| e.contains("disagrees with Part V intro")));
         assert!(errs.iter().any(|e| e.contains("disagree with regime")));
         assert!(errs.iter().any(|e| e.contains("unknown exposure regime")));

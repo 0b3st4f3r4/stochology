@@ -2,7 +2,7 @@
 name: orders-homomorphism
 description: >-
   Part V multilayer architecture and cone-homomorphism auditor for Stochology
-  (Chapters 51-85, Quotients S1R1-S7R5 projecting 7 x 35 = 245 configurations,
+  (Chapters 51-90, dual Stratum 0 meta-quotients S0R1-S0R5 and Quotients S1R1-S7R5 projecting 35 + 7 x 35 = 280 configurations,
   Stratum I-VII openings, and Appendix B.2). Uses Layer 0 check_graphs.py
   output to test whether each {Ti,Tj,Tk} triple fiber, (E,V,G) signature set,
   Cone(Q_i) inheritance, and P_7 □ J(7,3) bridge models genuine domain

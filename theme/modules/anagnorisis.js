@@ -388,7 +388,7 @@
   function resolveInitialRoom(explicitRoom) {
     if (typeof explicitRoom === "string" && /^S[1-7]$/i.test(explicitRoom)) return explicitRoom.toUpperCase();
     var n = S.getChapterNum();
-    if (n >= 51 && n <= 85) return "S" + (Math.floor((n - 51) / 5) + 1);
+    if (n >= 56 && n <= 90) return "S" + (Math.floor((n - 56) / 5) + 1);
     try {
       var door = window.localStorage ? window.localStorage.getItem(DOOR_KEY) : null;
       var dm = door && door.match(/^d([1-7])$/i);

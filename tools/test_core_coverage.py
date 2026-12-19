@@ -105,36 +105,46 @@ class TestCommonHelpersCoverage(unittest.TestCase):
 class TestSurfaceAndReproAotCoverage(unittest.TestCase):
     def test_surface_check_page_and_main(self) -> None:
         surface = _load("cov_surface", CHECKS_DIR / "surface.py")
-        self.assertEqual(surface.chapter_from_filename("51-s1-r1-foo.html"), 51)
+        self.assertEqual(surface.chapter_from_filename("56-s1-r1-foo.html"), 56)
+        self.assertEqual(surface.chapter_from_filename("51-s0-r1-foo.html"), 51)
         self.assertIsNone(surface.chapter_from_filename("01-foo.html"))
 
         good_html = (
-            "<blockquote>Quotient S1R1 of Part V · Stratum I (T5*) · Chapter 51 · "
+            "<blockquote>Quotient S1R1 of Part V · Stratum I (T5*) · Chapter 56 · "
             "Regime R1 · Signatures (1,0,0) · Fiber 12 triples (4 endogenous, 8 exogenous)</blockquote>"
-            '<svg aria-label="Stochology Quotient S1R1 (CH51 · T5* · R1 · 12 triples)">'
+            '<svg aria-label="Stochology Quotient S1R1 (CH56 · T5* · R1 · 12 triples)">'
             "<text>PART V · STRATUM S1 · QUOTIENT S1R1</text>"
-            "<text>CH51 · T5* · R1 · 12 TRIPLES</text></svg>"
+            "<text>CH56 · T5* · R1 · 12 TRIPLES</text></svg>"
+        )
+        meta_html = (
+            "<blockquote>Meta-Quotient S0R1 of Part V · Stratum 0 (Δ) · Chapter 51 · "
+            "Regime Trans-Triadic Keystone · Signatures (1, 1, 1) · Fiber 12 stratum-triples (3 end-to-end, 0 contiguous)</blockquote>"
+            '<svg aria-label="Stochology Meta-Quotient S0R1 (CH51 · Δ · R1 · 12 stratum-triples)">'
+            "<text>PART V · STRATUM S0 · META-QUOTIENT S0R1</text>"
+            "<text>CH51 · Δ · R1 · 12 STRATUM-TRIPLES</text></svg>"
         )
         with tempfile.TemporaryDirectory() as tmpdir:
             root = Path(tmpdir)
             (root / "01-intro.html").write_text("<p>plain</p>", encoding="utf-8")
-            (root / "51-s1-r1-good.html").write_text(good_html, encoding="utf-8")
+            (root / "51-s0-r1-meta.html").write_text(meta_html, encoding="utf-8")
+            (root / "56-s1-r1-good.html").write_text(good_html, encoding="utf-8")
             self.assertEqual(surface.check_page(str(root / "01-intro.html"), 1), [])
-            self.assertEqual(surface.check_page(str(root / "51-s1-r1-good.html"), None), [])
-            self.assertEqual(surface.check_page(str(root / "51-s1-r1-good.html"), 51), [])
+            self.assertEqual(surface.check_page(str(root / "51-s0-r1-meta.html"), 51), [])
+            self.assertEqual(surface.check_page(str(root / "56-s1-r1-good.html"), None), [])
+            self.assertEqual(surface.check_page(str(root / "56-s1-r1-good.html"), 56), [])
 
             # Duplicate blockquote returns []
             dup = root / "dup.html"
             dup.write_text(good_html + good_html, encoding="utf-8")
-            self.assertEqual(surface.check_page(str(dup), 51), [])
+            self.assertEqual(surface.check_page(str(dup), 56), [])
 
             # Chapter mismatch against filename
-            self.assertTrue(surface.check_page(str(root / "51-s1-r1-good.html"), 52))
+            self.assertTrue(surface.check_page(str(root / "56-s1-r1-good.html"), 57))
 
             # Missing masthead SVG
             no_svg = root / "no_svg.html"
             no_svg.write_text(good_html.split("<svg")[0], encoding="utf-8")
-            self.assertTrue(surface.check_page(str(no_svg), 51))
+            self.assertTrue(surface.check_page(str(no_svg), 56))
 
             # Masthead missing inner labels
             bad_svg = root / "bad_svg.html"
@@ -142,25 +152,25 @@ class TestSurfaceAndReproAotCoverage(unittest.TestCase):
                 good_html.split("<svg")[0] + '<svg aria-label="other">Stochology Quotient</svg>',
                 encoding="utf-8",
             )
-            self.assertEqual(len(surface.check_page(str(bad_svg), 51)), 3)
+            self.assertEqual(len(surface.check_page(str(bad_svg), 56)), 3)
 
             # Label mismatches in masthead
             mismatch = root / "mismatch.html"
             mismatch.write_text(
-                "<blockquote>Quotient S1R1 of Part V · Stratum I (T5*) · Chapter 51 · "
+                "<blockquote>Quotient S1R1 of Part V · Stratum I (T5*) · Chapter 56 · "
                 "Regime R1 · Signatures (1,0,0) · Fiber 12 triples (4 endogenous, 8 exogenous)</blockquote>"
-                '<svg aria-label="Stochology Quotient S1R2 (CH52 · T1* · R2 · 9 triples)">'
+                '<svg aria-label="Stochology Quotient S1R2 (CH57 · T1* · R2 · 9 triples)">'
                 "<text>PART V · STRATUM S2 · QUOTIENT S1R2</text>"
-                "<text>CH52 · T1* · R2 · 9 TRIPLES</text></svg>",
+                "<text>CH57 · T1* · R2 · 9 TRIPLES</text></svg>",
                 encoding="utf-8",
             )
-            self.assertEqual(len(surface.check_page(str(mismatch), 51)), 6)
+            self.assertEqual(len(surface.check_page(str(mismatch), 56)), 6)
 
             self.assertEqual(surface.main(["surface.py"]), 2)
             self.assertEqual(surface.main(["surface.py", str(root / "missing")]), 2)
             self.assertEqual(surface.main(["surface.py", str(root)]), 0)
 
-            (root / "52-s1-r2-bad.html").write_text(no_svg.read_text(encoding="utf-8"), encoding="utf-8")
+            (root / "57-s1-r2-bad.html").write_text(no_svg.read_text(encoding="utf-8"), encoding="utf-8")
             self.assertEqual(surface.main(["surface.py", str(root)]), 1)
 
     def test_repro_aot_paths(self) -> None:

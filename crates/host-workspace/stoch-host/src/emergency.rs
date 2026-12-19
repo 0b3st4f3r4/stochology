@@ -83,7 +83,7 @@ impl LocalEmergencyController {
 }
 
 /// Affirmative persistent `T7` halt latch that never expires on a timer and persists across host
-/// restarts via `CustodyLedger` (`Ch. 40 §3`, `Ch. 85`).
+/// restarts via `CustodyLedger` (`Ch. 40 §3`, `Ch. 90`).
 ///
 /// Once [`Regime::AlgedonicHalt`] or governance halt triggers, subsequent evaluations stay latched
 /// regardless of elapsed epochs, transient metric recovery, or host restarts until both

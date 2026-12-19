@@ -13,7 +13,7 @@ Pure Python standard-library tool supporting cloud LLM translation workflows:
   3. --pack <lang>:
      Runs --validate <lang>, writes a deterministic sorted .tar.xz archive at
      translations/editions/<lang>.tar.xz (preset=6, normalized metadata, atomic
-     rename), re-opens it to verify all 138 members extract cleanly, and prints
+     rename), re-opens it to verify all 149 members extract cleanly, and prints
      the compressed archive size in KiB.
 """
 
@@ -74,10 +74,20 @@ HTML_TAG_RE = re.compile(r"<[^>]+>")
 STYLE_BLOCK_RE = re.compile(r"<style\b.*?</style>", re.DOTALL | re.IGNORECASE)
 BEGIN_ENV_RE = re.compile(r"\\begin\{([^}]+)\}")
 END_ENV_RE = re.compile(r"\\end\{([^}]+)\}")
+META_BQ_RE = re.compile(
+    r"^>(?>[^\n]*?\b(S0R[1-5])\b)"
+    r"(?>[^\n]*?\(`?(Δ)`?\))"
+    r"(?>[^\n]*?\b(\d{2,3})\b)"
+    r"(?>[^\n]*?`([^`\n]*(?:\(\d,\s*\d,\s*\d\))[^`\n]*)`)"
+    r"(?>[^\n]*?`(\d+)`)"
+    r"(?>[^\n]*?`(\d+)`)"
+    r"(?>[^\n]*?`(\d+)`)",
+    re.MULTILINE,
+)
 PART_V_BQ_RE = re.compile(
     r"^>(?>[^\n]*?\b(S[1-7]R[1-5])\b)"
     r"(?>[^\n]*?\(`?(T[1-7])\*`?\))"
-    r"(?>[^\n]*?\b(\d{2})\b)"
+    r"(?>[^\n]*?\b(\d{2,3})\b)"
     r"(?>[^\n]*?`([^`\n]*(?:\(\d,\s*\d,\s*\d\))[^`\n]*)`)"
     r"(?>[^\n]*?`(\d+)`)"
     r"(?>[^\n]*?`(\d+)`)"
@@ -486,7 +496,7 @@ def check_part_v_and_spine(
     rel_path: str, src_text: str, tgt_text: str, report: ValidationReport
 ) -> None:
     base = os.path.basename(rel_path)
-    m_num = re.match(r"^(\d{2})-", base)
+    m_num = re.match(r"^(\d{2,3})-", base)
     if not m_num:
         return
     ch_num = int(m_num.group(1))
@@ -507,7 +517,34 @@ def check_part_v_and_spine(
             if count != 3:
                 report.add(rel_path, f"Expected 3 numbered outcomes under first '##', found {count}")
 
-    if 51 <= ch_num <= 85:
+    if 51 <= ch_num <= 55:
+        src_mbq = META_BQ_RE.search(src_text)
+        if src_mbq:
+            qid, map_tok, bq_ch, sig, fib, e2e, ctg = src_mbq.groups()
+            norm_sig = sig.replace(" ", "")
+            bq_lines = [ln for ln in tgt_text.splitlines() if ln.lstrip().startswith(">")]
+            matched = False
+            for ln in bq_lines:
+                split_match = re.search(
+                    rf"`{re.escape(fib)}`[^·\n(（]{{1,40}}[(（][^`\n)）]*`(\d+)`[^`\n)）]*`(\d+)`[^)\n）]*[)）]",
+                    ln,
+                )
+                if (
+                    re.search(rf"\b{re.escape(qid)}\b", ln)
+                    and map_tok in ln
+                    and re.search(rf"\b{re.escape(bq_ch)}\b", ln)
+                    and norm_sig in ln.replace(" ", "")
+                    and split_match is not None
+                    and split_match.groups() == (e2e, ctg)
+                ):
+                    matched = True
+                    break
+            if not matched:
+                report.add(
+                    rel_path,
+                    f"Missing/corrupted Part V S0 blockquote preserving Meta-Quotient {qid}, {map_tok}, Chapter {bq_ch}, {sig}, {fib} ({e2e}/{ctg})",
+                )
+    elif 56 <= ch_num <= 90:
         src_bq = PART_V_BQ_RE.search(src_text)
         if src_bq:
             qid, anchor, bq_ch, sig, fib, endo, exo = src_bq.groups()
@@ -531,9 +568,9 @@ def check_part_v_and_spine(
                     rel_path,
                     f"Missing/corrupted Part V blockquote preserving Quotient {qid}, {anchor}*, Chapter {bq_ch}, {sig}, {fib} ({endo}/{exo})",
                 )
-    elif 86 <= ch_num <= 99:
-        if re.search(r"^>\s*(?:Quotient\s+`?S[1-7]R[1-5]|Layer\s+\d+\s+of\s+Part\s+V)\b", tgt_text, re.MULTILINE):
-            report.add(rel_path, "Chapters 86-99 must not carry a Part V Quotient or Layer blockquote")
+    elif 91 <= ch_num <= 104:
+        if re.search(r"^>\s*(?:Meta-Quotient\s+`?S0R[1-5]|Quotient\s+`?S[1-7]R[1-5]|Layer\s+\d+\s+of\s+Part\s+V)\b", tgt_text, re.MULTILINE):
+            report.add(rel_path, "Chapters 91-104 must not carry a Part V Meta-Quotient, Quotient, or Layer blockquote")
 
 
 def _check_counter_diff(

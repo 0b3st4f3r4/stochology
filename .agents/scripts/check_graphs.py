@@ -2,7 +2,7 @@
 """Deterministic Part V graph verifier for Quotient 1 (`S1R1`-`S7R5`, 245 configurations).
 
 Validates:
-  1. Appendix B Table B.1 (35 quotient cells S1R1..S7R5 mapped monotonically to Ch. 51..85),
+  1. Appendix B Table B.0a (S0 meta-quotients S0R1..S0R5, Ch. 51..55) and Table B.1 (35 quotient cells S1R1..S7R5 mapped monotonically to Ch. 56..90),
      Vandermonde fiber decomposition (12+9+9+4+1 = 35 per stratum, 7 x 35 = 245 total),
      and endogenous/exogenous bipartition (15+20 = 35 per stratum, 105+140 = 245 total).
   2. Full parity between Table B.1 rows and each Part V chapter's `> Quotient` blockquote.
@@ -72,6 +72,17 @@ REGIME_ZERO_AXES = {
     "Pure Epistemic Concentration": ("V", "G"),
 }
 
+B0A_ROW_RE = re.compile(
+    r"^\|\s*`(S0R[1-5])`\s*\|\s*(\d+)\s*\|\s*`S0`\s*\|\s*`Δ`\s*\|\s*([^|]+?)\s*\|\s*`([^`]+)`\s*\|\s*`(\d+)`\s*\|\s*`\((\d,\d,\d,\d,\d)\)`\s*\|\s*`(\d+)\s*/\s*(\d+)`\s*\|"
+)
+B0B_ROW_RE = re.compile(
+    r"^\|\s*`(M\d{2})`\s*\|\s*\[`(S0R[1-5])`[^]]*\]\([^)]+\)\s*\|\s*`R[1-5] \([^)]+\)`\s*\|\s*`\{(S[1-7]), (S[1-7]), (S[1-7])\}`\s*\|\s*`\{(T[1-7]), (T[1-7]), (T[1-7])\}`\s*\|\s*`(\d)`\s*\|"
+)
+META_BQ_RE = re.compile(
+    r"^>\s*Meta-Quotient `(S0R[1-5])` of Part V · Stratum 0 \(`Δ`\) · Chapter (\d{2}) · "
+    r"Regime `([^`]+)` · Signatures `([^`]+)` · Fiber `(\d+)` stratum-triples? \(`(\d+)` end-to-end, `(\d+)` contiguous\)\.\s*(.+)$"
+)
+META_PARENT_RE = re.compile(r"\[(S0R[1-5])\]\([^)]+\)")
 B1_ROW_RE = re.compile(
     r"^\|\s*`(S[1-7]R[1-5])`\s*\|\s*(\d+)\s*\|\s*`(S[1-7])`\s*\|\s*`(T[1-7])`\s*\|\s*([^|]+?)\s*\|\s*`([^`]+)`\s*\|\s*`(\d+)\s*\((\d+)/(\d+)\)`\s*\|"
 )
@@ -124,9 +135,9 @@ def parse_table_b1() -> dict[str, dict]:
 
 def parse_part_v_chapters() -> dict[str, dict]:
     chapters: dict[str, dict] = {}
-    for path in sorted(BOOK_SRC.glob("[5-8][0-9]-*.md")):
+    for path in sorted(BOOK_SRC.glob("[5-9][0-9]-*.md")):
         ch_num = int(path.name[:2])
-        if not (51 <= ch_num <= 85):
+        if not (56 <= ch_num <= 90):
             continue
         text = path.read_text(encoding="utf-8")
         title = next((ln[2:].strip() for ln in text.splitlines() if ln.startswith("# ")), "")
@@ -155,10 +166,163 @@ def parse_part_v_chapters() -> dict[str, dict]:
     return chapters
 
 
+def _anchor_axis(site: str) -> int:
+    if site in EPI_SITES:
+        return 0
+    if site in VITAL_SITES:
+        return 1
+    return 2
+
+
+def audit_meta_s0(blocking: list[str]) -> dict:
+    """Validate dual Stratum 0 (S0R1-S0R5, Ch. 51-55, Table B.0a/B.0b, J_S(7,3), G_meta)."""
+    text = APP_B.read_text(encoding="utf-8")
+    b0a: dict[str, dict] = {}
+    b0b: list[dict] = []
+    for line_no, line in enumerate(text.splitlines(), 1):
+        s = line.strip()
+        ma = B0A_ROW_RE.match(s)
+        if ma:
+            qid, ch, reg, sig_txt, fib, span_txt, e2e, ctg = ma.groups()
+            b0a[qid] = {
+                "chapter": int(ch),
+                "regime": reg.strip(),
+                "signatures": parse_signatures(sig_txt),
+                "fiber": int(fib),
+                "span": tuple(int(x) for x in span_txt.split(",")),
+                "e2e": int(e2e),
+                "contig": int(ctg),
+                "line": line_no,
+            }
+            continue
+        mb = B0B_ROW_RE.match(s)
+        if mb:
+            mid, qid, s1, s2, s3, t1, t2, t3, sp = mb.groups()
+            b0b.append({
+                "id": mid,
+                "quotient": qid,
+                "strata": (s1, s2, s3),
+                "anchors": (t1, t2, t3),
+                "span": int(sp),
+                "line": line_no,
+            })
+
+    s0_chs: dict[str, dict] = {}
+    for path in sorted(BOOK_SRC.glob("5[1-5]-s0-r[1-5]-*.md")):
+        ch_num = int(path.name[:2])
+        for line_no, line in enumerate(path.read_text(encoding="utf-8").splitlines(), 1):
+            mq = META_BQ_RE.match(line.strip())
+            if mq:
+                qid, ch_bq, reg, sig_txt, fib, e2e, ctg, tail = mq.groups()
+                s0_chs[qid] = {
+                    "chapter": int(ch_bq),
+                    "file_chapter": ch_num,
+                    "file": path.name,
+                    "regime": reg.strip(),
+                    "signatures": parse_signatures(sig_txt),
+                    "fiber": int(fib),
+                    "e2e": int(e2e),
+                    "contig": int(ctg),
+                    "parents": META_PARENT_RE.findall(tail),
+                    "line": line_no,
+                }
+                break
+
+    if len(b0a) != 5:
+        blocking.append(f"Appendix B Table B.0a has {len(b0a)} meta-quotient rows, expected 5.")
+    if len(b0b) != 35:
+        blocking.append(f"Appendix B Table B.0b has {len(b0b)} meta-config rows, expected 35.")
+    if len(s0_chs) != 5:
+        blocking.append(f"Stratum 0 has {len(s0_chs)} chapters carrying Meta-Quotient blockquotes, expected 5.")
+
+    all_strata = tuple(f"S{i}" for i in range(1, 8))
+    all_stratum_triples = list(itertools.combinations(all_strata, 3))
+    expected_by_reg: dict[str, list[tuple[str, str, str]]] = {}
+    part_counts = {s: 0 for s in all_strata}
+    global_span = [0, 0, 0, 0, 0]
+    for st in all_stratum_triples:
+        sg = [0, 0, 0]
+        for s_tok in st:
+            sg[_anchor_axis(STRATUM_ANCHORS[s_tok])] += 1
+            part_counts[s_tok] += 1
+        sg_t = tuple(sg)
+        w = int(st[2][1]) - int(st[0][1])
+        global_span[w - 2] += 1
+        reg_name = next((rn for rn, (_, sgs) in REGIME_SPECS.items() if sg_t in sgs), "")
+        expected_by_reg.setdefault(reg_name, []).append(st)
+
+    if tuple(global_span) != (5, 8, 9, 8, 5):
+        blocking.append(f"Stratum 0 span palindrome {tuple(global_span)} != (5, 8, 9, 8, 5)")
+    if any(c != 15 for c in part_counts.values()):
+        blocking.append(f"Stratum 0 participation counts {part_counts} != 15 each")
+    js_edges = sum(1 for a, b in itertools.combinations(all_stratum_triples, 2) if len(set(a) & set(b)) == 2)
+    if js_edges != 210:
+        blocking.append(f"J_S(7,3) edge count {js_edges} != 210")
+
+    reg_order = [
+        ("S0R1", 51, "Trans-Triadic Keystone"),
+        ("S0R2", 52, "Governance Axial Exposure"),
+        ("S0R3", 53, "Vital Axial Exposure"),
+        ("S0R4", 54, "Epistemic Axial Exposure"),
+        ("S0R5", 55, "Pure Epistemic Concentration"),
+    ]
+    g_meta_edges = 0
+    for qid, exp_ch, exp_reg in reg_order:
+        if qid not in b0a:
+            blocking.append(f"Table B.0a missing {qid}")
+            continue
+        row = b0a[qid]
+        exp_fib, exp_sigs = REGIME_SPECS[exp_reg]
+        exp_trs = expected_by_reg.get(exp_reg, [])
+        exp_span = tuple(sum(1 for t in exp_trs if int(t[2][1]) - int(t[0][1]) == w) for w in range(2, 7))
+        if row["chapter"] != exp_ch:
+            blocking.append(f"{qid}: Table B.0a chapter {row['chapter']} != {exp_ch}")
+        if row["regime"] != exp_reg or set(row["signatures"]) != exp_sigs:
+            blocking.append(f"{qid}: Table B.0a regime/signatures mismatch")
+        if row["fiber"] != exp_fib or row["span"] != exp_span or row["e2e"] != exp_span[4] or row["contig"] != exp_span[0]:
+            blocking.append(f"{qid}: Table B.0a fiber/span {row['fiber']}/{row['span']} != {exp_fib}/{exp_span}")
+        if qid not in s0_chs:
+            blocking.append(f"{qid}: missing Meta-Quotient blockquote in Ch. {exp_ch}")
+            continue
+        ch = s0_chs[qid]
+        if ch["chapter"] != ch["file_chapter"]:
+            blocking.append(f"{qid}: blockquote chapter {ch['chapter']} != filename {ch['file']}")
+        for key in ("chapter", "regime", "signatures", "fiber", "e2e", "contig"):
+            if ch[key] != row[key]:
+                blocking.append(f"{qid}: Table B.0a {key}={row[key]!r} != blockquote {ch[key]!r}")
+        exp_parents = [] if qid == "S0R1" else ["S0R1"]
+        if ch["parents"] != exp_parents:
+            blocking.append(f"{qid}: G_meta parents {ch['parents']} != {exp_parents}")
+        g_meta_edges += len(ch["parents"])
+
+    seen_b0b = set()
+    for r in b0b:
+        if r["strata"] in seen_b0b:
+            blocking.append(f"Table B.0b duplicate triple {r['strata']}")
+        seen_b0b.add(r["strata"])
+        exp_anc = tuple(sorted(STRATUM_ANCHORS[s] for s in r["strata"]))
+        if r["anchors"] != exp_anc:
+            blocking.append(f"{r['id']}: Table B.0b anchors {r['anchors']} != {exp_anc}")
+        exp_w = int(r["strata"][2][1]) - int(r["strata"][0][1])
+        if r["span"] != exp_w:
+            blocking.append(f"{r['id']}: Table B.0b span {r['span']} != {exp_w}")
+    if seen_b0b != set(all_stratum_triples):
+        blocking.append(f"Table B.0b does not exhaust C(S,3) ({len(seen_b0b)}/35)")
+
+    return {
+        "meta_quotients": len(b0a),
+        "meta_configurations": len(b0b),
+        "g_meta_edges": g_meta_edges,
+        "j_s73_edges": js_edges,
+        "span_palindrome": list(global_span),
+    }
+
+
 def validate_graphs() -> dict:
     b1 = parse_table_b1()
     chs = parse_part_v_chapters()
     blocking: list[str] = []
+    meta = audit_meta_s0(blocking)
 
     if len(b1) != 35:
         blocking.append(f"Appendix B Table B.1 has {len(b1)} quotient rows, expected 35.")
@@ -175,8 +339,8 @@ def validate_graphs() -> dict:
         row = b1[qid]
         if row["stratum"] in STRATUM_ANCHORS and row["anchor"] != STRATUM_ANCHORS[row["stratum"]]:
             blocking.append(f"{qid}: Table B.1 anchor {row['anchor']} != designation {STRATUM_ANCHORS[row['stratum']]}")
-        if row["chapter"] != 51 + row["idx"]:
-            blocking.append(f"{qid}: chapter {row['chapter']} != {51 + row['idx']}")
+        if row["chapter"] != 56 + row["idx"]:
+            blocking.append(f"{qid}: chapter {row['chapter']} != {56 + row['idx']}")
         if row["regime"] not in REGIME_SPECS:
             blocking.append(f"{qid}: unknown regime {row['regime']!r}")
             continue
@@ -210,8 +374,14 @@ def validate_graphs() -> dict:
     return {
         "summary": {
             "status": "PASS" if not blocking else "FAIL",
+            "meta_quotients": meta["meta_quotients"],
+            "meta_configurations": meta["meta_configurations"],
+            "g_meta_edges": meta["g_meta_edges"],
+            "j_s73_edges": meta["j_s73_edges"],
+            "span_palindrome": meta["span_palindrome"],
             "quotients": len(g1["nodes"]),
             "configurations": total_fib,
+            "total_part_v_configurations": meta["meta_configurations"] + total_fib,
             "endogenous": total_endo,
             "exogenous": total_exo,
             "g1_edges": g1["edge_count"],
@@ -404,7 +574,7 @@ def format_markdown(report: dict, layer_tok: str | None = None, stratum_tok: str
     lines = [
         f"# Stochology Part V Quotient-1 Graph Verification ({scope})",
         "",
-        f"- **Status:** `{s['status']}` · Quotients: `{s['quotients']}` · Product: `{s['configurations']}` (`{s['endogenous']}` endo + `{s['exogenous']}` exo)",
+        f"- **Status:** `{s['status']}` · Stratum 0: `{s['meta_quotients']}` meta-quotients / `{s['meta_configurations']}` configs (`G_meta` `{s['g_meta_edges']}` edges, `J_S(7,3)` `{s['j_s73_edges']}` edges, span `{s['span_palindrome']}`) · S1–S7: `{s['quotients']}` quotients / `{s['configurations']}` configs (`{s['endogenous']}` endo + `{s['exogenous']}` exo) · Total: `{s['total_part_v_configurations']}`",
         f"- **G1 DAG:** `{s['g1_edges']}` edges · Root: `{', '.join(s['roots'])}` · Sinks (`{len(s['sinks'])}`): `{', '.join(s['sinks'])}`",
         f"- **Cones:** `|Cone(S7R1)| = {s['cone_s7r1']}`, `|Cone(S7R5)| = {s['cone_s7r5']}`, External (`{len(s['external_nodes'])}`): `{', '.join(s['external_nodes'])}`",
         f"- **Johnson & Product Graphs:** `J(7,3)` `{s['j73_edges']}` edges (12-reg) · `P7□J(7,3)` `{s['p7_j73_edges']}` edges · `K7□J(7,3)` `{s['k7_j73_edges']}` edges (18-reg)",
@@ -424,7 +594,7 @@ def format_markdown(report: dict, layer_tok: str | None = None, stratum_tok: str
 
 def main() -> int:
     parser = argparse.ArgumentParser(description="Verify Part V Quotient 1 G1 DAG and product graphs.")
-    parser.add_argument("--layer", help="Target quotient (e.g. S1R1 or chapter 51)")
+    parser.add_argument("--layer", help="Target quotient (e.g. S1R1 or chapter 56)")
     parser.add_argument("--stratum", help="Target stratum (e.g. S3)")
     add_report_args(parser)
     args = parser.parse_args()

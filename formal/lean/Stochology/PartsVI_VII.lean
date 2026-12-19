@@ -3,7 +3,7 @@ import Stochology.RatAlgebra
 
 namespace Stochology
 
-/-! ### 1. ReopenContract (Cap. 93 / 99 & Accept.lean) -/
+/-! ### 1. ReopenContract (Cap. 98 / 104 & Accept.lean) -/
 
 /-- Typed state for attested counter-inductive reopening (`CounterInductiveReopen`). -/
 structure ReopenContract where
@@ -64,11 +64,11 @@ theorem attested_reseal_restores_future_seal (c : ReopenContract) (newDigest : N
   rw [show (c.triggerReopen).quarantined = true from rfl, hAtt']
   simp [ReopenContract.canRelease]
 
-/-! ### 2. Brake3Sunset (Cap. 97 Invariant 3) -/
+/-! ### 2. Brake3Sunset (Cap. 102 Invariant 3) -/
 
 inductive Brake3Mode | normal | fastPath | haltIII_B deriving DecidableEq
 
-/-- Reflexive Brake 3 with hysteresis deadband, ordinary recovery guard, and non-self-extending sunset (Ch. 50, Ch. 97). -/
+/-- Reflexive Brake 3 with hysteresis deadband, ordinary recovery guard, and non-self-extending sunset (Ch. 50, Ch. 102). -/
 structure Brake3Sunset where
   (tauFast tauBureauc deltaHyst ttrOrd elapsed sunsetLimit : Rat)
   (ratifiedByForum active : Bool)
@@ -131,9 +131,9 @@ theorem brake3_hysteresis_prevents_chatter (b : Brake3Sunset) (tts : Rat)
     show ¬(b.sunsetLimit ≤ b.elapsed) by grind, show ¬(tts < b.tauBureauc) by grind,
     show ¬(tts ≤ b.ttrOrd) by grind]
 
-/-! ### 3. TwoArcherBasin (Cap. 98, Rat exact) -/
+/-! ### 3. TwoArcherBasin (Cap. 103, Rat exact) -/
 
-/-- Two-Archer Inter-Triadic Externalization parameters in exact `Rat` arithmetic (Ch. 98). -/
+/-- Two-Archer Inter-Triadic Externalization parameters in exact `Rat` arithmetic (Ch. 103). -/
 structure TwoArcherParams where
   (tauTolB dB omegaB kappa : Rat)
   (hTauPos : 0 < tauTolB) (hdBNonneg : 0 ≤ dB) (hOmegaPos : 0 < omegaB) (hKappaPos : 0 < kappa)

@@ -259,7 +259,7 @@ pub struct Level2AuditDrilldown {
 const DEFAULT_MAX_ISSUERS: usize = 1024;
 
 /// Integer-only per-sender token bucket bounding discretionary alerts inside the
-/// `10 bits/s` (`8 bits/cue`) synchronous human deliberation ceiling (`Ch. 95`, `Frente E`),
+/// `10 bits/s` (`8 bits/cue`) synchronous human deliberation ceiling (`Ch. 100`, `Frente E`),
 /// with bounded issuer cardinality (`max_issuers`) and optional attested issuer registry against
 /// Sybil key growth.
 #[derive(Clone, Debug)]
@@ -820,7 +820,7 @@ impl FixedMixtureEProcess {
     }
 }
 
-/// Admission outcome for unmodeled novelty (`Omega_unspec`) hazard claims (`Ch. 40`, `Ch. 85`).
+/// Admission outcome for unmodeled novelty (`Omega_unspec`) hazard claims (`Ch. 40`, `Ch. 90`).
 #[derive(Clone, Copy, PartialEq, Eq, Debug)]
 pub enum NoveltyAdmission {
     /// Admitted to the bounded off-console independent screening buffer.
@@ -840,7 +840,7 @@ pub enum NoveltyAdmission {
 
 /// Per-credential rate-limited, cryptographically deduplicated, and fail-closed intake gate
 /// separating attested watchdog survival-clock escalations from worker-credential `Omega_unspec`
-/// reports (`Ch. 40`, `Ch. 85`).
+/// reports (`Ch. 40`, `Ch. 90`).
 pub struct NoveltyIntakeGate<T> {
     bucket: IssuerTokenBucket,
     imminent_bucket: IssuerTokenBucket,

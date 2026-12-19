@@ -85,7 +85,44 @@ def exposureOf (sig : Nat × Nat × Nat) : ExposureRegime :=
   | (_, 0, _) => .vitalAxialExposure
   | _ => .epistemicAxialExposure
 
-/-- Row of Table B.1 for Quotient 1 (`35` stratum–regime quotient chapters `51`–`85`). -/
+/-- Dual Stratum 0 meta-quotient identifier `S0R1..S0R5` (`Fin 5`, ordered `0..4`). -/
+abbrev MetaQuotientId := Fin 5
+
+/-- Construct `MetaQuotientId` from `0..4` (`S0R1 = 0`, `S0R5 = 4`). -/
+def metaIdx (n : Nat) : MetaQuotientId :=
+  ⟨n % 5, Nat.mod_lt _ (by decide)⟩
+
+/-- Row of Table B.0a for Stratum 0 (`5` dual meta-quotient chapters `51`–`55`). -/
+structure MetaRow where
+  idx : Nat
+  chapter : Nat
+  regime : ExposureRegime
+  fiberSize : Nat
+  e2eCount : Nat
+  contigCount : Nat
+  deriving DecidableEq
+
+/-- Canonical 5-row Table B.0a mapping `S0R1..S0R5 -> Chapter (51..55)` with zero eighth guard site. -/
+def tableB0 : List MetaRow :=
+  [ ⟨0, 51, .transTriadicKeystone,       12, 3, 0⟩
+  , ⟨1, 52, .governanceAxialExposure,     9, 0, 3⟩
+  , ⟨2, 53, .vitalAxialExposure,          9, 0, 2⟩
+  , ⟨3, 54, .epistemicAxialExposure,      4, 2, 0⟩
+  , ⟨4, 55, .pureEpistemicConcentration,  1, 0, 0⟩
+  ]
+
+abbrev StratumTriple := Stratum × Stratum × Stratum
+
+def stratumTripleToList (tr : StratumTriple) : List Stratum := [tr.1, tr.2.1, tr.2.2]
+
+def stratumTripleContains (tr : StratumTriple) (s : Stratum) : Bool :=
+  tr.1 == s || tr.2.1 == s || tr.2.2 == s
+
+/-- Vertical emergence span `w_span({Sx, Sy, Sz}) = z - x` in `2..=6`. -/
+def stratumTripleSpan (tr : StratumTriple) : Nat :=
+  tr.2.2.idx - tr.1.idx
+
+/-- Row of Table B.1 for Quotient 1 (`35` stratum–regime quotient chapters `56`–`90`). -/
 structure TableRow where
   idx : Nat
   chapter : Nat
@@ -118,43 +155,43 @@ def stratumAnchor (s : Stratum) : Site :=
   | .s6 => .t6
   | .s7 => .t7
 
-/-- Canonical 35-row Table B.1 mapping `(S_i, R_j) -> Chapter (51..85)` with fiber counts. -/
+/-- Canonical 35-row Table B.1 mapping `(S_i, R_j) -> Chapter (56..90)` with fiber counts. -/
 def tableB1 : List TableRow :=
-  [ ⟨0,  51, .s1, .t5, .transTriadicKeystone,       12, 6, 6⟩
-  , ⟨1,  52, .s1, .t5, .governanceAxialExposure,    9,  6, 3⟩
-  , ⟨2,  53, .s1, .t5, .vitalAxialExposure,         9,  0, 9⟩
-  , ⟨3,  54, .s1, .t5, .epistemicAxialExposure,     4,  3, 1⟩
-  , ⟨4,  55, .s1, .t5, .pureEpistemicConcentration, 1,  0, 1⟩
-  , ⟨5,  56, .s2, .t1, .transTriadicKeystone,       12, 4, 8⟩
-  , ⟨6,  57, .s2, .t1, .governanceAxialExposure,    9,  5, 4⟩
-  , ⟨7,  58, .s2, .t1, .vitalAxialExposure,         9,  5, 4⟩
-  , ⟨8,  59, .s2, .t1, .epistemicAxialExposure,     4,  0, 4⟩
-  , ⟨9,  60, .s2, .t1, .pureEpistemicConcentration, 1,  1, 0⟩
-  , ⟨10, 61, .s3, .t4, .transTriadicKeystone,       12, 6, 6⟩
-  , ⟨11, 62, .s3, .t4, .governanceAxialExposure,    9,  6, 3⟩
-  , ⟨12, 63, .s3, .t4, .vitalAxialExposure,         9,  0, 9⟩
-  , ⟨13, 64, .s3, .t4, .epistemicAxialExposure,     4,  3, 1⟩
-  , ⟨14, 65, .s3, .t4, .pureEpistemicConcentration, 1,  0, 1⟩
-  , ⟨15, 66, .s4, .t2, .transTriadicKeystone,       12, 4, 8⟩
-  , ⟨16, 67, .s4, .t2, .governanceAxialExposure,    9,  5, 4⟩
-  , ⟨17, 68, .s4, .t2, .vitalAxialExposure,         9,  5, 4⟩
-  , ⟨18, 69, .s4, .t2, .epistemicAxialExposure,     4,  0, 4⟩
-  , ⟨19, 70, .s4, .t2, .pureEpistemicConcentration, 1,  1, 0⟩
-  , ⟨20, 71, .s5, .t3, .transTriadicKeystone,       12, 4, 8⟩
-  , ⟨21, 72, .s5, .t3, .governanceAxialExposure,    9,  5, 4⟩
-  , ⟨22, 73, .s5, .t3, .vitalAxialExposure,         9,  5, 4⟩
-  , ⟨23, 74, .s5, .t3, .epistemicAxialExposure,     4,  0, 4⟩
-  , ⟨24, 75, .s5, .t3, .pureEpistemicConcentration, 1,  1, 0⟩
-  , ⟨25, 76, .s6, .t6, .transTriadicKeystone,       12, 6, 6⟩
-  , ⟨26, 77, .s6, .t6, .governanceAxialExposure,    9,  0, 9⟩
-  , ⟨27, 78, .s6, .t6, .vitalAxialExposure,         9,  6, 3⟩
-  , ⟨28, 79, .s6, .t6, .epistemicAxialExposure,     4,  3, 1⟩
-  , ⟨29, 80, .s6, .t6, .pureEpistemicConcentration, 1,  0, 1⟩
-  , ⟨30, 81, .s7, .t7, .transTriadicKeystone,       12, 6, 6⟩
-  , ⟨31, 82, .s7, .t7, .governanceAxialExposure,    9,  0, 9⟩
-  , ⟨32, 83, .s7, .t7, .vitalAxialExposure,         9,  6, 3⟩
-  , ⟨33, 84, .s7, .t7, .epistemicAxialExposure,     4,  3, 1⟩
-  , ⟨34, 85, .s7, .t7, .pureEpistemicConcentration, 1,  0, 1⟩
+  [ ⟨0,  56, .s1, .t5, .transTriadicKeystone,       12, 6, 6⟩
+  , ⟨1,  57, .s1, .t5, .governanceAxialExposure,    9,  6, 3⟩
+  , ⟨2,  58, .s1, .t5, .vitalAxialExposure,         9,  0, 9⟩
+  , ⟨3,  59, .s1, .t5, .epistemicAxialExposure,     4,  3, 1⟩
+  , ⟨4,  60, .s1, .t5, .pureEpistemicConcentration, 1,  0, 1⟩
+  , ⟨5,  61, .s2, .t1, .transTriadicKeystone,       12, 4, 8⟩
+  , ⟨6,  62, .s2, .t1, .governanceAxialExposure,    9,  5, 4⟩
+  , ⟨7,  63, .s2, .t1, .vitalAxialExposure,         9,  5, 4⟩
+  , ⟨8,  64, .s2, .t1, .epistemicAxialExposure,     4,  0, 4⟩
+  , ⟨9,  65, .s2, .t1, .pureEpistemicConcentration, 1,  1, 0⟩
+  , ⟨10, 66, .s3, .t4, .transTriadicKeystone,       12, 6, 6⟩
+  , ⟨11, 67, .s3, .t4, .governanceAxialExposure,    9,  6, 3⟩
+  , ⟨12, 68, .s3, .t4, .vitalAxialExposure,         9,  0, 9⟩
+  , ⟨13, 69, .s3, .t4, .epistemicAxialExposure,     4,  3, 1⟩
+  , ⟨14, 70, .s3, .t4, .pureEpistemicConcentration, 1,  0, 1⟩
+  , ⟨15, 71, .s4, .t2, .transTriadicKeystone,       12, 4, 8⟩
+  , ⟨16, 72, .s4, .t2, .governanceAxialExposure,    9,  5, 4⟩
+  , ⟨17, 73, .s4, .t2, .vitalAxialExposure,         9,  5, 4⟩
+  , ⟨18, 74, .s4, .t2, .epistemicAxialExposure,     4,  0, 4⟩
+  , ⟨19, 75, .s4, .t2, .pureEpistemicConcentration, 1,  1, 0⟩
+  , ⟨20, 76, .s5, .t3, .transTriadicKeystone,       12, 4, 8⟩
+  , ⟨21, 77, .s5, .t3, .governanceAxialExposure,    9,  5, 4⟩
+  , ⟨22, 78, .s5, .t3, .vitalAxialExposure,         9,  5, 4⟩
+  , ⟨23, 79, .s5, .t3, .epistemicAxialExposure,     4,  0, 4⟩
+  , ⟨24, 80, .s5, .t3, .pureEpistemicConcentration, 1,  1, 0⟩
+  , ⟨25, 81, .s6, .t6, .transTriadicKeystone,       12, 6, 6⟩
+  , ⟨26, 82, .s6, .t6, .governanceAxialExposure,    9,  0, 9⟩
+  , ⟨27, 83, .s6, .t6, .vitalAxialExposure,         9,  6, 3⟩
+  , ⟨28, 84, .s6, .t6, .epistemicAxialExposure,     4,  3, 1⟩
+  , ⟨29, 85, .s6, .t6, .pureEpistemicConcentration, 1,  0, 1⟩
+  , ⟨30, 86, .s7, .t7, .transTriadicKeystone,       12, 6, 6⟩
+  , ⟨31, 87, .s7, .t7, .governanceAxialExposure,    9,  0, 9⟩
+  , ⟨32, 88, .s7, .t7, .vitalAxialExposure,         9,  6, 3⟩
+  , ⟨33, 89, .s7, .t7, .epistemicAxialExposure,     4,  3, 1⟩
+  , ⟨34, 90, .s7, .t7, .pureEpistemicConcentration, 1,  0, 1⟩
   ]
 
 abbrev Config := Stratum × Triple
@@ -167,5 +204,11 @@ def configRegime (cfg : Config) : ExposureRegime :=
 
 def projectConfig (cfg : Config) : QuotientId :=
   quotientOf cfg.1 (configRegime cfg)
+
+def metaTripleSig (tr : StratumTriple) : Nat × Nat × Nat :=
+  tripleSig (stratumAnchor tr.1, stratumAnchor tr.2.1, stratumAnchor tr.2.2)
+
+def metaRegime (tr : StratumTriple) : ExposureRegime :=
+  exposureOf (metaTripleSig tr)
 
 end Stochology

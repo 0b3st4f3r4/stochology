@@ -525,7 +525,7 @@ fn parse_and_verify_certifier_rotation(
 /// Discrete caregiver allostatic load carrier `W_allostatic,t` (`Ch. 42 §1.1.1`).
 ///
 /// Accumulates emergency strain `psi_t >= 0` (`W_{t+1} = W_t + psi_t`) and enforces construction-time
-/// pinned Schmitt hysteresis (`0 < floor_threshold < wake_threshold <= r0_care`, `Ch. 47`, `Ch. 95 §4`)
+/// pinned Schmitt hysteresis (`0 < floor_threshold < wake_threshold <= r0_care`, `Ch. 47`, `Ch. 100 §4`)
 /// so `record_shift_wear` latches breaches immediately and `Params.vital_floor_breached` cannot be
 /// bypassed via caller-supplied relaxed thresholds.
 #[derive(Clone, Copy, PartialEq, Eq, Debug)]

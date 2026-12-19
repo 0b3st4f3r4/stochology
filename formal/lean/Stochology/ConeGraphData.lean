@@ -2,8 +2,20 @@ import Stochology.Topology
 
 namespace Stochology
 
+/-- 4 directed edges of the dual Stratum 0 star DAG `G_meta` rooted uniquely at `S0R1`. -/
+def gMetaEdges : List (MetaQuotientId × MetaQuotientId) :=
+  [ (metaIdx 0, metaIdx 1)
+  , (metaIdx 0, metaIdx 2)
+  , (metaIdx 0, metaIdx 3)
+  , (metaIdx 0, metaIdx 4)
+  ]
+
+theorem gMeta_acyclic_rooted_s0r1 :
+    gMetaEdges.length = 4 ∧
+    gMetaEdges.all (fun e => e.1.val < e.2.val && e.1 == metaIdx 0) = true := by decide
+
 /-- 83 directed edges `(parent, child)` of the 35-quotient Part V DAG `G1`
-    (`0..34` mapped monotonically to `S1R1..S7R5` / Chapters `51..85`),
+    (`0..34` mapped monotonically to `S1R1..S7R5` / Chapters `56..90`),
     parsed directly from each chapter's `> Quotient` blockquote. -/
 def g1Edges : List (QuotientId × QuotientId) :=
   [ (layer 1, layer 2), (layer 1, layer 3), (layer 1, layer 4), (layer 1, layer 5)

@@ -144,11 +144,11 @@
       </div>
       <div>
         <dt>Manuscript</dt>
-        <dd>100 Chapters (00–99)</dd>
+        <dd>105 Chapters (00–104)</dd>
       </div>
       <div>
         <dt>Topology</dt>
-        <dd>7 Strata × 5 Regimes (245 Configs)</dd>
+        <dd>S0 Dual (35) + S1–S7 (245) = 280 Configs</dd>
       </div>
       <div>
         <dt>Apparatus</dt>
@@ -414,8 +414,8 @@
     <li class="stoch-itinerary-row" data-route="shot">
       <span class="stoch-itinerary-code">Route III · Shot &amp; Superposition</span>
       <div class="stoch-itinerary-body">
-        <a href="86-posture-before-bowstring-draws.html">Posture Before the Bowstring Draws (Chapter 86)</a>
-        <p>Trace a single arrow through the seven isolated guard sites (Chapters 86–92) into simultaneous seven-site superposition and vault reopening (Chapters 93–99).</p>
+        <a href="91-posture-before-bowstring-draws.html">Posture Before the Bowstring Draws (Chapter 91)</a>
+        <p>Trace a single arrow through the seven isolated guard sites (Chapters 91–97) into simultaneous seven-site superposition and vault reopening (Chapters 98–104).</p>
       </div>
     </li>
     <li class="stoch-itinerary-row" data-route="strata">
@@ -437,43 +437,43 @@
       <span class="stoch-door-kicker">Room 1 · Stratum I (<span class="stoch-tag-site" data-site="T5">T5*</span>) · S1R1–S1R5</span>
       <h3>Physical Substrates, Fluids &amp; Coupled Networks</h3>
       <p>For engineers, physicists, and operations teams working against irreversible clocks: micro-kinetic braking, continuum fracture, geophysical assimilation, normalization of deviance, heavy-traffic queues, and system identification.</p>
-      <div class="stoch-door-track"><strong>Short spiral:</strong> <a href="00-preface.html">Prologue</a> → <a href="part-i-introduction.html">Part I (01–08)</a> → <a href="29-aim-and-the-three-planes.html">Ch. 29</a> &amp; <a href="47-irreversible-time-vital-margin.html">Ch. 47</a> → <a href="stratum-i-opening.html">Stratum I</a> → <a href="51-s1-r1-physical-keystones.html">Ch. 51 (S1R1)</a> &amp; <a href="54-s1-r4-physical-epistemic-exposure.html">Ch. 54 (S1R4)</a> · Full span: 21–23, 46–47, 51–55</div>
+      <div class="stoch-door-track"><strong>Short spiral:</strong> <a href="00-preface.html">Prologue</a> → <a href="part-i-introduction.html">Part I (01–08)</a> → <a href="29-aim-and-the-three-planes.html">Ch. 29</a> &amp; <a href="47-irreversible-time-vital-margin.html">Ch. 47</a> → <a href="stratum-i-opening.html">Stratum I</a> → <a href="56-s1-r1-physical-keystones.html">Ch. 56 (S1R1)</a> &amp; <a href="59-s1-r4-physical-epistemic-exposure.html">Ch. 59 (S1R4)</a> · Full span: 21–23, 46–47, 56–60</div>
     </article>
     <article class="stoch-door-card" data-stratum="s2">
       <span class="stoch-door-kicker">Room 2 · Stratum II (<span class="stoch-tag-site" data-site="T1">T1*</span>) · S2R1–S2R5</span>
       <h3>Formal Instruments, Computation &amp; Methodology</h3>
       <p>For mathematicians, metrologists, computer scientists, and methodologists fixing the rules of evidence before data arrives: calibration geometry, decidable syntax and resource types, zero-knowledge custody, real-time control loops, and complex sampling.</p>
-      <div class="stoch-door-track"><strong>Short spiral:</strong> <a href="00-preface.html">Prologue</a> → <a href="part-i-introduction.html">Part I (01–08)</a> → <a href="29-aim-and-the-three-planes.html">Ch. 29</a> &amp; <a href="41-the-triad-and-the-minimum.html">Ch. 41</a> → <a href="stratum-ii-opening.html">Stratum II</a> → <a href="56-s2-r1-formal-keystones.html">Ch. 56 (S2R1)</a> &amp; <a href="57-s2-r2-formal-governance-exposure.html">Ch. 57 (S2R2)</a> · Full span: 09–15, 30–35, 56–60</div>
+      <div class="stoch-door-track"><strong>Short spiral:</strong> <a href="00-preface.html">Prologue</a> → <a href="part-i-introduction.html">Part I (01–08)</a> → <a href="29-aim-and-the-three-planes.html">Ch. 29</a> &amp; <a href="41-the-triad-and-the-minimum.html">Ch. 41</a> → <a href="stratum-ii-opening.html">Stratum II</a> → <a href="61-s2-r1-formal-keystones.html">Ch. 61 (S2R1)</a> &amp; <a href="62-s2-r2-formal-governance-exposure.html">Ch. 62 (S2R2)</a> · Full span: 09–15, 30–35, 61–65</div>
     </article>
     <article class="stoch-door-card" data-stratum="s3">
       <span class="stoch-door-kicker">Room 3 · Stratum III (<span class="stoch-tag-site" data-site="T4">T4*</span>) · S3R1–S3R5</span>
       <h3>Living Systems, Ecology &amp; Biosciences</h3>
       <p>For biologists, ecologists, and bioengineers tracking organisms that spend energy and time to draw boundaries: kinetic proofreading, morphogenesis, immunity, systematics, deep-time stratigraphy, biodiversity treaties, agroecology, and statistical genomics.</p>
-      <div class="stoch-door-track"><strong>Short spiral:</strong> <a href="00-preface.html">Prologue</a> → <a href="part-i-introduction.html">Part I (01–08)</a> → <a href="25-evolution-variation-selection.html">Ch. 25</a> &amp; <a href="46-non-identical-asymmetry-heavy-tails.html">Ch. 46</a> → <a href="stratum-iii-opening.html">Stratum III</a> → <a href="61-s3-r1-living-keystones.html">Ch. 61 (S3R1)</a> &amp; <a href="64-s3-r4-living-epistemic-exposure.html">Ch. 64 (S3R4)</a> · Full span: 24–26, 46–47, 61–65</div>
+      <div class="stoch-door-track"><strong>Short spiral:</strong> <a href="00-preface.html">Prologue</a> → <a href="part-i-introduction.html">Part I (01–08)</a> → <a href="25-evolution-variation-selection.html">Ch. 25</a> &amp; <a href="46-non-identical-asymmetry-heavy-tails.html">Ch. 46</a> → <a href="stratum-iii-opening.html">Stratum III</a> → <a href="66-s3-r1-living-keystones.html">Ch. 66 (S3R1)</a> &amp; <a href="69-s3-r4-living-epistemic-exposure.html">Ch. 69 (S3R4)</a> · Full span: 24–26, 46–47, 66–70</div>
     </article>
     <article class="stoch-door-card" data-stratum="s4">
       <span class="stoch-door-kicker">Room 4 · Stratum IV (<span class="stoch-tag-site" data-site="T2">T2*</span>) · S4R1–S4R5</span>
       <h3>Clinical Judgment, Public Health &amp; Formative Praxis</h3>
       <p>For clinicians, epidemiologists, educators, and artists acting before conclusive evidence arrives: applied aesthetics and ZPD pedagogy, dosing and outbreak lag, pharmacovigilance, ICU triage, and the Arrow Test, guarding confidential listening under Ethical Refusal <i>R</i><sub>1</sub> (<a href="27-what-judging-is.html">Ch. 27</a>, <a href="40-institution-incentive-metric.html">Ch. 40</a>) without forced biometric surveillance.</p>
-      <div class="stoch-door-track"><strong>Short spiral:</strong> <a href="00-preface.html">Prologue</a> → <a href="part-i-introduction.html">Part I (01–08)</a> → <a href="36-decision-loss-threshold.html">Ch. 36</a> &amp; <a href="45-world-to-archive-big-data-paradox.html">Ch. 45</a> → <a href="stratum-iv-opening.html">Stratum IV</a> → <a href="66-s4-r1-clinical-keystones.html">Ch. 66 (S4R1)</a> &amp; <a href="67-s4-r2-clinical-governance-exposure.html">Ch. 67 (S4R2)</a> · Full span: 05–06, 27, 36, 45, 66–70</div>
+      <div class="stoch-door-track"><strong>Short spiral:</strong> <a href="00-preface.html">Prologue</a> → <a href="part-i-introduction.html">Part I (01–08)</a> → <a href="36-decision-loss-threshold.html">Ch. 36</a> &amp; <a href="45-world-to-archive-big-data-paradox.html">Ch. 45</a> → <a href="stratum-iv-opening.html">Stratum IV</a> → <a href="71-s4-r1-clinical-keystones.html">Ch. 71 (S4R1)</a> &amp; <a href="72-s4-r2-clinical-governance-exposure.html">Ch. 72 (S4R2)</a> · Full span: 05–06, 27, 36, 45, 71–75</div>
     </article>
     <article class="stoch-door-card" data-stratum="s5">
       <span class="stoch-door-kicker">Room 5 · Stratum V (<span class="stoch-tag-site" data-site="T3">T3*</span>) · S5R1–S5R5</span>
       <h3>Archives, Philology &amp; Information Flows</h3>
-      <p>For historians, philologists, archivists, designers, and media researchers treating every record as evidence of its own production: taphonomic survival, stemmatics, evidential grammar, transitional-justice custody, platform moderation, and bibliometrics under community data sovereignty (<code>CARE</code> / <code>FPIC</code>, <a href="73-s5-r3-archival-vital-exposure.html">Ch. 73</a>).</p>
-      <div class="stoch-door-track"><strong>Short spiral:</strong> <a href="00-preface.html">Prologue</a> → <a href="part-i-introduction.html">Part I (01–08)</a> → <a href="16-what-knowledge-is.html">Ch. 16</a> &amp; <a href="45-world-to-archive-big-data-paradox.html">Ch. 45</a> → <a href="stratum-v-opening.html">Stratum V</a> → <a href="71-s5-r1-archival-keystones.html">Ch. 71 (S5R1)</a> &amp; <a href="73-s5-r3-archival-vital-exposure.html">Ch. 73 (S5R3)</a> · Full span: 00, 16–20, 34, 45, 71–75</div>
+      <p>For historians, philologists, archivists, designers, and media researchers treating every record as evidence of its own production: taphonomic survival, stemmatics, evidential grammar, transitional-justice custody, platform moderation, and bibliometrics under community data sovereignty (<code>CARE</code> / <code>FPIC</code>, <a href="78-s5-r3-archival-vital-exposure.html">Ch. 78</a>).</p>
+      <div class="stoch-door-track"><strong>Short spiral:</strong> <a href="00-preface.html">Prologue</a> → <a href="part-i-introduction.html">Part I (01–08)</a> → <a href="16-what-knowledge-is.html">Ch. 16</a> &amp; <a href="45-world-to-archive-big-data-paradox.html">Ch. 45</a> → <a href="stratum-v-opening.html">Stratum V</a> → <a href="76-s5-r1-archival-keystones.html">Ch. 76 (S5R1)</a> &amp; <a href="78-s5-r3-archival-vital-exposure.html">Ch. 78 (S5R3)</a> · Full span: 00, 16–20, 34, 45, 76–80</div>
     </article>
     <article class="stoch-door-card" data-stratum="s6">
       <span class="stoch-door-kicker">Room 6 · Stratum VI (<span class="stoch-tag-site" data-site="T6">T6*</span>) · S6R1–S6R5</span>
       <h3>Markets, Accounting &amp; Strategic Organizations</h3>
       <p>For economists, actuaries, accountants, and supply-chain planners whose published numbers enter the payoffs they measure: actuarial ruin, double-entry conservation, bandits and real options, performative gaming, lean logistics, and causal econometrics.</p>
-      <div class="stoch-door-track"><strong>Short spiral:</strong> <a href="00-preface.html">Prologue</a> → <a href="part-i-introduction.html">Part I (01–08)</a> → <a href="40-institution-incentive-metric.html">Ch. 40</a> &amp; <a href="48-reactive-worlds-performativity-goodhart.html">Ch. 48</a> → <a href="stratum-vi-opening.html">Stratum VI</a> → <a href="76-s6-r1-strategic-keystones.html">Ch. 76 (S6R1)</a> &amp; <a href="78-s6-r3-strategic-vital-exposure.html">Ch. 78 (S6R3)</a> · Full span: 36–41, 48–49, 76–80</div>
+      <div class="stoch-door-track"><strong>Short spiral:</strong> <a href="00-preface.html">Prologue</a> → <a href="part-i-introduction.html">Part I (01–08)</a> → <a href="40-institution-incentive-metric.html">Ch. 40</a> &amp; <a href="48-reactive-worlds-performativity-goodhart.html">Ch. 48</a> → <a href="stratum-vi-opening.html">Stratum VI</a> → <a href="81-s6-r1-strategic-keystones.html">Ch. 81 (S6R1)</a> &amp; <a href="83-s6-r3-strategic-vital-exposure.html">Ch. 83 (S6R3)</a> · Full span: 36–41, 48–49, 81–85</div>
     </article>
     <article class="stoch-door-card" data-stratum="s7">
       <span class="stoch-door-kicker">Room 7 · Stratum VII (<span class="stoch-tag-site" data-site="T7">T7*</span>) · S7R1–S7R5</span>
       <h3>Law, Commons &amp; Critical Infrastructure</h3>
       <p>For jurists, constitutional scholars, environmental planners, and SRE or nuclear safety leads governing irreversible stakes: civil and criminal proof, non-stationary hydrology, polycentric commons inside Θ<sub>basin</sub>, distributed consensus, hardwired SCRAM, and institutional cybernetics.</p>
-      <div class="stoch-door-track"><strong>Short spiral:</strong> <a href="00-preface.html">Prologue</a> → <a href="part-i-introduction.html">Part I (01–08)</a> → <a href="41-the-triad-and-the-minimum.html">Ch. 41</a> &amp; <a href="49-moral-luck-apt-agency-institutions.html">Ch. 49</a> → <a href="stratum-vii-opening.html">Stratum VII</a> → <a href="81-s7-r1-legal-keystones.html">Ch. 81 (S7R1)</a> &amp; <a href="84-s7-r4-legal-epistemic-exposure.html">Ch. 84 (S7R4)</a> · Full span: 19–20, 48–50, 81–85</div>
+      <div class="stoch-door-track"><strong>Short spiral:</strong> <a href="00-preface.html">Prologue</a> → <a href="part-i-introduction.html">Part I (01–08)</a> → <a href="41-the-triad-and-the-minimum.html">Ch. 41</a> &amp; <a href="49-moral-luck-apt-agency-institutions.html">Ch. 49</a> → <a href="stratum-vii-opening.html">Stratum VII</a> → <a href="86-s7-r1-legal-keystones.html">Ch. 86 (S7R1)</a> &amp; <a href="89-s7-r4-legal-epistemic-exposure.html">Ch. 89 (S7R4)</a> · Full span: 19–20, 48–50, 86–90</div>
     </article>
   </div>
 
@@ -514,22 +514,22 @@
       </div>
     </li>
     <li class="stoch-atlas-row" data-part="5">
-      <span class="stoch-atlas-code">Part V · 51–85</span>
+      <span class="stoch-atlas-code">Part V · 51–90</span>
       <div class="stoch-atlas-body">
         <a href="part-v-introduction.html">The Multilayer Architecture</a>
-        <p>Seven strata of five Vandermonde exposure regimes each (<code>S1R1</code>–<code>S7R5</code>), projecting 245 stratum–triple configurations into thirty-five quotient chapters.</p>
-        <p class="stoch-atlas-strata"><strong>Strata:</strong> <span class="stoch-strata-chip" data-site="T1">S1 Substrate (51–55)</span> <span class="stoch-strata-chip" data-site="T2">S2 Instrument (56–60)</span> <span class="stoch-strata-chip" data-site="T3">S3 Living (61–65)</span> <span class="stoch-strata-chip" data-site="T4">S4 Clinical Interval (66–70)</span> <span class="stoch-strata-chip" data-site="T5">S5 Record (71–75)</span> <span class="stoch-strata-chip" data-site="T6">S6 Adversary (76–80)</span> <span class="stoch-strata-chip" data-site="T7">S7 Irreversible Decision (81–85)</span></p>
+        <p>Dual Stratum 0 (<code>S0R1</code>–<code>S0R5</code>, 35 stratum-triples) plus seven strata of five Vandermonde exposure regimes each (<code>S1R1</code>–<code>S7R5</code>, 245 stratum–triple configurations), totaling 280 configurations across forty quotient chapters.</p>
+        <p class="stoch-atlas-strata"><strong>Strata:</strong> <span class="stoch-strata-chip" data-site="T1">S0 Dual (51–55)</span> <span class="stoch-strata-chip" data-site="T1">S1 Substrate (56–60)</span> <span class="stoch-strata-chip" data-site="T2">S2 Instrument (61–65)</span> <span class="stoch-strata-chip" data-site="T3">S3 Living (66–70)</span> <span class="stoch-strata-chip" data-site="T4">S4 Clinical Interval (71–75)</span> <span class="stoch-strata-chip" data-site="T5">S5 Record (76–80)</span> <span class="stoch-strata-chip" data-site="T6">S6 Adversary (81–85)</span> <span class="stoch-strata-chip" data-site="T7">S7 Irreversible Decision (86–90)</span></p>
       </div>
     </li>
     <li class="stoch-atlas-row" data-part="6">
-      <span class="stoch-atlas-code">Part VI · 86–92</span>
+      <span class="stoch-atlas-code">Part VI · 91–97</span>
       <div class="stoch-atlas-body">
         <a href="part-vi-introduction.html">The Trajectory of Aim</a>
         <p>Single-shot laminar anatomy from pre-draw framing to post-impact seal, isolating one guard site per chapter (<i>T</i><sub>1</sub>–<i>T</i><sub>7</sub>).</p>
       </div>
     </li>
     <li class="stoch-atlas-row" data-part="7">
-      <span class="stoch-atlas-code">Part VII · 93–99</span>
+      <span class="stoch-atlas-code">Part VII · 98–104</span>
       <div class="stoch-atlas-body">
         <a href="part-vii-introduction.html">The Superposed Aim</a>
         <p>Simultaneous seven-site superposition, attentional channel bottlenecks, dual-archer boundary shifts, and attested counter-inductive reopening.</p>
@@ -540,7 +540,7 @@
   <h3 class="stoch-colophon-heading">Reference Appendices</h3>
   <ul class="stoch-colophon-list" role="list">
     <li><span class="stoch-colophon-code">App. A</span> <a href="appendix-a-mathematics.html">Mathematical Reference</a> — notation, definitions, and shared identities.</li>
-    <li><span class="stoch-colophon-code">App. B</span> <a href="appendix-b-architecture-verification.html">The Grammar of Aim and the Multilayer Architecture</a> — productions, acceptance predicate, and Table B.1 of all thirty-five quotient chapters (245 configurations).</li>
+    <li><span class="stoch-colophon-code">App. B</span> <a href="appendix-b-architecture-verification.html">The Grammar of Aim and the Multilayer Architecture</a> — productions, acceptance predicate, Table B.0a/B.0b of Stratum 0 (35 meta-configurations), and Table B.1/B.3 of all thirty-five quotient chapters (245 configurations).</li>
     <li><span class="stoch-colophon-code">App. C</span> <a href="appendix-c-sources.html">Bibliography</a> — primary and secondary literature across the corpus.</li>
     <li><span class="stoch-colophon-code">App. D</span> <a href="appendix-d-claim-ledger.html">Claim Ledger</a> — contract-bearing audit table mapping empirical values to primary sources.</li>
     <li><span class="stoch-colophon-code">App. E</span> <a href="appendix-e-lexicon.html">Lexicon &amp; Architecture Map</a> — classical, technical, and political vocabulary with Table E.1 (<i>T</i><sub>1</sub>–<i>T</i><sub>7</sub>).</li>

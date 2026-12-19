@@ -613,10 +613,13 @@ def build_lakehouse(
     prov = build_provenance_json()
 
     # --- Bronze extraction ---
-    chapter_files = sorted(BOOK_SRC.glob("[0-9][0-9]-*.md"))
+    chapter_files = sorted(
+        [*BOOK_SRC.glob("[0-9][0-9]-*.md"), *BOOK_SRC.glob("[0-9][0-9][0-9]-*.md")],
+        key=lambda path: int(path.name.split("-", 1)[0]),
+    )
     bronze_chapters: list[dict] = []
     for p in chapter_files:
-        num = int(p.name[:2])
+        num = int(p.name.split("-", 1)[0])
         raw = p.read_text(encoding="utf-8")
         bronze_chapters.append(
             {
@@ -1057,8 +1060,8 @@ def build_lakehouse(
         _materialize_sql(
             con, out_dir, "gold", "audit_gates_mart",
             f"""
-            SELECT '100 Chapters (00-99)' AS gate, COUNT(*)::INTEGER AS observed, 100 AS expected,
-                   CASE WHEN COUNT(*) = 100 THEN 'PASS' ELSE 'FAIL' END AS verdict
+            SELECT '105 Chapters (00-104)' AS gate, COUNT(*)::INTEGER AS observed, 105 AS expected,
+                   CASE WHEN COUNT(*) = 105 THEN 'PASS' ELSE 'FAIL' END AS verdict
             FROM silver.chapters
             UNION ALL
             SELECT '35 Quotients (7 x 5 = 245 Configs)' AS gate, COUNT(*)::INTEGER AS observed, 35 AS expected,

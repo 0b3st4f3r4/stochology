@@ -578,7 +578,7 @@ def build_cover_svg(meta: dict[str, str], chrome: dict | None = None) -> str:
     )
 
     top_left_txt = str(cov.get("top_left", "STÓKHOS · LÓGOS"))
-    top_right_txt = str(cov.get("top_right", "00—99 · VII PARTS · XXXV ORDERS"))
+    top_right_txt = str(cov.get("top_right", "00—104 · VII PARTS · V META + XXXV ORDERS"))
     triad_hdg = str(cov.get("triad_heading", "NUCLEAR TRIAD"))
     epi_lbl = str(cov.get("epi_label", "EPISTEMIC"))
     vital_lbl = str(cov.get("vital_label", "VITAL"))
@@ -587,7 +587,7 @@ def build_cover_svg(meta: dict[str, str], chrome: dict | None = None) -> str:
     v_world_lbl = str(cov.get("vertex_world", "WORLD"))
     v_inst_lbl = str(cov.get("vertex_institution", "INSTITUTION"))
     plinth_kicker = str(cov.get("plinth_kicker", "THEORY & ETHICS OF AIM"))
-    edition_line = str(cov.get("edition_line", "Open Treatise · ∞, Ø, 00–99 & Appendices A–G"))
+    edition_line = str(cov.get("edition_line", "Open Treatise · ∞, Ø, 00–104 & Appendices A–G"))
     cover_aria = f'{meta["title"]} — {cov.get("aria_label", "cover")}'
     author_disp = meta["author"].upper() if not tight else meta["author"]
 
@@ -1607,7 +1607,7 @@ def _strip_part_prefix(part_title: str, part_key: str) -> str:
 
 def _strip_entry_prefix(title: str, slug: str, part_key: str) -> str:
     """Strip 'Layer NN: ' or 'Appendix X — ' prefix across all 11 languages."""
-    if re.match(r"^(?:5[1-9]|[67]\d|8[0-5])-", slug):
+    if re.match(r"^(?:5[1-9]|[6-8]\d|90)-", slug):
         s = re.sub(r"^Layer\s+\d+\s*[:：—–-]+\s*", "", title).lstrip("—–- \t").strip()
         if s != title.strip():
             return s
@@ -2021,13 +2021,15 @@ def _entry_toc_code(entry: TocEntry, chrome: dict | None = None) -> str:
         return str(cm.get("toc_intro_code", "INTRO"))
     if re.match(r"^part-[ivx]+-conclusion$", slug):
         return str(cm.get("toc_concl_code", "CONCL"))
-    if m := re.match(r"^stratum-([ivx]+)-opening$", slug):
+    if m := re.match(r"^stratum-(0|[ivx]+)-opening$", slug):
         return f"S-{m.group(1).upper()}"
     if m := re.match(r"^appendix-([a-g])-", slug):
         return m.group(1).upper()
-    if m := re.match(r"^(\d{2})-", slug):
+    if m := re.match(r"^(\d{2,3})-", slug):
         num = int(m.group(1))
-        if 51 <= num <= 85:
-            return f"L{num - 50:02d}"
+        if 51 <= num <= 55:
+            return f"M{num - 50:02d}"
+        if 56 <= num <= 90:
+            return f"L{num - 55:02d}"
         return f"{num:02d}"
     return "·"

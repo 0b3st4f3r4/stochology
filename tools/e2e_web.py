@@ -1167,7 +1167,7 @@ def _tc_part_v_minimap_and_mathjax(
     client: BrowserDriver, base_url: str, server: _BookHttpServer | None
 ) -> str:
     client.set_window_rect(1280, 800)
-    _open_page(client, base_url, "51-s1-r1-physical-keystones.html", server)
+    _open_page(client, base_url, "56-s1-r1-physical-keystones.html", server)
     mm = client.execute_async_script(
         """
         const done = arguments[arguments.length - 1];
@@ -1186,8 +1186,8 @@ def _tc_part_v_minimap_and_mathjax(
         })();
         """
     )
-    assert mm.get("ok"), "Part V minimap did not render on ch 51"
-    assert "(1, 1, 1)" in mm["sig"], f"Unexpected ch 51 signature: {mm['sig']!r}"
+    assert mm.get("ok"), "Part V minimap did not render on ch 56"
+    assert "(1, 1, 1)" in mm["sig"], f"Unexpected ch 56 signature: {mm['sig']!r}"
     assert mm["chips"] >= 3, f"Expected >= 3 guard chips, got {mm['chips']}"
 
     _open_page(client, base_url, "41-the-triad-and-the-minimum.html", server)

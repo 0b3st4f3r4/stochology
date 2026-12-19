@@ -110,3 +110,30 @@ fn a_perturbed_table_is_refused() {
         "the divergence names S1R1 or regime/fiber mismatch: {errors:?}"
     );
 }
+
+#[test]
+fn table_b0a_reconciles_dual_stratum_zero() {
+    let (table, _) = sources();
+    let meta = topology::reconcile_meta(&table).unwrap_or_else(|errors| {
+        panic!("Stratum 0 meta parity failed:\n{}", errors.join("\n"));
+    });
+    assert_eq!(meta.meta_quotients, 5);
+    assert_eq!(meta.meta_configurations, 35);
+    assert_eq!(meta.total_part_v, 280);
+    assert_eq!(meta.j_s73_edges, 210);
+    assert_eq!(meta.span_palindrome, [5, 8, 9, 8, 5]);
+    assert_eq!(meta.participation_per_stratum, [15; 7]);
+}
+
+#[test]
+fn a_perturbed_table_b0a_is_refused() {
+    let (table, _) = sources();
+    let perturbed = table.replacen(
+        "| `S0R1` | 51 | `S0` | `Δ` | Trans-Triadic Keystone | `(1, 1, 1)` | `12` |",
+        "| `S0R1` | 51 | `S0` | `Δ` | Trans-Triadic Keystone | `(1, 1, 1)` | `11` |",
+        1,
+    );
+    assert_ne!(perturbed, table, "perturbation pattern must match Table B.0a");
+    let errors = topology::reconcile_meta(&perturbed).expect_err("perturbed S0R1 fiber must fail");
+    assert!(errors.iter().any(|e| e.contains("S0R1") && e.contains("fiber")));
+}

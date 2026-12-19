@@ -2,7 +2,7 @@
 name: philosophy-sources
 description: >-
   Epistemological, ethical, and primary-source auditor for Stochology (Part II
-  Chs. 16-20, Part III Chs. 27-29 and 39, Chs. 49, 70, 74, Part VII Chs. 98-99,
+  Chs. 16-20, Part III Chs. 27-29 and 39, Chs. 49, 75, 79, Part VII Chs. 103-104,
   Appendices C, D, E, and empirical/philosophical provenance across all chapters).
   Performs mandatory external verification via web/literature tools alongside
   Appendix C/D cross-checking.

@@ -155,9 +155,25 @@ def numbered_block(text: str, heading: str) -> int:
     return count
 
 
+CHAPTER_FILE_RE = re.compile(r"^(\d{2,3})-.*\.md$")
+
+
+@functools.cache
+def chapter_files() -> tuple[str, ...]:
+    return tuple(
+        path for path in book_files("book-src/*.md")
+        if CHAPTER_FILE_RE.match(os.path.basename(path))
+    )
+
+
+def _chapter_prefix(path: str) -> str:
+    m = CHAPTER_FILE_RE.match(os.path.basename(path))
+    return m.group(1) if m else ""
+
+
 def check_spine() -> None:
-    for path in book_files("book-src/[0-9][0-9]-*.md"):
-        number = os.path.basename(path)[:2]
+    for path in chapter_files():
+        number = _chapter_prefix(path)
         if number == "00":
             continue
         text = read(path)
@@ -289,6 +305,11 @@ def check_figures() -> None:
 # ------------------------------------------------------------ 5. table B.1
 
 ROMAN = dict(_GATES["roman_to_stratum"])
+B0A_ROW = re.compile(r"^\| `(S0R[1-5])` \| (\d+) \| `S0` \| `Δ` \|")
+META_BLOCKQUOTE = re.compile(
+    r"> Meta-Quotient `(S0R[1-5])` of Part V · Stratum 0 \(`Δ`\) · Chapter (\d+) · "
+    r"Regime `([^`]*)` · Signatures `([^`]*)` · Fiber `(\d+)` stratum-triples? \(`(\d+)` end-to-end, `(\d+)` contiguous\)"
+)
 B1_ROW = re.compile(r"^\| `(S[1-7]R[1-5])` \| (\d+) \| `(S[1-7])` \| `(T[1-7])` \|")
 BLOCKQUOTE = re.compile(
     r"> Quotient `(S[1-7]R[1-5])` of Part V · Stratum ([IVX]+) \(`(T[1-7])\*`\) · Chapter (\d+) · "
@@ -319,19 +340,43 @@ def _parse_part_v_quotes() -> tuple[
     list[str],
     dict[str, tuple[str, tuple[str, str, str, str, tuple[str, ...], str, str, str], int, re.Match | None]],
     dict[str, tuple[str, int, re.Match | None]],
+    dict[str, tuple[str, tuple[str, str, str, tuple[str, ...], str, str, str]]],
 ]:
-    forbidden_86_99: list[str] = []
+    forbidden_91_104: list[str] = []
     chapters: dict[str, tuple[str, tuple[str, str, str, str, tuple[str, ...], str, str, str], int, re.Match | None]] = {}
     by_ch_num: dict[str, tuple[str, int, re.Match | None]] = {}
-    for path in book_files("book-src/[5-9][0-9]-*.md"):
-        ch_str = os.path.basename(path)[:2]
+    meta_chapters: dict[str, tuple[str, tuple[str, str, str, tuple[str, ...], str, str, str]]] = {}
+    for path in chapter_files():
+        ch_str = _chapter_prefix(path)
         ch_num = int(ch_str)
         content = read(path)
-        if 86 <= ch_num <= 99:
-            if re.search(r"^>\s*(?:Quotient|Layer\s+\d+\s+of\s+Part\s+V)\b", content, re.MULTILINE):
-                forbidden_86_99.append(rel(path))
+        if 91 <= ch_num <= 104:
+            if re.search(r"^>\s*(?:Meta-Quotient|Quotient|Layer\s+\d+\s+of\s+Part\s+V)\b", content, re.MULTILINE):
+                forbidden_91_104.append(rel(path))
             continue
-        if not (51 <= ch_num <= 85):
+        if 51 <= ch_num <= 55:
+            m_lines = [line for line in content.splitlines() if line.startswith("> Meta-Quotient ")]
+            if len(m_lines) != 1:
+                fail("b1", f"{rel(path)}: {len(m_lines)} '> Meta-Quotient' blockquotes, expected 1")
+                continue
+            mm = META_BLOCKQUOTE.search(m_lines[0])
+            if not mm:
+                fail("b1", f"{rel(path)}: blockquote does not parse as a Meta-Quotient line")
+                continue
+            meta_chapters[mm.group(1)] = (
+                path,
+                (
+                    mm.group(2),
+                    "Δ",
+                    mm.group(3).strip(),
+                    _norm_sigs(mm.group(4)),
+                    mm.group(5),
+                    mm.group(6),
+                    mm.group(7),
+                ),
+            )
+            continue
+        if not (56 <= ch_num <= 90):
             continue
         q_lines = [line for line in content.splitlines() if line.startswith("> Quotient ")]
         first_match = BLOCKQUOTE.search(q_lines[0]) if len(q_lines) == 1 else None
@@ -352,10 +397,38 @@ def _parse_part_v_quotes() -> tuple[
                 len(q_lines),
                 first_match,
             )
-    return forbidden_86_99, chapters, by_ch_num
+    return forbidden_91_104, chapters, by_ch_num, meta_chapters
+
+
+def parse_b0a_rows() -> dict[str, tuple[str, str, str, tuple[str, ...], str, str, str]]:
+    rows: dict[str, tuple[str, str, str, tuple[str, ...], str, str, str]] = {}
+    path = os.path.join(ROOT, "book-src/appendix-b-architecture-verification.md")
+    for line in read(path).splitlines():
+        match = B0A_ROW.match(line)
+        if not match:
+            continue
+        cells = [cell.strip() for cell in line.strip("|").split("|")]
+        e2e_ctg = re.search(r"(\d+)\s*/\s*(\d+)", cells[8])
+        if not e2e_ctg:
+            fail("b1", f"Table B.0a {match.group(1)}: malformed E2E/Contig column {cells[8]!r}")
+            continue
+        rows[match.group(1)] = (
+            match.group(2),
+            "Δ",
+            cells[4].strip(),
+            _norm_sigs(cells[5]),
+            cells[6].strip("` "),
+            e2e_ctg.group(1),
+            e2e_ctg.group(2),
+        )
+    return rows
 
 
 def check_b1() -> None:
+    b0a = parse_b0a_rows()
+    if len(b0a) != 5:
+        fail("b1", f"table B.0a has {len(b0a)} rows, expected 5")
+
     rows = parse_b1_rows()
     table: dict[str, tuple[str, str, str, str, tuple[str, ...], str, str, str]] = {}
     for code, row in rows.items():
@@ -375,9 +448,16 @@ def check_b1() -> None:
     if len(table) != 35:
         fail("b1", f"table has {len(table)} rows, expected 35")
 
-    forbidden_86_99, quoted_info, _ = _parse_part_v_quotes()
-    for bad_rel in forbidden_86_99:
-        fail("b1", f"{bad_rel}: Chapters 86-99 must not carry a Part V Quotient or Layer blockquote")
+    forbidden_91_104, quoted_info, _, meta_quoted = _parse_part_v_quotes()
+    for bad_rel in forbidden_91_104:
+        fail("b1", f"{bad_rel}: Chapters 91-104 must not carry a Part V Meta-Quotient, Quotient, or Layer blockquote")
+
+    for code, row_val in sorted(b0a.items()):
+        if code not in meta_quoted:
+            fail("b1", f"{code}: missing Meta-Quotient blockquote in chapter {row_val[0]}")
+            continue
+        if meta_quoted[code][1] != row_val:
+            fail("b1", f"{code}: table B.0a {row_val} != blockquote {meta_quoted[code][1]}")
 
     quoted = {code: info[1] for code, info in quoted_info.items()}
     for code, row_val in sorted(table.items()):
@@ -481,7 +561,7 @@ _SENT_SPLIT_RE = re.compile(r"(?<=[.!?])\s+")
 _WS_COLLAPSE_RE = re.compile(r"\s+")
 _LOWER_WORD2_RE = re.compile(r"[a-z]{2,}")
 _LOWER_WORD4_RE = re.compile(r"[a-z]{4,}")
-_CHAPTER_NUM_RE = re.compile(r"\bChapter (\d{2})\b")
+_CHAPTER_NUM_RE = re.compile(r"\bChapter (\d{2,3})\b")
 _INLINE_USD_MATH_RE = re.compile(r"\$([^$\n]+)\$")
 
 
@@ -590,9 +670,9 @@ def check_contents() -> None:
         if not title:
             fail("contents", f"{target}: no title line")
             continue
-        entry = re.sub(r"^Chapter \d\d \u2014 ", "", re.sub(r"\s+", " ", text.replace("*", ""))).strip()
+        entry = re.sub(r"^Chapter \d{2,3} \u2014 ", "", re.sub(r"\s+", " ", text.replace("*", ""))).strip()
         heading = re.sub(r"\s+", " ", title.replace("*", "")).strip()
-        heading = re.sub(r"^Chapter \d\d \u2014 ", "", heading).strip()
+        heading = re.sub(r"^Chapter \d{2,3} \u2014 ", "", heading).strip()
         if not (entry == heading or entry.startswith(heading) or heading.startswith(entry)):
             fail("contents", f"SUMMARY.md '{entry[:50]}' does not agree with '{heading[:50]}'")
 
@@ -795,7 +875,7 @@ def check_guard_sites() -> None:
         fail("guard-sites", f"stratum anchors {sorted(anchor_sites)} != {sorted(SITES)}")
 
     # (d) each Part V chapter's blockquote declares the same quotient/stratum/anchor/fiber as its Table B.1 row.
-    _, quoted_info, by_ch_num = _parse_part_v_quotes()
+    _, quoted_info, by_ch_num, _ = _parse_part_v_quotes()
     by_chapter = {info[1][0]: (code, info) for code, info in quoted_info.items()}
     for code, row in sorted(rows.items()):
         ch_entry = by_ch_num.get(row["chapter"])
@@ -1091,7 +1171,7 @@ def contract_chapters(topic: str) -> set[str]:
     """Chapter numbers the contract's §II names for a topic, read from AGENTS.md."""
     body = collapse(read(os.path.join(ROOT, "AGENTS.md")))
     for part in re.split(r"(?<=[.;])\s", body):
-        named = set(re.findall(r"`(\d{2})`", part))
+        named = set(re.findall(r"`(\d{2,3})`", part))
         if topic in part.lower() and named:
             return named
     return set()
@@ -1104,7 +1184,7 @@ def check_collapse_refutation() -> None:
         return
     opener = re.compile(r"(?:^|\n\n)(\*\*Collapse Proposition (\d))")
     for path in book_files():
-        if os.path.basename(path)[:2] not in chapters:
+        if _chapter_prefix(path) not in chapters:
             continue
         text = read(path)
         for match in opener.finditer(text):
@@ -1190,7 +1270,7 @@ def report_undefined_symbols() -> list[str]:
         "phi", "psi", "chi", "eta", "kappa", "pi", "omega", "nu", "xi", "zeta",
     }
     findings = []
-    for path in book_files("book-src/[0-9][0-9]-*.md"):
+    for path in chapter_files():
         text = read(path)
         prose = DISPLAY_BLOCK.sub("", text)
         for match in DISPLAY_BLOCK.finditer(text):
@@ -1232,7 +1312,7 @@ def report_near_duplicates(threshold: float = 0.9) -> list[str]:
     import difflib
 
     sentences: list[tuple[str, str]] = []
-    for path in book_files("book-src/[0-9][0-9]-*.md"):
+    for path in chapter_files():
         text = _sub_patterns(read(path), (DISPLAY_BLOCK, SVG_BLOCK, HTML_BLOCK, FENCE, INLINE_SPAN))
         for sentence in _SENT_SPLIT_RE.split(text):
             sentence = _WS_COLLAPSE_RE.sub(" ", sentence).strip()
@@ -1286,15 +1366,15 @@ def report_cross_references() -> list[str]:
         "at", "into", "its", "their", "this", "that", "what", "how", "why", "not", "no", "than", "then", "under",
         "over", "between", "after", "before", "more", "most", "less", "least",
     }
-    for path in book_files("book-src/[0-9][0-9]-*.md"):
-        number = os.path.basename(path)[:2]
+    for path in chapter_files():
+        number = _chapter_prefix(path)
         heading = re.search(r"^# (.+)$", read(path), re.MULTILINE)
         titles[number] = {word for word in _LOWER_WORD4_RE.findall(heading.group(1).lower()) if word not in stop} if heading else set()
         named[number] = heading.group(1).strip() if heading else "(untitled)"
     findings = []
-    for path in book_files("book-src/[0-9][0-9]-*.md"):
+    for path in chapter_files():
         for line_no, line in enumerate(read(path).splitlines(), 1):
-            if line.lstrip().startswith("> Quotient "):
+            if line.lstrip().startswith(("> Quotient ", "> Meta-Quotient ")):
                 continue
             for match in _CHAPTER_NUM_RE.finditer(line):
                 number = match.group(1)
@@ -1490,7 +1570,7 @@ def check_year_citation() -> None:
 # gate cannot make an omission visible, and says so in the report it feeds.
 
 LEDGER = _GATES["ledger_path"]
-LEDGER_PATH = re.compile(r"book-src/(?:[0-9]{2}-[A-Za-z0-9._-]+|appendix-[A-Za-z0-9._-]+)\.md")
+LEDGER_PATH = re.compile(r"book-src/(?:[0-9]{2,3}-[A-Za-z0-9._-]+|appendix-[A-Za-z0-9._-]+)\.md")
 LEDGER_TOKEN = re.compile(r"`([^`\n]+)`")
 LEDGER_PROSE = set(_GATES["ledger_prose"])
 

@@ -147,7 +147,7 @@
     var PROBES = [
       ["leontief", S.mt("probeLeontief", "Leontief (Ch.41)"), drawLeontief],
       ["meng", S.mt("probeMeng", "Meng/Manski (Ch.45)"), drawMeng],
-      ["kingman", S.mt("probeKingman", "Kingman/10bps (Ch.95)"), drawKingman],
+      ["kingman", S.mt("probeKingman", "Kingman (Ch.95) / 10bps (Ch.100)"), drawKingman],
       ["sepsis", S.mt("probeSepsis", "Sepsis Grid (Ch.36)"), drawGigerenzer],
       ["fde", S.mt("probeFde", "FDE/Codd Null (S2R2)"), drawFde]
     ];

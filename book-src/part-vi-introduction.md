@@ -6,7 +6,7 @@
   </div>
   <figcaption class="stoch-art-plate-copy">
     <div class="stoch-art-plate-head">
-      <span class="stoch-art-plate-kicker">Part VI · Chapters 86–92 · T1–T7</span>
+      <span class="stoch-art-plate-kicker">Part VI · Chapters 91–97 · T1–T7</span>
       <span class="stoch-art-plate-mark" aria-hidden="true">VI</span>
     </div>
     <div class="stoch-art-plate-body">
@@ -50,13 +50,13 @@ Each chapter isolates one guard site in index order (`T1`–`T7`; note that `T2`
 
 | Chapter | Guard & Crossing | Moment of the Shot | What This Chapter Protects |
 | :--- | :--- | :--- | :--- |
-| [Chapter 86](86-posture-before-bowstring-draws.md) | `T1` ($P\_3 \to P\_2$) | Before draw | Honest questions, standpoint-gap disclosure, and door-bias checks committees cannot average out |
-| [Chapter 87](87-aiming-against-counterfactual-winds.md) | `T2` ($P\_2 \to P\_1$) | Aiming | Continuous *e*-process tests, sharp Manski bounds, and why offline $\mathrm{DRO}$ balls break |
-| [Chapter 88](88-what-the-wind-leaves-on-stone.md) | `T3` ($P\_1 \to P\_2$) | Counting | Selective archives, additive design effects, unseen counts, vintages, and $\mathrm{MNAR}$ $\mathrm{CVaR}\_p$ tails |
-| [Chapter 89](89-curvature-of-the-flight-path.md) | `T4` ($P\_2 \to P\_3$) | Formalizing | Invariant box checks vs. scale-warped rankings under curved losses and power-law heavy tails |
-| [Chapter 90](90-crosswind-clock-and-vessel.md) | `T5` ($P\_1 \to P\_3$) | Racing the clock | Survival time beating recovery across variance drain, queues, allostatic wear, and ruin bounds |
-| [Chapter 91](91-when-the-target-reads-the-archer.md) | `T6` ($P\_3 \to P\_1$) | Reactive release | Goodhart gaming, performative $\mathrm{DRO}$ collapse, oscillating rules, and perimeter strain |
-| [Chapter 92](92-sealed-bow-and-uncommuted-verdict.md) | `T7` (Closure) | Sealing the verdict | External custody of $\mathbf{u}\_t$, ordered five-stage grading, minimum bias, and $3$-axis $\mathrm{IUT}$ |
+| [Chapter 91](91-posture-before-bowstring-draws.md) | `T1` ($P\_3 \to P\_2$) | Before draw | Honest questions, standpoint-gap disclosure, and door-bias checks committees cannot average out |
+| [Chapter 92](92-aiming-against-counterfactual-winds.md) | `T2` ($P\_2 \to P\_1$) | Aiming | Continuous *e*-process tests, sharp Manski bounds, and why offline $\mathrm{DRO}$ balls break |
+| [Chapter 93](93-what-the-wind-leaves-on-stone.md) | `T3` ($P\_1 \to P\_2$) | Counting | Selective archives, additive design effects, unseen counts, vintages, and $\mathrm{MNAR}$ $\mathrm{CVaR}\_p$ tails |
+| [Chapter 94](94-curvature-of-the-flight-path.md) | `T4` ($P\_2 \to P\_3$) | Formalizing | Invariant box checks vs. scale-warped rankings under curved losses and power-law heavy tails |
+| [Chapter 95](95-crosswind-clock-and-vessel.md) | `T5` ($P\_1 \to P\_3$) | Racing the clock | Survival time beating recovery across variance drain, queues, allostatic wear, and ruin bounds |
+| [Chapter 96](96-when-the-target-reads-the-archer.md) | `T6` ($P\_3 \to P\_1$) | Reactive release | Goodhart gaming, performative $\mathrm{DRO}$ collapse, oscillating rules, and perimeter strain |
+| [Chapter 97](97-sealed-bow-and-uncommuted-verdict.md) | `T7` (Closure) | Sealing the verdict | External custody of $\mathbf{u}\_t$, ordered five-stage grading, minimum bias, and $3$-axis $\mathrm{IUT}$ |
 
 ## What laminar isolation leaves open
 
@@ -64,4 +64,4 @@ Walking `T1` through `T7` one by one assumes framing ends before release, archiv
 
 That laminar baseline clarifies door bias (`T1`), $\mathrm{DRO}$ failure (`T2`), $\mathrm{MNAR}$ tail saturation (`T3`), **chart invariance** (`T4`), **survival preemption** (`T5`), **performative drift** (`T6`), and **five-stage non-commutation** beside $\mathrm{IUT}$ (`T7`). Under **Ordinal Level Comparability (`OLC`)**, which axis ranks lowest ($\arg\min$) stays unchanged under any common strictly increasing recoding of $[0, 1]$ that fixes $0$ and $1$, *without* requiring equal spacing (cardinal unit differences or ratios). Part VII then drops laminar isolation to study **simultaneous superposition** (all seven guards colliding at once).
 
-Each chapter opens on a concrete scene tied to its guard site, pairs the recurring seven-dot guard-site track with plain-words bridges beside dense equations, names where laminar protection breaks, and places an ungraded practice audit right before its closing bridge. Begin at the bowstring before it draws in [Chapter 86](86-posture-before-bowstring-draws.md).
+Each chapter opens on a concrete scene tied to its guard site, pairs the recurring seven-dot guard-site track with plain-words bridges beside dense equations, names where laminar protection breaks, and places an ungraded practice audit right before its closing bridge. Begin at the bowstring before it draws in [Chapter 91](91-posture-before-bowstring-draws.md).

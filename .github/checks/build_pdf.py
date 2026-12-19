@@ -472,7 +472,7 @@ def _classify_part_key(part_title: str, slugs: list[str] | None = None, pos_idx:
                 return f"part-{m.group(1)}"
             if re.match(r"^appendix-[a-g]-", slug):
                 return "appendices"
-            if re.match(r"^stratum-[ivx]+-opening$", slug) or re.match(r"^(?:5[1-9]|[67]\d|8[0-5])-", slug):
+            if re.match(r"^stratum-(?:0|[ivx]+)-opening$", slug) or re.match(r"^(?:5[1-9]|[6-8]\d|90)-", slug):
                 return "part-v"
             if re.match(r"^0[1-8]-", slug):
                 return "part-i"
@@ -482,9 +482,9 @@ def _classify_part_key(part_title: str, slugs: list[str] | None = None, pos_idx:
                 return "part-iii"
             if re.match(r"^(?:4[2-9]|50)-", slug):
                 return "part-iv"
-            if re.match(r"^(?:8[6-9]|9[0-2])-", slug):
+            if re.match(r"^9[1-7]-", slug):
                 return "part-vi"
-            if re.match(r"^9[3-9]-", slug):
+            if re.match(r"^(?:9[89]|10[0-4])-", slug):
                 return "part-vii"
     low = part_title.strip().lower()
     if low.startswith("front"):
@@ -900,8 +900,8 @@ def extract_chapter_meta(entry: TocEntry, root: Node, chrome: dict | None = None
             [(_cfg_str(cm_cfg, def_cm, "part_synthesis_pill"), False)],
         )
 
-    if m := re.match(r"^stratum-([ivx]+)-opening$", slug):
-        s_idx = ROMAN_TO_STRATUM.get(m.group(1), 1)
+    if m := re.match(r"^stratum-(0|[ivx]+)-opening$", slug):
+        s_idx = ROMAN_TO_STRATUM.get(m.group(1), 0 if m.group(1) == "0" else 1)
         s_roman, orders_range, accent, tint = STRATUM_STYLES[s_idx]
         return _make_meta(
             "stratum-opening",
@@ -924,12 +924,29 @@ def extract_chapter_meta(entry: TocEntry, root: Node, chrome: dict | None = None
             [(_cfg_str(cm_cfg, def_cm, "appendix_pill_fmt").format(letter=letter), False)],
         )
 
-    m_num = re.match(r"^(\d{2})-", slug)
+    m_num = re.match(r"^(\d{2,3})-", slug)
     num = int(m_num.group(1)) if m_num else 0
 
-    # Part V layers (51-85)
-    if 51 <= num <= 85:
-        order_num = num - 50
+    # Part V Stratum 0 dual meta-quotients (51-55)
+    if 51 <= num <= 55:
+        meta_idx = num - 50
+        s_roman, _, accent, tint = STRATUM_STYLES[0]
+        short_name = _strip_entry_prefix(entry.title, slug, entry.part_key)
+        stratum_pill = _cfg_str(cm_cfg, def_cm, "stratum_pill_fmt").format(roman=s_roman)
+        pills = [(stratum_pill, False), (f"S0R{meta_idx}", True)]
+        return _make_meta(
+            "layer",
+            f"S0R{meta_idx} · {ch_abbrev} {num:02d}",
+            _truncate_words(f"S0R{meta_idx} · {ch_abbrev} {num:02d} · {short_name}", 34),
+            _truncate_words(f"{stratum_pill} · Δ · S0R{meta_idx}", 44),
+            pills,
+            ch_accent=accent,
+            ch_tint=tint,
+        )
+
+    # Part V layers (56-90)
+    if 56 <= num <= 90:
+        order_num = num - 55
         s_idx = (order_num - 1) // 5 + 1
         s_roman, _, accent, tint = STRATUM_STYLES[s_idx]
         short_name = _strip_entry_prefix(entry.title, slug, entry.part_key)
@@ -970,9 +987,9 @@ def extract_chapter_meta(entry: TocEntry, root: Node, chrome: dict | None = None
             active_sites=frozenset(short_guards),
         )
 
-    # Part VI laminar stations (86-92)
-    if 86 <= num <= 92:
-        site_tok = f"T{num - 85}"
+    # Part VI laminar stations (91-97)
+    if 91 <= num <= 97:
+        site_tok = f"T{num - 90}"
         accent, tint = SITE_STYLES[site_tok]
         return _make_meta(
             "station-laminar",
@@ -986,8 +1003,8 @@ def extract_chapter_meta(entry: TocEntry, root: Node, chrome: dict | None = None
             active_sites=frozenset({site_tok}),
         )
 
-    # Part VII superposed aim (93-99)
-    if 93 <= num <= 99:
+    # Part VII superposed aim (98-104)
+    if 98 <= num <= 104:
         active_sites = _parse_active_sites(aria) or _parse_active_sites(bq_text)
         if not active_sites:
             active_sites = frozenset({f"T{k}" for k in range(1, 8)})
@@ -2129,7 +2146,7 @@ def convert_html_chapter(
     return render_node(parser.root), chapter_meta
 
 
-_NUMBERED_CHAPTER_SLUG_RE = re.compile(r"^\d{2}-")
+_NUMBERED_CHAPTER_SLUG_RE = re.compile(r"^\d{2,3}-")
 
 
 def compute_pdf_ruler_plan(
@@ -2140,7 +2157,7 @@ def compute_pdf_ruler_plan(
     *,
     has_presentation_plate: bool = True,
 ) -> tuple[set[int], dict[int, tuple[int, int]], dict[int, tuple[int, int]]]:
-    """Compute excluded pages, inner chapter (0..1) indices, and outer Ch. 00..99 (0..1) indices."""
+    """Compute excluded pages, inner chapter (0..1) indices, and outer Ch. 00..104 (0..1) indices."""
     excluded: set[int] = set()
     if total_pages >= 1:
         excluded.add(1)
@@ -2205,7 +2222,7 @@ def compute_pdf_ruler_plan(
         for idx, p in enumerate(sec_pages):
             chapter_index[p] = (idx, total_sec)
 
-    # Outer margin ruler: 0 at start of Ch. 00 to 1 at end of Ch. 99
+    # Outer margin ruler: 0 at start of Ch. 00 to 1 at end of Ch. 104
     numbered: list[tuple[int, int]] = []
     for i, entry in enumerate(spine):
         if _NUMBERED_CHAPTER_SLUG_RE.match(entry.slug):
@@ -2480,7 +2497,7 @@ def main(argv: list[str]) -> int:
     parser.add_argument(
         "--no-margin-rulers",
         action="store_true",
-        help="Disable inner 0-to-1 chapter and outer 0-to-1 all-chapters (Ch. 00..99) margin rulers.",
+        help="Disable inner 0-to-1 chapter and outer 0-to-1 all-chapters (Ch. 00..104) margin rulers.",
     )
     args = parser.parse_args(argv[1:])
 

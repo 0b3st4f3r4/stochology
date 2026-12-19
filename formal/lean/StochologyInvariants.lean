@@ -11,13 +11,17 @@ export Stochology (
   Tx weakestOn sealCheck prestageCheck presentMargins evalStage acceptOrder accept
   witnesses ins perms precedes separatesPerm
   StepReading Diagnosis foldScores bindingAxis firstAbsorbed? terminalReserveOf diagnose
-  Stratum ExposureRegime QuotientId OrderId layer allAxes allSites allStrata allOrders allRegimes
+  Stratum ExposureRegime QuotientId OrderId MetaQuotientId metaIdx MetaRow tableB0
+  StratumTriple stratumTripleToList stratumTripleContains stratumTripleSpan metaTripleSig metaRegime
+  layer allAxes allSites allStrata allOrders allRegimes
   tripleToList tripleSig exposureOf TableRow stratumAnchors tableB1
   allConfigs isEndogenousConfig configRegime projectConfig
-  orderedDistinctPairsFin3 siteTriples overlap2Triple j73DegSite
+  orderedDistinctPairsFin3 siteTriples metaTriples overlap2Triple j73DegSite j73DegStratum
   seven_guard_sites_structural site_axis_partition vandermonde_35_structural product_245_invariants
   j73_site_invariants j73_site_regular tableB1_row_and_signature_parity tableB1_exhausts_configs
   tableB1_anchors_parity tableB1_j73_invariants
+  meta_vandermonde_35_structural j73_stratum_regular stratum_participation_15_20 span_palindrome_35
+  total_part_v_280_no_eighth_site gMetaEdges gMeta_acyclic_rooted_s0r1
   g1Edges g1Parents g1Children coneTable cone coneH
   g1_edges_count g1_no_cycles g1_topology_invariants g1Sinks
   zero_axis_upstream_inheritance coneH_monotone_cone coneH_leontief_collapse

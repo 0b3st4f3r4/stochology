@@ -9,7 +9,7 @@ hoop-test specifications for:
 - Five Canonical Falsifiers (F1-F5) coupled to the five Tier-E domain cells
   (PROTOCOL.toml v1.0.0, finite non-extensible sunsets, E_trip = 20 /
   alpha_test = 0.05, and 2000-permutation negative control)
-- Ch. 95 10 bits/s Cognitive-Queue Bound (C_human = 10 bits/s,
+- Ch. 100 10 bits/s Cognitive-Queue Bound (C_human = 10 bits/s,
   rho_cog = B_req / C_human, and sequential fluency latency lower bound
   d_bin(1 - beta || alpha) / D_KL)
 
@@ -354,13 +354,13 @@ def evaluate_f2_unilateral_shock_gate(
 
 
 # ---------------------------------------------------------------------------
-# Ch. 95 10 bits/s Cognitive-Queue Bound & Fluency Latency Lower Bound
+# Ch. 100 10 bits/s Cognitive-Queue Bound & Fluency Latency Lower Bound
 # ---------------------------------------------------------------------------
 
 
 @dataclass(frozen=True, slots=True)
 class CognitiveQueueEvaluation:
-    """Deterministic Ch. 95 cognitive-queue utilization evaluation."""
+    """Deterministic Ch. 100 cognitive-queue utilization evaluation."""
 
     c_human_bits_per_sec: Fraction
     b_req_bits_per_sec: Fraction
@@ -383,7 +383,7 @@ def evaluate_cognitive_queue_bound(
     t_rem_delib_sec: ExactNum | None = None,
     epsilon: ExactNum | None = None,
 ) -> CognitiveQueueEvaluation:
-    """Evaluate Ch. 95 ``rho_cog = B_req / C_human`` and optional ``B_audit^(eps)`` ceiling."""
+    """Evaluate Ch. 100 ``rho_cog = B_req / C_human`` and optional ``B_audit^(eps)`` ceiling."""
     c_hum = _to_fraction(c_human_bits_per_sec, "c_human_bits_per_sec")
     if c_hum <= 0:
         raise ValueError("c_human_bits_per_sec must be > 0")
@@ -474,7 +474,7 @@ def binary_kl_divergence(p: ExactNum, q: ExactNum) -> Decimal:
 
 @dataclass(frozen=True, slots=True)
 class FluencyLatencyEvaluation:
-    """Deterministic evaluation of Ch. 95 sequential fluency latency lower bound."""
+    """Deterministic evaluation of Ch. 100 sequential fluency latency lower bound."""
 
     alpha: Fraction
     beta: Fraction
@@ -575,7 +575,7 @@ def build_preregistration_manifest(
     protocol_path: Path,
     seed_override: int | None = None,
 ) -> dict[str, Any]:
-    """Build deterministic pre-registration manifest covering CP1-3, F1-F5, and Ch. 95."""
+    """Build deterministic pre-registration manifest covering CP1-3, F1-F5, and Ch. 100."""
     spec, protocol_manifest = load_and_validate_protocol(protocol_path)
     cross_val = run_layer_cross_validation(spec)
     seed = (
@@ -744,7 +744,7 @@ def build_preregistration_manifest(
         for cell in EXPECTED_CELLS
     }
 
-    # Ch. 95 10 bits/s Cognitive-Queue Bound scenarios
+    # Ch. 100 10 bits/s Cognitive-Queue Bound scenarios
     q_frugal = evaluate_cognitive_queue_bound(
         packet_bits=Fraction(6, 1),
         arrival_rate_hz=Fraction(1, 2),
@@ -772,11 +772,11 @@ def build_preregistration_manifest(
     )
 
     if not (q_frugal.queue_stable and q_frugal.frugal_headroom_met):
-        raise AssertionError("Ch. 95 frugal queue scenario failed")
+        raise AssertionError("Ch. 100 frugal queue scenario failed")
     if q_dos.queue_stable or q_dos.frugal_headroom_met:
-        raise AssertionError("Ch. 95 Compliance-DoS scenario failed")
+        raise AssertionError("Ch. 100 Compliance-DoS scenario failed")
     if fl_distinct.latency_exceeds_headroom or not fl_mimic.latency_exceeds_headroom:
-        raise AssertionError("Ch. 95 fluent-wrongness scenario failed")
+        raise AssertionError("Ch. 100 fluent-wrongness scenario failed")
 
     manifest: dict[str, Any] = {
         "schema_version": "stochology-prereg-v1",
@@ -868,7 +868,7 @@ def build_preregistration_manifest(
         "tier_e_cells": tier_e_entries,
         "falsifiers": falsifier_entries,
         "cognitive_queue_bound": {
-            "chapter_reference": "Ch. 95",
+            "chapter_reference": "Ch. 100",
             "c_human_bits_per_sec": int(C_HUMAN_BITS_PER_SEC),
             "c_human_scaled": C_HUMAN_SCALED,
             "utilization_formula": "rho_cog = B_req / C_human",
@@ -1019,7 +1019,7 @@ def render_preregistration_markdown(manifest: dict[str, Any]) -> str:
             f"`grand_mean_contrast_scaled = {ctrl['grand_mean_contrast_scaled']}`, "
             f"`spurious_corroborations = {ctrl['spurious_corroborations']}` (`rate = {ctrl['spurious_corroboration_rate']}`).",
             "",
-            "## 4. Ch. 95 `10 bits/s` Cognitive-Queue Bound",
+            "## 4. Ch. 100 `10 bits/s` Cognitive-Queue Bound",
             "",
             f"- **Capacity Constant:** `C_human = {cog['c_human_bits_per_sec']} bits/s` (`{cog['c_human_scaled']}` scaled millionths).",
             f"- **Queue Utilization:** `{cog['utilization_formula']}` (stable `< 1`, frugal crisis target `< 1/2`).",

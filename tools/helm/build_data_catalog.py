@@ -63,14 +63,14 @@ def _info_schema_columns(rows: list[tuple[Any, ...]]) -> list[dict[str, Any]]:
 # --- Domain metadata registries ---
 
 LAKEHOUSE_DESCRIPTIONS: dict[str, str] = {
-    "bronze.chapters": "Raw chapter markdown extracts for Prologue (00) and Chapters 01–99 with file hashes and byte sizes.",
+    "bronze.chapters": "Raw chapter markdown extracts for Prologue (00) and Chapters 01–104 with file hashes and byte sizes.",
     "bronze.orders": "Raw Part V quotient declarations extracted verbatim from chapter Quotient blockquotes and Appendix B Table B.1.",
     "bronze.sources": "Raw bibliographic entries parsed from Appendix C primary sources.",
     "bronze.claims": "Raw claim-ledger rows parsed from Appendix D linking empirical/conceptual claims to named sources.",
     "bronze.glossary": "Raw glossary terms and definitions extracted from Appendix G.",
     "bronze.symbols": "Raw mathematical and formal symbol declarations extracted from Appendix G.",
     "bronze.theorems": "Raw formal theorem statements and chapter references extracted across the corpus.",
-    "silver.chapters": "Normalized chapter registry (00–99) with part mapping, word counts, outcomes count, and Bridge structure.",
+    "silver.chapters": "Normalized chapter registry (00–104) with part mapping, word counts, outcomes count, and Bridge structure.",
     "silver.chunks": "Section-level manuscript chunks prepared for full-text search (GIN tsvector) and dense vector embeddings (pgvector HNSW).",
     "silver.claims": "Normalized Appendix D claim ledger joined to Appendix C citation keys and warrant types.",
     "silver.edges_g1": "Directed Cone(Q_i) inheritance edges of the 35-quotient dependency DAG G1 across Strata S1–S7 (83 edges).",
@@ -79,7 +79,7 @@ LAKEHOUSE_DESCRIPTIONS: dict[str, str] = {
     "silver.entry_doors": "Seven stratum working rooms indexing the Stochology manuscript for distinct reader trajectories.",
     "silver.glossary": "Normalized glossary vocabulary across classical, technical, and political concepts.",
     "silver.guard_sites": "Canonical seven guard sites (T1–T7) spanning laminar Part VI and superposed Part VII trajectories.",
-    "silver.orders": "Normalized 35 quotients (S1R1–S7R5, 245 configurations) mapped monotonically to Chapters 51–85 with Vandermonde exposure regimes and endogenous/exogenous fiber splits.",
+    "silver.orders": "Normalized 35 quotients (S1R1–S7R5, 245 configurations) mapped monotonically to Chapters 56–90 with Vandermonde exposure regimes and endogenous/exogenous fiber splits (S0 51–55 is indexed in chapters).",
     "silver.sources": "Normalized Appendix C bibliography with parsed publication years, citation keys, and author labels.",
     "silver.symbols": "Normalized corpus symbol index with canonical notation and chapter anchors.",
     "silver.theorem_chapters": "Many-to-many linkage between formal theorems and the chapters where they are proved or applied.",

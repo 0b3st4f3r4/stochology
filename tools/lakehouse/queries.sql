@@ -55,7 +55,7 @@ LIMIT 20;
 -- C. DuckDB Native Graph Views (Replaces Neo4j for Read-Only Traversals)
 -- ----------------------------------------------------------------------------
 
--- C1. Topological summary invariants (35 quotients, 245 configurations, 83 G1 edges, P7□J(7,3) & lateral bridges)
+-- C1. Topological summary invariants (S1–S7: 35 quotients, 245 configurations, 83 G1 edges, P7□J(7,3) & lateral bridges; S0 51–55 in silver.chapters)
 SELECT * FROM graph.v_topology_summary;
 
 -- C2. Causal cone Cone(S7R5) via recursive SQL

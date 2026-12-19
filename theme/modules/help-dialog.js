@@ -54,12 +54,12 @@
     var archList = S.makeEl("ul");
     [
       ["helpArchPrologue", "Prologue 00 — Aim Among Mirrors: historical ground and the weakest link."],
-      ["helpArchParts", "Parts I–VII (Chapters 01–99) — Intuitive entry, mathematical/philosophical/natural bases, foundations, running framework, 35-quotient multilayer architecture, laminar trajectory, and superposed aim."],
+      ["helpArchParts", "Parts I–VII (Chapters 01–104) — Intuitive entry, mathematical/philosophical/natural bases, foundations, running framework, Stratum 0 dual meta-quotients (51–55) plus 35-quotient multilayer architecture (56–90), laminar trajectory (91–97), and superposed aim (98–104)."],
       ["helpArchApp", "Appendices A–G — Quantitative derivations, grammar & Table B.1, primary sources, claim ledger, lexicon, audit map, and glossary."]
     ].forEach(function (ak) { archList.appendChild(S.makeEl("li", null, null, S.mt(ak[0], ak[1]))); });
     pGuide.appendChild(archList);
     pGuide.appendChild(S.makeEl("h4", null, null, S.mt("helpLayerHeading", "Part V Quotient Tag Decoder")));
-    pGuide.appendChild(S.makeEl("p", null, null, S.mt("helpLayerDesc", "Each Part V header (S1R1–S7R5) projects a stratum S1–S7 and Vandermonde exposure regime R1–R5 over guard triples from sites T1–T7 and functional signature (E, V, G).")));
+    pGuide.appendChild(S.makeEl("p", null, null, S.mt("helpLayerDesc", "Stratum 0 (S0R1–S0R5, Ch. 51–55) maps the 35 dual stratum-triples via Δ with zero eighth guard site; each Strata I–VII header (S1R1–S7R5, Ch. 56–90) projects a stratum S1–S7 and Vandermonde exposure regime R1–R5 over guard triples from sites T1–T7 and functional signature (E, V, G).")));
 
     var pControls = tabModal.panels.controls;
     var ctrlList = S.makeEl("div", "stoch-help-controls-list");

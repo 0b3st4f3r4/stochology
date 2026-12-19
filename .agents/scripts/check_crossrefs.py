@@ -4,7 +4,7 @@
 Complements .github/checks/structure.py (which already validates relative markdown
 links, #anchors, spine counts, Table B.1, citations, concordance, and guard sites).
 Checks:
-  1. Out-of-range prose references (Chapter > 99, Layer > 35, Appendix > G,
+  1. Out-of-range prose references (Chapter > 104, Layer > 35, Appendix > G,
      Stratum > VII, Reflexive Brake > 4, Falsifier > F5, or invalid Appendix subsections).
   2. Sequential ## Bridge handoffs (Ch. NN -> Ch. NN+1 or Part conclusion on boundary).
   3. Unlinked prose cross-reference density (advisory for coherence-editor).
@@ -52,9 +52,9 @@ PART_LAST_CHAPTER = {
     26: "part-ii-conclusion.md",
     41: "part-iii-conclusion.md",
     50: "part-iv-conclusion.md",
-    85: "part-v-conclusion.md",
-    92: "part-vi-conclusion.md",
-    99: "part-vii-conclusion.md",
+    90: "part-v-conclusion.md",
+    97: "part-vi-conclusion.md",
+    104: "part-vii-conclusion.md",
 }
 
 
@@ -63,7 +63,7 @@ def load_summary_and_appendices() -> tuple[dict[int, dict], dict[str, set[str]]]
     chapters: dict[int, dict] = {}
     for title, target in MD_LINK_RE.findall(summary):
         base = urllib.parse.unquote(target.split("#", 1)[0].strip())
-        m = re.match(r"^(\d{2})-.*\.md$", base)
+        m = re.match(r"^(\d{2,3})-.*\.md$", base)
         if m:
             num = int(m.group(1))
             chapters[num] = {"file": base, "title": title.strip()}
@@ -81,7 +81,7 @@ def load_summary_and_appendices() -> tuple[dict[int, dict], dict[str, set[str]]]
 
 
 def check_bridge_handoff(path: Path, text: str, chapters: dict[int, dict]) -> dict | None:
-    m = re.match(r"^(\d{2})-.*\.md$", path.name)
+    m = re.match(r"^(\d{2,3})-.*\.md$", path.name)
     if not m:
         return None
     ch_num = int(m.group(1))
@@ -96,13 +96,13 @@ def check_bridge_handoff(path: Path, text: str, chapters: dict[int, dict]) -> di
 
     # Check either Chapter NN+1 or Part boundary conclusion (e.g. Ch 08 -> Part I Conclusion or Ch 09)
     expected_candidates: list[str] = []
-    if ch_num < 99 and (ch_num + 1) in chapters:
+    if ch_num < 104 and (ch_num + 1) in chapters:
         expected_candidates.append(chapters[ch_num + 1]["file"])
     if ch_num in PART_LAST_CHAPTER:
         expected_candidates.append(PART_LAST_CHAPTER[ch_num])
 
     matched = any(cand in targets for cand in expected_candidates)
-    if not matched and ch_num < 99:
+    if not matched and ch_num < 104:
         nxt = ch_num + 1
         if re.search(rf"\bChapter\s+0?{nxt}\b", bridge):
             matched = True
@@ -136,8 +136,8 @@ def analyze(file_arg: str | None = None) -> dict:
         for line_no, line in enumerate(cleaned.splitlines(), 1):
             for m in PROSE_CHAPTER_RE.finditer(line):
                 num = int(m.group(1))
-                if num > 99:
-                    blocking.append({"file": path.name, "line": line_no, "token": m.group(0), "reason": "Chapter number > 99"})
+                if num > 104:
+                    blocking.append({"file": path.name, "line": line_no, "token": m.group(0), "reason": "Chapter number > 104"})
             for m in PROSE_LAYER_RE.finditer(line):
                 num = int(m.group(1))
                 if not (1 <= num <= 35):

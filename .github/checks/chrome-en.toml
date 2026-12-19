@@ -20,7 +20,7 @@ presentation_header = "Ø · PRESENTATION"
 [cover]
 aria_label = "Cover"
 top_left = "STÓKHOS · LÓGOS"
-top_right = "00—99 · VII PARTS · XXXV ORDERS"
+top_right = "00—104 · VII PARTS · V META + XXXV ORDERS"
 triad_heading = "NUCLEAR TRIAD"
 epi_label = "EPISTEMIC"
 vital_label = "VITAL"
@@ -29,7 +29,7 @@ vertex_archive = "ARCHIVE"
 vertex_world = "WORLD"
 vertex_institution = "INSTITUTION"
 plinth_kicker = "THEORY & ETHICS OF AIM"
-edition_line = "Open Treatise · ∞, Ø, 00–99 & Appendices A–G"
+edition_line = "Open Treatise · ∞, Ø, 00–104 & Appendices A–G"
 
 [title_page]
 aria_label = "Title page"
@@ -37,7 +37,7 @@ emblem_aria = "Nuclear Triad emblem"
 eyebrow = "STÓKHOS · LÓGOS · OPEN TREATISE"
 emblem_kicker = "THE FULL MEDIATION CIRCUIT · WORLD · ARCHIVE · INSTITUTION"
 emblem_sub = "Three Canonical Operators · Seven Guard Sites (<i>T</i><sub>1</sub>–<i>T</i><sub>7</sub>) · Thirty-Five Knowledge Orders"
-colophon_scope = "∞ EPIGRAPH · Ø PRESENTATION · PROLOGUE (00) · PARTS I–VII (01–99) · APPENDICES A–G"
+colophon_scope = "∞ EPIGRAPH · Ø PRESENTATION · PROLOGUE (00) · PARTS I–VII (01–104) · APPENDICES A–G"
 colophon_license = "Open-Source Manuscript · Licensed under"
 colophon_format = "Print Edition · 160 × 230 mm"
 
@@ -120,11 +120,11 @@ lead = "Before 00 enters speech and before 01 commits a measure, Ø marks the em
 para1_html = "<strong>Stochology</strong> (from Classical Greek <em>stókhos</em>, aim or conjecture, and <em>lógos</em>, reasoned account) studies judgment when action cannot wait for certainty. While its Greek name joins Plato’s <em>Philebus</em>, Hippocratic <em>kairós</em>, Stoic archery, and Bernoulli’s <em>Ars Conjectandi</em>, the invariant it formalizes converges across Africa, Asia, the Islamic world, Abya Yala, and Oceania—and traces through Brahmagupta, Liu Hui, Ibn al-Haytham, Mahalanobis, and Rao into the joint custody of <strong>World</strong>, <strong>Archive</strong>, and <strong>Institution</strong>."
 para2_html = "Rather than treating inference, physical buffering, and institutional governance as separate disciplines, Stochology binds them through a Leontief Nuclear Triad, <i>M</i><sub>Leontief</sub> = min(<i>S</i><sub>epi</sub>, <i>S</i><sub>vital</sub>, <i>S</i><sub>gov</sub>), paired in retrospective audit with the reception-basin fold Θ<sub>basin</sub>. The minimum is not a weighted sum: abundant precision cannot pay off an exhausted physiological buffer, nor can ample physical slack excuse testimonial dismissal or undisclosed downstream hazard. Strictly diagnostic, the co-diagnostic pair evaluates finished trajectories without functioning as an automated control rule."
 paths_heading = "Architecture & Reading Paths"
-paths_intro_html = 'The book progresses through an essayistic <a href="#doc-00-preface">Prologue (00)</a>, ninety-nine numbered chapters organized in seven parts, and seven technical reference appendices:'
+paths_intro_html = 'The book progresses through an essayistic <a href="#doc-00-preface">Prologue (00)</a>, one hundred and four numbered chapters organized in seven parts, and seven technical reference appendices:'
 paths_items_html = [
     '<strong>Intuition &amp; Bases (<a href="#doc-part-i-introduction">Part I</a> &amp; <a href="#doc-part-ii-introduction">Part II</a>):</strong> Enters through everyday decisions under irreversible time (<a href="#doc-08-three-things-you-cant-trade">Ch. 01–08</a>), then builds the mathematical, epistemological, and natural-science substrates (<a href="#doc-appendix-a-mathematics">Ch. 09–26 &amp; App. A</a>).',
     '<strong>Foundations &amp; Worked Loop (<a href="#doc-part-iii-introduction">Part III</a> &amp; <a href="#doc-part-iv-introduction">Part IV</a>):</strong> Fixes the three-plane circuit (<a href="#doc-29-aim-and-the-three-planes">Ch. 29</a>), the triadic minimum (<a href="#doc-41-the-triad-and-the-minimum">Ch. 41</a>), and follows one running case across all three filters through the reflexive brakes and falsifiers in <a href="#doc-50-methodological-families-reflexivity">Ch. 50</a>.',
-    '<strong>Multilayer Graph &amp; Guard Trajectories (<a href="#doc-part-v-introduction">Parts V</a>–<a href="#doc-part-vii-introduction">VII</a>):</strong> Maps 35 quotient chapters (245 stratum–triple configurations) across seven strata (<a href="#doc-appendix-b-architecture-verification">App. B</a>), isolates guard sites <i>T</i><sub>1</sub>–<i>T</i><sub>7</sub> chronologically along a single shot (Ch. 86–92), and stress-tests simultaneous superposition and attested reopening (Ch. 93–99).',
+    '<strong>Multilayer Graph &amp; Guard Trajectories (<a href="#doc-part-v-introduction">Parts V</a>–<a href="#doc-part-vii-introduction">VII</a>):</strong> Maps 5 dual meta-quotients (35 stratum-triples) and 35 quotient chapters (245 stratum–triple configurations; 280 total) across Stratum 0 and Strata I–VII (<a href="#doc-appendix-b-architecture-verification">App. B</a>), isolates guard sites <i>T</i><sub>1</sub>–<i>T</i><sub>7</sub> chronologically along a single shot (Ch. 91–97), and stress-tests simultaneous superposition and attested reopening (Ch. 98–104).',
     '<strong>Reference Apparatus (<a href="#doc-appendix-c-sources">Appendices C</a>–<a href="#doc-appendix-g-glossary">G</a>):</strong> Collects primary sources (<a href="#doc-appendix-c-sources">App. C</a>), the quantitative claim ledger (<a href="#doc-appendix-d-claim-ledger">App. D</a>), guard lexicon (<a href="#doc-appendix-e-lexicon">App. E</a>), chapter synopses (<a href="#doc-appendix-f-manuscript-audit">App. F</a>), and alphabetical symbol index (<a href="#doc-appendix-g-glossary">App. G</a>).',
 ]
 note_label = "EDITORIAL & PROVENANCE STANDARD"
@@ -172,15 +172,15 @@ range = "CHAPTERS 42–50"
 
 [part_divider.parts.part-v]
 short = "PART V · MULTILAYER"
-range = "CHAPTERS 51–85 · 35 ORDERS"
+range = "CHAPTERS 51–90 · 5 META + 35 ORDERS"
 
 [part_divider.parts.part-vi]
 short = "PART VI · TRAJECTORY OF AIM"
-range = "CHAPTERS 86–92 · T1–T7"
+range = "CHAPTERS 91–97 · T1–T7"
 
 [part_divider.parts.part-vii]
 short = "PART VII · SUPERPOSED AIM"
-range = "CHAPTERS 93–99 · INTERFERENCE"
+range = "CHAPTERS 98–104 · INTERFERENCE"
 
 [part_divider.parts.appendices]
 short = "APPENDICES"
@@ -238,7 +238,7 @@ top_right = "THE THEORY AND ETHICS OF AIM"
 circuit_kicker = "THE MEDIATION CIRCUIT"
 headline = "Judgment under uncertainty fails whenever measurement, survival reserves, and institutional accountability are split apart."
 para1 = "Linking convergent traditions across Africa, Asia, the Islamic world, Abya Yala, and Oceania with Greek stokhastikē tékhnē and Bernoulli's Ars Conjectandi, Stochology formalizes judgment across World, Archive, and Institution."
-para2 = "Across an essayistic prologue, ninety-nine chapters in seven parts, thirty-five multilayer orders of knowledge, and seven appendices, it formalizes seven guard sites (T1–T7), three collapse propositions, and pre-registered falsifiers."
+para2 = "Across an essayistic prologue, one hundred and four chapters in seven parts, five dual meta-quotients plus thirty-five multilayer orders of knowledge, and seven appendices, it formalizes seven guard sites (T1–T7), three collapse propositions, and pre-registered falsifiers."
 orders_label = "35 ORDERS"
 plinth_kicker = "OPEN MONOGRAPH · PROVENANCE"
 about_heading = "About the Treatise"
@@ -268,11 +268,11 @@ body = "Unrigged premises, pre-sealed criteria, algedonic channels, and basin in
 
 [[back_cover.spec_rows]]
 label = "SCOPE"
-value = "∞ · Ø · 00–99 · A–G"
+value = "∞ · Ø · 00–104 · A–G"
 
 [[back_cover.spec_rows]]
 label = "STRUCTURE"
-value = "7 Strata · 35 Orders"
+value = "S0 + 7 Strata · 40 Quotients"
 
 [[back_cover.spec_rows]]
 label = "FORMAT"

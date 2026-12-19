@@ -2,10 +2,13 @@
 """Check the built Part V HTML pages against the published-surface clause of
 AGENTS.md §V-8 (Quotient 1 edition).
 
-Every page that belongs to one chapter in Part V (51-85) carries four printed
-objects declaring its quotient identity: the blockquote (`Quotient SiRj ...`),
-the masthead SVG `aria-label`, and the two visible uppercase `<text>` lines
-(`PART V · STRATUM Si · QUOTIENT SiRj` and `CHNN · Ta* · Rj · F TRIPLE[S]`).
+Every page that belongs to one chapter in Part V (51-90) carries four printed
+objects declaring its quotient identity: for S0 (51-55), the blockquote
+(`Meta-Quotient S0Rj ...`), masthead SVG `aria-label`, and two visible `<text>`
+lines (`PART V · STRATUM S0 · META-QUOTIENT S0Rj` and `CHNN · Δ · Rj · F STRATUM-TRIPLE[S]`);
+for S1-S7 (56-90), the blockquote (`Quotient SiRj ...`), masthead SVG `aria-label`,
+and two visible uppercase `<text>` lines (`PART V · STRATUM Si · QUOTIENT SiRj`
+and `CHNN · Ta* · Rj · F TRIPLE[S]`).
 """
 
 from __future__ import annotations
@@ -29,6 +32,15 @@ ROMAN_TO_STRATUM = {
     "VII": "S7",
 }
 
+META_QUOTIENT_LINE = re.compile(
+    r"Meta-Quotient (S0R[1-5]) of Part V · Stratum 0 \((Δ)\) · Chapter (\d+) · "
+    r"Regime ([^·\n]+?) · Signatures ([^·\n]+?) · Fiber (\d+) stratum-triples? \((\d+) end-to-end, (\d+) contiguous\)"
+)
+META_ARIA_LABEL = re.compile(
+    r'aria-label="Stochology Meta-Quotient (S0R[1-5]) \(CH(\d+) · (Δ) · (R[1-5]) · (\d+) stratum-triples?\)'
+)
+META_VISIBLE_QUOTIENT = re.compile(r"PART V · STRATUM (S0) · META-QUOTIENT (S0R[1-5])")
+META_VISIBLE_CHAPTER = re.compile(r"CH(\d+) · (Δ) · (R[1-5]) · (\d+) STRATUM-TRIPLES?")
 QUOTIENT_LINE = re.compile(
     r"Quotient (S[1-7]R[1-5]) of Part V · Stratum ([IVX]+) \((T[1-7])\*\) · Chapter (\d+) · "
     r"Regime ([^·\n]+?) · Signatures ([^·\n]+?) · Fiber (\d+) triples? \((\d+) endogenous, (\d+) exogenous\)"
@@ -38,7 +50,7 @@ ARIA_LABEL = re.compile(
 )
 VISIBLE_QUOTIENT = re.compile(r"PART V · STRATUM (S[1-7]) · QUOTIENT (S[1-7]R[1-5])")
 VISIBLE_CHAPTER = re.compile(r"CH(\d+) · (T[1-7])\* · (R[1-5]) · (\d+) TRIPLES?")
-PART_V_CHAPTER_FILE = re.compile(r"^(\d+)-s[1-7]-r[1-5]-.*\.html$")
+PART_V_CHAPTER_FILE = re.compile(r"^(\d+)-s[0-7]-r[1-5]-.*\.html$")
 
 
 def text_of(raw_html: str) -> str:
@@ -48,11 +60,57 @@ def text_of(raw_html: str) -> str:
 def check_page(path: str, page_chapter: int | None) -> list[str]:
     with open(path, encoding="utf-8") as handle:
         text = handle.read()
+    meta_quotes: list[re.Match] = []
     quotient_quotes: list[re.Match] = []
     for raw in BLOCKQUOTE_TAG.findall(text):
-        match = QUOTIENT_LINE.search(" ".join(text_of(raw).split()))
+        flat = " ".join(text_of(raw).split())
+        mm = META_QUOTIENT_LINE.search(flat)
+        if mm:
+            meta_quotes.append(mm)
+        match = QUOTIENT_LINE.search(flat)
         if match:
             quotient_quotes.append(match)
+    if meta_quotes and not quotient_quotes:
+        if len(meta_quotes) > 1 or page_chapter is None:
+            return []
+        bq = meta_quotes[0]
+        qid, anchor, ch_bq, _reg, _sigs, fiber, _e2e, _ctg = bq.groups()
+        regime_short = qid[2:]
+        if int(ch_bq) != page_chapter:
+            return [f"blockquote declares Chapter {ch_bq}, page is {page_chapter:02d}"]
+        svgs = [s for s in SVG_TAG.findall(text) if "Stochology Meta-Quotient" in s or "META-QUOTIENT" in s]
+        if not svgs:
+            return [f"page carries Meta-Quotient {qid} blockquote without a masthead SVG"]
+        masthead = svgs[0]
+        errors: list[str] = []
+        vis_text = text_of(masthead)
+        aria = META_ARIA_LABEL.search(html.unescape(masthead))
+        vis_q = META_VISIBLE_QUOTIENT.search(vis_text)
+        vis_ch = META_VISIBLE_CHAPTER.search(vis_text)
+        if aria is None:
+            errors.append("masthead SVG has no Meta-Quotient aria-label")
+        if vis_q is None:
+            errors.append("masthead SVG has no visible meta-quotient label")
+        if vis_ch is None:
+            errors.append("masthead SVG has no visible chapter/fiber label")
+        if errors:
+            return errors
+        a_qid, a_ch, a_anchor, a_reg, a_fiber = aria.groups()
+        vq_stratum, vq_qid = vis_q.groups()
+        vc_ch, vc_anchor, vc_reg, vc_fiber = vis_ch.groups()
+        if a_qid != qid or vq_qid != qid:
+            errors.append(f"meta-quotient label mismatch: bq={qid}, aria={a_qid}, visible={vq_qid}")
+        if vq_stratum != "S0":
+            errors.append(f"stratum mismatch: bq=S0, visible={vq_stratum}")
+        if int(a_ch) != page_chapter or int(vc_ch) != page_chapter:
+            errors.append(f"chapter mismatch: page={page_chapter:02d}, aria={a_ch}, visible={vc_ch}")
+        if a_anchor != anchor or vc_anchor != anchor:
+            errors.append(f"map token mismatch: bq={anchor}, aria={a_anchor}, visible={vc_anchor}")
+        if a_reg != regime_short or vc_reg != regime_short:
+            errors.append(f"regime mismatch: bq={regime_short}, aria={a_reg}, visible={vc_reg}")
+        if a_fiber != fiber or vc_fiber != fiber:
+            errors.append(f"fiber count mismatch: bq={fiber}, aria={a_fiber}, visible={vc_fiber}")
+        return errors
     if not quotient_quotes:
         return []
     if len(quotient_quotes) > 1 or page_chapter is None:

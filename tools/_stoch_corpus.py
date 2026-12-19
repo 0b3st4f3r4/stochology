@@ -40,9 +40,9 @@ _PART_RANGES: tuple[tuple[int, int, str], ...] = (
     (9, 26, "II"),
     (27, 41, "III"),
     (42, 50, "IV"),
-    (51, 85, "V"),
-    (86, 92, "VI"),
-    (93, 99, "VII"),
+    (51, 90, "V"),
+    (91, 97, "VI"),
+    (98, 104, "VII"),
 )
 
 
@@ -149,7 +149,7 @@ def group_source_aliases(sources: dict[str, dict]) -> tuple[list[tuple[str, dict
 
 
 def chapter_part(ch: int) -> str:
-    """Map chapter number `0..99` to Part label (`Prologue`, `I`..`VII`, or `Other`)."""
+    """Map chapter number `0..104` to Part label (`Prologue`, `I`..`VII`, or `Other`)."""
     for lo, hi, label in _PART_RANGES:
         if lo <= ch <= hi:
             return label
@@ -221,8 +221,8 @@ def parse_table_b1_orders(app_b: Path) -> dict[str, dict]:
 
 
 def populate_part_v_parents(orders_map: dict[str, dict], book_src: Path) -> None:
-    """Populate Part V chapter HTML filenames, titles, and G1 parent links from `book-src/51..85`."""
-    for ch in range(51, 86):
+    """Populate Part V chapter HTML filenames, titles, and G1 parent links from `book-src/56..90`."""
+    for ch in range(56, 91):
         p = chapter_file(book_src, ch)
         if not p:
             continue

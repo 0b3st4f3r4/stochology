@@ -34,10 +34,10 @@
     if (focusArg && /^S[1-7]R[1-5]$/i.test(focusArg)) state.selected = focusArg.toUpperCase();
     else {
       var n = S.getChapterNum();
-      if (n >= 51 && n <= 85) {
-        var qidx = n - 51;
+      if (n >= 56 && n <= 90) {
+        var qidx = n - 56;
         state.selected = "S" + (Math.floor(qidx / 5) + 1) + "R" + ((qidx % 5) + 1);
-      } else if (n >= 86 && n <= 99) initialTab = "horizon";
+      } else if (n >= 91 && n <= 104) initialTab = "horizon";
     }
     var tm = S.createTabbedModal({
       id: "stoch-atlas-dialog", title: S.mt("atlasTitle", "35-Quotient Dual Atlas"), cls: "stoch-wide-modal", opener: opener,
@@ -122,7 +122,7 @@
 
       var pos = {};
       data.orders.forEach(function (o, idx) {
-        var col = STRATA.indexOf(o.stratum), row = (o.ch - 51) % 5;
+        var col = STRATA.indexOf(o.stratum), row = (o.ch - 56) % 5;
         pos[o.order] = { x: 64 + col * 112, y: 46 + row * 68 };
       });
 
@@ -158,7 +158,7 @@
         var pt = pos[o.order];
         if (!pt) return;
         var col = STRATA.indexOf(o.stratum);
-        var row = (o.ch - 51) % 5;
+        var row = (o.ch - 56) % 5;
         var isSel = o.order === state.selected;
         var matchSite = !state.siteFilter || o.triple.indexOf(state.siteFilter) !== -1;
         var matchDoor = !doorOrders || !!doorOrders[o.order];

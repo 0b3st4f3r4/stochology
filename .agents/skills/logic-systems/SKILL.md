@@ -3,7 +3,7 @@ name: logic-systems
 description: >-
   Formal logic, syntax/type systems, cryptography, reliability, and dynamical
   systems auditor for Stochology (Part II, Part IV Chs. 46-47, Part V S1-S2 and
-  bio/cyber-physical orders, Part VI, Part VII Chs. 93-96, Appendix B, and
+  bio/cyber-physical orders, Part VI, Part VII Chs. 98-101, Appendix B, and
   normative crates). Verifies LL(1) grammar, 5-stage non-commutation, FDE/LFI
   paraconsistent boundaries, dynamical inequalities, and cargo test parity.
 ---
@@ -34,13 +34,13 @@ Before auditing any target, read:
 
 ## 4. Refutation & Structural Checklist
 
-1. **Syntax & Acceptance Predicate (`Appendix B.1`, `Ch. 41`, `Ch. 56`, `Ch. 92`–`93`):**
+1. **Syntax & Acceptance Predicate (`Appendix B.1`, `Ch. 41`, `Ch. 61`, `Ch. 97`–`98`):**
    - Verify $\mathrm{LL}(1)$ termination, absence of threshold literals inside the grammar, strict precedence `Unparsable > Collapse > Boundary > Interior`, $w_t$-invariance (*télos*/*skopós* separation), prefix invariance, and stage non-commutation.
    - Verify no text promotes $\mathcal{D}_{\mathrm{diag}}$ into a live control law (`AGENTS.md` §I / Brake 4).
 2. **Substructural Live Loop vs. Paraconsistent Quarantine (`Ch. 33`, `41`, `45`, `56`, `57`, `82`, `83`):**
    - Audit consistency between linear/affine resource logic (enforcing single-use budgets/nonces and no unrecorded duplication in live execution) and paraconsistent/LFI/Belnap–Dunn `FDE`/$N_n$/$C_n$/$D_2$/quasi-truth quarantine in Archive $P_2$.
    - Verify contradictions remain quarantined (`⊬_{\mathcal{L}}`) and cannot explode or pass silently through Stage 3/4 into live action.
-3. **Cryptographic & Distributed Systems Rigor (`Ch. 60`, `83`, `93`–`96`):**
+3. **Cryptographic & Distributed Systems Rigor (`Ch. 65`, `88`, `98`–`101`):**
    - Check Dolev–Yao adversary assumptions, Kerckhoffs–Shannon secrecy, zero-knowledge soundness vs test-side *e*-value isomorphism, `FROST` two-round Schnorr single-use nonces & Feldman VSS, HMAC/custody chain anti-replay, FLP impossibility, Castro–Liskov $3f+1$, `r`-robustness, and `RFDE-CRDT` commutativity/associativity/idempotence.
 4. **Physical, Biological & Reliability Dynamics (`Chs. 21`–`26`, `46`–`47`, `51`–`55`, `61`–`63`, `84`):**
    - Check thermodynamics/entropy/statistical time claims, Kingman $\rho/(1-\rho)$ vs Michaelis–Menten finite saturation distinction, Griffith fracture/Weibull weakest link, Hopfield–Ninio–McKeithan kinetic proofreading ($L_N = \varepsilon_1^{-N}$), Kramers escape active noise $D_{\mathrm{eff}}$ vs equilibrium Boltzmann factor, allostatic care wear $W_{\mathrm{allostatic}, t}$, coupled survival inequality $\mathrm{TTS}_{\mathrm{survival}} \ge \mathrm{TTR}_{\mathrm{eff}}(\mathcal{I}_t)$, and cascade/downward-causation failure modes.

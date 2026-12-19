@@ -53,38 +53,38 @@ TABLE_SEP_RE = re.compile(r"^\|\s*:?---")
 COLLISION_SYMBOLS = {"R", "S", "ρ", "rho", "τ", "tau", "V", "K", "k", "α", "alpha", "ε", "eps"}
 
 PART_VI_VII_PAIRS = [
-    {"site": "T1", "window": "t < t_disp", "title": "Framing (P3->P2)", "laminar": 86, "superposed": 93, "laminarFile": "86-posture-before-bowstring-draws.html", "superFile": "93-fracturing-the-frame-before-the-seal.html", "note": "Ex-ante frame vs. premise rigging & unsealed reopening"},
-    {"site": "T2", "window": "t0-", "title": "Severity (P2->P1)", "laminar": 87, "superposed": 94, "laminarFile": "87-aiming-against-counterfactual-winds.html", "superFile": "94-yesterdays-crosswind-in-the-string.html", "note": "Counterfactual error severity vs. crosswind drift"},
-    {"site": "T3", "window": "t0", "title": "Archive (P1->P2)", "laminar": 88, "superposed": 95, "laminarFile": "88-what-the-wind-leaves-on-stone.html", "superFile": "95-collision-at-ten-bits-per-second.html", "note": "Stone-mark witness vs. 10 bits/s audit saturation"},
-    {"site": "T4", "window": "(t0, t1)", "title": "Formalization (P2->P3)", "laminar": 89, "superposed": 96, "laminarFile": "89-curvature-of-the-flight-path.html", "superFile": "96-arrows-that-bend-the-strata.html", "note": "Scalar convexity gap vs. cross-strata distortion"},
-    {"site": "T5", "window": "t0+", "title": "Temporal (P1->P3)", "laminar": 90, "superposed": 97, "laminarFile": "90-crosswind-clock-and-vessel.html", "superFile": "97-the-hijacked-kairos-and-exception.html", "note": "TTS vs. TTR recovery clock vs. hijacked kairos"},
-    {"site": "T6", "window": "t1", "title": "Performative (P3->P1)", "laminar": 91, "superposed": 98, "laminarFile": "91-when-the-target-reads-the-archer.html", "superFile": "98-when-the-target-draws-its-bow.html", "note": "Goodhart gaming vs. mutual strategic targeting"},
-    {"site": "T7", "window": "t > t1", "title": "Closure (Integral)", "laminar": 92, "superposed": 99, "laminarFile": "92-sealed-bow-and-uncommuted-verdict.html", "superFile": "99-unsealing-the-vault-after-impact.html", "note": "Non-commuted closure vs. unsealing the escrow vault"},
+    {"site": "T1", "window": "t < t_disp", "title": "Framing (P3->P2)", "laminar": 91, "superposed": 98, "laminarFile": "91-posture-before-bowstring-draws.html", "superFile": "98-fracturing-the-frame-before-the-seal.html", "note": "Ex-ante frame vs. premise rigging & unsealed reopening"},
+    {"site": "T2", "window": "t0-", "title": "Severity (P2->P1)", "laminar": 92, "superposed": 99, "laminarFile": "92-aiming-against-counterfactual-winds.html", "superFile": "99-yesterdays-crosswind-in-the-string.html", "note": "Counterfactual error severity vs. crosswind drift"},
+    {"site": "T3", "window": "t0", "title": "Archive (P1->P2)", "laminar": 93, "superposed": 100, "laminarFile": "93-what-the-wind-leaves-on-stone.html", "superFile": "100-collision-at-ten-bits-per-second.html", "note": "Stone-mark witness vs. 10 bits/s audit saturation"},
+    {"site": "T4", "window": "(t0, t1)", "title": "Formalization (P2->P3)", "laminar": 94, "superposed": 101, "laminarFile": "94-curvature-of-the-flight-path.html", "superFile": "101-arrows-that-bend-the-strata.html", "note": "Scalar convexity gap vs. cross-strata distortion"},
+    {"site": "T5", "window": "t0+", "title": "Temporal (P1->P3)", "laminar": 95, "superposed": 102, "laminarFile": "95-crosswind-clock-and-vessel.html", "superFile": "102-the-hijacked-kairos-and-exception.html", "note": "TTS vs. TTR recovery clock vs. hijacked kairos"},
+    {"site": "T6", "window": "t1", "title": "Performative (P3->P1)", "laminar": 96, "superposed": 103, "laminarFile": "96-when-the-target-reads-the-archer.html", "superFile": "103-when-the-target-draws-its-bow.html", "note": "Goodhart gaming vs. mutual strategic targeting"},
+    {"site": "T7", "window": "t > t1", "title": "Closure (Integral)", "laminar": 97, "superposed": 104, "laminarFile": "97-sealed-bow-and-uncommuted-verdict.html", "superFile": "104-unsealing-the-vault-after-impact.html", "note": "Non-commuted closure vs. unsealing the escrow vault"},
 ]
 
 DOORS = [
-    {"id": "d1", "title": "Room 1 · S1 Physical Substrates", "orders": ["S1R1", "S1R2", "S1R3", "S1R4", "S1R5"], "spiral": ["00-preface.html", "29-aim-and-the-three-planes.html", "47-irreversible-time-vital-margin.html", "stratum-i-opening.html", "51-s1-r1-physical-keystones.html", "54-s1-r4-physical-epistemic-exposure.html"]},
-    {"id": "d2", "title": "Room 2 · S2 Formal Instruments", "orders": ["S2R1", "S2R2", "S2R3", "S2R4", "S2R5"], "spiral": ["00-preface.html", "29-aim-and-the-three-planes.html", "41-the-triad-and-the-minimum.html", "stratum-ii-opening.html", "56-s2-r1-formal-keystones.html", "57-s2-r2-formal-governance-exposure.html"]},
-    {"id": "d3", "title": "Room 3 · S3 Living Systems", "orders": ["S3R1", "S3R2", "S3R3", "S3R4", "S3R5"], "spiral": ["00-preface.html", "25-evolution-variation-selection.html", "46-non-identical-asymmetry-heavy-tails.html", "stratum-iii-opening.html", "61-s3-r1-living-keystones.html", "64-s3-r4-living-epistemic-exposure.html"]},
-    {"id": "d4", "title": "Room 4 · S4 Clinical & Formative", "orders": ["S4R1", "S4R2", "S4R3", "S4R4", "S4R5"], "spiral": ["00-preface.html", "36-decision-loss-threshold.html", "45-world-to-archive-big-data-paradox.html", "stratum-iv-opening.html", "66-s4-r1-clinical-keystones.html", "67-s4-r2-clinical-governance-exposure.html"]},
-    {"id": "d5", "title": "Room 5 · S5 Archives & Media", "orders": ["S5R1", "S5R2", "S5R3", "S5R4", "S5R5"], "spiral": ["00-preface.html", "16-what-knowledge-is.html", "45-world-to-archive-big-data-paradox.html", "stratum-v-opening.html", "71-s5-r1-archival-keystones.html", "73-s5-r3-archival-vital-exposure.html"]},
-    {"id": "d6", "title": "Room 6 · S6 Strategic & Economic", "orders": ["S6R1", "S6R2", "S6R3", "S6R4", "S6R5"], "spiral": ["00-preface.html", "40-institution-incentive-metric.html", "48-reactive-worlds-performativity-goodhart.html", "stratum-vi-opening.html", "76-s6-r1-strategic-keystones.html", "78-s6-r3-strategic-vital-exposure.html"]},
-    {"id": "d7", "title": "Room 7 · S7 Law & Infrastructure", "orders": ["S7R1", "S7R2", "S7R3", "S7R4", "S7R5"], "spiral": ["00-preface.html", "41-the-triad-and-the-minimum.html", "49-moral-luck-apt-agency-institutions.html", "stratum-vii-opening.html", "81-s7-r1-legal-keystones.html", "84-s7-r4-legal-epistemic-exposure.html"]},
+    {"id": "d1", "title": "Room 1 · S1 Physical Substrates", "orders": ["S1R1", "S1R2", "S1R3", "S1R4", "S1R5"], "spiral": ["00-preface.html", "29-aim-and-the-three-planes.html", "47-irreversible-time-vital-margin.html", "stratum-i-opening.html", "56-s1-r1-physical-keystones.html", "59-s1-r4-physical-epistemic-exposure.html"]},
+    {"id": "d2", "title": "Room 2 · S2 Formal Instruments", "orders": ["S2R1", "S2R2", "S2R3", "S2R4", "S2R5"], "spiral": ["00-preface.html", "29-aim-and-the-three-planes.html", "41-the-triad-and-the-minimum.html", "stratum-ii-opening.html", "61-s2-r1-formal-keystones.html", "62-s2-r2-formal-governance-exposure.html"]},
+    {"id": "d3", "title": "Room 3 · S3 Living Systems", "orders": ["S3R1", "S3R2", "S3R3", "S3R4", "S3R5"], "spiral": ["00-preface.html", "25-evolution-variation-selection.html", "46-non-identical-asymmetry-heavy-tails.html", "stratum-iii-opening.html", "66-s3-r1-living-keystones.html", "69-s3-r4-living-epistemic-exposure.html"]},
+    {"id": "d4", "title": "Room 4 · S4 Clinical & Formative", "orders": ["S4R1", "S4R2", "S4R3", "S4R4", "S4R5"], "spiral": ["00-preface.html", "36-decision-loss-threshold.html", "45-world-to-archive-big-data-paradox.html", "stratum-iv-opening.html", "71-s4-r1-clinical-keystones.html", "72-s4-r2-clinical-governance-exposure.html"]},
+    {"id": "d5", "title": "Room 5 · S5 Archives & Media", "orders": ["S5R1", "S5R2", "S5R3", "S5R4", "S5R5"], "spiral": ["00-preface.html", "16-what-knowledge-is.html", "45-world-to-archive-big-data-paradox.html", "stratum-v-opening.html", "76-s5-r1-archival-keystones.html", "78-s5-r3-archival-vital-exposure.html"]},
+    {"id": "d6", "title": "Room 6 · S6 Strategic & Economic", "orders": ["S6R1", "S6R2", "S6R3", "S6R4", "S6R5"], "spiral": ["00-preface.html", "40-institution-incentive-metric.html", "48-reactive-worlds-performativity-goodhart.html", "stratum-vi-opening.html", "81-s6-r1-strategic-keystones.html", "83-s6-r3-strategic-vital-exposure.html"]},
+    {"id": "d7", "title": "Room 7 · S7 Law & Infrastructure", "orders": ["S7R1", "S7R2", "S7R3", "S7R4", "S7R5"], "spiral": ["00-preface.html", "41-the-triad-and-the-minimum.html", "49-moral-luck-apt-agency-institutions.html", "stratum-vii-opening.html", "86-s7-r1-legal-keystones.html", "89-s7-r4-legal-epistemic-exposure.html"]},
 ]
 
 LEAN_CHAPTER_MAP = [
-    {"thm": "contingency_invariance", "chapters": [29, 41, 51, 86, 92], "plane": "E/G", "note": "accept(tx) is bit-invariant under changes to Tx.contingency (skopos)."},
+    {"thm": "contingency_invariance", "chapters": [29, 41, 56, 91, 97], "plane": "E/G", "note": "accept(tx) is bit-invariant under changes to Tx.contingency (skopos)."},
     {"thm": "non_compensatory_leontief", "chapters": [8, 29, 41, 50], "plane": "All", "note": "Any axis below tau forces min3(e, v, g) < tau without substitution."},
-    {"thm": "stage_non_commutation_119", "chapters": [41, 50, 92], "plane": "Grammar", "note": "All 120 permutations of stages 1..5 yield a separating order defect (checked vs canonical order)."},
-    {"thm": "product_245_and_bipartition", "chapters": [9, 51, 85, 96], "plane": "Architecture", "note": "tableB1 sums to 245 configurations (105 endo, 140 exo), 1680 P7□J(7,3) and 2205 K7□J(7,3) edges."},
-    {"thm": "seven_guard_sites", "chapters": [29, 41, 50, 86], "plane": "All", "note": "3*(3-1)+1 = 7 constitutive mediation crossings T1..T7."},
-    {"thm": "vandermonde_35_and_partition", "chapters": [9, 51, 96], "plane": "Architecture", "note": "12 + 9 + 9 + 4 + 1 = 35 and 5 * 7 = 35 across Part V."},
-    {"thm": "johnson_j73_invariants", "chapters": [51, 85, 96], "plane": "Architecture", "note": "35 triples form a 12-regular Johnson graph J(7,3) with 210 couplings."},
-    {"thm": "core_vectors_conformance", "chapters": [50, 56], "plane": "Grammar", "note": "All 21 normative accept conformance vectors match kernel execution."},
-    {"thm": "pre_absorption_vital_ignores_absorbed", "chapters": [47, 50, 90, 97], "plane": "V", "note": "Retrospective diagnostic fold ignores absorbed steps in sVital."},
-    {"thm": "missing_nonabsorbed_vital_poisons_fold", "chapters": [47, 90, 97], "plane": "V", "note": "Missing non-absorbed vital readings poison sVital cleanly to none."},
-    {"thm": "absorbed_never_binds_vital", "chapters": [47, 97], "plane": "V", "note": "Diagnoses flagged absorbed never assign bindingAxis = .vital."},
-    {"thm": "differential_sign_trichotomy", "chapters": [40, 49, 80, 98], "plane": "G", "note": "Replicator governance differential cleanly partitions negative / neutral / positive."},
+    {"thm": "stage_non_commutation_119", "chapters": [41, 50, 97], "plane": "Grammar", "note": "All 120 permutations of stages 1..5 yield a separating order defect (checked vs canonical order)."},
+    {"thm": "product_245_and_bipartition", "chapters": [9, 56, 90, 101], "plane": "Architecture", "note": "tableB1 sums to 245 configurations (105 endo, 140 exo), 1680 P7□J(7,3) and 2205 K7□J(7,3) edges."},
+    {"thm": "seven_guard_sites", "chapters": [29, 41, 50, 91], "plane": "All", "note": "3*(3-1)+1 = 7 constitutive mediation crossings T1..T7."},
+    {"thm": "vandermonde_35_and_partition", "chapters": [9, 56, 101], "plane": "Architecture", "note": "12 + 9 + 9 + 4 + 1 = 35 and 5 * 7 = 35 across Part V."},
+    {"thm": "johnson_j73_invariants", "chapters": [56, 90, 101], "plane": "Architecture", "note": "35 triples form a 12-regular Johnson graph J(7,3) with 210 couplings."},
+    {"thm": "core_vectors_conformance", "chapters": [50, 61], "plane": "Grammar", "note": "All 21 normative accept conformance vectors match kernel execution."},
+    {"thm": "pre_absorption_vital_ignores_absorbed", "chapters": [47, 50, 95, 102], "plane": "V", "note": "Retrospective diagnostic fold ignores absorbed steps in sVital."},
+    {"thm": "missing_nonabsorbed_vital_poisons_fold", "chapters": [47, 95, 102], "plane": "V", "note": "Missing non-absorbed vital readings poison sVital cleanly to none."},
+    {"thm": "absorbed_never_binds_vital", "chapters": [47, 102], "plane": "V", "note": "Diagnoses flagged absorbed never assign bindingAxis = .vital."},
+    {"thm": "differential_sign_trichotomy", "chapters": [40, 49, 85, 103], "plane": "G", "note": "Replicator governance differential cleanly partitions negative / neutral / positive."},
 ]
 
 FALSIFIERS_CATALOG = [
@@ -124,9 +124,9 @@ COMPANION_ROOMS = [
         "probeId": "kingman",
         "chapters": [
             {"label": "Ch. 47 · Irreversible Time & Vital Margin", "file": "47-irreversible-time-vital-margin.html"},
-            {"label": "Ch. 51 · S1R1 Physical Keystones", "file": "51-s1-r1-physical-keystones.html"},
-            {"label": "Ch. 54 · S1R4 Physical Epistemic Exposure", "file": "54-s1-r4-physical-epistemic-exposure.html"},
-            {"label": "Ch. 99 · Unsealing the Vault After Impact", "file": "99-unsealing-the-vault-after-impact.html"},
+            {"label": "Ch. 56 · S1R1 Physical Keystones", "file": "56-s1-r1-physical-keystones.html"},
+            {"label": "Ch. 59 · S1R4 Physical Epistemic Exposure", "file": "59-s1-r4-physical-epistemic-exposure.html"},
+            {"label": "Ch. 104 · Unsealing the Vault After Impact", "file": "104-unsealing-the-vault-after-impact.html"},
         ],
         "prompts": {
             "p1": "On the World plane (P1), which physical barrier, thermal threshold, or queue saturation clock sits closest to an irreversible ruin horizon?",
@@ -150,8 +150,8 @@ COMPANION_ROOMS = [
         "probeId": "fde",
         "chapters": [
             {"label": "Ch. 41 · The Triad and the Minimum", "file": "41-the-triad-and-the-minimum.html"},
-            {"label": "Ch. 56 · S2R1 Formal Keystones", "file": "56-s2-r1-formal-keystones.html"},
-            {"label": "Ch. 57 · S2R2 Formal Governance Exposure", "file": "57-s2-r2-formal-governance-exposure.html"},
+            {"label": "Ch. 61 · S2R1 Formal Keystones", "file": "61-s2-r1-formal-keystones.html"},
+            {"label": "Ch. 62 · S2R2 Formal Governance Exposure", "file": "62-s2-r2-formal-governance-exposure.html"},
         ],
         "prompts": {
             "p1": "On the World plane (P1), what physical measurement standard or software fault was excluded from the primary calibration loop?",
@@ -175,8 +175,8 @@ COMPANION_ROOMS = [
         "probeId": "leontief",
         "chapters": [
             {"label": "Ch. 46 · Non-Identical, Convexity & Heavy Tails", "file": "46-non-identical-asymmetry-heavy-tails.html"},
-            {"label": "Ch. 61 · S3R1 Living Keystones", "file": "61-s3-r1-living-keystones.html"},
-            {"label": "Ch. 64 · S3R4 Living Epistemic Exposure", "file": "64-s3-r4-living-epistemic-exposure.html"},
+            {"label": "Ch. 66 · S3R1 Living Keystones", "file": "66-s3-r1-living-keystones.html"},
+            {"label": "Ch. 69 · S3R4 Living Epistemic Exposure", "file": "69-s3-r4-living-epistemic-exposure.html"},
         ],
         "prompts": {
             "p1": "On the World plane (P1), which nonlinear ecological concentration or heavy-tailed shock renders mean biomass projections fatally misleading?",
@@ -201,8 +201,8 @@ COMPANION_ROOMS = [
         "chapters": [
             {"label": "Ch. 27 · What Judging Is, and What It Is Not", "file": "27-what-judging-is.html"},
             {"label": "Ch. 36 · Decision, Loss, Threshold", "file": "36-decision-loss-threshold.html"},
-            {"label": "Ch. 66 · S4R1 Clinical Keystones", "file": "66-s4-r1-clinical-keystones.html"},
-            {"label": "Ch. 67 · S4R2 Clinical Governance Exposure", "file": "67-s4-r2-clinical-governance-exposure.html"},
+            {"label": "Ch. 71 · S4R1 Clinical Keystones", "file": "71-s4-r1-clinical-keystones.html"},
+            {"label": "Ch. 72 · S4R2 Clinical Governance Exposure", "file": "72-s4-r2-clinical-governance-exposure.html"},
         ],
         "prompts": {
             "p1": "On the World plane (P1), where does optimizing a physiological surrogate or raw alert score diverge from real patient mortality and harm?",
@@ -226,8 +226,8 @@ COMPANION_ROOMS = [
         "probeId": "meng",
         "chapters": [
             {"label": "Ch. 45 · From World to Archive: Big Data Paradox", "file": "45-world-to-archive-big-data-paradox.html"},
-            {"label": "Ch. 71 · S5R1 Archival Keystones", "file": "71-s5-r1-archival-keystones.html"},
-            {"label": "Ch. 73 · S5R3 Archival Vital Exposure", "file": "73-s5-r3-archival-vital-exposure.html"},
+            {"label": "Ch. 76 · S5R1 Archival Keystones", "file": "76-s5-r1-archival-keystones.html"},
+            {"label": "Ch. 78 · S5R3 Archival Vital Exposure", "file": "78-s5-r3-archival-vital-exposure.html"},
         ],
         "prompts": {
             "p1": "On the World plane (P1), who remains uncounted or unevenly affected when administrative records substitute for direct community testimony?",
@@ -252,8 +252,8 @@ COMPANION_ROOMS = [
         "chapters": [
             {"label": "Ch. 40 · Institution, Incentive, Metric", "file": "40-institution-incentive-metric.html"},
             {"label": "Ch. 48 · Reactive Worlds, Performativity & Goodhart", "file": "48-reactive-worlds-performativity-goodhart.html"},
-            {"label": "Ch. 76 · S6R1 Strategic Keystones", "file": "76-s6-r1-strategic-keystones.html"},
-            {"label": "Ch. 78 · S6R3 Strategic Vital Exposure", "file": "78-s6-r3-strategic-vital-exposure.html"},
+            {"label": "Ch. 81 · S6R1 Strategic Keystones", "file": "81-s6-r1-strategic-keystones.html"},
+            {"label": "Ch. 83 · S6R3 Strategic Vital Exposure", "file": "83-s6-r3-strategic-vital-exposure.html"},
         ],
         "prompts": {
             "p1": "On the World plane (P1), what real economic exposure or selection barrier separates treated participants and solvency buffers from comparison baselines?",
@@ -277,9 +277,9 @@ COMPANION_ROOMS = [
         "probeId": "leontief",
         "chapters": [
             {"label": "Ch. 49 · Moral Luck, Apt Agency & Institutions", "file": "49-moral-luck-apt-agency-institutions.html"},
-            {"label": "Ch. 81 · S7R1 Legal Keystones", "file": "81-s7-r1-legal-keystones.html"},
-            {"label": "Ch. 84 · S7R4 Legal Epistemic Exposure", "file": "84-s7-r4-legal-epistemic-exposure.html"},
-            {"label": "Ch. 97 · The Hijacked Kairos and Exception", "file": "97-the-hijacked-kairos-and-exception.html"},
+            {"label": "Ch. 86 · S7R1 Legal Keystones", "file": "86-s7-r1-legal-keystones.html"},
+            {"label": "Ch. 89 · S7R4 Legal Epistemic Exposure", "file": "89-s7-r4-legal-epistemic-exposure.html"},
+            {"label": "Ch. 102 · The Hijacked Kairos and Exception", "file": "102-the-hijacked-kairos-and-exception.html"},
         ],
         "prompts": {
             "p1": "On the World plane (P1), what physical valve state, alarm flood, or unequal group error burden falls directly on affected communities?",
@@ -308,46 +308,46 @@ def build_atlas_json() -> dict:
 
 
 LEAN_MODULE_META: dict[str, tuple[str, list[int]]] = {
-    "StochologyInvariants.lean": ("Core", [8, 29, 41, 47, 50, 51, 85, 86, 92, 97, 98]),
+    "StochologyInvariants.lean": ("Core", [8, 29, 41, 47, 50, 51, 56, 90, 91, 97, 102, 103]),
     "Basic.lean": ("All", [8, 29, 41, 50]),
-    "Accept.lean": ("E/G", [29, 41, 50, 51, 86, 92]),
-    "Diagnose.lean": ("V", [47, 50, 90, 97]),
-    "Grammar.lean": ("Grammar", [41, 50, 92]),
+    "Accept.lean": ("E/G", [29, 41, 50, 56, 91, 97]),
+    "Diagnose.lean": ("V", [47, 50, 95, 102]),
+    "Grammar.lean": ("Grammar", [41, 50, 97]),
     "StepTypes.lean": ("Grammar", [41, 50]),
-    "Step.lean": ("Grammar", [41, 50, 56, 92]),
-    "BasinGuard.lean": ("V/G", [41, 50, 86, 92]),
-    "StepGrids.lean": ("Grammar", [50, 56]),
-    "VectorsSchema.lean": ("Grammar", [50, 56]),
-    "VectorsStep.lean": ("Grammar", [50, 56]),
-    "VectorsAcceptDiag.lean": ("Grammar", [50, 56]),
-    "Vectors.lean": ("Grammar", [50, 56]),
-    "TopologyTable.lean": ("Architecture", [51, 85]),
-    "Topology.lean": ("Architecture", [9, 51, 85, 96]),
-    "ConeGraphData.lean": ("Architecture", [51, 85]),
-    "ConeGraph.lean": ("Architecture", [51, 85, 96]),
-    "ConeFunctor.lean": ("Architecture", [51, 85, 96]),
-    "CrdtTypes.lean": ("G", [49, 50, 76, 85]),
-    "CrdtQueue.lean": ("G", [49, 50, 76]),
-    "CrdtRehab.lean": ("G", [49, 80, 85]),
-    "CrdtWitness.lean": ("G", [49, 50, 95, 98]),
+    "Step.lean": ("Grammar", [41, 50, 61, 97]),
+    "BasinGuard.lean": ("V/G", [41, 50, 91, 97]),
+    "StepGrids.lean": ("Grammar", [50, 61]),
+    "VectorsSchema.lean": ("Grammar", [50, 61]),
+    "VectorsStep.lean": ("Grammar", [50, 61]),
+    "VectorsAcceptDiag.lean": ("Grammar", [50, 61]),
+    "Vectors.lean": ("Grammar", [50, 61]),
+    "TopologyTable.lean": ("Architecture", [51, 56, 90]),
+    "Topology.lean": ("Architecture", [9, 51, 56, 90, 101]),
+    "ConeGraphData.lean": ("Architecture", [51, 56, 90]),
+    "ConeGraph.lean": ("Architecture", [56, 90, 101]),
+    "ConeFunctor.lean": ("Architecture", [56, 90, 101]),
+    "CrdtTypes.lean": ("G", [49, 50, 81, 90]),
+    "CrdtQueue.lean": ("G", [49, 50, 81]),
+    "CrdtRehab.lean": ("G", [49, 85, 90]),
+    "CrdtWitness.lean": ("G", [49, 50, 100, 103]),
     "RatAlgebra.lean": ("All", [9, 10]),
     "AlgebraFilter1.lean": ("E", [10, 12, 31, 35, 36, 44, 45]),
     "AlgebraFilter2.lean": ("V", [21, 37, 46, 47]),
     "AlgebraFilter3.lean": ("G", [40, 48, 49, 50]),
     "MathEpistemicTypes.lean": ("E", [31, 44]),
-    "MathEpistemicDeff.lean": ("E", [31, 45, 67]),
-    "MathEpistemicMoulton.lean": ("E", [45, 67]),
+    "MathEpistemicDeff.lean": ("E", [31, 45, 72]),
+    "MathEpistemicMoulton.lean": ("E", [45, 72]),
     "MathEpistemic.lean": ("E", [31, 32, 44, 45]),
     "MathParaconsistentRoot.lean": ("E/G", [15, 33]),
-    "MathParaconsistentCore.lean": ("E/G", [15, 33, 57]),
+    "MathParaconsistentCore.lean": ("E/G", [15, 33, 62]),
     "MathParaconsistentLpa.lean": ("E/G", [33, 44]),
-    "MathParaconsistentGov.lean": ("G", [40, 49, 80, 98]),
-    "MathParaconsistentBridge.lean": ("E/G", [33, 44, 57, 93]),
-    "MathVitalDefs.lean": ("V", [32, 46, 47, 90]),
-    "MathVital.lean": ("V", [46, 47, 90, 97]),
-    "MeasurementScale.lean": ("All", [32, 50, 93]),
-    "L01Disclosure.lean": ("V", [51, 90, 95]),
-    "PartsVI_VII.lean": ("Parts VI–VII", [86, 92, 93, 95, 97, 98, 99]),
+    "MathParaconsistentGov.lean": ("G", [40, 49, 85, 103]),
+    "MathParaconsistentBridge.lean": ("E/G", [33, 44, 62, 98]),
+    "MathVitalDefs.lean": ("V", [32, 46, 47, 95]),
+    "MathVital.lean": ("V", [46, 47, 95, 102]),
+    "MeasurementScale.lean": ("All", [32, 50, 98]),
+    "L01Disclosure.lean": ("V", [56, 95, 100]),
+    "PartsVI_VII.lean": ("Parts VI–VII", [91, 97, 98, 100, 102, 103, 104]),
 }
 
 _GREEK_TEX = {
@@ -702,9 +702,9 @@ def _parse_lean_doc_and_chapters(lines: list[str], decl_line_idx: int) -> tuple[
 
     ch_nums: list[int] = []
     for txt in (doc, section):
-        for cm in re.finditer(r"(?:Ch(?:apter)?|Cap)\.?\s*(\d{1,2})\b", txt):
+        for cm in re.finditer(r"(?:Ch(?:apter)?|Cap)\.?\s*(\d{1,3})\b", txt):
             cn = int(cm.group(1))
-            if cn not in ch_nums and 0 <= cn <= 99:
+            if cn not in ch_nums and 0 <= cn <= 104:
                 ch_nums.append(cn)
     return section, doc, ch_nums
 

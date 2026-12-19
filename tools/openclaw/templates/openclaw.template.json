@@ -268,7 +268,7 @@
           "theme": "Stochology prose hygiene, spine compliance, and publication engineer",
           "emoji": "✍️"
         },
-        "description": "Especialista em book-src/ (00–99, Part V 35 quocientes S1R1–S7R5, Apêndices A–G), coerência pedagógica, contratos §III–§V do AGENTS.md, mdbook, mathjax.js/theme/pwa/ e empacotamento de traduções (tools/pack_edition.py).",
+        "description": "Especialista em book-src/ (00–104, Part V S0 + 35 quocientes S1R1–S7R5, Apêndices A–G), coerência pedagógica, contratos §III–§V do AGENTS.md, mdbook, mathjax.js/theme/pwa/ e empacotamento de traduções (tools/pack_edition.py).",
         "recommendedPrompts": [
           "Auditar spine, links, Quotient S1R1–S7R5 e higiene tipográfica de um capítulo",
           "Sincronizar Apêndices E/F/G a partir dos capítulos",
@@ -325,7 +325,7 @@
           "theme": "Blind adversarial mathematical, statistical, logical, and core-parity auditor",
           "emoji": "🔬"
         },
-        "description": "Oráculo cego e adversarial (Review Mode) para matemática, estatística, lógica formal, Part V (35 quocientes S1R1–S7R5, 245 configurações, Cone(Q_i), P_7□J(7,3)) e paridade [Core-Drift] em crates/ e formal/.",
+        "description": "Oráculo cego e adversarial (Review Mode) para matemática, estatística, lógica formal, Part V (S0 + 35 quocientes S1R1–S7R5, 280 configurações, Cone(Q_i), P_7□J(7,3)) e paridade [Core-Drift] em crates/ e formal/.",
         "recommendedPrompts": [
           "Auditoria cega formal-stat e logic-systems de um capítulo",
           "Verificar paridade Table B.1, Cone(Q_i) e fibras Vandermonde em Part V",

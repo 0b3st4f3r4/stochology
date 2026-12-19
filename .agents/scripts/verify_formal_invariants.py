@@ -556,6 +556,39 @@ def _idx_to_qid(idx: int) -> str:
     return f"S{idx // 5 + 1}R{idx % 5 + 1}"
 
 
+def _parse_lean_meta_table() -> tuple[dict[str, dict], list[tuple[str, str]]]:
+    """Parse 5-row dual Stratum 0 `tableB0` and 4 directed `gMetaEdges` from Lean."""
+    text = TOPOLOGY_TABLE_PATH.read_text(encoding="utf-8")
+    body = _extract_lean_list_literal(text, "tableB0")
+    row_re = re.compile(
+        r"⟨\s*(\d+)\s*,\s*(\d+)\s*,\s*\.([A-Za-z0-9_]+)\s*,\s*"
+        r"(\d+)\s*,\s*(\d+)\s*,\s*(\d+)\s*⟩"
+    )
+    rows: dict[str, dict] = {}
+    for m in row_re.finditer(body):
+        idx = int(m.group(1))
+        qid = f"S0R{idx + 1}"
+        reg_key = m.group(3)
+        _require(reg_key in LEAN_REGIME_MAP, f"{qid}: unknown regime {reg_key!r}")
+        rows[qid] = {
+            "chapter": int(m.group(2)),
+            "regime": LEAN_REGIME_MAP[reg_key],
+            "fiber": int(m.group(4)),
+            "e2e": int(m.group(5)),
+            "contig": int(m.group(6)),
+        }
+    _require(len(rows) == 5, f"expected 5 rows in Lean tableB0, got {len(rows)}")
+
+    cg_text = CONE_GRAPH_DATA_PATH.read_text(encoding="utf-8")
+    gm_body = _extract_lean_list_literal(cg_text, "gMetaEdges")
+    gm_edges = [
+        (f"S0R{int(m.group(1)) + 1}", f"S0R{int(m.group(2)) + 1}")
+        for m in re.finditer(r"\(\s*metaIdx\s+(\d+)\s*,\s*metaIdx\s+(\d+)\s*\)", gm_body)
+    ]
+    _require(len(gm_edges) == 4, f"expected 4 gMetaEdges in ConeGraphData.lean, got {len(gm_edges)}")
+    return rows, gm_edges
+
+
 def _parse_lean_topology_table() -> tuple[dict[str, str], dict[str, dict]]:
     """Parse `stratumAnchors` and 35-row Quotient 1 `tableB1` from `TopologyTable.lean`."""
     text = TOPOLOGY_TABLE_PATH.read_text(encoding="utf-8")
@@ -616,6 +649,24 @@ def verify_topology_and_g1_lean_parity() -> tuple[int, int, dict]:
 
     qs_md = graph_report["quotients"]
     lean_anchors, lean_b1 = _parse_lean_topology_table()
+    lean_b0, lean_gmeta = _parse_lean_meta_table()
+    _require(
+        sorted(lean_gmeta) == [("S0R1", "S0R2"), ("S0R1", "S0R3"), ("S0R1", "S0R4"), ("S0R1", "S0R5")],
+        f"unexpected gMetaEdges in Lean: {lean_gmeta}",
+    )
+    _require(len(lean_b0) == 5 and sum(r["fiber"] for r in lean_b0.values()) == 35, "Lean tableB0 sum != 35")
+    for qid, expected_ch, expected_e2e, expected_ctg in (
+        ("S0R1", 51, 3, 0),
+        ("S0R2", 52, 0, 3),
+        ("S0R3", 53, 0, 2),
+        ("S0R4", 54, 2, 0),
+        ("S0R5", 55, 0, 0),
+    ):
+        lr = lean_b0[qid]
+        _require(
+            (lr["chapter"], lr["e2e"], lr["contig"]) == (expected_ch, expected_e2e, expected_ctg),
+            f"{qid} Lean tableB0 mismatch: {lr}",
+        )
     _require(
         lean_anchors == cg.STRATUM_ANCHORS,
         f"stratumAnchors mismatch: Lean={lean_anchors} != check_graphs={cg.STRATUM_ANCHORS}",
@@ -664,7 +715,7 @@ def main() -> int:
         f"{gsum['p7_j73_edges']} P7□J(7,3), {gsum['k7_j73_edges']} K7□J(7,3), "
         f"regimes={sorted(gsum['regimes'].values(), reverse=True)})"
     )
-    print(f"topology_g1_lean_parity: PASS ({n_lean_b1}/35 Table B.1 rows, {n_g1_edges}/83 G1 edges)")
+    print(f"topology_g1_lean_parity: PASS (5/5 Table B.0a, 4/4 G_meta, {n_lean_b1}/35 Table B.1 rows, {n_g1_edges}/83 G1 edges)")
     return 0
 
 

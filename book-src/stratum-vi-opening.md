@@ -2,9 +2,9 @@
 
 What happens in a video-game economy or a credit-scoring system the day players can read the exact grading rule? Once the number decides who gets loans, bonuses, or penalties, people stop trying to play well and start steering toward the number itself.
 
-Stratum VI (Chapters `76`–`80`) tracks that shift across strategic markets, balance sheets, national ledgers, lean supply chains, and corporate contracts. It is anchored to `T6Performative` (`T6*`, meaning the risk that publishing a metric changes the behavior it measures), a **designation recorded rather than derived** from the triples.
+Stratum VI (Chapters `81`–`85`) tracks that shift across strategic markets, balance sheets, national ledgers, lean supply chains, and corporate contracts. It is anchored to `T6Performative` (`T6*`, meaning the risk that publishing a metric changes the behavior it measures), a **designation recorded rather than derived** from the triples.
 
-The **Vandermonde partition** (splitting the $35$ three-guard choices into $12 + 9 + 9 + 4 + 1 = 35$) sorts Stratum VI into five exposure-regime chapters: [S6R1 (Trans-Triadic Keystone)](76-s6-r1-strategic-keystones.md), [S6R2 (Governance Axial Exposure)](77-s6-r2-strategic-governance-exposure.md), [S6R3 (Vital Axial Exposure)](78-s6-r3-strategic-vital-exposure.md), [S6R4 (Epistemic Axial Exposure)](79-s6-r4-strategic-epistemic-exposure.md), and [S6R5 (Pure Epistemic Concentration)](80-s6-r5-strategic-pure-epistemic.md).
+The **Vandermonde partition** (splitting the $35$ three-guard choices into $12 + 9 + 9 + 4 + 1 = 35$) sorts Stratum VI into five exposure-regime chapters: [S6R1 (Trans-Triadic Keystone)](81-s6-r1-strategic-keystones.md), [S6R2 (Governance Axial Exposure)](82-s6-r2-strategic-governance-exposure.md), [S6R3 (Vital Axial Exposure)](83-s6-r3-strategic-vital-exposure.md), [S6R4 (Epistemic Axial Exposure)](84-s6-r4-strategic-epistemic-exposure.md), and [S6R5 (Pure Epistemic Concentration)](85-s6-r5-strategic-pure-epistemic.md).
 
 One shared rule links all five chapters: **when an estimate enters the payoffs it measures, strategic response belongs inside the domain model (or its inherited ancestor cone), never outside it.**
 
@@ -44,25 +44,25 @@ Identification clarity reaches its peak inside the model, yet **Impotent Lucidit
 
 ## Power asymmetry and how $\mathcal{G}\_1$ maps Stratum VI
 
-Under the **Arrow Test** (`00`, `70`, `86`), strategic metrics raise a blunt question: who captures upside while who absorbs downside ruin? Leveraged insiders, fee or ranking monopolies, and limited-liability owners pocket gains when a proxy rises, while workers, depositors, and communities absorb *agnotology* (manufactured doubt), *pillaging* of shared buffers, and *testimonial discounting* of frontline warnings. That asymmetry drives **cognitive precarization** (`00`, `20`, `40`): stripping affected people of time, credible standing, and power to contest rigged scoreboards.
+Under the **Arrow Test** (`00`, `75`, `91`), strategic metrics raise a blunt question: who captures upside while who absorbs downside ruin? Leveraged insiders, fee or ranking monopolies, and limited-liability owners pocket gains when a proxy rises, while workers, depositors, and communities absorb *agnotology* (manufactured doubt), *pillaging* of shared buffers, and *testimonial discounting* of frontline warnings. That asymmetry drives **cognitive precarization** (`00`, `20`, `40`): stripping affected people of time, credible standing, and power to contest rigged scoreboards.
 
 The set-level quotient projection $\pi$ collapses $245$ micro-configurations on $P\_7 \square J(7, 3)$ onto the $35$ quotients of $\mathcal{G}\_1$ (**not** an adjacency-preserving graph homomorphism; cross-regime swaps need not appear as DAG edges). Direct parents are specific per chapter rather than shared identically:
 
-- [S6R1](76-s6-r1-strategic-keystones.md) builds on [S1R4](54-s1-r4-physical-epistemic-exposure.md), [S2R1](56-s2-r1-formal-keystones.md), and [S5R1](71-s5-r1-archival-keystones.md).
-- [S6R2](77-s6-r2-strategic-governance-exposure.md) builds on [S2R2](57-s2-r2-formal-governance-exposure.md), [S2R5](60-s2-r5-formal-pure-epistemic.md), and [S6R1](76-s6-r1-strategic-keystones.md).
-- [S6R3](78-s6-r3-strategic-vital-exposure.md) builds on [S2R3](58-s2-r3-formal-vital-exposure.md), [S6R1](76-s6-r1-strategic-keystones.md), and [S6R2](77-s6-r2-strategic-governance-exposure.md) (intra-stratum edge `S6R2 → S6R3`).
-- [S6R4](79-s6-r4-strategic-epistemic-exposure.md) builds on [S1R4](54-s1-r4-physical-epistemic-exposure.md), [S2R4](59-s2-r4-formal-epistemic-exposure.md), and [S6R1](76-s6-r1-strategic-keystones.md).
-- [S6R5](80-s6-r5-strategic-pure-epistemic.md) builds on [S2R5](60-s2-r5-formal-pure-epistemic.md), [S5R5](75-s5-r5-archival-pure-epistemic.md), and [S6R1](76-s6-r1-strategic-keystones.md).
+- [S6R1](81-s6-r1-strategic-keystones.md) builds on [S1R4](59-s1-r4-physical-epistemic-exposure.md), [S2R1](61-s2-r1-formal-keystones.md), and [S5R1](76-s5-r1-archival-keystones.md).
+- [S6R2](82-s6-r2-strategic-governance-exposure.md) builds on [S2R2](62-s2-r2-formal-governance-exposure.md), [S2R5](65-s2-r5-formal-pure-epistemic.md), and [S6R1](81-s6-r1-strategic-keystones.md).
+- [S6R3](83-s6-r3-strategic-vital-exposure.md) builds on [S2R3](63-s2-r3-formal-vital-exposure.md), [S6R1](81-s6-r1-strategic-keystones.md), and [S6R2](82-s6-r2-strategic-governance-exposure.md) (intra-stratum edge `S6R2 → S6R3`).
+- [S6R4](84-s6-r4-strategic-epistemic-exposure.md) builds on [S1R4](59-s1-r4-physical-epistemic-exposure.md), [S2R4](64-s2-r4-formal-epistemic-exposure.md), and [S6R1](81-s6-r1-strategic-keystones.md).
+- [S6R5](85-s6-r5-strategic-pure-epistemic.md) builds on [S2R5](65-s2-r5-formal-pure-epistemic.md), [S5R5](80-s5-r5-archival-pure-epistemic.md), and [S6R1](81-s6-r1-strategic-keystones.md).
 
 ## Where each regime is argued
 
 | Quotient / Chapter | Regime & Fiber (Endogenous / Exogenous) | Problem Resolved |
 | :--- | :--- | :--- |
-| [S6R1 (Ch. 76)](76-s6-r1-strategic-keystones.md) | `R1` Keystone · `12 (6/6)` | Cramér–Lundberg ruin, coherent Expected Shortfall, leverage cycles, Pacioli conservation, bitemporal vintages, and Sen poverty axioms (`L28`–`L29`). |
-| [S6R2 (Ch. 77)](77-s6-r2-strategic-governance-exposure.md) | `R2` Gov Exposure · `9 (0/9)` | Snell stopping, Wald `SPRT`, Lai–Robbins regret, adaptive stopping bias vs. Rényi records, and Dixit–Pindyck options under $k\_3 = 0$ (`L26`). |
-| [S6R3 (Ch. 78)](78-s6-r3-strategic-vital-exposure.md) | `R3` Vital Exposure · `9 (6/3)` | Perdomo fixed points, minimax strategic classification, Holmström–Milgrom multitasking, Hurwicz incentives, and Innes liability under $k\_2 = 0$ (`L27`, `L30`). |
-| [S6R4 (Ch. 79)](79-s6-r4-strategic-epistemic-exposure.md) | `R4` Epi Exposure · `4 (3/1)` | Lean supply chains near $\mathrm{TTS}\_{\mathrm{survival}} \le \mathrm{TTR}\_{\mathrm{eff}}(\mathcal{I}\_t)$, redundancy, high-frequency adverse selection, and Knight Capital under $k\_1 = 0$. |
-| [S6R5 (Ch. 80)](80-s6-r5-strategic-pure-epistemic.md) | `R5` Pure Epi · `1 (0/1)` | Potential outcomes (`LATE`, `SUTVA`), Manski partial identification (*Law of Decreasing Credibility*), and the Lucas critique under `(3, 0, 0)`. |
+| [S6R1 (Ch. 81)](81-s6-r1-strategic-keystones.md) | `R1` Keystone · `12 (6/6)` | Cramér–Lundberg ruin, coherent Expected Shortfall, leverage cycles, Pacioli conservation, bitemporal vintages, and Sen poverty axioms (`L28`–`L29`). |
+| [S6R2 (Ch. 82)](82-s6-r2-strategic-governance-exposure.md) | `R2` Gov Exposure · `9 (0/9)` | Snell stopping, Wald `SPRT`, Lai–Robbins regret, adaptive stopping bias vs. Rényi records, and Dixit–Pindyck options under $k\_3 = 0$ (`L26`). |
+| [S6R3 (Ch. 83)](83-s6-r3-strategic-vital-exposure.md) | `R3` Vital Exposure · `9 (6/3)` | Perdomo fixed points, minimax strategic classification, Holmström–Milgrom multitasking, Hurwicz incentives, and Innes liability under $k\_2 = 0$ (`L27`, `L30`). |
+| [S6R4 (Ch. 84)](84-s6-r4-strategic-epistemic-exposure.md) | `R4` Epi Exposure · `4 (3/1)` | Lean supply chains near $\mathrm{TTS}\_{\mathrm{survival}} \le \mathrm{TTR}\_{\mathrm{eff}}(\mathcal{I}\_t)$, redundancy, high-frequency adverse selection, and Knight Capital under $k\_1 = 0$. |
+| [S6R5 (Ch. 85)](85-s6-r5-strategic-pure-epistemic.md) | `R5` Pure Epi · `1 (0/1)` | Potential outcomes (`LATE`, `SUTVA`), Manski partial identification (*Law of Decreasing Credibility*), and the Lucas critique under `(3, 0, 0)`. |
 
 ## Unsettled boundaries
 

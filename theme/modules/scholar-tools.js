@@ -476,7 +476,7 @@
   // --- 5. Anti-Gamification Reading Trail & Entry Door Spiral ---
   function initTrailAndDoors() {
     var pf = S.getCurrentPageFile(), isHome = pf === "index.html";
-    if (!isHome && /^\d{2}-/.test(pf)) {
+    if (!isHome && /^\d{2,3}-/.test(pf)) {
       var h1 = document.querySelector("main h1");
       if (S.writeJson) S.writeJson(LAST_KEY, { file: pf, lang: S.getCurrentLang(), title: h1 ? S.normalizeMathText(S.extractRenderedText(h1)).trim() : pf });
     } else if (isHome) {

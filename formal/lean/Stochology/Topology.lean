@@ -146,7 +146,7 @@ theorem tableB1_row_and_signature_parity :
     (tableB1.map (·.idx)) = (List.range 35) ∧
     tableB1.all (fun r =>
       r.idx < 35 &&
-      r.chapter == 51 + r.idx &&
+      r.chapter == 56 + r.idx &&
       r.stratum == expectedStratum r.idx &&
       (quotientOf r.stratum r.regime).val == r.idx &&
       r.anchor == stratumAnchor r.stratum &&
@@ -268,5 +268,76 @@ theorem johnson_j73_invariants :
     7 * 210 + 6 * 35 = 1680 ∧
     245 * 18 / 2 = 2205 := by
   exact ⟨j73_site_invariants.1, j73_site_regular, j73_site_invariants.2.2, by decide, by decide⟩
+
+/-! ### Dual Stratum 0 (`S0R1`–`S0R5`, `C(S, 3) = 35`, zero eighth guard site) -/
+
+private def stratumTriplesAux : List Stratum → List StratumTriple
+  | [] => []
+  | a :: rest =>
+    let rec pairs : List Stratum → List StratumTriple
+      | [] => []
+      | b :: rest2 => rest2.map (fun c => (a, b, c)) ++ pairs rest2
+    pairs rest ++ stratumTriplesAux rest
+
+def metaTriples : List StratumTriple :=
+  stratumTriplesAux allStrata
+
+def overlap2StratumTriple (a b : StratumTriple) : Bool :=
+  let (a1, a2, a3) := a
+  let (b1, b2, b3) := b
+  let h1 := a1 == b1 || a1 == b2 || a1 == b3
+  let h2 := a2 == b1 || a2 == b2 || a2 == b3
+  let h3 := a3 == b1 || a3 == b2 || a3 == b3
+  (h1 && h2 && !h3) || (h1 && !h2 && h3) || (!h1 && h2 && h3)
+
+def j73DegStratum (t : StratumTriple) : Nat :=
+  (metaTriples.filter (fun t' => overlap2StratumTriple t t')).length
+
+def metaRegimeCounts : Nat × Nat × Nat × Nat × Nat :=
+  let regs := metaTriples.map metaRegime
+  ( (regs.filter (· == .transTriadicKeystone)).length
+  , (regs.filter (· == .governanceAxialExposure)).length
+  , (regs.filter (· == .vitalAxialExposure)).length
+  , (regs.filter (· == .epistemicAxialExposure)).length
+  , (regs.filter (· == .pureEpistemicConcentration)).length )
+
+theorem meta_vandermonde_35_structural :
+    metaTriples.length = 35 ∧
+    metaTriples.Nodup ∧
+    metaRegimeCounts = (12, 9, 9, 4, 1) ∧
+    tableB0.length = 5 ∧
+    (tableB0.foldl (fun acc r => acc + r.fiberSize) 0) = 35 ∧
+    tableB0.all (fun r => r.chapter == 51 + r.idx) = true := by decide
+
+theorem j73_stratum_regular :
+    (∀ t ∈ metaTriples, j73DegStratum t = 12) ∧
+    (metaTriples.foldl (fun acc t => acc + j73DegStratum t) 0) / 2 = 210 := by
+  have hreg : ∀ t ∈ metaTriples, j73DegStratum t = 12 := by decide
+  refine ⟨hreg, ?_⟩
+  rw [foldl_add_const j73DegStratum 12 metaTriples 0 hreg]
+  have hlen : metaTriples.length = 35 := by decide
+  rw [hlen]
+
+theorem stratum_participation_15_20 :
+    allStrata.all (fun s =>
+      (metaTriples.filter (fun tr => stratumTripleContains tr s)).length == 15 &&
+      (metaTriples.filter (fun tr => !stratumTripleContains tr s)).length == 20) = true := by
+  decide
+
+theorem span_palindrome_35 :
+    (metaTriples.filter (fun t => stratumTripleSpan t == 2)).length = 5 ∧
+    (metaTriples.filter (fun t => stratumTripleSpan t == 3)).length = 8 ∧
+    (metaTriples.filter (fun t => stratumTripleSpan t == 4)).length = 9 ∧
+    (metaTriples.filter (fun t => stratumTripleSpan t == 5)).length = 8 ∧
+    (metaTriples.filter (fun t => stratumTripleSpan t == 6)).length = 5 ∧
+    (∀ t ∈ metaTriples, metaRegime t = .transTriadicKeystone → stratumTripleSpan t ≥ 3) ∧
+    (∀ t ∈ metaTriples, metaRegime t = .epistemicAxialExposure → stratumTripleSpan t ≥ 4) := by
+  decide
+
+theorem total_part_v_280_no_eighth_site :
+    metaTriples.length + allConfigs.length = 280 ∧ allSites.length = 7 := by
+  have hm : metaTriples.length = 35 := by decide
+  rw [hm, allConfigs_len]
+  decide
 
 end Stochology

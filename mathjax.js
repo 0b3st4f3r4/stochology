@@ -2828,7 +2828,7 @@
     var visibleText = (svg.textContent || "").replace(/\s+/g, " ");
     var combinedMeta = aria + " " + visibleText;
     var pageFile = getCurrentPageFile();
-    var chFileMatch = pageFile.match(/^(\d{2})-/);
+    var chFileMatch = pageFile.match(/^(\d{2,3})-/);
     var chNum = chFileMatch ? parseInt(chFileMatch[1], 10) : NaN;
 
     var mode = null;
@@ -2849,9 +2849,9 @@
       "5": [[3, 0, 0]]
     };
 
-    if (!isNaN(chNum) && chNum >= 51 && chNum <= 85) {
+    if (!isNaN(chNum) && chNum >= 56 && chNum <= 90) {
       mode = "part-v";
-      var qIdx = chNum - 51;
+      var qIdx = chNum - 56;
       var sIdx = Math.floor(qIdx / 5) + 1;
       var rIdx = (qIdx % 5) + 1;
       orderCode = "S" + sIdx + "R" + rIdx;
@@ -2901,16 +2901,16 @@
       if (hasE) activeList.push("T1", "T2", "T3");
       if (hasV) activeList.push("T4", "T5");
       if (hasG) activeList.push("T6", "T7");
-    } else if (!isNaN(chNum) && chNum >= 86 && chNum <= 92) {
+    } else if (!isNaN(chNum) && chNum >= 91 && chNum <= 97) {
       mode = "part-vi";
       chapterCode = "CH" + String(chNum);
-      primarySite = "T" + String(chNum - 85);
+      primarySite = "T" + String(chNum - 90);
       activeList = [primarySite];
     }
 
     if (!activeList.length) {
-      var partVIM = aria.match(/CH(8[6-9]|9[0-2])\s+·\s+(T[1-7])\b/i) ||
-        visibleText.match(/CH(8[6-9]|9[0-2])\s+·\s+(T[1-7])\b/i);
+      var partVIM = aria.match(/CH(9[1-7])\s+·\s+(T[1-7])\b/i) ||
+        visibleText.match(/CH(9[1-7])\s+·\s+(T[1-7])\b/i);
       if (partVIM) {
         mode = "part-vi";
         chapterCode = "CH" + partVIM[1];
@@ -3720,7 +3720,7 @@
   }
 
   function getChapterNum() {
-    var m = (getCurrentPageFile() || "").match(/^(\d{2})-/);
+    var m = (getCurrentPageFile() || "").match(/^(\d{2,3})-/);
     return m ? parseInt(m[1], 10) : -1;
   }
 

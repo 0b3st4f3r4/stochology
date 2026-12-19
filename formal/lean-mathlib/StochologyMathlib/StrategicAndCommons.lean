@@ -8,8 +8,8 @@ public import StochologyMathlib.StochasticVille
 # Strategic, Actuarial, Immunological, Cognitive, Commons, and Bifurcation Theorems
 Six continuous Tier-C theorems across Strata S1–S7 and Parts VI–VII:
 (1) Perdomo contraction + minimax saddle (`L27`), (2) Lundberg ruin bound (`L28`),
-(3) Fréchet–Hoeffding gate (`L13`), (4) `10 bits/s` cognitive queue (`Ch. 95` / `L01`),
-(5) Replicator decay (`L35`), (6) Bifurcation fold margin `Δ_fold` (`Ch. 96`).
+(3) Fréchet–Hoeffding gate (`L13`), (4) `10 bits/s` cognitive queue (`Ch. 100` / `L01`),
+(5) Replicator decay (`L35`), (6) Bifurcation fold margin `Δ_fold` (`Ch. 101`).
 -/
 
 @[expose] public section
@@ -153,7 +153,7 @@ def cHumanDefault : ℝ := 10
 noncomputable def rhoCog (lam C_human : ℝ) : ℝ := lam / C_human
 noncomputable def cogMargin (rho : ℝ) : ℝ := (1 - rho)⁻¹
 
-/-- **Cognitive Queue Utilization Bound (`Ch. 95` / `S1R1` / legacy `L01`)**: `0 ≤ ρ_cog < 1` and `(1 - ρ_cog)⁻¹ ≥ 1`. -/
+/-- **Cognitive Queue Utilization Bound (`Ch. 100` / `S1R1` / legacy `L01`)**: `0 ≤ ρ_cog < 1` and `(1 - ρ_cog)⁻¹ ≥ 1`. -/
 theorem rhoCog_lt_one_and_margin_pos {lam C_human : ℝ}
     (hlam0 : 0 ≤ lam) (hC : 0 < C_human) (hlt : lam < C_human) :
     0 ≤ rhoCog lam C_human ∧ rhoCog lam C_human < 1 ∧
@@ -234,7 +234,7 @@ theorem deltaFold_iff_lt_muCrit {a gammaConv L_eff : ℝ} (ha0 : 0 < a) (hg : 0 
   have h4 : 0 < 4 * a * gammaConv := by positivity
   unfold deltaFold muCrit; rw [sub_pos, lt_div_iff₀' h4]
 
-/-- **Coupled Bifurcation Fold Roots & Jacobian (`Ch. 96`)**. -/
+/-- **Coupled Bifurcation Fold Roots & Jacobian (`Ch. 101`)**. -/
 theorem foldEquilibria_roots_and_jacobian {a gammaConv L_eff : ℝ}
     (ha0 : 0 < a) (hg : 0 < gammaConv) (hdelta : 0 ≤ deltaFold a gammaConv L_eff) :
     a * gammaConv * (foldRootMinus a gammaConv L_eff) ^ 2 - (1 - a) * foldRootMinus a gammaConv L_eff + L_eff = 0 ∧

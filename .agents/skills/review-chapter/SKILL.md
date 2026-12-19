@@ -2,7 +2,7 @@
 name: review-chapter
 description: >-
   Orchestrate a blind parallel critical review cell (2-3 targeted specialists
-  selected by deterministic routing) for a single Stochology chapter (00-99)
+  selected by deterministic routing) for a single Stochology chapter (00-104)
   or appendix (A-G), enforcing Review Mode isolation, crates/ parity checks,
   mandatory external source verification, and non-compensatory Leontief folding.
   Invoke via /review-chapter <target>.
@@ -10,7 +10,7 @@ description: >-
 
 # Parallel Chapter Review Cell (`/review-chapter <target>`)
 
-Deploys **only the 2–3 specialists matched to the target's epistemic, formal, institutional, or editorial profile** in blind parallel isolation, preventing cognitive saturation (`Compliance DoS`, Ch. 95) and keeping formal verification cleanly separated from editorial prose review.
+Deploys **only the 2–3 specialists matched to the target's epistemic, formal, institutional, or editorial profile** in blind parallel isolation, preventing cognitive saturation (`Compliance DoS`, Ch. 100) and keeping formal verification cleanly separated from editorial prose review.
 
 ## 1. Deterministic Specialist Routing Matrix
 

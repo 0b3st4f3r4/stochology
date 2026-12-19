@@ -4,7 +4,7 @@ A living cell spends real chemical energy just to double-check a single copied D
 
 Both scenes obey the same rule at the living scale: **living systems (and the human archives, treaties, harvests, and genomic catalogs built over them) spend irreversible energy and time to tell things apart, leaving behind structures where removing any single axis triggers a characteristic collapse.**
 
-Stratum III (anchor $T\_4^\ast$, a designation recorded rather than derived; Chapters 61–65) unfolds the thirty-five-triple Vandermonde exposure partition ($12 + 9 + 9 + 4 + 1 = 35$, where $(k\_1, k\_2, k\_3) := (E, V, G)$ counts local epistemic, vital, and governance guards in each three-guard triple) across five canonical quotient chapters: [S3R1 (Trans-Triadic Keystone)](61-s3-r1-living-keystones.md), [S3R2 (Governance Axial Exposure)](62-s3-r2-living-governance-exposure.md), [S3R3 (Vital Axial Exposure)](63-s3-r3-living-vital-exposure.md), [S3R4 (Epistemic Axial Exposure)](64-s3-r4-living-epistemic-exposure.md), and [S3R5 (Pure Epistemic Concentration)](65-s3-r5-living-pure-epistemic.md).
+Stratum III (anchor $T\_4^\ast$, a designation recorded rather than derived; Chapters 66–70) unfolds the thirty-five-triple Vandermonde exposure partition ($12 + 9 + 9 + 4 + 1 = 35$, where $(k\_1, k\_2, k\_3) := (E, V, G)$ counts local epistemic, vital, and governance guards in each three-guard triple) across five canonical quotient chapters: [S3R1 (Trans-Triadic Keystone)](66-s3-r1-living-keystones.md), [S3R2 (Governance Axial Exposure)](67-s3-r2-living-governance-exposure.md), [S3R3 (Vital Axial Exposure)](68-s3-r3-living-vital-exposure.md), [S3R4 (Epistemic Axial Exposure)](69-s3-r4-living-epistemic-exposure.md), and [S3R5 (Pure Epistemic Concentration)](70-s3-r5-living-pure-epistemic.md).
 
 ## What the five regimes reveal at the living scale
 
@@ -18,11 +18,11 @@ Across all thirty-five triadic configurations (15 endogenous containing $T\_4^\a
 
 In the quotient dependency graph $\mathcal{G}\_1$, Stratum III's exact incoming and outgoing edges distinguish nodes inside and outside $\mathrm{Cone}(S\_7 R\_5)$:
 
-- [S3R1](61-s3-r1-living-keystones.md) inherits from `S1R1` and `S2R1` (feeding `S3R2`–`S3R5`, `S4R1`, and `S4R2`; inside $\mathrm{Cone}(S\_7 R\_5)$).
-- [S3R2](62-s3-r2-living-governance-exposure.md) inherits from [S2R2](57-s2-r2-formal-governance-exposure.md) and `S3R1` (feeding `S5R1`, `S5R2`, and `S7R1`; inside $\mathrm{Cone}(S\_7 R\_5)$).
-- [S3R3](63-s3-r3-living-vital-exposure.md) inherits from [S2R3](58-s2-r3-formal-vital-exposure.md) and `S3R1` (**terminal sink**, zero outgoing edges; outside $\mathrm{Cone}(S\_7 R\_5)$).
-- [S3R4](64-s3-r4-living-epistemic-exposure.md) inherits from [S1R4](54-s1-r4-physical-epistemic-exposure.md) and `S3R1` (zero direct Stratum II parent; feeding `S7R2`; outside $\mathrm{Cone}(S\_7 R\_5)$).
-- [S3R5](65-s3-r5-living-pure-epistemic.md) inherits from [S2R5](60-s2-r5-formal-pure-epistemic.md) and `S3R1` (feeding `S4R5`; outside $\mathrm{Cone}(S\_7 R\_5)$).
+- [S3R1](66-s3-r1-living-keystones.md) inherits from `S1R1` and `S2R1` (feeding `S3R2`–`S3R5`, `S4R1`, and `S4R2`; inside $\mathrm{Cone}(S\_7 R\_5)$).
+- [S3R2](67-s3-r2-living-governance-exposure.md) inherits from [S2R2](62-s2-r2-formal-governance-exposure.md) and `S3R1` (feeding `S5R1`, `S5R2`, and `S7R1`; inside $\mathrm{Cone}(S\_7 R\_5)$).
+- [S3R3](68-s3-r3-living-vital-exposure.md) inherits from [S2R3](63-s2-r3-formal-vital-exposure.md) and `S3R1` (**terminal sink**, zero outgoing edges; outside $\mathrm{Cone}(S\_7 R\_5)$).
+- [S3R4](69-s3-r4-living-epistemic-exposure.md) inherits from [S1R4](59-s1-r4-physical-epistemic-exposure.md) and `S3R1` (zero direct Stratum II parent; feeding `S7R2`; outside $\mathrm{Cone}(S\_7 R\_5)$).
+- [S3R5](70-s3-r5-living-pure-epistemic.md) inherits from [S2R5](65-s2-r5-formal-pure-epistemic.md) and `S3R1` (feeding `S4R5`; outside $\mathrm{Cone}(S\_7 R\_5)$).
 
 Thus only `S3R1` and `S3R2` sit inside $\mathrm{Cone}(S\_7 R\_5)$, while `S3R3`, `S3R4`, and `S3R5` sit outside it (requiring full 35-node cumulative folding rather than relying on `S7R5` alone). The canonical map $\pi : V(P\_7 \square J(7, 3)) \to V(\mathcal{G}\_1)$ sends 245 micro-configurations onto 35 quotient nodes as a **set-level surjection, not a graph homomorphism** (for instance, all 36 horizontal $J(7, 3)$ edges across `S3R2`–`S3R5` and vertical edge `(S2R4, S3R4)` vanish in $\mathcal{G}\_1$, whereas `(S3R1, S3R5)` exists in $\mathcal{G}\_1$ with zero edges in $P\_7 \square J(7, 3)$).
 
@@ -30,11 +30,11 @@ Thus only `S3R1` and `S3R2` sit inside $\mathrm{Cone}(S\_7 R\_5)$, while `S3R3`,
 
 | Quotient / Chapter | Regime & Fiber (Endo / Exo) | Core Tension Examined |
 | :--- | :--- | :--- |
-| [S3R1 (Ch. 61)](61-s3-r1-living-keystones.md) | R1 Keystone · 12 (6/6) | Kinetic proofreading, morphogenetic latches, two-signal immune veto, and custodial biobanks (`L11`–`L13`). |
-| [S3R2 (Ch. 62)](62-s3-r2-living-governance-exposure.md) | R2 Gov Exposure · 9 (6/3) | Cladistic framing, holotype bias, BFO parthood, Strauss–Sadler range bounds, and population MSY under $k\_3 = 0$ (`L14`–`L15`). |
-| [S3R3 (Ch. 63)](63-s3-r3-living-vital-exposure.md) | R3 Vital Exposure · 9 (0/9) | CITES/Red List treaty lag, Nagoya benefit sharing, and bureaucratic biosafety under $k\_2 = 0$. |
-| [S3R4 (Ch. 64)](64-s3-r4-living-epistemic-exposure.md) | R4 Epi Exposure · 4 (3/1) | Marine food-web depletion, CPUE hyperstability, monoculture asynchrony loss, and bioengineering blind spots under $k\_1 = 0$. |
-| [S3R5 (Ch. 65)](65-s3-r5-living-pure-epistemic.md) | R5 Pure Epi · 1 (0/1) | GWAS winner's curse, ancestry-skewed genomic catalogs, and joint vital-governance exposure under $(3, 0, 0)$. |
+| [S3R1 (Ch. 66)](66-s3-r1-living-keystones.md) | R1 Keystone · 12 (6/6) | Kinetic proofreading, morphogenetic latches, two-signal immune veto, and custodial biobanks (`L11`–`L13`). |
+| [S3R2 (Ch. 67)](67-s3-r2-living-governance-exposure.md) | R2 Gov Exposure · 9 (6/3) | Cladistic framing, holotype bias, BFO parthood, Strauss–Sadler range bounds, and population MSY under $k\_3 = 0$ (`L14`–`L15`). |
+| [S3R3 (Ch. 68)](68-s3-r3-living-vital-exposure.md) | R3 Vital Exposure · 9 (0/9) | CITES/Red List treaty lag, Nagoya benefit sharing, and bureaucratic biosafety under $k\_2 = 0$. |
+| [S3R4 (Ch. 69)](69-s3-r4-living-epistemic-exposure.md) | R4 Epi Exposure · 4 (3/1) | Marine food-web depletion, CPUE hyperstability, monoculture asynchrony loss, and bioengineering blind spots under $k\_1 = 0$. |
+| [S3R5 (Ch. 70)](70-s3-r5-living-pure-epistemic.md) | R5 Pure Epi · 1 (0/1) | GWAS winner's curse, ancestry-skewed genomic catalogs, and joint vital-governance exposure under $(3, 0, 0)$. |
 
 ## Unsettled boundaries
 
