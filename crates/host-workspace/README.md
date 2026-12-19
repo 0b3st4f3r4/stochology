@@ -1,8 +1,8 @@
 # Host Workspace (`crates/host-workspace`)
 
 Excluded from the root Pure-TCB workspace (`Cargo.toml`), this workspace holds host-side
-tooling, durable custody, governance cryptography, property-based falsification, and
-Wasmtime runtime/AOT verification.
+tooling, durable custody, governance cryptography, the local UDS membrane sidecar,
+property-based falsification, and Wasmtime runtime/AOT verification.
 
 ## Members
 
@@ -17,6 +17,9 @@ Wasmtime runtime/AOT verification.
   autonomous `Regime III-B` survival halt evaluation.
 - `stoch-aot` — offline deterministic Wasmtime `.cwasm` precompiler (`stoch_aot_repro`)
   and independent Wasmtime runtime parity tests against `stoch_abi.wasm`.
+- `stoch-membrane-daemon` — local Unix-domain-socket JSON-RPC 2.0 sidecar (`membrane.*`)
+  binding `stoch-core`, `stoch-crdt`, `stoch-host`, and `stoch-custody` behind a same-UID
+  `0o600` socket.
 - `stoch-proptest` — randomized property-based falsification suite covering `stoch-core`,
   `stoch-abi`, `stoch-math`, `stoch-crdt`, `stoch-custody`, and `stoch-host`.
 

@@ -3956,7 +3956,7 @@ mod tests {
     }
 
     #[test]
-    fn daemon_routes_all_ten_membrane_methods_and_serves_uds() {
+    fn daemon_routes_all_28_membrane_methods_and_serves_uds() {
         let (dir, db_path, sock_path) = temp_paths("all");
         let ledger = CustodyLedger::open_with_key(&db_path, [0x12; 32]).expect("open ledger");
         let group_sk = SigningKey::from_bytes(&[0x31; 32]);
