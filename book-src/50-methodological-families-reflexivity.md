@@ -169,7 +169,7 @@ Historians, journalists, judges, and bedside clinicians rarely regress ten thous
 
 ### 9.2.1 Epistemic Foundations and the Four Clue Tests
 
-Picture a detective trying to tell whether a suspect walked outside during last night's storm ($H$) or stayed indoors ($\neg H$). Every clue $E$ (distinct from *e*-process wealth $E\_t$ and expectation $\mathbb{E}$) gets judged by *two* questions together: how likely is it if $H$ is true ($p\_H = \mathbb{P}(E \mid H)$), and how likely is it under the **strongest plausible rival** $\neg H$ ($p\_{\neg H} = \mathbb{P}(E \mid \neg H)$)? Supporting $H$ requires $p\_H > p\_{\neg H}$. Never score $\neg H$ against a weak strawman; affected critics hold adversarial standing to register the strongest competing account.
+At the core of clue-based inference sits a detective trying to tell whether a suspect walked outside during last night's storm ($H$) or stayed indoors ($\neg H$). Every clue $E$ (distinct from *e*-process wealth $E\_t$ and expectation $\mathbb{E}$) gets judged by *two* questions together: how likely is it if $H$ is true ($p\_H = \mathbb{P}(E \mid H)$), and how likely is it under the **strongest plausible rival** $\neg H$ ($p\_{\neg H} = \mathbb{P}(E \mid \neg H)$)? Supporting $H$ requires $p\_H > p\_{\neg H}$. Never score $\neg H$ against a weak strawman; affected critics hold adversarial standing to register the strongest competing account.
 
 | Test type | Everyday detective clue | If clue appears ($\mathrm{LR}^+ = p\_H/p\_{\neg H}$) | If clue is missing ($\mathrm{LR}^- = (1-p\_H)/(1-p\_{\neg H})$) |
 | :--- | :--- | :--- | :--- |
@@ -234,7 +234,7 @@ Turning $\mathcal{D}\_{\mathrm{diag}} = \bigl(M\_{\mathrm{Leontief}}, \Theta\_{\
 
 ## 9.4 Leontief Non-Substitutable Aggregation vs. Multiplicative and Arithmetic Collapse
 
-Picture **three wooden walls holding back a reservoir**. Making two walls twice as tall does zero good if a third wall has a hole at the bottom: water pours straight through the lowest wall.
+Around a reservoir, **three wooden walls hold back the water**. Making two walls twice as tall does zero good if a third wall has a hole at the bottom: water pours straight through the lowest wall.
 
 On a fixed strictly increasing axis chart $(e, v, g) \in [0, 1]^3$ and diagnostic cutoff $\tau \in (0, 1)$, the Leontief box $[\tau, 1]^3$ has volume $\mathrm{Vol}\_{\min}(\tau) = (1 - \tau)^3$ (distinct from Keynes's weight $V$), whereas the multiplicative product region $\Omega\_{\mathrm{prod}}(\tau)$ has strictly smaller volume $\mathrm{Vol}\_{\mathrm{prod}}(\tau) = 1 - \tau + \tau\ln\tau - \frac{\tau}{2}(\ln\tau)^2$ (shrinking toward $1/6$ of $\mathrm{Vol}\_{\min}$ as $\tau \to 1^-$; **Reference B**).
 

@@ -124,7 +124,7 @@
 2. **Audit the record ($P\_2$):** Evaluate unit-period epistemic Kelly shrinkage ($k(n\_{\mathrm{eff}}^{\mathrm{var}})$), Wald survivorship odds ($\theta\_z$), Lundberg defect-discounted ruin bounds ($\bar{R}(-\bar{\rho})$ with unthinned total arrival rate $\lambda$ and breakdown correlation $\rho^\star\_{R,Y}$), and the survival race $\mathrm{TTS}\_{\mathrm{survival}} > \mathrm{TTR}\_{\mathrm{eff}}(\mathcal{I}\_t)$ including common-mode impairment $c\_{\mathrm{imp}}$ and endogenous liquidation $\mathrm{TTR}(B)$.
 3. **Declare the boundary ($P\_3$):** Constrain leverage to the survival corridor $(0, f^\ast]$, bound Wald Maximin strictly inside Filter I's admissible set rather than uninspected Info-Gap radii, trigger Step 1 / Regime III-B halt whenever $\mathrm{TTS}\_{\mathrm{survival}} \le \mathrm{TTR}\_{\mathrm{eff}}(\mathcal{I}\_t)$ (disqualifying finite-variance sizing at $\alpha \le 2$), and keep Reflexive Brake 2 ($R^\ast$) strictly ex post.
 
-Suppose *The Community and the Reserve* ($P\_1$) solves every statistical puzzle of Filter I and measures heavy tails cleanly. Its archive tracks reserve stock $R\_t$, carrying drain $h$, and operating buffer $B\_t$ with remarkable precision. Can it still suffer catastrophic ruin?
+Even if *The Community and the Reserve* ($P\_1$) solves every statistical puzzle of Filter I and measures heavy tails cleanly, tracking reserve stock $R\_t$, carrying drain $h$, and operating buffer $B\_t$ with remarkable precision, can it still suffer catastrophic ruin?
 
 **Yes.** That is **Collapse Proposition 2** (*impotent lucidity before ruin*): knowing the exact width of uncertainty does nothing if you operate near full capacity or excess leverage with no physical slack. When time-to-survival fails to outlast effective time-to-recovery ($\mathrm{TTS}\_{\mathrm{survival}} \le \mathrm{TTR}\_{\mathrm{eff}}(\mathcal{I}\_t)$), the reserve hits zero ($R\_{t+1} \le 0$). External bailouts cannot undo that crossing either: as János Kornai (1986) showed for soft budget constraints (noting the tension between hard discipline and solidarity cushions), rescuing an over-extended unit without restoring slack hides a broken boundary by spilling the deficit across neighbors ($\Theta\_{\mathrm{basin}}$).
 
@@ -145,7 +145,7 @@ Nicholas Georgescu-Roegen (1971) reminded economists that living systems inhabit
 
 ### 6.1.1 Time-Average vs. Ensemble-Average Divergence
 
-Picture a coin-flip game repeated over time: win +50% on heads, lose -40% on tails. Across a million *parallel players* playing once, the average payoff looks positive (+5%). Along *one player's own life* repeating the game, heads then tails leaves $1.50 \times 0.60 = 0.90$, a **10% loss every two flips**! Averaging across parallel worlds is not the same as compounding one fragile path over time.
+A repeated coin-flip game pays +50% on heads and loses -40% on tails. Across a million *parallel players* playing once, the average payoff looks positive (+5%). Along *one player's own life* repeating the game, heads then tails leaves $1.50 \times 0.60 = 0.90$, a **10% loss every two flips**! Averaging across parallel worlds is not the same as compounding one fragile path over time.
 
 Under multiplicative wealth with leverage $f \ge 0$ and risk-free rate $r\_{\mathrm{rf}} = 0$ (reserving $r$ for Lundberg's argument), **Itô's (1951) variance drain** ($\frac{1}{2}f^2\sigma^2$) splits single-path growth from ensemble drift:
 
@@ -180,7 +180,7 @@ Under relentless emergency mobilization, Bruce McEwen's (1998) **allostatic load
 
 ## 6.3 Kingman's Heavy-Traffic Queue Explosion and the Lean Operating Trap
 
-Picture a hospital emergency room running at 99% bed utilization to look "efficient" on a spreadsheet. The moment three extra ambulances arrive together, the waiting line does not grow by 1%: wait times **explode vertically**!
+In a hospital emergency room running at 99% bed utilization to look "efficient" on a spreadsheet, the moment three extra ambulances arrive together, the waiting line does not grow by 1%: wait times **explode vertically**!
 
 For a single-server $GI/G/1$ renewal queue with independent i.i.d. interarrival times (mean $1/\lambda > 0$) and service times (mean $\tau = 1/\mu\_s > 0$, $\mu\_s > \lambda > 0$), utilization $\rho = \lambda/\mu\_s \in (0, 1)$, and finite squared coefficients of variation $0 \le c\_a^2, c\_s^2 < \infty$ ($c\_a^2 + c\_s^2 > 0$, $\alpha > 2$), John F. C. Kingman's (1962) distribution-free bound sets the ceiling:
 

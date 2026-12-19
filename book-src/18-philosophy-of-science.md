@@ -156,7 +156,7 @@ A scientific claim earns empirical weight only by sticking its neck out: the out
 
 ## 2. The Duhem–Quine Thesis and Holistic Underdetermination
 
-Consider a bank risk desk whose Value-at-Risk model breaches its loss limit three times in one month (observation $\neg O$). Management does not abandon its core Gaussian bell-curve assumption ($H$). Instead, it blames an "overnight data-feed lag" ($A\_1$), a "holiday calendar artifact" ($A\_2$), and a "temporary dealer shutdown" ($A\_3$). The core model stays running on the server because the web of supporting assumptions absorbed the shock.
+After a bank risk desk's Value-at-Risk model breaches its loss limit three times in one month (observation $\neg O$), management does not abandon its core Gaussian bell-curve assumption ($H$). Instead, it blames an "overnight data-feed lag" ($A\_1$), a "holiday calendar artifact" ($A\_2$), and a "temporary dealer shutdown" ($A\_3$). The core model stays running on the server because the web of supporting assumptions absorbed the shock.
 
 Pierre Duhem (1906) and Willard Van Orman Quine (1951) showed why this loophole is built into empirical testing. A core hypothesis $H$ never meets the world alone; any observable prediction $O$ follows from $H$ joined with auxiliary assumptions $A\_1, \dots, A\_k$ about instruments, calibrations, data pipelines, and conditions:
 
@@ -180,7 +180,7 @@ Under the CGS-Gaussian electrostatic-unit convention $1\text{ C} = (c\_{\mathrm{
 
 ## 3. Lakatosian Research Programmes, Ad-Hoc Contraction, and Counter-Induction
 
-Imagine a forecasting unit that greets every quarterly miss by bolting on a new after-the-fact excuse: a "weather shock" in Q1, "port congestion" in Q2, and a "sentiment regime" in Q3. Each patch restores a spotless historical fit while predicting nothing new about next quarter. Imre Lakatos (1970) modeled this tension around **research programmes**: a central **hard core** shielded from immediate rejection, surrounded by an adjustable **protective belt** of auxiliary assumptions.
+Quarter after quarter, a forecasting unit greets every miss by bolting on a new after-the-fact excuse: a "weather shock" in Q1, "port congestion" in Q2, and a "sentiment regime" in Q3. Each patch restores a spotless historical fit while predicting nothing new about next quarter. Imre Lakatos (1970) modeled this tension around **research programmes**: a central **hard core** shielded from immediate rejection, surrounded by an adjustable **protective belt** of auxiliary assumptions.
 
 Lakatos divided scientific change into progressive and degenerating tracks (Lakatos 1970). A programme is **theoretically progressive** when each modification predicts novel, unexpected facts, and **empirically progressive** only when some of those novel predictions are confirmed. Otherwise it is **degenerating**: patchwork chasing yesterday's errors. Still, Lakatos warned against killing young programmes instantly before a stronger rival exists. Paul Feyerabend (1970) pressed the weak spot: without a real timetable, unlimited patience excuses anything, yet a rigid mechanical cutoff kills **counter-induction**, bold new ideas that clash with old standards before their instruments mature.
 

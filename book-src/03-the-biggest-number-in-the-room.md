@@ -155,7 +155,7 @@ When extreme draws can dominate finite-window totals, yesterday's calm average r
 
 Saying *"nothing that large happened in my lifetime"* states a fact about the length of an **Archive** window, not a physical ceiling on the **World**.
 
-Suppose a rare hazard strikes independently from year to year with average return period $T > 1$ years, meaning each year carries exceedance probability $1/T$ and calm probability $1 - 1/T$. Watching across $n \ge 1$ independent years without a single strike requires every year in the window to come up calm:
+For a rare hazard that strikes independently from year to year with average return period $T > 1$ years, each year carries exceedance probability $1/T$ and calm probability $1 - 1/T$. Watching across $n \ge 1$ independent years without a single strike requires every year in the window to come up calm:
 
 $$\mathbb{P}(\text{0 events in } n\text{ years}) = \left(1 - \frac{1}{T}\right)^n$$
 
@@ -181,7 +181,7 @@ John Harsanyi (1975) examined **maximin** (choosing whichever rule protects the 
 
 Yet in his *Postscript*, Harsanyi conceded that minimum protective rules remain sound practical approximations where **cardinal utilities** (exact numerical scales measuring gain and loss) or **interpersonal comparisons** (weighing one person's harm directly against another's) break down. Once no single numerical ruler can trade off irreversible survival against routine cost savings, sizing survival reserves neither optimizes blindly to calm averages nor bans every trivial risk: it enforces physical survival floors large enough to outlast recovery delays.
 
-Consider an essential physical node such as a hospital's backup power system after normal supply fails. Survival depends on two physical clocks rather than a single average cost:
+At an essential physical node such as a hospital's backup power system after normal supply fails, survival depends on two physical clocks rather than a single average cost:
 
 1. **Survival time** measures how long **unencumbered usable reserve $B > 0$** keeps life-sustaining operations running under crisis drain. Here *unencumbered and usable* means stock physically on hand, unpledged as financial collateral, unexpired, not already double-counted across simultaneous sites, and discounted ex ante for plausible common-mode spoilage inside the hazard zone.
 2. **Recovery time** measures total elapsed delay from breakdown until emergency replenishment or repair **restores normal usable service** (not merely when a supply truck reaches the perimeter gate).
@@ -226,7 +226,7 @@ Applying Chapter 02's **three-part-independent governance rule** directly protec
 
 ### The queue factor, written out
 
-Why does running shared facilities near maximum capacity break recovery clocks so abruptly? Think of a highway tollbooth or an emergency triage desk where arrivals reach capacity limit: when average arrival flow sits well below service capacity, brief random clusters clear quickly, whereas when capacity runs almost full, a single slow case holds the line while new arrivals pile up behind it and stretch waiting times rapidly.
+Why does running shared facilities near maximum capacity break recovery clocks so abruptly? At a highway tollbooth or an emergency triage desk where queues can hit a capacity limit, brief random clusters clear quickly while average arrival flow sits well below service capacity; once capacity runs almost full, a single slow case holds the line while new arrivals pile up behind it and stretch waiting times rapidly.
 
 Put that congestion effect into explicit definitions. Write $\lambda > 0$ for average arrival rate and $\mathbb{E}[S] > 0$ for mean service duration, so **utilization** $\rho = \lambda \mathbb{E}[S] \in (0, 1)$ measures the **busy fraction of server capacity** (strictly below $1$ so queues remain stable, rather than the physical spacing between arrivals) and $s = 1 - \rho \in (0, 1)$ measures **remaining queue slack** (distinct from Chapter 02's sample standard deviation $s$). Dividing utilization by remaining slack yields the dimensionless **heavy-traffic congestion multiplier**:
 

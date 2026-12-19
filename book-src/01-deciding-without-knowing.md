@@ -156,7 +156,7 @@ To make those rules concrete without losing clarity, let us strip away complex m
 
 ## 2. The umbrella problem
 
-Imagine stepping out your front door on a grey morning. Your bus leaves long before the weather radar settles whether a squall will hit your neighborhood on the walk home. Do you carry the umbrella or leave it in the stand?
+On a grey morning, your bus leaves long before the weather radar settles whether a squall will hit your neighborhood on the walk home. Standing at the front door, do you carry the umbrella or leave it in the stand?
 
 Start with what the two possible mistakes feel like in ordinary life. If you take the umbrella and the day stays dry, you pay a small, certain nuisance cost: carrying extra weight all day for nothing. If you leave it behind and rain pours down, you suffer a much larger loss: arriving soaked, chilled, or with damaged work gear.
 
@@ -230,9 +230,9 @@ Read the fraction $C / (\eta L)$ out loud to see why it makes physical sense. Co
 Check how that cutoff behaves at its boundaries using pure symbols alone:
 
 1. **Low precaution cost:** If carrying cost $C$ shrinks toward zero while prevented harm $\eta L$ remains large, the fraction $C / (\eta L)$ drops toward zero too. Even a slight warning of storm damage warrants acting immediately.
-2. **Half-and-half tipping point:** Suppose the damage your umbrella prevents equals twice its carrying cost ($\eta L = 2C$). Then $p^\ast = C / (2C) = 1/2$, meaning acting beats waiting once rain becomes strictly more likely than staying dry.
-3. **Exact break-even ceiling:** Suppose the prevented harm merely equals the carrying cost ($\eta L = C$). Then $p^\ast = C / C = 1$. For any probability $p < 1$, waiting strictly costs less; even under complete certainty ($p = 1$), acting and waiting tie ($\mathbb{E}[\text{Cost}(\text{Act})] = \mathbb{E}[\text{Cost}(\text{Wait})] = L$), so acting never strictly pays.
-4. **Net waste:** Suppose the carrying cost strictly exceeds the harm prevented ($\eta L < C$). Then $C / (\eta L) > 1$, so clamping fixes $p^\ast = 1$ and waiting strictly wins for every possible probability, including certainty. You do not pay more for shelter than the damage the shelter prevents.
+2. **Half-and-half tipping point:** If the damage your umbrella prevents equals twice its carrying cost ($\eta L = 2C$), then $p^\ast = C / (2C) = 1/2$, meaning acting beats waiting once rain becomes strictly more likely than staying dry.
+3. **Exact break-even ceiling:** When the prevented harm merely equals the carrying cost ($\eta L = C$), $p^\ast = C / C = 1$. For any probability $p < 1$, waiting strictly costs less; even under complete certainty ($p = 1$), acting and waiting tie ($\mathbb{E}[\text{Cost}(\text{Act})] = \mathbb{E}[\text{Cost}(\text{Wait})] = L$), so acting never strictly pays.
+4. **Net waste:** Whenever the carrying cost strictly exceeds the harm prevented ($\eta L < C$), $C / (\eta L) > 1$, so clamping fixes $p^\ast = 1$ and waiting strictly wins for every possible probability, including certainty. You do not pay more for shelter than the damage the shelter prevents.
 
 ### How weather forecasters and physicians use the same rule
 
@@ -307,13 +307,13 @@ Nothing reveals why those three safeguards cannot replace one another more vivid
 
 ### The same forecast, two different losers
 
-Suppose a municipal flood authority and a low-lying neighborhood household look at the exact same storm forecast and disagree over whether to reinforce the levee now. Do not call that stalemate "mutual rationality inside separate ledgers." Name what it actually is: **asymmetric risk externalization** across incomparable stakes, where an agency shields its budget by leaving residents' homes exposed.
+Reading the exact same storm forecast, a municipal flood authority and a low-lying neighborhood household disagree over whether to reinforce the levee now. Do not call that stalemate "mutual rationality inside separate ledgers." Name what it actually is: **asymmetric risk externalization** across incomparable stakes, where an agency shields its budget by leaving residents' homes exposed.
 
 Compare the agency's internal ledger against a public-welfare ledger under the same intervention cost $C > 0$ and positive protection share $\eta$ (greater than $0$ and at most $1$). Both ledgers price the identical physical barrier, yet they enter sharply unequal losses into the cutoff:
 
 $$p^\ast = \min\left(1,\mkern3mu \frac{C}{\eta\mkern3mu L}\right)$$
 
-Write $L\_{\mathrm{affected}}$ for the household's real exposure (damaged housing, lost tools, health shock, and displacement) and $L\_{\mathrm{inst}}$ for the agency's capped bureaucratic or political penalty. Suppose precaution helps the household ($\eta L\_{\mathrm{affected}} > C$) while the agency faces a strictly smaller capped loss than the residents it governs ($0 < L\_{\mathrm{inst}} < L\_{\mathrm{affected}}$). Because a smaller loss sits in the denominator of $C / (\eta L)$, the agency's threshold sits strictly higher than the household's threshold:
+Write $L\_{\mathrm{affected}}$ for the household's real exposure (damaged housing, lost tools, health shock, and displacement) and $L\_{\mathrm{inst}}$ for the agency's capped bureaucratic or political penalty. Take the case where precaution helps the household ($\eta L\_{\mathrm{affected}} > C$) while the agency faces a strictly smaller capped loss than the residents it governs ($0 < L\_{\mathrm{inst}} < L\_{\mathrm{affected}}$). Because a smaller loss sits in the denominator of $C / (\eta L)$, the agency's threshold sits strictly higher than the household's threshold:
 
 $$\begin{aligned}
 p^\ast\_{\mathrm{affected}} &= \frac{C}{\eta L\_{\mathrm{affected}}} \\\\

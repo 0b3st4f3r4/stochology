@@ -150,7 +150,7 @@ Grouping the $\Omega(E)$ microstates at energy $E$ via Ludwig Boltzmann's (1877)
 
 ## 2. The Ergodic Hypothesis and Its Systemic Breakdown
 
-When can an average across a crowd stand in for one person's life over time? Consider Ole Peters's (2019) fair coin-toss game ($p = 1/2$): heads multiplies your stake by $1.5$ ($+50\unicode{x25}$) and tails multiplies it by $0.6$ ($-40\unicode{x25}$). Across a large ensemble of $N$ independent players on a single night, finite draws fluctuate around the **expected ensemble growth factor** $\frac{1}{2}(1.5 + 0.6) = 1.05$, so the cross-sectional **ensemble average** converges in probability to $+5\unicode{x25}$ per flip as $N \to \infty$ (Peters 2019).
+When can an average across a crowd stand in for one person's life over time? Ole Peters's (2019) fair coin-toss game ($p = 1/2$) tests that swap directly: heads multiplies your stake by $1.5$ ($+50\unicode{x25}$) and tails multiplies it by $0.6$ ($-40\unicode{x25}$). Across a large ensemble of $N$ independent players on a single night, finite draws fluctuate around the **expected ensemble growth factor** $\frac{1}{2}(1.5 + 0.6) = 1.05$, so the cross-sectional **ensemble average** converges in probability to $+5\unicode{x25}$ per flip as $N \to \infty$ (Peters 2019).
 
 Now follow *one* unpooled player across horizon $T \to \infty$ (distinct from §1's temperature $T$), taking the **time average** of the log-growth rate rather than the arithmetic ensemble growth factor. One head followed by one tail leaves $1.5 \times 0.6 = 0.9$, giving almost-sure single-path geometric factor $(1.5 \times 0.6)^{1/2} = \sqrt{0.9} < 1$ (mean log-growth rate $\frac{1}{2}\ln 0.9 < 0$) and draining an unpooled stake toward zero with probability $1$ as $T \to \infty$ (Peters 2019).
 
@@ -196,7 +196,7 @@ Diversification wipes out the first idiosyncratic term as $m$ grows, yet leaves 
 
 2. **Lockstep units ($\rho \to 1^-$) and the large-network floor ($m \to \infty$ at fixed $\rho > 0$):** As $\rho \to 1^-$, $\mathrm{Var}(\bar{X}\_m) \to \sigma^2$ for every network size $m \ge 1$; at fixed $\rho > 0$ as $m \to \infty$, standard deviation stalls at the irreducible floor $\sqrt{\rho}\mkern2mu\sigma$.
 
-Temporal dependence erodes data depth similarly. Consider a stationary $\mathrm{AR}(1)$ process with finite variance ($\alpha > 2$), local restoring rate $\lambda\_{\mathrm{eng}} > 0$, step size $\Delta t > 0$, and lag-one autocorrelation $\rho\_1 = \exp(-\lambda\_{\mathrm{eng}}\Delta t) \in (0, 1)$ ($\rho\_k = \rho\_1^{|k|}$).
+Temporal dependence erodes data depth similarly. Take a stationary $\mathrm{AR}(1)$ process with finite variance ($\alpha > 2$), local restoring rate $\lambda\_{\mathrm{eng}} > 0$, step size $\Delta t > 0$, and lag-one autocorrelation $\rho\_1 = \exp(-\lambda\_{\mathrm{eng}}\Delta t) \in (0, 1)$ ($\rho\_k = \rho\_1^{|k|}$).
 
 Using the infinite geometric series $\sum\_{k=1}^\infty r^k = r/(1 - r)$ for $|r| < 1$, its **integrated autocorrelation time** $\tau\_{\mathrm{corr}} = 1 + 2\sum\_{k=1}^\infty \rho\_1^k = 1 + \frac{2\rho\_1}{1 - \rho\_1} = \frac{1 + \rho\_1}{1 - \rho\_1}$ steps (physical time $\tau\_{\mathrm{corr}}\Delta t$; equal to $1$ for white noise $\rho\_1 = 0$) shrinks asymptotic ($n \gg \tau\_{\mathrm{corr}}$) variance-effective sample size to $n\_{\mathrm{eff}}^{\mathrm{var}} \approx n / \tau\_{\mathrm{corr}}$, distinct from selection-adjusted effective sample size. Its **engineering relaxation time** $\tau\_{\mathrm{eng}}$ is:
 
@@ -210,7 +210,7 @@ That clustering widens asymptotic standard errors of $\hat{\alpha}$ ($k\_{\mathr
 
 ## 4. C.S. Holling: Attraction Basins and Ecological Resilience
 
-During a multi-day heatwave, minor grid disturbances damp smoothly, until one ordinary outage tips the grid past an invisible rim into blackout. Picture a marble resting at the bottom of a bowl: steep sides push the marble back fast after tiny taps, yet a wide, shallow rim determines how big a shove knocks it out of the bowl altogether. Crawford Stanley (C.S.) Holling (1973) separated fast local return inside a well from **basin survival** across regime boundaries, distinguishing local damping speed from structural tolerance margin.
+During a multi-day heatwave, minor grid disturbances damp smoothly, until one ordinary outage tips the grid past an invisible rim into blackout. For a marble resting at the bottom of a bowl, steep sides push it back fast after tiny taps, yet a wide, shallow rim determines how big a shove knocks it out of the bowl altogether. Crawford Stanley (C.S.) Holling (1973) separated fast local return inside a well from **basin survival** across regime boundaries, distinguishing local damping speed from structural tolerance margin.
 
 Near smooth fold tipping points, weakening return force raises lag-one correlation $\rho\_1$ and variance, known as **critical slowing down** (Scheffer et al. 2009). Yet early-warning signals face two hard limits. Heavy-tailed jumps ($\alpha < 2$; Mandelbrot 1963) leap across boundaries with zero prior climb in $\rho\_1$. Meanwhile, inspecting only histories known to have crashed commits the **prosecutor's fallacy**, creating false alarms in $\rho\_1$ even with fixed parameters (Boettiger & Hastings 2012).
 

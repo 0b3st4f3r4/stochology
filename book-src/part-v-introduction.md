@@ -18,7 +18,7 @@
 
 ## Seven shelves, five spheres, and a 3-of-7 safety checklist
 
-Look at the plate above: **seven stacked shelves, each holding five glowing spheres**. Imagine inspecting a real system (a storm forecast, a hospital ER, a court archive, or a river basin) where seven safety checks guard the loop. Instead of trying to test every single combination separately in 245 repetitive chapters, suppose you pick **three checks at a time** (35 possible triples) and group triples that leave the *exact same axis unguarded* into five families.
+Look at the plate above: **seven stacked shelves, each holding five glowing spheres**. Inspecting a real system (a storm forecast, a hospital ER, a court archive, or a river basin) where seven safety checks guard the loop need not take 245 repetitive chapters. Picking **three checks at a time** (35 possible triples) and grouping triples that leave the *exact same axis unguarded* into five families organizes the whole space.
 
 Seven domains times five families gives **35 readable quotient chapters** (S1R1 to S7R5, Chapters 51 to 85) covering all $7 \times 35 = 245$ configurations in the orthogonal product $\mathcal{M} = \mathcal{S} \times \binom{\mathcal{T}}{3}$. That map shows cleanly where one circuit holds and where physics or politics forces a hard limit.
 

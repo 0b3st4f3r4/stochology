@@ -155,9 +155,9 @@
 
 ## 1. The First Law: Conservation and Flow Balance
 
-Consider a water utility or trauma hospital celebrating a preventative-maintenance cut while pumping or admissions stay flat. On a budget spreadsheet, deleting maintenance looks like an instant surplus. In a physical plant, nothing disappears for free. When output stays unchanged on paper while upkeep budgets vanish, where does the unpaid physical bill actually accumulate?
+When a water utility or trauma hospital cuts preventative maintenance while pumping or admissions stay flat, the savings are celebrated upfront. On a budget spreadsheet, deleting maintenance looks like an instant surplus. In a physical plant, nothing disappears for free. When output stays unchanged on paper while upkeep budgets vanish, where does the unpaid physical bill actually accumulate?
 
-Think of a hot mug of coffee cooling on a kitchen table. Total energy in the room never shrinks: every joule leaving the mug warms the surrounding air. Yet once that heat spreads evenly at room temperature, it can no longer run a turbine or lift a weight. Physics separates **total energy** (which is strictly conserved) from **available work** (which degrades whenever heat spreads out). The **First Law of Thermodynamics** expresses exact energy conservation. In a **closed system** (fixed mass, ignoring macroscopic kinetic and potential shifts), adding boundary heat $Q \in \mathbb{R}$ and subtracting mechanical work done *by* the system $W \in \mathbb{R}$ sets the change in internal energy $\Delta U$ in joules (Clausius 1865 [1854]):
+A hot mug of coffee cooling on a kitchen table keeps the room's total energy unchanged: every joule leaving the mug warms the surrounding air. Yet once that heat spreads evenly at room temperature, it can no longer run a turbine or lift a weight. Physics separates **total energy** (which is strictly conserved) from **available work** (which degrades whenever heat spreads out). The **First Law of Thermodynamics** expresses exact energy conservation. In a **closed system** (fixed mass, ignoring macroscopic kinetic and potential shifts), adding boundary heat $Q \in \mathbb{R}$ and subtracting mechanical work done *by* the system $W \in \mathbb{R}$ sets the change in internal energy $\Delta U$ in joules (Clausius 1865 [1854]):
 
 $$\Delta U = Q - W.$$
 

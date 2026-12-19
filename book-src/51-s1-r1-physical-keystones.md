@@ -12,7 +12,7 @@
 2. **Audit the record ($P\_2$):** Separate command (*télos*) from environmental response (*skopós*), verify $\mathrm{TTS}\_{\mathrm{survival}} > \mathrm{TTR}\_{\mathrm{eff}}(\mathcal{I}\_t)$ across both concurrent rate balance ($c < r\_{\mathrm{rec}}$) and finite-latency excursions ($s > c(\tau\_0 + D/r\_{\mathrm{rec}})$), and couple Griffith's critical crack $a\_c = \frac{1}{\pi}(K\_c/\sigma)^2$ (Irwin stress-intensity notation), the subcritical fold $\mu\_{\mathrm{crit}} = 3(h/2)^{2/3}$, Weibull weakest-link scaling $r\_1 = r\_0 N\_{\mathrm{ser}}^{-1/m}$, and contractive strain-softening.
 3. **Declare the boundary ($P\_3$):** Specify where passive compliance, plastic $R$-curves, and drained states bound physical models, and explain how `S1R1` anchors $\mathcal{G}\_1$ at its unique root while resolving split-ledger blame ($\Delta\_{\mathrm{scapegoat}}$) and truncated-liability shifts across $\Theta\_{\mathrm{basin}}$.
 
-Think of two everyday physical limits side by side. First, a bicycle rider slams the brakes on wet asphalt as a car door swings open less than a second ahead. Second, a steel plate or a saturated earthen dam carries steady everyday weight until one tiny hidden crack or one small extra raise triggers sudden collapse.
+A bicycle rider slamming the brakes on wet asphalt as a car door swings open less than a second ahead faces the same deadline as a steel plate or a saturated earthen dam carrying steady everyday weight until one tiny hidden crack or one small extra raise triggers sudden collapse.
 
 In both scenes, reality keeps no pause button while someone reads a chart. Across all twelve `(1, 1, 1)` configurations of Stratum I, one local guard sits on every triad axis at once. Geometrically, those twelve teams form the mixed-radix Hamming graph $K\_3 \square K\_2 \square K\_2$ (12 vertices, 24 edges): three epistemic anchors (`T1`, `T2`, `T3`) crossed with the four `(V, G)` pairs (`{T4, T6}`, `{T4, T7}`, `{T5, T6}`, `{T5, T7}`).
 
@@ -24,7 +24,7 @@ Before a sensor logs a single number, `T1Framing` ($T\_1$) decides what counts a
 
 ### Stopping distance and the grip penalty
 
-Imagine riding downhill toward a crosswalk on a slick street. Even before your brakes bite, your wheels roll forward while your brain reacts. On level ground, let speed be $v \ge 0$ over a surface with tire-road friction $\mu\_{\mathrm{fric}} > 0$ and gravity $g > 0$. With perception-reaction delay $\tau\_{\mathrm{react}} \ge 0$, reaction distance and braking distance add up to total stopping distance:
+Downhill on a slick street, your wheels keep rolling toward the crosswalk before your brakes ever bite. On level ground, let speed be $v \ge 0$ over a surface with tire-road friction $\mu\_{\mathrm{fric}} > 0$ and gravity $g > 0$. With perception-reaction delay $\tau\_{\mathrm{react}} \ge 0$, reaction distance and braking distance add up to total stopping distance:
 
 $$d\_{\mathrm{stop}}(v,\mu\_{\mathrm{fric}}) = v\mkern3mu\tau\_{\mathrm{react}} + \frac{v^{2}}{2\mu\_{\mathrm{fric}} g} = d\_{\mathrm{react}}(v) + d\_{\mathrm{brake}}(v,\mu\_{\mathrm{fric}}).$$
 
@@ -84,7 +84,7 @@ $$\begin{aligned}
 
 with $\Pi''(a\_c) = -2\pi\sigma^2/E\_{\mathrm{mod}} < 0$.
 
-In plain terms, stretching a thin sheet makes it thin sideways (measured by **Poisson's ratio** $\nu \in (0, 1/2)$). Thick plates resist that sideways thinning (**plane strain**), replacing $E\_{\mathrm{mod}}$ by $E\_{\mathrm{mod}}/(1 - \nu^2)$ (Griffith 1921) to give ideal brittle limit $K\_{Ic}^2 = 2\gamma\_{\mathrm{surf}} E\_{\mathrm{mod}}/(1 - \nu^2) > K\_c^2$ (reversed to $K\_{Ic} < K\_c$ under thick-section plasticity).
+Stretching a thin sheet makes it thin sideways (measured by **Poisson's ratio** $\nu \in (0, 1/2)$). Thick plates resist that sideways thinning (**plane strain**), replacing $E\_{\mathrm{mod}}$ by $E\_{\mathrm{mod}}/(1 - \nu^2)$ (Griffith 1921) to give ideal brittle limit $K\_{Ic}^2 = 2\gamma\_{\mathrm{surf}} E\_{\mathrm{mod}}/(1 - \nu^2) > K\_c^2$ (reversed to $K\_{Ic} < K\_c$ under thick-section plasticity).
 
 Real materials depart from clean brittle plates in three ways:
 
@@ -96,7 +96,7 @@ Inverting critical stress $\sigma\_c(a) = K\_c/\sqrt{\pi a}$ delivers a stark wa
 
 ### Snap-through folds and weakest-link chains
 
-Now picture pressing the top of a shallow plastic bottle cap. It sits calmly in a curved pocket until a tiny dent $h > 0$ flattens the rim and the cap snaps inside out all at once.
+A shallow plastic bottle cap pressed from above sits calmly in its curved pocket until a tiny dent $h > 0$ flattens the rim and the cap snaps inside out all at once.
 
 For deflection $x$, headroom parameter $\mu\_{\mathrm{fold}} > 0$, and geometric imperfection $h > 0$, potential energy $V\_{\mathrm{sub}}(x)$ satisfies $V'\_{\mathrm{sub}}(x) = \mu\_{\mathrm{fold}} x - x^3 - h$ and $V''\_{\mathrm{sub}}(x) = \mu\_{\mathrm{fold}} - 3x^2$. Its stable valley and hilltop collide at $V'\_{\mathrm{sub}} = V''\_{\mathrm{sub}} = 0$, giving $\mu\_{\mathrm{fold}} = 3x^2$, fold root $x\_{\mathrm{fold}} = (h/2)^{1/3} > 0$, and unstable root $-2(h/2)^{1/3}$:
 

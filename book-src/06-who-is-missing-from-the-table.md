@@ -180,7 +180,7 @@ $$\begin{aligned}
 \bar{S}\_{2,A}\mkern3mu\theta\_A + \bar{S}\_{2,B}\mkern3mu\theta\_B &= M\_2
 \end{aligned}$$
 
-In plain words, **expected returning planes with zone $A$ damage multiplied by zone $A$'s missing-to-survivor ratio, plus the same product for zone $B$, equals expected total losses in that wave.** Whenever the **determinant** $D = \bar{S}\_{1,A}\bar{S}\_{2,B} - \bar{S}\_{2,A}\bar{S}\_{1,B} \ne 0$ (meaning the two missions carry genuinely different survivor hit mixes rather than proportional duplicates), solving gives:
+Stated directly, **expected returning planes with zone $A$ damage multiplied by zone $A$'s missing-to-survivor ratio, plus the same product for zone $B$, equals expected total losses in that wave.** Whenever the **determinant** $D = \bar{S}\_{1,A}\bar{S}\_{2,B} - \bar{S}\_{2,A}\bar{S}\_{1,B} \ne 0$ (meaning the two missions carry genuinely different survivor hit mixes rather than proportional duplicates), solving gives:
 
 $$\begin{aligned}
 \theta\_A &= \frac{\bar{S}\_{2,B} M\_1 - \bar{S}\_{1,B} M\_2}{\bar{S}\_{1,A} \bar{S}\_{2,B} - \bar{S}\_{2,A} \bar{S}\_{1,B}}, \\\\
@@ -199,7 +199,7 @@ Two mathematical penalties break raw row counts right from the start: **repeated
 
 ### Clustered echoes and unequal weights
 
-Suppose you want to measure adult height across a city by selecting whole extended households and recording every relative inside them. Each cousin adds another spreadsheet row, yet relatives share genetics, meals, and living conditions, so extra rows from the same household repeat information you mostly already heard.
+Measuring adult height across a city by selecting whole extended households and recording every relative inside them produces rows that echo one another. Each cousin adds another spreadsheet row, yet relatives share genetics, meals, and living conditions, so extra rows from the same household repeat information you mostly already heard.
 
 Statistically, **intra-cluster correlation** $\rho\_I$ measures how strongly outcomes inside the same group move together compared with the wider population. Leslie Kish (1965) named the resulting precision loss the **design effect** ($\mathrm{DEFF}$).
 
@@ -227,14 +227,14 @@ Design effects explain how positive clustering widens random scatter around the 
 
 ### Skewed intake doors and Meng's exact identity
 
-Imagine a city transit agency polling commute satisfaction through a free smartphone pass app. Daytime office commuters holding monthly app passes answer by the thousands, while night-shift riders paying cash at station booths never receive the prompt, so expanding the app banner gathers more daytime voices without reaching the night shift.
+When a city transit agency polls commute satisfaction through a free smartphone pass app, daytime office commuters holding monthly app passes answer by the thousands while night-shift riders paying cash at station booths never receive the prompt; expanding the app banner gathers more daytime voices without reaching the night shift.
 
 Formalize that intake filter on a finite population of size $N \ge 2$ with target outcome $Y\_1, \dots, Y\_N$, population mean $\bar{Y}\_N$, and population standard deviation $\sigma\_Y \ge 0$ (dividing by $N$). Let $R\_i \in \lbrace 0, 1 \rbrace$ mark whether unit $i$ was recorded ($n = \sum\_i R\_i$, recorded fraction $f = n/N \in (0, 1]$). Because $\bar{R} = f$ and $R\_i^2 = R\_i$ for binary indicators, binary variance simplifies to $\sigma\_R^2 = \frac{1}{N}\sum\_{i=1}^N R\_i^2 - f^2 = f(1 - f)$ (so $\sigma\_R = \sqrt{f(1 - f)}$).
 
 Before reading the formula, make two everyday pictures concrete:
 
 - **How covariance and correlation measure joint movement:** Multiply each unit's recording gap $(R\_i - f)$ by its outcome gap $(Y\_i - \bar{Y}\_N)$ and average across all $N$ units: that is finite-population **covariance** $\mathrm{Cov}\_N(R, Y) = \frac{1}{N}\sum\_{i=1}^N (R\_i - f)(Y\_i - \bar{Y}\_N)$. Whenever recorded people systematically score higher than missing people, the average product across the population is positive (even though individual units still vary in sign); dividing covariance by both spreads $\sigma\_R \sigma\_Y$ rescales it onto $[-1, 1]$ as **correlation** $\rho\_{R,Y} = \mathrm{Cov}\_N(R, Y)/(\sigma\_R \sigma\_Y)$.
-- **How Variance and Bias combine into MSE:** Picture darts thrown at a bullseye. **Variance** measures how widely darts scatter around their own cluster center; **Bias** measures how far that cluster center sits from the true bullseye. Putting both mistakes onto one squared-distance scale yields **mean squared error** ($\mathrm{MSE} = \text{Variance} + \text{Bias}^2$).
+- **How Variance and Bias combine into MSE:** On a dartboard, **Variance** measures how widely darts scatter around their own cluster center, and **Bias** measures how far that cluster center sits from the true bullseye. Putting both mistakes onto one squared-distance scale yields **mean squared error** ($\mathrm{MSE} = \text{Variance} + \text{Bias}^2$).
 
 Expanding $\mathrm{Cov}\_N(R, Y)$ cancels $(1/N)\sum R\_i \bar{Y}\_N$ against $f\bar{Y}\_N$ directly to give $\mathrm{Cov}\_N(R, Y) = f(\bar{Y}\_n - \bar{Y}\_N)$. Whenever $0 < f < 1$ and $\sigma\_Y > 0$, substituting $\mathrm{Cov}\_N(R, Y) = \rho\_{R,Y}\mkern2mu\sigma\_R\mkern2mu\sigma\_Y$ yields Xiao-Li Meng's (2018) exact **data-defect identity**, paired here with both our single-draw realized-error benchmark $n\_{\mathrm{Meng}}(\rho\_{R,Y})$ and Meng's repeated-sampling data-defect index $D\_I := \mathbb{E}[\rho\_{R,Y}^2]$:
 
@@ -267,7 +267,7 @@ $$\begin{aligned}
 f &= \frac{n}{N} \in (0, 1], \qquad \bar{\rho} := \max(|\rho\_{\min}|, |\rho\_{\max}|) \in [0, 1]
 \end{aligned}$$
 
-In plain words, one over $n\_{\mathrm{eff}}(\bar{\rho})$ sums the Kish–Moulton cluster-variance penalty and the worst-case selection penalty. Three structural boundaries keep that planning proxy separate from confidence intervals, weights, and superpopulation conventions:
+Reading the reciprocal directly, one over $n\_{\mathrm{eff}}(\bar{\rho})$ sums the Kish–Moulton cluster-variance penalty and the worst-case selection penalty. Three structural boundaries keep that planning proxy separate from confidence intervals, weights, and superpopulation conventions:
 
 1. **Planning envelope vs. endpoint confidence intervals:** $n\_{\mathrm{eff}}(\bar{\rho})$ measures MSE equivalence, *not* a headcount of voices or a symmetric confidence band around $\bar{Y}\_N$ (because $\rho\_{R,Y} \ne 0$ pushes estimates directionally). Error tolerance $\alpha \in (0, 1/2)$ belongs to Imbens–Manski (2004) endpoint confidence intervals, which require endpoint regularity and design-justified estimated endpoint standard deviations ($\hat{\sigma}\_L, \hat{\sigma}\_U$, normalized by $\sqrt{n\_{\mathrm{eff}}^{\mathrm{var}}}$ under clustered intake).
 2. **Weighted versus unweighted targets:** Never mix $\mathrm{DEFF}\_{\mathrm{Kish}}$ and unweighted $\frac{1 - f}{f}\bar{\rho}^2$ for a **weighted estimator** $\tilde{Y}\_n$ of the unweighted population mean $\bar{Y}\_N$. Under Meng's (2018, Eq. 3.12) weighted identity for non-negative weights $w\_i \ge 0$, any draw with zero total weight ($\sum\_{i:R\_i=1} w\_i = 0$) locks `unresolved`; when positive total weight holds, weighted inclusion $\tilde{R}\_i = w\_i R\_i$ replaces $\rho\_{R,Y}$ with $\rho\_{\tilde{R},Y}$ and $f$ with $f\_w = f / \mathrm{DEFF}\_{\mathrm{Kish}}$, so unequal weights can make $\tilde{Y}\_n$ miss $\bar{Y}\_N$ even at $f = 1$.
@@ -355,7 +355,7 @@ Primary logs must maintain append-only **bitemporal custody** ([Chapter 04](04-i
 
 ### Public mirrors versus primary custody
 
-Suppose a school district publishes an online neighborhood safety dashboard that suppresses or adds noise to small counts so individual students cannot be identified. While privacy noise protects families in public, it blurs selection correlation $\rho\_{R,Y}$, hides rare danger cells, and destroys the exact keys needed for cross-list linkage.
+Publishing an online neighborhood safety dashboard that suppresses or adds noise to small counts keeps individual students unidentifiable, yet that same privacy noise blurs selection correlation $\rho\_{R,Y}$, hides rare danger cells, and destroys the exact keys needed for cross-list linkage.
 
 Institutions therefore enforce a **two-layer archival rule**. Privacy-preserving public mirrors (aggregated counts or noise-injected tables) remain strictly supplementary: they never replace immutable primary custody logs, never block logged direct access by independent oversight panels or field auditors, and never mask harm pushed onto external reception perimeters. Even with clean primary custody logs secured, cross-list verification takes time that an acute emergency cannot spare.
 
@@ -368,7 +368,7 @@ Cross-list reconciliation (`Chao2`), field replication (`IPNS`, never merged ind
 
 ### When there is no outside
 
-Saying "everyone in our ledger checked Safe" tells us nothing about whether outsiders barred from the table were safe or harmed. Picture one bus-loop site $s$ where physical-safety checks observe both regimes (evening watch cut vs. held) under matched traffic exposure with observed fractions $f\_{\mathrm{obs,cut},s}$ and $f\_{\mathrm{obs,hold},s}$, pre-sealed floor $F\_s$, and allowed non-inferiority loss $\delta\_{\mathrm{NI}}$. Two endpoint tests must both pass at site $s$: **(1) absolute floor clearance** ($L\_{\mathrm{cut},s}^{\mathrm{M}} \ge F\_s$) and **(2) contrast non-inferiority** ($L\_{\mathrm{cut},s}^{\mathrm{M}} - U\_{\mathrm{hold},s}^{\mathrm{M}} \ge -\delta\_{\mathrm{NI}}$). Turning valid observations into `A-mark`s widens $(1 - f\_{\mathrm{obs}})(y\_{\max} - y\_{\min})$, pushing $L\_{\mathrm{cut},s}^{\mathrm{M}}$ downward and $U\_{\mathrm{hold},s}^{\mathrm{M}}$ upward: missing records therefore always tighten against unsafe cuts rather than rescuing clearance, and unmatched prior-cohort logs cannot stand in for tonight's exposed riders.
+Saying "everyone in our ledger checked Safe" tells us nothing about whether outsiders barred from the table were safe or harmed. Take one bus-loop site $s$ where physical-safety checks observe both regimes (evening watch cut vs. held) under matched traffic exposure with observed fractions $f\_{\mathrm{obs,cut},s}$ and $f\_{\mathrm{obs,hold},s}$, pre-sealed floor $F\_s$, and allowed non-inferiority loss $\delta\_{\mathrm{NI}}$. Two endpoint tests must both pass at site $s$: **(1) absolute floor clearance** ($L\_{\mathrm{cut},s}^{\mathrm{M}} \ge F\_s$) and **(2) contrast non-inferiority** ($L\_{\mathrm{cut},s}^{\mathrm{M}} - U\_{\mathrm{hold},s}^{\mathrm{M}} \ge -\delta\_{\mathrm{NI}}$). Turning valid observations into `A-mark`s widens $(1 - f\_{\mathrm{obs}})(y\_{\max} - y\_{\min})$, pushing $L\_{\mathrm{cut},s}^{\mathrm{M}}$ downward and $U\_{\mathrm{hold},s}^{\mathrm{M}}$ upward: missing records therefore always tighten against unsafe cuts rather than rescuing clearance, and unmatched prior-cohort logs cannot stand in for tonight's exposed riders.
 
 > **Where the model breaks in practice (Domain boundary):** Counting and bounds fail whenever institutions treat `A-mark` unknowns, stale carry-forwards, or coerced replies as `Measured Zero`, merge `I-mark` rows into applicable denominators, narrow $N$ to served users, ignore shared-shock clustering ($\mathrm{DEFF}$), or exclude outsiders as `Not askable`. Neither Meng's identity nor Manski's bounds nor `Chao2` justify delaying urgent physical protection, substituting public privacy mirrors for primary bitemporal custody, or permitting cuts without external-perimeter verification across daytime, night, and weekend exposure hours. Full legal holdover, escrow, and appellate-takeover rules live in [Institution, Incentive, Metric](40-institution-incentive-metric.md) and [The Triad and the Minimum](41-the-triad-and-the-minimum.md).
 

@@ -152,11 +152,11 @@ In general, for any real function $f$ at point $x$ and step $h \ne 0$, the **der
 
 $$f'(x) = \lim\_{h \to 0} \frac{f(x + h) - f(x)}{h}.$$
 
-In plain words, divide the output change $f(x + h) - f(x)$ by the tiny input nudge $h$, and watch what ratio remains as the nudge shrinks to zero. Geometrically, $f'(x)$ is the slope of the tangent line; operationally, it measures local marginal sensitivity.
+Divide the output change $f(x + h) - f(x)$ by the tiny input nudge $h$, and watch what ratio remains as the nudge shrinks to zero. Geometrically, $f'(x)$ is the slope of the tangent line; operationally, it measures local marginal sensitivity.
 
 A zero slope ($f'(x^\ast) = 0$) marks a flat point: either a valley, a peak, or a momentary pause. When $f$ is smooth and bowl-shaped (convex), $f'(x^\ast) = 0$ locates a global minimum, yet it still says nothing about stability against shocks.
 
-To see what that limitation means for motion over time, picture a marble resting in a shallow dimple near the edge of a cliff. Writing $\dot{x} = F(x)$ simply means the state $x$ changes over time at speed $F(x)$; an equilibrium $F(x^\ast) = 0$ is a resting point where the net push vanishes, and a negative slope $F'(x^\ast) < 0$ means a tiny nudge pushes the marble back toward $x^\ast$ (local linear asymptotic stability inside an arbitrarily small neighborhood). That local slope still cannot measure how wide the dimple (the dynamical attraction basin) is or warn that a moderate shock will throw the marble over the cliff. To see whether equal-and-opposite swings cancel out or build into a cliff, we must measure how the slope itself bends.
+To see what that limitation means for motion over time, take a marble resting in a shallow dimple near the edge of a cliff. Writing $\dot{x} = F(x)$ simply means the state $x$ changes over time at speed $F(x)$; an equilibrium $F(x^\ast) = 0$ is a resting point where the net push vanishes, and a negative slope $F'(x^\ast) < 0$ means a tiny nudge pushes the marble back toward $x^\ast$ (local linear asymptotic stability inside an arbitrarily small neighborhood). That local slope still cannot measure how wide the dimple (the dynamical attraction basin) is or warn that a moderate shock will throw the marble over the cliff. To see whether equal-and-opposite swings cancel out or build into a cliff, we must measure how the slope itself bends.
 
 ## 2. The Second Derivative and Curvature
 
@@ -166,7 +166,7 @@ To measure how fast the slope $f'(x)$ itself is changing at point $x$ over step 
 
 $$f''(x) = \lim\_{h \to 0} \frac{f'(x + h) - f'(x)}{h}.$$
 
-In plain words, the second derivative is the rate at which the slope itself bends. For our parabola $f(x) = x^2$, the slope is $f'(x) = 2x$, which increases by $2$ every time $x$ moves right by $1$, so $f''(x) = 2 > 0$.
+The second derivative is the rate at which the slope itself bends. For our parabola $f(x) = x^2$, the slope is $f'(x) = 2x$, which increases by $2$ every time $x$ moves right by $1$, so $f''(x) = 2 > 0$.
 
 Across an open interval $I$ where $f \in C^2(I)$ is twice continuously differentiable, the sign of $f''$ classifies the bend:
 
@@ -180,7 +180,7 @@ Taking the smallest of several straight lines bends downward like a tent roof. T
 
 ## 3. Jensen's Inequality and the Taylor Expansion of the Jensen Gap
 
-Check what curvature does to an average using simple arithmetic on $\phi(x) = x^2$. Suppose a random daily load $X$ equals $1$ half the time and $3$ half the time. Its average load is $\mathbb{E}[X] = (1 + 3)/2 = 2$, and the loss evaluated at that average is $\phi(\mathbb{E}[X]) = 2^2 = 4$. Now average the *actual* losses across both days: $\mathbb{E}[\phi(X)] = (1^2 + 3^2)/2 = (1 + 9)/2 = 5$.
+Check what curvature does to an average using simple arithmetic on $\phi(x) = x^2$: take a random daily load $X$ that equals $1$ half the time and $3$ half the time. Its average load is $\mathbb{E}[X] = (1 + 3)/2 = 2$, and the loss evaluated at that average is $\phi(\mathbb{E}[X]) = 2^2 = 4$. Now average the *actual* losses across both days: $\mathbb{E}[\phi(X)] = (1^2 + 3^2)/2 = (1 + 9)/2 = 5$.
 
 The average loss ($5$) exceeds the loss at the average ($4$) by a gap of $\Delta\_J = 5 - 4 = 1$. Geometrically, the straight chord connecting $(1, 1)$ and $(3, 9)$ sits at height $5$ above $x = 2$, strictly above the bowl curve $\phi(2) = 4$. That vertical separation is why planning for the average systematically underfunds fluctuating risks.
 
@@ -188,17 +188,17 @@ Formally, a function $\phi : I \to \mathbb{R}$ on an interval $I \subseteq \math
 
 $$\phi\bigl(w x + (1 - w) y\bigr) \le w \phi(x) + (1 - w) \phi(y).$$
 
-In plain words, evaluating $\phi$ at a weighted blend $wx + (1-w)y$ never exceeds the same weighted blend of $\phi(x)$ and $\phi(y)$. At any interior point $x\_0 \in \mathrm{int}(I)$ (strictly inside $I$, not on an endpoint) of a convex function, the left and right slopes $\phi'\_-(x\_0) \le \phi'\_+(x\_0)$ are finite. Any slope $g$ between them (written $g \in \partial\phi(x\_0) = [\phi'\_-(x\_0), \phi'\_+(x\_0)]$, the **subdifferential**) gives a **subgradient** supporting line touching the curve at $x\_0$ and staying on or below it everywhere across $I$:
+Evaluating $\phi$ at a weighted blend $wx + (1-w)y$ never exceeds the same weighted blend of $\phi(x)$ and $\phi(y)$. At any interior point $x\_0 \in \mathrm{int}(I)$ (strictly inside $I$, not on an endpoint) of a convex function, the left and right slopes $\phi'\_-(x\_0) \le \phi'\_+(x\_0)$ are finite. Any slope $g$ between them (written $g \in \partial\phi(x\_0) = [\phi'\_-(x\_0), \phi'\_+(x\_0)]$, the **subdifferential**) gives a **subgradient** supporting line touching the curve at $x\_0$ and staying on or below it everywhere across $I$:
 
 $$\phi(x) \ge \phi(x\_0) + g\mkern3mu (x - x\_0) \qquad \forall x \in I.$$
 
-In plain words, a straight supporting line drawn through $(x\_0, \phi(x\_0))$ with any slope between the left and right limits never rises above a convex bowl anywhere on $I$. Where $\phi$ is smooth, $g$ is simply the derivative $\phi'(x\_0)$. At the sharp kink $x\_0 = c$ on $(x - c)\_+$, the left slope is $0$ and the right slope is $1$, so $g$ can be any slope in $[0, 1]$. For concave functions such as $\min\_j x\_j$, the supporting line sits *above* the curve ($\le$).
+Geometrically, a straight supporting line drawn through $(x\_0, \phi(x\_0))$ with any slope between the left and right limits never rises above a convex bowl anywhere on $I$. Where $\phi$ is smooth, $g$ is simply the derivative $\phi'(x\_0)$. At the sharp kink $x\_0 = c$ on $(x - c)\_+$, the left slope is $0$ and the right slope is $1$, so $g$ can be any slope in $[0, 1]$. For concave functions such as $\min\_j x\_j$, the supporting line sits *above* the curve ($\le$).
 
 Now let $\phi : I \to \mathbb{R}$ be convex and let $X$ be an integrable random variable ($\mathbb{E}[|X|] < \infty$) taking values in $I$ with mean $\mu = \mathbb{E}[X]$. If $X = \mu$ almost surely, equality is immediate. Otherwise $\mu$ lies strictly inside $I$, so picking a supporting slope $g \in \partial\phi(\mu)$ yields $\phi(X) \ge \phi(\mu) + g\mkern3mu (X - \mu)$ almost surely. Because $\mathbb{E}[|X|] < \infty$, the negative part of $\phi(X)$ stays integrable and $\mathbb{E}[\phi(X)] \in (-\infty, +\infty]$ is well-defined. Taking expectations kills the linear term $g\mkern3mu \mathbb{E}[X - \mu] = 0$, proving Johan Jensen's inequality (Jensen 1906), where $\Delta\_J(\phi, X)$ denotes the **Jensen gap**:
 
 $$\mathbb{E}\bigl[\phi(X)\bigr] \ge \phi\bigl(\mathbb{E}[X]\bigr), \qquad \Delta\_J(\phi, X) := \mathbb{E}\bigl[\phi(X)\bigr] - \phi\bigl(\mathbb{E}[X]\bigr) \ge 0.$$
 
-In plain words, for any convex cost $\phi$, expected cost $\mathbb{E}[\phi(X)]$ is never smaller than the cost at the expected input $\phi(\mathbb{E}[X])$, making the Jensen gap $\Delta\_J$ non-negative. Because our supporting-line proof never used a second derivative, it holds just as cleanly at sharp kinks like $(x - c)\_+$. Extending the same bound to the concave multivariate minimum ($\min\_m \hat{\theta}\_m \le \hat{\theta}\_k$ for every integrable coordinate $k$, so $\mathbb{E}[\min\_m \hat{\theta}\_m] \le \mathbb{E}[\hat{\theta}\_k]$ for every $k$) proves downward finite-sample bias in plug-in estimates: $\mathbb{E}[\min\_m \hat{\theta}\_m] \le \min\_m \mathbb{E}[\hat{\theta}\_m]$.
+For any convex cost $\phi$, expected cost $\mathbb{E}[\phi(X)]$ is never smaller than the cost at the expected input $\phi(\mathbb{E}[X])$, making the Jensen gap $\Delta\_J$ non-negative. Because our supporting-line proof never used a second derivative, it holds just as cleanly at sharp kinks like $(x - c)\_+$. Extending the same bound to the concave multivariate minimum ($\min\_m \hat{\theta}\_m \le \hat{\theta}\_k$ for every integrable coordinate $k$, so $\mathbb{E}[\min\_m \hat{\theta}\_m] \le \mathbb{E}[\hat{\theta}\_k]$ for every $k$) proves downward finite-sample bias in plug-in estimates: $\mathbb{E}[\min\_m \hat{\theta}\_m] \le \min\_m \mathbb{E}[\hat{\theta}\_m]$.
 
 Keep finiteness in mind: if $\mathbb{E}[\phi(X)] = +\infty$ (say $\phi(x) = x^2$ under a Pareto tail $1 < \alpha \le 2$), $X$ has a finite mean yet $\Delta\_J = +\infty$.
 
@@ -206,7 +206,7 @@ When $\phi$ has two smooth derivatives near $\mu$ and $X$ has finite variance $\
 
 $$\Delta\_J(\phi, X) \approx \frac{1}{2} \phi''(\mu) \sigma^2.$$
 
-In plain words, under smooth curvature and finite variance, the hidden convexity tax grows with half the bowl's curvature times outcome variance. Test that formula on our opening toy example $\phi(x) = x^2$ with $X \in \lbrace 1, 3 \rbrace$ equiprobably: $\mu = 2$, $\sigma^2 = ((1-2)^2 + (3-2)^2)/2 = 1$, and $\phi''(2) = 2$, giving $\frac{1}{2}(2)(1) = 1$, matching $\Delta\_J = 5 - 4 = 1$ exactly.
+Under smooth curvature and finite variance, the hidden convexity tax grows with half the bowl's curvature times outcome variance. Test that formula on our opening toy example $\phi(x) = x^2$ with $X \in \lbrace 1, 3 \rbrace$ equiprobably: $\mu = 2$, $\sigma^2 = ((1-2)^2 + (3-2)^2)/2 = 1$, and $\phi''(2) = 2$, giving $\frac{1}{2}(2)(1) = 1$, matching $\Delta\_J = 5 - 4 = 1$ exactly.
 
 More broadly, write $\mathrm{supp}(X)$ for the values $X$ actually visits and $\mathrm{conv}(\mathrm{supp}(X))$ for the smallest interval spanning them. For convex $\phi : I \to \mathbb{R}$ and $X \in I$ with both $\mathbb{E}[|X|]$ and $\mathbb{E}[|\phi(X)|]$ finite, $\Delta\_J(\phi, X) = 0$ holds **if and only if** either $X = \mu$ almost surely (covering boundary atoms such as $x = 0$ on $-\sqrt{x}$ where $\partial\phi(0) = \emptyset$), or $X$ is non-degenerate (so $\mu \in \mathrm{int}(I)$) and $\phi(X) = \phi(\mu) + g\mkern3mu (X - \mu)$ almost surely for some supporting slope $g \in \partial\phi(\mu)$. Equivalently, $\phi$ is affine across $\mathrm{int}(\mathrm{conv}(\mathrm{supp}(X)))$ and assigns zero $X$-probability to any upward jump at a boundary endpoint. Whenever $\phi$ is continuous, that reduces to $\phi$ being affine across all of $\mathrm{conv}(\mathrm{supp}(X))$, and when $\phi$ is strictly convex it forces $X = \mu$ almost surely.
 
@@ -245,7 +245,7 @@ $$\begin{aligned}
 \phi'(\rho) &= \frac{1}{(1 - \rho)^2}, \qquad \phi''(\rho) = \frac{2}{(1 - \rho)^3}.
 \end{aligned}$$
 
-In plain words, pushing average load toward $100\unicode{x25}$ sends both waiting delay and its upward curvature exploding toward infinity. On remaining slack $s := 1 - \rho \in (0, 1)$, moving from $\rho = 0.90$ ($s = 0.10$) to $\rho = 0.99$ ($s = 0.01$) shrinks slack tenfold, multiplying delay factor $\phi(\rho)$ from $9$ to $99$ ($11\times$), steepening slope $\phi'(\rho)$ from $100$ to $10{,}000$ ($100\times$), and exploding curvature $\phi''(\rho)$ from $2{,}000$ to $2{,}000{,}000$ (exactly $1{,}000\times$).
+Pushing average load toward $100\unicode{x25}$ sends both waiting delay and its upward curvature exploding toward infinity. On remaining slack $s := 1 - \rho \in (0, 1)$, moving from $\rho = 0.90$ ($s = 0.10$) to $\rho = 0.99$ ($s = 0.01$) shrinks slack tenfold, multiplying delay factor $\phi(\rho)$ from $9$ to $99$ ($11\times$), steepening slope $\phi'(\rho)$ from $100$ to $10{,}000$ ($100\times$), and exploding curvature $\phi''(\rho)$ from $2{,}000$ to $2{,}000{,}000$ (exactly $1{,}000\times$).
 
 Over the same range $\rho \in (0, 1)$, the proportional sensitivity ratio simplifies to $(\rho/\phi(\rho))\phi'(\rho) = (1 - \rho) \cdot (1 - \rho)^{-2} = (1 - \rho)^{-1} = 1 + \phi(\rho)$, which crosses $2$ right at $\rho = 1/2$, compounding arrival–service variability, deliberation delays, and soft-budget spillover onto external reception perimeters (outside communities and habitats; Kornai 1986). Section 5 turns these curvature facts into practical judgment rules for risk bounds and institutional slack.
 
@@ -261,7 +261,7 @@ The quadratic estimate $\frac{1}{2}\phi''(\mu)\sigma^2$ is exact for quadratic $
 
 $$|\gamma\_1|\mkern2mu\sigma > \frac{3\mkern2mu|\phi''(\mu)|}{|\phi'''(\mu)|}.$$
 
-In plain words, this inequality compares the formal cubic and quadratic terms rather than guaranteeing approximation failure without remainder control; when $\gamma\_1 = 0$, $\phi$ is four-times differentiable at $\mu$, $\mathbb{E}[X^4] < \infty$, and the remainder is controlled, the fourth-order term $\frac{1}{24}\phi^{(4)}(\mu)\mathbb{E}[(X-\mu)^4]$ is the next potential correction.
+This inequality compares the formal cubic and quadratic terms rather than guaranteeing approximation failure without remainder control; when $\gamma\_1 = 0$, $\phi$ is four-times differentiable at $\mu$, $\mathbb{E}[X^4] < \infty$, and the remainder is controlled, the fourth-order term $\frac{1}{24}\phi^{(4)}(\mu)\mathbb{E}[(X-\mu)^4]$ is the next potential correction.
 
 Risk theory and living regulation share this exact curvature logic. *Coherent* risk measures (Artzner et al. 1999) combine subadditivity (splitting a position across two accounts never lowers combined risk) with positive homogeneity (doubling a position doubles its risk charge), rewarding diversification unlike Value-at-Risk; the same paper lists convexity of the acceptance set (Axiom 2.3) separately from the positively homogeneous cone (Axiom 2.4, called *"a less natural requirement"*) and handles illiquidity by folding liquidation effects into future net worth (Remark 1). Likewise, Georges Canguilhem (1943/1966) argued that living health amidst environmental inconstancy (*infidélité du milieu*) demands generous physiological slack rather than a fragile setpoint, the intuition behind the vital margin and the concave weakest-link minimum.
 

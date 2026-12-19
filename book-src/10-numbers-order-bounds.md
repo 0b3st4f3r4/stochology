@@ -178,7 +178,7 @@ The total order on the real line $\mathbb{R}$ defines **intervals** for any endp
 
 $$[a, b] = \lbrace x \in \mathbb{R} : a \le x \le b \rbrace, \qquad (a, b) = \lbrace x \in \mathbb{R} : a < x < b \rbrace.$$
 
-In plain words, square brackets lock both boundary endpoints inside the interval, whereas parentheses exclude the exact endpoints. For instance, $[2, 5]$ contains both $2$ and $5$, whereas $(2, 5)$ contains $2.001$ and $4.999$ while excluding $2$ and $5$ themselves. Half-open intervals such as $[a, b)$ include $a$ and exclude $b$ when $a < b$, and are empty when $a = b$.
+Square brackets lock both boundary endpoints inside the interval, whereas parentheses exclude the exact endpoints. For instance, $[2, 5]$ contains both $2$ and $5$, whereas $(2, 5)$ contains $2.001$ and $4.999$ while excluding $2$ and $5$ themselves. Half-open intervals such as $[a, b)$ include $a$ and exclude $b$ when $a < b$, and are empty when $a = b$.
 
 Now contrast four boundary concepts that beginners often confuse: **maximum ($\max$)**, **minimum ($\min$)**, **supremum ($\sup$)**, and **infimum ($\inf$)**. Let $S \subset \mathbb{R}$ be a non-empty set of real numbers:
 
@@ -205,7 +205,7 @@ $$[L\_X, U\_X] + [L\_Y, U\_Y] = [L\_X + L\_Y,\mkern4mu U\_X + U\_Y],$$
 
 $$[L\_X, U\_X] - [L\_Y, U\_Y] = [L\_X - U\_Y,\mkern4mu U\_X - L\_Y].$$
 
-In plain words, adding two intervals adds their lower bounds and adds their upper bounds. Subtracting two intervals crosses extremes by subtracting the second interval's upper bound from your lower bound and its lower bound from your upper bound, so uncertainty widens under subtraction instead of canceling out. These equations give the exact range when $X$ and $Y$ vary freely, and provide a conservative outer enclosure whenever $X$ and $Y$ are coupled (for example, $X - X = 0$ even when $[L\_X, U\_X]$ has positive width).
+Adding two intervals adds their lower bounds and adds their upper bounds. Subtracting two intervals crosses extremes by subtracting the second interval's upper bound from your lower bound and its lower bound from your upper bound, so uncertainty widens under subtraction instead of canceling out. These equations give the exact range when $X$ and $Y$ vary freely, and provide a conservative outer enclosure whenever $X$ and $Y$ are coupled (for example, $X - X = 0$ even when $[L\_X, U\_X]$ has positive width).
 
 > **Base-2 scientific notation in five seconds:** Just as base-$10$ scientific notation writes $250 = 2.5 \times 10^2$ (counting tenfolds), computers write numbers in base $2$ (counting doublings and halvings): $1.5 = 1 + 1/2 = (1.1)\_2 \times 2^0$ and $6 = 1.5 \times 4 = (1.1)\_2 \times 2^2$. A floating-point word stores $1$ sign bit ($\pm$), $w$ **exponent** bits (the doubling power $2^e$, shifted by $\mathrm{bias} = 2^{w-1} - 1$ so negative powers store cleanly as non-negative codes), and $m$ **mantissa** bits (the binary digits after the implicit leading $1.$).
 
@@ -234,7 +234,7 @@ Hardware modes called **flush-to-zero (`FTZ`)** and **denormals-are-zero (`DAZ`)
 
 Reliable machine intervals therefore require IEEE-754 **outward-directed rounding** (lower bounds toward $-\infty$, upper bounds toward $+\infty$) with gradual underflow active, while saturating finite-only formats such as `E4M3` require overflow trapping or promotion to preserve enclosure. Without gradual underflow, **every intermediate or final** underflowing operation, and any subnormal input entering under `DAZ`, must widen outward to $[0, +x\_{\min,\mathrm{norm}}]$ or $[-x\_{\min,\mathrm{norm}}, 0]$. Otherwise, flushing an intermediate positive term $w \in (0, x\_{\min,\mathrm{norm}})$ to $0$ makes $1 - w$ round upward to $1$, letting true states slip outside the enclosure.
 
-The same interval logic governs missing records in social and clinical data. Suppose a verified target group has observed share $f\_{\mathrm{obs}} \in (0, 1]$ with observed mean $\bar{y}\_{\mathrm{obs}}$, while every outcome lies inside a known bounded range $[y\_{\min}, y\_{\max}]$ ($y\_{\min} \le y\_{\max}$). Putting all missing cases at the lowest or highest possible outcome yields an enclosing interval $[L, U]$:
+The same interval logic governs missing records in social and clinical data. When a verified target group has observed share $f\_{\mathrm{obs}} \in (0, 1]$ with observed mean $\bar{y}\_{\mathrm{obs}}$, while every outcome lies inside a known bounded range $[y\_{\min}, y\_{\max}]$ ($y\_{\min} \le y\_{\max}$), putting all missing cases at the lowest or highest possible outcome yields an enclosing interval $[L, U]$:
 
 $$L = f\_{\mathrm{obs}}\bar{y}\_{\mathrm{obs}} + (1 - f\_{\mathrm{obs}})y\_{\min}, \qquad U = f\_{\mathrm{obs}}\bar{y}\_{\mathrm{obs}} + (1 - f\_{\mathrm{obs}})y\_{\max}, \qquad U - L = (1 - f\_{\mathrm{obs}})(y\_{\max} - y\_{\min}).$$
 
@@ -246,7 +246,7 @@ Charles Manski (1990) applied interval subtraction to these missing-counterfactu
 
 A property reinsurer prices catastrophe insurance assuming extreme storms decay rapidly like a bell curve, making one giant storm negligible. Under a **heavy-tailed** power law, however, a single extreme year can dwarf all earlier years combined and prevent averages from settling.
 
-Formally, for a magnitude $|X|$ (matching $X \ge 0$ for non-negative loss variables), a heavy power-law tail decays proportional to $x^{-\alpha}$, or more generally $L(x)x^{-\alpha}$ with tail index $\alpha > 0$ and a slowly varying factor $L(x)$ such as a constant or log-power (Embrechts, Klüppelberg & Mikosch 1997). That probability decays far slower than any exponential curve $e^{-cx}$ ($c > 0$). In plain words, power-law probabilities shrink so slowly that below $\alpha = 2$ spread explodes and below $\alpha = 1$ even the average fails to settle.
+Formally, for a magnitude $|X|$ (matching $X \ge 0$ for non-negative loss variables), a heavy power-law tail decays proportional to $x^{-\alpha}$, or more generally $L(x)x^{-\alpha}$ with tail index $\alpha > 0$ and a slowly varying factor $L(x)$ such as a constant or log-power (Embrechts, Klüppelberg & Mikosch 1997). That probability decays far slower than any exponential curve $e^{-cx}$ ($c > 0$): power-law probabilities shrink so slowly that below $\alpha = 2$ spread explodes and below $\alpha = 1$ even the average fails to settle.
 
 Specifically, strictly inside $\alpha < 2$ (or for pure Pareto tails $L(x) \equiv c\_0 > 0$ at $\alpha \le 2$), variance diverges without bound. Strictly inside $\alpha < 1$ (or pure Pareto $\alpha \le 1$), even the long-run average diverges or fails to settle, so running averages jump wildly with every new record.
 

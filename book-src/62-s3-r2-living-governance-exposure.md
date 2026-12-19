@@ -12,7 +12,7 @@
 2. **Audit the record ($P\_2$):** Quantify synonymy equilibrium $f = r\_{\mathrm{rev}}/(q\_{\mathrm{inv}}+r\_{\mathrm{rev}})$, residual bins $r\_{\mathrm{res}} = \lvert R\_{\mathrm{inc}}\rvert/N$, formal ontology *is-a* versus *part-of* non-entailment, holotype coverage $P\_{\mathrm{cov}}(\delta, c)$, Strauss–Sadler range extensions $r\_C = a R\_{\mathrm{obs}}$ with $a = (1 - C)^{-1/(H-1)} - 1$, Type-A versus Type-B radiometric error ($\sigma\_{t,\mathrm{ratio}}$ versus $\sigma\_{t,\lambda}$), Schaefer sustainable yield with Gordon's open-access threshold $c\_E/(p\_f q\_{\mathrm{catch}} K\_{\mathrm{cap}}) < 1/2$, and depositional-perimeter framing traps.
 3. **Declare the boundary ($P\_3$):** Specify where bifurcating trees, uniform horizon models, radiometric clocks, and logistic population yields break, trace $\mathrm{Cone}(S\_3 R\_2)$ and its three direct $\mathcal{G}\_1$ children, and explain how bitemporal custody, non-self-extending moratoria, Reflexive Brakes 1–4, independent *ex-post* audits, and strictly retrospective $\mathcal{D}\_{\mathrm{diag}} = (M\_{\mathrm{Leontief}}, \Theta\_{\mathrm{basin}})$ guard against Collapse Proposition 3 across S3R2.
 
-Picture two biologists sorting beetles from a museum tray while a geologist stands below a limestone cliff trying to date the exact rock layer of a mass extinction. Neither problem can be settled by a sharper caliper or a better mass spectrometer alone.
+Two biologists sorting beetles from a museum tray and a geologist standing below a limestone cliff trying to date the exact rock layer of a mass extinction face the same limit: neither problem can be settled by a sharper caliper or a better mass spectrometer alone.
 
 Why? Because character choice ($T\_1$, framing), type-specimen or core-archive bias ($T\_3$, archival custody), scale-and-formalization discipline ($T\_4$, uniting scale invariance, convexity, and formal ontological categories), and irreversible deep-time or vital clocks ($T\_5$) sit locally intact while **institutional governance** ($T\_6$ performative feedback and $T\_7$ liability) sits completely absent ($k\_3 = 0$).
 
@@ -26,7 +26,7 @@ In the six $(2, 1, 0)$ triples ($\lbrace T\_1, T\_2, T\_4\rbrace$, $\lbrace T\_1
 
 ### 1.1 Taxonomy, systematics, and formal ontology ($\lbrace T\_1, T\_3, T\_4\rbrace$, endogenous $T\_4^\ast$, legacy L14)
 
-Imagine sorting family photos without knowing who was born before whom: counting overall resemblance can group two cousins who bought the same hat while splitting siblings who look different. Hennig's (1966) phylogenetic criterion (cladistics, grouping species by shared evolutionary history) separates similarity into three family-tree regimes: **synapomorphies** (newly evolved shared traits proving close ancestry), **homoplasies** (look-alike traits evolved independently, such as bird and bat wings), and **symplesiomorphies** (ancient traits inherited by distant cousins).
+Sorting family photos without knowing who was born before whom reveals the trap: counting overall resemblance can group two cousins who bought the same hat while splitting siblings who look different. Hennig's (1966) phylogenetic criterion (cladistics, grouping species by shared evolutionary history) separates similarity into three family-tree regimes: **synapomorphies** (newly evolved shared traits proving close ancestry), **homoplasies** (look-alike traits evolved independently, such as bird and bat wings), and **symplesiomorphies** (ancient traits inherited by distant cousins).
 
 Overall similarity clustering (phenetics) answers the **wrong-question case**: on a rooted three-taxon tree $((A,B),C)$ with $k\_{\mathrm{syn}} \ge 1$ shared derived traits uniting $(A,B)$, $k\_{\mathrm{aut}} > k\_{\mathrm{syn}}$ unique derived traits (autapomorphies) on $B$, zero unique traits on $A$ and $C$ ($k\_{\mathrm{aut},A} = k\_{\mathrm{aut},C} = 0$), and zero homoplasies, unweighted Hamming distance yields $d\_H(A,C) = k\_{\mathrm{syn}} < k\_{\mathrm{aut}} = d\_H(A,B)$. With zero noise, resemblance falsely pairs $(A,C)$ instead of $(A,B)$.
 
@@ -95,7 +95,7 @@ Scientific classification errors erode what we *know* about nature. Section 2 mo
 
 ## 2. Vital closure without governance: signature $(1, 2, 0)$ (3 triples)
 
-Picture a shared village lake with no fishing permits and no catch limits. Even if every fisher knows exactly how fast the fish breed, when boats and fuel are cheap enough, anyone can race to catch the last profitable fish before a neighbor does.
+At a shared village lake with no fishing permits and no catch limits, cheap boats and fuel invite anyone to race for the last profitable fish before a neighbor does, even if every fisher knows exactly how fast the fish breed.
 
 The three $(1, 2, 0)$ triples ($\lbrace T\_1, T\_4, T\_5\rbrace$, $\lbrace T\_2, T\_4, T\_5\rbrace$, and $\lbrace T\_3, T\_4, T\_5\rbrace$) are **all endogenous** to $T\_4^\ast$: they pack both vital guards ($T\_4$ and $T\_5$) beside one epistemic guard while leaving $T\_6$ and $T\_7$ locally absent.
 

@@ -130,13 +130,13 @@
 
 Chapter 38 showed how survival clocks measure the time left before reserves hit their floor. Buying time immediately asks a second question: which action will actually improve survival?
 
-Imagine an intensive-care team scanning historical charts. Patients given a strong blood-pressure drug die more often than untreated patients. Doctors prescribed that drug specifically to patients arriving in the worst baseline shock. If a hospital dashboard recommends stopping the medicine simply because treated patients had higher mortality in logs, it reads passive records backward.
+In historical intensive-care charts, patients given a strong blood-pressure drug die more often than untreated patients. Doctors prescribed that drug specifically to patients arriving in the worst baseline shock. If a hospital dashboard recommends stopping the medicine simply because treated patients had higher mortality in logs, it reads passive records backward.
 
 Old spreadsheets record who happened to get treated; they do not by themselves prove what changing the hospital rule tomorrow will do. **Judea Pearl (2009)** sorted causal thinking into three clear steps (**Pearl's three-rung ladder**), like climbing from watching weather patterns to changing policy to asking "what if":
 
 ![Pearl's Three-Rung Causal Hierarchy](figures/fig-39-pearl-causal-ladder.svg)
 
-1. **Rung 1 (Association: seeing and forecasting):** patterns in past charts help predict risk, like umbrellas predicting rain even though opening an umbrella never summons clouds. Studying only admitted patients can still invent fake links (**collider bias**). Imagine an urgent-care clinic admitting anyone with *either* a high fever *or* a broken wrist, where both traits occur independently in town. Inside that waiting room, seeing no broken wrist raises the odds of high fever, creating an artificial negative link; by contrast, separate entrance screens keep those traits independent among admitted patients (Reference A gives the algebra).
+1. **Rung 1 (Association: seeing and forecasting):** patterns in past charts help predict risk, like umbrellas predicting rain even though opening an umbrella never summons clouds. Studying only admitted patients can still invent fake links (**collider bias**). Take an urgent-care clinic admitting anyone with *either* a high fever *or* a broken wrist, where both traits occur independently in town. Inside that waiting room, seeing no broken wrist raises the odds of high fever, creating an artificial negative link; by contrast, separate entrance screens keep those traits independent among admitted patients (Reference A gives the algebra).
 2. **Rung 2 (Intervention: doing and changing):** enforcing one clear bedside rule across eligible arrivals, written with Pearl's *do*-operator as comparing giving the drug to every arrival against withholding it. Changing the bedside rule breaks the link between doctor guesswork and treatment while leaving body biology intact.
 3. **Rung 3 (Counterfactuals: asking "what if" for one history):** looking back at the *same* patient after treatment and asking whether recovery by hospital discharge would have turned out differently under the opposite choice. Because nobody lives the same Tuesday twice, two different individual stories can produce the exact same randomized trial recovery rates by hospital discharge while disagreeing on who was helped or harmed.
 
@@ -171,7 +171,7 @@ Group averages can narrow how often a treatment helped or harmed, yet they canno
 - **Help Necessity:** Among patients who received treatment and **recovered** by hospital discharge, how likely would withholding treatment have **failed recovery**?
 - **Harm Necessity:** Among patients who received treatment and **failed to recover** by hospital discharge, how likely would withholding treatment have **brought recovery**?
 
-To see why group averages leave an honest gap, picture four hidden patient types under treatment versus withholding: people who always recover by discharge, people **helped only by treatment** (called **Probability of Necessity and Sufficiency, PNS**), people **harmed only by treatment**, and people who never recover either way.
+To see why group averages leave an honest gap, sort patients into four hidden types under treatment versus withholding: people who always recover by discharge, people **helped only by treatment** (called **Probability of Necessity and Sufficiency, PNS**), people **harmed only by treatment**, and people who never recover either way.
 
 Randomized trials blend all four hidden types into two averages of recovery by hospital discharge, which pins the helped-only share (**PNS**) inside a trial-only **bounds interval**. Bounding **Help Necessity** and **Harm Necessity** further requires compatible hospital records of who actually received treatment plus positive treated-group counts, without assuming treatment was randomized in those records (Reference B gives the exact **Fréchet-Hoeffding**, **Tian-Pearl**, and necessity intervals):
 
@@ -184,7 +184,7 @@ Causal evidence tells us what actions change; governance decides who can pause a
 
 ### Who decides, can pause, and answers
 
-Think of an aerospace team renewing one "temporary" safety waiver launch after launch until shortcuts look routine. Building on **Bengt Holmström's (1979)** result (redundant copies add zero incremental incentive informativeness relative to existing contractible signals) and **Diane Vaughan's (1996)** study of **normalized deviance** (treating repeated safety shortcuts as normal) in the *Challenger* disaster, Stochology locks three clear safeguards behind rule changes.
+When an aerospace team renews one "temporary" safety waiver launch after launch, shortcuts soon look routine. Building on **Bengt Holmström's (1979)** result (redundant copies add zero incremental incentive informativeness relative to existing contractible signals) and **Diane Vaughan's (1996)** study of **normalized deviance** (treating repeated safety shortcuts as normal) in the *Challenger* disaster, Stochology locks three clear safeguards behind rule changes.
 
 Those three governance pillars are **Observability** (records honestly log actions and warnings), **Authority** (operators can halt deployment), and **Consequence** (decision-makers face liability instead of dumping harm outside). An **anti-closure rule** adds independent waiver reopening and automatic non-self-extending sunsets so expired waivers cannot quietly copy themselves forward.
 
@@ -192,9 +192,9 @@ Judgment under risk also separates skill from luck. **Ernest Sosa (2007, 2015)**
 
 ### Who gets believed before harm hits
 
-Picture a junior nurse spotting early shock on a night ward, only to watch senior supervisors brush the alert aside until later shifts. **Miranda Fricker (2007, 2020)** names downgrading a speaker due to rank **testimonial injustice**, and shared blind spots that leave marginalized harms unnamed **hermeneutical injustice**, distinct from routine software bugs or honest disagreements.
+On a night ward, a junior nurse spots early shock, only to watch senior supervisors brush the alert aside until later shifts. **Miranda Fricker (2007, 2020)** names downgrading a speaker due to rank **testimonial injustice**, and shared blind spots that leave marginalized harms unnamed **hermeneutical injustice**, distinct from routine software bugs or honest disagreements.
 
-Linking Fricker's warning to **Stafford Beer's (1972)** **algedonic channel** (a direct emergency wire from bedside staff straight to top leadership), Stochology sets up a plain shift-handoff teaching model (this book's own illustrative model, not a theorem proved by Fricker or Beer). Picture each shift checking that emergency wire once before handing off to the next crew.
+Linking Fricker's warning to **Stafford Beer's (1972)** **algedonic channel** (a direct emergency wire from bedside staff straight to top leadership), Stochology sets up a plain shift-handoff teaching model (this book's own illustrative model, not a theorem proved by Fricker or Beer). In that model, each shift checks the emergency wire once before handing off to the next crew.
 
 When status bias shrinks a ward's chance of trusting and acting on the alarm, average detection shifts climb inversely, and rounding that fractional mean up to whole shifts yields a rough **planning ceiling** proxy (Reference C gives the exact waiting and tail math). Keep three cautions clear:
 
@@ -204,7 +204,7 @@ When status bias shrinks a ward's chance of trusting and acting on the alarm, av
 
 ## 5. When group base rates force fairness trade-offs
 
-Suppose two neighborhoods enter a hospital risk screen with unequal untreated baseline hazard: Neighborhood A lives beside heavy pollution and unstable housing, while Neighborhood B sees lower baseline risk. Before calling an alert "fair," inspect three simple rates:
+When two neighborhoods enter a hospital risk screen with unequal untreated baseline hazard, Neighborhood A lives beside heavy pollution and unstable housing, while Neighborhood B sees lower baseline risk. Before calling an alert "fair," inspect three simple rates:
 
 - **Predictive precision:** when an alert fires, how often is the patient truly facing crisis?
 - **False-alarm rate:** how often are healthy people mistakenly flagged?

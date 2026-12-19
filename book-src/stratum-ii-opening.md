@@ -1,6 +1,6 @@
 # Stratum II — The Instrument and Its Commitment
 
-Imagine stepping onto a bathroom scale whose dial starts two kilograms high, or taking a school test whose teacher gets to rewrite the grading rubric *after* reading your answers. No matter how carefully you weigh yourself or study, the tool has already shaped what counts as true, allowed, or proved.
+A bathroom scale whose dial starts two kilograms high and a school test whose teacher gets to rewrite the grading rubric *after* reading your answers fail the same way. No matter how carefully you weigh yourself or study, the tool has already shaped what counts as true, allowed, or proved.
 
 Across the five chapters of Stratum II (Chapters 56 to 60), **every recorded or adjudicated empirical claim passes through an explicit or tacit instrument that has already decided what can be asked, logged, or proved before any data arrives.** Those five chapters map the formal and methodological landscape: [S2R1 (Trans-Triadic Keystone)](56-s2-r1-formal-keystones.md), [S2R2 (Governance Axial Exposure)](57-s2-r2-formal-governance-exposure.md), [S2R3 (Vital Axial Exposure)](58-s2-r3-formal-vital-exposure.md), [S2R4 (Epistemic Axial Exposure)](59-s2-r4-formal-epistemic-exposure.md), and [S2R5 (Pure Epistemic Concentration)](60-s2-r5-formal-pure-epistemic.md).
 

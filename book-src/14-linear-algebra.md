@@ -162,7 +162,7 @@ A matrix is a machine that transforms input vectors $\mathbf{x}$ into output vec
 
 $$A = \left[\begin{matrix} 1 & 2 \\\\ 2 & 4 \end{matrix}\right], \qquad A\mathbf{x} = \left[\begin{matrix} 1(3) + 2(1) \\\\ 2(3) + 4(1) \end{matrix}\right] = \left[\begin{matrix} 5 \\\\ 10 \end{matrix}\right].$$
 
-In plain words, each entry of $A\mathbf{x}$ is the dot product of one row of $A$ with $\mathbf{x}$. Equivalently, $A\mathbf{x}$ equals $3$ times the first column $(1, 2)^\top$ plus $1$ times the second column $(2, 4)^\top$.
+Each entry of $A\mathbf{x}$ is the dot product of one row of $A$ with $\mathbf{x}$. Equivalently, $A\mathbf{x}$ equals $3$ times the first column $(1, 2)^\top$ plus $1$ times the second column $(2, 4)^\top$.
 
 Look closely at what $A$ can output and what it erases on that same $2 \times 2$ example:
 
@@ -176,7 +176,7 @@ Systematic elimination on rectangular tables has deep planetary roots. Chapter E
 
 $$\dim\bigl(\ker(A)\bigr) + \mathrm{rank}(A) = n.$$
 
-In plain words, the dimension erased into the kernel plus the dimension surviving in the image always equals the input dimension $n$.
+Stated directly, the dimension erased into the kernel plus the dimension surviving in the image always equals the input dimension $n$.
 
 Before factoring larger tables, inspect how basic matrix operations invert or fail on a $2 \times 2$ square. Multiplying two matrices $M B$ chains linear maps row-by-column, while the **transpose** $M^\top$ flips rows into columns. For $M = \bigl[\begin{smallmatrix} a & b \\ c & d \end{smallmatrix}\bigr]$, the **determinant** $\det(M) = ad - bc$ tracks signed area scaling. Whenever $\det(M) \neq 0$, the **inverse** $M^{-1} = \frac{1}{ad - bc}\bigl[\begin{smallmatrix} d & -b \\ -c & a \end{smallmatrix}\bigr]$ reverses the map ($M^{-1}M = I\_2$, the identity leaving vectors unchanged). Test $M = \bigl[\begin{smallmatrix} 2 & 1 \\ 1 & 1 \end{smallmatrix}\bigr]$: $\det(M) = 2(1) - 1(1) = 1$, giving $M^{-1} = \bigl[\begin{smallmatrix} 1 & -1 \\ -1 & 2 \end{smallmatrix}\bigr]$. By contrast, the singular matrix $A = \bigl[\begin{smallmatrix} 1 & 2 \\ 2 & 4 \end{smallmatrix}\bigr]$ above has $\det(A) = 1(4) - 2(2) = 0$: it squashes the plane onto a single line, so no inverse exists.
 
@@ -184,17 +184,17 @@ To decompose larger rectangular or symmetric tables, two factorizations carry th
 
 Switching from $m \times n$ operator notation to $n \times p$ data-matrix notation, apply this to a data table $X \in \mathbb{R}^{n \times p}$ multiplying parameter vector $\mathbf{\beta} \in \mathbb{R}^p$ (input dimension $p$) to predict outcomes $\mathbf{y} \in \mathbb{R}^n$. If columns are linearly dependent, $\mathrm{rank}(X) < p$ forces $\dim(\ker(X)) > 0$. Any non-zero $\mathbf{\beta}\_0 \in \ker(X)$ satisfies $X(\mathbf{\beta} + \mathbf{\beta}\_0) = X\mathbf{\beta}$, leaving data utterly blind between $\mathbf{\beta}$ and $\mathbf{\beta} + \mathbf{\beta}\_0$. An algorithm returning a unique estimate on a rank-deficient design relies on an extra selection rule, whether stated or unstated, rather than learning from records alone.
 
-Check a $p = 3$ payroll audit. Suppose an archive records base salary $x\_{i,1}$, annual bonus $x\_{i,2}$, and total pay $x\_{i,3} = x\_{i,1} + x\_{i,2}$ across $n \ge 2$ employees whose realized salary and bonus columns are linearly independent (not proportional). Here $\mathrm{rank}(X) = 2 < 3$, so rank-nullity guarantees a one-dimensional kernel $\dim(\ker(X)) = 3 - 2 = 1$ spanned by $\mathbf{\beta}\_0 = (1, 1, -1)^\top$: shifting $\mathbf{\beta}$ by $c(1, 1, -1)^\top$ ($c \in \mathbb{R}$) never changes any predicted pay.
+Check a $p = 3$ payroll audit in which an archive records base salary $x\_{i,1}$, annual bonus $x\_{i,2}$, and total pay $x\_{i,3} = x\_{i,1} + x\_{i,2}$ across $n \ge 2$ employees whose realized salary and bonus columns are linearly independent (not proportional). Here $\mathrm{rank}(X) = 2 < 3$, so rank-nullity guarantees a one-dimensional kernel $\dim(\ker(X)) = 3 - 2 = 1$ spanned by $\mathbf{\beta}\_0 = (1, 1, -1)^\top$: shifting $\mathbf{\beta}$ by $c(1, 1, -1)^\top$ ($c \in \mathbb{R}$) never changes any predicted pay.
 
 Ask Cholesky factorization to decompose the singular Gram matrix $G = X^\top X$ and the third diagonal pivot hits zero, refusing to invent attribution along $\ker(X)$. Adding a small ridge penalty $\lambda\_{\mathrm{reg}} > 0$ (kept distinct from eigenvalues $\lambda\_i$ below) shifts $G$ to $G + \lambda\_{\mathrm{reg}} I\_p$ on identity matrix $I\_p$, giving unique regularized weights $\hat{\mathbf{\beta}}\_{\lambda\_{\mathrm{reg}}} = (X^\top X + \lambda\_{\mathrm{reg}} I\_p)^{-1} X^\top \mathbf{y} \in \ker(X)^\perp$ that minimize $\Vert\mathbf{y} - X\mathbf{\beta}\Vert\_2^2 + \lambda\_{\mathrm{reg}}\Vert\mathbf{\beta}\Vert\_2^2$. Because any $\lambda\_{\mathrm{reg}} > 0$ shrinks active singular modes $\sigma\_j > 0$ by $\sigma\_j^2 / (\sigma\_j^2 + \lambda\_{\mathrm{reg}}) < 1$, it recovers the minimum-norm solution $X^+\mathbf{y}$ only as $\lambda\_{\mathrm{reg}} \to 0^+$ (unless $X^\top \mathbf{y} = \mathbf{0}$, when both equal $\mathbf{0}$ for every $\lambda\_{\mathrm{reg}} > 0$). To measure near-collinearity before a matrix goes completely singular, Section 3 inspects the Gram matrix and effective dimension.
 
 ## 3. The Gram Matrix and Effective Dimension
 
-Suppose a data table $X \in \mathbb{R}^{n \times p}$ has $3$ rows and $2$ columns, say $X = \left[\begin{matrix} 1 & 0 \\\\ 1 & 1 \\\\ 0 & 1 \end{matrix}\right]$. Multiply $X^\top$ by $X$ to form the $p \times p$ **Gram matrix** $G = X^\top X$:
+Take a data table $X \in \mathbb{R}^{n \times p}$ with $3$ rows and $2$ columns, say $X = \left[\begin{matrix} 1 & 0 \\\\ 1 & 1 \\\\ 0 & 1 \end{matrix}\right]$. Multiply $X^\top$ by $X$ to form the $p \times p$ **Gram matrix** $G = X^\top X$:
 
 $$G = X^\top X = \left[\begin{matrix} 1 & 1 & 0 \\\\ 0 & 1 & 1 \end{matrix}\right] \left[\begin{matrix} 1 & 0 \\\\ 1 & 1 \\\\ 0 & 1 \end{matrix}\right] = \left[\begin{matrix} 2 & 1 \\\\ 1 & 2 \end{matrix}\right].$$
 
-In plain words, every entry $(j, k)$ of $G$ is simply the dot product between column $j$ and column $k$ of $X$. Diagonal entries measure each column's squared length ($2$ and $2$), while off-diagonal entries ($1$) measure how strongly columns overlap. When columns are linearly independent, $G$ is invertible and yields unique ordinary least squares weights $\hat{\mathbf{\beta}} = G^{-1} X^\top \mathbf{y}$. When columns nearly duplicate one another, $G$ nearly collapses and variance explodes.
+Every entry $(j, k)$ of $G$ is simply the dot product between column $j$ and column $k$ of $X$. Diagonal entries measure each column's squared length ($2$ and $2$), while off-diagonal entries ($1$) measure how strongly columns overlap. When columns are linearly independent, $G$ is invertible and yields unique ordinary least squares weights $\hat{\mathbf{\beta}} = G^{-1} X^\top \mathbf{y}$. When columns nearly duplicate one another, $G$ nearly collapses and variance explodes.
 
 Finite-precision computers amplify near-collinearity rapidly. In Nicholas Higham's (2002) conditioning analysis, solving invertible $A\mathbf{x} = \mathbf{b}$ ($\det A \ne 0$) magnifies relative input perturbations by the **condition number** $\kappa(A) = \Vert A\Vert \mkern2mu \Vert A^{-1}\Vert \ge 1$. On the $2 \times 2$ diagonal stretch $A = \left[\begin{matrix} 10 & 0 \\\\ 0 & 0.1 \end{matrix}\right]$, $\Vert A\Vert\_2 = 10$ and $\Vert A^{-1}\Vert\_2 = 10$ give $\kappa\_2(A) = 100$, whereas forming $G = A^\top A$ squares the stretches to $100$ and $0.01$, squaring the condition number to $\kappa\_2(A^\top A) = 10{,}000$.
 
@@ -206,7 +206,7 @@ How many *effective* independent dimensions does $G \ne 0$ really carry? Olivier
 
 $$d\_{\mathrm{eff}} = \frac{\bigl(\mathrm{tr}(G)\bigr)^2}{\Vert G\Vert\_F^2} = \frac{\left(\sum\_{i=1}^p \lambda\_i\right)^2}{\sum\_{i=1}^p \lambda\_i^2}.$$
 
-In plain words, square the total trace and divide by the sum of squared entries (or squared eigenvalues) to count how many independent axes really carry weight. Check both extremes: if $p$ columns are perpendicular with equal length ($\lambda\_i = \lambda > 0$), $d\_{\mathrm{eff}} = p^2\lambda^2 / (p\lambda^2) = p$; if all columns collapse onto one line ($\lambda\_1 = \mathrm{tr}(G), \lambda\_{i>1} = 0$), $d\_{\mathrm{eff}} = 1$.
+Reading the ratio directly, square the total trace and divide by the sum of squared entries (or squared eigenvalues) to count how many independent axes really carry weight. Check both extremes: if $p$ columns are perpendicular with equal length ($\lambda\_i = \lambda > 0$), $d\_{\mathrm{eff}} = p^2\lambda^2 / (p\lambda^2) = p$; if all columns collapse onto one line ($\lambda\_1 = \mathrm{tr}(G), \lambda\_{i>1} = 0$), $d\_{\mathrm{eff}} = 1$.
 
 Check a worked $2 \times 2$ correlation example with $p = 2$ columns having correlation $r \in [-1, 1]$:
 
@@ -220,7 +220,7 @@ The exact same participation-ratio geometry operates along the *rows* of $X$ whe
 
   $$n\_{\mathrm{Kish}} = \frac{\bigl(\mathrm{tr}(W)\bigr)^2}{\Vert W\Vert\_F^2} = \frac{\left(\sum\_{i=1}^n w\_i\right)^2}{\sum\_{i=1}^n w\_i^2} = \frac{n}{\mathrm{DEFF}\_{\mathrm{Kish}}}.$$
 
-  In plain words, uneven survey weights concentrate variance on a few heavy rows and shrink effective headcount below the raw row count. Equal inclusion ($\pi\_i \equiv \pi\_0 > 0$) keeps $\mathrm{DEFF}\_{\mathrm{Kish}} = 1$, whereas unequal weights raise $\mathrm{DEFF}\_{\mathrm{Kish}} > 1$ and, by inference from Keynes's (1921) distinction between probability and evidential weight, lower evidential weight.
+  Uneven survey weights concentrate variance on a few heavy rows and shrink effective headcount below the raw row count. Equal inclusion ($\pi\_i \equiv \pi\_0 > 0$) keeps $\mathrm{DEFF}\_{\mathrm{Kish}} = 1$, whereas unequal weights raise $\mathrm{DEFF}\_{\mathrm{Kish}} > 1$ and, by inference from Keynes's (1921) distinction between probability and evidential weight, lower evidential weight.
 - **Clustered rows and additive design effects:** Across $C \ge 1$ clusters of equal size $m\_c \equiv \bar{m} \ge 1$ and intra-cluster correlation $\rho\_I \in [0, 1]$, Kish (1965) derived $\mathrm{DEFF}\_{\mathrm{cluster}} = 1 + (\bar{m} - 1)\rho\_I$. Under varying cluster sizes ($\mathrm{CV}^2(m) > 0$), Brent Moulton's (1986) effective cluster size $\tilde{m} = \bar{m}\bigl(1 + \mathrm{CV}^2(m)\bigr) > \bar{m}$ gives $\mathrm{DEFF}\_{\mathrm{cluster}} = 1 + (\tilde{m} - 1)\rho\_I \ge 1$. Under unit-level weights independent inside clusters and of cluster membership, sizes $m\_c$, and random effects in the large-$C$ limit, the exact composition is additive: $\mathrm{DEFF}\_{\mathrm{total}} = \mathrm{DEFF}\_{\mathrm{cluster}} + \mathrm{DEFF}\_{\mathrm{Kish}} - 1 \ge 1$.
 
 Under shock-independent cluster-constant weights with $m\_c \equiv \bar{m}$ or large-$C$ weights independent of $m\_c$ (or size-weighted second-moment orthogonal in $w\_c^2$), variance equals $\mathrm{DEFF}\_{\mathrm{cluster}} \cdot \mathrm{DEFF}\_{\mathrm{Kish}}$, exceeding the additive sum by a non-negative cross-term ($\rho\_I \ge 0$). Under unequal size-dependent weights that product can understate variance, requiring $\tilde{m}\_w$ or the ceiling $\mathrm{DEFF}\_{\mathrm{Kish}}[1 + (m\_{\max} - 1)\rho\_I]$ with $m\_{\max} := \max\_c m\_c$ for shock-independent weights and $\rho\_I \ge 0$ (or conditional shock-weighted variance if weights depend on shocks). Thus $n\_{\mathrm{eff}}^{\mathrm{var}} = n / \mathrm{DEFF}\_{\mathrm{total}}$ halves whenever $\mathrm{DEFF}\_{\mathrm{total}}$ doubles, while support exclusion remains an independent non-sampling error. With column conditioning and effective sample count in hand, Section 4 uses orthogonal projections to examine least-squares fitting.
@@ -233,7 +233,7 @@ In general, given response vector $\mathbf{y} \in \mathbb{R}^n$ and full-column-
 
 $$\hat{\mathbf{y}} = P\_X \mathbf{y}, \qquad P\_X = X(X^\top X)^{-1} X^\top.$$
 
-In plain words, $P\_X$ maps any vector $\mathbf{y}$ onto its closest shadow $\hat{\mathbf{y}}$ inside the column span of $X$. By construction, $P\_X$ is symmetric ($P\_X^\top = P\_X$) and idempotent ($P\_X^2 = P\_X$, since projecting a shadow twice leaves it unchanged), placing residual $\mathbf{e} = (I\_n - P\_X)\mathbf{y}$ in the perpendicular complement $S^\perp$ ($X^\top \mathbf{e} = \mathbf{0}$). By Pythagoras, $\Vert\mathbf{y}\Vert\_2^2 = \Vert P\_X \mathbf{y}\Vert\_2^2 + \Vert\mathbf{y} - P\_X \mathbf{y}\Vert\_2^2$.
+Geometrically, $P\_X$ maps any vector $\mathbf{y}$ onto its closest shadow $\hat{\mathbf{y}}$ inside the column span of $X$. By construction, $P\_X$ is symmetric ($P\_X^\top = P\_X$) and idempotent ($P\_X^2 = P\_X$, since projecting a shadow twice leaves it unchanged), placing residual $\mathbf{e} = (I\_n - P\_X)\mathbf{y}$ in the perpendicular complement $S^\perp$ ($X^\top \mathbf{e} = \mathbf{0}$). By Pythagoras, $\Vert\mathbf{y}\Vert\_2^2 = \Vert P\_X \mathbf{y}\Vert\_2^2 + \Vert\mathbf{y} - P\_X \mathbf{y}\Vert\_2^2$.
 
 Appending an extra column $\mathbf{x}\_{p+1}$ enlarges $S$ to $S' = \mathrm{im}([X\mkern5mu\mathbf{x}\_{p+1}]) \supseteq S$, so in-sample training error can never go up even while out-of-sample prediction error worsens. At $p = n$ linearly independent noise columns, $P\_X$ becomes $I\_n$: training error drops to zero while test error can become very large near $p = n$ under noisy targets and ill-conditioned designs. For overparameterized designs ($p > n$), $X^+\mathbf{y}$ orthogonal to $\ker(X)$ is defined even when the Gram matrix is singular, though near $p = n$ it still inherits ill-conditioning and avoiding out-of-sample variance blowup depends on benign signal-to-spectrum alignment rather than holding automatically. Least-squares shadows behave predictably in low dimensions, yet Section 5 shows how volume and distance twist once dimension grows large.
 
@@ -249,13 +249,13 @@ Three geometric laws formalize this **concentration of measure**:
 
    $$k \ge \frac{4}{\epsilon^2/2 - \epsilon^3/3}\mkern3mu \ln N.$$
 
-   In plain words, required dimension $k$ grows only logarithmically with point count $N$ (roughly $8 \ln N / \epsilon^2$ for small $\epsilon$) and does not depend on ambient dimension $D$. There always exists a linear map into $\mathbb{R}^k$ preserving all pairwise squared, and hence unsquared, Euclidean distances within factor $1 \pm \epsilon$ (since $\sqrt{1-\epsilon} > 1-\epsilon$ and $\sqrt{1+\epsilon} < 1+\epsilon$).
+   Required dimension $k$ grows only logarithmically with point count $N$ (roughly $8 \ln N / \epsilon^2$ for small $\epsilon$) and does not depend on ambient dimension $D$. There always exists a linear map into $\mathbb{R}^k$ preserving all pairwise squared, and hence unsquared, Euclidean distances within factor $1 \pm \epsilon$ (since $\sqrt{1-\epsilon} > 1-\epsilon$ and $\sqrt{1+\epsilon} < 1+\epsilon$).
 
 A quick moment check confirms shell concentration directly. Let $\mathbf{x} = (x\_1, \dots, x\_d)^\top \in \mathbb{R}^d$ have independent, identically distributed coordinates of mean $0$, variance $1$, and fourth moment $\mathbb{E}[x\_i^4] = 3$. Then $\mathbb{E}[\Vert\mathbf{x}\Vert\_2^2] = d$ and $\mathrm{Var}(\Vert\mathbf{x}\Vert\_2^2) = 2d$. A first-order delta-method approximation $\mathrm{SD}(\Vert\mathbf{x}\Vert\_2) \approx \mathrm{SD}(\Vert\mathbf{x}\Vert\_2^2) / (2\sqrt{d})$ shows that relative spread $\mathrm{SD}(\Vert\mathbf{x}\Vert\_2)/\sqrt{d}$ vanishes as $d$ grows:
 
 $$\frac{\mathrm{SD}(\Vert\mathbf{x}\Vert\_2)}{\sqrt{d}} \approx \frac{\sqrt{2d}}{2d} = \frac{1}{\sqrt{2d}}.$$
 
-In plain words, random vectors cluster ever more tightly onto a sphere of radius $\sqrt{d}$, while extra uninformative coordinates add noise to pairwise distances (blurring nearest-neighbor contrasts) without raising intrinsic signal dimension. Even before high-dimensional noise blurs distances, an algebraic wall blocks flat linear cuts in as few as two dimensions, as Section 6 demonstrates with parity.
+Random vectors cluster ever more tightly onto a sphere of radius $\sqrt{d}$, while extra uninformative coordinates add noise to pairwise distances (blurring nearest-neighbor contrasts) without raising intrinsic signal dimension. Even before high-dimensional noise blurs distances, an algebraic wall blocks flat linear cuts in as few as two dimensions, as Section 6 demonstrates with parity.
 
 ## 6. Separability over the two-element field, and why parity is not real-affine
 
@@ -265,7 +265,7 @@ Over the two-element field $\mathbb{F}\_2 = \lbrace 0, 1\rbrace$ (addition modul
 
 $$\psi\_{\mathrm{PARITY}}(x) = \bigoplus\_{i=1}^{n} x\_i,$$
 
-In plain words, parity checks whether an odd number of bits are turned on, flipping whenever any single bit flips, whereas binary AND ($x\_1 x\_2$) and OR ($x\_1 \oplus x\_2 \oplus x\_1 x\_2$) are nonlinear products for $n \ge 2$.
+where parity checks whether an odd number of bits are turned on, flipping whenever any single bit flips, whereas binary AND ($x\_1 x\_2$) and OR ($x\_1 \oplus x\_2 \oplus x\_1 x\_2$) are nonlinear products for $n \ge 2$.
 
 Embed the hypercube in real space $\lbrace 0, 1\rbrace^n \subset \mathbb{R}^n$ and ask for **affine separability** (a real vector $w \in \mathbb{R}^n$ and threshold $\theta \in \mathbb{R}$ with $w \cdot x \ge \theta$ on $1$-inputs and $w \cdot x < \theta$ on $0$-inputs), and the roles invert. Every AND ($\sum\_{i \in S} x\_i \ge |S|$) and every OR ($\sum\_{i \in S} x\_i \ge 1$) separates cleanly by one flat hyperplane, whereas $\psi\_{\mathrm{PARITY}}$ is impossible for any single linear threshold whenever $n \ge 2$: on any $2$-dimensional square face ($n - 2$ bits held at $0$), requiring odd corners $e\_1, e\_2$ above $\theta$ and even corners $\mathbf{0}, e\_1 + e\_2$ below $\theta$ yields the flat contradiction $2\theta \le w \cdot e\_1 + w \cdot e\_2 = w \cdot \mathbf{0} + w \cdot (e\_1 + e\_2) < 2\theta$.
 
@@ -287,7 +287,7 @@ Symmetric and other **normal** matrices ($A^\top A = A A^\top$) obey $\Vert A^t\
 
 $$B = \left[\begin{matrix} \lambda & \gamma \\\\ 0 & \lambda \end{matrix}\right].$$
 
-In plain words, even when every eigenvalue sits strictly below $1$ so trajectories shrink in the long run, skewed non-normal coupling $\gamma$ can cause a sharp temporary surge before decay wins. Raising $B$ to step $t$ gives $B^t = \bigl[\begin{smallmatrix} \lambda^t & t\gamma\lambda^{t-1} \\\\ 0 & \lambda^t \end{smallmatrix}\bigr]$.
+Even when every eigenvalue sits strictly below $1$ so trajectories shrink in the long run, skewed non-normal coupling $\gamma$ can cause a sharp temporary surge before decay wins. Raising $B$ to step $t$ gives $B^t = \bigl[\begin{smallmatrix} \lambda^t & t\gamma\lambda^{t-1} \\\\ 0 & \lambda^t \end{smallmatrix}\bigr]$.
 
 For instance, set $\lambda = 0.5$ and $\gamma = 10$ starting at unit vector $(0, 1)^\top$: the spectral radius is $\rho(B) = 0.5 < 1$, yet $B(0, 1)^\top = (10, 0.5)^\top$ and $B^2(0, 1)^\top = (10, 0.25)^\top$ surge past ten times the starting length before $0.5^t$ finally drags $B^t$ toward zero. Whenever $|\gamma|$ is large relative to $1 - |\lambda|$, transient amplification drives $\Vert B^t\Vert\_2 \gg 1$ before asymptotic decay wins: spectral radius governs long-run convergence, never short-term safety ($\Vert A\Vert\_2 \le 1$) when directions skew non-normally.
 
@@ -311,7 +311,7 @@ Three mathematical lifts recover linear operator structure by replacing finite s
 2. **Carleman linearization:** Torsten Carleman (1932) embedded finite-dimensional polynomial or analytic differential equations $\dot{\mathbf{x}} = \mathbf{f}(\mathbf{x})$ into an infinite hierarchy of linear differential equations over monomial tensor powers $(\mathbf{x}, \mathbf{x}^{\otimes 2}, \mathbf{x}^{\otimes 3}, \dots)$, trading nonlinear state products for infinite-dimensional linear coupling.
 3. **Iterated rough-path signatures:** Terry Lyons (1998) mapped irregular driving paths $X\_t$ into the tensor algebra of iterated integrals $\mathrm{Sig}(X)\_{0,t} = \bigl(1, \int\_0^t dX\_s, \int\_0^t \int\_0^u dX\_s \otimes dX\_u, \dots\bigr)$, turning nonlinear path-driven differential responses into linear functionals of signature coordinates.
 
-In plain words, exact linearity can always be bought at the price of infinite dimension, yet finite practice never holds the infinite limit. Three distinct mechanisms break lifted linearity on real data: shifting the observational frame $\mathcal{F}$ (distinct from a probability $\sigma$-algebra) invalidates the chosen observable basis (`T1`); missing-not-at-random (**MNAR**) omission drops entire trajectory families before recording so empirical operators span a biased subspace (`T3`); and finite-order matrix or tensor truncations square Gram ill-conditioning $\kappa\_2(\Phi(X))^2$ faster than effective sample size $n\_{\mathrm{eff}}^{\mathrm{var}}$ can stabilize.
+Expressed without symbols, exact linearity can always be bought at the price of infinite dimension, yet finite practice never holds the infinite limit. Three distinct mechanisms break lifted linearity on real data: shifting the observational frame $\mathcal{F}$ (distinct from a probability $\sigma$-algebra) invalidates the chosen observable basis (`T1`); missing-not-at-random (**MNAR**) omission drops entire trajectory families before recording so empirical operators span a biased subspace (`T3`); and finite-order matrix or tensor truncations square Gram ill-conditioning $\kappa\_2(\Phi(X))^2$ faster than effective sample size $n\_{\mathrm{eff}}^{\mathrm{var}}$ can stabilize.
 
 ### When the relation is not linear
 

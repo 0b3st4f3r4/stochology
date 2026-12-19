@@ -2,7 +2,7 @@
 
 ## What the foundational synthesis established
 
-Picture a regional clinic preparing for a winter storm. Spotless demand forecasts still fail if freezers run dry; deep coolers still break if rural neighborhoods were dropped from the ledger; and both fail when short-term bonuses reward stripping spare stock while dumping outages onto neighboring towns.
+When a winter storm approaches a regional clinic, spotless demand forecasts still fail if freezers run dry; deep coolers still break if rural neighborhoods were dropped from the ledger; and both fail when short-term bonuses reward stripping spare stock while dumping outages onto neighboring towns.
 
 Chapters 27 through 41 connect the separate mathematical, philosophical, and scientific tools of Part II into one working safety architecture for acting before outcomes land. Its core lesson is simple: you cannot buy safety with clever estimates alone, with spare coolers alone, or with paper rules alone. All three must hold together in plain daylight before the technical machinery enters:
 

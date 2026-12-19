@@ -123,7 +123,7 @@
 2. **Audit the record ($P\_2$):** Separate variance-effective counts ($n\_{\mathrm{eff}}^{\mathrm{var}}$) from bias-penalized counts ($n\_{\mathrm{eff}}(\bar{\rho})$), apply Kish-Moulton cluster effects, weighted Meng scarcity ($f\_w$), `Chao1`/`Chao2` overlap bounds ($\hat{n}\_{00}$), selection-backdoor fusion ($G\_s$), MNAR quantile bounds $[q\_L(p), q\_U(p)]$, and differential-privacy attenuation ($\rho\_{R,Y+Z}$).
 3. **Declare the boundary ($P\_3$):** Lock urgent choices onto the worst admissible sealed prior vintage, quarantine contradictory records with Belnap-Dunn `Both` and LFI markers without overwriting originals, and escalate to Regime III when shifting denominators or unbounded tails break Filter I.
 
-A comforting myth travels with large administrative databases and telemetry streams: *"With millions of records, sampling error is practically zero."* Picture a flood-relief registry in *The Community and the Reserve* ($P\_1$) with millions of rows: peripheral households drop out during blackouts, low-voltage cutoffs silence crisis sensors, and delayed reports leave recent shifts invisible. A massive archive full of the *wrong* rows can mislead far more confidently than a small honest survey.
+A comforting myth travels with large administrative databases and telemetry streams: *"With millions of records, sampling error is practically zero."* In *The Community and the Reserve* ($P\_1$), a flood-relief registry with millions of rows can still lose peripheral households during blackouts, silence crisis sensors through low-voltage cutoffs, and hide recent shifts behind delayed reports. A massive archive full of the *wrong* rows can mislead far more confidently than a small honest survey.
 
 At **Guard Site $T\_3$** (*Observation and Transduction*, World $P\_1 \to$ Archive $P\_2$, **Tension 3**), **Mediating Filter I · Axis 1 ($S\_{\mathrm{epi}}$: Epistemic Margin)** closes. Guard Site $T\_3$ stops **Collapse Proposition 1 (*Blind Undersizing*)**: sizing reserves against fake certainty when an institution ignores non-random missingness (outcome-dependent selection, which can create nonzero recording-outcome correlation $\rho\_{R,Y} \ne 0$ or warp quantiles even when linear $\rho\_{R,Y} = 0$), clustering, uneven weights, excluded groups, or unsealed revisions.
 
@@ -132,7 +132,7 @@ To keep raw row counts honest, **Canonical Operator I** draws a sharp line betwe
 - **Variance-effective count ($n\_{\mathrm{eff}}^{\mathrm{var}} = n/\mathrm{DEFF}\_{\mathrm{total}}$):** shrinks raw row count $n \ge 1$ for repeated echoes inside clusters and uneven survey weights, setting honest random standard errors.
 - **Bias-penalized count ($n\_{\mathrm{eff}}(\bar{\rho})$) and evidential weight ($V$):** adds the penalty for suspected selection bias up to a declared bound $\bar{\rho} \in [0, 1]$ (with sampling fraction $f = n/N \in (0, 1]$ and required target $n\_0 > 0$).
 
-In plain words, think of $n\_{\mathrm{eff}}^{\mathrm{var}}$ as how many *independent* voices you heard, and $n\_{\mathrm{eff}}(\bar{\rho})$ as how much trust remains after pricing who stayed silent.
+Read $n\_{\mathrm{eff}}^{\mathrm{var}}$ as how many *independent* voices you heard, and $n\_{\mathrm{eff}}(\bar{\rho})$ as how much trust remains after pricing who stayed silent.
 
 *Plain-reading guide:* The main track uses everyday examples first; complete proofs, edge conditions, and the full symbol concordance live in **Technical boundary reference** right before the Bridge. Quick anchors: $R\_i \in \lbrace 0, 1 \rbrace$ marks whether household $i$ was recorded (not reserve stock $R\_t$), $\rho\_{R,Y}$ measures recording-versus-need bias, and $\rho\_I$ measures how closely neighbors inside one cluster move together.
 
@@ -144,7 +144,7 @@ In Chapter VI of *A Treatise on Probability* (1921), John Maynard Keynes drew a 
 
 > "As the relevant evidence at our disposal increases, the magnitude of the probability of the argument may either decrease or increase, according as the new knowledge strengthens the unfavourable or the favourable evidence; but *something* seems to have increased in either case,—we have a more substantial basis upon which to rest our conclusion."
 
-Think of two forecasts that both say *"a 50% chance of flooding tomorrow."* One rests on a quick coin flip; the other rests on a hundred audited river gauges. The probability $p$ is identical, yet the *weight of evidence* is worlds apart.
+Two forecasts can both say *"a 50% chance of flooding tomorrow,"* yet one rests on a quick coin flip and the other on a hundred audited river gauges. The probability $p$ is identical, yet the *weight of evidence* is worlds apart.
 
 Keynes (1921) treated evidential weight $V(a/h)$ as a **partial order** rather than a single universal number: adding relevant facts makes the basis stronger, though two unrelated bodies of evidence may not always rank neatly against each other. In *The Community and the Reserve*, we map an effective count onto a bounded, threshold-relative adequacy score on $[0, 1)$ (distinct from purely epistemic, stake-free evidential depth $V(K, I\_0)$):
 
@@ -156,7 +156,7 @@ $$n\_0 := n\_{\mathrm{req}}(\alpha\_{\mathrm{test}}, \beta, p^\ast\_{\mathrm{aff
 
 Here $z\_{1-\alpha\_{\mathrm{test}}}$ and $z\_{1-\beta}$ are the standard normal cutoffs for false-alarm and missed-alarm tolerances $\alpha\_{\mathrm{test}}, \beta \in (0, 1)$, $\varepsilon\_{\mathrm{rel}} > 0$ is the relative resolution target, $C > 0$ is the action outlay, and $\eta\_{\mathrm{mit}} \in (0, 1]$ is mitigation efficacy.
 
-In plain words, $V$ sits at $0$ when there is zero evidence ($n\_{\mathrm{eff}} = 0$; once $n \ge 1$, $V$ stays strictly positive for every $\bar{\rho} \in [0, 1]$), equals $1/2$ exactly at target $n\_{\mathrm{eff}}(\bar{\rho}) = n\_0$, and nears $1$ only well past $n\_0$. If an institution swaps in a capped liability figure $L\_{\mathrm{inst}}$, it artificially shrinks $n\_0$ and inflates $V$ without gathering a single new fact. Moreover, as Chapter 43 explains, when irreversible harm involves **protected values** that resist any finite loss ratio $L\_{\mathrm{affected}}$, the cost-loss cutoff $p^\ast\_{\mathrm{affected}}$ breaks down and cannot size $n\_0$ alone.
+So $V$ sits at $0$ when there is zero evidence ($n\_{\mathrm{eff}} = 0$; once $n \ge 1$, $V$ stays strictly positive for every $\bar{\rho} \in [0, 1]$), equals $1/2$ exactly at target $n\_{\mathrm{eff}}(\bar{\rho}) = n\_0$, and nears $1$ only well past $n\_0$. If an institution swaps in a capped liability figure $L\_{\mathrm{inst}}$, it artificially shrinks $n\_0$ and inflates $V$ without gathering a single new fact. As Chapter 43 also explains, when irreversible harm involves **protected values** that resist any finite loss ratio $L\_{\mathrm{affected}}$, the cost-loss cutoff $p^\ast\_{\mathrm{affected}}$ breaks down and cannot size $n\_0$ alone.
 
 Under **Reflexive Brake 1**, $V$ never averages with $p$, and analysts may neither pretend $\bar{\rho} = 0$ nor push $\bar{\rho} \to 1$ to manufacture inaction without reporting breakdown points. Finally, $V \to 1$ saturates *only inside the recording frame*. If peripheral households are **Not askable** ($\pi\_i \equiv 0$ on every registry), $V$ can look reassuringly close to $1$ while uncounted harm registers only afterward in the strictly retrospective diagnostic $\mathcal{D}\_{\mathrm{diag}} = \bigl(M\_{\mathrm{Leontief}}, \Theta\_{\mathrm{basin}}\bigr)$.
 
@@ -164,7 +164,7 @@ Under **Reflexive Brake 1**, $V$ never averages with $p$, and analysts may neith
 
 ## 4.2 Xiao-Li Meng's (2018) Exact Big Data Paradox Identity
 
-Suppose a city has $N$ households and runs an online survey during a storm. People with power and good internet answer easily; flooded neighborhoods without power mostly disappear. Millions of clicks pour in, creating a tiny apparent margin of error, yet the survey's average misses the city's true need badly.
+During a storm, a city of $N$ households runs an online survey. People with power and good internet answer easily; flooded neighborhoods without power mostly disappear. Millions of clicks pour in, creating a tiny apparent margin of error, yet the survey's average misses the city's true need badly.
 
 In *Statistical paradises and paradoxes in big data (I)*, Xiao-Li Meng (2018) proved an exact identity showing why raw size cannot rescue biased selection.
 
@@ -207,7 +207,7 @@ $$n\_{\mathrm{eff}}(\bar{\rho}) = \left(\frac{\mathrm{DEFF}\_{\mathrm{cluster}}}
 
 $$n \mkern5mu\ge\mkern5mu \frac{n\_{\mathrm{eff}}^{\mathrm{req}}\bigl(\mathrm{DEFF}\_{\mathrm{cluster}} + N\bar{\rho}^2\bigr)}{1 + n\_{\mathrm{eff}}^{\mathrm{req}}\bar{\rho}^2}.$$
 
-In plain words, as suspected selection bias $\bar{\rho}$ rises, the required raw **sampling fraction $n/N$** climbs steeply toward nearly the whole community (holding $\mathrm{DEFF}\_{\mathrm{cluster}}$ fixed; note that packing extra rows into existing clusters raises $\tilde{m}$ and $\mathrm{DEFF}\_{\mathrm{cluster}}$ too). Sample-size plans written without $\bar{\rho}$ silently assume zero selection bias.
+As suspected selection bias $\bar{\rho}$ rises, the required raw **sampling fraction $n/N$** climbs steeply toward nearly the whole community (holding $\mathrm{DEFF}\_{\mathrm{cluster}}$ fixed; note that packing extra rows into existing clusters raises $\tilde{m}$ and $\mathrm{DEFF}\_{\mathrm{cluster}}$ too). Sample-size plans written without $\bar{\rho}$ silently assume zero selection bias.
 
 ---
 
@@ -234,17 +234,17 @@ Three practical tools help audit records when coverage is uneven, fragmented acr
 
 ### Weighting: Horvitz-Thompson, Hájek, and Kish
 
-Suppose a clinic surveys quiet neighborhoods often and flooded wards rarely. To undo uneven sampling, inverse-probability weighting gives each rare respondent a bigger voice $w\_i = 1/\pi\_i$. Horvitz and Thompson (1952) estimation guarantees unbiasedness only when **every unit in the community has a known positive chance of selection** ($\pi\_i > 0$ for all $N$ units, plus known $N$ for the mean and pairwise $\pi\_{ij} > 0$ for unbiased variance). If some households had zero chance ($\pi\_i \equiv 0$), no weight can rescue them because you cannot multiply zero by infinity.
+Surveying quiet neighborhoods often and flooded wards rarely skews a clinic ledger. To undo uneven sampling, inverse-probability weighting gives each rare respondent a bigger voice $w\_i = 1/\pi\_i$. Horvitz and Thompson (1952) estimation guarantees unbiasedness only when **every unit in the community has a known positive chance of selection** ($\pi\_i > 0$ for all $N$ units, plus known $N$ for the mean and pairwise $\pi\_{ij} > 0$ for unbiased variance). If some households had zero chance ($\pi\_i \equiv 0$), no weight can rescue them because you cannot multiply zero by infinity.
 
 Noisy weights also carry a price. Under fixed positive weights and unclustered homoskedastic draws, Kish's (1965) factor $\mathrm{DEFF}\_{\mathrm{Kish}} = 1 + \mathrm{CV}\_n^2(w)$ (using respondent-sample dispersion with $1/n$ divisor) measures how wildly uneven voices shrink precision to $n\_{\mathrm{eff, Kish}} = n/\mathrm{DEFF}\_{\mathrm{Kish}}$. Using the self-normalized **Hájek ratio estimator** $\tilde{Y}\_n = \sum\_{i=1}^N R\_i w\_i Y\_i / \sum\_{i=1}^N R\_i w\_i$ with weighted inclusion $\tilde{R}\_i = w\_i R\_i$ (allowing $w\_i \ge 0$ once total recorded weight $\sum\_{i:R\_i=1} w\_i > 0$, and requiring $\sigma\_Y > 0$), Meng (2018) proved an exact weighted bias identity:
 
 $$\tilde{Y}\_n - \bar{Y}\_N = \rho\_{\tilde{R},Y}\sqrt{\frac{1 - f + \mathrm{CV}\_n^2(w)}{f}}\mkern3mu\sigma\_Y = \rho\_{\tilde{R},Y}\sqrt{\frac{1 - f\_w}{f\_w}}\mkern3mu\sigma\_Y.$$
 
-Think of noisy weights as shrinking your effective coverage from $f$ down to $f\_w = f/\mathrm{DEFF}\_{\mathrm{Kish}} \le f$. Even at a **complete census** ($f = 1$), unequal weights ($\mathrm{CV}\_n(w) > 0$) leave nonzero error $\tilde{Y}\_n - \bar{Y}\_N = \rho\_{w,Y}\mathrm{CV}\_n(w)\sigma\_Y$ whenever weights correlate with need ($\rho\_{w,Y} \ne 0$). That is why **Reference A** bars plugging $\mathrm{DEFF}\_{\mathrm{Kish}}$ into unweighted $((1 - f)/f)\bar{\rho}^2$ and tracks weighted finite-roster inclusion error separately.
+Noisy weights shrink your effective coverage from $f$ down to $f\_w = f/\mathrm{DEFF}\_{\mathrm{Kish}} \le f$. Even at a **complete census** ($f = 1$), unequal weights ($\mathrm{CV}\_n(w) > 0$) leave nonzero error $\tilde{Y}\_n - \bar{Y}\_N = \rho\_{w,Y}\mathrm{CV}\_n(w)\sigma\_Y$ whenever weights correlate with need ($\rho\_{w,Y} \ne 0$). That is why **Reference A** bars plugging $\mathrm{DEFF}\_{\mathrm{Kish}}$ into unweighted $((1 - f)/f)\bar{\rho}^2$ and tracks weighted finite-roster inclusion error separately.
 
 ### Counting the Unseen: *Not Observed* vs. *Not Askable*
 
-Suppose two independent rescue teams keep partial lists of displaced families. Many families show up on only one list (singletons $f\_{\mathrm{sing}} = n\_{10} + n\_{01}$) while very few appear on both lists (doubletons $f\_{\mathrm{dbl}} = n\_{11}$). Intuitively, small overlap means the unseen pool must be large.
+When two independent rescue teams keep partial lists of displaced families, many families show up on only one list (singletons $f\_{\mathrm{sing}} = n\_{10} + n\_{01}$) while very few appear on both lists (doubletons $f\_{\mathrm{dbl}} = n\_{11}$). Intuitively, small overlap means the unseen pool must be large.
 
 Under **Model $M\_h$** (different families can have different visibility, yet each family has the same chance on every list), Cauchy-Schwarz turns those counts into Anne Chao's expected lower bounds: $\hat{n}\_{00,\mathrm{Chao1}} = f\_{\mathrm{sing}}^2 / (2 f\_{\mathrm{dbl}})$ for single-stream **abundance sampling** (Chao 1984), and for $t\_{\mathrm{list}} \ge 2$ deduplicated lists:
 
@@ -259,7 +259,7 @@ When doubletons vanish ($f\_{\mathrm{dbl}} = 0$), the raw ratio blows up or beco
 
 ### Causal Data Fusion Across Biased and Unbiased Sources
 
-Can you combine a biased selected log ($S\_{\mathrm{sel}} = 1$) with an unbiased reference survey that records only background variables $Z$? Picture the **selection-augmented causal graph $G\_s$** as three distinct roles:
+Can you combine a biased selected log ($S\_{\mathrm{sel}} = 1$) with an unbiased reference survey that records only background variables $Z$? Inside the **selection-augmented causal graph $G\_s$**, variables play three distinct roles:
 
 1. **Pre-treatment background ($Z^+$):** drives both treatment $X\_{\mathrm{trt}}$ and outcome $Y$ ($Z^+ \to X\_{\mathrm{trt}} \to Y$ and $Z^+ \to Y$), so adjusting for $Z^+$ blocks confounding.
 2. **Permissible post-treatment selection driver ($Z^-$):** sits on a **directed chain** from treatment into selection ($X\_{\mathrm{trt}} \to Z^- \to S\_{\mathrm{sel}}$), *not* a collider! Conditioning on $Z^-$ blocks the path between $X\_{\mathrm{trt}}$ and $S\_{\mathrm{sel}}$ without corrupting $Y$ whenever $Z^-$ is conditionally independent of $Y$ given $(X\_{\mathrm{trt}}, Z^+)$ (no unblocked path into $Y$, ruling out indirect mediators and latent-confounded colliders).
@@ -287,7 +287,7 @@ When independent legitimate streams disagree before sealing (such as community a
 
 ### Differential Privacy and Noise Attenuation
 
-Confidentiality rules pose a sharp question: how do you publish health or welfare statistics without exposing individuals? Picture a **coin-flip survey** (randomized response). Each person flips a coin privately: on heads they answer honestly, on tails they flip again and report the second coin. Even if someone reads your reported answer, they cannot prove you lied or told the truth. For a fair coin, someone who actually answered "yes" produces a "yes" report with probability $3/4$ while someone who answered "no" produces "yes" with probability $1/4$, so the **event probability ratio** is $(3/4)/(1/4) = 3 = e^\varepsilon$ (while the **odds ratio** can shift by up to $9 = e^{2\varepsilon}$!).
+Confidentiality rules pose a sharp question: how do you publish health or welfare statistics without exposing individuals? In a **coin-flip survey** (randomized response), each person flips a coin privately: on heads they answer honestly, on tails they flip again and report the second coin. Even if someone reads your reported answer, they cannot prove you lied or told the truth. For a fair coin, someone who actually answered "yes" produces a "yes" report with probability $3/4$ while someone who answered "no" produces "yes" with probability $1/4$, so the **event probability ratio** is $(3/4)/(1/4) = 3 = e^\varepsilon$ (while the **odds ratio** can shift by up to $9 = e^{2\varepsilon}$!).
 
 Under **pure $\varepsilon$-differential privacy** (Dwork, McSherry, Nissim, & Smith 2006b), adding controlled randomness $\mathcal{K}$ ensures that changing any one record ($d\_H(x, x') \le 1$) shifts any **output event probability** by at most a factor of $e^\varepsilon$: $\Pr[\mathcal{K}(x) \in E] \le e^\varepsilon \Pr[\mathcal{K}(x') \in E]$. Numerical queries $q\_{\mathrm{qry}}$ achieve this via Laplace noise $\mathrm{Lap}(\Delta\_1 q\_{\mathrm{qry}} / \varepsilon)$. **Approximate $(\varepsilon, \delta)$-differential privacy** (Dwork, Kenthapadi, McSherry, Mironov, & Naor 2006a) adds a tiny tail slack $\delta \in [0, 1)$ (distinct from status discount $\delta\_{\mathrm{status}}$), requiring $\delta \ll 1/n$ across repeated releases:
 
@@ -301,7 +301,7 @@ Noise added to individual rows warps variances, MNAR quantiles, Meng ratios, and
 
 $$\rho\_{R, Y+Z} = \rho\_{R,Y}\frac{\sigma\_Y}{\sqrt{\sigma\_Y^2 + \sigma\_Z^2}}.$$
 
-In plain words, synthetic privacy noise makes real selection bias *look smaller* ($|\rho\_{R,Y+Z}| < |\rho\_{R,Y}|$) and makes $n\_{\mathrm{Meng}}$ *look bigger* **without reducing actual selection bias** $\rho\_{R,Y}\sqrt{(1 - f)/f}\mkern3mu\sigma\_Y$ by a single iota. That yields a **two-layer archival rule**: public audits may use differentially private mirrors (declaring $\Delta\_1 q\_{\mathrm{qry}}/\varepsilon$, $\delta$, and vintage $t\_{\mathrm{disp}}$), while legal custody, exact linkage ($f\_{\mathrm{dbl}}$), and external checks of $\rho\_{R,Y}$ require unperturbed append-only originals held under strict off-shift access controls.
+Synthetic privacy noise makes real selection bias *look smaller* ($|\rho\_{R,Y+Z}| < |\rho\_{R,Y}|$) and makes $n\_{\mathrm{Meng}}$ *look bigger* **without reducing actual selection bias** $\rho\_{R,Y}\sqrt{(1 - f)/f}\mkern3mu\sigma\_Y$ by a single iota. That yields a **two-layer archival rule**: public audits may use differentially private mirrors (declaring $\Delta\_1 q\_{\mathrm{qry}}/\varepsilon$, $\delta$, and vintage $t\_{\mathrm{disp}}$), while legal custody, exact linkage ($f\_{\mathrm{dbl}}$), and external checks of $\rho\_{R,Y}$ require unperturbed append-only originals held under strict off-shift access controls.
 
 ---
 
@@ -330,13 +330,13 @@ Take sampling fraction $f \in (0, 1)$ and nonzero bias $\rho\_{R,Y} \ne 0$. As $
 
 ### The Quantile the Effective Sample Cannot Deliver
 
-Suppose a clinic staffs its emergency room using the upper bound for the *average* daily load, yet promises patients safe waiting times on the *busiest 5% of days* ($p = 0.95$). Even a perfectly sized average count can fail on busy days, because **a mean's design effect does not control a tail quantile**. In i.i.d. finite-variance draws at quantile $p \in (0, 1)$ with positive density $f\_Y(q\_p) > 0$, mean error $\mathrm{se}(\bar{y}) = \sigma\_Y/\sqrt{n}$ differs sharply from asymptotic quantile error $\mathrm{se}(\hat{q}\_p) = \sqrt{p(1 - p)}/(\sqrt{n}\mkern3mu f\_Y(q\_p))$: wherever the tail grows thin ($f\_Y(q\_p) \to 0^+$), quantile uncertainty explodes at *any* sample size $n$.
+Staffing an emergency room using the upper bound for the *average* daily load breaks down when patients are promised safe waiting times on the *busiest 5% of days* ($p = 0.95$). Even a perfectly sized average count can fail on busy days, because **a mean's design effect does not control a tail quantile**. In i.i.d. finite-variance draws at quantile $p \in (0, 1)$ with positive density $f\_Y(q\_p) > 0$, mean error $\mathrm{se}(\bar{y}) = \sigma\_Y/\sqrt{n}$ differs sharply from asymptotic quantile error $\mathrm{se}(\hat{q}\_p) = \sqrt{p(1 - p)}/(\sqrt{n}\mkern3mu f\_Y(q\_p))$: wherever the tail grows thin ($f\_Y(q\_p) \to 0^+$), quantile uncertainty explodes at *any* sample size $n$.
 
 Now add incomplete recording with observed share $f \in (0, 1)$, observed CDF $F\_{\mathrm{obs}}(y) = \mathbb{P}(Y \le y \mid R = 1)$, and arbitrary unseen CDF $F\_{\mathrm{mis}}(y) \in [0, 1]$. Total probability traps $F\_Y(y) = f F\_{\mathrm{obs}}(y) + (1 - f) F\_{\mathrm{mis}}(y)$ inside $[f F\_{\mathrm{obs}}(y),\ f F\_{\mathrm{obs}}(y) + 1 - f]$. On bounded physical support $[y\_{\min}, y\_{\max}]$ (Manski 2003, extending the worst-case mean framework of Manski 1990), inverting that envelope yields sharp distribution-free **MNAR quantile bounds**:
 
 $$q\_L(p) = \begin{cases} y\_{\min}, & p \le 1 - f, \\\\ F\_{\mathrm{obs}}^{-1}\\!\left(\frac{p - (1 - f)}{f}\right), & p > 1 - f, \end{cases} \qquad q\_U(p) = \begin{cases} F\_{\mathrm{obs}}^{-1}\\!\left(\frac{p}{f}\right), & p \le f, \\\\ y\_{\max}, & p > f. \end{cases}$$
 
-In plain words, the missing share $1 - f$ could sit anywhere inside $[y\_{\min}, y\_{\max}]$, pinning $q\_L(p)$ at $y\_{\min}$ for $p \le 1 - f$ and jumping $q\_U(p)$ to $y\_{\max}$ for $p > f$ no matter how large $n$ becomes. Watch **unbounded support** closely: when the observed right tail extends to $+\infty$ ($\operatorname{ess\mkern3mu sup}(Y \mid R = 1) = +\infty$), $q\_U(p)$ diverges already at **$p \ge f$** (since $F\_{\mathrm{obs}}^{-1}(f/f) = F\_{\mathrm{obs}}^{-1}(1) = +\infty$), and the finite two-sided interior band $p \in (1 - f, f)$ exists **only when $f > 1/2$** (it is empty whenever $f \le 1/2$, handing unbounded and heavy-tailed regimes to Filter II).
+The missing share $1 - f$ could sit anywhere inside $[y\_{\min}, y\_{\max}]$, pinning $q\_L(p)$ at $y\_{\min}$ for $p \le 1 - f$ and jumping $q\_U(p)$ to $y\_{\max}$ for $p > f$ no matter how large $n$ becomes. Watch **unbounded support** closely: when the observed right tail extends to $+\infty$ ($\operatorname{ess\mkern3mu sup}(Y \mid R = 1) = +\infty$), $q\_U(p)$ diverges already at **$p \ge f$** (since $F\_{\mathrm{obs}}^{-1}(f/f) = F\_{\mathrm{obs}}^{-1}(1) = +\infty$), and the finite two-sided interior band $p \in (1 - f, f)$ exists **only when $f > 1/2$** (it is empty whenever $f \le 1/2$, handing unbounded and heavy-tailed regimes to Filter II).
 
 ### When the Archive Has No Single Denominator
 

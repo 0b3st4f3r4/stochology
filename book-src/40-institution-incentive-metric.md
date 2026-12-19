@@ -127,7 +127,7 @@
 
 ## 1. The measure and the target: four ways scorecards break
 
-Picture an urban ambulance service that pays dispatchers a quarterly bonus when their average call-to-arrival time stays below a strict cutoff. Soon crews learn to send nearby units to easy downtown calls while reclassifying rural emergencies or pausing dispatch clocks during handoffs.
+Paying dispatchers a quarterly bonus when their average call-to-arrival time stays below a strict cutoff changes what an urban ambulance service optimizes. Soon crews learn to send nearby units to easy downtown calls while reclassifying rural emergencies or pausing dispatch clocks during handoffs.
 
 On the office dashboard, arrival times look green. Out in the neighborhoods, real patients wait longer and carry the risk. A clinic paying bonuses for shorter patient visits sees the same twist: doctors rush complex cases through the door in ten minutes to hit the score, while missed diagnoses come back through the emergency room a week later.
 
@@ -166,7 +166,7 @@ Switching to flat hourly pay with clear direct safety rules works when schedules
 
 ### Why reckless corner-cutting wins calm markets
 
-Why do cautious ambulance operators sometimes lose contracts to reckless competitors during quiet years? Imagine two operators competing across fixed audit windows. Maintaining spare ambulances, rest shifts, and diagnostic gear costs steady daily money.
+Why do cautious ambulance operators sometimes lose contracts to reckless competitors during quiet years? Take two operators competing across fixed audit windows. Maintaining spare ambulances, rest shifts, and diagnostic gear costs steady daily money.
 
 A corner-cutting rival skips that upkeep, posts fatter calm-period profits, and pays fines only when caught and solvent. Under limited liability, fines collect no more than the assets tied to each operating unit. Setting up empty **special-purpose vehicles (SPVs)** (separate shell companies formed to isolate one fleet or risk) drives collectible rates toward zero. Reversing that race requires comparing **expected collectible penalty rates per common unit of exposure and time** (not nominal fine totals or single cash draws) against upkeep plus stripping gains; whenever zero audit-and-collection enforcement holds, no bond size stops drift (**collapse Proposition 3: cynical capture**; [Chapter 19](19-ethics-and-the-imposition-of-risk.md), [Chapter 25](25-evolution-variation-selection.md); Reference B derives the evolutionary drift).
 
@@ -220,7 +220,7 @@ Once alarms can reach safety officers, auditors still have to judge whether the 
 
 ## 4. Process tracing, diagnostic clues, and reverse engineering
 
-Suppose an ambulance missed its emergency window and a patient worsened. Auditing why it happened uses **process tracing** across four clue types (**Stephen Van Evera 1997**; **Andrew Bennett and Jeffrey Checkel 2015**), calibrated carefully with odds weights (**Jack Good 1950, 1979**; **Dennis Lindley 1985**; Reference C gives the cumulative **deciban** math, where a deciban measures how strongly a clue shifts odds and ten decibans marks ten-to-one support):
+When an ambulance missed its emergency window and a patient worsened, auditing why it happened uses **process tracing** across four clue types (**Stephen Van Evera 1997**; **Andrew Bennett and Jeffrey Checkel 2015**), calibrated carefully with odds weights (**Jack Good 1950, 1979**; **Dennis Lindley 1985**; Reference C gives the cumulative **deciban** math, where a deciban measures how strongly a clue shifts odds and ten decibans marks ten-to-one support):
 
 - **Straw-in-the-wind:** a weak clue, like one busy ambulance dispatch shift, that nudges suspicion slightly without settling the case.
 - **Hoop test:** a mandatory requirement, like whether an ambulance was physically fueled and stationed within reach; failing a strict definitional rule eliminates an explanation logically, whereas failing a fallible empirical check invokes a **lexical veto** (a hard stop-and-re-audit rule enforcing a mandatory check immediately rather than averaging it away).
@@ -244,7 +244,7 @@ Even strong evidence can stall when a review board votes piece by piece or when 
 
 ## 5. Committee paradoxes, shared commons, and sealed archives
 
-**Christian List and Philip Pettit (2002, 2011; Pettit 2001)** exposed a striking committee trap called the **discursive dilemma**. Suppose three clinic safety reviewers must verify three separate conditions before clearing a faster dispatch schedule. Reviewer one rejects rule A; reviewer two rejects rule B; reviewer three rejects rule C.
+**Christian List and Philip Pettit (2002, 2011; Pettit 2001)** exposed a striking committee trap called the **discursive dilemma**. With three clinic safety reviewers verifying three separate conditions before clearing a faster dispatch schedule, reviewer one rejects rule A; reviewer two rejects rule B; reviewer three rejects rule C.
 
 Every separate box passes two-to-one on a majority vote! Yet zero reviewers out of three believe the full combined schedule is safe. If instead the same lone reviewer rejected all three rules, two out of three would endorse the whole decision; rotating dissent flips majorities into zero joint agreement (Reference D gives the voting table).
 
@@ -277,7 +277,7 @@ Having built protective institutions and open channels, one final step checks ou
 
 ### Lucky streaks on retest and opposite clue weights
 
-Suppose our top-ranked ambulance teams picked on period-one arrival scores dip in period two. How much of that change came from lucky timing bouncing back rather than teams slowing down?
+When our top-ranked ambulance teams picked on period-one arrival scores dip in period two, how much of that change came from lucky timing bouncing back rather than teams slowing down?
 
 Under a straight-line link between average true skill and observed score, with initial error unrelated to skill and fresh retest noise averaging zero within every first-score group, a comparable same-cohort retest **retains only the reliability fraction** of the selected ambulance teams' initial lead (losing the remaining one-minus-reliability share), rather than forecasting any single crew's next score (Reference E states the exact conditions). When reliability nears zero, apparent decline reflects statistical noise; when reliability nears one, leads mirror persistent skill differences, though stable group averages never prove individuals stayed fixed. Measuring reliability keeps audits honest; meanwhile, reversing a hypothesis comparison flips a deciban weight's sign while keeping equal size, which is why hard rejections still need §4's separate lexical veto.
 
@@ -293,7 +293,7 @@ Assuming top leadership caused every failure is a testable claim, not an automat
 
 > **Practice audit (paper-only minimum path, no answer key):** Pick one clinic, ambulance, or workplace bonus rule and test it strictly on paper. Mark each check `verified`, `contradicted`, or `unknown` using at least one independent outside trace (never counting empty forms or untested hotlines as `verified`, never running a live drill, never exposing reporters, and testing a failed alarm route plus repeated waivers on one vehicle).
 >
-> **Mini-example:** Suppose two ambulances arrive late on an understaffed shift with zero verified driver error. Record `2` verified delays in native units, keep driver blame at zero, and hold structural causation as `unknown` until positive independent staffing and dispatch-routing evidence shows adequate capacity under comparable conditions would have prevented or reduced those delays (simply ruling out outside shocks cannot tell understaffing apart from a dispatch-routing bug, and shocks plus thin staffing can strike together). Separately, if three reviewers each reject one different mandatory check, record `0 of 3` combined approval (`contradicted`).
+> **Mini-example:** Two ambulances arrive late on an understaffed shift with zero verified driver error. Record `2` verified delays in native units, keep driver blame at zero, and hold structural causation as `unknown` until positive independent staffing and dispatch-routing evidence shows adequate capacity under comparable conditions would have prevented or reduced those delays (simply ruling out outside shocks cannot tell understaffing apart from a dispatch-routing bug, and shocks plus thin staffing can strike together). Separately, if three reviewers each reject one different mandatory check, record `0 of 3` combined approval (`contradicted`).
 >
 > **Four plain questions (diagnostic learning only; never a compliance stamp, manager bonus goal, or direct or proxy criterion in contract scoring, ranking, eligibility, renewal, or tie-breaking):**
 >

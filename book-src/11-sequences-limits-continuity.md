@@ -156,7 +156,7 @@ Because each doubled block adds at least $1/2$, the partial sums $c\_n$ climb pa
 
 $$|a\_n - L| < \epsilon.$$
 
-In plain words, once a skeptic picks any error tolerance $\epsilon$, you can name a starting step $N(\epsilon)$ beyond which every single term $a\_n$ stays closer than $\epsilon$ to $L$. For $a\_n = 1/n$ and $\epsilon = 0.01$, choosing $N = 101$ works because $1/n < 0.01$ for every $n \ge 101$.
+Once a skeptic picks any error tolerance $\epsilon$, you can name a starting step $N(\epsilon)$ beyond which every single term $a\_n$ stays closer than $\epsilon$ to $L$. For $a\_n = 1/n$ and $\epsilon = 0.01$, choosing $N = 101$ works because $1/n < 0.01$ for every $n \ge 101$.
 
 A **Cauchy sequence** demands something stronger than shrinking adjacent steps: for every $\epsilon > 0$, there exists $N$ such that *all* pairs $n, m \ge N$ satisfy $|a\_n - a\_m| < \epsilon$, not just neighbors $n$ and $n + 1$. On the gapless real line $\mathbb{R}$, Cauchy completeness guarantees that every Cauchy sequence converges to a real limit $L \in \mathbb{R}$. Returning to $c\_n$, since $c\_{2n} - c\_n \ge 1/2$ for every $n$, choosing $\epsilon = 1/4$ admits no cutoff $N$ that forces $|c\_{2n} - c\_n| < 1/4$.
 
@@ -176,7 +176,7 @@ An emergency department tracks triage waiting time against bed occupancy across 
 
 To build the intuition for a **function limit**, check a function with a single missing pinhole: $f(x) = (x^2 - 1)/(x - 1)$. Plugging $x = 1$ directly yields $0/0$, which is undefined, yet at every $x \ne 1$ factoring $(x - 1)(x + 1)/(x - 1)$ cancels $(x - 1)$ and leaves $f(x) = x + 1$. Near $x = 1$, values such as $f(0.99) = 1.99$ and $f(1.01) = 2.01$ crowd around $2$, so even if $f(1)$ is undefined or set to $99$, the limit as $x$ approaches $1$ is still $2$.
 
-Formally, for a function $f : D \to \mathbb{R}$ and a limit point $x\_0$ of domain $D$, we write $\lim\_{x \to x\_0} f(x) = L$ when every tolerance $\epsilon > 0$ admits a neighborhood radius $\delta > 0$ such that $0 < |x - x\_0| < \delta$ ($x \in D$) forces $|f(x) - L| < \epsilon$. In plain words, for any output tolerance $\epsilon$ around $L$, there is an input band $\delta$ around $x\_0$ that keeps $f(x)$ within $\epsilon$ of $L$, while $0 < |x - x\_0|$ deliberately skips $x\_0$ itself.
+Formally, for a function $f : D \to \mathbb{R}$ and a limit point $x\_0$ of domain $D$, we write $\lim\_{x \to x\_0} f(x) = L$ when every tolerance $\epsilon > 0$ admits a neighborhood radius $\delta > 0$ such that $0 < |x - x\_0| < \delta$ ($x \in D$) forces $|f(x) - L| < \epsilon$. Stated without symbols, for any output tolerance $\epsilon$ around $L$, there is an input band $\delta$ around $x\_0$ that keeps $f(x)$ within $\epsilon$ of $L$, while $0 < |x - x\_0|$ deliberately skips $x\_0$ itself.
 
 A function is **continuous at $x\_0 \in D$** when every $\epsilon > 0$ admits $\delta > 0$ such that $|x - x\_0| < \delta$ ($x \in D$) implies $|f(x) - f(x\_0)| < \epsilon$. That condition requires $\lim\_{x \to x\_0} f(x) = f(x\_0)$ at limit points of $D$, and holds automatically at isolated points of $D$ where no other points lie close to $x\_0$.
 
@@ -206,7 +206,7 @@ Even an infinitely differentiable function can amplify small errors violently. T
 
 $$\frac{\delta f}{f} \approx k \frac{\delta x}{x}.$$
 
-In plain words, when $k \times 0.01 \ll 1$, a tiny $1\unicode{x25}$ error in measuring $x$ becomes roughly a $k\unicode{x25}$ error in $x^k$. A similar instability hits the smooth rational pole $f(x) = x/(1 - x)$ on $[0, 1)$, which governs queue congestion under heavy load: $f(0.90) = 9$, $f(0.95) = 19$, and $f(0.99) = 99$. Although $f$ is smooth everywhere on $[0, 1)$, nudging saturation from $0.95$ to $0.99$ multiplies backlog more than fivefold and turns minor load fluctuations near $1^-$ into huge delays.
+When $k \times 0.01 \ll 1$, a tiny $1\unicode{x25}$ error in measuring $x$ becomes roughly a $k\unicode{x25}$ error in $x^k$. A similar instability hits the smooth rational pole $f(x) = x/(1 - x)$ on $[0, 1)$, which governs queue congestion under heavy load: $f(0.90) = 9$, $f(0.95) = 19$, and $f(0.99) = 99$. Although $f$ is smooth everywhere on $[0, 1)$, nudging saturation from $0.95$ to $0.99$ multiplies backlog more than fivefold and turns minor load fluctuations near $1^-$ into huge delays.
 
 Deterministic chaos teaches the same warning. Edward Lorenz's (1963) atmospheric equations are smooth everywhere, yet two nearby starting points separate locally at exponential rate $e^{\lambda t}$ inside the linearized regime when the maximal Lyapunov exponent $\lambda > 0$ is positive. Determinism never guarantees predictability, and continuity never guarantees robustness.
 
@@ -229,13 +229,13 @@ Formally, a jointly measurable stationary process $(X\_t)\_{t \ge 0}$ with finit
 
 $$\lim\_{T \to \infty} \frac{1}{T} \int\_0^T X\_t\mkern3mu dt = \mathbb{E}[X\_0] \quad \text{almost surely}.$$
 
-In plain words, a process is ergodic when watching one single timeline over time averages out to the exact same center as averaging across all parallel worlds at one instant. Here $X\_t$ is the state at time $t$, $T$ is the averaging horizon, and $\mathbb{E}[X\_0]$ is the stationary expectation across all worlds.
+Operationally, a process is ergodic when watching one single timeline over time averages out to the exact same center as averaging across all parallel worlds at one instant. Here $X\_t$ is the state at time $t$, $T$ is the averaging horizon, and $\mathbb{E}[X\_0]$ is the stationary expectation across all worlds.
 
 As a forward roadmap pointing past [Chapter 12](12-derivatives-and-convexity.md) through [Chapter 15](15-probability-as-a-measure.md) (once derivatives, integrals, and continuous probability are built), continuous-time finance models that same variance drain via Geometric Brownian Motion with drift rate $\mu \in \mathbb{R}$, positive volatility $\sigma > 0$, standard Brownian motion $W\_t$, and positive starting stake $X\_0 > 0$ (with jump shocks considered below):
 
 $$dX\_t = \mu X\_t\mkern3mu dt + \sigma X\_t\mkern3mu dW\_t, \qquad X\_0 > 0.$$
 
-In plain words, each tiny instant $dt$ nudges wealth $X\_t$ proportionally by steady drift $\mu\mkern3mu dt$ plus random noise $\sigma\mkern3mu dW\_t$. Applying Itô's lemma (Itô 1951) gives the exact position along a single trajectory at time $t$:
+Each tiny instant $dt$ nudges wealth $X\_t$ proportionally by steady drift $\mu\mkern3mu dt$ plus random noise $\sigma\mkern3mu dW\_t$. Applying Itô's lemma (Itô 1951) gives the exact position along a single trajectory at time $t$:
 
 $$X\_t = X\_0 \exp\left( \left(\mu - \frac{\sigma^2}{2}\right) t + \sigma W\_t \right).$$
 
@@ -243,13 +243,13 @@ Average $X\_t$ across all possible worlds and the random noise cancels in expect
 
 $$\mathbb{E}[X\_t] = X\_0 e^{\mu t}.$$
 
-In plain words, averaging across parallel universes lets rare jackpot outcomes pull expected wealth upward at rate $\mu$, hiding what happens along a typical solo path. Because $X\_t$ is **non-stationary** (its distribution spreads with $t$, and for $\mu \ne 0$ its ensemble expectation $\mathbb{E}[X\_t] = X\_0 e^{\mu t}$ grows or shrinks), $\frac{1}{T}\int\_0^T X\_t\mkern3mu dt$ never converges to $\mathbb{E}[X\_t]$. Whenever $0 < \mu < \frac{1}{2}\sigma^2$, individual paths collapse to $X\_t \to 0$ (and $\frac{1}{T}\int\_0^T X\_t\mkern3mu dt \to 0$) almost surely even while $\mathbb{E}[X\_t] \to +\infty$.
+Reading the expectation directly, averaging across parallel universes lets rare jackpot outcomes pull expected wealth upward at rate $\mu$, hiding what happens along a typical solo path. Because $X\_t$ is **non-stationary** (its distribution spreads with $t$, and for $\mu \ne 0$ its ensemble expectation $\mathbb{E}[X\_t] = X\_0 e^{\mu t}$ grows or shrinks), $\frac{1}{T}\int\_0^T X\_t\mkern3mu dt$ never converges to $\mathbb{E}[X\_t]$. Whenever $0 < \mu < \frac{1}{2}\sigma^2$, individual paths collapse to $X\_t \to 0$ (and $\frac{1}{T}\int\_0^T X\_t\mkern3mu dt \to 0$) almost surely even while $\mathbb{E}[X\_t] \to +\infty$.
 
 Its **log-return increments** $d\ln X\_t$, by contrast, are stationary. Since the strong law for Brownian increments guarantees $W\_t / t \to 0$ almost surely as $t \to \infty$, almost every individual path compounds at the lower log-growth rate $g$ (distinct from the fixed-point map $g$ above) rather than the ensemble-mean growth rate $\mu$:
 
 $$g = \lim\_{t \to \infty} \frac{1}{t} \ln\\!\left(\frac{X\_t}{X\_0}\right) = \mu - \frac{\sigma^2}{2} \quad \text{almost surely}.$$
 
-In plain words, your lived growth rate $g$ equals the ensemble drift $\mu$ **minus half the variance rate $\frac{1}{2}\sigma^2$**. That penalty $-\frac{1}{2}\sigma^2$ is the **Itô–Kelly variance drain**. Kiyosi Itô (1951) derived it in continuous time, John Kelly (1956) and Robert Merton (1969) built log-optimal betting and portfolio rules around it, and Ole Peters (2019) placed it at the center of non-ergodic critique.
+Your lived growth rate $g$ equals the ensemble drift $\mu$ **minus half the variance rate $\frac{1}{2}\sigma^2$**. That penalty $-\frac{1}{2}\sigma^2$ is the **Itô–Kelly variance drain**. Kiyosi Itô (1951) derived it in continuous time, John Kelly (1956) and Robert Merton (1969) built log-optimal betting and portfolio rules around it, and Ole Peters (2019) placed it at the center of non-ergodic critique.
 
 When $0 < \mu < \frac{1}{2}\sigma^2$, the ensemble expectation $\mathbb{E}[X\_t]$ rockets toward $+\infty$ while nearly every single trajectory decays toward zero. Rare jackpot paths lift the average across worlds while typical solo paths wipe out. Still, diagnosing variance drain does not make log-growth a universal rule of choice: finite horizons, risk aversion, and correlated returns can pull rational decisions away from asymptotic Kelly betting (Samuelson 1971; Ford & Kay 2023, 2024).
 

@@ -12,7 +12,7 @@
 2. **Audit the record ($P\_2$):** Derive catch-per-unit-effort hyperstability ($\mathrm{CPUE} = q\_0 B^{1-\beta}$ from $C\_f = q\_c(B)\mkern2mu E\_f\mkern2mu B$), connect it transparently to the commercial longline debate around Myers & Worm (2003), explain open-access rent dissipation (Gordon 1954), and audit monoculture portfolio variance (formalizing Tilman 1996, including the equal-variance condition for $1/S\_{\mathrm{sp}}$ decay).
 3. **Declare the boundary ($P\_3$):** Derive Collapse Proposition 1 (Blind Undersizing) through $M\_{\mathrm{Leontief}} = \min(S\_{\mathrm{epi}}, S\_{\mathrm{vital}}, S\_{\mathrm{gov}}) = 0$ when $S\_{\mathrm{epi}} = 0$, trace the five-node cone $\mathrm{Cone}(S\_3 R\_4)$ and its direct child S7R2 outside $\mathrm{Cone}(S\_7 R\_5)$, separate aquaculture's in-pen census from external spillovers, and specify which Ch. 50 Reflexive Brakes 1–4 restore identifiable stock bounds.
 
-Picture an industrial fishing fleet reporting steady **catch per unit effort** (CPUE, the catch landed per boat-hour or hook) inside tightly enforced seasonal quotas ($T\_5$), licensed vessel caps ($T\_7$), and scale-and-formalization rules ($T\_4$). Underneath that calm spreadsheet, sonar and expanding range keep catches flat only by sweeping ever smaller **refugia** (hidden shelter zones where fish hide and breed) and sliding down the marine food web.
+How can an industrial fishing fleet report steady **catch per unit effort** (CPUE, the catch landed per boat-hour or hook) inside tightly enforced seasonal quotas ($T\_5$), licensed vessel caps ($T\_7$), and scale-and-formalization rules ($T\_4$) while the fishery quietly empties? Underneath that calm spreadsheet, sonar and expanding range keep catches flat only by sweeping ever smaller **refugia** (hidden shelter zones where fish hide and breed) and sliding down the marine food web.
 
 Who owns the logbook showing those steady numbers? Usually the fleet operator itself, while fishery-independent scientific surveys cost public money that operator-led reporting seldom funds on its own. How can an extractive or agricultural enterprise obey its biological schedules and legal quotas while sizing itself straight into ecological collapse?
 
@@ -26,7 +26,7 @@ The four triples share one structural defect ($k\_1 = 0$), yet they split in how
 
 ## 1. Operational yield and biomass clocks: signature $(0, 2, 1)$ (2 triples)
 
-Imagine a fishmonger's stall whose tray looks equally full every Friday, even as large wild fish quietly give way to smaller, cheaper species. Or picture a neighborhood water plant holding tap pressure steady while pumping deeper each year to hide a falling aquifer.
+A fishmonger's stall displays a tray that looks equally full every Friday even as large wild fish quietly give way to smaller, cheaper species; across town, a neighborhood water plant holds tap pressure steady while pumping deeper each year to hide a falling aquifer.
 
 That is the signature $(0, 2, 1)$ blind spot ($k\_1 = 0$): systems keep both vital guards ($T\_4$ and $T\_5$) alongside one governance guard. Under **$\lbrace T\_4, T\_5, T\_6\rbrace$** (endogenous $T\_4^\ast$), scale-and-formalization rules and seasonal rotation clocks feed performative yield targets ($T\_6$). Under **$\lbrace T\_4, T\_5, T\_7\rbrace$** (endogenous $T\_4^\ast$), those same clocks couple to statutory harvest liability ($T\_7$), yet penalty clauses still trigger off biased landing logs.
 
@@ -50,7 +50,7 @@ Section 1 showed how yield targets and harvest statutes misfire when one governa
 
 ## 2. Bioengineered compliance and sanitary logistics: signature $(0, 1, 2)$ (2 triples)
 
-Picture a district agriculture office celebrating "near-complete certified seed coverage" because its clipboard counts only registered commercial packets. The informal saved-seed network feeding many local farms is not absent by accident; the registry form itself makes it invisible.
+When a district agriculture office celebrates "near-complete certified seed coverage," its clipboard counts only registered commercial packets. The informal saved-seed network feeding many local farms is not absent by accident; the registry form itself makes it invisible.
 
 In signature $(0, 1, 2)$, both governance guards ($T\_6$ performative feedback and $T\_7$ liability) pair with a single vital guard while $T\_1$–$T\_3$ remain locally absent ($k\_1 = 0$):
 

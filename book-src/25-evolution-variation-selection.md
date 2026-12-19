@@ -162,9 +162,9 @@ $$\Delta \bar{z} = \frac{1}{\bar{w}}\mathrm{Cov}(w\_i, z\_i) + \frac{1}{\bar{w}}
 
 Every term matches the symbolic table: $\frac{1}{\bar{w}}\mathrm{Cov}(w\_i, z\_i) = \delta\_w\delta\_z/\bar{w}$ captures realized selection pull toward traits paired with higher weight, while $\frac{1}{\bar{w}}\mathbb{E}[w\_i \Delta z\_i] = 0$ captures the weighted transmission term from copying shifts. Setting $z\_i = w\_i$ gives $\Delta \bar{w} = \mathrm{Var}(w\_i)/\bar{w} \ge 0$ whenever weighted copying bias vanishes ($\mathbb{E}[w\_i \Delta w\_i] = 0$), as under exact clonal copying that preserves fitness values in a fixed environment.
 
-To separate copyable skill from lucky weather, picture two teams running identical routines where only one hits temporary good luck: next year's team performance keeps only what trainees can reliably copy. Using modern variance components generalizing Ronald Fisher's (1930) **Fundamental Theorem of Natural Selection**, split fitness into inherited additive value $A$, non-additive gene interactions $D$, and passing luck $E$, where **additive genetic variance** $V\_A(w)$ measures fitness spread coming strictly from copyable traits.
+To separate copyable skill from lucky weather, contrast two teams running identical routines where only one hits temporary good luck: next year's team performance keeps only what trainees can reliably copy. Using modern variance components generalizing Ronald Fisher's (1930) **Fundamental Theorem of Natural Selection**, split fitness into inherited additive value $A$, non-additive gene interactions $D$, and passing luck $E$, where **additive genetic variance** $V\_A(w)$ measures fitness spread coming strictly from copyable traits.
 
-In plain terms, holding the environment fixed, only the copyable part of fitness variance translates into durable selection gain, whereas pure passing luck gets washed out when teams copy routines without copying the lucky weather.
+Holding the environment fixed, only the copyable part of fitness variance translates into durable selection gain, whereas pure passing luck gets washed out when teams copy routines without copying the lucky weather.
 
 Check that bound in two short steps. First, verify in words that copyable skill and passing luck do not cancel each other by moving in opposite directions ($\mathrm{Cov}(A, D + E) \ge 0$); whenever they do not cancel, copyable fitness spread stays at or below total fitness spread ($V\_A(w) \le \mathrm{Var}(w\_i)$).
 
@@ -193,7 +193,7 @@ To see why calm arithmetic averages mislead, suppose over a calm season and a ha
 
 In **evolutionary bet-hedging** (Seger & Brockmann 1987), fast calm growth still fails whenever rare extinction multipliers ($W\_t = 0$) wipe out accumulated gains. Across **independent** seasons sharing a common positive collapse probability $p\_0 := \mathbb{P}(W\_t = 0) > 0$ (no shared coin flip locking future years together), cumulative collapse probability $1 - (1 - p\_0)^T$ climbs toward $1$ (**almost sure** extinction over long horizons).
 
-What if every season stays strictly positive ($W\_t > 0$)? First, picture the qualitative lesson holding the arithmetic average factor fixed: bigger year-to-year swings pull long-run compounded growth below what a steady constant multiplier matching that same average achieves.
+What if every season stays strictly positive ($W\_t > 0$)? First, holding the arithmetic average factor fixed gives the qualitative lesson: bigger year-to-year swings pull long-run compounded growth below what a steady constant multiplier matching that same average achieves.
 
 Next, state the exact convergence setup in two short steps. First, restrict attention to i.i.d. or stationary ergodic positive seasons ($W\_t > 0$) sharing one **common finite arithmetic mean** $\bar{W} = \mathbb{E}[W\_t] < \infty$ and one **common finite log mean** $g = \mathbb{E}[\ln W\_t]$ ($\mathbb{E}[|\ln W\_t|] < \infty$; see convergence note below).
 
@@ -203,13 +203,13 @@ For small relative swings around that fixed distribution mean ($|W\_t - \bar{W}|
 
 $$g = \mathbb{E}[\ln W\_t] \approx \ln \bar{W} - \frac{\sigma\_W^2}{2 \bar{W}^2}.$$
 
-In plain words, long-run log growth is roughly the log of average payoff minus a variance penalty growing with squared volatility $\sigma\_W^2$.
+Long-run log growth is roughly the log of average payoff minus a variance penalty growing with squared volatility $\sigma\_W^2$.
 
 > **Optional technical note (convergence conditions):** Pathwise convergence of time-average log growth $(\ln N\_T - \ln N\_0)/T \to g$ almost surely requires an applicable strong law (such as i.i.d. or stationary ergodic seasons sharing $\mathbb{E}[|\ln W\_t|] < \infty$). Bare stationarity, or independent non-identically distributed seasons sharing only one finite log mean, does not by itself force almost-sure convergence to $g$.
 >
 > Likewise, positive single-season risk does not guarantee extinction under one locked coin flip across all seasons (marginal collapse probability $p\_0 \in (0, 1)$ still leaves survival chance $1 - p\_0 > 0$ forever); for unequal independent failure risks, survival probabilities multiply, giving collapse chance $1 - \prod\_{t=1}^T [1 - \mathbb{P}(W\_t = 0)]$.
 
-Even within a single generation, organisms absorb routine bumps without changing their genes. Conrad Waddington (1957) called this developmental buffering **canalization** (*chreods*, originally *creodes*), cautioning that his "epigenetic landscape" is a conceptual diagram rather than a physical energy surface. Imagine marbles rolling down carved valleys: deep valley walls protect normal growth from small shocks, meaning differences are **buffered within a lifetime**, whereas **heritable selection** changes the valley shapes only slowly across generations.
+Even within a single generation, organisms absorb routine bumps without changing their genes. Conrad Waddington (1957) called this developmental buffering **canalization** (*chreods*, originally *creodes*), cautioning that his "epigenetic landscape" is a conceptual diagram rather than a physical energy surface. Marbles rolling down carved valleys capture the mechanism: deep valley walls protect normal growth from small shocks, meaning differences are **buffered within a lifetime**, whereas **heritable selection** changes the valley shapes only slowly across generations.
 
 In *Drosophila* experiments, genetic or pharmacological impairment of the molecular chaperone $\text{Hsp90}$ uncovered hidden phenotypic variants across genetic backgrounds in one step (Rutherford & Lindquist 1998). That experiment shows how buffered lineages can conceal variation without equating extreme natural shocks to direct laboratory impairment.
 
@@ -219,7 +219,7 @@ Because evolutionary sorting across generations is slow, Georges Canguilhem (194
 
 Change over time does not prove improvement. Motoo Kimura's (1968) **neutral theory** proposed that many molecular (nucleotide or amino-acid) mutations are selectively neutral: newly arising neutral variants can be lost through random **genetic drift**, while those variants that reach fixation become substitutions in finite populations (Kimura 1968).
 
-Picture a small island holding $N \ge 1$ individuals, where each carries two copies of a gene, making $2N$ copies across the whole island (the **census copy count**). Suppose no fresh mutations arrive to replace types that drop out. Each generation copies types blindly for the next round; purely by luck some versions thin out and vanish until every surviving copy comes from one ancestor and random change halts.
+On a small island holding $N \ge 1$ individuals, each carries two copies of a gene, making $2N$ copies across the whole island (the **census copy count**). With no fresh mutations arriving to replace types that drop out, each generation copies types blindly for the next round; purely by luck some versions thin out and vanish until every surviving copy comes from one ancestor and random change halts.
 
 Notice two clean questions in that story: how widely allele shares bounce from one generation to the next, and how likely one brand-new neutral copy is to take over the whole island. In genetics terminology, permanent single-ancestor takeover is called **fixation** inside an **absorbing** neutral-drift model (such as Wright–Fisher or Moran copying).
 
@@ -238,7 +238,7 @@ In small organizations, routine staff turnover creates similar random drift, fix
 
 ## 4. W. Ross Ashby's Law of Requisite Variety
 
-W. Ross Ashby (1956) answered that question in *An Introduction to Cybernetics* with the **Law of Requisite Variety**: only *"variety can destroy variety"* (Ashby 1956). Think of **variety** simply as the count of distinct states a system or controller can tell apart and act on, measured in yes/no binary choices (**bits**, $\mathcal{V} = \log\_2 |S\_{\mathrm{set}}|$, so $2$ states take $1$ bit and $4$ take $2$ bits).
+W. Ross Ashby (1956) answered that question in *An Introduction to Cybernetics* with the **Law of Requisite Variety**: only *"variety can destroy variety"* (Ashby 1956). Here **variety** counts the distinct states a system or controller can tell apart and act on, measured in yes/no binary choices (**bits**, $\mathcal{V} = \log\_2 |S\_{\mathrm{set}}|$, so $2$ states take $1$ bit and $4$ take $2$ bits).
 
 Test how regulation destroys variety on a $2 \times 2$ thermostat before reading set notation. A room faces two weather shocks (`cold snap` $d\_1$ and `heatwave` $d\_2$), and a thermostat chooses between two responses (`heat` $r\_1$ and `cool` $r\_2$):
 
@@ -279,7 +279,7 @@ High disturbance count $\mathcal{V}\_D$ does not overload a queue by itself when
 
 ## 5. Artificial Selection as the Biological Root of Goodhart's Law
 
-Consider a stylized dairy-selection example in which a breeder picks cows solely for single-lactation milk volume and inadvertently breeds a lame, exhausted, short-lived herd. Academic research shows a parallel vulnerability: across 44 social and behavioral science reviews (1960–2011), mean statistical power to detect small effects ($d = 0.2$ at $\alpha = 0.05$) was 0.24, while an evolutionary agent-based model rewarding publication count elevated false discovery rates and degraded methodological effort, with effort still declining even when replication rate was fixed at 50% (Smaldino & McElreath 2016). Extending that simulated incentive by structural analogy to grant agencies that reward counts and headline findings explains how intense selection erodes method quality.
+Picking cows solely for single-lactation milk volume in a stylized dairy-selection example inadvertently breeds a lame, exhausted, short-lived herd. Academic research shows a parallel vulnerability: across 44 social and behavioral science reviews (1960–2011), mean statistical power to detect small effects ($d = 0.2$ at $\alpha = 0.05$) was 0.24, while an evolutionary agent-based model rewarding publication count elevated false discovery rates and degraded methodological effort, with effort still declining even when replication rate was fixed at 50% (Smaldino & McElreath 2016). Extending that simulated incentive by structural analogy to grant agencies that reward counts and headline findings explains how intense selection erodes method quality.
 
 Jay Lush (1937) laid the quantitative basis for the **breeder's equation**, linking parental selection to generational trait response. Under modern conditions giving non-negative covariance between additive breeding value and non-additive plus environmental residuals ($\mathrm{Cov}(A, D + E) \ge 0$), let $h^2 = V\_A / V\_P \in [0, 1]$ denote narrow-sense heritability with $\sigma\_P = \sqrt{V\_P} > 0$.
 
@@ -301,7 +301,7 @@ Separately from buffer erosion, suppose as an extra assumption that sustained se
 
 Selection acts across competing organizations, not only inside one unit. Whenever avoided calm-year reserve upkeep exceeds any calm-period benefit of holding reserves (such as a resilience or contracting premium), dropping reserves saves net calm costs and lets unbuffered rivals outgrow prudent peers unless an external rule offsets that edge.
 
-Picture discrete yearly compounding first in purely symbolic terms. Suppose during each calm season, unbuffered rivals grow by a positive baseline factor $1 + g\_0 > 0$, while prudent stewards pay discrete fractional reserve upkeep $c\_{\mathrm{step}} \in (0, 1)$ per season and grow by $(1 + g\_0)(1 - c\_{\mathrm{step}})$.
+Take discrete yearly compounding first in purely symbolic terms. During each calm season, let unbuffered rivals grow by a positive baseline factor $1 + g\_0 > 0$, while prudent stewards pay discrete fractional reserve upkeep $c\_{\mathrm{step}} \in (0, 1)$ per season and grow by $(1 + g\_0)(1 - c\_{\mathrm{step}})$.
 
 Starting from any interior initial prudent share $x\_0 \in (0, 1)$, write initial odds as $O\_0 := x\_0 / (1 - x\_0)$. After integer $T \ge 1$ consecutive quiet seasons, prudent-to-reckless odds shrink to $O\_0 (1 - c\_{\mathrm{step}})^T < O\_0$. Converting those odds back into population share drops prudent share strictly below $x\_0$, to $O\_0 (1 - c\_{\mathrm{step}})^T / [1 + O\_0 (1 - c\_{\mathrm{step}})^T]$, before a single crisis arrives.
 
@@ -319,7 +319,7 @@ Under limited liability ($q\_{\mathrm{net}} = 0$) or weak surcharges ($0 \le q\_
 
 #### Optional stochastic extension
 
-Suppose memoryless Poisson shocks arrive with mean wait $T\_{\mathrm{shock}} > 0$ ($\tau\_{\mathrm{shock}} \sim \mathrm{Exp}(1/T\_{\mathrm{shock}})$), eliminating unbuffered units on first impact. Asking whether calm stripping breaches $x\_1$ before that first shock strikes expresses the binary **breach probability** as a power of the odds ratio:
+When memoryless Poisson shocks arrive with mean wait $T\_{\mathrm{shock}} > 0$ ($\tau\_{\mathrm{shock}} \sim \mathrm{Exp}(1/T\_{\mathrm{shock}})$), eliminating unbuffered units on first impact, asking whether calm stripping breaches $x\_1$ before that first shock strikes expresses the binary **breach probability** as a power of the odds ratio:
 
 **Proposition (threshold crossing before first shock, exponential case).** For any positive warning threshold $0 < x\_1 < x\_0 < 1$ and $\gamma\_{\mathrm{select}} = c - q\_{\mathrm{net}} > 0$, the probability that prudent share sinks past $x\_1$ before the first shock strikes is:
 

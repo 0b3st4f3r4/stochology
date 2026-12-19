@@ -18,7 +18,7 @@
 
 ## From blueprint to running case
 
-A safeguard only earns trust when it holds up under ordinary work pressure. Imagine a shared clinic and emergency storehouse called *The Community and the Reserve*. Each shift brings a wave of patients and supply requests that can surge unpredictably, while notebooks arrive late, some families never appear in the log, and tired staff absorb the strain.
+A safeguard only earns trust when it holds up under ordinary work pressure. Inside *The Community and the Reserve*, a shared clinic and emergency storehouse, each shift brings a wave of patients and supply requests that can surge unpredictably, while notebooks arrive late, some families never appear in the log, and tired staff absorb the strain.
 
 On paper, managers are often pushed to trim spare stock so supplies match typical recorded demand. Yet in a simplified shift with no mid-shift resupply and no extra drains where every unit of unmet demand draws one unit straight from stock without rationing, demand reaching or exceeding shift capacity plus remaining physical stock drives ending reserves to or below zero, emptying the shelves permanently. More generally, ruin occurs whenever ending stock reaches or drops below zero. That shortfall never disappears cleanly: unrecorded households are left waiting outside, and frontline workers carry emergency overload.
 
@@ -50,7 +50,7 @@ The dashed box at the bottom is strictly a retrospective summary of a completed 
 
 ### The starting trap (Chapter 42)
 
-Picture a manager ordering supplies strictly for the average shift recorded in the clinic ledger. That rule does not fill missing rows with zero; instead, it treats recorded households as representative of everyone, trims spare shelves as waste, and cannot recover once physical reserve stock $R\_t$ reaches zero ($R\_{t+1} \le 0$).
+Ordering supplies strictly for the average shift recorded in the clinic ledger looks tidy on paper. Yet that rule does not fill missing rows with zero; instead, it treats recorded households as representative of everyone, trims spare shelves as waste, and cannot recover once physical reserve stock $R\_t$ reaches zero ($R\_{t+1} \le 0$).
 
 Before **any** candidate action can proceed (including an admissible pause or reversible probe), independent reviewers must seal candidate-specific proof covering the affected recipients and time horizon confirming that harm will not be exported onto neighbors. Without that pre-action seal, the action is barred, while any spillover observed afterward enters only the retrospective diagnosis. Under that universal non-export seal, and with epistemic and governance checks still active, dropping extra survival buffer is permissible only under strict limits. Actions must be strictly reversible, hard budgets must keep irreversible ruin unreachable, and reversible shortfall costs must be either linear in shortfall size or outweighed by the cost of holding stock.
 

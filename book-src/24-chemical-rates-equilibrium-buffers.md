@@ -130,7 +130,7 @@
 
 An emergency pharmacist notices blood-gas acidity readings staying calm for hours while a patient's detoxifying reserve drains out of sight, until a single extra dose triggers sudden organ collapse. Meanwhile, a public agency digitizes every intake form yet stays locked in the same backlog because nothing changed its underlying statutory bottlenecks. Why can steady gauges mask near-empty reserves, and why does speeding up one bottleneck fail to change where an unbalanced system ends up?
 
-Think of a diamond on a jeweler's counter: why does it not crumble into graphite at room temperature, even though graphite sits at a lower Gibbs free energy ($\Delta G^\circ = G\_{\mathrm{graphite}}^\circ - G\_{\mathrm{diamond}}^\circ < 0$)?
+Why does a diamond on a jeweler's counter not crumble into graphite at room temperature, even though graphite sits at a lower Gibbs free energy ($\Delta G^\circ = G\_{\mathrm{graphite}}^\circ - G\_{\mathrm{diamond}}^\circ < 0$)?
 
 Both puzzles confuse where a system wants to go with how fast a **bottleneck** lets it move. **Thermodynamics** settles whether a change is favorable overall ($\Delta G < 0$) and where equilibrium lies. **Kinetics** governs reaction speed across the slowest hill along the path, the **activation energy** barrier $E\_a$. A diamond is energetically eager to become graphite, yet sits locked for ages behind a massive chemical hill.
 
@@ -163,7 +163,7 @@ Conversely, racing ahead ($k\_p \gg k\_{\mathrm{off}}^{\mathrm{self}}$) flattens
 
 ## 3. Dynamic Equilibrium and Le Chatelier's Principle
 
-Think of a busy café holding ten seated customers where one person walks in and one person walks out every minute. The headcount stays steady at ten, not because everyone froze like statues, but because opposing streams match. Chemical equilibrium is **dynamic balance**, never static immobility.
+Inside a busy café holding ten seated customers, one person walks in and one person walks out every minute. The headcount stays steady at ten, not because everyone froze like statues, but because opposing streams match. Chemical equilibrium is **dynamic balance**, never static immobility.
 
 Counting individual molecules directly is impractical, so chemists group them in **moles** (one mole holds Avogadro's exact number $N\_A = 6.02214076 \times 10^{23}$ particles; BIPM 2019) and track **molar concentration** $[X]$ ($\text{M}$, moles per litre of solution). Forward reaction speed rises with how often molecules of $A$ and $B$ collide ($[A]\cdot[B]$), and balance settles when forward collisions match reverse breakups.
 
@@ -185,7 +185,7 @@ $$\mathrm{pH} = \mathrm{p}K\_{\mathrm{a}} + \log\_{10}\\!\left(\frac{[A^-]}{[HA]
 
 Solution $\mathrm{pH}$ therefore shifts logarithmically around the pair's midpoint $\mathrm{p}K\_{\mathrm{a}}$ according to the ratio of base-sponge ($A^-$) to acid-sponge ($HA$). When both forms sit equal, the log term vanishes and $\mathrm{pH} = \mathrm{p}K\_{\mathrm{a}}$.
 
-To gauge how hard the sponge resists nudges before introducing derivatives, picture adding a small step $\Delta B$ of strong base and tracking the resulting step $\Delta\mathrm{pH}$. Taking the infinitesimal slope $\frac{dB}{d\mathrm{pH}}$, Donald Van Slyke (1922) defined **buffer capacity** $\beta(\mathrm{pH})$ ($\text{mol}\cdot\text{L}^{-1}\cdot\mathrm{pH}^{-1}$) as the constant-volume base increment $dB$ ($\text{mol}\cdot\text{L}^{-1}$) needed to move $\mathrm{pH}$ by one unit, given conserved total buffer stock $C\_{\mathrm{buf}} = [HA] + [A^-] > 0$ ($\text{M}$) and hydroxide $[OH^-]$:
+Gauging how hard the sponge resists nudges before introducing derivatives means adding a small step $\Delta B$ of strong base and tracking the resulting step $\Delta\mathrm{pH}$. Taking the infinitesimal slope $\frac{dB}{d\mathrm{pH}}$, Donald Van Slyke (1922) defined **buffer capacity** $\beta(\mathrm{pH})$ ($\text{mol}\cdot\text{L}^{-1}\cdot\mathrm{pH}^{-1}$) as the constant-volume base increment $dB$ ($\text{mol}\cdot\text{L}^{-1}$) needed to move $\mathrm{pH}$ by one unit, given conserved total buffer stock $C\_{\mathrm{buf}} = [HA] + [A^-] > 0$ ($\text{M}$) and hydroxide $[OH^-]$:
 
 $$\beta(\mathrm{pH}) = \frac{dB}{d\mathrm{pH}} = (\ln 10) \left( [H^+] + [OH^-] + \frac{C\_{\mathrm{buf}} K\_{\mathrm{a}} [H^+]}{(K\_{\mathrm{a}} + [H^+])^2} \right),$$
 
@@ -210,7 +210,7 @@ Over time, chronic overload, moral distress, and **institutional betrayal** (whe
 
 ## 6. Metabolic Clearance Saturation and Finite-Band Limits
 
-Picture a highway tollbooth whose crew can wave through at most ten cars per minute. Below capacity, cars pass quickly; once arriving traffic climbs toward ten cars per minute, wait lines explode hyperbolically. In biochemistry, when substrate molecules far outnumber enzyme sites, busy enzyme complexes settle rapidly into a steady balance ($d[ES]/dt \approx 0$) while total substrate shifts slowly, a balance chemists call the **quasi-steady-state approximation (QSSA)**.
+At a highway tollbooth whose crew can wave through at most ten cars per minute, cars pass quickly below capacity; once arriving traffic climbs toward ten cars per minute, wait lines explode hyperbolically. In biochemistry, when substrate molecules far outnumber enzyme sites, busy enzyme complexes settle rapidly into a steady balance ($d[ES]/dt \approx 0$) while total substrate shifts slowly, a balance chemists call the **quasi-steady-state approximation (QSSA)**.
 
 The rate law of Leonor Michaelis and Maud Menten (1913), rederived by Briggs and Haldane (1925), holds under that Briggs–Haldane regime: substrate excess over total enzyme ($[E]\_0 \ll C + K\_m$), negligible product reversal ($[P] \approx 0$ or $k\_{-2} = 0$), quasi-steady intermediate balance ($d[ES]/dt \approx 0$), and zero inhibition. An enzyme clearing concentration $C \ge 0$ ($\text{M}$) operates at velocity $v(C) = V\_{\max} C / (K\_m + C)$, where $V\_{\max} > 0$ ($\text{M}\cdot\text{s}^{-1}$) is maximum clearance speed and $K\_m > 0$ ($\text{M}$) gives half-ceiling speed ($v(K\_m) = \frac{1}{2} V\_{\max}$). Clearance scales nearly proportionally below $K\_m$ ($v(C) \approx (V\_{\max}/K\_m) C$ for $C \ll K\_m$) and flattens against $V\_{\max}$ above it ($C \gg K\_m$).
 

@@ -147,9 +147,9 @@
 
 [Chapter 01](01-deciding-without-knowing.md) weighed acting early against waiting when potential loss $L$ stood still as a single benchmark number. In real communities, however, losses rarely hold still at one fixed sum: a week of quiet days can sit in the same ledger as a sudden flood, surge, or grid overload.
 
-Picture a neighborhood clinic or municipal bus corridor staffed strictly to its average daily load. Most Tuesday afternoons run smoothly, yet winter flu spikes or bus bunching leave patients waiting in packed hallways and commuters stranded at rain-soaked stops while monthly averages look calm on an administrative dashboard.
+Staffing a neighborhood clinic or municipal bus corridor strictly to its average daily load looks tidy on paper. Most Tuesday afternoons run smoothly, yet winter flu spikes or bus bunching leave patients waiting in packed hallways and commuters stranded at rain-soaked stops while monthly averages look calm on an administrative dashboard.
 
-The same distortion hits shared hazard pools and industrial fire cover. Suppose an underwriting desk or mutual reserve sets per-incident buffers around historical average claim severity, leaving a balanced sheet on paper until one complex plant burns for more than the entire pool holds, harming workers, surrounding households, and supply chains well beyond the payer's ledger.
+The same distortion hits shared hazard pools and industrial fire cover. When an underwriting desk or mutual reserve sets per-incident buffers around historical average claim severity, the sheet balances on paper until one complex plant burns for more than the entire pool holds, harming workers, surrounding households, and supply chains well beyond the payer's ledger.
 
 ### What the mean measures, and what the median holds still
 
@@ -181,7 +181,7 @@ Since $n \ge 3$, the middle rank sits at $(n - 1)$ or below, so the median equal
 
 ### Why curved overload hurts more than its average
 
-Planning around an average breaks even more sharply once physical damage bends upward with overload. Imagine three distinct cost curves across varying load $x$:
+Planning around an average breaks even more sharply once physical damage bends upward with overload. Across varying load $x$, three distinct cost curves separate the cases:
 
 1. **Straight-line (linear) harm ($\phi(x) = a + cx$):** each extra rider, patient, or kilowatt above baseline adds the exact same extra harm $c$.
 2. **Downward-curving (concave) harm:** each added unit of shock meets built-in slack or saturation that softens marginal injury.
@@ -223,7 +223,7 @@ Since $\phi(\bar{X}) = (b + \delta)^2$, subtracting leaves $\Delta\_J = (n - 1)\
 Three structural boundaries mark what Jensen's gap can and cannot tell you:
 
 1. **Flat active segments, non-strict hinges, and mixed curvature ($\Delta\_J \le 0$ vs. $\Delta\_J > 0$):** Equality $\Delta\_J = 0$ does not require $X$ to be constant or $\phi$ to be globally straight; it holds whenever $\phi$ traces a straight line across the range $X$ actually visits. Conversely, strict convexity is **sufficient, not necessary**, for $\Delta\_J > 0$: a threshold penalty $\phi(x) = \max(0, x - t)$ is flat below $t$ and linear above $t$, yet creates $\Delta\_J > 0$ once loads cross both sides of $t$. Purely concave functions reverse the inequality, making harm at the average an upper bound rather than an understatement.
-2. **Tails and moments in plain words:** Outcomes whose extreme probabilities decay rapidly have a **light tail** (or stay **bounded** inside fixed limits), whereas systems where extreme surges remain non-negligible far from the middle have a **heavy tail**. A **moment** averages powers of outcomes: the first moment is the mean ($\mathbb{E}[X]$), the second moment averages squared outcomes ($\mathbb{E}[X^2]$), and variance measures squared deviations from the mean.
+2. **Tails and moments:** Outcomes whose extreme probabilities decay rapidly have a **light tail** (or stay **bounded** inside fixed limits), whereas systems where extreme surges remain non-negligible far from the middle have a **heavy tail**. A **moment** averages powers of outcomes: the first moment is the mean ($\mathbb{E}[X]$), the second moment averages squared outcomes ($\mathbb{E}[X^2]$), and variance measures squared deviations from the mean.
 3. **Three divergence regimes and tail-index limits:** Consider a non-negative **Pareto survival tail** whose probability of exceeding a large load $x \ge x\_0 > 0$ drops like $x^{-\alpha}$ ($\alpha > 0$), where smaller $\alpha$ means slower decay and heavier extremes. Splitting large loads into doubling bands $(2^j, 2^{j+1}]$ pairs rarer bands (probability shrinking by $2^{-\alpha}$) with larger moment powers $x^r$ (growing by $2^r$), multiplying each band's contribution by $2^{r - \alpha}$. That geometric ratio fixes three regimes (developed formally in [Distribution and Moment](31-distribution-and-moment.md) and [Appendix A](appendix-a-mathematics.md)):
    - For $\alpha > 2$, both population mean ($r = 1$) and variance ($r = 2$) stay finite, keeping quadratic $\Delta\_J$ finite.
    - For $1 < \alpha \le 2$, population mean remains finite while population variance explodes (unless damped by logarithmic boundary factors at $\alpha = 2$), driving quadratic $\Delta\_J = +\infty$.

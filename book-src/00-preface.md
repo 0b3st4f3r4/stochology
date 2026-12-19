@@ -18,7 +18,7 @@
 
 ## The Ground of Aim
 
-Suppose you have to make a real call before knowing how things will turn out. Maybe a storm is coming and a group has to decide whether to leave early or wait for one more forecast. Maybe someone is hurt at work or at home and you have to act before all the facts are on the table.
+Real calls rarely wait until every fact is settled. A storm approaches and a group has to decide whether to leave early or wait for one more forecast; someone is hurt at work or at home and action cannot wait for a full report.
 
 Every time we face a choice like that, there are two opposite ways people try to dodge responsibility.
 
@@ -46,7 +46,7 @@ Every word spoken and every decision made for a group enters that one-way interv
 
 ## The Mirror and the Measure
 
-Think of a difficult conversation with someone you care about or work with closely. Even when you want to be honest, it is easy to get trapped in the mirror of how the other person might react, trying to script both what you say and the exact impression that lands in their mind.
+In a difficult conversation with someone you care about or work with closely, even an honest wish to connect easily slips into the mirror of how the other person might react, trying to script both what you say and the exact impression that lands in their mind.
 
 Demanding that the portrait formed inside someone else's head match our exact wish is a quiet punishment we inflict on ourselves. Being understood by another free person is completely different from controlling how they understand us.
 
@@ -62,7 +62,7 @@ Inner discipline cannot replace safe tools, fair pay, or real reserves. Separati
 
 When we forget the boundary between honest aim and controlling reception, shared life turns into surveillance. We stop looking at the world to learn and start staring at scoreboards to manage appearances.
 
-Suppose a neighborhood clinic or public school starts tracking waiting times or test scores to spot bottlenecks and help staff. That measure begins as a helpful window into the world. Yet the moment administrators turn that single score into a rigid quota that decides funding, jobs, or bonuses, everyone adapts to the number instead of the real work: complex patients get rushed out the door, or hard subjects get skipped so scores look tidy on paper.
+When a neighborhood clinic or public school starts tracking waiting times or test scores to spot bottlenecks and help staff, that measure begins as a helpful window into the world. Yet the moment administrators turn that single score into a rigid quota that decides funding, jobs, or bonuses, everyone adapts to the number instead of the real work: complex patients get rushed out the door, or hard subjects get skipped so scores look tidy on paper.
 
 Two independent traditions, together with a famous audit-literature condensation, trace how this happens. Charles Goodhart (1975) observed that a statistical regularity established under one regime tends to collapse once pressure is placed on it for control, a warning Marilyn Strathern (1997) condensed into the maxim that when a measure becomes a target, it ceases to be a good measure. Independently in social evaluation, Donald Campbell (1979) showed that the more any quantitative social indicator is used for high-stakes decisions, the more it faces pressure to corrupt the very social process it was meant to monitor.
 
@@ -82,7 +82,7 @@ The second trap mistakes every sharp disagreement for open enmity. In shared wor
 
 To see why friction is not sickness, consider how living bodies work. Georges Canguilhem (1943/1966) showed that biological health does not mean matching a rigid, frozen average on a chart; real health lives in the **leeway** an organism keeps to absorb shocks and adapt when the environment shifts. Without treating society as a literal organism (an analogy Canguilhem himself rejected), we can borrow that structural distinction for community life: preserving leeway means accepting the gap between who we are and how others read us, without giving up honest speech.
 
-What about records and beliefs that flatly collide? Suppose two shift logs at a workshop or water station report opposite readings for the same valve on the same afternoon. Nobody has inspected the pipe yet, so the **Archive** holds two clashing claims.
+What about records and beliefs that flatly collide? Two shift logs at a workshop or water station might report opposite readings for the same valve on the same afternoon. Nobody has inspected the pipe yet, so the **Archive** holds two clashing claims.
 
 In classical textbook logic, a single contradiction breaks the whole system through what logicians call the **Principle of Explosion**: once you accept a statement and its flat opposite together, classical rules let you derive any claim at all, true or absurd. Everyday common sense knows better than to throw away every fact just because one corner of a notebook has a conflict.
 
@@ -108,11 +108,11 @@ In everyday work chains and close relationships, this bad faith often arrives as
 
 When outcomes turn sour, bad faith also twists how we judge skill and blame. Evaluators can let the outcome shape how harshly or favorably they rate a decision even when all information available before the choice was identical, a distortion Baron and Hershey (1988) documented experimentally as **outcome bias**. That cognitive distortion sits beside a deeper philosophical problem: Thomas Nagel (1979) examined how resultant luck enters moral assessment when outcomes diverge despite identical intent, and Bernard Williams (1981) analyzed non-punitive **agent-regret** for real harm without simple fault, showing why neither problem collapses into the other.
 
-To see why judging purely by outcome ruins both fairness and safety, picture four simple cases of an archer or an emergency driver:
+To see why judging purely by outcome ruins both fairness and safety, compare four simple cases of an archer or an emergency driver:
 
 - First, a careful driver checks the brakes, slows for fog, and still gets hit by an unexpected landslide. That is **skill undone by bad luck**, not negligence.
 - Second, a reckless driver speeds blindfolded and crashes. That is **incompetence followed by failure**, where blame clearly belongs.
-- Third, a reckless driver speeds blindfolded and happens to reach the clinic safely because every traffic light turned green by sheer chance. Or picture a skilled archer whose arrow gets blown off course by a sudden gust, only to be blown right back onto the bullseye by a second opposite gust. That is **lucky accuracy**, not real mastery.
+- Third, a reckless driver speeds blindfolded and happens to reach the clinic safely because every traffic light turned green by sheer chance. Or take a skilled archer whose arrow gets blown off course by a sudden gust, only to be blown right back onto the bullseye by a second opposite gust. That is **lucky accuracy**, not real mastery.
 - Fourth, a prepared driver reads the road carefully and arrives safely *because* of that skill.
 
 Epistemologist Ernest Sosa (2007) separated these four cases cleanly by distinguishing accuracy (hitting the mark, our *skopós*), adroitness (real skill in aiming, our *télos*), and **aptness** (hitting the mark *because* of that skill, rather than through a double accident of wind). Treating lucky recklessness as genius, or punishing honest preparation hit by bad luck, destroys accountability and teaches everyone to gamble quietly with other people's lives.
@@ -153,7 +153,7 @@ In everyday life, this asymmetric trap is what we call **cognitive precarization
 
 To see the difference, compare two simple arrangements. In genuine **composition**, two neighborhood workshops agree to share tools, set safety standards together, and revise the schedule whenever either side sees a hazard. In **subsumption**, one side controls the rules from behind a screen while presenting the deal as an equal partnership.
 
-Consider a concrete example: an automated shift-dispatch schedule for delivery riders or clinic aides. On the surface, it looks like a neutral matching board where independent schedules meet (composition). In reality, one party writes the hidden scoring weights, penalizes anyone who refuses a bad slot, and dumps all idle waiting risk and physical wear onto the workers (subsumption).
+An automated shift-dispatch schedule for delivery riders or clinic aides makes this concrete. On the surface, it looks like a neutral matching board where independent schedules meet (composition). In reality, one party writes the hidden scoring weights, penalizes anyone who refuses a bad slot, and dumps all idle waiting risk and physical wear onto the workers (subsumption).
 
 Market propaganda routinely sells subsumption as "flexibility", "free choice", or "being your own boss". Calling one-sided risk shifting "freedom" leaves the inequality intact; it dresses up old subordination so social relations once again look like neutral facts of nature or technology (Marx 1867). Beyond familiar material exploitation and coloniality, domination carries this epistemic layer that falsifies how people coordinate (Marx & Engels 1845/1932; Rivera Cusicanqui 2012).
 
@@ -169,7 +169,7 @@ Earlier in this prologue, we followed an archer's arrow flying through crosswind
 
 **Recognition** starts from provisional comparisons (treat two cases alike for a moment so we can listen) in order to uncover real differences without erasing what pushes back. **Capture** does the reverse: it takes real differences and forces everyone into one sealed grid, silencing whoever does not fit. Neither science nor art is automatically immune: each recognizes when it submits to its own limits, and each captures when it repeats its own frame without friction.
 
-Before any crosswind hits the shot in flight, the **Arrow Test** asks where the rules already point in a concrete case. Picture a hospital triage sheet or a school grading rubric. Does it leave exposed patients, students, or workers with real power to reopen and revise the frame while institutions absorb the cost of adjusting, or is it a locked box that forces diverse lives into a single mold while pushing failure downward? Crucially, the Arrow Test is not a self-certified memo or a box-ticking form; it must remain testable against actual reopening power and measurable cost-shifting.
+Before any crosswind hits the shot in flight, the **Arrow Test** asks where the rules already point in a concrete case, such as a hospital triage sheet or a school grading rubric. Does it leave exposed patients, students, or workers with real power to reopen and revise the frame while institutions absorb the cost of adjusting, or is it a locked box that forces diverse lives into a single mold while pushing failure downward? Crucially, the Arrow Test is not a self-certified memo or a box-ticking form; it must remain testable against actual reopening power and measurable cost-shifting.
 
 Directing shared life exists to secure the free exercise of reason rather than govern bodies through fear (Spinoza 2007 [1670]). Free cooperation builds on horizontal federation and mandated delegates who can be recalled by those who live with the results (Proudhon 1863/1979), alongside everyday mutual aid (Kropotkin 1902).
 
@@ -181,9 +181,9 @@ Putting these six movements together leaves one decisive practical question. If 
 
 ## The Weakest Link and the Crossing
 
-Imagine inspecting a town's water treatment plant. The filing cabinets are spotless, every weekly audit form is signed on time, and the laboratory displays brand-new instruments. Yet the chlorine tank sits bone dry.
+Inspecting a town's water treatment plant reveals the trap immediately: the filing cabinets are spotless, every weekly audit form is signed on time, and the laboratory displays brand-new instruments, yet the chlorine tank sits bone dry.
 
-No amount of tidy paperwork can clean contaminated water. Or picture building a bicycle: it needs both a sturdy frame and working wheels in a fixed proportion; painting the frame twice or bolting on an extra handlebar never replaces a missing wheel.
+No amount of tidy paperwork can clean contaminated water. Building a bicycle follows the same rule: it needs both a sturdy frame and working wheels in a fixed proportion; painting the frame twice or bolting on an extra handlebar never replaces a missing wheel.
 
 From everyday dialogue to public institutions, whenever choices are irreversible, risk total ruin, or push harm onto neighbors, what keeps common life standing cannot be averaged away. Economist Wassily Leontief (1941) modeled production with fixed ingredients that cannot substitute for one another, giving us a clear **weakest-link logic**: the whole setup is constrained by whichever essential ingredient runs lowest. Technical polish cannot offset an exhausted reserve once irreversible time runs down (Georgescu-Roegen 1971), abundance in one room cannot cleanse a betrayed word in another, and internal efficiency never excuses dumping ruin over the fence onto someone else. When delay threatens collapse, practical steadiness lies in grasping the decisive link that holds the whole chain together (Lenin 1975 [1902/1918]).
 

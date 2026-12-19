@@ -164,7 +164,7 @@
 
 ## 1. Three protections: The Nuclear Triad
 
-Picture a night-shift operator standing inside a municipal water-treatment plant in front of a console with three warning lights. Light 1 watches **sensors and lab logs**: do the bacterial counts written in the logbook reflect the real river water, or a frozen probe?
+Inside a municipal water-treatment plant at night, an operator faces a console with three warning lights. Light 1 watches **sensors and lab logs**: do the bacterial counts written in the logbook reflect the real river water, or a frozen probe?
 
 Light 2 watches **chlorine tanks and backup power**: how many hours can the plant keep purifying drinking water if a storm cuts the supply road? Light 3 watches **stop-work authority**: can the night technician pull the emergency shutoff when a filter membrane tears without getting overruled or quietly dropped on the next contract?
 
@@ -194,7 +194,7 @@ An end-of-shift dashboard that averages all three safeguard scores computes the 
 
 $$M\_{\mathrm{arith}} = \frac{1}{3}\bigl(S\_{\mathrm{epi}} + S\_{\mathrm{vital}} + S\_{\mathrm{gov}}\bigr)$$
 
-In plain words, add all three scores together and divide by three. On an episode where sensors and governance both reach the full ceiling ($S\_{\mathrm{epi}} = 1$, $S\_{\mathrm{gov}} = 1$) while physical slack hits zero ($S\_{\mathrm{vital}} = 0$), the arithmetic mean still reports a comforting two-thirds:
+Add all three scores together and divide by three. On an episode where sensors and governance both reach the full ceiling ($S\_{\mathrm{epi}} = 1$, $S\_{\mathrm{gov}} = 1$) while physical slack hits zero ($S\_{\mathrm{vital}} = 0$), the arithmetic mean still reports a comforting two-thirds:
 
 $$M\_{\mathrm{arith}}(1, 1, 0) = \frac{1 + 1 + 0}{3} = \frac{2}{3}$$
 
@@ -204,7 +204,7 @@ Inputs that cannot replace one another follow a fixed-proportion rule. Provided 
 
 $$M\_{\mathrm{Leontief}} = \min(S\_{\mathrm{epi}}, S\_{\mathrm{vital}}, S\_{\mathrm{gov}})$$
 
-In plain words, whichever of the three safeguards sits lowest sets the ceiling. The right-angled L-corners in the chapter header diagram show why: pushing one leg outward along an L-corner adds zero height unless the bottleneck leg moves up with it. At $(1, 1, 0)$, the minimum immediately flags total failure: $\min(1, 1, 0) = 0$.
+Whichever of the three safeguards sits lowest sets the ceiling. The right-angled L-corners in the chapter header diagram show why: pushing one leg outward along an L-corner adds zero height unless the bottleneck leg moves up with it. At $(1, 1, 0)$, the minimum immediately flags total failure: $\min(1, 1, 0) = 0$.
 
 Timing separates live protection from audit diagnosis. During a 2:00 a.m. tank drain, a well-governed plant does not compute $M\_{\mathrm{Leontief}}$ before acting; a non-overridable hardware interlock or protected operator trips the stop-work switch directly on Light 2. Only *after* the shift ends does an auditor fold the log into $M\_{\mathrm{Leontief}}$, and a director's override also flags a hidden governance breach behind a nominal green Light 3.
 

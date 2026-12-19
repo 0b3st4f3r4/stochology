@@ -1,6 +1,6 @@
 # Stratum III — The Living Substrate
 
-Picture a living cell spending real chemical energy just to double-check a single copied DNA letter before passing it to its daughter. Now picture a fishing fleet pulling full nets off a coast where the fish stock is quietly collapsing, because bigger boats and better sonar mask how scarce the fish have become.
+A living cell spends real chemical energy just to double-check a single copied DNA letter before passing it to its daughter; off a coast whose fish stock is quietly collapsing, a fishing fleet pulls full nets because bigger boats and better sonar mask how scarce the fish have become.
 
 Both scenes obey the same rule at the living scale: **living systems (and the human archives, treaties, harvests, and genomic catalogs built over them) spend irreversible energy and time to tell things apart, leaving behind structures where removing any single axis triggers a characteristic collapse.**
 
