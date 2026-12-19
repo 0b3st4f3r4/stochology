@@ -72,7 +72,7 @@
 2. **Audit the record ($P\_2$):** Quantify sharply accelerating (hyperbolic) survival compression ($\tau\_{\mathrm{ruin}}$, $\mathrm{TTS}(\rho\_{\mathrm{buf}})$), separate single-reading sentinels from *e*-process alerts, and verify clawback escrow solvency ($W\_{\mathrm{claw}}$) including ordinary stripping savings ($\Delta\pi\_{\mathrm{strip}}$).
 3. **Declare the boundary ($P\_3$):** Enforce Elster's four constitutional precommitment invariants (custody mass-balance, defensive-only release while engaging persistent halt latches, non-self-extending sunsets, independent trustee and $S3^\ast$ escrow enforcement) alongside survival-corruption co-reporting.
 
-An emergency director declares an urgent bypass to skip procurement and safety reviews because stock reserves are down to days. Months of unlogged bleed and chronic overbooking built that crisis long before the sirens rang. When the bypass meant to save a vessel becomes a permanent excuse to silence oversight, what binds the exception?
+Months of unlogged bleed and chronic overbooking build a crisis long before stock reserves drop to days and an emergency director declares an urgent bypass to skip procurement and safety reviews. When the bypass meant to save a vessel becomes a permanent excuse to silence oversight, what binds the exception?
 
 Under laminar flow, guard $T\_5$ paired Stafford Beer's ascending **algedonic signal** (a pain-and-survival bypass jumping straight past middle layers; Beer 1972) with sporadic audit $S3^\ast$ (Beer 1979) so imminent $\mathrm{TTS}\_{\mathrm{survival}} \le \mathrm{TTR}\_{\mathrm{eff}}(\mathcal{I}\_t)$ skips slow filters. Laminar $T\_6$ and $T\_7$ governed routine execution across World, Archive, and Institution ($P = 3$, $n = 7$), yet left open the risk that emergency freezes harden into permanent decrees as buffers tighten.
 
@@ -142,7 +142,7 @@ When permanent emergencies disable consequence, physical and moral deficits spil
 
 Their summary of the largest NHS cohort (Williamson et al. 2023, $n = 12{,}965$) reports betrayal adjusted odds ratios (**AOR**, where values above $1$ indicate higher odds after adjusting for covariates) of 2.8 (95% CI 2.3–3.3) for PTSD, 2.2 (95% CI 1.8–2.6) for depression, and 2.4 (95% CI 2.1–2.7) for anxiety.
 
-Commission AORs reach 2.9 (95% CI 2.2–3.8), 2.5 (95% CI 2.0–3.0), and 2.5 (95% CI 1.9–3.3; all $p < .001$). Importantly, upstream austerity and institutional double binds ($R\_2$) push frontline staff into impossible forced choices; those figures diagnose structural betrayal, never individual moral weakness.
+Commission AORs reach 2.9 (95% CI 2.2–3.8), 2.5 (95% CI 2.0–3.0), and 2.5 (95% CI 1.9–3.3; all $p < .001$). Upstream austerity and institutional double binds ($R\_2$) push frontline staff into impossible forced choices; those figures diagnose structural betrayal, never individual moral weakness.
 
 **Research blind spots.** Mapping 2,765 Web of Science publications (1961–2026, 5,497 **co-citation** links counting papers cited together, **modularity** $Q = 0.73$ measuring cluster separation, mean **silhouette** $S = 0.74$ measuring cluster tightness; $S \ne S\_a, S3^\ast$), Bornemann-Cimenti et al. (2026) refuse to reduce moral injury to individual burnout.
 

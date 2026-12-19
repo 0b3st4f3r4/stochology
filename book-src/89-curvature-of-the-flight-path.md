@@ -52,7 +52,7 @@
 2. **Audit the record ($P\_2$):** Replace uncalibrated averages and $\mathrm{VaR}$ with Jensen convexity gaps $\Delta\_J$, strictly proper $\mathrm{CRPS}$ on $\mathcal{P}\_1$, Hill tail classification, coherent $\mathrm{CVaR}\_p$, and scale-invariant box checks.
 3. **Declare the boundary ($P\_3$):** Separate unit-cube bottleneck inversion from Ordinal Level Comparability ($\mathrm{OLC}$) and isolate contractual caps $X \wedge K$ that export excess loss onto external reception perimeters.
 
-A clinic collapses three triage notes into a single average score while a flood agency quotes only "average annual damage" to size a levee. When losses curve steeply upward and a single score hides the gap between mild and catastrophic days, which physical threshold did the arithmetic erase?
+Collapsing three triage notes into a single average score, or sizing a levee solely from "average annual damage," strips out the upper tail and steep curvature of real harm. When losses curve steeply upward and a single score hides the gap between mild and catastrophic days, which physical threshold did the arithmetic erase?
 
 Once `T1`–`T3` close $S\_{\mathrm{epi}}$ and pass records $O\_t$, carrying **missing-not-at-random (`MNAR`)** bounds (where missingness depends on the hidden value itself) or unbounded upper-tail saturation ($\mathrm{CVaR}\_{p, U} = +\infty$, upper-tail average loss inside the worst $1 - p$ tail), the shot enters **Filter II** (curvature, heavy tails, and scale invariance). On **Vital Margin ($S\_{\mathrm{vital}}$)**, it guards against **Collapse Proposition 2 (*Impotent Lucidity Before Ruin*)** through non-substitutable vital buffers, convexity bounds, and heavy-tail diagnostics. Crossing from Archive ($P\_2$) to Institution ($P\_3$), `T4` writes vital-tail margin $m\_{4,t}$ of $\mathbf{m}\_t$ onto the step tuple $\sigma\_t = (\mathbf{u}\_t, \mathbf{w}\_t, \mathbf{m}\_t)$ (pre-shot commitments $\mathbf{u}\_t$, external contingencies $\mathbf{w}\_t$, and native margins $\mathbf{m}\_t$). Uncalibrated means bend flight downward before release, compounding door bias at framing and missing-data distortion at testing.
 
@@ -95,7 +95,7 @@ After applying native-to-unit charts $\varphi\_a$, let smooth unit-cube recoding
 
 ### Observation 1 (Viable-Box Invariance vs. Chart-Conditional Volume)
 
-Before reading the proof, picture three thermometer dials stretched or compressed along their glass without reversing which temperatures sit higher. Observation 1 shows that rescaling each dial independently leaves yes/no pass thresholds intact: systems clearing every bar before still clear every bar after. Yet it warps the 3D "safe volume" on a dashboard, confusing dial curvature with real physical slack.
+Three thermometer dials, each stretched or compressed along its glass without reversing which temperatures sit higher, capture the geometry behind the proof. Observation 1 shows that rescaling each dial independently leaves yes/no pass thresholds intact: systems clearing every bar before still clear every bar after. Yet it warps the 3D "safe volume" on a dashboard, confusing dial curvature with real physical slack.
 
 Fix a viability threshold $\tau \in (0, 1)$. Strict monotonicity of each $\psi\_a$ commutes with thresholding, mapping $[\tau, 1]^3$ onto $\prod\_{a=1}^{3} [\psi\_a(\tau), 1]$ with pushed-forward Lebesgue volume $\mathrm{Vol}(\tau; \psi) = \prod\_{a=1}^{3}(1 - \psi\_a(\tau))$. Leontief orthant membership, and each per-axis boolean check at $\psi\_a(\tau)$, is therefore **invariant** under independent monotone recodings.
 
@@ -103,7 +103,7 @@ By contrast, Lebesgue volume remains chart-conditional. Matching unscaled volume
 
 In plain 3D geometry, stretching each axis linearly from the top corner via $\psi\_a(x) = \alpha\_a x + (1 - \alpha\_a)$ (affine slope parameters $\alpha\_a \in (0, 1]$, distinct from Pareto tail exponent $\alpha$) multiplies any box's volume by width $\times$ height $\times$ depth scale, the constant Jacobian $\det J\_\psi = \prod\_{a=1}^{3} \alpha\_a$. Inside that top-anchored **restricted affine monoid** (a closed family of linear rescalings fixing $1$), $\det J\_\psi$ scales volume while preserving box-volume ratios $\mathrm{Vol}(\tau\_1; \psi)/\mathrm{Vol}(\tau\_2; \psi) = \bigl((1 - \tau\_1)/(1 - \tau\_2)\bigr)^3$ for arbitrary distinct $(\alpha\_1, \alpha\_2, \alpha\_3) \in (0, 1]^3$ and $\tau\_1, \tau\_2 \in (0, 1)$. *Toy check:* shrinking all three slopes to $0.5$ cuts a box's volume to $0.5^3 = 0.125$, leaving two boxes' ratio unchanged. Note exact volume equality forces $\alpha\_a \equiv 1$, any common slope $\bar{\alpha}\_{\mathrm{aff}} < 1$ breaks $\psi\_a(0) = 0$ and product level sets, and under a common map $\psi\_0$ the ratio $V\_{\min}(\psi\_0(\tau))/V\_{\mathrm{prod}}(\psi\_0(\tau))$ (Proposition 3 below) shifts with $\psi\_0$.
 
-In plain words, stretching each axis dial preserves pass/fail viability boxes identically, yet distorts visual volume unless the product of transformed axis slacks matches the original volume.
+Stretching each axis dial preserves pass/fail viability boxes identically, yet distorts visual volume unless the product of transformed axis slacks matches the original volume.
 
 ### Observation 2 (Common-Map Stability vs. Asymmetric Bottleneck Inversion)
 
@@ -119,7 +119,7 @@ Zero buffers moved, yet every axis rotated through the minimum. Cross-axis $\mat
 
 It also requires simultaneous confidence bands countering finite-sample concave plug-in bias $b\_{\min}(\hat{\theta}) \le 0$ (the sample minimum tends to dip below the true minimum when estimates are noisy). Under the canonical **tied bottleneck set** rule, whenever active axes $a \in \mathcal{A}\_{\mathrm{eval}}$ (empty if no step clears pre-absorption evaluation) tie at $M\_{\mathrm{Leontief}}$ or sit within a declared simultaneous **FWER** (family-wise error rate, controlling the chance of any false alarm) or **Tukey-HSD** (pairwise range test, under normality and independence) band $\delta\_{\mathrm{FWER}} \ge 0$ (distinct from $\delta\_{\mathrm{band}}$ and $\delta\_{\mathrm{status}}$; note additive $\delta\_{\mathrm{FWER}}$ bands are not preserved under nonlinear `OLC` recodings), audits report $\hat{\mathcal{B}}(\delta\_{\mathrm{FWER}}) = \lbrace a \in \mathcal{A}\_{\mathrm{eval}} : \hat{S}\_a \le \hat{M}\_{\mathrm{Leontief}} + \delta\_{\mathrm{FWER}} \rbrace$ rather than fabricating a single binding axis out of noise. Without `OLC`, displays reject bare checkboxes and report **three native-unit values alongside each axis's native failure threshold** (guarding against zero-threshold division; [Ch. 41](41-the-triad-and-the-minimum.md)).
 
-In plain words, unless all three coordinates sit on one common `OLC` scale, naming the "weakest axis" reflects chart curvature rather than operational reality.
+Unless all three coordinates sit on one common `OLC` scale, naming the "weakest axis" reflects chart curvature rather than operational reality.
 
 ### Proposition 3 (Multiplicative Level-Set Reversal and Corner Volume Collapse)
 

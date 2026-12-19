@@ -151,7 +151,7 @@ Permuting Stages (i)–(v) breaks quarantine and soundness in four concrete ways
 
 *Toy trace:* Suppose a step carries one `NaN` margin while the remaining axes sit above $\tau\_{\mathrm{acc}} + \delta\_{\mathrm{band}}$. In canonical order, Stage (iii) catches `MarginMissing`. If Stages (iv) and (v) both jump ahead of Stage (iii), $\mathrm{NaN} < \tau\_{\mathrm{acc}}$ evaluates false and $\mathrm{NaN} < \tau\_{\mathrm{acc}} + \delta\_{\mathrm{band}}$ evaluates false, so the terminal `else` branch falsely stamps the step `Interior`.
 
-In plain words, luck never alters the step verdict inside step $t$, and scrambling the five audit stages destroys safety quarantine.
+Luck never alters the step verdict inside step $t$, and scrambling the five audit stages destroys safety quarantine.
 
 Two impasses separate urgent triage from quarantine.
 
@@ -210,7 +210,7 @@ Under allocation-bias drift $\eta = 0.1 \cdot E\_{32}$ ($E\_{32}$ is the length-
 
 ---
 
-> **Practice audit (no answer key):** Think of the last post-mortem or audit in your institution ($P\_1$). Were pre-action commitments sealed under independent external custody before outcomes landed ($P\_2$), and did limited liability or status discounting erase frontline alarms before the review closed ($P\_3$)?
+> **Practice audit (no answer key):** Review the last post-mortem or audit in your institution ($P\_1$). Were pre-action commitments sealed under independent external custody before outcomes landed ($P\_2$), and did limited liability or status discounting erase frontline alarms before the review closed ($P\_3$)?
 
 ## Bridge
 

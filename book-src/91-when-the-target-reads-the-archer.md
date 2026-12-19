@@ -70,7 +70,7 @@
 2. **Audit the record ($P\_2$):** Screen rules offline with block-debiased `CORP-PAV` calibration, Invariant Causal Prediction preconditions, anchored discrepancy bounds, and exact performative contraction thresholds ($\beta\_{\mathrm{joint}}$ vs. $L\_y$).
 3. **Declare the boundary ($P\_3$):** Separate legitimate subordinated rule freezes and low-powered probes from coercive control over listeners ($R\_1$, $R\_3$) and cross-perimeter burden shifting ($\Theta\_{\mathrm{basin}}$).
 
-A city leadership office publishes the exact checklist used to grade school safety and ambulance response times. Executives claim the numbers drive accountability, yet within one quarter frontline teams are pressured to hit the checklist metrics while quiet emergencies wait off the clock and poorer neighborhoods bear the missed calls. Once the target reads your rulebook, how do you stop feedback from turning your safeguard into a game?
+The moment a city leadership office publishes the exact checklist used to grade school safety and ambulance response times, the rulebook stops being a passive mirror. Executives claim the numbers drive accountability, yet within one quarter frontline teams are pressured to hit the checklist metrics while quiet emergencies wait off the clock and poorer neighborhoods bear the missed calls. Once the target reads your rulebook, how do you stop feedback from turning your safeguard into a game?
 
 After $T\_5$ prices survival clocks against recovery latency, `write <Scope>` crosses from Institution ($P\_3$) to World ($P\_1$) at $T\_6$ (**Filter III**, $S\_{\mathrm{gov}}$). **Gate 1** ($g\_{\text{ex-ante}, t}$) runs **offline** between shifts so live execution stays light and free from alert overload.
 
@@ -162,7 +162,7 @@ $$R^\ast = \max\bigl(R\_{\mathrm{floor}},\, R\_{\mathrm{ref}}(\kappa\_{\mathrm{p
 
 Here $R\_{\mathrm{ref}} > 0$ is a pre-anchored physical scale, weights $\kappa\_{\mathrm{prec}}, c\_{\mathrm{urgent}} > 0$ are distinct from contraction $\kappa\_{\mathrm{RRM}}$, and $R^\ast$ is distinct from Ethical Refusals $R\_1, R\_3$. The survival-and-impairment floor $R\_{\mathrm{floor}} := \max(B\_{\mathrm{req}} + \Delta B\_{\mathrm{safe}}, B\_{\mathrm{tail}})$ satisfies strict $R\_{\mathrm{floor}} > B\_{\mathrm{req}}$ when safety buffer $\Delta B\_{\mathrm{safe}} > 0$ (or $B\_{\mathrm{tail}} > B\_{\mathrm{req}}$) and requires **impairment share $c\_{\mathrm{imp}} \in [0, 1)$**. Whenever $B\_{\mathrm{tail}}$ includes heavy-tail **$\mathrm{CVaR}\_p$** (average loss inside the worst $p$-share tail), finite mean requires $\alpha > 1$ (with $1 < \alpha \le 2$ the heavy-tail infinite-variance band where $\mathrm{CVaR}\_p$ stays finite; at $\alpha \le 1$, $\mathrm{CVaR}\_p = +\infty$ disables hoarding audits). Brake 2 never rations live reserves ex ante and remains subordinate to $\mathrm{TTS}\_{\mathrm{survival}} > \mathrm{TTR}\_{\mathrm{eff}}$.
 
-In short, offline $\mathrm{DRO}$ fences yesterday's world, so any rule moving people past that fence escapes the safety guarantee.
+Offline $\mathrm{DRO}$ fences yesterday's world, so any rule moving people past that fence escapes the safety guarantee.
 
 ### Observation 2 (Non-Contractive Oscillation and Divergence)
 
@@ -197,7 +197,7 @@ $$0 < \eta\_{\mathrm{step}} < \frac{2(1 + \lambda)}{1 + \lambda - \varepsilon} \
 
 *Toy check:* at $\lambda = 1$ and $\varepsilon = -3$, the upper bound is $2(2)/(2 + 3) = 0.8$; picking $\eta\_{\mathrm{step}} = 0.5$ contracts by factor $0.25$ per step, whereas $\eta\_{\mathrm{step}} = 0.8$ enters a period-2 cycle and $\eta\_{\mathrm{step}} = 0.9$ diverges. Positive step dampening can never stabilize positive feedback $\varepsilon \ge 1 + \lambda$, which requires exogenous randomization under bounded sensitivity/contraction or a Remedy 1 freeze. Empirically, **NAEP** (*National Assessment of Educational Progress*) audits exposing **TAAS** (*Texas Assessment of Academic Skills*) test-drilling (Klein et al. 2000) and UK money targets inducing bank balance-sheet reclassification (Goodhart 1975, 1984) document this gaming divergence.
 
-In plain words, retraining faster on a strongly reactive population turns feedback into a pendulum or explosion unless institutions freeze rule updates under strict sunsets, dampen alternating updates inside the stability window, or lower metric stakes.
+Retraining faster on a strongly reactive population turns feedback into a pendulum or explosion unless institutions freeze rule updates under strict sunsets, dampen alternating updates inside the stability window, or lower metric stakes.
 
 ## 4. Dialogic and Perimeter Reception
 
@@ -205,7 +205,7 @@ Even a technically stabilized rule fails if it treats human listeners as passive
 
 Under Ethical Refusals $R\_1$ and $R\_3$, speech renounces coercive control over reception (*skopós*) and manipulative framing. Policing how listeners respond repeats Strathern's (1997) target distortion, erases Theodor W. Adorno's (1966) ***Non-Identical*** (the concrete human reality that always overflows any label or category), and shrinks Canguilhem's (1943/1966) vital tolerance.
 
-Sven Ove Hansson (2004) warns that giving every individual an absolute actual-consent veto yields *"a society of stalemates."* Risk imposition is therefore permitted only inside an equitable system preserving receiver viability via clamped step reception $\Theta\_{\mathrm{basin}, t} \in [0, 1]$, folded retrospectively into $\Theta\_{\mathrm{basin}} = \inf\_{1 \le t \le T} \Theta\_{\mathrm{basin}, t}$. Crucially, $\Theta\_{\mathrm{basin}}$ never enters $M\_{\mathrm{Leontief}} = \min(S\_{\mathrm{epi}}, S\_{\mathrm{vital}}, S\_{\mathrm{gov}})$ as a fourth coordinate (**The minimum is not a weighted sum**).
+Sven Ove Hansson (2004) warns that giving every individual an absolute actual-consent veto yields *"a society of stalemates."* Risk imposition is therefore permitted only inside an equitable system preserving receiver viability via clamped step reception $\Theta\_{\mathrm{basin}, t} \in [0, 1]$, folded retrospectively into $\Theta\_{\mathrm{basin}} = \inf\_{1 \le t \le T} \Theta\_{\mathrm{basin}, t}$. That fold, $\Theta\_{\mathrm{basin}}$, never enters $M\_{\mathrm{Leontief}} = \min(S\_{\mathrm{epi}}, S\_{\mathrm{vital}}, S\_{\mathrm{gov}})$ as a fourth coordinate (**The minimum is not a weighted sum**).
 
 Separately, in ancient philosophy, Antipater's *télos*–*skopós* distinction is preserved in Stobaeus (*Ecl.* II.76–77); the Stoic archer simile appears in Cicero (*De Finibus* III.22, naming neither Antipater nor Carneades inside III.22); and the skeptical/Platonist critique is preserved via Carneades and Plutarch (*De communibus notitiis* 1070f–1071e).
 

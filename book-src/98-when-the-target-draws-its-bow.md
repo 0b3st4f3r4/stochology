@@ -84,7 +84,7 @@
 2. **Audit the record ($P\_2$):** Explain why **alterity** (the independent moral standing of the other party) stays inside three planes ($P = 3$, $n = 7$) via paired $M\_{\mathrm{Leontief}}$ and $\Theta\_{\mathrm{basin}}^{(B)}$, derive the spillover ceiling $B\_A^{\mathrm{crit}}$, and show why unilateral pricing fails.
 3. **Declare the boundary ($P\_3$):** Apply the dual-unit fifth canonical falsifier ($F\_5$) under $B$-side co-custody, Scanlonian refusal for irreversible harm, **FPIC** (free, prior, and informed consent) and **CARE** (Collective Benefit, Authority to Control, Responsibility, Ethics; Carroll et al. 2020) standing, and **polycentric** (multi-center shared) basin caps.
 
-An industrial park builds higher floodwalls and celebrates flawless internal safety metrics. Yet its flood-gate schedule routes the swollen river straight across neighboring rice farms and clinics. When one organization's shield pushes another community toward ruin, why does no internal dashboard catch the collapse?
+Higher floodwalls let an industrial park celebrate flawless internal safety metrics while its flood-gate schedule routes the swollen river straight across neighboring rice farms and clinics. When one organization's shield pushes another community toward ruin, why does no internal dashboard catch the collapse?
 
 In single-archer cases, one institution faced a passive horizon. Once the affected party draws its own autonomous bow ($[T\_1 \dots T\_7]\_A \otimes [T\_1 \dots T\_7]\_B$), upstream fortification can display $M\_{\mathrm{Leontief}}^{(A)} > \tau$ while driving paired external reception perimeters to zero ($\Theta\_{\mathrm{basin}}^{(B)} = 0$).
 

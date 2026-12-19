@@ -65,7 +65,7 @@
 2. **Audit the record ($P\_2$):** Test claims continuously with anytime-valid *e*-processes, sharp Manski, Lee, and Peterson identification intervals, and explicit failure checks on empirical Wasserstein or $\phi$-divergence ambiguity balls.
 3. **Declare the boundary ($P\_3$):** State when waiting for lower confidence bounds crosses an irreversible straddle into Regime III refusal or Regime III-B halt, while keeping ex-post $\mathcal{D}\_{\mathrm{diag}}$ off live control.
 
-A regulatory panel reviews two years of clean factory audits and approves a new solvent line, never noticing that contract labs tested only sub-toxic batches and stopped sampling whenever an early readout looked noisy. How do you tell genuine safety from a quiet streak bought by selective stops and unrecorded runs?
+Two years of clean factory audits persuade a regulatory panel to approve a new solvent line, without anyone noticing that contract labs tested only sub-toxic batches and stopped sampling whenever an early readout looked noisy. How do you tell genuine safety from a quiet streak bought by selective stops and unrecorded runs?
 
 Once `T1` locks the framing brief onto the control tape $\mathbf{u}\_t$ inside step tuple $\sigma\_t = (\mathbf{u}\_t, \mathbf{w}\_t, \mathbf{m}\_t)$, the shot meets guard site `T2`. Crossing from Archive ($P\_2$) to World ($P\_1$), `T2` protects the **Epistemic Margin ($S\_{\mathrm{epi}}$)** against **Collapse Proposition 1 (*Blind Undersizing*)**, where false point certainty shrinks buffers.
 
@@ -83,7 +83,7 @@ Noting over 350,000 registered chemicals worldwide, Schäffer et al. (2023) docu
 
 Guard `T2` locks sequential testing discipline in place before counterfactual trajectories unfold. Classical fixed-horizon $p$-values break if an analyst peeks repeatedly at incoming data and stops when convenient. Testing across a **composite null** (a whole family $\mathcal{P}\_0$ of "no real effect" laws) replaces fixed horizons with anytime-valid **$e$-processes** $(E\_t)\_{t \ge 0}$ (lowercase $e$-processes, distinct from Euler's exponential constant $e$ in §6.2.4).
 
-Think of $E\_t$ as a fair-betting wealth score starting at $\mathbb{E}\_P[E\_0] \le 1$ (usually $E\_0 = 1$). Every process dominated under each $P \in \mathcal{P}\_0$ by a **non-negative supermartingale** (a nonnegative bet whose expected next value never grows above its current value) obeys Ville's (1939) **time-uniform** bound (valid simultaneously across *all* stopping times): for any false-alarm cap $\alpha \in (0, 1)$,
+Here $E\_t$ acts as a fair-betting wealth score starting at $\mathbb{E}\_P[E\_0] \le 1$ (usually $E\_0 = 1$). Every process dominated under each $P \in \mathcal{P}\_0$ by a **non-negative supermartingale** (a nonnegative bet whose expected next value never grows above its current value) obeys Ville's (1939) **time-uniform** bound (valid simultaneously across *all* stopping times): for any false-alarm cap $\alpha \in (0, 1)$,
 
 $$\sup\_{P \in \mathcal{P}\_0} \mathbb{P}\_P\Bigl(\sup\_{t \ge 1} E\_t \ge 1/\alpha\Bigr) \le \alpha$$
 
@@ -123,7 +123,7 @@ Let $\lambda > 0$ be the `KL` dual multiplier, $F\_{\mathrm{obs}}$ and $F\_{P^\a
 
    At $\rho\_{\mathrm{div}} = 5$, that dual reaches roughly $19.95 < 20$, over eight units below $28$. (On unbounded $P\_{\mathrm{obs}} = \mathcal{N}(\mu, \sigma^2)$ with $\sigma, \rho\_{\mathrm{div}} > 0$, the dual $\mu + \sigma\sqrt{2\rho\_{\mathrm{div}}}$ is finite for every fixed $\rho\_{\mathrm{div}}$ and grows unboundedly only as $\rho\_{\mathrm{div}} \to \infty$.)
 
-2. **Decaying-radius trap (Wasserstein-1 balls).** Think of Wasserstein-1 distance as the minimum work to move probability mass like dirt (mass times distance): moving the missing $0.20$ share from mean $10$ out to $100$ covers distance $90$, costing $0.20 \times 90 = 18$ (matching $28 - 10 = 18$). By **stochastic dominance** ($F\_{\mathrm{obs}} \ge F\_{P^\ast}$, observed values lie systematically lower), integrating cumulative gaps gives the same exact cost:
+2. **Decaying-radius trap (Wasserstein-1 balls).** Wasserstein-1 distance measures the minimum work required to shift probability mass (mass times distance, like moving dirt): moving the missing $0.20$ share from mean $10$ out to $100$ covers distance $90$, costing $0.20 \times 90 = 18$ (matching $28 - 10 = 18$). By **stochastic dominance** ($F\_{\mathrm{obs}} \ge F\_{P^\ast}$, observed values lie systematically lower), integrating cumulative gaps gives the same exact cost:
 
    $$\begin{aligned}
    W\_1(P^\ast, P\_{\mathrm{obs}}) &= \int\_0^{100} \bigl(F\_{\mathrm{obs}}(y) - F\_{P^\ast}(y)\bigr)\, dy \\\\
@@ -134,7 +134,7 @@ Let $\lambda > 0$ be the `KL` dual multiplier, $F\_{\mathrm{obs}}$ and $F\_{P^\a
 
 3. **Performative-shift trap (`T6`).** Even with zero missing data ($f = 1$), deploying decision rule $\theta$ shifts the field distribution to $\mathcal{D}(\theta)$ (Perdomo et al. 2020), so any offline ball around $\hat{P}\_n \sim \mathcal{D}(\theta\_0)$ breaks once $W\_1(\mathcal{D}(\theta), \hat{P}\_n) > \varepsilon\_n$ (who writes the rule reshapes what counts as "normal" data, keeping $\mathcal{D}(\theta)$ distinct from ex-post $\mathcal{D}\_{\mathrm{diag}}$).
 
-In plain words, if missing records erased everything above $20$, a `KL` safety ball stalls at $19.95$ (below the general $20$ cap) and a shrinking Wasserstein ball stalls at $10.02$ (tending toward $10$), whereas Manski's honest $[8, 28]$ interval catches the true $28$ immediately.
+If missing records erased everything above $20$, a `KL` safety ball stalls at $19.95$ (below the general $20$ cap) and a shrinking Wasserstein ball stalls at $10.02$ (tending toward $10$), whereas Manski's honest $[8, 28]$ interval catches the true $28$ immediately.
 
 ## 6.2.5 Laminar Boundary of `T2`
 

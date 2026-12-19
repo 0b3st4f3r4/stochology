@@ -16,7 +16,7 @@
 2. **Audit the record ($P\_2$):** Reconcile single-step predicate invariance with multi-step pushforwards $(R\_t, O\_t, Q\_t, W\_{\mathrm{allostatic}, t}, \Theta\_{\mathrm{basin}, t})$ and quantify upward drift and downward variance illusions under right-truncation.
 3. **Declare the boundary ($P\_3$):** Compile bounded out-of-support counterfactual shocks offline onto $\mathbf{u}\_t$ under physical support limits $[y\_{\min}, y\_{\max}]$, `Regime III` escalation, and ex post Brake 4 diagnosis.
 
-A coastal flood syndicate calibrates statistical tests and leverage on harbor tide-gauge records ($T\_3$). Every check passes at $T\_2$: sequential **martingales** (fair-bet evidence trackers) stay quiet and thin reserves look adequate. Yet the gauge intake clogs and datum caps silently dropped surges above ceiling $y\_{\mathrm{cens}}$ (**right-truncation**, throwing away readings above a cap rather than just recording them as censored counts), leaving outer wards uncounted.
+When a coastal flood syndicate calibrates statistical tests and leverage on harbor tide-gauge records ($T\_3$), every check passes at $T\_2$: sequential **martingales** (fair-bet evidence trackers) stay quiet and thin reserves look adequate. Yet the gauge intake clogs and datum caps silently dropped surges above ceiling $y\_{\mathrm{cens}}$ (**right-truncation**, throwing away readings above a cap rather than just recording them as censored counts), leaving outer wards uncounted.
 
 Even after attested reopening widens the pre-seal frame, the bow enters $t\_0^-$ (just before release) carrying yesterday's weather. At that station, $T\_2 \oplus T\_3 \oplus T\_4 \oplus T\_5$ couples with $T\_1$, $T\_6$, and $T\_7$ across all three planes. Zheng & Meister (2025) report a ballpark inferred behavioral throughput near 10 bits per second across diverse tasks (not a directly measured audit-console ceiling). Yesterday's wind lives in today's string: prior shocks reshape reserves and archives (**pushforward**), opening controls embed target stakes (*skopós*), and truncation turns local skill into ruin.
 
@@ -38,7 +38,7 @@ W\_{\mathrm{allostatic}, t} &= W\_{\mathrm{allostatic}, t-1} + \Delta W\_{\mathr
 \Theta\_{\mathrm{basin}, t} &= \mathrm{clamp}\left(\frac{\tau\_{\mathrm{tol}} - (d\_t + \omega s\_t)}{\tau\_{\mathrm{tol}}},\, 0,\, 1\right).
 \end{aligned}$$
 
-In plain words, luck never alters yesterday's step verdict, yet yesterday's storm physically alters today's starting reserve, archive, repair backlog, caregiver fatigue, and outer-perimeter slack before the next arrow leaves the string.
+Luck never alters yesterday's step verdict, yet yesterday's storm physically alters today's starting reserve, archive, repair backlog, caregiver fatigue, and outer-perimeter slack before the next arrow leaves the string.
 
 **Externally pre-anchored**, nondecreasing normalized charts $\varphi\_{\mathrm{vital}}, \varphi\_{\mathrm{clock}}, \varphi\_{\mathrm{care}} : \mathbb{R} \to [0, 1]$ (anchored to physical survival scales with $\varphi(z\_{\mathrm{crit}}) < \tau\_{\mathrm{acc}}$ so no operator can plug in a razor-sharp curve like $1 - e^{-z/\varepsilon}$ that stamps tiny headroom $z = 10^{-6}$ as `Interior`; clamping nonpositive inputs $z \le 0$ to $0$) fold three quantities into unit-invariant vital margin:
 
@@ -121,7 +121,7 @@ $$\frac{\mu\_{\mathrm{cens}} - r}{\mu\_{\mathrm{true}} - r}\,\frac{\sigma\_{\mat
 
 push $f^\ast\_{\mathrm{epistemic}}$ strictly past $2f^\ast\_{\mathrm{true}}$ (below safe yield $r$, turning non-positive once $f \ge f\_0$). Crossing $f\_0$ requires ratio $\left(1 + 1/n\_{\mathrm{eff}}^{\mathrm{var}}\right)\left(1 + \sqrt{1 + 2r\sigma\_{\mathrm{true}}^2/(\mu\_{\mathrm{true}} - r)^2}\right)$, and breaching $f\_{\mathrm{solv}}$ requires $(\mu\_{\mathrm{cens}} - r)/\sigma\_{\mathrm{cens}}^2 \ge \left(1 + 1/n\_{\mathrm{eff}}^{\mathrm{var}}\right) f\_{\mathrm{solv}}$. As $y\_{\mathrm{cens}} \to y\_0^+$, $\sigma\_{\mathrm{cens}}^2 \to 0$ sends $f^\ast\_{\mathrm{epistemic}} \to +\infty$, pushing leverage past every finite solvency ceiling while exporting ruin onto external reception perimeters (audited ex post via $\Theta\_{\mathrm{basin}}$).
 
-In plain words, hiding extreme losses above $y\_{\mathrm{cens}}$ inflates apparent profit while shrinking apparent volatility, driving even conservative Kelly formulas straight past zero-growth into insolvency.
+Hiding extreme losses above $y\_{\mathrm{cens}}$ inflates apparent profit while shrinking apparent volatility, driving even conservative Kelly formulas straight past zero-growth into insolvency.
 
 ## 4. Synthetic Out-of-Support Counterfactual Winds and Limits
 

@@ -16,7 +16,7 @@
 2. **Audit the record ($P\_2$):** Distinguish one-way cone evaluation (spectral radius $\rho(M\_{\mathrm{DAG}}) = 0$) from cyclic feedback maps ($\rho(M\_{\mathrm{cyc}}) > 0$), curved variance transfer ($\Delta\_J$), and sudden tipping-point collapses ($\Delta\_{\mathrm{fold}} \to 0^+$).
 3. **Declare the boundary ($P\_3$):** Specify sacrificial decoupling breakers under directed bounded-delay small-gain bounds, bounded dwell-time guards, pre-outcome basin attestation, and anti-Pythagorean scope limits keeping trans-stratified care and soil inside three planes.
 
-A hospital group signs a debt covenant and raises throughput targets at headquarters. Those clauses never mention night-shift fatigue, skipped pump maintenance, or antibiotic resistance on the ward, yet they push downward into every one of those rooms.
+Neither a new debt covenant nor higher throughput targets from hospital headquarters mention night-shift fatigue, skipped pump maintenance, or antibiotic resistance on the ward. Yet both directives push downward into every one of those rooms.
 
 In our thirty-five-chapter map, that debt covenant sits in macro-finance ($S\_6$), clinical quotas sit in health systems ($S\_4$), microbial resistance lives in biology ($S\_3$), and pump wear sits in basal physics ($S\_1$). When rules written upstairs bend physical reality downstairs, a strictly one-way upward diagram stops telling the whole story.
 
@@ -34,7 +34,7 @@ Cumulative cone evaluation $\mathcal{H}(Q\_i) = \min\_{Q\_j \in \mathrm{Cone}(Q\
 
 Adding even one downward loop closes a cycle where shocks echo instead of dying out. Notice too what that leaves behind: static $\mathcal{H}(Q\_i)$ remains an acyclic-prerequisite lower bound, blind to cyclic echoes flowing back through the live map (never a lower bound on live cyclic health).
 
-Picture just two strata: lower substrate $A$ sends upward strain $c\_1 > 0$ to upper rule $B$, and $B$ sends downward pressure $g\_{\mathrm{down}}$ back to $A$. Without that return arrow ($g\_{\mathrm{down}} = 0$), a shock at $A$ hits $B$ once and vanishes ($M\_{\mathrm{DAG}}^2 = 0$).
+With just two strata, lower substrate $A$ sends upward strain $c\_1 > 0$ to upper rule $B$, and $B$ sends downward pressure $g\_{\mathrm{down}}$ back to $A$. Without that return arrow ($g\_{\mathrm{down}} = 0$), a shock at $A$ hits $B$ once and vanishes ($M\_{\mathrm{DAG}}^2 = 0$).
 
 **Pure-algebraic check ($2 \times 2$ echo).** Write $M\_{\mathrm{DAG}} = \begin{pmatrix} 0 & 0 \\\\ c\_1 & 0 \end{pmatrix}$ and $M\_{\mathrm{cyc}} = \begin{pmatrix} 0 & g\_{\mathrm{down}} \\\\ c\_1 & 0 \end{pmatrix}$. Squaring gives $M\_{\mathrm{DAG}}^2 = \mathbf{0}$, while $\det(\lambda I - M\_{\mathrm{cyc}}) = \lambda^2 - g\_{\mathrm{down}} c\_1 = 0$ yields eigenvalues $\pm\sqrt{g\_{\mathrm{down}} c\_1}$: each two-step lap multiplies the shock by $g\_{\mathrm{down}} c\_1$.
 

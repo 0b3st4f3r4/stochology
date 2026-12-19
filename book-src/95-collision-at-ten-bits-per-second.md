@@ -16,7 +16,7 @@
 2. **Audit the record ($P\_2$):** Bound cognitive bit packets $B\_{\mathrm{audit}}^{(\varepsilon)}$ under queue saturation and compute chamfered (corner-clipped) cube volumes $\mathrm{Vol}\_{\mathrm{chamfer}}(\tau)$ without treating live bit limits as compensatory margin weights.
 3. **Declare the boundary ($P\_3$):** Separate offline verification compilation from frugal natural-frequency live pruning, enforce lexicographic (strict first-before-second) `Regime III-B` survival preemption with collective staffing ($c \ge 2$), and protect caregivers from cumulative wear.
 
-Picture one emergency dispatcher watching alarms flash across a console while mandatory sign-off checklists demand a paragraph for every click. Nothing is technically missing from the rulebook, yet the patient waits while the screen fills up.
+At an emergency dispatch console, one operator watches alarms flash while mandatory sign-off checklists demand a paragraph for every click. Nothing is technically missing from the rulebook, yet the patient waits while the screen fills up.
 
 Institutions often mistake documentary bulk for safety. Haldane and Madouros (2012) traced Basel banking rules growing from 30 pages and 5 risk weights (Basel I) to 347 pages (Basel II) and 616 pages (Basel III).
 
@@ -32,7 +32,7 @@ All $n = P(P - 1) + 1 = 7$ guard sites then converge at once: framing ($T\_1$), 
 
 ## 1. The $10\text{ bits/s}$ Cognitive Queue and Compliance Denial-of-Service
 
-Imagine trying to read ten flashing warning signs while solving a long-division problem out loud. Your eyes take in a flood of light and text, yet your conscious mind picks only one clear decision at a time.
+Trying to read ten flashing warning signs while solving a long-division problem out loud breaks down almost immediately. Your eyes take in a flood of light and text, yet your conscious mind picks only one clear decision at a time.
 
 Zheng and Meister (2025) synthesize diverse human tasks into a ballpark behavioral throughput near $10\text{ bits/s}$ against peripheral sensory input on the order of $10^9\text{ bits/s}$. Individual task estimates in their Table 1 exceed that headline ballpark.
 
@@ -130,7 +130,7 @@ They also document translation mismatches between OpenAI's announced natural-lan
 
 ## 2. The Chamfered Cognitive Frontier: Budget Constraint Versus Weighted Sum
 
-Because finite human capacity $C\_{\mathrm{human}}$ cannot inspect every guard at maximum depth during a crisis, live oversight faces a **bit-budget slicing problem** across three verification clusters. Picture a wooden cube of full checks with one top corner sawed flat (chamfered) so total reading fits inside the available clock.
+Because finite human capacity $C\_{\mathrm{human}}$ cannot inspect every guard at maximum depth during a crisis, live oversight faces a **bit-budget slicing problem** across three verification clusters. The full check space resembles a wooden cube with one top corner sawed flat (chamfered) so total reading fits inside the available clock.
 
 During calm offline review, teams can inspect Epistemic ($T\_1$–$T\_3$), Vital ($T\_4$–$T\_5$), and Governance ($T\_6$–$T\_7$) checks across the full $[\tau, 1]^3$ cube. Here dimensionless resolution floor $\tau \in (0, 1)$ is distinct from time latencies ($\tau\_{\mathrm{cog}}, \tau\_{\mathrm{delib}}, \tau\_{\mathrm{actuate}}, \tau\_{\mathrm{cue}}$) and acceptance cutoff $\tau\_{\mathrm{acc}}$.
 
@@ -147,7 +147,7 @@ $$\begin{aligned}
 \kappa\_{\mathrm{gov}} r\_{\mathrm{gov}, t} &\ge B\_{\mathrm{gov}, \min} \ge \kappa\_{\mathrm{gov}}\tau.
 \end{aligned}$$
 
-In plain terms, the three live checks share one finite bit ceiling, while the governance check keeps a protected minimum reserve that extra physical buffers cannot borrow.
+The three live checks share one finite bit ceiling, while the governance check keeps a protected minimum reserve that extra physical buffers cannot borrow.
 
 To prevent budget gaming, the dimensionless floor $r\_{\mathrm{gov}, \min} := B\_{\mathrm{gov}, \min}/\kappa\_{\mathrm{gov}}$, weights $\kappa\_a$, cutoff $\tau$, and minimum non-boilerplate quality floors on every axis must sit under external custody. Otherwise inflating $\kappa\_{\mathrm{gov}}$ collapses $r\_{\mathrm{gov}, \min}$ toward $\tau$, while inflating $\kappa\_{\mathrm{epi}}$ or $\kappa\_{\mathrm{vital}}$ forces spurious feasibility stalls.
 

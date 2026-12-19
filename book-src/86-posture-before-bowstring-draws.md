@@ -68,7 +68,7 @@
 2. **Audit the record ($P\_2$):** Measure frame distortion with the Premise Rigging Index ($\mathrm{PRI}$), Cromwell floors, standpoint cost–loss ratios, $e$-BH multiplicity control, and variance decomposition separating rater scatter from door bias $b\_{\mathrm{door}}$.
 3. **Declare the boundary ($P\_3$):** State where pre-declared multiverse families and human review bandwidth stop holding, triggering attested `reopen` quarantine rather than endless procedural delay.
 
-Picture a hospital board meeting that votes on what counts as an adverse event and excludes contracted urgent-care clinics from the denominator before a single shift log opens. Which risk has already gone invisible before the first spreadsheet is even built?
+Before a single shift log opens, a hospital board votes on what counts as an adverse event and excludes contracted urgent-care clinics from the denominator. Which risk has already gone invisible before the first spreadsheet is even built?
 
 Along a single shot $\sigma\_t = (\mathbf{u}\_t, \mathbf{w}\_t, \mathbf{m}\_t)$, guard site `T1` opens before the bowstring draws as the guard from Institution ($P\_3$) to Archive ($P\_2$), shaping what enters real-world observation (**World**, $P\_1$). Here $\mathbf{u}\_t$ holds pre-shot commitments, $\mathbf{w}\_t$ holds external events after release, and $\mathbf{m}\_t$ holds the seven native margin readings.
 
@@ -112,7 +112,7 @@ Across $K \ge 1$ **pre-enumerated specifications** (Gelman & Loken 2014; Steegen
 
 ## 6.1.3 Inter-Judge Noise vs. Epistemic Door Bias
 
-Consider grading loan files or biopsy slides: adding reviewers shrinks disagreements between individual judges, yet a slanted rubric built into the door shifts everyone alike and goes unseen. The **crossed random-effects model** below (where every judge grades cases across multiple occasions) proves that even an infinite panel removes personal scatter while leaving shared door bias intact.
+Grading loan files or biopsy slides illustrates the trap: adding reviewers shrinks disagreements between individual judges, yet a slanted rubric built into the door shifts everyone alike and goes unseen. The **crossed random-effects model** below (where every judge grades cases across multiple occasions) proves that even an infinite panel removes personal scatter while leaving shared door bias intact.
 
 Let $N\_{\mathrm{case}}$ cases ($i = 1, \dots, N\_{\mathrm{case}}$) be graded by $J \ge 1$ judges ($j = 1, \dots, J$) across $R \ge 1$ rating occasions ($r = 1, \dots, R$, distinct from recording indicator $R$). Decompose each rating error $\varepsilon\_{ijr}$ into five additive pieces. First comes constant door bias $b\_{\mathrm{door}}$ induced by the question itself, alongside zero-mean systematic case residual $\eta\_i$ ($\sigma\_{\mathrm{sys}}^2 \ge 0$). The remaining three pieces capture judge severity shift $\alpha\_j$ ($\sigma\_{\mathrm{level}}^2 \ge 0$, distinct from $\alpha\_{\mathrm{FDR}}$ and $\alpha\_{\mathrm{test}}$), judge-by-case interaction $\gamma\_{ij}$ ($\sigma\_{\mathrm{pattern}}^2 \ge 0$), and occasion noise $e\_{ijr}$ ($\sigma\_{\mathrm{occasion}}^2 \ge 0$, distinct from *e*-values):
 
@@ -130,7 +130,7 @@ Taking the infinite-panel limit ($J, R \to \infty$, with $J, R \ge 1$) under unc
 
 $$\lim\_{J, R \to \infty} \mathrm{MSE}\bigl(\bar{\varepsilon}\_{i \cdot \cdot}\bigr) = b\_{\mathrm{door}}^2 + \sigma\_{\mathrm{sys}}^2.$$
 
-In plain words, multiplying committee seats and repeat scorings divides random judge-to-judge variance by $J$ (for example, averaging $4$ independent raters cuts rater variance to $1/4$ and $100$ raters cut it to $1/100$, while $J$ judges across $R$ repeat occasions cut occasion variance to $1/(JR)$) and drives random noise to zero. Yet it leaves the crooked door ($b\_{\mathrm{door}}^2$) and case-level ambiguity ($\sigma\_{\mathrm{sys}}^2$) untouched because every judge inherits the same constant shift.
+Multiplying committee seats and repeat scorings divides random judge-to-judge variance by $J$ (for example, averaging $4$ independent raters cuts rater variance to $1/4$ and $100$ raters cut it to $1/100$, while $J$ judges across $R$ repeat occasions cut occasion variance to $1/(JR)$) and drives random noise to zero. Yet it leaves the crooked door ($b\_{\mathrm{door}}^2$) and case-level ambiguity ($\sigma\_{\mathrm{sys}}^2$) untouched because every judge inherits the same constant shift.
 
 Two operational failures follow immediately.
 
@@ -162,7 +162,7 @@ Taken together, the two pretrial studies quantify bench-leniency spread and pool
 
 ---
 
-> **Practice audit (no answer key):** Think of the last intake form or project scope approved in your team ($P\_1$). Which hazard or affected group was left outside the denominator before measurement began ($\mathrm{PRI}$, $P\_2$), and what mechanism lets frontline bearers force a public `reopen` without exhausting review bandwidth ($P\_3$)?
+> **Practice audit (no answer key):** Inspect the last intake form or project scope approved in your team ($P\_1$). Which hazard or affected group was left outside the denominator before measurement began ($\mathrm{PRI}$, $P\_2$), and what mechanism lets frontline bearers force a public `reopen` without exhausting review bandwidth ($P\_3$)?
 
 ## Bridge
 

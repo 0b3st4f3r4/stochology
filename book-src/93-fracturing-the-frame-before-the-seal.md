@@ -40,7 +40,7 @@ Let disclosed dossier $\mathcal{I}\_{\mathrm{disp}}$ carry width $w\_{\mathrm{di
 
 If $D\_{\mathrm{disp}} = 0$, $D\_{\mathrm{true}} = 0$ preserves $\mathrm{PRI} = \alpha\_{\mathrm{PRI}}$, whereas any uncounted harm $D\_{\mathrm{true}} > 0$ drives $c\_{\mathrm{spill}} = 1$ and $\mathrm{PRI} = 1$. Likewise, $w\_{\mathrm{disp}} = 0 < w\_{\mathrm{true}}$ drives $\mathrm{PRI} = 1$ (and has no honest counterpart). Because custody inspects only $\mathcal{I}\_{\mathrm{disp}}$ without observing omitted territory $\Omega \setminus \Omega\_{\mathrm{disp}}$, both $\mathcal{I}\_{\mathrm{disp}}$ and its local HMAC tag and external `SHA-256` commitment match across every $\alpha\_{\mathrm{PRI}} \in [0, 1)$, rendering honest and amputated frames observationally equivalent inside the vault.
 
-In plain words, a cryptographic seal locks the folder after release so no one can backdate pages, yet an honest dossier and a stripped-down dossier produce identical valid fingerprints whenever omitted wards sit outside the original scope.
+A cryptographic seal locks the folder after release so no one can backdate pages, yet an honest dossier and a stripped-down dossier produce identical valid fingerprints whenever omitted wards sit outside the original scope.
 
 Nor can an internal review board inside disclosed frame $\mathcal{F}\_{\mathrm{disp}}$ break that symmetry. Internal committees inherit shared **door bias** $b\_{\mathrm{door}}$ (built into the question or rubric before counting begins) and regress infinitely unless anchored externally or stopped at $\mathcal{R}\_t$ on the agent's own triad circuit. External timestamped custody certifies unaltered *télos* *after* $t\_{\mathrm{disp}}$, never un-fouled air *before* $t\_{\mathrm{disp}}$.
 

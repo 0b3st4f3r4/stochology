@@ -65,7 +65,7 @@
 2. **Audit the record ($P\_2$):** Collapse nominal sample counts into $n\_{\mathrm{eff}}^{\mathrm{var}}$, $n\_{\mathrm{eff}}(\bar{\rho})$, Keynesian weight $V$, `Chao2` unseen floors, sealed bitemporal vintages, and sharp **missing-not-at-random (`MNAR`)** quantile and $\mathrm{CVaR}\_p$ bounds.
 3. **Declare the boundary ($P\_3$):** State the exact thresholds where upper-tail estimates saturate at support ceilings ($p > f$ for upper quantile $q\_U(p)$ and $p \ge f$ for $\mathrm{CVaR}\_{p, U}$) and where offline `T3` reconciliation must stay outside live **compliance denial-of-service (`Compliance DoS`)** queues.
 
-A regional hospital network celebrates a million-row incident dashboard showing almost no patient falls on night shifts, yet night nurses know that agency staff rarely have login permissions to file incident reports. When a dashboard claims safety from millions of rows, who stayed invisible outside the table?
+On a regional hospital network's million-row incident dashboard, patient falls almost disappear on night shifts; on the wards themselves, night nurses know that agency staff rarely hold login permissions to file reports. When a dashboard claims safety from millions of rows, who stayed invisible outside the table?
 
 Every test at `T2` consumes what `T3` writes down when crossing from World ($P\_1$) to Archive ($P\_2$). In the trajectory grammar and five-stage predicate, `T3` executes `count`, fixing the interval, design-effect adjustments (`deff`), and bitemporal `vintages`, writing the `T3` epistemic reading of $\mathbf{m}\_t$ and passing selective records $O\_{t+1}$ forward (distinguished from incoming step-$t$ observed records $O\_t$). Sensors mark stone only where they sit; what misses the tablet persists in reality yet vanishes from counts.
 
@@ -97,7 +97,7 @@ Fixed-cluster models with negative $\rho\_I$ are permitted only above the **stri
 
 To bound **Not observed** eligible units (inclusion probability $\pi\_i > 0$), `T3` uses $t\_{\mathrm{list}}$-list **`Chao2`** ($\hat{n}\_{00,\mathrm{Chao2}}$, counting unseen items from once- and twice-seen overlap across lists; Chao 1987, 1989; Chao & Colwell 2017; distinct from `Chao1` abundance in Chao 1984 and using $t\_{\mathrm{list}}$ to avoid colliding with step index $t$) and **Lincoln–Petersen** two-list estimators (Lum, Price, & Banks 2013). Under **Model $M\_h$** (heterogeneous unit detection), independent lists, and $\mathbb{E}[f\_2] > 0$ (positive expected doubletons), `Chao2` acts as a **ratio-of-expectations** lower-bound benchmark rather than a samplewise floor: time-varying capture probabilities (Model $M\_t$) can *overestimate* unseen counts, and negative list dependence breaks Lincoln–Petersen. *(Separately, Bareinboim & Pearl 2016 address causal data fusion, selection bias, and transportability across domains.)*
 
-Crucially, `T3` separates eligible omissions ($\pi\_i > 0$) from **Not askable** strata ($\pi\_i \equiv 0$) barred from every list, which displace uncounted harm onto external reception perimeters (audited ex post via **$\Theta\_{\mathrm{basin}}$**, remaining headroom before outside ecosystems or communities overflow).
+`T3` separates eligible omissions ($\pi\_i > 0$) from **Not askable** strata ($\pi\_i \equiv 0$) barred from every list, which displace uncounted harm onto external reception perimeters (audited ex post via **$\Theta\_{\mathrm{basin}}$**, remaining headroom before outside ecosystems or communities overflow).
 
 Following Snodgrass (2000), Croushore and Stark (2001), and Aruoba (2008), `T3` enforces **bitemporal vintage separation** ($t\_{\mathrm{ev}} \le t\_{\mathrm{disp}}$, separating event occurrence time $t\_{\mathrm{ev}}$ from when a record became available $t\_{\mathrm{disp}}$). Urgent decisions lock to the worst admissible prior sealed vintage ($t\_{\mathrm{disp}} \le t\_{\mathrm{cut}}$ at cutoff time $t\_{\mathrm{cut}}$, distinct from quantile level $\tau\_q$). Full reconciliation runs asynchronously outside live operational queues so deliberate review is not swamped (contextualized by Zheng & Meister's 2025 ballpark $10$ bits/s inferred behavioral throughput figure).
 
@@ -120,7 +120,7 @@ Now pass from quantiles $\mathrm{VaR}\_u(Y) := \inf\lbrace y \in \mathbb{R} : F\
 
 $$\mathrm{CVaR}\_{p, L} = \frac{1}{1 - p}\int\_p^1 q\_L(u)\, du, \qquad \mathrm{CVaR}\_{p, U} = \frac{1}{1 - p}\int\_p^1 q\_U(u)\, du.$$
 
-In plain words, the sharpest lower and upper Expected Shortfall bounds simply average the worst-case missing-data quantile curves above level $p$.
+The sharpest lower and upper Expected Shortfall bounds simply average the worst-case missing-data quantile curves above level $p$.
 
 This yields a **tail-saturation property**. Whenever the missing share exceeds the tail share ($1 - f > 1 - p$, meaning $p > f$), every $u \in [p, 1]$ satisfies $u > f$, locking **both** $q\_U(p) = y\_{\max}$ and $\mathrm{CVaR}\_{p, U} = y\_{\max}$ regardless of sample size $n \to \infty$. At the exact boundary $p = f$, $\mathrm{CVaR}\_{p, U} = y\_{\max}$ already saturates (because the single point $\lbrace f \rbrace$ has **measure zero**, zero area under the integral), while $q\_U(f)$ can still lie strictly below $y\_{\max}$. Under unbounded upper support ($y\_{\max} = +\infty$) with $f < 1$, $q\_U(u) = +\infty$ on $(f, 1]$ forces $\mathrm{CVaR}\_{p, U} = +\infty$ for **every** $p \in (0, 1)$, passing unbounded tails directly to Filter II heavy-tail regimes.
 
@@ -133,7 +133,7 @@ $$\begin{aligned}
 
 In simple area arithmetic, those integrals are just a trapezoid and a rectangle over the $0.50$-wide upper half. For $\mathrm{CVaR}\_{0.50, U}$, the line rises from $12.50$ at $u = 0.50$ to $20.00$ at $u = 0.80$ (area $0.30 \times 16.25 = 4.875$), followed by the missing-mass ceiling $100$ on $[0.80, 1]$ (area $0.20 \times 100 = 20.00$); dividing total area $24.875$ by $0.50$ gives $49.75$. For $\mathrm{CVaR}\_{0.50, L}$, the ramp from $7.50$ to $20.00$ across $[0.50, 1]$ averages $13.75$.
 
-At $p = 0.90 > f = 0.80$, however, the unobserved mass $0.20$ exceeds the upper tail probability $0.10$. The lower bounds remain $q\_L(0.90) = 17.5$ and $\mathrm{CVaR}\_{0.90, L} = 18.75$, yet **both upper bounds hit the ceiling**: $q\_U(0.90) = \mathrm{CVaR}\_{0.90, U} = 100$. (At the exact boundary $p = f = 0.80$, $q\_U(0.80) = 20$ while $\mathrm{CVaR}\_{0.80, U} = 100$.) In plain words, once $1 - f > 1 - p$, archives hold zero upper-tail power below $y\_{\max}$, and whoever decides which staff can log reports shapes what looks "safe" on the hospital dashboard.
+At $p = 0.90 > f = 0.80$, however, the unobserved mass $0.20$ exceeds the upper tail probability $0.10$. The lower bounds remain $q\_L(0.90) = 17.5$ and $\mathrm{CVaR}\_{0.90, L} = 18.75$, yet **both upper bounds hit the ceiling**: $q\_U(0.90) = \mathrm{CVaR}\_{0.90, U} = 100$. (At the exact boundary $p = f = 0.80$, $q\_U(0.80) = 20$ while $\mathrm{CVaR}\_{0.80, U} = 100$.) Once $1 - f > 1 - p$, archives hold zero upper-tail power below $y\_{\max}$, and whoever decides which staff can log reports shapes what looks "safe" on the hospital dashboard.
 
 ## 6.3.5 Laminar Boundary of `T3`
 
