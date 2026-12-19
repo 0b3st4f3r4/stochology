@@ -490,6 +490,7 @@ The six strands of argument do not map one-to-one onto the seven parts; the tabl
 - **Goodman, S. N., & Greenland, S.** (2007). Why most published research findings are false: problems in the analysis. *PLoS Medicine*, 4(4), e168 (PMID 17456002). <https://doi.org/10.1371/journal.pmed.0040168>
 - **Gordon, H. S.** (1954). The economic theory of a common-property resource: The fishery. *Journal of Political Economy*, 62(2), 124–142.
 - **Gramsci, A.** (1971). *Selections from the Prison Notebooks* (Q. Hoare & G. Nowell Smith, Eds. & Trans.). International Publishers.
+- **Green, L. V.** (2002). How many hospital beds? *INQUIRY: The Journal of Health Care Organization, Provision, and Financing*, 39(4), 400–412. <https://doi.org/10.5034/inquiryjrnl%5F39.4.400>
 - **Griffith, A. A.** (1921). The phenomena of rupture and flow in solids. *Philosophical Transactions of the Royal Society of London. Series A*, 221, 163–198.
 - **Griffith, S. B.** (1963). *Sun Tzu: The Art of War* (Trans. with an introduction). Oxford University Press, Oxford.
 - **Grünwald, P., de Heide, R., & Koolen, W. M.** (2024). Safe testing. *Journal of the Royal Statistical Society: Series B (Statistical Methodology)*, 86(5), 1091–1128.
@@ -608,6 +609,7 @@ The six strands of argument do not map one-to-one onto the seven parts; the tabl
 - **Kaplan, J., & DeMaria, M.** (2003). Large-scale characteristics of rapidly intensifying tropical cyclones in the North Atlantic basin. *Weather and Forecasting*, 18(6), 1093–1108.
 - **Karpukhin, V., Oğuz, B., Min, S., Lewis, P., Wu, L., Edunov, S., Chen, D., & Yih, W.-t.** (2020). Dense passage retrieval for open-domain question answering. *Proceedings of the 2020 Conference on Empirical Methods in Natural Language Processing (EMNLP)*, 6769–6781 (preprint arXiv:2004.04906v3). <https://doi.org/10.18653/v1/2020.emnlp-main.550>
 - **Katz, D. M., Bommarito, M. J., II, & Blackman, J.** (2017). A general approach for predicting the behavior of the Supreme Court of the United States. *PLOS ONE*, 12(4), e0174698. <https://doi.org/10.1371/journal.pone.0174698>
+- **Kc, D. S., & Terwiesch, C.** (2009). Impact of workload on service time and patient safety: An econometric analysis of hospital operations. *Management Science*, 55(9), 1486–1498. <https://doi.org/10.1287/mnsc.1090.1037>
 - **Kaufmann, E., Cappé, O., & Garivier, A.** (2016). On the complexity of best-arm identification in multi-armed bandit models. *Journal of Machine Learning Research*, 17(1), 1–42.
 - **Ke, G., Meng, Q., Finley, T., Wang, T., Chen, W., Ma, W., Ye, Q., & Liu, T.-Y.** (2017). LightGBM: A highly efficient gradient boosting decision tree. *Advances in Neural Information Processing Systems (NeurIPS)*, 30, 3146–3154.
 - **Kelly, J. L., Jr.** (1956). A new interpretation of information rate. *Bell System Technical Journal*, 35(4), 917–926.
@@ -716,6 +718,7 @@ The six strands of argument do not map one-to-one onto the seven parts; the tabl
 - **Lloyd-Smith, J. O., Schreiber, S. J., Kopp, P. E., & Getz, W. M.** (2005). Superspreading and the effect of individual variation on disease emergence. *Nature*, 438(7066), 355–359.
 - **Loevinger, L.** (1949). Jurimetrics: The next step forward. *Minnesota Law Review*, 33(5), 455–493.
 - **Longino, H. E.** (1990). *Science as Social Knowledge: Values and Objectivity in Scientific Inquiry*. Princeton University Press.
+- **Lord, F. M.** (1953). On the statistical treatment of football numbers. *American Psychologist*, 8(12), 750–751. <https://doi.org/10.1037/h0063675>
 - **Lorenz, E. N.** (1963). Deterministic nonperiodic flow. *Journal of the Atmospheric Sciences*, 20(2), 130–141.
 - **Lorenz, E. N.** (1969). Atmospheric predictability as revealed by naturally occurring analogues. *Journal of the Atmospheric Sciences*, 26(4), 636–646.
 - **Lowenstein, R.** (2000). *When Genius Failed: The Rise and Fall of Long-Term Capital Management*. Random House.
@@ -733,6 +736,7 @@ The six strands of argument do not map one-to-one onto the seven parts; the tabl
 - **MacKenzie, D.** (2006). *An Engine, Not a Camera: How Financial Models Shape Markets*. MIT Press.
 - **MacKenzie, D., & Millo, Y.** (2003). Constructing a market, performing theory: The historical sociology of a financial derivatives exchange. *American Journal of Sociology*, 109(1), 107–145.
 - **MacLean, T. L., & Behnam, M.** (2010). The dangers of decoupling: The relationship between compliance programs, legitimacy perceptions, and institutionalized misconduct. *Academy of Management Journal*, 53(6), 1499–1520. <https://doi.org/10.5465/amj.2010.57319198>
+- **MacLean, L. C., Thorp, E. O., & Ziemba, W. T.** (2010). Long-term capital growth: the good and bad properties of the Kelly and fractional Kelly capital growth criteria. *Quantitative Finance*, 10(7), 681–687. <https://doi.org/10.1080/14697688.2010.506108>
 - **Mahaffey, K. W., Hafley, G. E., Dickerson, S., Burns, S., Tourt-Uhlig, S., White, J. A., Newby, L. K., Komajda, M., McMurray, J. J. V., Bigelow, R., Home, P., & Lopes, R. D.** (2013). Results of a reevaluation of cardiovascular outcomes in the RECORD trial. *American Heart Journal*, 166(2), 240–249.e1 (PMID 23895806). <https://doi.org/10.1016/j.ahj.2013.05.004>
 - **Mahalanobis, P. C.** (1936). On the generalized distance in statistics. *Proceedings of the National Institute of Sciences of India*, 2(1), 49–55.
 - **Mahalanobis, P. C.** (1944). On large-scale sample surveys. *Philosophical Transactions of the Royal Society of London. Series B, Biological Sciences*, 231(584), 329–451.

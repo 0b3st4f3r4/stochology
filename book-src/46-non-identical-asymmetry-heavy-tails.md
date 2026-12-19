@@ -144,6 +144,16 @@ Independently, Nicholas Georgescu-Roegen (*The Entropy Law and the Economic Proc
 
 Replacing a continuous state $X$ with a rigid yes/no cutoff $\mathbf{1}\lbrace X \ge c\rbrace$ ($c \in [c\_L, c\_U)$) creates an arbitrary cliff. A flight sits "on time" one minute before the deadline and "late" one minute after; a family in *The Community and the Reserve* flips from "eligible" to "ineligible" across a thin income line. The share of cases crowding that border zone is the **penumbra mass** $\mathbb{P}(c\_L \le X < c\_U)$. When penumbra mass is large, a pass/fail rate measures the cutoff rather than the population, so $T\_4$ publishes boundary sensitivity without turning it into an automatic override.
 
+That diagnostic distinction matters because Adorno's *non-identical* is not merely a poetic plea for nuance; it operates through **determinate negation**, tracking the exact point where an administrative label fails to contain the concrete household placed under it (Adorno 1966). Inside *The Community and the Reserve*, two families sitting on opposite sides of a rigid eligibility line $c$ may differ in actual nutritional risk, caregiver exhaustion, or flood exposure by less than a single survey's rounding or recall jitter. Under Georgescu-Roegen's (1971, Ch. II §4) terms, the institution has replaced a dialectical condition (acute distress shading imperceptibly into chronic vulnerability, where "eligible" and "ineligible" overlap) with an arithmomorphic wall governed by binary exclusion.
+
+Three distortions follow whenever penumbra mass $\mathbb{P}(c\_L \le X < c\_U)$ goes unmeasured:
+
+1. **Silent exclusion:** Households just below $c$ drop from entitlement counts despite nearly identical exposure to those just above $c$.
+2. **Noise-driven churn:** Filter I measurement jitter carries into Filter II, flipping border households across $c$ with no change in the World ($P\_1$).
+3. **Cliff distortion:** Sharp cliffs induce bunching or misclassification around $c$ before Filter III arrives.
+
+Publishing $\mathbb{P}(c\_L \le X < c\_U)$ with sensitivity across $c \in [c\_L, c\_U)$ keeps the non-identical visible without arbitrary discretion or a softer hidden cutoff.
+
 ---
 
 ## 5.2 Stevens's Scale Hierarchy and the Forbidden Ordinal Mean
@@ -156,7 +166,11 @@ For ordinal scales, Filter II bans raw means. Instead, use quantiles or the norm
 
 $$\Delta\_{\mathrm{MW}}(A, B) = \mathbb{P}(A > B) + \frac{1}{2}\mathbb{P}(A = B) \in [0, 1].$$
 
-That score stays unchanged under any shared strictly increasing recoding $\psi$ (though remember: $\Delta\_{\mathrm{MW}}$ is **non-transitive**, so group A can beat B, B beat C, and C beat A in a cycle!). Ratio-scale growth $g^\ast = \mu^2/(2\sigma^2)$ and leverage $f^\ast = \mu/\sigma^2$ belong strictly to ratio scales with finite variance ($\alpha > 2$), mean $\mu > 0$, and zero hurdle rate $r = 0$ (with the affine-invariant excess form $(\mu - r)^2/(2\sigma^2)$ when $r \ne 0$). An ordinal sum earns decision weight only when fixed codes, weights, and a cutoff are pre-registered and calibrated against external survival outcomes.
+That score stays unchanged under any shared strictly increasing recoding $\psi$ (though remember: $\Delta\_{\mathrm{MW}}$ is **non-transitive**, so group A can beat B, B beat C, and C beat A in a cycle!). Note the normalization used here: $\Delta\_{\mathrm{MW}}(A, B) \in [0, 1]$ equals the tie-split win probability, related to the signed dominance difference $\mathbb{P}(A > B) - \mathbb{P}(A < B) \in [-1, 1]$ by $2\Delta\_{\mathrm{MW}}(A, B) - 1$. Ratio-scale growth $g^\ast = \mu^2/(2\sigma^2)$ and leverage $f^\ast = \mu/\sigma^2$ belong strictly to ratio scales with finite variance ($\alpha > 2$), mean $\mu > 0$, and zero hurdle rate $r = 0$ (with the affine-invariant excess form $(\mu - r)^2/(2\sigma^2)$ when $r \ne 0$). An ordinal sum earns decision weight only when fixed codes, weights, and a cutoff are pre-registered and calibrated against external survival outcomes.
+
+Frederic M. Lord (1953) sharpened what Stevens's ban actually prohibits: "numbers do not remember where they came from," so tests on stamped digits can validly detect bias in the *code generator itself*. For clinical ordinal triage in *The Community and the Reserve*, ordering patients *within* one queue preserves every strictly increasing $\psi$, while testing a clerk's digit frequencies audits coding behavior. What Stevens forbids is averaging ordinal tiers *across* wards as equal-step latent severity.
+
+Two algebraic witnesses expose both traps. First, on rungs $1 < 2 < 3 < 4 < 5$, let uniform wards carry $X\_1 = \lbrace 1, 3, 4 \rbrace$ (mean $8/3$) and $X\_2 = \lbrace 2, 2, 5 \rbrace$ (mean $3$). Applying strictly increasing $\psi(1)=1, \psi(2)=2, \psi(3)=10, \psi(4)=11, \psi(5)=12$ flips coded means to $22/3$ versus $16/3$, reversing the ranking while leaving $\Delta\_{\mathrm{MW}}(X\_1, X\_2) = 4/9$ unchanged. Second, three independent uniform wards $Y\_A = \lbrace 2, 4, 9 \rbrace$, $Y\_B = \lbrace 1, 6, 8 \rbrace$, and $Y\_C = \lbrace 3, 5, 7 \rbrace$ share raw mean $5$ yet cycle strictly: $\Delta\_{\mathrm{MW}}(Y\_A, Y\_B) = \Delta\_{\mathrm{MW}}(Y\_B, Y\_C) = \Delta\_{\mathrm{MW}}(Y\_C, Y\_A) = 5/9 > 1/2$, blocking any global triage ladder.
 
 ---
 
@@ -170,12 +184,20 @@ Because averages hide curved damage, $T\_4$ reports three diagnostics side by si
 - harm at the mean $\phi(\mathbb{E}[X])$, expected harm $\mathbb{E}[\phi(X)]$, and their **Jensen gap** $\Delta\_J$;
 - the **Continuous Ranked Probability Score** ($\mathrm{CRPS}$) comparing forecast distribution $F$ against realized outcome $y$.
 
+Applied live to *The Community and the Reserve*, consider a relief storehouse with fixed daily capacity $C\_t$ facing daily demand $S\_t$ under piecewise-linear shortage harm $\phi(s) = (s - C\_t)\_+$. Compare two demand schedules that share the exact same mean $\mathbb{E}[S\_t] = C\_t$, so harm evaluated at the average reads $\phi(\mathbb{E}[S\_t]) = 0$ in both cases: a steady schedule holding $S\_t = C\_t$ every day produces $\Delta\_J = 0$, whereas a bursty schedule taking $C\_t - \delta\_S$ or $C\_t + \delta\_S$ with equal probability $1/2$ (half-swing amplitude $\delta\_S > 0$) produces expected shortage $\mathbb{E}[\phi(S\_t)] = \delta\_S/2$, giving $\Delta\_J = \delta\_S/2 > 0$. If crowding harm accelerates quadratically past capacity, $\phi(s) = (s - C\_t)\_+^2$, that same bursty schedule drives $\Delta\_J = \delta\_S^2/2$, scaling with the square of the swing while the mean still certifies zero deficit. Crucially, this diagnostic works only on *un-truncated* physical demand $S\_t$; substituting delivered rations $S\_t \wedge C\_t$ shears off the shortfall kink inside the archive before $T\_4$ can inspect it.
+
 ### 5.3.1 CRPS Sign Convention, Moment Domain, and Calibration
 
 Using **Hersbach's (2000) negatively oriented penalty convention** (the negation of **Gneiting & Raftery's 2007, §4.2** positively oriented reward convention), $\mathrm{CRPS}(F, y) = \int\_{-\infty}^{\infty} \bigl(F(t) - \mathbf{1}\lbrace y \le t\rbrace\bigr)^2 dt$ beats squared error on heavy-tailed risks for two reasons.
 
 1. **Tail domain:** Under two-sided Pareto tails $\mathbb{P}(|X| > x) \sim c\_{\mathrm{tail}} x^{-\alpha}$ ($c\_{\mathrm{tail}} > 0$), pointwise $\mathrm{CRPS}(F, y)$ stays finite down to $\alpha > 1/2$ (diverging for $\alpha \le 1/2$). Across $\alpha \in (1/2, 1]$, however, $\mathrm{CRPS}(F, y) \sim |y|$ as $|y| \to \infty$, so expected score $\mathbb{E}\_{Y \sim F}[\mathrm{CRPS}(F, Y)]$ diverges to $+\infty$. Non-vacuous finite **strict propriety** and the kernel identity $\mathbb{E}\_F|X - y| - \frac{1}{2}\mathbb{E}\_F|X - X^\prime|$ hold strictly on finite-mean laws $\mathcal{P}\_1$ ($\alpha > 1$).
 2. **Calibration audit:** Its reliability component checks forecast calibration even when variance is infinite ($1 < \alpha \le 2$), though beware two limits: *sample* $\mathrm{CRPS}$ and empirical reliability carry infinite variance on $1 < \alpha \le 2$, and per-threshold calibration (reliability $= 0$) is strictly weaker than full-curve calibration (**Reference A**).
+
+To see why $\mathrm{CRPS}$ enforces honest uncertainty reporting without needing finite variance, read its integrand at each fixed threshold $t \in \mathbb{R}$ as the binary Brier score for the event $\lbrace Y \le t \rbrace$. For a true data-generating distribution $G$ (with cumulative curve $G(t)$), a realized outcome $Y$ drawn from $G$, and a competing forecast distribution $F$ both lying in $\mathcal{P}\_1$ ($\alpha > 1$), centering around $G(t)$ and integrating over $t$ via Tonelli's theorem leaves an exact Pythagorean gap:
+
+$$\mathbb{E}\_{Y \sim G}\bigl[\mathrm{CRPS}(F, Y)\bigr] - \mathbb{E}\_{Y \sim G}\bigl[\mathrm{CRPS}(G, Y)\bigr] = \int\_{-\infty}^{\infty} \bigl(F(t) - G(t)\bigr)^2\mkern3mu dt \ge 0.$$
+
+The excess penalty equals the squared $L^2$ distance between the forecast curve $F$ and the true curve $G$: it drops to zero if and only if $F$ and $G$ agree at every threshold $t$ (by right-continuity of cumulative curves). Under Hersbach's (2000) decomposition, expected $\mathrm{CRPS}$ separates into **reliability** (whether stated exceedance probabilities match observed frequencies), **resolution** (whether forecasts distinguish calm shifts from flood-surge shifts in *The Community and the Reserve*), and **uncertainty** (the outcome spread belonging to the World alone). A model issuing only the calm-season average may look well calibrated marginally yet scores poor resolution when demand surges, while an overconfident narrow forecast pays an extra reliability penalty whenever realized demand jumps into the tail.
 
 ---
 
@@ -255,7 +277,22 @@ Every output at $T\_4$ (penumbra mass, $\Delta\_J$, $\mathrm{CRPS}$, $\hat{\alph
 
 ### 5.7.1 Two Limits of the Index, Worked by Hand
 
-The two ends of Hill's index expose opposite traps. Using only the single top spacing ($k = 1$) turns $\hat{\alpha}$ into a reciprocal exponential with infinite expectation ($\mathbb{E}[\hat{\alpha}] = \infty$; Hill 1975, via Rényi's 1953 spacing law). Taking too many order statistics trades falling pure-Pareto variance $\frac{k^2\alpha^2}{(k - 1)^2(k - 2)}$ ($k > 2$, nearing $\alpha^2/k$) and smaller bias $\frac{\alpha}{k - 1}$ against Hall's (1982) second-order bias (Embrechts et al. 1997), which is why we plot the whole plateau alongside $\chi^2\_{2k\_{\mathrm{eff}}}$ bounds.
+The two ends of Hill's index expose opposite traps. At the low-$k$ end, Rényi's (1953) spacing law says the single top log-gap $D\_1 = \ln(X\_{(n)}/X\_{(n-1)})$ under i.i.d. pure Pareto data is exponential with rate $\alpha$. Setting $\hat{\alpha}\_{1,n} = 1/D\_1$ (dummy variable $a > 0$) gives density $\alpha a^{-2} e^{-\alpha/a}$, so $\mathbb{E}[\hat{\alpha}\_{1,n}] = \int\_0^\infty \alpha a^{-1} e^{-\alpha/a}\mkern3mu da$ diverges logarithmically as $a \to \infty$ (Hill 1975). Stepping to $k = 2$ makes the mean finite but **doubles** the true exponent ($\mathbb{E}[\hat{\alpha}\_{2,n}]/\alpha = 2$) while leaving variance infinite ($k - 2 = 0$). Exact pure-Pareto algebra shows how slowly both shrink as $k$ rises:
+
+| Order count $k$ | Pure-Pareto mean ratio $k/(k - 1)$ | Relative variance $k^2/\bigl((k - 1)^2(k - 2)\bigr)$ |
+| :---: | :---: | :---: |
+| $2$ | $2$ | $\infty$ |
+| $3$ | $3/2$ | $9/4$ |
+| $4$ | $4/3$ | $8/9$ |
+| $10$ | $10/9$ | $25/162$ |
+| $50$ | $50/49$ | $625/28812$ |
+| $100$ | $100/99$ | $5000/480249$ |
+
+At the opposite high-$k$ end, pushing $k$ deeper into *The Community and the Reserve*'s relief-demand log pulls threshold $u$ down into the body, where real data bend away from pure power laws. Under Hall's (1982) second-order regular-variation model $\mathbb{P}(X > x) = C\_{\mathrm{H}} x^{-\alpha}\bigl(1 + c\_{\mathrm{H}} x^{-\kappa\_{\mathrm{H}}} + o(x^{-\kappa\_{\mathrm{H}}})\bigr)$ (positive tail demand $X$, leading scale $C\_{\mathrm{H}} > 0$, tail exponent $\alpha > 0$, nonzero second-order amplitude $c\_{\mathrm{H}} \ne 0$, and decay rate $\kappa\_{\mathrm{H}} > 0$), integrating $\mathbb{P}(X > ut)/\mathbb{P}(X > u)$ against $dt/t$ over $t \ge 1$ gives the leading log-excess expectation:
+
+$$\mathbb{E}\bigl[\ln(X/u) \mid X > u\bigr] = 1/\alpha - c\_{\mathrm{H}} u^{-\kappa\_{\mathrm{H}}}\mkern2mu \kappa\_{\mathrm{H}}/\bigl(\alpha(\alpha + \kappa\_{\mathrm{H}})\bigr) + o(u^{-\kappa\_{\mathrm{H}}}).$$
+
+The sign reads off directly: whenever $c\_{\mathrm{H}} > 0$ (the upper tail approaches its asymptotic power law from above), pulling $u$ too low drags $\hat{\xi}\_{k,n}$ downward and tilts $\hat{\alpha}\_{k,n}$ **upward**, making flood surges appear milder than their true tail; when $c\_{\mathrm{H}} < 0$, the plateau bends downward instead. Setting $\mathbb{P}(X > u) \approx k/n$ links threshold to count via $u^{-\kappa\_{\mathrm{H}}} \asymp (k/n)^{\kappa\_{\mathrm{H}}/\alpha}$. Balancing squared bias $(k/n)^{2\kappa\_{\mathrm{H}}/\alpha}$ against sampling variance $1/(\alpha^2 k)$ places the asymptotic MSE-optimal count at $k^\ast \asymp n^{2\kappa\_{\mathrm{H}}/(2\kappa\_{\mathrm{H}} + \alpha)}$ (Embrechts et al. 1997). Because $\kappa\_{\mathrm{H}}$ and $c\_{\mathrm{H}}$ remain unknown in small samples, $T\_4$ never trusts a single computed $k$: it inspects the full Hill plateau alongside $\chi^2\_{2k\_{\mathrm{eff}}}$ bounds and GPD fits.
 
 For convex harm scaling like $x^{q\_{\mathrm{mom}}}$ ($q\_{\mathrm{mom}} \ge 1$) under pure Pareto tails, $\mathbb{E}[X^{q\_{\mathrm{mom}}}]$ exists if and only if $q\_{\mathrm{mom}} < \alpha$. Once $q\_{\mathrm{mom}} \ge \alpha$, true expected harm is infinite, yet any finite sample prints a deceptively finite number dominated by the top few rows. Dropping the single largest point visibly shifts the gap.
 
@@ -274,6 +311,8 @@ Knowing each variable's marginal tail index does not determine a *composite* rat
 On two concrete numbers, let $X$ and $Y$ each take $\lbrace 1, 10 \rbrace$ with probability $1/2$: moving together ($Y = X$) gives $X/Y = 1$ always (mean $1$); moving oppositely gives $\lbrace 10, 0.1 \rbrace$ (mean $5.05$). By the Fréchet-Hoeffding inequalities, bivariate dependence extremes are **comonotonicity** and **countermonotonicity**, never independence (which sits inside the interior). **Watch the exact theorem scope:** those two-endpoint bounds govern **supermodular and submodular** expectations (such as $(X/Y)^{q\_{\mathrm{mom}}}$ for $X, Y > 0, q\_{\mathrm{mom}} > 0$, which is strictly submodular), *not* arbitrary monotone expectations, and for $d \ge 3$ variables no general countermonotonic copula exists! Quantiles of sums $\mathrm{VaR}\_p(X + Y)$ likewise require specialized extremal coupling bounds rather than naive endpoint copulas (with regular variation and convolution of sums treated in Embrechts et al. 1997).
 
 > **Where the model breaks in practice (Domain boundary):** Hill's index fails below a bounded ceiling ($\xi < 0$), under contractual caps ($X \wedge K$), or at $k = 1$ (infinite expectation); population $\mathrm{CRPS}$ propriety and $\mathrm{CVaR}\_p$ break at $\alpha \le 1$; pure-Pareto $\Delta\_J$ diverges to $+\infty$ on $1 < \alpha \le q\_{\mathrm{mom}}$ (while for $\alpha \le 1$, neither $\mathbb{E}[X]$ nor $\mathbb{E}[\phi(X)]$ exists); Pearson $\rho\_{R,Y}$ is undefined at $\alpha \le 2$; and marginal tail indices never fix composite ratios or sums ($X/Y$, $X + Y$) without dependence bounds (supermodular/submodular for two-endpoint Fréchet-Hoeffding bounds).
+
+Put those tail and scale traps to work on one live metric:
 
 > **Practice audit (no answer key):** Take one resource-allocation metric or risk score in active use ($P\_1$): check whether it averages ordinal grades or clips cases at a hard cutoff ($P\_2$), plot its Hill plateau across $k$ (checking for censoring or contract cap $X \wedge K$) and compare $\phi(\mathbb{E}[X])$ against $\mathbb{E}[\phi(X)]$, then state what dependence assumption or moment limit blocks point estimation ($P\_3$).
 

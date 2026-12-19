@@ -192,6 +192,20 @@ In heavy traffic ($\rho \to 1^-$), Kingman's (1961) scaling (and the exact Polla
 2. **Little's law breaks at saturation:** John D. C. Little's (1961) identity ($L = \lambda W$) requires long-run stability ($\rho < 1$); Peter W. Glynn and Ward Whitt's (1989) generalized law relaxes stationarity along empty epochs $Q(t\_k) = 0$ with sublinear growth ($n^{-1}W\_n \to 0$).
 3. **Means hide tail waits:** average wait $\mathbb{E}[W\_q]$ masks severe upper-quantile waits whenever convex harm $\Delta\_J$ bites.
 
+### Lean Clinic Shifts and Endogenous Service Feedback
+
+Those boundaries collide inside a lean clinic or hospital ward, breaking Kingman's exogenous constant-service premise before utilization reaches $1$.
+
+- **Flat occupancy targets hide pool-scale volatility:** Applying one average bed-occupancy target across units of different sizes confuses large pooled wards with small, volatile ones. Using queueing models on New York hospital data, Linda V. Green (2002) showed that flat occupancy targets masked widespread shortages in smaller, high-variability obstetrics and intensive care units even when mean occupancy looked adequate.
+- **Speedup, premature discharge, and overwork slowdown:** Clinical service rates move with load. Using patient-transport and cardiothoracic-surgery records, Diwas S. Kc and Christian Terwiesch (2009) showed that short-run load spikes prompt acceleration and early discharge, trading visible ward wait for higher post-discharge mortality risk outside the unit (displacing fragility across $\Theta\_{\mathrm{basin}}$). Under sustained *overwork*, fatigue reverses that speedup, lengthening stay duration and elevating mortality risk.
+- **Fatigue-adjusted utilization ceiling:** Let dimensionless fatigue stretch $\eta\_{\mathrm{fat}}(W\_{\mathrm{allostatic}, t}) \ge 0$ (distinct from Pindyck's local $\eta$ in §6.8) raise baseline mean service duration $\tau\_0 > 0$ to $\tau\_{\mathrm{eff}} = \tau\_0(1 + \eta\_{\mathrm{fat}})$ at fixed arrival rate $\lambda > 0$. Nominal utilization $\rho\_0 = \lambda\tau\_0$ (distinct from $\rho\_1, \rho\_{R,Y}$) rises to $\rho\_{\mathrm{eff}} = \rho\_0(1 + \eta\_{\mathrm{fat}})$, tightening Kingman's stability ceiling to:
+
+$$\rho\_0 < \frac{1}{1 + \eta\_{\mathrm{fat}}}, \qquad \frac{\partial}{\partial \eta\_{\mathrm{fat}}}\left(\frac{\rho\_{\mathrm{eff}}}{1 - \rho\_{\mathrm{eff}}}\right) = \frac{\rho\_0}{\bigl[1 - \rho\_0(1 + \eta\_{\mathrm{fat}})\bigr]^2} > 0.$$
+
+At fixed $c\_a^2, c\_s^2$, heavy-traffic wait scales as $\frac{\rho\_0(1 + \eta\_{\mathrm{fat}})^2\tau\_0}{1 - \rho\_0(1 + \eta\_{\mathrm{fat}})}$, surging even under flat demand (worse if fatigue inflates $c\_s^2$).
+
+- **Shift-handoff carry-over:** Non-stationary arrival waves and day-level dependence (Brown et al., 2005) leave backlog $Q\_t > 0$ across handoffs, breaking the empty-epoch reset needed for steady-state averages. On *The Community and the Reserve*, cutting an idle bed or on-call shift lowers carrying drain $h$ on paper while pushing $\rho\_0$ toward $(1 + \eta\_{\mathrm{fat}})^{-1}$ and exporting backlog into the next shift's clock.
+
 ### 6.3.1 The Hyperbolic Utilization Wall
 
 The congestion factor $\frac{\rho}{1 - \rho}$ stays below $1$ when utilization is under $1/2$, then shoots straight up like $(1 - \rho)^{-1}$ as $\rho \to 1^-$. Raising utilization from $\rho\_{\mathrm{lo}}$ to $\rho\_{\mathrm{hi}}$ (distinct from lag-1 autocorrelation $\rho\_1$) multiplies heavy-traffic wait time by $\frac{\rho\_{\mathrm{hi}}/(1 - \rho\_{\mathrm{hi}})}{\rho\_{\mathrm{lo}}/(1 - \rho\_{\mathrm{lo}})}$. Stripping away "idle slack" drives recovery time straight up that vertical wall right when a crisis hits.
@@ -265,19 +279,33 @@ Under the **$(g\_{\mathrm{time}}, \text{log-variance})$ survival criterion**, ev
 
 Note the **expected-utility distinction**: under *expected utility*, not only linear utility ($\Delta\_J = 0$) but also **strictly concave CRRA with $0 < \gamma\_M < 1$** can prefer stakes $f > f^\ast$! Filter II therefore enforces $(0, f^\ast]$ explicitly as its $(g\_{\mathrm{time}}, \text{log-variance})$ **survival-corridor constraint**, not as a claim about every concave utility function (whereas finite-horizon growth-rate vs. terminal-wealth variance separation follows Hulme et al. 2023, and finite-horizon concave divergence from log-growth follows Samuelson 1971).
 
+Inside $(0, f^\ast]$, the **two ledgers** (compounding *growth* and *drawdown/survival*) diverge under fractional Kelly scaling $f = \phi\_K f^\ast$ with $\phi\_K \in (0, 1]$ (distinct from $\phi(\rho)$). Writing peak growth $g\_{\max} := g\_{\mathrm{time}}(f^\ast) = \mu^2/(2\sigma^2)$ and log-wealth variance rate $v\_{\ln}(f) := f^2\sigma^2$:
+
+$$\frac{g\_{\mathrm{time}}(\phi\_K f^\ast)}{g\_{\max}} = \phi\_K(2 - \phi\_K), \qquad \frac{v\_{\ln}(\phi\_K f^\ast)}{v\_{\ln}(f^\ast)} = \phi\_K^2.$$
+
+At $\phi\_K = 1$, growth is flat (slope $0$) while variance slopes steeply ($2$). Halving stake to $\phi\_K = 1/2$ forfeits $1/4$ of peak growth (retaining $3/4$) while cutting variance to $1/4$, trading minor asymptotic speed for sharply shallower drawdowns (MacLean, Thorp, & Ziemba, 2010).
+
+For continuous geometric Brownian wealth from $W\_0 > 0$ ($g\_{\mathrm{time}}(f) > 0, f\sigma > 0$), touching a minimum operable reserve floor $b \in (0, W\_0)$ has exact hitting probability:
+
+$$\mathbb{P}\!\left(\inf\_{t \ge 0} W\_t \le b\right) = \left(\frac{b}{W\_0}\right)^{2g\_{\mathrm{time}}(f)/(f^2\sigma^2)} = \left(\frac{b}{W\_0}\right)^{2/\phi\_K - 1}.$$
+
+Full Kelly ($\phi\_K = 1$) leaves hitting probability linear ($b/W\_0$), half-Kelly ($\phi\_K = 1/2$) cubes it to $(b/W\_0)^3$, and double Kelly ($\phi\_K = 2$) hits $1$. Enforcing tolerance $\varepsilon\_{\mathrm{ruin}} \in (0, 1)$ requires $\phi\_K \le \phi\_{\mathrm{drawdown}} := \frac{2}{1 + \ln(1/\varepsilon\_{\mathrm{ruin}})/\ln(W\_0/b)}$. Notice why the survival corridor ends sharply at $f^\ast$ rather than $2f^\ast$: an over-levered stake inside $(f^\ast, 2f^\ast]$ earns the exact same path growth as its twin in $[0, f^\ast)$ with strictly higher variance while shrinking $2/\phi\_K - 1$ below $1$, raising barrier-hitting probability toward certainty without buying any extra compounding speed. On *The Community and the Reserve*, pairing that barrier cap with §6.1.2's floor $k(n\_{\mathrm{eff}}^{\mathrm{var}})$ (and Baker & McHale SNR shrinkage) bounds live deployment at $\phi\_K \le \min\bigl(1, \phi\_{\mathrm{drawdown}}, k(n\_{\mathrm{eff}}^{\mathrm{var}})\bigr)$, keeping the survival ledger structurally ahead of unverified growth targets.
+
 ---
 
 ## 6.6 The Recovery Term Is Not One Number: Deployment Gates and Status Discounting
 
-Effective recovery time splits across three sequential non-overlapping stages (else replaced by critical-path time):
+Effective recovery sums three sequential non-overlapping stages (else the critical-path maximum over parallel branches), matching §6.3.2 and **App. A #15** (*diagnosis*, *re-derivation*, *execution*):
 
-$$\mathrm{TTR}\_{\mathrm{eff}}(\mathcal{I}\_t) = \mathrm{TTR}\_{\mathrm{detect}} + \mathrm{TTR}\_{\mathrm{retrain}} + \mathrm{TTR}\_{\mathrm{rollout}}.$$
+$$\mathrm{TTR}\_{\mathrm{eff}}(\mathcal{I}\_t) = \tau\_{\mathrm{detect}}(\delta\_{\mathrm{status}}, a\_{\mathrm{skill}, t}) + \tau\_{\mathrm{delib}}(\mathcal{I}\_t) + \tau\_{\mathrm{actuate}}, \qquad \tau\_{\mathrm{delib}}(\mathcal{I}\_t) = \tau\_{\mathrm{retrain}} + \tau\_{\mathrm{gate}},$$
 
-1. **Without an armed fallback, detection is worthless:** a missing recovery path drives $\mathrm{TTR}\_{\mathrm{eff}}(\mathcal{I}\_t) = +\infty$.
-2. **Alarm cutoffs trade speed against stationary false alarms.**
-3. **Organizational release gates dominate retraining speed:** refitting weights takes minutes; committee sign-offs consume the crisis clock.
+splitting deliberation on sealed record $\mathcal{I}\_t$ into refitting time ($\tau\_{\mathrm{retrain}} \ge 0$) and organizational approval wait ($\tau\_{\mathrm{gate}} \ge 0$).
 
-Down-weighting frontline warnings (**status discounting** $\delta\_{\mathrm{status}} \in [0, 1)$) silently stretches $\tau\_{\mathrm{detect}}(\delta\_{\mathrm{status}}, a\_{\mathrm{skill}, t})$ and eats remaining detection headroom $T\_{\mathrm{rem}}^{\mathrm{detect}} := \mathrm{TTS}\_{\mathrm{survival}} - (\tau\_{\mathrm{delib}}(\mathcal{I}\_t) + \tau\_{\mathrm{actuate}})$ before deferred reviews finish.
+1. **Detection gate ($\tau\_{\mathrm{detect}}$):** Lowering cutoffs trades speed for false alarms. Externally validating the proprietary Epic Sepsis Model across 38,455 hospitalizations from 27,697 adult patients (2,552 sepsis hospitalizations, or 7%), Wong et al. (2021) reported alerts on 6,971 hospitalizations (18% of included hospitalizations) with 12% positive predictive value (among flagged hospitalizations) and 33% sensitivity (among sepsis hospitalizations; hospitalization-level AUROC 0.63, 95% CI 0.62 to 0.64), illustrating an arithmetic false-positive burden conducive to alert fatigue without measuring delivered bedside pages or desensitization. Passive monitoring also erodes manual skill (*ironies of automation*; Bainbridge, 1983), lowering adroitness $a\_{\mathrm{skill}, t}$ before rare handoffs (Leveson, 2011). Status discounting $\delta\_{\mathrm{status}} \in [0, 1)$ compounds both, stretching pre-ceiling detection inversely with $(1 - \delta\_{\mathrm{status}})a\_{\mathrm{skill}, t}$ (diverging to $+\infty$ at $\delta\_{\mathrm{status}} = 1$ or $a\_{\mathrm{skill}, t} = 0$).
+2. **Deliberation gate ($\tau\_{\mathrm{delib}}$):** Approval queues ($\tau\_{\mathrm{gate}}$) outlast refitting ($\tau\_{\mathrm{retrain}}$). In $T\_{\mathrm{rem}}^{\mathrm{detect}} := \mathrm{TTS}\_{\mathrm{survival}} - (\tau\_{\mathrm{retrain}} + \tau\_{\mathrm{gate}} + \tau\_{\mathrm{actuate}})$, every unit of $\tau\_{\mathrm{gate}}$ subtracts one-for-one from detection headroom; once $\tau\_{\mathrm{retrain}} + \tau\_{\mathrm{gate}} + \tau\_{\mathrm{actuate}} \ge \mathrm{TTS}\_{\mathrm{survival}}$, even an instant detector ($\tau\_{\mathrm{detect}} = 0$) fails. Filter II therefore grants pre-authorized fallback ($\tau\_{\mathrm{gate}} = 0$) to reversible defensive halts while locking irreversible expansions behind review.
+3. **Actuation gate ($\tau\_{\mathrm{actuate}}$):** Execution consumes queue capacity itself. Without rehearsed rollback paths and load shedding (Ulrich, 2016/2017), retry traffic drives $\rho \to 1^-$; a missing or untested paper-only fallback leaves ad-hoc recovery unbounded and sets $\mathrm{TTR}\_{\mathrm{eff}}(\mathcal{I}\_t) = +\infty$.
+
+**Coupled-clock release rule:** On *The Community and the Reserve*, no model update, dispatch rule, or staffing cut clears release unless an exercised, pre-authorized fallback ($\tau\_{\mathrm{gate}} = 0$ on safe halts) satisfies $\mathrm{TTS}\_{\mathrm{survival}} = (1 - c\_{\mathrm{imp}})B\_t/\dot{D}\_{\mathrm{crisis}} > \tau\_{\mathrm{detect}}(\delta\_{\mathrm{status}}, a\_{\mathrm{skill}, t}) + \tau\_{\mathrm{retrain}} + \tau\_{\mathrm{gate}} + \tau\_{\mathrm{actuate}}$. Any change that trims $B\_t$ or stretches a clock until $T\_{\mathrm{rem}}^{\mathrm{detect}} \le \tau\_{\mathrm{detect}}$ fails the gate and triggers Step 1 / Regime III-B halt rather than shipping on promised tuning.
 
 ---
 
@@ -324,6 +352,8 @@ Separating **online step control** from **ex-post audit** resolves this tension 
 
 > **Where the model breaks in practice (Domain boundary):** Finite-variance Itô and Kingman formulas break once variance diverges ($\alpha \le 2$) or utilization hits saturation ($\rho \to 1^-$); unit-period Kelly shrinkage $k(n\_{\mathrm{eff}}^{\mathrm{var}})$ under-shrinks low-SNR or multi-period regimes; Cramér-Lundberg exponential safety vanishes under heavy tails ($R = 0$), thinned $\lambda\_{\mathrm{obs}}$, breached solvency $\delta(-\bar{\rho}\_{\mathrm{eff}}) \le 0$, or impairment $c\_{\mathrm{imp}} \to 1$; Scheffer slowing-down warnings miss Lévy jumps ($|\Delta X\_t| > D\_t$) and red noise; and constant-$\mathrm{TTR}$ assumptions collapse under endogenous fire-sale crowding $\mathrm{TTR}(B)$.
 
+Check those recovery clocks directly against one live buffer you steward:
+
 > **Practice audit (no answer key):** For a live buffer you manage ($P\_1$), list the three physical clocks in $\mathrm{TTR}\_{\mathrm{eff}}(\mathcal{I}\_t)$ beside crisis drain $\dot{D}\_{\mathrm{crisis}}$ and common-mode impairment $c\_{\mathrm{imp}}$ ($P\_2$), then check whether cutting utilization $\rho$ or pre-authorizing an immediate fallback is required to keep $\mathrm{TTS}\_{\mathrm{survival}} > \mathrm{TTR}\_{\mathrm{eff}}(\mathcal{I}\_t)$ before committee review ($P\_3$).
 
 ### Technical boundary reference
@@ -334,9 +364,10 @@ Separating **online step control** from **ex-post audit** resolves this tension 
 
 | Symbol | Role in chapter | Boundary / distinction |
 | :--- | :--- | :--- |
-| $f, f^\ast, f^\ast\_{\mathrm{epi}}, k(n\_{\mathrm{eff}}^{\mathrm{var}}), \gamma\_M, \gamma\_S, \Delta\_f$ | Leverage fraction, Kelly opt., shrunk stake, $T=1$ floor, CRRA params., offset (§6.1, §6.5) | $f \ne f\_{\mathrm{obs}}$ (§6.3.4) or Meng $f$; $\gamma\_M = 1$ (log utility) vs. Samuelson $\gamma\_S$ |
+| $f, f^\ast, f^\ast\_{\mathrm{epi}}, k(n\_{\mathrm{eff}}^{\mathrm{var}}), \phi\_K, \phi\_{\mathrm{drawdown}}, g\_{\max}, v\_{\ln}, \gamma\_M, \gamma\_S, \Delta\_f$ | Leverage, Kelly opt., shrunk stake, $T=1$ floor, frac. Kelly, barrier cap, peak growth, log-var., CRRA params., offset (§6.1, §6.5) | $f \ne f\_{\mathrm{obs}}$ (§6.3.4); $\phi\_K \ne \phi(\rho)$ (Ch. 26); $\gamma\_M = 1$ vs. Samuelson $\gamma\_S$ |
 | $R\_t, R, \bar{R}, R\_0, R^\ast, R\_{\mathrm{IG}}, \rho\_{R,Y}$ | Reserve stock, Lundberg exp., interval exp., baseline, Brake 2 cap, Info-Gap payoff, corr. (§6.1 to §6.8) | Keep all seven distinct; $I\_{\mathrm{rec}}$ marks recording indicator inside §6.3.4 |
-| $\rho, \rho\_{\mathrm{lo}}, \rho\_{\mathrm{hi}}, \rho\_1, \bar{\rho}, \bar{\rho}\_{\mathrm{eff}}, \bar{\rho}\_{\mathrm{supp}}, \rho^\star\_{R,Y}$ | Utilization, utilization levels, lag-1 autocorr., defect caps, breakdown corr. (§6.2 to §6.3) | $\rho\_{\mathrm{lo}}, \rho\_{\mathrm{hi}} \ne \rho\_1$; $\rho \ne \rho\_{R,Y}$ |
+| $\rho, \rho\_0, \rho\_{\mathrm{eff}}, \rho\_{\mathrm{lo}}, \rho\_{\mathrm{hi}}, \rho\_1, \bar{\rho}, \bar{\rho}\_{\mathrm{eff}}, \bar{\rho}\_{\mathrm{supp}}, \rho^\star\_{R,Y}$ | Utilization, baseline/fatigue-adj. util., levels, lag-1 autocorr., defect caps, breakdown corr. (§6.2 to §6.3) | $\rho\_0, \rho\_{\mathrm{eff}}, \rho\_{\mathrm{lo}}, \rho\_{\mathrm{hi}} \ne \rho\_1$; $\rho \ne \rho\_{R,Y}$ |
+| $\tau\_0, \tau\_{\mathrm{eff}}, \eta\_{\mathrm{fat}}, Q\_t, \tau\_{\mathrm{retrain}}, \tau\_{\mathrm{gate}}$ | Baseline/fatigue service mean, fatigue stretch, handoff backlog, retrain & gate waits (§6.3, §6.6) | $\eta\_{\mathrm{fat}} \ne$ Pindyck $\eta$ (§6.8); $\tau\_{\mathrm{retrain}} + \tau\_{\mathrm{gate}} = \tau\_{\mathrm{delib}}(\mathcal{I}\_t)$ |
 | $\lambda, \lambda\_{\mathrm{obs}}, \lambda\_{\mathrm{eng}}, \lambda\_{\mathrm{WL}}, \mu, \mu\_s, \mu\_{\mathrm{shock}}$ | Total arrival rate, thinned rate, eng. resilience, Weitzman param., drift, service, shock mean | $\lambda = \lambda\_{\mathrm{obs}}/f\_{\mathrm{obs}}$ (MUST be unthinned in Lundberg!) |
 | $\delta\_0, \delta(-\bar{\rho}), \delta\_{\mathrm{status}}, \varepsilon\_{\mathrm{ruin}}$ | Net loading, adverse loading, warning discount, ruin tolerance (§6.3, §6.6) | Solvency guard requires $\delta(-\bar{\rho}\_{\mathrm{eff}}) > 0$ before dividing by $\bar{R}$ |
 | $B, B\_L, B\_U, w\_B, B\_{\max}, c\_{\mathrm{imp}}, c\_A, p\_{\mathrm{liq}}, \kappa$ | Buffer, interval, width, cap, impairment, liquidation coeff., power, price impact (§6.3, §6.7) | $c\_A > 0, p\_{\mathrm{liq}} > 1$ for superlinear $A(B) = c\_A B^{p\_{\mathrm{liq}}}$; $\kappa \ne \kappa\_{\mathrm{prec}}$ |
