@@ -87,7 +87,7 @@ Both arms expose **cognitive precarization** (`00`, `20`, `40`) and fail the **A
 
 $H\_0$ is null hypothesis (distinct from mixture horizon $H\_{\mathrm{mix}}$). $S\_a$ denotes Triad axes (distinct from $S3^\ast$ and silhouette $S$). $\beta\_{\mathrm{disc}} \in (0, 1]$ is the collection/enforcement share (not a time-discount factor). $\Delta\pi\_{\mathrm{strip}} \ge 0$ tracks ordinary stripping savings. $W\_{\mathrm{escrow}}, W\_{\mathrm{claw}}, W\_{\mathrm{reopen}}, W\_{\mathrm{reopen},\min}, W\_{\max}$ track escrow and attachable wealth, and bare $\mathrm{TTR}\_{\mathrm{eff}}$ denotes ordinary $\mathrm{TTR}\_{\mathrm{eff}}^{\mathrm{ord}}$.
 
-## Arm 1 — Perishable Algedonic Sabotage Across $T\_5$ and $T\_1$
+## 1. Arm 1 — Perishable Algedonic Sabotage Across $T\_5$ and $T\_1$
 
 Consider reserve $R\_0 > 0$ shielding an exposed physical base $B > 0$ that suffers an unlogged fractional bleed rate $h > 0$ per shift, removing $h B > 0$ units each shift before visible rupture. Writing smooth horizon $\tau\_{\mathrm{cont}}(h) = R\_0 / (h B)$ separates discrete shifts-to-ruin $\tau\_{\mathrm{ruin}}$ from its smooth curve:
 
@@ -111,7 +111,7 @@ For Ville-bounded mixture or epoch streams (excluding indefinite *e*-CUSUM), req
 
 **Pure-algebraic check (conjunctive drop).** Because $0 < \alpha\_{\mathrm{test}} < 1$, multiplying two independent chances gives $\alpha\_{\mathrm{test}}^2 < \alpha\_{\mathrm{test}}$ (e.g., $(1/10)^2 = 1/100$, ten times rarer). Cross-stream dependence breaks that product, so **disjunctive** (any-stream-trips) monitoring uses **Bonferroni** (per-stream $\alpha\_{\mathrm{test}}/m$ for **FWER**, chance of *any* false alarm) or **$e$-BH** (Wang & Ramdas 2022, controlling **FDR**, expected share of false alarms among triggered alerts, equal to FWER only under the global null for stopped valid *e*-values). Unmodeled ($\Omega\_{\mathrm{unspec}}$) alerts cannot fail sealed-model $H\_0$ checks.
 
-## Arm 2 — Self-Authored Scarcity and Schmittian Exception Capture ($T\_5 \oplus T\_6 \oplus T\_7$)
+## 2. Arm 2 — Self-Authored Scarcity and Schmittian Exception Capture ($T\_5 \oplus T\_6 \oplus T\_7$)
 
 *(Schmittian decisionism treats emergencies as sitting above the law.)* Where Arm 1 dulls alarms until bleed drains $R\_0$, **Arm 2** runs buffers so tight that survival time shrinks inside ordinary committee review, manufacturing a standing pretext to suspend oversight.
 
@@ -132,7 +132,7 @@ Nor do safety vetoes entail the maximin paralysis (freezing action over the wors
 
 Dashboards cannot stop Arm 2 capture. Without consequence, overlapping watchdogs breed accountability disorder (Bovens 2007; Black 2008). Real oversight requires $\mathrm{Observability} \times \mathrm{Authority} \times \mathrm{Consequence}$ plus the three ethical refusals $R\_1$–$R\_3$: no metric surveillance over reception ($R\_1$), no pact betrayal, double binds (Bateson 1972/2000), or scapegoating (Girard 1986 [1982]; $R\_2$), and no covert premise-rigging ($R\_3$).
 
-### How Exception Capture Displaces Harm Onto Care Work
+### 2.1 How Exception Capture Displaces Harm Onto Care Work
 
 When permanent emergencies disable consequence, physical and moral deficits spill directly onto care workers and public social reproduction, degrading external reception perimeters.
 
@@ -150,7 +150,7 @@ Specialty-group journals (anesthesiology, intensive care, critical-care nursing,
 
 Following Georges Canguilhem (1943/1966), vital normativity resists freezing emergency norms as permanent health while medicalizing structural betrayal onto frontline staff.
 
-## Constitutional Precommitment (Elster 1979) and Survival–Corruption Co-Reporting
+## 3. Constitutional Precommitment (Elster 1979) and Survival–Corruption Co-Reporting
 
 To keep **Reflexive Brake 3** protective without licensing permanent exception, separate fast-path recovery $\tau\_{\mathrm{fast}} := \mathrm{TTR}\_{\mathrm{eff}}^{\mathrm{fast}}(\mathcal{I}\_t) = \tau\_{\mathrm{detect}}^{\mathrm{fast}} + \tau\_{\mathrm{actuate}}^{\mathrm{fast}} > 0$ ($\tau\_{\mathrm{delib}}^{\mathrm{fast}} = 0$) from ordinary committee-bound recovery $\mathrm{TTR}\_{\mathrm{eff}}^{\mathrm{ord}}(\mathcal{I}\_t) \ge \tau\_{\mathrm{bureaucratic}} > \tau\_{\mathrm{fast}}$.
 
@@ -158,9 +158,13 @@ Matching Chapter 50 §9.3.3, survival at or below $\tau\_{\mathrm{fast}}$ ($\mat
 
 $$\tau\_{\mathrm{fast}} < \mathrm{TTS}\_{\mathrm{survival}} \le \mathrm{TTR}\_{\mathrm{eff}}^{\mathrm{ord}}(\mathcal{I}\_t),$$
 
-exiting only once survival clears $\max\bigl(\tau\_{\mathrm{bureaucratic}}, \mathrm{TTR}\_{\mathrm{eff}}^{\mathrm{ord}}(\mathcal{I}\_t)\bigr) + \Delta\tau\_{\mathrm{hyst}}$ under Jon Elster's (1979) constitutional precommitment and four invariants.
+exiting only once survival clears $\max\bigl(\tau\_{\mathrm{bureaucratic}}, \mathrm{TTR}\_{\mathrm{eff}}^{\mathrm{ord}}(\mathcal{I}\_t)\bigr) + \Delta\tau\_{\mathrm{hyst}}$ under Jon Elster's (1979) constitutional precommitment (introduced conceptually in [Chapter 20](20-legitimacy-and-institutions.md)) and four invariants.
 
-### 1. Telemetry Custody and Mass-Balance Audits
+Constitutional theory diagnoses why an unbound emergency power collapses into capture. Carl Schmitt (1921/2014) initially separated **commissarial dictatorship**, a bounded mandate suspending ordinary procedure strictly to preserve an existing constitutional order, from **sovereign dictatorship**, which claims crisis authority to replace that order; his later decisionist thesis placed the sovereign above the norm altogether (Schmitt 1922/1985). Reviewing modern crisis governments, Clinton Rossiter (1948) distilled eleven criteria precisely to keep emergency powers defensive: no crisis authority may initiate its own mandate, rewrite the constitutional structure, hold final authority to end itself, or escape post-crisis review.
+
+Contemporary critics sharpen that warning. Giorgio Agamben (2005 [2003]) shows how an unbounded state of exception turns temporary suspension into a permanent zone of indistinction where executive decree displaces law. Oren Gross and Fionnuala Ní Aoláin (2006) contrast *business-as-usual* absolutism and internal *accommodation* models (which fold emergency derogations quietly into ordinary law, normalizing them over time) with an *extra-legal measures* model that demands open acknowledgment of stepped-outside action and *ex post* public ratification or sanction. Stochology rejects silent accommodation: the fast-path exists solely to preserve physical survival inside the window above, while four pre-committed locks bind telemetry, defensive actuation, expiration, and escrow outside the declarer's command.
+
+### 3.1 Telemetry Custody and Mass-Balance Audits
 
 Meter $\rho\_{\mathrm{buf}}$, $d(t) \ge 0$, $\mathrm{TTS}\_{\mathrm{survival}}$, draw cap $d\_{\mathrm{cap}} \ge 0$, and bleed cap $h\_{\mathrm{cap}} > 0$ ($\dot{b}\_{\mathrm{cap}} := h\_{\mathrm{cap}}B/\Delta t\_{\mathrm{shift}} > 0$, with $\Delta t\_{\mathrm{shift}} > 0$ measured in the same time units as $\tau\_{\mathrm{fast}}$) under **pre-sealed external custody outside the declarer's authority**.
 
@@ -173,17 +177,39 @@ $$\begin{aligned}
 
 External gauges subtract both cumulative drawn stock and worst-case unlogged bleed from $t\_0$ onward. Fire `Regime III-B` immediately on clock rollback ($\Delta t\_{\mathrm{elapsed}} < 0$), $h > h\_{\mathrm{cap}}$, peak draw $d\_{\sup}(t) := \sup\_{s \in [t\_0, t]} d(s) > d\_{\mathrm{cap}}$, $\Delta t\_{\mathrm{audit}} \le 0$, unreconciled $\Delta t\_{\mathrm{elapsed}} \ge \Delta t\_{\mathrm{audit}}$, or $\mathrm{TTS}\_{\mathrm{survival}}^{\mathrm{adj}}(t) \le \tau\_{\mathrm{fast}}$. Clock capture restores refusal (Elster 1979).
 
-### 2. Bounded Defensive Release and Persistent Halt Latches
+### 3.2 Bounded Defensive Release and Persistent Halt Latches
 
 Fast-path activation triggers **only** pre-escrowed defensive buffer releases $B\_{\mathrm{def}}$ ($\ne B\_{\mathrm{eff}}(\rho\_{\mathrm{buf}})$) **while engaging persistent, non-expiring one-way $T\_7$ halt latches** (never clearing any active halt latch, which requires independent external ratification). It never relaxes $T\_3$ selection, $T\_4$ thresholds, $T\_6$ rules, `CounterInductiveReopen`, or $T\_7$ logs.
 
-### 3. Non-Self-Extending Sunset and Replenishment Lock
+That asymmetry enforces **Rossiter's (1948)** ban on constitutional amendment during crisis at the level of control flow. Emergency authorization separates two distinct classes of action:
+
+- **Defensive actuation (permitted inside the fast-path):** spending segregated defensive stock $B\_{\mathrm{def}}$, isolating downstream flows, throttling intake, and engaging safe-state stops that buy physical survival time without shrinking the evidence record.
+- **Normative or evidentiary mutation (strictly barred):** widening model-selection exclusions ($T\_3$), loosening severity or false-alarm thresholds ($T\_4$), waiving operating rules ($T\_6$), blocking counter-inductive reopening, or pruning tamper-evident logs ($T\_7$).
+
+Separating $B\_{\mathrm{def}}$ from ordinary operating slack $B\_{\mathrm{eff}}(\rho\_{\mathrm{buf}})$ prevents silent pre-spending. If management draws down the defensive tranche to hit routine utilization targets, the emergency latch opens onto an empty reserve, turning a pre-committed cushion into an accounting fiction. Keeping the two stocks physically segregated ensures that defensive release remains executable under acute stress while leaving routine waiver-logging hygiene to [Chapter 40](40-institution-incentive-metric.md).
+
+Functional safety engineering supplies the exact latch discipline. Under process-industry safety standards (IEC 61511-1; IEC 2016/2017, applying generic functional-safety principles), a **de-energize-to-trip** loop guarantees that power loss, a severed cable, or logic failure drives the asset toward its safe state rather than leaving a hazard live. Equally essential, a tripped safety function **latches** instead of self-resetting when a noisy variable dips momentarily back inside bounds: restarting requires a deliberate, documented manual reset only after field conditions are verified safe. **Nancy Leveson (2011)** warns, however, that isolated component-level interlocks fail in software-intensive hierarchies when controllers interact across layers or operators bypass constraints inside supervisory logic.
+
+Translating that hardware principle into institutional cybernetics makes every `Regime III-B` halt latch **strictly monotonic with respect to the declarer**: fast-path commands may *engage* additional halts and deploy $B\_{\mathrm{def}}$, never *clear* an active latch or suppress an audit flag. Release stays fail-closed until independent external verification clears the root hazard; the hardware-diverse sentinel voting, threshold external release keys, and replay-proof monotonic halt-epoch custody that enforce this release live in [Chapter 84](84-s7-r4-legal-epistemic-exposure.md) (`S7R4`).
+
+### 3.3 Non-Self-Extending Sunset and Replenishment Lock
 
 Bypasses expire on an immutable clock or once $\mathrm{TTS}\_{\mathrm{survival}} \ge \max\bigl(\tau\_{\mathrm{bureaucratic}}, \mathrm{TTR}\_{\mathrm{eff}}^{\mathrm{ord}}(\mathcal{I}\_t)\bigr) + \Delta\tau\_{\mathrm{hyst}}$. Here $\Delta\tau\_{\mathrm{hyst}} > 0$ serves strictly as an anti-chatter **hysteresis** dead-band (like a thermostat gap preventing rapid on–off flicker at either threshold).
 
-Separately from $\Delta\tau\_{\mathrm{hyst}}$, normal mode requires **independent queue-load clearance** ($\rho\_{\mathrm{peak}} \le 1/2$ plus bounded arrival/service variability, since buffer duration and queue utilization move independently), a **preventive pre-emergency $\rho\_{\mathrm{buf}}$ ceiling**, a **rolling fast-path frequency cap**, and a finite renewal limit. Consecutive bypasses and rolling waiver chaining stay barred across the consolidated parent, subsidiary, and contractor perimeter until replenishment, audits, and an uncaptured $T\_7$ **Bovensian forum** (an independent public forum able to question, judge, and sanction; Bovens 2007) ratify renewal (`Regime III-B` if expired below cutoff).
+Constitutional emergency scholarship clarifies why **who** decides expiration matters as much as the clock itself. **John Ferejohn and Pasquale Pasquino (2004)** contrast the classical **Roman model** (an emergency magistrate nominated exogenously by an existing constitutional body for a fixed, short term solely to restore the *status quo ante*, barred from self-appointment or self-extension) with the modern **legislative model** (extraordinary powers delegated by statute and kept alive only through continuous parliamentary oversight and explicit renewal). Under both designs, the office exercising emergency authority never holds the key to prolonging it.
 
-### 4. Reopening and Clawback Escrow
+Even external renewal invites panic drift when fear stays elevated after the initial shock. **Bruce Ackerman (2004)** answers that dynamic with a **supermajoritarian escalator**: after an initial unilateral window kept as short as possible (one week if the legislature is in session, at most two weeks otherwise), successive two-month renewals demand escalating legislative supermajorities of 60%, then 70%, then 80%. As acute shock fades, each extension empowers a smaller dissenting minority to veto continued exception. In Stochology's architecture, the uncaptured $T\_7$ **Bovensian forum** (an independent public forum able to question, judge, and sanction; Bovens 2007) plays that escalating gatekeeper role, paired with [Chapter 81](81-s7-r1-legal-keystones.md)'s symmetric rule (`S7R1`): mandatory sunsets apply *exclusively* to emergency bypasses, never to ratcheted safety floors or enforcement appropriations.
+
+A bare calendar sunset still fails whenever operators chain temporary waivers back-to-back or rotate them across legal shells, mirroring the incremental normalization of deviance documented across repeated launch-constraint waivers in [Chapter 40](40-institution-incentive-metric.md). Separately from $\Delta\tau\_{\mathrm{hyst}}$, returning to normal mode therefore imposes a physical-and-institutional **replenishment lock** requiring:
+
+- **independent queue-load clearance** ($\rho\_{\mathrm{peak}} \le 1/2$ plus bounded arrival/service variability, since buffer duration and queue utilization move independently);
+- **a preventive pre-emergency $\rho\_{\mathrm{buf}}$ ceiling**, a **rolling fast-path frequency cap**, and a finite renewal limit;
+- **perimeter-wide anti-chaining**, barring consecutive bypasses and rolling waiver chaining across the consolidated parent, subsidiary, and contractor perimeter; and
+- **physical replenishment and uncaptured ratification** by the $T\_7$ Bovensian forum (Bovens 2007) rather than paperwork rollover.
+
+If the immutable sunset expires while reserves remain below cutoff, ordinary operations do not quietly resume; the system latches directly into `Regime III-B`.
+
+### 3.4 Reopening and Clawback Escrow
 
 To make stalling and frame-rigging unprofitable, define per-unit-time flow rates for ordinary stripping savings $\Delta\pi\_{\mathrm{strip}} \ge 0$, exception gains $\Delta\pi\_{\mathrm{exc}} \ge 0$, frame-manipulation gains $\Delta\pi\_{\mathrm{frame}} \ge 0$, and compliance cost $c > 0$ against effective penalty rate $q\_{\mathrm{eff}}$ (with clawback bond rate $q\_{\mathrm{claw}}$ in the same units matching $\Delta t\_{\mathrm{audit}}$):
 

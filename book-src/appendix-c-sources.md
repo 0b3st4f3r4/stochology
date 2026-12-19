@@ -147,7 +147,9 @@ The six strands of argument do not map one-to-one onto the seven parts; the tabl
 ## C.2 Consolidated Bibliography
 
 - **Abe, J. M., Akama, S., & Nakamatsu, K.** (2015). *Introduction to Annotated Logics: Foundations for Paracomplete and Paraconsistent Reasoning* (Intelligent Systems Reference Library, Vol. 88). Springer.
+- **Acerbi, C., & Székely, B.** (2014). Back-testing expected shortfall. *Risk*, 27(12), 76–81.
 - **Acerbi, C., & Tasche, D.** (2002). On the coherence of expected shortfall. *Journal of Banking & Finance*, 26(7), 1487–1503. <https://doi.org/10.1016/S0378-4266(02)00283-2>
+- **Ackerman, B.** (2004). The emergency constitution. *The Yale Law Journal*, 113(5), 1029–1092. <https://doi.org/10.2307/4135710>
 - **Adam, T., et al. (OPERA Collaboration)** (2012). Measurement of the neutrino velocity with the OPERA detector in the CNGS beam. *Journal of High Energy Physics*, 2012(10), 093 (arXiv:1109.4897v4). <https://doi.org/10.1007/JHEP10(2012)093>
 - **Adelmann, J. A., Vetter, R., & Iber, D.** (2023a). Patterning precision under non-linear morphogen decay and molecular noise. *eLife*, 12, e84757 (PMCID PMC10139688). <https://doi.org/10.7554/eLife.84757>
 - **Adelmann, J. A., Vetter, R., & Iber, D.** (2023b). The impact of cell size on morphogen gradient precision. *Development*, 150(10), dev201702 (PMCID PMC10281552). <https://doi.org/10.1242/dev.201702>
@@ -156,6 +158,7 @@ The six strands of argument do not map one-to-one onto the seven parts; the tabl
 - **Adorno, T. W.** (1966). *Negative Dialektik*. Suhrkamp. [English ed.: *Negative Dialectics*, E. B. Ashton, Trans., Seabury Press / Routledge & Kegan Paul, 1973. Brazilian ed.: *Dialética negativa*. Jorge Zahar, 2009.]
 - **Advisory Committee to the Surgeon General of the Public Health Service** (1964). *Smoking and Health: Report of the Advisory Committee to the Surgeon General of the Public Health Service*. U.S. Department of Health, Education, and Welfare, Public Health Service Publication No. 1103.
 - **Aeschylus** (458 BCE). *Agamemnon* (ll. 1072–1330; in *Aeschylus*, Vol. 2, H. W. Smyth, Ed. & Trans., Loeb Classical Library, William Heinemann / G. P. Putnam's Sons, 1926).
+- **Agamben, G.** (2005 [2003]). *State of Exception* (K. Attell, Trans.). University of Chicago Press. [Orig. Italian ed.: *Stato di eccezione*. Bollati Boringhieri, 2003.]
 - **Agência Nacional de Aviação Civil** (2024). *Dados estatísticos do transporte aéreo: série histórica*. ANAC, Brasília.
 - **Agniel, D., Kohane, I. S., & Weber, G. M.** (2018). Biases in electronic health record data due to processes within the healthcare system: retrospective observational study. *BMJ*, 361, k1479. <https://doi.org/10.1136/bmj.k1479>
 - **Aguiar, L., & Waldfogel, J.** (2018). As streaming reaches flood stage, does it stimulate or depress music sales? *International Journal of Industrial Organization*, 57, 278–307. <https://doi.org/10.1016/j.ijindorg.2017.06.004>
@@ -167,6 +170,7 @@ The six strands of argument do not map one-to-one onto the seven parts; the tabl
 - **Alexander, C.** (1965). A city is not a tree. *Architectural Forum*, 122(1), 58–62.
 - **Alexy, R.** (2002). *A Theory of Constitutional Rights* (J. Rivers, Trans.). Oxford University Press.
 - **Alford, C. F.** (2001). *Whistleblowers: Broken Lives and Organizational Power*. Cornell University Press.
+- **Aligica, P. D., & Tarko, V.** (2012). Polycentricity: From Polanyi to Ostrom, and beyond. *Governance*, 25(2), 237–262. <https://doi.org/10.1111/j.1468-0491.2011.01550.x>
 - **Allen, J.** (2001). *Inference from Signs: Ancient Debates about the Nature of Evidence*. Clarendon Press, Oxford.
 - **Allentoft, M. E., Collins, M., Harker, D., Haile, J., Oskam, C. L., Hale, M. L., Campos, P. F., Samaniego, J. A., Gilbert, M. T. P., Willerslev, E., Zhang, G., Scofield, R. P., Holdaway, R. N., & Bunce, M.** (2012). The half-life of DNA in bone: measuring decay kinetics in 158 dated fossils. *Proceedings of the Royal Society B: Biological Sciences*, 279(1748), 4724–4733. <https://pmc.ncbi.nlm.nih.gov/articles/PMC3497090/>
 - **Allspaw, J.** (2012). Blameless PostMortems and a Just Culture. *Etsy Code as Craft*, 22 May 2012. <https://codeascraft.com/2012/05/22/blameless-postmortems/>
@@ -201,6 +205,7 @@ The six strands of argument do not map one-to-one onto the seven parts; the tabl
 - **Aruoba, S. B.** (2008). Data revisions are not well behaved. *Journal of Money, Credit and Banking*, 40(2–3), 319–340.
 - **Ashby, W. R.** (1956). *An Introduction to Cybernetics*. Chapman & Hall.
 - **Ashby, W. R.** (1958). Requisite variety and its implications for the control of complex systems. *Cybernetica*, 1(2), 83–99. <https://pespmc1.vub.ac.be/books/AshbyReqVar.pdf>
+- **Asmussen, S., & Albrecher, H.** (2010). *Ruin Probabilities* (2nd ed.). World Scientific. (Advanced Series on Statistical Science & Applied Probability, Vol. 14; ISBN 978-981-4282-52-9).
 - **Assael, Y., Sommerschield, T., & Prag, J.** (2019). Restoring ancient text using deep learning: a case study on Greek epigraphy. *Proceedings of the 2019 Conference on Empirical Methods in Natural Language Processing and the 9th International Joint Conference on Natural Language Processing (EMNLP-IJCNLP)*, 6368–6375. <https://doi.org/10.18653/v1/D19-1668>
 - **Assael, Y., Sommerschield, T., Cooley, A., Shillingford, B., Pavlopoulos, J., Suresh, P., Herms, B., Grayston, J., Maynard, B., Dietrich, N., Wulgaert, R., Prag, J., Mullen, A., & Mohamed, S.** (2025). Contextualizing ancient texts with generative neural networks. *Nature*, 645(8079), 141–147. <https://doi.org/10.1038/s41586-025-09292-5>
 - **Assael, Y., Sommerschield, T., Shillingford, B., Bordbar, M., Pavlopoulos, J., Chatzipanagiotou, M., Androutsopoulos, I., Prag, J., & de Freitas, N.** (2022). Restoring and attributing ancient texts using deep neural networks. *Nature*, 603(7900), 280–283. <https://doi.org/10.1038/s41586-022-04448-z>
@@ -245,6 +250,7 @@ The six strands of argument do not map one-to-one onto the seven parts; the tabl
 - **Berkson, J.** (1946). Limitations of the application of fourfold table analysis to hospital data. *Biometrics Bulletin*, 2(3), 47–53.
 - **Berle, A. A., & Means, G. C.** (1932). *The Modern Corporation and Private Property*. Macmillan.
 - **Bernard, C.** (1878). *Leçons sur les phénomènes de la vie communs aux animaux et aux végétaux*. J.-B. Baillière, Paris.
+- **Bernoulli, D.** (1738/1954). Exposition of a new theory on the measurement of risk (L. Sommer, Trans.). *Econometrica*, 22(1), 23–36. <https://doi.org/10.2307/1909829> [Original Latin: *Specimen theoriae novae de mensura sortis*, 1738.]
 - **Bernoulli, D., & Bernoulli, J.** (1968 [1738/1743]). *Hydrodynamics* by Daniel Bernoulli and *Hydraulics* by Johann Bernoulli (T. Carmody & H. Kobus, Trans.; preface by H. Rouse). Dover Publications.
 - **Bernoulli, J.** (1713). *Ars Conjectandi*. Thurneysen Brothers, Basel.
 - **Bero, L., Anglemyer, A., Vesterinen, H., & Krauth, D.** (2016). The relationship between study sponsorship, risks of bias, and research outcomes in atrazine exposure studies conducted in non-human animals: Systematic review and meta-analysis. *Environment International*, 92–93, 597–604. <https://doi.org/10.1016/j.envint.2015.10.011>
@@ -284,6 +290,7 @@ The six strands of argument do not map one-to-one onto the seven parts; the tabl
 - **Bradley, V. C., Kuriwaki, S., Isakov, M., Sejdinović, D., Meng, X.-L., & Flaxman, S.** (2021). Unrepresentative big surveys significantly overestimated US vaccine uptake. *Nature*, 600(7890), 695–700 (preprint arXiv:2106.05818v3). <https://doi.org/10.1038/s41586-021-04198-4>
 - **Breasted, J. H.** (1930). *The Edwin Smith Surgical Papyrus* (Vol. 1: Hieroglyphic Transliteration, Translation, and Commentary). University of Chicago Press, Chicago.
 - **Bregman, L. M.** (1967). The relaxation method of finding the common point of convex sets and its application to the solution of problems in convex programming. *USSR Computational Mathematics and Mathematical Physics*, 7(3), 200–217.
+- **Brehmer, J. R., & Gneiting, T.** (2021). Scoring interval forecasts: Equal-tailed, shortest, and modal interval. *Bernoulli*, 27(3), 1993–2010. <https://doi.org/10.3150/20-BEJ1298>
 - **Breiman, L.** (1961). Optimal gambling systems for favorable games. *Proceedings of the Fourth Berkeley Symposium on Mathematical Statistics and Probability*, 1, 65–78.
 - **Breiman, L.** (2001). Statistical modeling: The two cultures. *Statistical Science*, 16(3), 199–231. <https://doi.org/10.1214/ss/1009213726>
 - **Bretscher, P., & Cohn, M.** (1970). A theory of self-nonself discrimination. *Science*, 169(3950), 1042–1049.
@@ -308,6 +315,7 @@ The six strands of argument do not map one-to-one onto the seven parts; the tabl
 - **Burgstahler, D., & Dichev, I.** (1997). Earnings management to avoid earnings decreases and losses. *Journal of Accounting and Economics*, 24(1), 99–126.
 - **Burkhart, L. M.** (1989). *The Slippery Earth: Nahua-Christian Moral Dialogue in Sixteenth-Century Mexico*. University of Arizona Press, Tucson.
 - **Bush, V.** (1945). As we may think. *The Atlantic Monthly*, 176(1), 101–108.
+- **Calabresi, G., & Bobbitt, P.** (1978). *Tragic Choices*. W. W. Norton & Company.
 - **California Court of Appeal** (1981). *Grimshaw v. Ford Motor Co.*, 119 Cal. App. 3d 757 (Pinto fuel-system design; punitive damages).
 - **Callon, M.** (Ed.). (1998). *The Laws of the Markets*. Blackwell.
 - **Campbell, D. T.** (1979). Assessing the impact of planned social change. *Evaluation and Program Planning*, 2(1), 67–90.
@@ -351,6 +359,7 @@ The six strands of argument do not map one-to-one onto the seven parts; the tabl
 - **Cleveland, W. S., & McGill, R.** (1984). Graphical perception: Theory, experimentation, and application to the development of graphical methods. *Journal of the American Statistical Association*, 79(387), 531–554. <https://doi.org/10.1080/01621459.1984.10478080>
 - **Clifford, W. K.** (1879 [1877]). The ethics of belief. In *Lectures and Essays* (Vol. 2, pp. 177–211). Macmillan.
 - **Cloud, A., Le, M., Chua, J., Betley, J., Sztyber-Betley, A., Hilton, J., Marks, S., & Evans, O.** (2025). Subliminal learning: Language models transmit behavioral traits via hidden signals in data. *arXiv:2507.14805*. <https://arxiv.org/abs/2507.14805>
+- **Coase, R. H.** (1960). The problem of social cost. *Journal of Law and Economics*, 3, 1–44.
 - **Cobb, M., & Comfort, N.** (2023). What Rosalind Franklin truly contributed to the discovery of DNA's structure. *Nature*, 616(7958), 657–660. <https://doi.org/10.1038/d41586-023-01313-5>
 - **Codd, E. F.** (1970). A relational model of data for large shared data banks. *Communications of the ACM*, 13(6), 377–387. <https://doi.org/10.1145/362384.362685>
 - **Codd, E. F.** (1979). Extending the database relational model to capture more meaning. *ACM Transactions on Database Systems*, 4(4), 397–434. <https://doi.org/10.1145/320107.320109>
@@ -375,6 +384,7 @@ The six strands of argument do not map one-to-one onto the seven parts; the tabl
 - **Craig, R. K.** (2010). "Stationarity is dead"—long live transformation: Five principles for climate change adaptation law. *Harvard Environmental Law Review*, 34(1), 9–75.
 - **Cramér, H.** (1930). *On the Mathematical Theory of Risk*. Skandia Jubilee Volume, Stockholm.
 - **Cronbach, L. J., & Meehl, P. E.** (1955). Construct validity in psychological tests. *Psychological Bulletin*, 52(4), 281–302.
+- **Cronbach, L. J., Rajaratnam, N., & Gleser, G. C.** (1963). Theory of generalizability: A liberalization of reliability theory. *British Journal of Statistical Psychology*, 16(2), 137–163. <https://doi.org/10.1111/j.2044-8317.1963.tb00206.x>
 - **Crooks, J. A.** (2005). Lag times and exotic species: The ecology and management of biological invasions in slow-motion. *Écoscience*, 12(3), 316–329. <https://doi.org/10.2980/i1195-6860-12-3-316.1>
 - **Crosby, S. A., & Wallach, D. S.** (2009). Efficient data structures for tamper-evident logging. In *Proceedings of the 18th USENIX Security Symposium* (pp. 317–334). USENIX Association.
 - **Croushore, D., & Stark, T.** (1999). A real-time data set for macroeconomists. Federal Reserve Bank of Philadelphia Working Paper No. 99-4.
@@ -412,6 +422,7 @@ The six strands of argument do not map one-to-one onto the seven parts; the tabl
 - **Deleuze, G.** (1968). *Différence et répétition*. Presses Universitaires de France.
 - **Deming, W. E.** (1986). *Out of the Crisis*. MIT Center for Advanced Engineering Study, Cambridge, MA.
 - **Denning, P. J.** (1968). The working set model for program behavior. *Communications of the ACM*, 11(5), 323–333. <https://doi.org/10.1145/363095.363141>
+- **Derrida, J.** (1995/1996). *Archive Fever: A Freudian Impression* (E. Prenowitz, Trans.). University of Chicago Press. [French original: *Mal d'archive: Une impression freudienne*, Éditions Galilée, 1995.]
 - **Desrosières, A.** (1993). *La Politique des grands nombres: Histoire de la raison statistique*. La Découverte.
 - **Detienne, M., & Vernant, J.-P.** (1974). *Les ruses de l'intelligence: la mètis des Grecs*. Flammarion, Paris. [English ed.: *Cunning Intelligence in Greek Culture and Society* (J. Lloyd, Trans.). Harvester Press, Hassocks, 1978.] The term *mētis* as this book uses it.
 - **DeVito, N. J., Bacon, S., & Goldacre, B.** (2020). Compliance with legal requirement to report clinical trial results on ClinicalTrials.gov: A cohort study. *The Lancet*, 395(10221), 361–369. <https://doi.org/10.1016/S0140-6736(19)33220-9>
@@ -448,6 +459,7 @@ The six strands of argument do not map one-to-one onto the seven parts; the tabl
 - **Dwork, C., McSherry, F., Nissim, K., & Smith, A.** (2006b). Calibrating noise to sensitivity in private data analysis. In S. Halevi & T. Rabin (Eds.), *Theory of Cryptography (TCC 2006)*, *Lecture Notes in Computer Science* (Vol. 3876, pp. 265–284). Springer. <https://doi.org/10.1007/11681878%5F14>
 - **Easton, R. L., Jr., Knox, K. T., Christens-Barry, W. A., Boydston, K., Toth, M. B., Emery, D., & Noel, W.** (2010). Standardized system for multispectral imaging of palimpsests. *Proceedings of SPIE*, 7531, 75310D. <https://doi.org/10.1117/12.839116>
 - **Edmondson, A. C., & Harvey, J.-F.** (2017). *Cross-Boundary Teaming for Innovation: Integrating Research on Teams and Knowledge in Organizations*. Harvard Business School Working Paper No. 17-013.
+- **Edmundson, H. P.** (1956). *Bounds on the Expectation of a Convex Function of a Random Variable*. RAND Corporation Paper P-982, Santa Monica, CA.
 - **Efremov, J. A.** (1940). Taphonomy: new branch of paleontology. *Pan-American Geologist*, 74(2), 81–93.
 - **Einstein, A.** (1949). Reply to criticisms. In P. A. Schilpp (Ed.), *Albert Einstein: Philosopher-Scientist* (pp. 665–688; quote at pp. 683–684, cited via Feyerabend 1970, p. 18). Library of Living Philosophers.
 - **Elish, M. C.** (2019). Moral crumple zones: Cautionary tales in human-robot interaction. *Engaging Science, Technology, and Society*, 5, 40–60. <https://doi.org/10.17351/ests2019.260>
@@ -458,6 +470,7 @@ The six strands of argument do not map one-to-one onto the seven parts; the tabl
 - **Elster, J.** (1979). *Ulysses and the Sirens: Studies in Rationality and Irrationality*. Cambridge University Press.
 - **Embrechts, P., Klüppelberg, C., & Mikosch, T.** (1997). *Modelling Extremal Events for Insurance and Finance*. Springer.
 - **Endsley, M. R.** (1995). Toward a theory of situation awareness in dynamic systems. *Human Factors*, 37(1), 32–64. <https://doi.org/10.1518/001872095779049543>
+- **Entman, R. M.** (1993). Framing: Toward clarification of a fractured paradigm. *Journal of Communication*, 43(4), 51–58. <https://doi.org/10.1111/j.1460-2466.1993.tb01304.x>
 - **Errington, T. M., Denis, A., Perfito, N., Iorns, E., & Nosek, B. A.** (2021a). Challenges for assessing replicability in preclinical cancer biology. *eLife*, 10, e67995. <https://doi.org/10.7554/eLife.67995>
 - **Errington, T. M., Mathur, M., Soderberg, C. K., Denis, A., Perfito, N., Iorns, E., & Nosek, B. A.** (2021b). Investigating the replicability of preclinical cancer biology. *eLife*, 10, e71601. <https://doi.org/10.7554/eLife.71601>
 - **Espeland, W. N., & Sauder, M.** (2007). Rankings and reactivity: How public measures recreate social worlds. *American Journal of Sociology*, 113(1), 1–40.
@@ -480,10 +493,12 @@ The six strands of argument do not map one-to-one onto the seven parts; the tabl
 - **Federal Energy Regulatory Commission & North American Electric Reliability Corporation** (2021). *The February 2021 Cold Weather Outages in Texas and the South Central United States*. FERC/NERC Staff Report, November 2021.
 - **Feldman, P.** (1987). A practical scheme for non-interactive verifiable secret sharing. In *Proceedings of the 28th Annual Symposium on Foundations of Computer Science (FOCS 1987)* (pp. 427–438). IEEE. <https://doi.org/10.1109/SFCS.1987.4>
 - **Fellegi, I. P., & Sunter, A. B.** (1969). A theory for record linkage. *Journal of the American Statistical Association*, 64(328), 1183–1210.
+- **Ferejohn, J., & Pasquino, P.** (2004). The law of the exception: A typology of emergency powers. *International Journal of Constitutional Law*, 2(2), 210–239. <https://doi.org/10.1093/icon/2.2.210>
 - **Ferguson, T. S.** (1989). Who solved the secretary problem? *Statistical Science*, 4(3), 282–289.
 - **Ferreirós, J.** (1993). On the relations between Georg Cantor and Richard Dedekind. *Historia Mathematica*, 20(4), 343–363. <https://doi.org/10.1006/hmat.1993.1030>
 - **Ferreirós, J., & Goos, D. N.** (2026). Two letters from Dedekind to Cantor. *The Mathematical Intelligencer*, 48(4), 375–382. <https://doi.org/10.1007/s00283-026-10558-7>
 - **Feyerabend, P. K.** (1970). Against method: Outline of an anarchistic theory of knowledge. In M. Radner & S. Winokur (Eds.), *Analyses of Theories and Methods of Physics and Psychology* (Minnesota Studies in the Philosophy of Science, Vol. IV, pp. 17–130). University of Minnesota Press.
+- **Feyerabend, P. K.** (1975). *Against Method: Outline of an Anarchistic Theory of Knowledge*. New Left Books.
 - **Fiat, A., & Shamir, A.** (1986). How to prove yourself: practical solutions to identification and signature problems. In *Advances in Cryptology, CRYPTO '86*, Lecture Notes in Computer Science 263, 186–194. Springer.
 - **Fichte, J. G.** (1794). *Grundlage der gesamten Wissenschaftslehre*. Gabler, Jena.
 - **Fischer, M. J., Lynch, N. A., & Paterson, M. S.** (1985). Impossibility of distributed consensus with one faulty process. *Journal of the ACM*, 32(2), 374–382.
@@ -498,6 +513,7 @@ The six strands of argument do not map one-to-one onto the seven parts; the tabl
 - **Frank, E. G., & Wilcove, D. S.** (2019). Long delays in banning trade in threatened species. *Science*, 363(6428), 686–688. <https://doi.org/10.1126/science.aav4013>
 - **Frankfurt, H. G.** (2005). *On Bullshit*. Princeton University Press.
 - **Fraser, C., Riley, S., Anderson, R. M., & Ferguson, N. M.** (2004). Factors that make an infectious disease outbreak controllable. *Proceedings of the National Academy of Sciences*, 101(16), 6146–6151.
+- **Fraser, N.** (2016). Contradictions of capital and care. *New Left Review*, 100, 99–117.
 - **Freeman, J.** (1972–1973). The tyranny of structurelessness. *Berkeley Journal of Sociology*, 17, 151–165.
 - **Freire, P.** (1970). *Pedagogy of the Oppressed* (M. B. Ramos, Trans.). Herder and Herder, New York.
 - **Freyd, J. J.** (1997). Violations of power, adaptive blindness and betrayal trauma theory. *Feminism & Psychology*, 7(1), 22–32.
@@ -505,6 +521,7 @@ The six strands of argument do not map one-to-one onto the seven parts; the tabl
 - **Fricker, M.** (2007). *Epistemic Injustice: Power and the Ethics of Knowing*. Oxford University Press.
 - **Fricker, M.** (2020). Institutional epistemic vices: The case of inferential inertia. In I. J. Kidd, H. Battaly, & Q. Cassam (Eds.), *Vice Epistemology* (pp. 89–107). Routledge.
 - **Gadamer, H.-G.** (1960). *Wahrheit und Methode: Grundzüge einer philosophischen Hermeneutik*. Mohr Siebeck, Tübingen.
+- **Galanter, M.** (1974). Why the "haves" come out ahead: Speculations on the limits of legal change. *Law & Society Review*, 9(1), 95–160.
 - **Galen** (*c.* 200 CE). *Introductio seu medicus* [Pseudo-Galen] (ch. 5, Kühn XIV 685,12–686,1 within 684,9–686,13), *De locis affectis* (I.1, Kühn VIII 14,9–12), and *Ars medica* (ch. 19, Kühn I 353,11–13; V. Boudon-Millot, Ed. & Trans., *Exhortation à l'étude de la médecine ; Art médical*, Tome II, Les Belles Lettres, 2000).
 - **Garcia-Bernardo, J., Fichtner, J., Takes, F. W., & Heemskerk, E. M.** (2017). Uncovering offshore financial centers: Conduits and sinks in the global corporate ownership network. *Scientific Reports*, 7(1), 6246. <https://doi.org/10.1038/s41598-017-06322-9>
 - **Gardiner, S. M.** (2023). The ethical risks of an intergenerational World Climate Bank (as opposed to a Climate Justice World Bank). Working Paper 2023:7 (pp. 115–148), The Institute for Futures Studies.
@@ -549,6 +566,7 @@ The six strands of argument do not map one-to-one onto the seven parts; the tabl
 - **Green, L. V.** (2002). How many hospital beds? *INQUIRY: The Journal of Health Care Organization, Provision, and Financing*, 39(4), 400–412. <https://doi.org/10.5034/inquiryjrnl%5F39.4.400>
 - **Griffith, A. A.** (1921). The phenomena of rupture and flow in solids. *Philosophical Transactions of the Royal Society of London. Series A*, 221, 163–198.
 - **Griffith, S. B.** (1963). *Sun Tzu: The Art of War* (Trans. with an introduction). Oxford University Press, Oxford.
+- **Gross, O., & Ní Aoláin, F.** (2006). *Law in Times of Crisis: Emergency Powers in Theory and Practice*. Cambridge University Press. <https://doi.org/10.1017/CBO9780511493997>
 - **Grove, W. M., Zald, D. H., Lebow, B. S., Snitz, B. E., & Nelson, C.** (2000). Clinical versus mechanical prediction: A meta-analysis. *Psychological Assessment*, 12(1), 19–30. <https://doi.org/10.1037/1040-3590.12.1.19>
 - **Grünwald, P., de Heide, R., & Koolen, W. M.** (2024). Safe testing. *Journal of the Royal Statistical Society: Series B (Statistical Methodology)*, 86(5), 1091–1128.
 - **Guimarães Pereira, Â., & Saltelli, A.** (2017). Post-normal institutional identities: Quality assurance, reflexivity and ethos of care. *Futures*, 91, 53–61.
@@ -567,12 +585,14 @@ The six strands of argument do not map one-to-one onto the seven parts; the tabl
 - **Hagiu, A., Teh, T.-H., & Wright, J.** (2022). Should platforms be allowed to sell on their own marketplaces? *The RAND Journal of Economics*, 53(2), 297–327. <https://doi.org/10.1111/1756-2171.12408>
 - **Hahn, R. W., & Sunstein, C. R.** (2005). The precautionary principle as a basis for decision making. *The Economists' Voice*, 2(2), Article 8.
 - **Haldane, A. G., & Madouros, V.** (2012). *The dog and the frisbee*. Paper given at the Federal Reserve Bank of Kansas City's 36th Economic Policy Symposium, Jackson Hole, Wyoming, August 31, 2012, Bank of England.
+- **Halfin, S., & Whitt, W.** (1981). Heavy-traffic limits for queues with many exponential servers. *Operations Research*, 29(3), 567–588. <https://doi.org/10.1287/opre.29.3.567>
 - **Hall, A. R.** (1980). *Philosophers at War: The Quarrel between Newton and Leibniz*. Cambridge University Press.
 - **Hall, P.** (1982). On some simple estimates of an exponent of regular variation. *Journal of the Royal Statistical Society: Series B (Methodological)*, 44(1), 37–42. <https://doi.org/10.1111/j.2517-6161.1982.tb01183.x>
 - **Halpern, J. Y.** (1999). A counterexample to theorems of Cox and Fine. *Journal of Artificial Intelligence Research*, 10, 67–85. <https://arxiv.org/pdf/1105.5450>
 - **Hand, L.** (1947). *United States v. Carroll Towing Co.*, 159 F.2d 169 (2d Cir. 1947).
 - **Hansen, L. P., & Sargent, T. J.** (2016). *Sets of Models and Prices of Uncertainty*. NBER Working Paper No. 22000, National Bureau of Economic Research, February 2016. <https://www.nber.org/papers/w22000> [Published version (revised framework): Structured ambiguity and model misspecification. *Journal of Economic Theory*, 199, 105165, 2022].
 - **Hansen, L. P., & Sargent, T. J.** (2019). *Macroeconomic Uncertainty Prices when Beliefs are Tenuous*. NBER Working Paper No. 25781, National Bureau of Economic Research, April 2019. <https://www.nber.org/papers/w25781> [Published version: *Journal of Econometrics*, 223(1), 222–250, 2021].
+- **Hansmann, H., & Kraakman, R.** (1991). Toward unlimited shareholder liability for corporate torts. *The Yale Law Journal*, 100(7), 1879–1934.
 - **Hansson, S. O.** (2004). Philosophical perspectives on risk. *Techné: Research in Philosophy and Technology*, 8(1), 10–35.
 - **Hansson, S. O.** (2013). *The Ethics of Risk: Ethical Analysis in an Uncertain World*. Palgrave Macmillan.
 - **Hansson, S. O.** (2020). How not to defend science. A decalogue for science defenders. *Disputatio. Philosophical Research Bulletin*, 9(13).
@@ -580,6 +600,7 @@ The six strands of argument do not map one-to-one onto the seven parts; the tabl
 - **Hardt, M., Megiddo, N., Papadimitriou, C., & Wootters, M.** (2016). Strategic classification. *Proceedings of the 2016 ACM Conference on Innovations in Theoretical Computer Science (ITCS '16)*, 111–122.
 - **Harley, S. J., Myers, R. A., & Dunn, A.** (2001). Is catch-per-unit-effort proportional to abundance? *Canadian Journal of Fisheries and Aquatic Sciences*, 58(9), 1760–1772. <https://doi.org/10.1139/f01-112>
 - **Harsanyi, J. C.** (1975). Can the maximin principle serve as a basis for morality? A critique of John Rawls's theory. *The American Political Science Review*, 69(2), 594–606.
+- **Hartman, S.** (2008). Venus in two acts. *Small Axe*, 12(2), 1–14. <https://doi.org/10.1215/-12-2-1>
 - **Harvey, C. R., Liu, Y., & Zhu, H.** (2016). … and the cross-section of expected returns. *Review of Financial Studies*, 29(1), 5–68.
 - **Hawking, S. W.** (1975). Particle creation by black holes. *Communications in Mathematical Physics*, 43(3), 199–220. <https://doi.org/10.1007/BF02345020>
 - **Hayek, F. A.** (1945). The use of knowledge in society. *American Economic Review*, 35(4), 519–530.
@@ -634,6 +655,7 @@ The six strands of argument do not map one-to-one onto the seven parts; the tabl
 - **Hurwicz, L.** (1972). On informationally decentralized systems. In C. B. McGuire & R. Radner (Eds.), *Decision and Organization: A Volume in Honor of Jacob Marschak* (pp. 297–336). North-Holland.
 - **Hutchings, J. A., & Myers, R. A.** (1994). What can be learned from the collapse of a renewable resource? Atlantic cod, *Gadus morhua*, of Newfoundland and Labrador. *Canadian Journal of Fisheries and Aquatic Sciences*, 51(9), 2126–2146.
 - **Hutchins, E. L., Hollan, J. D., & Norman, D. A.** (1985). Direct manipulation interfaces. *Human–Computer Interaction*, 1(4), 311–338. <https://doi.org/10.1207/s15327051hci0104%5F2>
+- **IEC** (2016/2017). *IEC 61511-1:2016+AMD1:2017 CSV: Functional safety — Safety instrumented systems for the process industry sector — Part 1: Framework, definitions, system, hardware and application programming requirements* (Edition 2.1). International Electrotechnical Commission.
 - **Ilienkov, E. V.** (1960). *The Dialectic of the Abstract and the Concrete in Marx's Capital*. Izdatel'stvo Akademii Nauk SSSR.
 - **Imbens, G. W., & Manski, C. F.** (2004). Confidence intervals for partially identified parameters. *Econometrica*, 72(6), 1845–1857.
 - **Imbens, G. W., & Rubin, D. B.** (2015). *Causal Inference for Statistics, Social, and Biomedical Sciences: An Introduction*. Cambridge University Press.
@@ -668,6 +690,7 @@ The six strands of argument do not map one-to-one onto the seven parts; the tabl
 - **Jung, R., Jourdan, J.-H., Krebbers, R., & Dreyer, D.** (2017). RustBelt: securing the foundations of the Rust programming language. *Proceedings of the ACM on Programming Languages*, 2(POPL), Article 66, 66:1–66:34 (Jan 2018 issue; published online Dec 2017). <https://doi.org/10.1145/3158154>
 - **Kagan, B. J., Kitchen, A. C., Tran, N. T., Habibollahi, F., Khajehnejad, M., Parker, B. J., Bhat, A., Rollo, B., Razi, A., & Friston, K. J.** (2022). In vitro neurons learn and exhibit sentience when embodied in a simulated game-world. *Neuron*, 110(23), 3952–3969.e8. <https://doi.org/10.1016/j.neuron.2022.09.001>
 - **Kahneman, D., & Klein, G.** (2009). Conditions for intuitive expertise: A failure to disagree. *American Psychologist*, 64(6), 515–526. <https://doi.org/10.1037/a0016755>
+- **Kahneman, D., Sibony, O., & Sunstein, C. R.** (2021). *Noise: A Flaw in Human Judgment*. Little, Brown Spark.
 - **Kaido, H., Molinari, F., & Stoye, J.** (2019). Confidence intervals for projections of partially identified parameters. *Econometrica*, 87(4), 1397–1432 (working paper *arXiv:1601.00934v4*). <https://arxiv.org/abs/1601.00934>
 - **Kaivanto, K.** (2025). The Precautionary Principle and the Innovation Principle: Incompatible guides for AI innovation governance? *arXiv:2505.02846* [Published version: *Philosophy & Technology*, 39, Article 210, 2026].
 - **Kakouris, A. F., Murphy, D., Greenberg, N., & McClintock, R.** (2026). Evaluating the association between potentially morally injurious events (PMIEs) and types of psychological distress: A systematic review. *European Journal of Psychotraumatology*, 17(1), 2705628. <https://doi.org/10.1080/20008066.2026.2705628>
@@ -689,6 +712,7 @@ The six strands of argument do not map one-to-one onto the seven parts; the tabl
 - **Kennedy, M. C., & O'Hagan, A.** (2001). Bayesian calibration of computer models. *Journal of the Royal Statistical Society: Series B*, 63(3), 425–464.
 - **Kerckhoffs, A.** (1883). La cryptographie militaire. *Journal des sciences militaires*, IX, 5–38, 161–191.
 - **Kermack, W. O., & McKendrick, A. G.** (1927). A contribution to the mathematical theory of epidemics. *Proceedings of the Royal Society of London. Series A*, 115(772), 700–721.
+- **Kerr, N. L.** (1998). HARKing: Hypothesizing after the results are known. *Personality and Social Psychology Review*, 2(3), 196–217.
 - **Kerr, S.** (1975). On the folly of rewarding A, while hoping for B. *Academy of Management Journal*, 18(4), 769–783.
 - **Kersh, G. J., Kersh, E. N., Fremont, D. H., & Allen, P. M.** (1998). High- and low-potency ligands with similar affinities for the TCR: the importance of kinetics in TCR signaling. *Immunity*, 9(6), 817–826. <https://doi.org/10.1016/s1074-7613(00)80647-0>
 - **Kessler, M. M.** (1963). Bibliographic coupling between scientific papers. *American Documentation*, 14(1), 10–25. <https://doi.org/10.1002/asi.5090140103>
@@ -774,6 +798,7 @@ The six strands of argument do not map one-to-one onto the seven parts; the tabl
 - **Leontief, W. W.** (1941). *The Structure of American Economy, 1919–1929*. Harvard University Press. [2nd ed.: *The Structure of American Economy, 1919–1939*, Oxford University Press, New York, 1951.]
 - **Leung, B., Lodge, D. M., Finnoff, D., Shogren, J. F., Lewis, M. A., & Lamberti, G.** (2002). An ounce of prevention or a pound of cure: Bioeconomic risk analysis of invasive species. *Proceedings of the Royal Society of London. Series B: Biological Sciences*, 269(1508), 2407–2413. <https://doi.org/10.1098/rspb.2002.2179>
 - **Leveson, N. G.** (2011). *Engineering a Safer World: Systems Thinking Applied to Safety*. MIT Press.
+- **Levinas, E.** (1969 [1961]). *Totality and Infinity: An Essay on Exteriority* (A. Lingis, Trans.). Duquesne University Press, Pittsburgh (original French: *Totalité et Infini: Essai sur l'extériorité*, Martinus Nijhoff, The Hague, 1961).
 - **Lewis, P., Perez, E., Piktus, A., Petroni, F., Karpukhin, V., Goyal, N., Küttler, H., Lewis, M., Yih, W.-t., Rocktäschel, T., Riedel, S., & Kiela, D.** (2020). Retrieval-augmented generation for knowledge-intensive NLP tasks. *Advances in Neural Information Processing Systems (NeurIPS)*, 33, 9459–9474.
 - **Li, P., Yang, J., Islam, M. A., & Ren, S.** (2025). Making AI less 'thirsty'. *Communications of the ACM*, 68(7), 54–61 (preprint arXiv:2304.03271v5). <https://doi.org/10.1145/3724499>
 - **Liang, W., Yuksekgonul, M., Mao, Y., Wu, E., & Zou, J.** (2023). GPT detectors are biased against non-native English writers. *Patterns*, 4(7), 100779. <https://doi.org/10.1016/j.patter.2023.100779>
@@ -821,6 +846,7 @@ The six strands of argument do not map one-to-one onto the seven parts; the tabl
 - **MacKenzie, D., & Millo, Y.** (2003). Constructing a market, performing theory: The historical sociology of a financial derivatives exchange. *American Journal of Sociology*, 109(1), 107–145.
 - **MacLean, L. C., Thorp, E. O., & Ziemba, W. T.** (2010). Long-term capital growth: the good and bad properties of the Kelly and fractional Kelly capital growth criteria. *Quantitative Finance*, 10(7), 681–687. <https://doi.org/10.1080/14697688.2010.506108>
 - **MacLean, T. L., & Behnam, M.** (2010). The dangers of decoupling: The relationship between compliance programs, legitimacy perceptions, and institutionalized misconduct. *Academy of Management Journal*, 53(6), 1499–1520. <https://doi.org/10.5465/amj.2010.57319198>
+- **Madansky, A.** (1959). Bounds on the expectation of a convex function of a multivariate random variable. *Annals of Mathematical Statistics*, 30(3), 743–746. <https://doi.org/10.1214/aoms/1177706203>
 - **Mahaffey, K. W., Hafley, G. E., Dickerson, S., Burns, S., Tourt-Uhlig, S., White, J. A., Newby, L. K., Komajda, M., McMurray, J. J. V., Bigelow, R., Home, P., & Lopes, R. D.** (2013). Results of a reevaluation of cardiovascular outcomes in the RECORD trial. *American Heart Journal*, 166(2), 240–249.e1 (PMID 23895806). <https://doi.org/10.1016/j.ahj.2013.05.004>
 - **Mahalanobis, P. C.** (1936). On the generalized distance in statistics. *Proceedings of the National Institute of Sciences of India*, 2(1), 49–55.
 - **Mahalanobis, P. C.** (1944). On large-scale sample surveys. *Philosophical Transactions of the Royal Society of London. Series B, Biological Sciences*, 231(584), 329–451.
@@ -936,6 +962,7 @@ The six strands of argument do not map one-to-one onto the seven parts; the tabl
 - **Neustadt, R. E., & Fineberg, H. V.** (1978). *The Swine Flu Affair: Decision-Making on a Slippery Disease*. U.S. Department of Health, Education, and Welfare.
 - **Newcomb, S.** (1881). Note on the frequency of use of the different digits in natural numbers. *American Journal of Mathematics*, 4(1), 39–40.
 - **Newell, A., & Simon, H. A.** (1956). The logic theory machine: A complex information processing system. *IRE Transactions on Information Theory*, IT-2(3), 61–79.
+- **Newey, W. K., & Powell, J. L.** (1987). Asymmetric least squares estimation and testing. *Econometrica*, 55(4), 819–847. <https://doi.org/10.2307/1911031>
 - **Newhouse, S., Ruelle, D., & Takens, F.** (1978). Occurrence of strange Axiom A attractors near quasi periodic flows on $T^m$, $m \ge 3$. *Communications in Mathematical Physics*, 64(1), 35–40. <https://doi.org/10.1007/BF01940759>
 - **Neyman, J.** (1923/1990). On the application of probability theory to agricultural experiments: Essay on principles (Section 9). *Statistical Science*, 5(4), 465–472.
 - **Nigrini, M. J.** (2012). *Benford's Law: Applications for Forensic Accounting, Auditing, and Fraud Detection*. John Wiley & Sons. <https://doi.org/10.1002/9781119203094>
@@ -948,6 +975,7 @@ The six strands of argument do not map one-to-one onto the seven parts; the tabl
 - **North, D. C.** (1990). *Institutions, Institutional Change and Economic Performance*. Cambridge University Press, Cambridge.
 - **Núñez, R. E., & Sweetser, E.** (2006). With the future behind them: Convergent evidence from Aymara language and gesture in the crosslinguistic comparison of spatial construals of time. *Cognitive Science*, 30(3), 401–450.
 - **Nuseibeh, B., & Easterbrook, S.** (2000). Requirements engineering: A roadmap. *Proceedings of the Conference on The Future of Software Engineering (ICSE '00)*, 35–46. <https://doi.org/10.1145/336512.336523> [Open author copy: <https://www.cs.toronto.edu/~sme/papers/2000/ICSE2000.pdf>.]
+- **Nussbaum, M. C.** (1986). *The Fragility of Goodness: Luck and Ethics in Greek Tragedy and Philosophy*. Cambridge University Press.
 - **Nygard, M. T.** (2007). *Release It! Design and Deploy Production-Ready Software*. Pragmatic Bookshelf.
 - **O'Brien, P. C., & Fleming, T. R.** (1979). A multiple testing procedure for clinical trials. *Biometrics*, 35(3), 549–556. <https://doi.org/10.2307/2530245>
 - **O'Neil, P., Cheng, E., Gawlick, D., & O'Neil, E.** (1996). The log-structured merge-tree (LSM-tree). *Acta Informatica*, 33(4), 351–385 (author manuscript: <https://www.cs.umb.edu/~poneil/lsmtree.pdf>). <https://doi.org/10.1007/s002360050048>
@@ -962,6 +990,7 @@ The six strands of argument do not map one-to-one onto the seven parts; the tabl
 - **Open Science Collaboration** (2015). Estimating the reproducibility of psychological science. *Science*, 349(6251), aac4716.
 - **Ostrom, E.** (1990). *Governing the Commons: The Evolution of Institutions for Collective Action*. Cambridge University Press.
 - **Ostrom, E.** (2010). Beyond markets and states: Polycentric governance of complex economic systems. Prize Lecture, December 8, 2009, *The Nobel Prizes 2009*, 408–444. [Also published in *American Economic Review*, 100(3), 641–672, 2010.]
+- **Ostrom, V., Tiebout, C. M., & Warren, R.** (1961). The organization of government in metropolitan areas: A theoretical inquiry. *American Political Science Review*, 55(4), 831–842. <https://doi.org/10.2307/1952530>
 - **Pacioli, L.** (1494). *Summa de arithmetica, geometria, proportioni et proportionalita*. Paganino de' Paganini.
 - **Panofsky, E.** (1951). *Gothic Architecture and Scholasticism*. Saint Vincent Archabbey, Latrobe, PA.
 - **Parasuraman, R., & Manzey, D. H.** (2010). Complacency and bias in human use of automation: An attentional integration. *Human Factors*, 52(3), 381–410. <https://doi.org/10.1177/0018720810376055>
@@ -984,6 +1013,7 @@ The six strands of argument do not map one-to-one onto the seven parts; the tabl
 - **Perry, N., Srivastava, M., Kumar, D., & Boneh, D.** (2023). Do users write more insecure code with AI assistants? *Proceedings of the 2023 ACM SIGSAC Conference on Computer and Communications Security (CCS '23)*, 2785–2799. <https://doi.org/10.1145/3576915.3623157>
 - **Peters, J., Bühlmann, P., & Meinshausen, N.** (2016). Causal inference by using invariant prediction: Identification and confidence intervals. *Journal of the Royal Statistical Society: Series B*, 78(5), 947–1012.
 - **Peters, O.** (2019). The ergodicity problem in economics. *Nature Physics*, 15(12), 1216–1221.
+- **Peters, O., & Gell-Mann, M.** (2016). Evaluating gambles using dynamics. *Chaos*, 26(2), 023103. <https://doi.org/10.1063/1.4940236>
 - **Peterson, A. V., Jr.** (1976). Bounds for a joint distribution function with fixed sub-distribution functions: Application to competing risks. *Proceedings of the National Academy of Sciences (PNAS)*, 73(1), 11–13.
 - **Petrov, A., La Malfa, E., Torr, P. H. S., & Bibi, A.** (2023). Language model tokenizers introduce unfairness between languages. *Advances in Neural Information Processing Systems*, 36, 36963–36990 (preprint arXiv:2305.15425v2). <https://doi.org/10.52202/075280-1608>
 - **Pettit, P.** (1997). *Republicanism: A Theory of Freedom and Government*. Clarendon Press, Oxford.
@@ -991,6 +1021,7 @@ The six strands of argument do not map one-to-one onto the seven parts; the tabl
 - **Phillips, N. (Lord), Bridgeman, J., & Ferguson-Smith, M.** (2000). *The BSE Inquiry: Report, Evidence and Supporting Papers of the Inquiry into the Emergence and Identification of Bovine Spongiform Encephalopathy*. The Stationery Office.
 - **Pickands, J., III** (1975). Statistical inference using extreme order statistics. *The Annals of Statistics*, 3(1), 119–131.
 - **Piepkorn, M. W., Longton, G. M., Reisch, L. M., Elder, D. E., Pepe, M. S., Kerr, K. F., ... & Elmore, J. G.** (2019). Assessment of second-opinion strategies for diagnoses of cutaneous melanocytic lesions. *JAMA Network Open*, 2(10), e1912597. <https://doi.org/10.1001/jamanetworkopen.2019.12597>
+- **Pigou, A. C.** (1920). *The Economics of Welfare*. Macmillan and Co., London.
 - **Pindyck, R. S.** (2010). *Fat Tails, Thin Tails, and Climate Change Policy*. NBER Working Paper No. 16353. [Published version: *Review of Environmental Economics and Policy*, 5(2), 258–274, 2011.]
 - **Pinkham, R. S.** (1961). On the distribution of first significant digits. *Annals of Mathematical Statistics*, 32(4), 1223–1230.
 - **Pires, M. R. G. M., & Mundim, G. D. A.** (2026). It is not love, but social reproduction labor: Nursing care in light of Nancy Fraser. *Revista da Escola de Enfermagem da USP*, 60(1), e20260127. <https://doi.org/10.1590/1980-220X-REEUSP-2026-0127en>
@@ -1014,6 +1045,7 @@ The six strands of argument do not map one-to-one onto the seven parts; the tabl
 - **Priest, G.** (1979). The logic of paradox. *Journal of Philosophical Logic*, 8, 219–241.
 - **Priest, G.** (2006 [1987]). *In Contradiction: A Study of the Transconsistent* (2nd ed.). Oxford University Press, Oxford.
 - **Prigogine, I.** (1978 [1977]). Time, structure, and fluctuations. *Science*, 201(4358), 777–785. [Nobel Lecture, 8 December 1977.]
+- **Pritchard, D.** (2005). *Epistemic Luck*. Oxford University Press.
 - **Proctor, R. N., & Schiebinger, L.** (Eds.). (2008). *Agnotology: The Making and Unmaking of Ignorance*. Stanford University Press. [Includes R. N. Proctor, Ch. 1, "Agnotology: A Missing Term to Describe the Cultural Production of Ignorance (and Its Study)," pp. 1–33.]
 - **Prokhorenkova, L., Gusev, G., Vorobev, A., Dorogush, A. V., & Gulin, A.** (2018). CatBoost: Unbiased boosting with categorical features. *Advances in Neural Information Processing Systems (NeurIPS)*, 31, 6638–6648.
 - **Proudhon, P.-J.** (1863/1979). *Du principe fédératif et de la nécessité de reconstituer le parti de la révolution*. E. Dentu, Paris. [English trans. of Part I: *The Principle of Federation* (R. Vernon, Trans. & Intro.). University of Toronto Press, 1979.]
@@ -1045,6 +1077,7 @@ The six strands of argument do not map one-to-one onto the seven parts; the tabl
 - **Roberts, S. T.** (2019). *Behind the Screen: Content Moderation in the Shadows of Social Media*. Yale University Press.
 - **Robertson, P. K., de Melo, L., Williams, D. J., & Wilson, G. W.** (2019). *Report of the Expert Panel on the Technical Causes of the Failure of Feijão Dam I*. Vale S.A.
 - **Robertson, S., & Zaragoza, H.** (2009). The probabilistic relevance framework: BM25 and beyond. *Foundations and Trends in Information Retrieval*, 3(4), 333–389. <https://doi.org/10.1561/1500000019>
+- **Rockafellar, R. T., & Uryasev, S.** (2002). Conditional value-at-risk for general loss distributions. *Journal of Banking & Finance*, 26(7), 1443–1471. <https://doi.org/10.1016/S0378-4266(02)00271-6>
 - **Rockström, J., Steffen, W., Noone, K., Persson, Å., Chapin, F. S., III, Lambin, E. F., Lenton, T. M., Scheffer, M., Folke, C., Schellnhuber, H. J., Nykvist, B., de Wit, C. A., Hughes, T., van der Leeuw, S., Rodhe, H., Sörlin, S., Snyder, P. K., Costanza, R., Svedin, U., Falkenmark, M., Karlberg, L., Corell, R. W., Fabry, V. J., Hansen, J., Walker, B., Liverman, D., Richardson, K., Crutzen, P., & Foley, J. A.** (2009). A safe operating space for humanity. *Nature*, 461(7263), 472–475. <https://doi.org/10.1038/461472a>
 - **Roddick, J. F.** (1995). A survey of schema versioning issues for database systems. *Information and Software Technology*, 37(7), 383–393. <https://doi.org/10.1016/0950-5849(95)91494-K>
 - **Rosenblatt, F.** (1957). *The Perceptron: A Perceiving and Recognizing Automaton* (Project PARA). Cornell Aeronautical Laboratory Report No. 85-460-1, Buffalo, NY.
@@ -1052,6 +1085,7 @@ The six strands of argument do not map one-to-one onto the seven parts; the tabl
 - **Rosenthal, F.** (1958). *Ibn Khaldūn: The Muqaddimah — An Introduction to History* (3 vols., Bollingen Series XLIII, Trans.). Pantheon Books, New York.
 - **Rosenthal, R.** (1979). The file drawer problem and tolerance for null results. *Psychological Bulletin*, 86(3), 638–641.
 - **Ross, J. S., Hill, K. P., Egilman, D. S., & Krumholz, H. M.** (2008). Guest authorship and ghostwriting in publications related to rofecoxib: A case study of industry documents from rofecoxib litigation. *JAMA*, 299(15), 1800–1812. <https://doi.org/10.1001/jama.299.15.1800>
+- **Rossiter, C. L.** (1948). *Constitutional Dictatorship: Crisis Government in the Modern Democracies*. Princeton University Press.
 - **Rossiter, M. W.** (1993). The Matthew Matilda effect in science. *Social Studies of Science*, 23(2), 325–341. <https://doi.org/10.1177/030631293023002004>
 - **Rothleitner, C., & Schlamminger, S.** (2017). Invited review article: Measurements of the Newtonian constant of gravitation, $G$. *Review of Scientific Instruments*, 88(11), 111101. <https://doi.org/10.1063/1.4994619>
 - **Roy, A. D.** (1951). Some thoughts on the distribution of earnings. *Oxford Economic Papers*, 3(2), 135–146.
@@ -1096,8 +1130,11 @@ The six strands of argument do not map one-to-one onto the seven parts; the tabl
 - **Scheffer, M., Carpenter, S., Foley, J. A., Folke, C., & Walker, B.** (2001). Catastrophic shifts in ecosystems. *Nature*, 413(6856), 591–596. <https://doi.org/10.1038/35098000>
 - **Schellenberg, T. R.** (1956). *Modern Archives: Principles and Techniques*. University of Chicago Press, Chicago.
 - **Schippers, M. C., Edmondson, A. C., & West, M. A.** (2014). Team reflexivity as an antidote to team information-processing failures. *Small Group Research*, 45(6), 731–769.
+- **Schmitt, C.** (1921/2014). *Dictatorship: From the Origin of the Modern Concept of Sovereignty to Proletarian Class Struggle* (M. Hoelzl & G. Ward, Trans.). Polity Press. [Orig. German ed.: *Die Diktatur*, 1921.]
+- **Schmitt, C.** (1922/1985). *Political Theology: Four Chapters on the Concept of Sovereignty* (G. Schwab, Trans.). MIT Press. [Orig. German ed.: *Politische Theologie*, 1922.]
 - **Schoenen, S., Heussen, N., Verbeeck, J., & Hilgers, R.-D.** (2024). The impact of allocation bias on test decisions in clinical trials with multiple endpoints using multiple testing strategies. *BMC Medical Research Methodology*, 24, Article 223. <https://doi.org/10.1186/s12874-024-02335-x>
 - **Scholz, A. H., Freitag, J., Lyal, C. H. C., et al.** (2022). Multilateral benefit-sharing from digital sequence information will support both science and biodiversity conservation. *Nature Communications*, 13, 1086. <https://doi.org/10.1038/s41467-022-28594-0>
+- **Schön, D. A., & Rein, M.** (1994). *Frame Reflection: Toward the Resolution of Intractable Policy Controversies*. Basic Books.
 - **Schoukens, J., & Ljung, L.** (2019). Nonlinear system identification: A user-oriented road map. *IEEE Control Systems Magazine*, 39(6), 28–99. <https://doi.org/10.1109/MCS.2019.2938121>
 - **Schröter, C., Rué, P., Mackenzie, J. P., & Martinez Arias, A.** (2015). FGF/MAPK signaling sets the switching threshold of a bistable circuit controlling cell fate decisions in embryonic stem cells. *Development*, 142(24), 4205–4216. <https://doi.org/10.1242/dev.127530>
 - **Schunck, F., Wiedermann, M., Heitzig, J., & Donges, J. F.** (2024). A dynamic network model of societal complexity and resilience inspired by Tainter's theory of collapse. *Entropy*, 26(2), Article 98. <https://doi.org/10.3390/e26020098>
@@ -1126,6 +1163,8 @@ The six strands of argument do not map one-to-one onto the seven parts; the tabl
 - **Shannon, C. E.** (1948). A mathematical theory of communication. *The Bell System Technical Journal*, 27(3–4), 379–423, 623–656. <https://people.math.harvard.edu/~ctm/home/text/others/shannon/entropy/entropy.pdf>
 - **Shannon, C. E.** (1949). Communication theory of secrecy systems. *Bell System Technical Journal*, 28(4), 656–715.
 - **Shapiro, M., Preguiça, N., Baquero, C., & Zawirski, M.** (2011). Conflict-free replicated data types. In *Stabilization, Safety, and Security of Distributed Systems (SSS 2011)* (Lecture Notes in Computer Science, Vol. 6976, pp. 386–400). Springer. <https://doi.org/10.1007/978-3-642-24550-3%5F29>
+- **Shavell, S.** (1986). The judgment proof problem. *International Review of Law and Economics*, 6(1), 45–58.
+- **Shavelson, R. J., & Webb, N. M.** (1991). *Generalizability Theory: A Primer*. SAGE Publications.
 - **Sheffi, Y.** (2005). *The Resilient Enterprise: Overcoming Vulnerability for Competitive Advantage*. MIT Press.
 - **Shen, H., & Huang, J. Z.** (2008). Interday forecasting and intraday updating of call center arrivals. *Manufacturing & Service Operations Management*, 10(3), 391–410.
 - **Shen, K., Crossley, J. N., & Lun, A. W.-C.** (1999). *The Nine Chapters on the Mathematical Art: Companion and Commentary*. Oxford University Press, Oxford, and Science Press, Beijing.
@@ -1201,6 +1240,7 @@ The six strands of argument do not map one-to-one onto the seven parts; the tabl
 - **Tilman, D., May, R. M., Lehman, C. L., & Nowak, M. A.** (1994). Habitat destruction and the extinction debt. *Nature*, 371(6492), 65–66. <https://doi.org/10.1038/371065a0>
 - **Tirole, J.** (1986). Hierarchies and bureaucracies: On the role of collusion in organizations. *The Journal of Law, Economics, and Organization*, 2(2), 181–214. <https://doi.org/10.1093/oxfordjournals.jleo.a036907>
 - **Toumi, M., Postma, M. J., Falissard, B., Fricke, F.-U., Capri, S., Wasem, J., Simoens, S., Bernardini, R., Wojtal, M., Kapuśniak, A., Sola Morales, O., Boyer, L., Espin, J., & Auquier, P.** (2026). Procedural theatre: EU-HTA between ritual and purpose—why the buyer's audit has outgrown the transaction. *Journal of Market Access & Health Policy*, 14(3), Article 52. <https://doi.org/10.3390/jmahp14030052>
+- **Tronto, J. C.** (1993). *Moral Boundaries: A Political Argument for an Ethic of Care*. Routledge, New York.
 - **Trouillot, M.-R.** (1995). *Silencing the Past: Power and the Production of History*. Beacon Press.
 - **Tufte, E. R.** (1983). *The Visual Display of Quantitative Information*. Graphics Press.
 - **Turing, A. M.** (1936). On computable numbers, with an application to the Entscheidungsproblem. *Proceedings of the London Mathematical Society*, s2-42(1), 230–265.
@@ -1210,6 +1250,7 @@ The six strands of argument do not map one-to-one onto the seven parts; the tabl
 - **Turner, B. A., & Pidgeon, N. F.** (1997). *Man-Made Disasters* (2nd ed.). Butterworth-Heinemann.
 - **Turner, E. H., Matthews, A. M., Linardatos, E., Tell, R. A., & Rosenthal, R.** (2008). Selective publication of antidepressant trials and its influence on apparent efficacy. *New England Journal of Medicine*, 358(3), 252–260. <https://doi.org/10.1056/NEJMsa065779>
 - **Tversky, A., & Kahneman, D.** (1974). Judgment under uncertainty: Heuristics and biases. *Science*, 185(4157), 1124–1131. <https://www.jstor.org/stable/1738360>
+- **Tversky, A., & Kahneman, D.** (1981). The framing of decisions and the psychology of choice. *Science*, 211(4481), 453–458. <https://doi.org/10.1126/science.7455683>
 - **U.S. Chemical Safety and Hazard Investigation Board** (2007). *Investigation Report: Refinery Explosion and Fire (BP Texas City, Texas, March 23, 2005)* (Report No. 2005-04-I-TX). U.S. Chemical Safety and Hazard Investigation Board, Washington, DC. <https://www.csb.gov/assets/1/19/CSBFinalReportBP.pdf>
 - **U.S. Securities and Exchange Commission (SEC)** (2013). *In the Matter of Knight Capital Americas LLC*, Order Instituting Administrative and Cease-and-Desist Proceedings, Release No. 34-70694, File No. 3-15570 (16 October 2013).
 - **Ulery, B. T., Hicklin, R. A., Buscaglia, J., & Roberts, M. A.** (2011). Accuracy and reliability of forensic latent fingerprint decisions. *Proceedings of the National Academy of Sciences (PNAS)*, 108(19), 7733–7738.
@@ -1234,6 +1275,7 @@ The six strands of argument do not map one-to-one onto the seven parts; the tabl
 - **Vickers, G.** (1965). *The Art of Judgment: A Study of Policy Making*. Chapman & Hall. [Reissued London: Sage, 1995; Part One, "Policy-Making as a Mental Skill", carries the chapters "The Regulation of Institutions", "Appreciation", and "The Appreciative System", the account of regulation as a function that judges a situation before it commits to a decision.]
 - **Ville, J.** (1939). *Étude critique de la notion de collectif*. Gauthier-Villars.
 - **Volz, E. M., Koelle, K., & Bedford, T.** (2013). Viral phylodynamics. *PLoS Computational Biology*, 9(3), e1002947. <https://doi.org/10.1371/journal.pcbi.1002947>
+- **Vovk, V., & Wang, R.** (2021). E-values: Calibration, combination and applications. *The Annals of Statistics*, 49(3), 1736–1754. <https://doi.org/10.1214/20-AOS2020>
 - **Vygotsky, L. S.** (1978). *Mind in Society: The Development of Higher Psychological Processes*. Harvard University Press.
 - **Waddington, C. H.** (1957). *The Strategy of the Genes: A Discussion of Some Aspects of Theoretical Biology*. George Allen & Unwin.
 - **Wald, A.** (1943). *A Method of Estimating Plane Vulnerability Based on Damage of Survivors*. Statistical Research Group, Columbia University (Memorandum; reprinted as Center for Naval Analyses CRC 432, 1980).
@@ -1260,6 +1302,7 @@ The six strands of argument do not map one-to-one onto the seven parts; the tabl
 - **Werckmeister, A.** (1691). *Musicalische Temperatur*. Theodor Philipp Calvisius.
 - **White, G. F.** (1945). *Human Adjustment to Floods: A Geographical Approach to the Flood Problem in the United States*. Research Paper No. 29, Department of Geography, University of Chicago.
 - **Wickens, C. D.** (2008). Multiple resources and mental workload. *Human Factors*, 50(3), 449–455. <https://doi.org/10.1518/001872008X288394>
+- **Williams, B.** (1973). Ethical consistency. In *Problems of the Self: Philosophical Papers 1956–1972* (pp. 166–186). Cambridge University Press. (Originally published 1965.)
 - **Williams, B.** (1981). *Moral Luck*. Cambridge University Press.
 - **Williamson, O. E.** (1985). *The Economic Institutions of Capitalism: Firms, Markets, Relational Contracting*. Free Press, New York; Collier Macmillan, London.
 - **Williamson, V., Lamb, D., Hotopf, M., Raine, R., Stevelink, S., Wessely, S., Docherty, M. J., Madan, I., Murphy, D., & Greenberg, N.** (2023). Moral injury and psychological wellbeing in UK healthcare staff. *Journal of Mental Health*, 32(5), 890–898. <https://doi.org/10.1080/09638237.2023.2182414> [UCL Discovery OA PDF: <https://discovery.ucl.ac.uk/id/eprint/10167422/>.]
@@ -1272,12 +1315,15 @@ The six strands of argument do not map one-to-one onto the seven parts; the tabl
 - **World Bank** (2012). *Thai Flood 2011: Rapid Assessment for Resilient Recovery and Reconstruction Planning* (joint World Bank–Government of Thailand damage and loss assessment of the floods). World Bank Office, Bangkok.
 - **World Health Organization** (2025). *State of the world's nursing 2025: Investing in education, jobs, leadership and service delivery*. World Health Organization, Geneva (ISBN 978-92-4-011023-6). <https://iris.who.int/handle/10665/381329>
 - **Wright, S.** (1932). The roles of mutation, inbreeding, crossbreeding, and selection in evolution. *Proceedings of the Sixth International Congress of Genetics*, 1, 356–366.
+- **Wylie, A.** (2003). Why standpoint matters. In R. Figueroa & S. Harding (Eds.), *Science and Other Cultures: Issues in Philosophies of Science and Technology* (pp. 26–48). Routledge.
 - **Xu, H., Chen, Z., Sun, M., Zhou, Y., & Lyu, M. R.-T.** (2021). Memory-safety challenge considered solved? An in-depth study with all Rust CVEs. *ACM Transactions on Software Engineering and Methodology*, 31(1), 1–25 (preprint arXiv:2003.03296v6). <https://doi.org/10.1145/3466642>
 - **Yang, Y., Dempsey, W., Han, P., Deshmukh, Y., Richardson, S., Tom, B., & Mukherjee, B.** (2023). Exploring the big data paradox for various estimands using vaccination data from the global COVID-19 Trends and Impact Survey (CTIS). *arXiv preprint arXiv:2306.14940v1*. <https://arxiv.org/abs/2306.14940> [Published version: *Science Advances*, 10(22), eadj0266, 2024].
+- **Young, O. R.** (2002). *The Institutional Dimensions of Environmental Change: Fit, Interplay, and Scale*. MIT Press, Cambridge, MA.
 - **Yu, Q., Kolomeisky, A. B., & Igoshin, O. A.** (2022). The energy cost and optimal design of networks for biological discrimination. *Journal of the Royal Society Interface*, 19(188), 20210883 (PMCID PMC8905179; preprint arXiv:2106.01418v2). <https://doi.org/10.1098/rsif.2021.0883>
 - **Zave, P., & Jackson, M.** (1997). Four dark corners of requirements engineering. *ACM Transactions on Software Engineering and Methodology*, 6(1), 1–30. <https://doi.org/10.1145/237432.237434>
 - **Zheng, J., & Meister, M.** (2025). The unbearable slowness of being: Why do we live at 10 bits/s? *Neuron*, 113(2), 192–204. <https://doi.org/10.1016/j.neuron.2024.11.008>
 - **Zheng, J., Lin, A. Y., Huffman, A., Masci, A. M., Racz, R., Wu, G., Roan, K., Ong, E., Sarntivijai, S., Hu, J., Asfaw, E., Kahn, H., Li, X., Zhang, X., Monickaraj, J., Kosar, N., Li, J., Manuel, W., Abeysinghe, R., Rehana, H., Bansal, B., Pan, Y., Guo, J., He, V., Song, J., Seleznev, A. I., Hur, K., He, A., Davydov, A., Yang, Q., Ostropolets, A., Vita, R., Peters, B., Ruttenberg, A., Diehl, A. D., Hoyt, C. T., Roncaglia, P., Huntley, R. P., Scheuermann, R. H., Courtot, M., Todd, T., Sayers, S., Chen, F., Li, X., Yeh, F.-Y., Xiang, Z., Ozgur, A., Whetzel, P. L., Musen, M. A., Mungall, C. J., Leitner, W. W., Cui, L., Colby, L. A., Mobley, H. L. T., Athey, B. D., Omenn, G. S., Cowell, L. G., Tao, C., Hur, J., Smith, B., & He, Y.** (2026). VO: The Vaccine Ontology. *Scientific Data*, 13, 994. <https://doi.org/10.1038/s41597-026-07298-w>
+- **Ziegel, J. F.** (2016). Coherence and elicitability. *Mathematical Finance*, 26(4), 901–918. <https://doi.org/10.1111/mafi.12080>
 - **Zittrain, J., Albert, K., & Lessig, L.** (2014). Perma: Scoping and addressing the problem of link and reference rot in legal citations. *Harvard Law Review Forum*, 127, 176–199.
 - **Zou, X., Uesaka, T., & Gurnagul, N.** (1996). Prediction of paper permanence by accelerated aging. I. Kinetic analysis of the aging process. *Cellulose*, 3(1), 243–267.
 - **zu Ermgassen, S. O. S. E., Baker, J., Griffiths, R. A., Strange, N., Struebig, M. J., & Bull, J. W.** (2019). The ecological outcomes of biodiversity offsets under "no net loss" policies: A global review. *Conservation Letters*, 12(6), e12664. <https://doi.org/10.1111/conl.12664>
