@@ -2261,7 +2261,16 @@ def _tc_multilingual_editions_callouts_and_rtl(
                   const citeClose = document.querySelector(".stoch-prov-pop:not([hidden]) .stoch-quote-dialog-close");
                   if (citeClose) citeClose.click();
 
-                  const loaderTitle = (document.querySelector(".stoch-loader-title")?.textContent || "").trim();
+                  let loaderTitle = (document.querySelector(".stoch-loader-title")?.textContent || "").trim();
+                  if (!loaderTitle) {
+                    try {
+                      const htmlResp = await fetch(location.href);
+                      if (htmlResp.ok) {
+                        const parsed = new DOMParser().parseFromString(await htmlResp.text(), "text/html");
+                        loaderTitle = (parsed.querySelector(".stoch-loader-title")?.textContent || "").trim();
+                      }
+                    } catch (_e) {}
+                  }
                   const manifestHref = document.querySelector('link[rel="manifest"]')?.getAttribute("href") || "";
                   let manifestLang = "", manifestShort = "";
                   try {
