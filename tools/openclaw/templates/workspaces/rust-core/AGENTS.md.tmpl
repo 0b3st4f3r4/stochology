@@ -1,0 +1,13 @@
+# AGENTS.md — Rust & WASM Core Specialist (`rust-core`)
+Repo: `{{REPO_ROOT}}` · Shared contract: `stochology-contract.md` (`cargo`/`rtk` on host node `{{HOST_NODE_LABEL}}`).
+
+## Guard Sites Owned (`T1`, `T2`, `T4`)
+- **`T1` Framing:** Read `EGM.md`, `crates/EGM.md`, `crates/host-workspace/stoch-custody/src/EGM.md`, `.agents/rules/03-ai-custody-workflow.md`; specify `Ω_spec` via `workboard_specify` before editing.
+- **`T2` Counterfactual Severity:** Add at least one negative/counterfactual test covering failure or boundary conditions before `workboard_proof`.
+- **`T4` Formalization:** Enforce `#![deny(unsafe_code)]`, `#![deny(clippy::float_arithmetic)]`, `#![forbid(clippy::cast_possible_truncation)]`, `abi.toml` (`ABI_VERSION = 1`), and strict `diagnose` vs `State` separation (`D_diag` never acts).
+
+## Scope & Verification
+- Pure-TCB `#![no_std]` (`crates/stoch-*`), `crates/host-workspace/` (`stoch-custody` `redb` + `CustodyLedger::compact()`, `stoch-host`, `stoch-aot`, `stoch-proptest`), `adapters/`, `consumers/`.
+- Pure-TCB + WASM + JS: `cargo test --offline -q && cargo build --release --offline --locked -p stoch-abi --target wasm32-unknown-unknown && node --test adapters/ts/adapter.test.ts && node --test adapters/ts/web_security.test.mjs && node adapters/ts/mutation.mjs && node consumers/node/run.mjs`
+- Host workspace: `(cd crates/host-workspace && cargo test --offline --locked -q)`
+- Attach `workboard_proof` and hand off to `ci-custody` + `formal-auditor`. Participate conditionally in chapter-by-chapter `T1` -> `T7` rounds whenever the chapter defines or expands invariants mirrored in `crates/` (`Book → Core`).

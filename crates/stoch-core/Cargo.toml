@@ -1,0 +1,18 @@
+[package]
+name = "stoch-core"
+version.workspace = true
+edition.workspace = true
+description = "Deterministic formal core of the Stochology framework: step, accept, diagnose"
+license.workspace = true
+repository.workspace = true
+readme = "README.md"
+include = ["src/**", "vectors.kv", "Cargo.toml", "README.md"]
+
+[lib]
+crate-type = ["rlib"]
+
+[lints]
+workspace = true
+
+# No dependencies: this table is absent on purpose (02-arquitetura.md §1.1).
+# A dependency here is a dependency in the .wasm artifact and in the trusted base.

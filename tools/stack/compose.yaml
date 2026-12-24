@@ -1,0 +1,118 @@
+name: stochology
+
+networks:
+  stochology-net: {}
+
+services:
+  postgres:
+    container_name: stochology-postgres
+    image: pgvector/pgvector:pg17
+    restart: "no"
+    ports:
+      - "127.0.0.1:${PG_PORT:-5432}:5432"
+    environment:
+      POSTGRES_DB: "${PG_DB:-stochology}"
+      POSTGRES_USER: "${PG_USER:-stochology}"
+      POSTGRES_PASSWORD: "${PG_PASSWORD:-stochology-dev}"
+    volumes:
+      - "${HOST_DATA_ROOT:?Set HOST_DATA_ROOT}/postgres/pgdata:/var/lib/postgresql/data"
+    mem_limit: 512m
+    cpus: 1.0
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U \"$$POSTGRES_USER\" -d \"$$POSTGRES_DB\""]
+      interval: 5s
+      timeout: 3s
+      retries: 20
+      start_period: 5s
+    networks:
+      stochology-net:
+        aliases:
+          - stochology-postgres
+
+  query-gateway:
+    container_name: stochology-query-gateway
+    build:
+      context: .
+      dockerfile: Dockerfile.gateway
+    image: stochology-query-gateway:local
+    restart: "no"
+    user: "${HOST_UID:-1000}:${HOST_GID:-1000}"
+    ports:
+      - "127.0.0.1:${GATEWAY_PORT:-8088}:8088"
+    extra_hosts:
+      - "host.docker.internal:host-gateway"
+    depends_on:
+      postgres:
+        condition: service_healthy
+    environment:
+      GATEWAY_HOST: "0.0.0.0"
+      GATEWAY_PORT: "8088"
+      LAKEHOUSE_DIR: "/lakehouse"
+      REVIEW_BLACKBOARD_DIR: "/review-blackboard"
+      DUCKDB_EXTENSION_DIR: "/opt/duckdb-ext"
+      POSTGRES_ENABLED: "true"
+      POSTGRES_HOST: "stochology-postgres"
+      POSTGRES_PORT: "5432"
+      POSTGRES_DB: "${PG_DB:-stochology}"
+      POSTGRES_USER: "${PG_USER:-stochology}"
+      POSTGRES_PASSWORD: "${PG_PASSWORD:-stochology-dev}"
+      GRAFANA_ENABLED: "${GRAFANA_ENABLED:-false}"
+      GRAFANA_URL: "http://stochology-grafana:3000"
+      OPENCLAW_ENABLED: "${OPENCLAW_ENABLED:-false}"
+      OPENCLAW_URL: "${OPENCLAW_URL:-http://host.docker.internal:18789}"
+    volumes:
+      - "./gateway:/app:ro"
+      - "${LAKEHOUSE_BUILD_DIR:?Set LAKEHOUSE_BUILD_DIR}:/lakehouse:ro"
+      - "${REVIEW_BLACKBOARD_MOUNT:?Set REVIEW_BLACKBOARD_MOUNT}:/review-blackboard:ro"
+    mem_limit: 384m
+    cpus: 1.0
+    healthcheck:
+      test: ["CMD", "python3", "-c", "import urllib.request; urllib.request.urlopen('http://127.0.0.1:8088/health', timeout=2)"]
+      interval: 10s
+      timeout: 3s
+      retries: 12
+      start_period: 3s
+    networks:
+      stochology-net:
+        aliases:
+          - stochology-query-gateway
+
+  grafana:
+    profiles: ["dashboards"]
+    container_name: stochology-grafana
+    image: grafana/grafana-oss:latest
+    restart: "no"
+    user: "${HOST_UID:-1000}:${HOST_GID:-1000}"
+    ports:
+      - "127.0.0.1:${GRAFANA_PORT:-3000}:3000"
+    depends_on:
+      postgres:
+        condition: service_healthy
+    environment:
+      POSTGRES_DB: "${PG_DB:-stochology}"
+      POSTGRES_USER: "${PG_USER:-stochology}"
+      POSTGRES_PASSWORD: "${PG_PASSWORD:-stochology-dev}"
+      GF_INSTALL_PLUGINS: "yesoreyeram-infinity-datasource"
+      GF_SECURITY_ALLOW_EMBEDDING: "true"
+      GF_AUTH_ANONYMOUS_ENABLED: "true"
+      GF_AUTH_ANONYMOUS_ORG_ROLE: "Admin"
+      GF_AUTH_DISABLE_LOGIN_FORM: "false"
+      GF_USERS_DEFAULT_THEME: "system"
+      GF_DASHBOARDS_DEFAULT_HOME_DASHBOARD_PATH: "/etc/grafana/provisioning/dashboards/json/lakehouse-overview.json"
+    volumes:
+      - "${HOST_DATA_ROOT:?Set HOST_DATA_ROOT}/grafana/data:/var/lib/grafana"
+      - "./grafana/provisioning/datasources/datasources.yml:/etc/grafana/provisioning/datasources/datasources.yml:ro"
+      - "./grafana/provisioning/dashboards/dashboards.yml:/etc/grafana/provisioning/dashboards/dashboards.yml:ro"
+      - "./grafana/dashboards:/etc/grafana/provisioning/dashboards/json:ro"
+    mem_limit: 512m
+    cpus: 1.0
+    healthcheck:
+      test: ["CMD-SHELL", "wget -qO- http://127.0.0.1:3000/api/health >/dev/null || exit 1"]
+      interval: 10s
+      timeout: 3s
+      retries: 20
+      start_period: 10s
+    networks:
+      stochology-net:
+        aliases:
+          - stochology-grafana

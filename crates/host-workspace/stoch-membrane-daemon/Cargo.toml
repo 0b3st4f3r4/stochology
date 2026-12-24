@@ -1,0 +1,20 @@
+[package]
+name = "stoch-membrane-daemon"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+repository.workspace = true
+publish = false
+description = "Local UDS JSON-RPC membrane sidecar binding stoch-core, stoch-crdt, stoch-host, and stoch-custody"
+
+[dependencies]
+ed25519-dalek = "2"
+rustix = { version = "1.1.6", features = ["net", "process"] }
+stoch-core = { path = "../../stoch-core" }
+stoch-crdt = { path = "../../stoch-crdt" }
+stoch-custody = { path = "../stoch-custody" }
+stoch-host = { path = "../stoch-host" }
+stoch-math = { path = "../../stoch-math" }
+
+[lints.rust]
+unexpected_cfgs = { level = "warn", check-cfg = ['cfg(kani)'] }

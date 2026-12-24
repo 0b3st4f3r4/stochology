@@ -1,0 +1,30 @@
+Web fonts shipped with the Stochology site
+==========================================
+
+Spectral Variable Fonts (real-time SPEC 360-700 nm x wght 300-700 axis,
+covering Latin, diacritics, Greek, Cyrillic, mathematics, and code ligatures):
+
+  telos-stochs-spectral.woff2, telos-stochs-spectral-italic.woff2
+    Telos Stochs Spectral — Copyright (c) 2026 Silvano Neto / Stochology
+    SIL Open Font License 1.1 — https://openfontlicense.org
+
+  skopos-stochs-spectral.woff2
+    Skopos Stochs Spectral — Copyright (c) 2026 Silvano Neto / Stochology
+    SIL Open Font License 1.1 — https://openfontlicense.org
+
+Editorial epigraph and PDF serif face (unmodified Latin subset):
+
+  literata-400.woff2, literata-italic.woff2
+    Literata — Copyright 2018 The Literata Project Authors
+    SIL Open Font License 1.1 — https://fonts.google.com/specimen/Literata
+
+Multilingual variable script fonts (loaded automatically on demand via unicode-range
+and adapted continuously across the 360-700 nm spectral typography scale):
+
+  noto-sans-devanagari.woff2, noto-serif-devanagari.woff2
+    Noto Sans Devanagari & Noto Serif Devanagari — Copyright Google LLC
+    SIL Open Font License 1.1 — https://fonts.google.com/noto
+
+  noto-sans-arabic.woff2, noto-naskh-arabic.woff2
+    Noto Sans Arabic & Noto Naskh Arabic — Copyright Google LLC
+    SIL Open Font License 1.1 — https://fonts.google.com/noto

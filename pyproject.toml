@@ -1,0 +1,52 @@
+[tool.ruff]
+target-version = "py313"
+extend-exclude = [".lake", "vendor-host", "book", "target", "translations"]
+
+[tool.ruff.lint]
+select = [
+    "E",
+    "F",
+    "W",
+    "S102",
+    "S105",
+    "S106",
+    "S107",
+    "S108",
+    "S110",
+    "S112",
+    "S301",
+    "S307",
+    "S324",
+    "S501",
+    "S506",
+    "S602",
+    "S605",
+    "S606",
+]
+ignore = ["E402", "E501"]
+
+[tool.ruff.lint.per-file-ignores]
+".github/checks/structure.py" = ["S105"]
+".github/checks/_pdf_covers.py" = ["E741"]
+".agents/scripts/_custody_identity.py" = ["E701", "E731", "E741"]
+".agents/scripts/check_custody_provenance.py" = ["E701", "E731", "E741"]
+".agents/scripts/check_style_and_citations.py" = ["E701", "E731"]
+".agents/scripts/verify_formal_invariants.py" = ["E741"]
+
+[tool.coverage.run]
+include = [
+    ".github/checks/security_audit.py",
+    ".github/checks/repro_aot.py",
+    ".github/checks/surface.py",
+    ".agents/scripts/_common.py",
+    "tools/_stoch_corpus.py",
+    "tools/stack/_common.py",
+    "tools/stack/gateway/query_gateway.py",
+    "tools/stack/migrate_blackboard_to_pg.py",
+    "tools/verify_step3_routing.py",
+]
+
+[tool.coverage.report]
+fail_under = 90
+show_missing = true
+exclude_also = ["if __name__ == .__main__.:"]

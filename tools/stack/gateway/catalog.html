@@ -1,0 +1,886 @@
+<!DOCTYPE html>
+<html lang="en" dir="ltr" data-theme="light">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Stochology · Data Catalog &amp; Federated Query Gateway</title>
+<link rel="icon" href="/assets/favicon.svg" type="image/svg+xml">
+<link rel="stylesheet" href="/assets/tokens.css">
+<link rel="stylesheet" href="/assets/ui.css">
+<script src="/assets/i18n.js"></script>
+<script src="/assets/ui.js"></script>
+</head>
+<body class="page-catalog" data-mobile-pane="catalog">
+<div class="sheet">
+  <div class="margin-ruler" aria-hidden="true"></div>
+
+  <div class="topbar cockpit-peripheral">
+    <div class="topbar-id">
+      <span id="topLabel">STOCHOLOGY &middot; DATA CATALOG</span>
+      <span class="pill-ro" id="pillRo">READ-ONLY</span>
+      <span id="clipboardNotice" class="meta-line" aria-live="polite">READY</span>
+    </div>
+    <div class="topbar-nav">
+      <a class="hub-pill" id="hubBackLink" href="/">&larr; Services Hub</a>
+      <div class="endpoint-links">
+        <a href="/catalog.json" target="_blank" rel="noopener noreferrer">catalog.json</a>
+        <a href="/catalogs" target="_blank" rel="noopener noreferrer">/catalogs</a>
+        <a href="/digest" target="_blank" rel="noopener noreferrer">/digest</a>
+        <a href="/openapi.json" target="_blank" rel="noopener noreferrer">openapi.json</a>
+        <a href="/health" target="_blank" rel="noopener noreferrer">/health</a>
+      </div>
+      <div id="shellControls" class="shell-controls"></div>
+      <div class="theme-picker" id="themePicker"></div>
+    </div>
+  </div>
+
+  <header class="hero">
+    <div>
+      <h1 id="heroTitle">Data Catalog &amp; Federated Query Gateway</h1>
+      <div class="sub" id="heroSub">Read-only DuckDB (<code>lh.*</code>, <code>pg.*</code>, <code>review.*</code>, Parquet) &middot; Graph Views (<code>lh.graph.*</code>)</div>
+    </div>
+    <div class="authority" id="authority">Authority Rule: book-src/ governs all derived artifacts.</div>
+  </header>
+
+  <section class="kpis" id="kpis" aria-label="Natural-frequency summary"></section>
+
+  <div class="mobile-view-tabs" id="mobileViewTabs" role="tablist" aria-label="Switch panel">
+    <button type="button" role="tab" aria-selected="true" class="mobile-view-tab" data-pane="catalog" id="mobTabCatalog">Catalog</button>
+    <button type="button" role="tab" aria-selected="false" class="mobile-view-tab" data-pane="sql" id="mobTabSql">SQL Workbench</button>
+  </div>
+
+  <main>
+    <section class="panel--explorer" aria-label="Catalog Explorer">
+      <div class="section-head">
+        <h2 id="explorerTitle">Layer Explorer</h2>
+        <span id="matchCount" class="meta-line" aria-live="polite">Loading catalog…</span>
+      </div>
+      <div class="layer-tabs" id="layerTabs" role="tablist" aria-label="Medallion layers"></div>
+      <div class="controls">
+        <div class="search-wrap">
+          <label for="searchInput" class="sr-only" id="searchLabel">Search datasets, columns, tags, lineage</label>
+          <input type="search" id="searchInput" placeholder="Search datasets, columns, tags, lineage (e.g. leontief, pgvector, graph)…" autocomplete="off">
+          <span class="keycap">/</span>
+        </div>
+        <label for="sourceFilter" class="sr-only" id="sourceLabel">Filter by source</label>
+        <select id="sourceFilter" aria-label="Source"><option value="">All Sources</option></select>
+        <label for="layerFilter" class="sr-only" id="layerLabel">Filter by layer</label>
+        <select id="layerFilter" aria-label="Layer"><option value="">All Layers</option></select>
+        <label for="tagFilter" class="sr-only" id="tagLabel">Filter by tag</label>
+        <select id="tagFilter" aria-label="Tag"><option value="">All Tags</option></select>
+      </div>
+      <div class="dataset-frame" id="datasetList"></div>
+      <div class="pager-bar" id="pagerBar" hidden></div>
+    </section>
+
+    <section class="panel--playground" aria-label="Federated SQL Workbench">
+      <div class="section-head section-head--epi">
+        <h2 id="sqlTitle">Federated SQL Workbench</h2>
+        <span class="meta-line" id="sqlHint">Ctrl+Enter to run</span>
+      </div>
+      <div class="tabs">
+        <button type="button" class="tab active" id="tabSql">Federated SQL (DuckDB)</button>
+      </div>
+      <label for="queryInput" class="sr-only" id="queryLabel">Read-only SQL query</label>
+      <textarea id="queryInput" aria-label="Read-only SQL query">SELECT o.id, o.ch, o.stratum, o.regime, o.sig_min, o.binding_axes,
+       (SELECT COUNT(*) FROM pg.ops.agents) AS openclaw_agents
+FROM lh.gold.leontief_orders o
+ORDER BY o.sig_min ASC, o.id ASC
+LIMIT 15</textarea>
+      <div class="controls" style="margin-top:12px;">
+        <button type="button" class="action-btn" id="runQueryBtn">Run SQL</button>
+        <button type="button" class="secondary" id="exFedBtn">Cross-DB Join</button>
+        <button type="button" class="secondary" id="exGraphBtn">Graph Causal Cone</button>
+        <button type="button" class="secondary" id="openVaultBtn" hidden>Forensic Vault (Tier 3)</button>
+        <span id="queryStatus" class="meta-line" style="margin-inline-start:auto;" aria-live="polite"></span>
+      </div>
+      <div id="resultBox"></div>
+    </section>
+  </main>
+
+  <footer class="colophon-bottom cockpit-peripheral">
+    <div id="footerAuth">Authority: <code>book-src/</code> governs all derived artifacts &middot; Strictly read-only gateway</div>
+    <div>T7 SCALE (666 nm) &middot; M<sub>Leontief</sub> = min(E, V, G)</div>
+  </footer>
+</div>
+
+<!-- Tier 2 Slide-Over Schema & Lineage Drawer -->
+<div id="datasetDrawerBackdrop" class="drawer-backdrop" hidden>
+  <aside id="datasetDrawer" class="stoch-drawer" role="dialog" aria-modal="true" aria-labelledby="dsDrawerTitle">
+    <div class="stoch-drawer-head">
+      <div>
+        <div class="readout-label" id="dsDrawerKicker">SCHEMA &amp; LINEAGE · TIER 2</div>
+        <h2 class="stoch-drawer-title" id="dsDrawerTitle">—</h2>
+      </div>
+      <button type="button" class="ctrl-pill" id="dsDrawerCloseBtn">Esc</button>
+    </div>
+    <div class="stoch-drawer-body" id="dsDrawerBody"></div>
+  </aside>
+</div>
+
+<!-- Tier 3 Forensic Vault Modal (Pull-Only up to 500 rows / JSON / CSV) -->
+<div id="vaultModalBackdrop" class="vault-backdrop" hidden>
+  <div id="vaultModal" class="stoch-modal" role="dialog" aria-modal="true" aria-labelledby="vaultTitle">
+    <div class="stoch-modal-head">
+      <div>
+        <div class="readout-label" id="vaultKicker">FORENSIC VAULT · TIER 3 OFF-SHIFT</div>
+        <h2 class="stoch-drawer-title" id="vaultTitle">—</h2>
+      </div>
+      <div class="shell-controls">
+        <button type="button" class="secondary" id="vaultTabTableBtn" aria-pressed="true">Full Table</button>
+        <button type="button" class="secondary" id="vaultTabJsonBtn" aria-pressed="false">Raw JSON</button>
+        <button type="button" class="secondary" id="vaultCopyJsonBtn">Copy JSON</button>
+        <button type="button" class="secondary" id="vaultExportCsvBtn">Export CSV</button>
+        <button type="button" class="ctrl-pill" id="vaultCloseBtn">Esc</button>
+      </div>
+    </div>
+    <div class="stoch-modal-body" id="vaultBody"></div>
+  </div>
+</div>
+
+<script>
+const { $, esc, safeUrl, fmt, fetchJson, renderTable, setSheetInert, trapFocusIn, wireTablistKeyboard, initShell, copyText, getLang } = window.StochUI;
+const I18N = window.StochHubI18n;
+
+const PAGE_SIZE = 15;
+const INLINE_PREVIEW_LIMIT = 25;
+const LAYER_PRIORITY = ['gold', 'silver', 'bronze', 'graph', 'ops', 'review', 'lake', 'meta', 'blackboard', 'logs', 'metrics'];
+
+let CATALOG = null;
+let HEALTH = null;
+let DIGEST = null;
+let FILTERED_DATASETS = [];
+let CURRENT_PAGE = 1;
+let SELECTED_DATASET_ID = null;
+let DRAWER_PREV_FOCUS = null;
+let LAST_QUERY_RESULT = null;
+let VAULT_PREV_FOCUS = null;
+let VAULT_MODE = 'table';
+let queryReqSeq = 0;
+let queryAbortCtrl = null;
+
+const EXAMPLES = {
+  federated: [
+    'sql',
+    "SELECT o.id, o.stratum, o.regime, o.sig_min, o.binding_axes,\n" +
+    "       v.source_type, v.total_chunks, v.fts_ready_chunks, v.embedded_chunks\n" +
+    "FROM lh.gold.leontief_orders o\n" +
+    "CROSS JOIN pg.gold.v_vector_readiness v\n" +
+    "WHERE v.source_type = 'chapter'\n" +
+    "ORDER BY o.sig_min ASC, o.id ASC\nLIMIT 15"
+  ],
+  graph: [
+    'sql',
+    "SELECT c.ancestor_id, o.name, o.stratum, o.regime, c.min_hops\n" +
+    "FROM lh.graph.v_g1_cone c\n" +
+    "JOIN lh.silver.orders o ON o.id = c.ancestor_id\n" +
+    "WHERE c.target_id = 'S7R5'\n" +
+    "ORDER BY c.min_hops ASC, c.ancestor_id ASC"
+  ]
+};
+
+function t() {
+  return I18N.getPack('CATALOG', getLang());
+}
+
+function setMobilePane(pane) {
+  const next = pane === 'sql' ? 'sql' : 'catalog';
+  document.body.setAttribute('data-mobile-pane', next);
+  document.querySelectorAll('.mobile-view-tab').forEach((btn) => {
+    btn.setAttribute('aria-selected', btn.dataset.pane === next ? 'true' : 'false');
+  });
+  const mobTabs = $('mobileViewTabs');
+  if (mobTabs && typeof mobTabs._syncRoving === 'function') mobTabs._syncRoving();
+}
+
+function applyStaticChrome() {
+  const dict = t();
+  document.title = dict.docTitle;
+  $('topLabel').textContent = dict.topLabel;
+  $('pillRo').textContent = dict.pillRo;
+  $('hubBackLink').textContent = dict.hubBack;
+  $('heroTitle').textContent = dict.heroTitle;
+  $('heroSub').innerHTML = dict.heroSub;
+  $('mobTabCatalog').textContent = dict.mobCatalog;
+  $('mobTabSql').textContent = dict.mobSql;
+  $('explorerTitle').textContent = dict.explorerTitle;
+  $('searchInput').placeholder = dict.searchPh;
+  $('searchInput').setAttribute('aria-label', dict.searchPh);
+  $('sourceFilter').options[0].textContent = dict.allSources;
+  $('layerFilter').options[0].textContent = dict.allLayers;
+  $('tagFilter').options[0].textContent = dict.allTags;
+  $('sqlTitle').textContent = dict.sqlTitle;
+  $('sqlHint').textContent = dict.sqlHint;
+  $('tabSql').textContent = dict.tabSql;
+  if (!$('runQueryBtn').disabled) $('runQueryBtn').textContent = dict.runSql;
+  $('exFedBtn').textContent = dict.exFed;
+  $('exGraphBtn').textContent = dict.exGraph;
+  $('openVaultBtn').textContent = dict.vaultBtn;
+  $('dsDrawerKicker').textContent = dict.drawerKicker;
+  $('dsDrawerCloseBtn').setAttribute('aria-label', dict.closeAria);
+  $('vaultKicker').textContent = dict.vaultKicker;
+  $('vaultCloseBtn').setAttribute('aria-label', dict.closeAria);
+  $('vaultTabTableBtn').textContent = dict.vaultTabTable;
+  $('vaultTabJsonBtn').textContent = dict.vaultTabJson;
+  $('vaultCopyJsonBtn').textContent = dict.vaultCopyJson;
+  $('vaultExportCsvBtn').textContent = dict.vaultExportCsv;
+  $('footerAuth').innerHTML = dict.footerAuth;
+  const noticeEl = $('clipboardNotice');
+  if (noticeEl && !noticeEl.dataset.notice) {
+    noticeEl.textContent = dict.ready;
+  }
+  if (CATALOG) {
+    $('authority').textContent = dict.authorityFull || (dict.authPrefix + (CATALOG.authority_rule || 'book-src/ governs all derived artifacts.'));
+    renderKpis();
+    renderLayerTabs();
+    renderList();
+  }
+  if (SELECTED_DATASET_ID && !$('datasetDrawerBackdrop').hidden) {
+    const ds = (CATALOG && CATALOG.datasets || []).find((d) => d.id === SELECTED_DATASET_ID);
+    if (ds) populateDatasetDrawer(ds);
+  }
+  if (LAST_QUERY_RESULT) renderQueryPreview(LAST_QUERY_RESULT);
+}
+
+function setQueryStatus(text, cls) {
+  const el = $('queryStatus');
+  el.textContent = text;
+  el.className = cls ? 'meta-line ' + cls : 'meta-line';
+}
+
+function runSample(lang, query, autoRun = true) {
+  if (lang !== 'sql') return;
+  $('queryInput').value = query;
+  setMobilePane('sql');
+  if (autoRun) runQuery();
+}
+
+function loadExample(kind) {
+  const ex = EXAMPLES[kind];
+  if (ex) runSample(ex[0], ex[1], false);
+}
+
+function formatSqlCell(colName, val) {
+  const txt = (val !== null && typeof val === 'object') ? JSON.stringify(val) : String(val ?? '');
+  const col = String(colName || '').toLowerCase();
+
+  if (col === 'sig_min') {
+    const n = Number(val);
+    if (!Number.isNaN(n)) {
+      const cls = n === 0 ? 'state-badge halt' : 'state-badge ok';
+      return '<span class="' + cls + '">' + esc(txt) + '</span>';
+    }
+  }
+  if (col === 'binding_axes' && txt) {
+    const parts = txt.split(/[,+\s]+/).filter(Boolean);
+    if (parts.length) {
+      return parts.map((ax) => {
+        const up = ax.toUpperCase();
+        const cls = up === 'E' ? 'plane-badge plane-e' : (up === 'V' ? 'plane-badge plane-v' : (up === 'G' ? 'plane-badge plane-g' : 'badge'));
+        return '<span class="' + cls + '">' + esc(ax) + '</span>';
+      }).join(' ');
+    }
+  }
+  if (col === 'sig_e' || col === 'sige') {
+    const cls = Number(val) === 0 ? 'state-badge warn' : 'plane-badge plane-e';
+    return '<span class="' + cls + '">' + esc(txt) + '</span>';
+  }
+  if (col === 'sig_v' || col === 'sigv') {
+    const cls = Number(val) === 0 ? 'state-badge warn' : 'plane-badge plane-v';
+    return '<span class="' + cls + '">' + esc(txt) + '</span>';
+  }
+  if (col === 'sig_g' || col === 'sigg') {
+    const cls = Number(val) === 0 ? 'state-badge warn' : 'plane-badge plane-g';
+    return '<span class="' + cls + '">' + esc(txt) + '</span>';
+  }
+  if (col === 'embedded_chunks' && Number(val) === 0) {
+    return '<span class="state-badge warn">' + esc(txt) + '</span>';
+  }
+  return esc(txt);
+}
+
+function buildRowsHtml(cols, rows) {
+  return rows.map((r) =>
+    '<tr>' + cols.map((c) => '<td>' + formatSqlCell(c, r[c]) + '</td>').join('') + '</tr>'
+  ).join('');
+}
+
+function renderQueryPreview(data) {
+  const dict = t();
+  const box = $('resultBox');
+  const cols = data.columns || [];
+  const rows = data.rows || [];
+  $('openVaultBtn').hidden = false;
+  if (!cols.length) {
+    box.innerHTML = '<pre>' + esc(JSON.stringify(data, null, 2)) + '</pre>';
+    return;
+  }
+  const previewRows = rows.slice(0, INLINE_PREVIEW_LIMIT);
+  const note = '<div class="result-bar"><span>' + esc(fmt(dict.previewNote, previewRows.length, rows.length, data.truncated ? dict.previewTrunc : '')) + '</span></div>';
+  box.innerHTML = note + renderTable(cols, buildRowsHtml(cols, previewRows));
+}
+
+async function runQuery() {
+  const seq = ++queryReqSeq;
+  if (queryAbortCtrl) { try { queryAbortCtrl.abort(); } catch (_) {} }
+  queryAbortCtrl = typeof AbortController === 'function' ? new AbortController() : null;
+  const dict = t();
+  const q = $('queryInput').value.trim();
+  const box = $('resultBox');
+  const btn = $('runQueryBtn');
+  btn.disabled = true;
+  btn.setAttribute('aria-busy', 'true');
+  btn.textContent = dict.running;
+  setQueryStatus(dict.running);
+  box.innerHTML = '';
+  try {
+    const fetchOpts = {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ sql: q, limit: 500 })
+    };
+    if (queryAbortCtrl) fetchOpts.signal = queryAbortCtrl.signal;
+    const data = await fetchJson('/query', fetchOpts);
+    if (seq !== queryReqSeq) return;
+    LAST_QUERY_RESULT = data;
+    setQueryStatus(fmt(t().rowsInMs, data.row_count, data.duration_ms, data.truncated ? t().rowsTrunc : ''), 'status-ok');
+    renderQueryPreview(data);
+  } catch (err) {
+    if (seq !== queryReqSeq || (err && err.name === 'AbortError')) return;
+    LAST_QUERY_RESULT = null;
+    $('openVaultBtn').hidden = true;
+    setQueryStatus(err.status ? 'HTTP ' + err.status : t().reqErr, 'status-err');
+    box.innerHTML = '<pre class="status-err">' + esc(err.message || err) + '</pre>';
+  } finally {
+    if (seq === queryReqSeq) {
+      btn.disabled = false;
+      btn.removeAttribute('aria-busy');
+      btn.textContent = t().runSql;
+    }
+  }
+}
+
+function renderVaultContent() {
+  if (!LAST_QUERY_RESULT) return;
+  const dict = t();
+  $('vaultTabTableBtn').setAttribute('aria-pressed', VAULT_MODE === 'table' ? 'true' : 'false');
+  $('vaultTabJsonBtn').setAttribute('aria-pressed', VAULT_MODE === 'json' ? 'true' : 'false');
+  $('vaultTitle').textContent = fmt(dict.vaultTitle, LAST_QUERY_RESULT.row_count, LAST_QUERY_RESULT.duration_ms);
+  const body = $('vaultBody');
+  if (VAULT_MODE === 'json') {
+    body.innerHTML = '<pre>' + esc(JSON.stringify(LAST_QUERY_RESULT, null, 2)) + '</pre>';
+  } else {
+    const cols = LAST_QUERY_RESULT.columns || [];
+    const rows = LAST_QUERY_RESULT.rows || [];
+    body.innerHTML = cols.length
+      ? renderTable(cols, buildRowsHtml(cols, rows))
+      : '<pre>' + esc(JSON.stringify(LAST_QUERY_RESULT, null, 2)) + '</pre>';
+  }
+}
+
+function openVaultModal() {
+  if (!LAST_QUERY_RESULT) return;
+  VAULT_PREV_FOCUS = document.activeElement;
+  VAULT_MODE = 'table';
+  renderVaultContent();
+  $('vaultModalBackdrop').hidden = false;
+  setSheetInert(true);
+  $('vaultCloseBtn').focus();
+}
+
+function closeVaultModal() {
+  const bd = $('vaultModalBackdrop');
+  if (!bd || bd.hidden) return false;
+  bd.hidden = true;
+  setSheetInert(false);
+  if (VAULT_PREV_FOCUS && typeof VAULT_PREV_FOCUS.focus === 'function') {
+    VAULT_PREV_FOCUS.focus();
+  }
+  VAULT_PREV_FOCUS = null;
+  return true;
+}
+
+function exportVaultCsv() {
+  if (!LAST_QUERY_RESULT || !LAST_QUERY_RESULT.columns) return;
+  const cols = LAST_QUERY_RESULT.columns;
+  const rows = LAST_QUERY_RESULT.rows || [];
+  const csvEsc = (v) => {
+    const s = v == null ? '' : (typeof v === 'object' ? JSON.stringify(v) : String(v));
+    return '"' + s.replace(/"/g, '""') + '"';
+  };
+  const lines = [cols.map(csvEsc).join(',')].concat(
+    rows.map((r) => cols.map((c) => csvEsc(r[c])).join(','))
+  );
+  const blob = new Blob([lines.join('\n')], { type: 'text/csv;charset=utf-8' });
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement('a');
+  a.href = url;
+  a.download = 'stochology-query-result.csv';
+  document.body.appendChild(a);
+  a.click();
+  document.body.removeChild(a);
+  setTimeout(() => URL.revokeObjectURL(url), 1500);
+}
+
+function orderedLayers(datasets) {
+  const counts = Object.create(null);
+  datasets.forEach((d) => {
+    const l = d.layer || 'other';
+    counts[l] = (counts[l] || 0) + 1;
+  });
+  const keys = Object.keys(counts).sort((a, b) => {
+    const ia = LAYER_PRIORITY.indexOf(a);
+    const ib = LAYER_PRIORITY.indexOf(b);
+    if (ia !== -1 && ib !== -1) return ia - ib;
+    if (ia !== -1) return -1;
+    if (ib !== -1) return 1;
+    return a.localeCompare(b);
+  });
+  return { keys, counts };
+}
+
+function renderLayerTabs() {
+  if (!CATALOG) return;
+  const dict = t();
+  const datasets = CATALOG.datasets || [];
+  const { keys, counts } = orderedLayers(datasets);
+  const activeLayer = $('layerFilter').value;
+  const tabs = [{ key: '', label: dict.allLayerTab, count: datasets.length }].concat(
+    keys.map((k) => ({ key: k, label: k, count: counts[k] }))
+  );
+  $('layerTabs').innerHTML = tabs.map((tb) => {
+    const sel = activeLayer === tb.key ? 'true' : 'false';
+    return '<button type="button" role="tab" aria-selected="' + sel + '" class="layer-tab" data-layer="' + esc(tb.key) + '">' +
+      esc(tb.label) + ' (' + tb.count + ')</button>';
+  }).join('');
+  const lt = $('layerTabs');
+  if (lt && typeof lt._syncRoving === 'function') lt._syncRoving();
+}
+
+function renderKpis() {
+  if (!CATALOG) return;
+  const dict = t();
+  const datasets = CATALOG.datasets || [];
+  const summary = CATALOG.summary || {};
+  const bySource = summary.by_source || {};
+  const sourcesCount = Object.keys(bySource).length || new Set(datasets.map((d) => d.source)).size;
+  const totalDatasets = summary.total_datasets != null ? summary.total_datasets : datasets.length;
+  const lineageCount = (CATALOG.lineage_graph || []).length;
+
+  const attachedCount = DIGEST && DIGEST.attached_catalogs != null
+    ? DIGEST.attached_catalogs
+    : Object.values((HEALTH && HEALTH.catalogs) || {}).filter((c) => c.attached).length;
+  const totalCats = (DIGEST && DIGEST.total_catalogs) || 3;
+  const catCls = attachedCount === 0 ? 'kpi kpi--halt' : (attachedCount < totalCats ? 'kpi kpi--warn' : 'kpi');
+
+  const sigZero = DIGEST && DIGEST.sig_min_zero_orders != null ? DIGEST.sig_min_zero_orders : null;
+  const totOrders = DIGEST && DIGEST.total_orders != null ? DIGEST.total_orders : null;
+  const leoVal = sigZero != null ? (sigZero + ' / ' + totOrders) : '—';
+  const leoCls = sigZero != null && sigZero > 0 ? 'kpi kpi--warn' : 'kpi';
+
+  const emb = DIGEST && DIGEST.embedded_chunks != null ? DIGEST.embedded_chunks : null;
+  const totChunks = DIGEST && DIGEST.total_chunks != null ? DIGEST.total_chunks : null;
+  const vecVal = emb != null ? (emb + ' / ' + totChunks) : '—';
+  const vecCls = emb != null && totChunks > 0 && emb === 0 ? 'kpi kpi--warn' : 'kpi';
+
+  let utcTime = '—';
+  if (DIGEST && DIGEST.checked_at_utc) {
+    const m = String(DIGEST.checked_at_utc).match(/T(\d{2}:\d{2}:\d{2})/);
+    utcTime = m ? m[1] + 'Z' : DIGEST.checked_at_utc;
+  }
+
+  const cells = [
+    { cls: catCls, val: attachedCount + ' / ' + totalCats, lbl: attachedCount < totalCats ? dict.kpiCatsAlert : dict.kpiCats },
+    { cls: leoCls, val: leoVal, lbl: dict.kpiLeontief },
+    { cls: vecCls, val: vecVal, lbl: dict.kpiVectors },
+    { cls: 'kpi', val: totalDatasets + ' · ' + sourcesCount + ' ' + dict.srcUnit, lbl: dict.kpiDatasets + ' (' + lineageCount + ')' },
+    { cls: 'kpi', val: (CATALOG.git_head || '—') + ' · ' + utcTime, lbl: dict.kpiHead }
+  ];
+
+  $('kpis').innerHTML = cells.map((c) =>
+    '<div class="' + c.cls + '"><div class="val">' + esc(c.val) + '</div><div class="lbl">' + esc(c.lbl) + '</div></div>'
+  ).join('');
+}
+
+function renderList(resetPage = false) {
+  if (!CATALOG) return;
+  if (resetPage) CURRENT_PAGE = 1;
+  const dict = t();
+  const q = $('searchInput').value.trim().toLowerCase();
+  const src = $('sourceFilter').value;
+  const layer = $('layerFilter').value;
+  const tag = $('tagFilter').value;
+
+  const all = CATALOG.datasets || [];
+  const filtered = all.filter((ds) => {
+    if (src && ds.source !== src) return false;
+    if (layer && ds.layer !== layer) return false;
+    if (tag && !(ds.tags || []).includes(tag)) return false;
+    if (q) {
+      const text = [
+        ds.id, ds.name, ds.fqn, ds.source, ds.layer, ds.kind, ds.description,
+        ...(ds.tags || []),
+        ...(ds.columns || []).map((c) => c.name),
+        ...(ds.lineage?.upstream || []),
+        ...(ds.lineage?.downstream || [])
+      ].join(' ').toLowerCase();
+      if (!text.includes(q)) return false;
+    }
+    return true;
+  });
+
+  FILTERED_DATASETS = filtered;
+  const container = $('datasetList');
+  const pager = $('pagerBar');
+
+  if (!filtered.length) {
+    $('matchCount').textContent = '0 / ' + all.length;
+    pager.hidden = true;
+    container.innerHTML =
+      '<div class="empty-box">' +
+        '<div>' + esc(dict.noMatch) + '</div>' +
+        '<button type="button" class="secondary" style="margin-top:10px;" id="clearCatFiltersBtn">' + esc(dict.clearFilters) + '</button>' +
+      '</div>';
+    const clr = $('clearCatFiltersBtn');
+    if (clr) clr.addEventListener('click', clearAllFilters);
+    return;
+  }
+
+  const totalPages = Math.max(1, Math.ceil(filtered.length / PAGE_SIZE));
+  if (CURRENT_PAGE > totalPages) CURRENT_PAGE = totalPages;
+  if (CURRENT_PAGE < 1) CURRENT_PAGE = 1;
+  const start = (CURRENT_PAGE - 1) * PAGE_SIZE;
+  const pageItems = filtered.slice(start, start + PAGE_SIZE);
+  $('matchCount').textContent = fmt(dict.showing, start + 1, start + pageItems.length, filtered.length, all.length, CURRENT_PAGE, totalPages);
+
+  container.innerHTML = pageItems.map((ds) => {
+    const active = ds.id === SELECTED_DATASET_ID ? ' active' : '';
+    const colCount = (ds.columns || []).length;
+    const sqlSample = (ds.sample_queries || []).find((sq) => sq.language === 'sql');
+    const meta = [
+      colCount ? (colCount + ' ' + dict.colsLbl) : null,
+      ds.row_count != null ? (dict.rowsLbl + ': ' + ds.row_count) : null,
+      ds.kind
+    ].filter(Boolean).join(' · ');
+
+    return (
+      '<article class="ds-row' + active + '" data-ds-id="' + esc(ds.id) + '">' +
+        '<div class="ds-row-main">' +
+          '<div class="fqn">' + esc(ds.fqn || ds.id) + '</div>' +
+          '<div class="card-desc">' + esc(ds.description || '') + '</div>' +
+          '<div class="ds-row-meta"><span>' + esc(meta) + '</span></div>' +
+        '</div>' +
+        '<div class="ds-row-actions">' +
+          '<div class="summary-badges">' +
+            '<span class="badge">' + esc(ds.source) + '</span>' +
+            '<span class="badge layer">' + esc(ds.layer) + '</span>' +
+          '</div>' +
+          '<div class="svc-btn-pair">' +
+            (sqlSample ? '<button type="button" class="secondary" data-load-ds-sql="' + esc(ds.id) + '">' + esc(dict.loadSql) + '</button>' : '') +
+            '<button type="button" class="inspect-btn" data-inspect-ds="' + esc(ds.id) + '">' + esc(dict.inspect) + '</button>' +
+          '</div>' +
+        '</div>' +
+      '</article>'
+    );
+  }).join('');
+
+  if (totalPages > 1) {
+    pager.hidden = false;
+    pager.innerHTML =
+      '<span>' + esc(fmt(dict.showing, start + 1, start + pageItems.length, filtered.length, all.length, CURRENT_PAGE, totalPages)) + '</span>' +
+      '<div class="pager-btns">' +
+        '<button type="button" class="secondary" id="prevPageBtn"' + (CURRENT_PAGE <= 1 ? ' disabled' : '') + '>' + esc(dict.prevPage) + '</button>' +
+        '<button type="button" class="secondary" id="nextPageBtn"' + (CURRENT_PAGE >= totalPages ? ' disabled' : '') + '>' + esc(dict.nextPage) + '</button>' +
+      '</div>';
+    $('prevPageBtn').addEventListener('click', () => { CURRENT_PAGE -= 1; renderList(false); });
+    $('nextPageBtn').addEventListener('click', () => { CURRENT_PAGE += 1; renderList(false); });
+  } else {
+    pager.hidden = true;
+  }
+}
+
+function clearAllFilters() {
+  $('searchInput').value = '';
+  $('sourceFilter').value = '';
+  $('layerFilter').value = '';
+  $('tagFilter').value = '';
+  renderLayerTabs();
+  renderList(true);
+}
+
+function populateDatasetDrawer(ds) {
+  const dict = t();
+  $('dsDrawerTitle').textContent = ds.fqn || ds.id;
+  const tags = (ds.tags || []).map((tg) => '<span class="badge tag">' + esc(tg) + '</span>').join('');
+  const colsRows = (ds.columns || []).map((c) => {
+    const nullTxt = c.nullable === false ? dict.no : dict.yes;
+    return '<tr><td><code>' + esc(c.name) + '</code></td><td>' + esc(c.type || '—') + '</td><td>' + esc(nullTxt) + '</td></tr>';
+  }).join('');
+  const schemaHtml = colsRows
+    ? renderTable([dict.colName, dict.colType, dict.colNull], colsRows, 'max-height:280px;')
+    : '<div class="meta-line">—</div>';
+
+  const lineageUp = (ds.lineage?.upstream || []).join(' → ');
+  const lineageDown = (ds.lineage?.downstream || []).join(', ');
+  const graphEdges = (CATALOG && CATALOG.lineage_graph || []).filter((e) => {
+    const hay = (e.from + ' ' + e.to).toLowerCase();
+    return hay.includes(String(ds.layer || '').toLowerCase()) || hay.includes(String(ds.source || '').toLowerCase());
+  }).slice(0, 4);
+  const edgesHtml = graphEdges.map((e) =>
+    '<div class="drawer-row"><span class="drawer-row-val"><code>' + esc(e.from) + '</code> &rarr; <code>' + esc(e.to) + '</code></span><span class="meta-line">' + esc(e.mechanism) + '</span></div>'
+  ).join('');
+
+  const samplesHtml = (ds.sample_queries || []).map((sq, idx) => {
+    const canRun = sq.language === 'sql';
+    const actions = canRun
+      ? '<button type="button" class="secondary" data-copy="' + esc(sq.query) + '">' + esc(dict.copySql) + '</button>' +
+        '<button type="button" class="action-btn" data-run-drawer-sq="' + idx + '">' + esc(dict.runSql) + '</button>'
+      : '<button type="button" class="secondary" data-copy="' + esc(sq.query) + '">' + esc(dict.copySql) + '</button>' +
+        '<span class="badge">' + esc(sq.language) + '</span>';
+    return '<div class="sample-box"><strong>' + esc(sq.title) + '</strong><div class="svc-btn-pair">' + actions + '</div></div><pre>' + esc(sq.query) + '</pre>';
+  }).join('');
+
+  const meta = [
+    ds.row_count != null ? (dict.rowsLbl + ': ' + ds.row_count) : null,
+    ds.file_bytes != null ? (dict.sizeLbl + ': ' + ds.file_bytes + ' B') : null,
+    ds.sha256 ? ('SHA-256: ' + ds.sha256.slice(0, 16) + '…') : null
+  ].filter(Boolean).join(' · ');
+
+  $('dsDrawerBody').innerHTML =
+    '<div class="drawer-section">' +
+      '<div class="drawer-row">' +
+        '<div class="summary-badges"><span class="badge">' + esc(ds.source) + '</span><span class="badge layer">' + esc(ds.layer) + '</span><span class="badge">' + esc(ds.kind) + '</span></div>' +
+        '<button type="button" class="copy-inline" data-copy="' + esc(ds.fqn || ds.id) + '">' + esc(dict.copyFqn) + '</button>' +
+      '</div>' +
+      '<p class="svc-desc" style="margin-top:8px;">' + esc(ds.description || '') + '</p>' +
+      '<div class="meta-line" style="margin-top:6px;">' + esc(meta || ds.kind) + '</div>' +
+      '<div style="margin-top:8px;display:flex;flex-wrap:wrap;gap:4px;">' + tags + '</div>' +
+    '</div>' +
+    '<div class="drawer-section">' +
+      '<h3>' + esc(dict.schemaTitle) + ' (' + (ds.columns || []).length + ')</h3>' +
+      schemaHtml +
+    '</div>' +
+    '<div class="drawer-section">' +
+      '<h3>' + esc(dict.lineageTitle) + '</h3>' +
+      '<div class="meta-line"><strong>' + esc(dict.upstream) + ':</strong> ' + esc(lineageUp || '—') + '</div>' +
+      '<div class="meta-line" style="margin-top:4px;"><strong>' + esc(dict.downstream) + ':</strong> ' + esc(lineageDown || '—') + '</div>' +
+      (edgesHtml ? '<div class="drawer-kv" style="margin-top:8px;">' + edgesHtml + '</div>' : '') +
+    '</div>' +
+    (samplesHtml ? '<div class="drawer-section"><h3>' + esc(dict.samplesTitle) + '</h3>' + samplesHtml + '</div>' : '');
+}
+
+function openDatasetDrawer(dsId) {
+  if (!CATALOG) return;
+  const ds = (CATALOG.datasets || []).find((d) => d.id === dsId);
+  if (!ds) return;
+  closeVaultModal();
+  SELECTED_DATASET_ID = dsId;
+  DRAWER_PREV_FOCUS = document.activeElement;
+  populateDatasetDrawer(ds);
+  document.querySelectorAll('#datasetList .ds-row').forEach((row) => {
+    row.classList.toggle('active', row.dataset.dsId === dsId);
+  });
+  $('datasetDrawerBackdrop').hidden = false;
+  setSheetInert(true);
+  $('dsDrawerCloseBtn').focus();
+}
+
+function closeDatasetDrawer() {
+  const bd = $('datasetDrawerBackdrop');
+  if (!bd || bd.hidden) return false;
+  bd.hidden = true;
+  setSheetInert(false);
+  let target = DRAWER_PREV_FOCUS;
+  if ((!target || !document.contains(target) || typeof target.focus !== 'function') && SELECTED_DATASET_ID) {
+    target = document.querySelector('[data-inspect-ds="' + CSS.escape(SELECTED_DATASET_ID) + '"]');
+  }
+  if (target && typeof target.focus === 'function') {
+    target.focus();
+  }
+  DRAWER_PREV_FOCUS = null;
+  return true;
+}
+
+$('runQueryBtn').addEventListener('click', runQuery);
+$('exFedBtn').addEventListener('click', () => loadExample('federated'));
+$('exGraphBtn').addEventListener('click', () => loadExample('graph'));
+$('openVaultBtn').addEventListener('click', openVaultModal);
+$('vaultCloseBtn').addEventListener('click', closeVaultModal);
+$('vaultModalBackdrop').addEventListener('click', (ev) => {
+  if (ev.target === $('vaultModalBackdrop')) closeVaultModal();
+});
+$('vaultModalBackdrop').addEventListener('keydown', (ev) => trapFocusIn($('vaultModal'), ev));
+$('vaultTabTableBtn').addEventListener('click', () => { VAULT_MODE = 'table'; renderVaultContent(); });
+$('vaultTabJsonBtn').addEventListener('click', () => { VAULT_MODE = 'json'; renderVaultContent(); });
+$('vaultCopyJsonBtn').addEventListener('click', (ev) => {
+  if (LAST_QUERY_RESULT) copyText(JSON.stringify(LAST_QUERY_RESULT, null, 2), ev.currentTarget);
+});
+$('vaultExportCsvBtn').addEventListener('click', exportVaultCsv);
+
+$('dsDrawerCloseBtn').addEventListener('click', closeDatasetDrawer);
+$('datasetDrawerBackdrop').addEventListener('click', (ev) => {
+  if (ev.target === $('datasetDrawerBackdrop')) closeDatasetDrawer();
+});
+$('datasetDrawerBackdrop').addEventListener('keydown', (ev) => trapFocusIn($('datasetDrawer'), ev));
+wireTablistKeyboard($('mobileViewTabs'), '.mobile-view-tab');
+wireTablistKeyboard($('layerTabs'), '.layer-tab');
+
+$('mobileViewTabs').addEventListener('click', (ev) => {
+  const tab = ev.target.closest('.mobile-view-tab');
+  if (tab) setMobilePane(tab.dataset.pane);
+});
+
+$('layerTabs').addEventListener('click', (ev) => {
+  const tab = ev.target.closest('.layer-tab');
+  if (!tab) return;
+  $('layerFilter').value = tab.dataset.layer || '';
+  renderLayerTabs();
+  renderList(true);
+});
+
+$('queryInput').addEventListener('keydown', (ev) => {
+  if ((ev.ctrlKey || ev.metaKey) && ev.key === 'Enter') {
+    ev.preventDefault();
+    runQuery();
+  }
+});
+
+document.addEventListener('click', (ev) => {
+  const copyBtn = ev.target.closest('[data-copy]');
+  if (copyBtn && copyBtn.dataset.copy) {
+    copyText(copyBtn.dataset.copy, copyBtn);
+    return;
+  }
+  const inspectBtn = ev.target.closest('[data-inspect-ds]');
+  if (inspectBtn && inspectBtn.dataset.inspectDs) {
+    openDatasetDrawer(inspectBtn.dataset.inspectDs);
+    return;
+  }
+  const loadSqlBtn = ev.target.closest('[data-load-ds-sql]');
+  if (loadSqlBtn && loadSqlBtn.dataset.loadDsSql && CATALOG) {
+    const ds = (CATALOG.datasets || []).find((d) => d.id === loadSqlBtn.dataset.loadDsSql);
+    const sq = ds && (ds.sample_queries || []).find((s) => s.language === 'sql');
+    if (sq) runSample(sq.language, sq.query, false);
+    return;
+  }
+  const runDrawerSq = ev.target.closest('[data-run-drawer-sq]');
+  if (runDrawerSq && SELECTED_DATASET_ID && CATALOG) {
+    const ds = (CATALOG.datasets || []).find((d) => d.id === SELECTED_DATASET_ID);
+    const sq = ds && (ds.sample_queries || [])[Number(runDrawerSq.dataset.runDrawerSq)];
+    if (sq) {
+      closeDatasetDrawer();
+      runSample(sq.language, sq.query, true);
+      $('queryInput').focus();
+    }
+  }
+});
+
+async function init() {
+  initShell({
+    searchInputId: 'searchInput',
+    onLangChange: applyStaticChrome,
+    getPaletteItems: () => {
+      const dict = t();
+      const items = [
+        { label: dict.cmdRunSql, meta: 'Ctrl+Enter', action: runQuery }
+      ];
+      if (LAST_QUERY_RESULT) {
+        items.push({ label: dict.cmdOpenVault, meta: dict.vaultRowsMeta, action: openVaultModal });
+      }
+      if (CATALOG && CATALOG.datasets) {
+        CATALOG.datasets.slice(0, 15).forEach((ds) => {
+          items.push({
+            label: dict.cmdSchemaPrefix + (ds.fqn || ds.id),
+            meta: ds.layer,
+            action: () => openDatasetDrawer(ds.id)
+          });
+        });
+      }
+      return items;
+    },
+    onEscape: () => {
+      if (closeVaultModal()) return;
+      if (closeDatasetDrawer()) return;
+      const inp = $('searchInput');
+      if (inp.value) {
+        inp.value = '';
+        renderList(true);
+      }
+      inp.blur();
+    }
+  });
+  applyStaticChrome();
+
+  try {
+    const [cat, health, digest] = await Promise.all([
+      fetchJson('/catalog.json'),
+      fetchJson('/health'),
+      fetchJson('/digest').catch(() => null)
+    ]);
+    CATALOG = cat;
+    HEALTH = health;
+    DIGEST = digest;
+
+    const dict = t();
+    $('authority').textContent = dict.authorityFull || (dict.authPrefix + (CATALOG.authority_rule || 'book-src/ governs all derived artifacts.'));
+
+    const datasets = CATALOG.datasets || [];
+    const sources = [...new Set(datasets.map((d) => d.source))].sort();
+    const layers = [...new Set(datasets.map((d) => d.layer))].sort();
+    const tags = [...new Set(datasets.flatMap((d) => d.tags || []))].sort();
+
+    const fill = (id, vals) => {
+      const sel = $(id);
+      while (sel.options.length > 1) sel.remove(1);
+      vals.forEach((v) => {
+        const o = document.createElement('option');
+        o.value = v;
+        o.textContent = v;
+        sel.appendChild(o);
+      });
+    };
+    fill('sourceFilter', sources);
+    fill('layerFilter', layers);
+    fill('tagFilter', tags);
+
+    const params = new URLSearchParams(window.location.search);
+    [
+      ['q', 'searchInput', 'input'],
+      ['source', 'sourceFilter', 'change'],
+      ['layer', 'layerFilter', 'change'],
+      ['tag', 'tagFilter', 'change']
+    ].forEach(([param, id, evName]) => {
+      const el = $(id);
+      const val = params.get(param);
+      if (val && el) {
+        if (param === 'layer' && !layers.includes(val) && val === 'pg') {
+          $('sourceFilter').value = 'postgres';
+        } else {
+          el.value = val;
+        }
+      }
+      if (el) {
+        el.addEventListener(evName, () => {
+          if (id === 'layerFilter') renderLayerTabs();
+          renderList(true);
+        });
+      }
+    });
+
+    renderKpis();
+    renderLayerTabs();
+    renderList(true);
+  } catch (err) {
+    const dict = t();
+    $('matchCount').innerHTML =
+      '<span class="status-err">' + esc(fmt(dict.loadErr, err.message || err)) + '</span> ' +
+      '<button type="button" class="secondary" id="retryInitBtn">' + esc(dict.retry) + '</button>';
+    const rbtn = $('retryInitBtn');
+    if (rbtn) rbtn.addEventListener('click', () => { $('matchCount').textContent = t().loading; init(); });
+  }
+}
+
+init();
+</script>
+</body>
+</html>

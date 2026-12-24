@@ -1,0 +1,45 @@
+# Project-local RTK filters for Stochology (Lean 4 / Lake, mdbook, Layer-0 Python gates).
+schema_version = 1
+
+[filters.lake-build]
+description = "Compact Lean 4 / Lake build progress while preserving all compiler diagnostics"
+match_command = "^lake\\s+(build|env\\s+lean|exe)\\b"
+strip_ansi = true
+strip_lines_matching = [
+  "^\\[\\d+/\\d+\\]\\s+(Built|Fetching|Replaying|Running)\\s+",
+  "^Downloading\\s+",
+  "^\\s*$",
+]
+max_lines = 120
+on_empty = "lake: ok"
+
+[[tests.lake-build]]
+name = "strip_progress_keep_error"
+input = "[1/4] Built Foo\n[2/4] Replaying Bar\nMain.lean:12:4: error: unsolved goals"
+expected = "Main.lean:12:4: error: unsolved goals"
+
+[filters.mdbook-build]
+description = "Compact mdbook build logs while preserving errors and warnings"
+match_command = "^mdbook\\s+build\\b"
+strip_ansi = true
+strip_lines_matching = ["^\\s*$", "^\\s*\\d{4}-\\d{2}-\\d{2}.*\\[INFO\\]"]
+max_lines = 80
+on_empty = "mdbook build: ok"
+
+[[tests.mdbook-build]]
+name = "keep_warnings"
+input = "2026-12-13 10:00:00 [INFO] (mdbook::book): Book building has started\n2026-12-13 10:00:01 [WARN] (mdbook::renderer): missing chapter"
+expected = "2026-12-13 10:00:01 [WARN] (mdbook::renderer): missing chapter"
+
+[filters.stochology-layer0]
+description = "Compact Stochology Layer-0 structure/custody/crossref scripts without dropping failures"
+match_command = "^python3\\s+(?:\\.github/checks/|\\.agents/scripts/|tools/(?:test_platform|doctor)\\.py)"
+strip_ansi = true
+strip_lines_matching = ["^\\s*$", "^\\s*census\\s+book-src/"]
+max_lines = 140
+on_empty = "layer0: ok"
+
+[[tests.stochology-layer0]]
+name = "strip_census_keep_gate_result"
+input = "  census book-src/00-preface.md: example\nall structural gates pass"
+expected = "all structural gates pass"

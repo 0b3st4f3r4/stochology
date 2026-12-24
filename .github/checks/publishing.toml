@@ -1,0 +1,361 @@
+# Canonical publishing, language, PDF palette, and PWA configuration.
+# Loaded by .github/checks/{build_translated_pdfs,build_pdf,structure}.py
+# and tools/pack_edition.py, and mirrored/verified against book.toml,
+# theme/index.hbs, theme/pwa/sw.js, and .github/workflows/pages.yml.
+
+[site]
+domain = "stochology.org"
+github_pages_safe_mib = 950.0
+# LEGACY-105 FALLBACK (retained solely for dual-layout compatibility with archive/pre-reconstruction-105ch)
+expected_edition_file_count = 149
+canonical_expected_edition_file_count = 104
+valid_themes = [
+    "light",
+    "dark",
+]
+
+[languages]
+all = [
+    "pt-BR",
+    "es",
+    "zh-CN",
+    "hi",
+    "ru",
+    "ar",
+    "af",
+    "fr",
+    "it",
+    "de",
+    "ja",
+]
+cjk = ["zh-CN", "ja"]
+english_function_words = [
+    "the", "and", "that", "with", "from", "this", "which", "have", "has",
+    "been", "were", "their", "would", "could", "should", "when", "where",
+    "there", "these", "those", "because", "between", "without", "through",
+    "before", "after", "under", "while", "cannot", "must", "only",
+    "however", "therefore", "instead", "although", "whether", "against",
+    "across", "within", "about", "into", "until", "unless", "every",
+    "other", "such", "than", "then", "more", "most", "some", "many",
+    "each", "both", "very", "what", "who", "whom", "whose",
+]
+pt_pt_forbidden_words = [
+    "utilizador", "utilizadores",
+    "ficheiro", "ficheiros",
+    "controlo", "controlos",
+    "facto", "factos",
+    "objectivo", "objectivos",
+    "acção", "acções",
+    "óptimo", "óptima", "óptimos", "óptimas",
+    "secção", "secções",
+    "equipa", "equipas",
+    "ecrã", "ecrãs",
+    "rato", "ratos",
+    "registar", "registo", "registos",
+    "planeamento",
+    "exacto", "exacta", "exactos", "exactas",
+    "directo", "directa", "directos", "directas",
+    "rácio", "rácios",
+]
+
+[languages.scripts.zh-CN]
+name = "Hanzi"
+pattern = '[\u4e00-\u9fff]'
+
+[languages.scripts.hi]
+name = "Devanagari"
+pattern = '[\u0900-\u097f]'
+
+[languages.scripts.ru]
+name = "Cyrillic"
+pattern = '[\u0400-\u04ff]'
+
+[languages.scripts.ar]
+name = "Arabic"
+pattern = '[\u0600-\u06ff]'
+
+[languages.scripts.ja]
+name = "Japanese (Kana/Kanji)"
+pattern = '[\u3040-\u30ff\u4e00-\u9fff]'
+
+[pwa]
+shell_cache = "stochology-pwa-v3-shell"
+pages_cache = "stochology-pwa-v3-pages"
+assets_cache = "stochology-pwa-v3-assets"
+precache_paths = [
+    "./",
+    "./index.html",
+    "./offline.html",
+    "./manifest.webmanifest",
+    "./mathjax.js",
+    "./theme/book.css",
+    "./favicon.svg",
+    "./icons/icon-192.png",
+]
+
+# LEGACY-105 FALLBACK: pre-reconstruction Part I-VII styles (canonical-64 uses [pdf.canonical_book_styles.*]).
+[pdf.part_styles.front]
+roman = "00"
+accent = "#475569"
+tint = "#f1f4f8"
+dark = "#000000"
+bright = "#cbd5e1"
+short = "PROLOGUE"
+range = "PROLOGUE · AIM AMONG MIRRORS"
+
+[pdf.part_styles.part-i]
+roman = "I"
+accent = "#6d28d9"
+tint = "#eee6fa"
+dark = "#000000"
+bright = "#c79eff"
+short = "PART I · UNCERTAINTY"
+range = "CHAPTERS 01–08"
+
+[pdf.part_styles.part-ii]
+roman = "II"
+accent = "#3730a3"
+tint = "#e7e6f7"
+dark = "#000000"
+bright = "#96adff"
+short = "PART II · THE BASES"
+range = "CHAPTERS 09–26"
+
+[pdf.part_styles.part-iii]
+roman = "III"
+accent = "#03669c"
+tint = "#e0eef7"
+dark = "#000000"
+bright = "#4cc9ff"
+short = "PART III · JUDGMENT"
+range = "CHAPTERS 27–41"
+
+[pdf.part_styles.part-iv]
+roman = "IV"
+accent = "#11723e"
+tint = "#e2f2e8"
+dark = "#000000"
+bright = "#52d98c"
+short = "PART IV · THE FRAMEWORK"
+range = "CHAPTERS 42–50"
+
+[pdf.part_styles.part-v]
+roman = "V"
+accent = "#825b00"
+tint = "#f5efd8"
+dark = "#000000"
+bright = "#f2cb4b"
+short = "PART V · MULTILAYER"
+range = "CHAPTERS 51–90 · 5 META + 35 ORDERS"
+
+[pdf.part_styles.part-vi]
+roman = "VI"
+accent = "#b54008"
+tint = "#f9ebe2"
+dark = "#000000"
+bright = "#ffa14d"
+short = "PART VI · TRAJECTORY OF AIM"
+range = "CHAPTERS 91–97 · T1–T7"
+
+[pdf.part_styles.part-vii]
+roman = "VII"
+accent = "#b91c1c"
+tint = "#f8e5e5"
+dark = "#000000"
+bright = "#ff8078"
+short = "PART VII · SUPERPOSED AIM"
+range = "CHAPTERS 98–104 · INTERFERENCE"
+
+[pdf.part_styles.appendices]
+roman = "A–G"
+accent = "#475569"
+tint = "#f1f4f8"
+dark = "#000000"
+bright = "#cbd5e1"
+short = "APPENDICES"
+range = "APPENDICES A–G"
+
+[pdf.stratum_styles.0]
+roman = "0"
+orders = "S0R1–S0R5"
+accent = "#475569"
+tint = "#f1f4f8"
+
+[pdf.stratum_styles.1]
+roman = "I"
+orders = "S1R1–S1R5"
+accent = "#6d28d9"
+tint = "#eee6fa"
+
+[pdf.stratum_styles.2]
+roman = "II"
+orders = "S2R1–S2R5"
+accent = "#3730a3"
+tint = "#e7e6f7"
+
+[pdf.stratum_styles.3]
+roman = "III"
+orders = "S3R1–S3R5"
+accent = "#03669c"
+tint = "#e0eef7"
+
+[pdf.stratum_styles.4]
+roman = "IV"
+orders = "S4R1–S4R5"
+accent = "#11723e"
+tint = "#e2f2e8"
+
+[pdf.stratum_styles.5]
+roman = "V"
+orders = "S5R1–S5R5"
+accent = "#825b00"
+tint = "#f5efd8"
+
+[pdf.stratum_styles.6]
+roman = "VI"
+orders = "S6R1–S6R5"
+accent = "#b54008"
+tint = "#f9ebe2"
+
+[pdf.stratum_styles.7]
+roman = "VII"
+orders = "S7R1–S7R5"
+accent = "#b91c1c"
+tint = "#f8e5e5"
+
+[pdf.roman_to_stratum]
+0 = 0
+i = 1
+ii = 2
+iii = 3
+iv = 4
+v = 5
+vi = 6
+vii = 7
+
+[pdf.site_styles.T1]
+accent = "#6d28d9"
+tint = "#eee6fa"
+
+[pdf.site_styles.T2]
+accent = "#3730a3"
+tint = "#e7e6f7"
+
+[pdf.site_styles.T3]
+accent = "#03669c"
+tint = "#e0eef7"
+
+[pdf.site_styles.T4]
+accent = "#11723e"
+tint = "#e2f2e8"
+
+[pdf.site_styles.T5]
+accent = "#825b00"
+tint = "#f5efd8"
+
+[pdf.site_styles.T6]
+accent = "#b54008"
+tint = "#f9ebe2"
+
+[pdf.site_styles.T7]
+accent = "#b91c1c"
+tint = "#f8e5e5"
+
+[pdf.canonical_book_styles.front]
+roman = "00"
+accent = "#475569"
+tint = "#f1f4f8"
+dark = "#000000"
+bright = "#cbd5e1"
+short = "PROLOGUE"
+range = "PROLOGUE · AIM AMONG MIRRORS AND WINDS"
+
+[pdf.canonical_book_styles.book-i]
+roman = "I"
+accent = "#6d28d9"
+tint = "#eee6fa"
+dark = "#000000"
+bright = "#c79eff"
+short = "BOOK I · ANATOMY OF AIM"
+range = "CHAPTERS 01–06"
+
+[pdf.canonical_book_styles.book-ii]
+roman = "II"
+accent = "#3730a3"
+tint = "#e7e6f7"
+dark = "#000000"
+bright = "#96adff"
+short = "BOOK II · TERRAIN & RUIN"
+range = "CHAPTERS 07–14"
+
+[pdf.canonical_book_styles.book-iii]
+roman = "III"
+accent = "#03669c"
+tint = "#e0eef7"
+dark = "#000000"
+bright = "#4cc9ff"
+short = "BOOK III · FOG & ARCHIVE"
+range = "CHAPTERS 15–22"
+
+[pdf.canonical_book_styles.book-iv]
+roman = "IV"
+accent = "#0f766e"
+tint = "#e1f2f0"
+dark = "#000000"
+bright = "#5eead4"
+short = "BOOK IV · INITIATIVE"
+range = "CHAPTERS 23–30"
+
+[pdf.canonical_book_styles.book-v]
+roman = "V"
+accent = "#11723e"
+tint = "#e2f2e8"
+dark = "#000000"
+bright = "#52d98c"
+short = "BOOK V · INSTITUTIONS"
+range = "CHAPTERS 31–38"
+
+[pdf.canonical_book_styles.book-vi]
+roman = "VI"
+accent = "#825b00"
+tint = "#f5efd8"
+dark = "#000000"
+bright = "#f2cb4b"
+short = "BOOK VI · GREAT ARENAS"
+range = "CHAPTERS 39–50"
+
+[pdf.canonical_book_styles.book-vii]
+roman = "VII"
+accent = "#b54008"
+tint = "#f9ebe2"
+dark = "#000000"
+bright = "#ffa14d"
+short = "BOOK VII · TRAJECTORY"
+range = "CHAPTERS 51–57"
+
+[pdf.canonical_book_styles.book-viii]
+roman = "VIII"
+accent = "#b91c1c"
+tint = "#f8e5e5"
+dark = "#000000"
+bright = "#ff8078"
+short = "BOOK VIII · SUPERPOSED AIM"
+range = "CHAPTERS 58–64"
+
+[pdf.canonical_book_styles.epilogue]
+roman = "65"
+accent = "#475569"
+tint = "#f1f4f8"
+dark = "#000000"
+bright = "#cbd5e1"
+short = "EPILOGUE"
+range = "CHAPTER 65 · OPEN HORIZON"
+
+[pdf.canonical_book_styles.appendices]
+roman = "A–G"
+accent = "#475569"
+tint = "#f1f4f8"
+dark = "#000000"
+bright = "#cbd5e1"
+short = "APPENDICES"
+range = "APPENDICES A–G"

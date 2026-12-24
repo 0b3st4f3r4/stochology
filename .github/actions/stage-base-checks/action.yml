@@ -1,0 +1,63 @@
+name: Stage Immutable Base-Branch Checks
+description: Stage .github/checks from the trusted base commit without PR head tampering
+inputs:
+  event-name:
+    description: GitHub event name
+    required: true
+  pr-base-sha:
+    description: Pull request base commit SHA
+    required: false
+    default: ""
+  push-before-sha:
+    description: Push event before commit SHA
+    required: false
+    default: ""
+  ref-name:
+    description: Git ref name
+    required: true
+  default-branch:
+    description: Repository default branch name
+    required: true
+  sha:
+    description: Current workflow commit SHA
+    required: true
+  allow-schedule-head:
+    description: Whether scheduled runs stage HEAD instead of the default branch
+    required: false
+    default: "false"
+runs:
+  using: "composite"
+  steps:
+    - name: Stage .github/checks from trusted base commit
+      shell: bash
+      env:
+        EVENT_NAME: ${{ inputs.event-name }}
+        PR_BASE_SHA: ${{ inputs.pr-base-sha }}
+        PUSH_BEFORE_SHA: ${{ inputs.push-before-sha }}
+        REF_NAME: ${{ inputs.ref-name }}
+        DEFAULT_BRANCH: ${{ inputs.default-branch }}
+        CURRENT_SHA: ${{ inputs.sha }}
+        ALLOW_SCHEDULE_HEAD: ${{ inputs.allow-schedule-head }}
+      run: |
+        ZERO_SHA="0000000000000000000000000000000000000000"
+        TB=""
+        if [ -n "$PR_BASE_SHA" ]; then
+          TB="$PR_BASE_SHA"
+        elif [ "$EVENT_NAME" = "push" ] && [ -n "$PUSH_BEFORE_SHA" ] && [ "$PUSH_BEFORE_SHA" != "$ZERO_SHA" ]; then
+          TB="$PUSH_BEFORE_SHA"
+        fi
+        if [ "$EVENT_NAME" = "push" ] && [ "$PUSH_BEFORE_SHA" = "$ZERO_SHA" ] && [ "$REF_NAME" = "$DEFAULT_BRANCH" ]; then
+          echo "ERROR: zero push before SHA on default branch" >&2
+          exit 1
+        fi
+        if [ -z "$TB" ] && [ "$EVENT_NAME" = "schedule" ] && [ "$ALLOW_SCHEDULE_HEAD" = "true" ]; then
+          TB="HEAD"
+        elif [ -z "$TB" ] && [ "$EVENT_NAME" = "workflow_dispatch" ] && [ "$REF_NAME" = "$DEFAULT_BRANCH" ]; then
+          git fetch --no-tags --depth=2 origin "$CURRENT_SHA" 2>/dev/null || true
+          TB="${CURRENT_SHA}~1"
+        elif [ -z "$TB" ]; then
+          git fetch --no-tags --depth=1 origin "$DEFAULT_BRANCH"
+          TB="origin/${DEFAULT_BRANCH}"
+        fi
+        git cat-file -e "${TB}^{commit}" 2>/dev/null || git fetch --no-tags --depth=1 origin "$TB"
+        rm -rf .github/checks && git archive "$TB" -- .github/checks | tar -x

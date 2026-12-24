@@ -1,0 +1,375 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="color-scheme" content="light dark">
+  <title>Offline — Stochology</title>
+  <script>
+    (function () {
+      try {
+        var darkPalettes = Object.assign(Object.create(null), { dark: 1, malachite: 1, lapis: 1, carmine: 1, kyanite: 1, porphyry: 1, ember: 1 });
+        var lightPalettes = Object.assign(Object.create(null), { light: 1, verdigris: 1, porcelain: 1, claret: 1, celadon: 1, amethyst: 1, sienna: 1 });
+        var saved = localStorage.getItem("mdbook-theme");
+        if (saved && saved.charAt(0) === '"' && saved.charAt(saved.length - 1) === '"') {
+          saved = saved.slice(1, -1);
+        }
+        var dark = darkPalettes[saved]
+          ? true
+          : lightPalettes[saved]
+          ? false
+          : !!(window.matchMedia && window.matchMedia("(prefers-color-scheme: dark)").matches);
+        document.documentElement.setAttribute("data-theme", dark ? "dark" : "light");
+
+        var rawPos = localStorage.getItem("stoch-spectrum");
+        if (rawPos !== null && rawPos !== "") {
+          var pos = Math.max(0, Math.min(340, Math.round(Number(rawPos))));
+          if (isFinite(pos)) {
+            var stops = [[0,312],[25,294],[50,276],[85,256],[125,198],[165,148],[205,98],[235,74],[280,46],[340,25]];
+            var H = 36.9;
+            for (var i = 0; i < stops.length - 1; i++) {
+              if (pos <= stops[i + 1][0]) {
+                H = stops[i][1] + ((pos - stops[i][0]) / (stops[i + 1][0] - stops[i][0])) * (stops[i + 1][1] - stops[i][1]);
+                break;
+              }
+            }
+            var L = dark ? 0.765 : 0.475;
+            var C = dark ? 0.155 : 0.165;
+            var st = document.documentElement.style;
+            var useOk = typeof CSS !== "undefined" && CSS.supports && CSS.supports("color", "oklch(0.5 0.1 90)");
+            var fmt = function (h) {
+              var deg = ((h % 360) + 360) % 360;
+              return useOk ? "oklch(" + L + " " + C + " " + deg.toFixed(2) + ")" : "hsl(" + Math.round(deg) + ", 62%, " + (dark ? "60%" : "38%") + ")";
+            };
+            var c1 = fmt(H), c2 = fmt(H + 120), c3 = fmt(H + 240);
+            st.setProperty("--accent", c1);
+            st.setProperty("--fav-crimson", c1);
+            st.setProperty("--fav-gold", c1);
+            st.setProperty("--fav-green", c2);
+            st.setProperty("--fav-blue", c3);
+          }
+        }
+      } catch (e) {}
+    })();
+  </script>
+  <style>
+    :root {
+      --bg: #ffffff;
+      --surface: #f6f7f9;
+      --ink: #11151c;
+      --muted: #4e5866;
+      --border: #bcc4cf;
+      --hairline: #dde2e8;
+      --accent: #a22d00;
+      --on-accent: #fffbf9;
+      --fav-ink: #11151c;
+      --fav-node-bg: #f6f7f9;
+      --fav-blue: #494cb6;
+      --fav-green: #006e41;
+      --fav-crimson: #a22d00;
+      --fav-gold: #a22d00;
+      --fav-silver: #cbd5e1;
+    }
+    html[data-theme="dark"] {
+      color-scheme: dark;
+      --bg: #000000;
+      --surface: #0f1216;
+      --ink: #e6eaf0;
+      --muted: #9aa5b4;
+      --border: #323b48;
+      --hairline: #1f252e;
+      --accent: #ff906f;
+      --on-accent: #160906;
+      --fav-ink: #e6eaf0;
+      --fav-node-bg: #0f1216;
+      --fav-blue: #9fabff;
+      --fav-green: #48cf8a;
+      --fav-crimson: #ff906f;
+      --fav-gold: #ff906f;
+    }
+    @supports (color: light-dark(#000, #fff)) {
+      :root {
+        --bg: light-dark(#ffffff, #000000);
+        --surface: light-dark(#f6f7f9, #0f1216);
+        --ink: light-dark(#11151c, #e6eaf0);
+        --muted: light-dark(#4e5866, #9aa5b4);
+        --border: light-dark(#bcc4cf, #323b48);
+        --hairline: light-dark(#dde2e8, #1f252e);
+        --accent: light-dark(#a22d00, #ff906f);
+        --on-accent: light-dark(#fffbf9, #160906);
+        --fav-ink: light-dark(#11151c, #e6eaf0);
+        --fav-node-bg: light-dark(#f6f7f9, #0f1216);
+        --fav-blue: light-dark(#494cb6, #9fabff);
+        --fav-green: light-dark(#006e41, #48cf8a);
+        --fav-crimson: light-dark(#a22d00, #ff906f);
+        --fav-gold: light-dark(#a22d00, #ff906f);
+      }
+      html[data-theme="light"] { color-scheme: light; }
+      html[data-theme="dark"] { color-scheme: dark; }
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      min-height: 100dvh;
+      padding: 24px 16px;
+      background-color: var(--bg);
+      color: var(--ink);
+      font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+      line-height: 1.6;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+    main {
+      width: 100%;
+      max-width: 620px;
+      background-color: var(--surface);
+      border: 1px solid var(--border);
+      border-top: 4px solid var(--accent);
+      border-radius: 4px;
+      padding: 28px 24px;
+    }
+    .head {
+      display: flex;
+      align-items: center;
+      gap: 16px;
+      margin-bottom: 16px;
+    }
+    .emblem {
+      width: 56px;
+      height: 56px;
+      flex: 0 0 auto;
+    }
+    .kicker {
+      font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+      font-size: 12px;
+      font-weight: 700;
+      letter-spacing: 0.1em;
+      text-transform: uppercase;
+      color: var(--accent);
+      margin: 0 0 4px;
+    }
+    h1 {
+      margin: 0;
+      font-size: 1.45rem;
+      line-height: 1.25;
+    }
+    p.lead {
+      margin: 0 0 20px;
+      color: var(--muted);
+      font-size: 0.96rem;
+    }
+    .actions {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 10px;
+      margin-bottom: 24px;
+    }
+    .btn {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      min-height: 40px;
+      padding: 8px 16px;
+      border-radius: 3px;
+      border: 1px solid var(--border);
+      background: transparent;
+      color: var(--ink);
+      font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+      font-size: 0.85rem;
+      font-weight: 600;
+      text-decoration: none;
+      cursor: pointer;
+    }
+    .btn-primary {
+      background-color: var(--accent);
+      border-color: var(--accent);
+      color: var(--on-accent);
+    }
+    .btn:hover,
+    .btn:focus-visible {
+      border-color: var(--accent);
+      outline: 2px solid var(--accent);
+      outline-offset: 2px;
+    }
+    section {
+      border-top: 1px solid var(--hairline);
+      padding-top: 16px;
+    }
+    h2 {
+      margin: 0 0 10px;
+      font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+      font-size: 0.78rem;
+      font-weight: 700;
+      letter-spacing: 0.08em;
+      text-transform: uppercase;
+      color: var(--muted);
+    }
+    ul#cached-list {
+      list-style: none;
+      margin: 0;
+      padding: 0;
+      max-height: 42vh;
+      overflow-y: auto;
+      display: grid;
+      gap: 6px;
+    }
+    ul#cached-list a {
+      display: block;
+      padding: 8px 10px;
+      border: 1px solid var(--hairline);
+      border-radius: 3px;
+      background-color: var(--bg);
+      color: var(--ink);
+      text-decoration: none;
+      font-size: 0.9rem;
+    }
+    ul#cached-list a:hover,
+    ul#cached-list a:focus-visible {
+      border-color: var(--accent);
+      color: var(--accent);
+      outline: none;
+    }
+    .empty {
+      margin: 0;
+      color: var(--muted);
+      font-size: 0.88rem;
+    }
+  </style>
+</head>
+<body>
+  <main>
+    <div class="head">
+      <svg class="emblem" viewBox="0 0 128 128" fill="none" aria-hidden="true">
+        <path d="M 22.77 74.01 A 42 42 0 0 1 50.60 26.19" stroke="var(--fav-green)" stroke-width="4.4" stroke-linecap="round"/>
+        <path d="M 46.92 32.93 L 51.02 26.06 L 43.36 23.74" stroke="var(--fav-green)" stroke-width="4.0" stroke-linecap="round" stroke-linejoin="round"/>
+        <path d="M 77.67 26.29 A 42 42 0 0 1 105.17 74.30" stroke="var(--fav-blue)" stroke-width="4.4" stroke-linecap="round"/>
+        <path d="M 101.18 67.75 L 105.08 74.73 L 110.91 69.26" stroke="var(--fav-blue)" stroke-width="4.0" stroke-linecap="round" stroke-linejoin="round"/>
+        <path d="M 91.55 97.70 A 42 42 0 0 1 36.22 97.50" stroke="var(--fav-crimson)" stroke-width="4.4" stroke-linecap="round"/>
+        <path d="M 43.90 97.32 L 35.90 97.21 L 37.72 105.00" stroke="var(--fav-crimson)" stroke-width="4.0" stroke-linecap="round" stroke-linejoin="round"/>
+        <polygon points="64,24 100.37,87 27.63,87" stroke="#64748b" stroke-width="2.4" stroke-dasharray="3.64 3.64" stroke-linejoin="round" opacity="0.7"/>
+        <path d="M 31 85 C 40 85, 45 46, 54 46 C 63 46, 68 74, 96 84" stroke="var(--fav-ink)" stroke-width="2.6" stroke-linecap="round"/>
+        <circle cx="72" cy="66.65" r="7.36" fill="#e2e8f0"/>
+        <circle cx="72" cy="66.65" r="4.10" fill="#94a3b8" stroke="#334155" stroke-width="1.0"/>
+        <circle cx="72" cy="66.65" r="2.24" fill="var(--fav-ink)"/>
+        <circle cx="70.72" cy="65.37" r="1.02" fill="#ffffff"/>
+        <circle cx="64" cy="24" r="9.2" fill="var(--fav-node-bg)" stroke="var(--fav-blue)" stroke-width="3.4"/>
+        <circle cx="64" cy="24" r="4.0" fill="var(--fav-blue)"/>
+        <circle cx="27.63" cy="87" r="9.2" fill="var(--fav-node-bg)" stroke="var(--fav-green)" stroke-width="3.4"/>
+        <circle cx="27.63" cy="87" r="4.0" fill="var(--fav-green)"/>
+        <circle cx="100.37" cy="87" r="9.2" fill="var(--fav-node-bg)" stroke="var(--fav-crimson)" stroke-width="3.4"/>
+        <circle cx="100.37" cy="87" r="4.0" fill="var(--fav-crimson)"/>
+      </svg>
+      <div>
+        <p class="kicker" id="off-kicker">Stochology · Offline</p>
+        <h1 id="off-title">You are currently offline</h1>
+      </div>
+    </div>
+    <p class="lead" id="off-lead">This page has not been saved for offline reading yet. You can retry the connection, return home, or open any chapter already stored on this device.</p>
+    <div class="actions">
+      <button type="button" class="btn btn-primary" id="off-retry">Retry</button>
+      <a class="btn" id="off-home" href="./index.html">Home</a>
+    </div>
+    <section>
+      <h2 id="off-cached-title">Cached chapters on this device</h2>
+      <ul id="cached-list"></ul>
+      <p class="empty" id="off-empty" hidden>No cached chapters found yet. Open chapters while online or use "Save book offline" in Reading &amp; accessibility studio.</p>
+    </section>
+  </main>
+  <script>
+    (function () {
+      var L10N = {
+        "pt-BR": ["Offline — Estocologia", "Estocologia · Sem conexão", "Você está offline no momento", "Esta página ainda não foi salva para leitura offline. Tente novamente, volte ao início ou abra um capítulo armazenado neste dispositivo.", "Tentar novamente", "Início", "Capítulos salvos neste dispositivo", "Nenhum capítulo em cache ainda. Abra capítulos online ou use \"Salvar livro offline\" em Estúdio de leitura e acessibilidade.", "Início (index)"],
+        es: ["Offline — Estocología", "Estocología · Sin conexión", "Estás desconectado", "Esta página aún no está guardada para lectura sin conexión. Puedes reintentar, volver al inicio o abrir un capítulo guardado en este dispositivo.", "Reintentar", "Inicio", "Capítulos en caché", "No hay capítulos guardados aún. Abre capítulos en línea o usa \"Guardar libro sin conexión\" en Estudio de lectura y accesibilidad.", "Inicio"],
+        "zh-CN": ["离线 — 随机学", "随机学 · 离线模式", "当前处于离线状态", "此页面尚未保存以供离线阅读。您可以重试、返回首页或打开已缓存的章节。", "重试", "首页", "本机已缓存章节", "尚无缓存章节。请联网打开章节或在“阅读与无障碍工作室”中使用“离线保存全书”。", "首页"],
+        hi: ["ऑफ़लाइन — स्टोकॉलॉजी", "स्टोकॉलॉजी · ऑफ़लाइन", "आप इस समय ऑफ़लाइन हैं", "यह पृष्ठ अभी ऑफ़लाइन पढ़ने के लिए सहेजा नहीं गया है। आप पुनः प्रयास कर सकते हैं, मुख्य पृष्ठ पर लौट सकते हैं या इस डिवाइस पर सहेजा कोई अध्याय खोल सकते हैं।", "पुनः प्रयास", "मुख्य पृष्ठ", "कैश किए गए अध्याय", "अभी कोई अध्याय सहेजा नहीं गया। ऑनलाइन अध्याय खोलें या पठन और सुगम्यता स्टूडियो में \"पुस्तक ऑफ़लाइन सहेजें\" का उपयोग करें।", "मुख्य पृष्ठ"],
+        ru: ["Офлайн — Стохология", "Стохология · Нет сети", "Вы сейчас офлайн", "Эта страница ещё не сохранена для чтения без сети. Повторите попытку, вернитесь на главную или откройте сохранённую главу.", "Повторить", "Главная", "Сохранённые главы", "Пока нет сохранённых глав. Откройте главы онлайн или используйте «Сохранить книгу офлайн» в Студии чтения и доступности.", "Главная"],
+        ar: ["غير متصل — ستوخولوجيا", "ستوخولوجيا · دون اتصال", "أنت غير متصل حالياً", "لم تُحفظ هذه الصفحة بعد للقراءة دون اتصال. يمكنك إعادة المحاولة، أو العودة للرئيسية، أو فتح فصل محفوظ على هذا الجهاز.", "إعادة المحاولة", "الرئيسية", "الفصول المحفوظة محلياً", "لا توجد فصول محفوظة بعد. افتح الفصول أثناء الاتصال أو استخدم «حفظ الكتاب دون اتصال» في استوديو القراءة وإمكانية الوصول.", "الرئيسية"],
+        af: ["Vanlyn — Stochology", "Stochology · Vanlyn", "Jy is tans vanlyn", "Hierdie bladsy is nog nie vir vanlyn lees gestoor nie. Probeer weer, keer terug huis toe of maak 'n gestoorde hoofstuk op hierdie toestel oop.", "Probeer weer", "Tuis", "Gekasde hoofstukke", "Geen hoofstukke nog gestoor nie. Maak hoofstukke aanlyn oop of gebruik \"Stoor boek vanlyn\" in Lees- en toeganklikheidsateljee.", "Tuis"],
+        fr: ["Hors ligne — Stochologie", "Stochologie · Hors ligne", "Vous êtes hors ligne", "Cette page n’est pas encore enregistrée pour la lecture hors ligne. Vous pouvez réessayer, revenir à l’accueil ou ouvrir un chapitre déjà stocké sur cet appareil.", "Réessayer", "Accueil", "Chapitres enregistrés", "Aucun chapitre enregistré. Ouvrez des chapitres en ligne ou utilisez « Enregistrer hors ligne » dans Atelier de lecture et d’accessibilité.", "Accueil"],
+        it: ["Offline — Stochology", "Stochology · Offline", "Sei attualmente offline", "Questa pagina non è ancora salvata per la lettura offline. Puoi riprovare, tornare all’inizio o aprire un capitolo già salvato su questo dispositivo.", "Riprova", "Inizio", "Capitoli salvati", "Nessun capitolo salvato. Apri i capitoli online o usa \"Salva libro offline\" in Studio di lettura e accessibilità.", "Inizio"],
+        de: ["Offline — Stochologie", "Stochologie · Offline", "Sie sind derzeit offline", "Diese Seite wurde noch nicht für das Offline-Lesen gespeichert. Sie können es erneut versuchen, zur Startseite zurückkehren oder ein bereits gespeichertes Kapitel öffnen.", "Erneut versuchen", "Startseite", "Gespeicherte Kapitel", "Noch keine Kapitel gespeichert. Öffnen Sie Kapitel online oder nutzen Sie „Buch offline speichern“ im Lese- und Barrierefreiheitsstudio.", "Start"],
+        ja: ["オフライン — ストコロジー", "ストコロジー · オフライン", "現在オフラインです", "このページはまだオフライン閲覧用に保存されていません。再試行するか、ホームに戻るか、この端末に保存済みの章を開いてください。", "再試行", "ホーム", "保存済みの章", "保存された章はまだありません。オンラインで章を開くか、読書・アクセシビリティスタジオの「オフライン保存」をご利用ください。", "ホーム"]
+      };
+      var keys = Object.keys(L10N);
+      var mPath = (location.pathname || "").match(/\/(pt-BR|es|zh-CN|hi|ru|ar|af|fr|it|de|ja)(\/|$)/i);
+      var pathLang = mPath ? keys.filter(function (k) { return k.toLowerCase() === mPath[1].toLowerCase(); })[0] || "" : "";
+      var nav = String(navigator.language || "").toLowerCase();
+      var lang = pathLang || keys.filter(function (k) { return nav.indexOf(k.toLowerCase().slice(0, 2)) === 0; })[0];
+      var row = lang && L10N[lang];
+      if (row) {
+        document.documentElement.lang = lang;
+        if (lang === "ar") document.documentElement.dir = "rtl";
+        document.title = row[0];
+        ["off-kicker", "off-title", "off-lead", "off-retry", "off-home", "off-cached-title", "off-empty"].forEach(function (id, idx) {
+          document.getElementById(id).textContent = row[idx + 1];
+        });
+      }
+
+      var homeEl = pathLang && document.getElementById("off-home");
+      if (homeEl && homeEl.getAttribute("href") === "./index.html") homeEl.setAttribute("href", "../index.html");
+
+      document.getElementById("off-retry").addEventListener("click", function () {
+        location.reload();
+      });
+
+      function formatLabel(url) {
+        try {
+          var u = new URL(url);
+          var seg = u.pathname.replace(/^\/+/, "");
+          if (!seg || seg === "index.html") return row ? row[8] : "Home (index)";
+          return seg.replace(/\.html$/, "").replace(/-/g, " ");
+        } catch (e) {
+          return url;
+        }
+      }
+
+      function renderCached(urls) {
+        var list = document.getElementById("cached-list");
+        var empty = document.getElementById("off-empty");
+        if (!urls.length) {
+          empty.hidden = false;
+          return;
+        }
+        empty.hidden = true;
+        urls.sort();
+        for (var i = 0; i < urls.length; i++) {
+          var li = document.createElement("li");
+          var a = document.createElement("a");
+          a.href = urls[i];
+          a.textContent = formatLabel(urls[i]);
+          li.appendChild(a);
+          list.appendChild(li);
+        }
+      }
+
+      if (typeof caches !== "undefined" && caches.keys) {
+        caches.keys().then(function (keys) {
+          var pageKeys = keys.filter(function (k) {
+            return /^stochology-pwa-.*-pages$/.test(k);
+          });
+          return Promise.all(pageKeys.map(function (k) {
+            return caches.open(k).then(function (c) { return c.keys(); });
+          }));
+        }).then(function (groups) {
+          var seen = Object.create(null);
+          var urls = [];
+          for (var g = 0; g < groups.length; g++) {
+            for (var r = 0; r < groups[g].length; r++) {
+              var u = groups[g][r].url;
+              if (!u || /offline\.html(?:$|\?)/.test(u) || seen[u]) continue;
+              seen[u] = true;
+              urls.push(u);
+            }
+          }
+          renderCached(urls);
+        }).catch(function () {
+          renderCached([]);
+        });
+      } else {
+        renderCached([]);
+      }
+    })();
+  </script>
+</body>
+</html>

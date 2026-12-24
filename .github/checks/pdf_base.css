@@ -1,0 +1,1678 @@
+:root {
+  color-scheme: light;
+  --canvas: #ffffff;
+  --surface: #ffffff;
+  --elevated: #fafafa;
+  --elevated-bg: #fafafa;
+  --ink: #0a0a0a;
+  --ink-strong: #000000;
+  --muted: #424242;
+  --border: #bdbdbd;
+  --hairline: #dcdcdc;
+  --part-accent: #475569;
+  --part-tint: #ffffff;
+  --ch-accent: var(--part-accent);
+  --ch-tint: var(--part-tint);
+  --accent: var(--ch-accent);
+  --accent-2: #006e41;
+  --accent-3: #494cb6;
+  --code-bg: #fafafa;
+  --code-border: #c4c4c4;
+  --code-ink: #121212;
+  --sky: #494cb6;
+  --sky-bg: #ffffff;
+  --emerald: #006e41;
+  --emerald-bg: #ffffff;
+  --amber: #a22d00;
+  --amber-bg: #ffffff;
+  --rose: #a22d00;
+  --rose-bg: #ffffff;
+  --font-sans: "Open Sans", "Inter", "Liberation Sans", "DejaVu Sans", system-ui, sans-serif;
+  --font-serif: "Literata", "Charter", Georgia, serif;
+  --mono-font: "Source Code Pro", "JetBrains Mono", "Liberation Mono", ui-monospace, monospace;
+  --logo-ink: #0a0a0a;
+  --logo-sub: var(--ch-accent);
+  --logo-meta: #424242;
+  --logo-frame: #bdbdbd;
+  --logo-ticks: #424242;
+  --logo-node-bg: #ffffff;
+  --logo-well-hi: #fafafa;
+  --logo-blue: var(--sky);
+  --logo-green: var(--emerald);
+  --logo-crimson: var(--rose);
+  --logo-gold: var(--amber);
+  --mira-hi: #ffffff;
+  --mira-mid: #cbd5e1;
+  --mira-lo: #94a3b8;
+  --mira-core-hi: #ffffff;
+  --mira-pupil-rim: #475569;
+}
+
+@page {
+  size: 160mm 230mm;
+  margin: 18mm 15mm 19mm 22mm;
+  @top-left {
+    border-bottom: 0.5pt solid #bdbdbd;
+    vertical-align: bottom;
+    padding-bottom: 4pt;
+    margin-bottom: 5pt;
+  }
+  @top-right {
+    border-bottom: 0.5pt solid #bdbdbd;
+    vertical-align: bottom;
+    padding-bottom: 4pt;
+    margin-bottom: 5pt;
+  }
+  @bottom-left {
+    border-top: 0.5pt solid #bdbdbd;
+    vertical-align: top;
+    padding-top: 4pt;
+    margin-top: 5pt;
+  }
+  @bottom-right {
+    border-top: 0.5pt solid #bdbdbd;
+    vertical-align: top;
+    padding-top: 3.5pt;
+    margin-top: 5pt;
+  }
+}
+
+@page :left {
+  margin: 18mm 22mm 19mm 15mm;
+}
+
+@page :right {
+  margin: 18mm 15mm 19mm 22mm;
+}
+
+/* __BLANK_PAGE_CSS__ */
+
+* {
+  box-sizing: border-box;
+}
+
+html, body {
+  margin: 0;
+  padding: 0;
+  width: 100%;
+  max-width: 100%;
+  overflow-x: clip;
+  background: #ffffff;
+  color: var(--ink);
+  font-family: var(--font-sans);
+  font-size: 8.6pt;
+  line-height: 1.70;
+  word-spacing: 0.035em;
+  letter-spacing: 0.004em;
+  font-variant-numeric: tabular-nums;
+}
+
+/* Cover & full-bleed Part Dividers */
+.pdf-cover,
+.pdf-part-divider,
+.pdf-back-cover,
+.pdf-art-plate {
+  width: 160mm;
+  height: 229.8mm;
+  margin: 0;
+  padding: 0;
+  background: #ffffff;
+  display: block;
+  overflow: hidden;
+}
+
+.pdf-cover {
+  break-after: page;
+  page-break-after: always;
+}
+
+.pdf-part-divider {
+  page: pdf-part-divider;
+  break-before: page;
+  page-break-before: always;
+  break-after: page;
+  page-break-after: always;
+}
+
+.pdf-back-cover {
+  page: pdf-back-cover;
+  break-before: page;
+  page-break-before: always;
+}
+
+.pdf-art-plate {
+  page: pdf-art-plate;
+  break-before: page;
+  page-break-before: always;
+  break-after: page;
+  page-break-after: always;
+}
+
+.pdf-cover svg,
+.pdf-part-divider svg,
+.pdf-back-cover svg,
+.pdf-art-plate img,
+.pdf-art-plate svg {
+  width: 160mm;
+  height: 229.8mm;
+  display: block;
+}
+
+.pdf-art-plate img {
+  object-fit: cover;
+  object-position: center;
+}
+
+.pdf-cover .cov-mono,
+.pdf-part-divider .cov-mono,
+.pdf-back-cover .cov-mono {
+  font-family: var(--mono-font);
+}
+
+.pdf-cover .cov-sans,
+.pdf-part-divider .cov-sans,
+.pdf-back-cover .cov-sans {
+  font-family: var(--font-sans);
+}
+
+.pdf-cover .cov-serif,
+.pdf-part-divider .cov-serif,
+.pdf-back-cover .cov-serif {
+  font-family: var(--font-serif);
+}
+
+/* Title Page (Folha de Rosto) */
+.pdf-title-page {
+  page: pdf-title-page;
+  height: 190mm;
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  break-before: page;
+  page-break-before: always;
+  break-after: page;
+  page-break-after: always;
+  overflow: hidden;
+}
+
+.pdf-title-page .tp-eyebrow {
+  font-family: var(--mono-font);
+  font-size: 6.7pt;
+  font-weight: 500;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  color: #475569;
+  margin: 0 0 5pt 0;
+}
+
+.pdf-triad-rule {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  height: 2pt;
+  width: 100%;
+}
+
+.pdf-triad-rule > span:nth-child(1) { background: #494cb6; }
+.pdf-triad-rule > span:nth-child(2) { background: #006e41; }
+.pdf-triad-rule > span:nth-child(3) { background: #a22d00; }
+
+.pdf-title-page .tp-center {
+  margin: auto 0;
+  padding: 10pt 0;
+}
+
+.pdf-title-page .tp-author {
+  font-family: var(--font-sans);
+  font-size: 9.8pt;
+  font-weight: 700;
+  letter-spacing: 0.16em;
+  text-transform: uppercase;
+  color: #4e5866;
+  margin: 0 0 10pt 0;
+}
+
+.pdf-title-page .tp-title {
+  font-family: var(--font-sans);
+  font-size: 33pt;
+  font-weight: 800;
+  letter-spacing: -0.03em;
+  line-height: 1.04;
+  color: var(--ink-strong);
+  margin: 0 0 8pt 0;
+  padding: 0;
+  border: 0;
+  background: none;
+}
+
+.pdf-title-page .tp-subtitle {
+  font-family: var(--font-serif);
+  font-size: 13pt;
+  font-weight: 400;
+  line-height: 1.40;
+  color: #11151c;
+  max-width: 96mm;
+  margin: 0 0 18pt 0;
+}
+
+.pdf-title-page .tp-emblem-wrap {
+  display: flex;
+  align-items: center;
+  gap: 10pt;
+  padding: 10pt 11pt;
+  background: var(--surface);
+  border: 0.6pt solid var(--border);
+  border-left: 2.5pt solid #475569;
+  border-radius: 1.5pt;
+}
+
+.pdf-title-page .tp-emblem {
+  flex: 0 0 auto;
+  width: 56pt;
+  height: 56pt;
+  display: block;
+}
+
+.pdf-title-page .tp-emblem-meta {
+  flex: 1 1 auto;
+  min-width: 0;
+}
+
+.pdf-title-page .tp-emblem-kicker {
+  font-family: var(--mono-font);
+  font-size: 6.1pt;
+  font-weight: 500;
+  letter-spacing: 0.09em;
+  text-transform: uppercase;
+  color: #475569;
+  margin: 0 0 3pt 0;
+}
+
+.pdf-title-page .tp-emblem-eq {
+  font-family: var(--mono-font);
+  font-size: 6.8pt;
+  font-weight: 500;
+  line-height: 1.45;
+  color: var(--ink-strong);
+  margin: 0;
+}
+
+.pdf-title-page .tp-colophon {
+  padding-top: 8pt;
+  border-top: 1pt solid var(--ink-strong);
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-end;
+  gap: 10pt;
+  font-family: var(--mono-font);
+  font-size: 6.2pt;
+  font-weight: 500;
+  line-height: 1.50;
+  color: var(--muted);
+}
+
+.pdf-title-page .tp-colophon-right {
+  text-align: right;
+  flex-shrink: 0;
+}
+
+.pdf-title-page .tp-colophon strong {
+  color: var(--ink-strong);
+  font-weight: 500;
+}
+
+/* Epigraph Page (between Title Page and Table of Contents) */
+.pdf-epigraph {
+  page: pdf-epigraph;
+  height: 190mm;
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  break-before: page;
+  page-break-before: always;
+  break-after: page;
+  page-break-after: always;
+  overflow: hidden;
+}
+
+.pdf-epigraph .ep-top {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  padding-bottom: 4pt;
+  border-bottom: 0.5pt solid #bcc4cf;
+  font-family: var(--mono-font);
+  font-size: 6.2pt;
+  font-weight: 500;
+  letter-spacing: 0.11em;
+  text-transform: uppercase;
+}
+
+.pdf-epigraph .ep-brand {
+  display: inline-flex;
+  align-items: center;
+  gap: 6pt;
+}
+
+.pdf-epigraph .ep-kicker {
+  color: #475569;
+}
+
+.pdf-epigraph .ep-lemniscate {
+  width: 28pt;
+  height: 11.5pt;
+  display: block;
+}
+
+.pdf-epigraph .ep-tag {
+  color: #4e5866;
+}
+
+.pdf-epigraph .ep-columns {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  column-gap: 6.5mm;
+  flex: 1 1 auto;
+  align-content: center;
+  margin: 4pt 0;
+}
+
+.pdf-epigraph .ep-col {
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  gap: 6pt;
+  min-width: 0;
+}
+
+.pdf-epigraph .ep-entry {
+  padding-left: 6pt;
+  border-left: 1.1pt solid #bcc4cf;
+  text-align: left;
+}
+
+.pdf-epigraph .ep-region {
+  font-family: var(--mono-font);
+  font-size: 5.1pt;
+  font-weight: 500;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: #475569;
+  margin: 0 0 1.6pt 0;
+}
+
+.pdf-epigraph .ep-orig {
+  font-size: 7.0pt;
+  line-height: 1.40;
+  color: #4e5866;
+  margin: 0 0 1.8pt 0;
+  hyphens: none;
+}
+
+.pdf-epigraph .ep-cjk {
+  font-family: "Noto Serif CJK TC", "Noto Serif CJK SC", "Droid Sans Fallback", serif;
+  font-style: normal;
+}
+
+.pdf-epigraph .ep-deva {
+  font-family: "Noto Serif Devanagari", "Noto Sans Devanagari", serif;
+  font-style: normal;
+}
+
+.pdf-epigraph .ep-ar {
+  font-family: "Noto Naskh Arabic", "Noto Sans Arabic", serif;
+  font-style: normal;
+  font-size: 7.6pt;
+  line-height: 1.54;
+  text-align: right;
+}
+
+.pdf-epigraph .ep-serif-orig {
+  font-family: "Literata", "Noto Serif", "DejaVu Serif", Georgia, serif;
+  font-style: italic;
+}
+
+.pdf-epigraph .ep-quote {
+  font-family: var(--font-serif);
+  font-style: italic;
+  font-size: 7.2pt;
+  line-height: 1.36;
+  color: #11151c;
+  margin: 0 0 2pt 0;
+  text-align: left;
+  hyphens: none;
+}
+
+.pdf-epigraph .ep-attrib {
+  font-family: var(--mono-font);
+  font-size: 4.9pt;
+  font-weight: 500;
+  letter-spacing: 0.03em;
+  line-height: 1.32;
+  color: #4e5866;
+  margin: 0;
+  text-align: left;
+}
+
+.pdf-epigraph .ep-foot {
+  display: flex;
+  justify-content: space-between;
+  padding-top: 4pt;
+  border-top: 0.5pt solid #bcc4cf;
+  font-family: var(--mono-font);
+  font-size: 5.7pt;
+  font-weight: 500;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: #4e5866;
+}
+
+/* Presentation Section (after Table of Contents) */
+.pdf-presentation {
+  page: pdf-presentation;
+  break-before: page;
+  page-break-before: always;
+  break-after: page;
+  page-break-after: always;
+}
+
+.pdf-presentation h1 {
+  font-size: 18pt;
+  line-height: 1.15;
+  letter-spacing: -0.02em;
+  margin: 4pt 0 9pt 0;
+  padding-bottom: 6pt;
+  border-bottom: 1.1pt solid var(--border);
+  position: relative;
+}
+
+.pdf-presentation h1::after {
+  content: "";
+  position: absolute;
+  left: 0;
+  bottom: -1.1pt;
+  width: 34pt;
+  height: 2.4pt;
+  background: var(--ch-accent);
+}
+
+.pdf-presentation h2 {
+  font-size: 10.6pt;
+  font-weight: 700;
+  color: var(--ink-strong);
+  margin: 12pt 0 5pt 0;
+  padding-bottom: 2.5pt;
+  border-bottom: 0.5pt solid var(--hairline);
+  break-after: avoid;
+  page-break-after: avoid;
+}
+
+.pdf-presentation p {
+  text-align: justify;
+  text-align-last: left;
+  hyphens: auto;
+  hyphenate-limit-chars: 6 3 3;
+  margin: 0 0 0.78em 0;
+  orphans: 3;
+  widows: 3;
+}
+
+.pdf-presentation .pres-triad-grid {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 6pt;
+  margin: 8pt 0 10pt 0;
+  break-inside: avoid;
+  page-break-inside: avoid;
+}
+
+.pdf-presentation .pres-triad-card {
+  background: var(--surface);
+  border: 0.5pt solid var(--border);
+  border-top: 2pt solid var(--card-accent, #475569);
+  border-radius: 1.5pt;
+  padding: 5.5pt 6.5pt;
+}
+
+.pdf-presentation .pres-card-tag {
+  font-family: var(--mono-font);
+  font-size: 5.9pt;
+  font-weight: 500;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: var(--card-accent, #475569);
+  margin: 0 0 2pt 0;
+  text-align: left;
+}
+
+.pdf-presentation .pres-card-title {
+  font-family: var(--font-sans);
+  font-size: 8.1pt;
+  font-weight: 700;
+  color: var(--ink-strong);
+  margin: 0 0 3pt 0;
+  text-align: left;
+}
+
+.pdf-presentation .pres-card-body {
+  font-size: 7.4pt;
+  line-height: 1.44;
+  word-spacing: 0.015em;
+  color: var(--ink);
+  margin: 0;
+  text-align: left;
+  hyphens: none;
+}
+
+.pdf-presentation .pres-paths {
+  list-style: none;
+  margin: 4pt 0 9pt 0;
+  padding: 0;
+}
+
+.pdf-presentation .pres-paths li {
+  margin: 0 0 4.2pt 0;
+  padding-left: 9pt;
+  position: relative;
+  font-size: 8.1pt;
+  line-height: 1.54;
+  word-spacing: 0.02em;
+  text-align: left;
+  hyphens: none;
+}
+
+.pdf-presentation .pres-paths li::before {
+  content: "";
+  position: absolute;
+  left: 0;
+  top: 0.54em;
+  width: 3.5pt;
+  height: 3.5pt;
+  border-radius: 50%;
+  background: #475569;
+}
+
+.pdf-presentation a {
+  color: #475569;
+  text-decoration: underline;
+  text-decoration-thickness: 0.45pt;
+  text-underline-offset: 1.4pt;
+}
+
+.pdf-presentation .pres-note {
+  margin-top: 9pt;
+  padding: 7pt 9pt;
+  background: var(--elevated);
+  border-left: 2.5pt solid #475569;
+  border-radius: 1.5pt;
+  font-size: 7.9pt;
+  line-height: 1.52;
+  word-spacing: 0.02em;
+  text-align: left;
+  hyphens: none;
+  break-inside: avoid;
+  page-break-inside: avoid;
+}
+
+.pdf-presentation .pres-note-label {
+  font-family: var(--mono-font);
+  font-size: 6.1pt;
+  font-weight: 500;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: #475569;
+  display: block;
+  margin-bottom: 2.5pt;
+}
+
+/* Modernized Swiss Table of Contents */
+.pdf-toc {
+  page: pdf-toc;
+  break-after: page;
+  page-break-after: always;
+}
+
+.pdf-toc .toc-header {
+  margin-bottom: 11pt;
+  padding-bottom: 7pt;
+}
+
+.pdf-toc .toc-eyebrow {
+  font-family: var(--mono-font);
+  font-size: 7pt;
+  font-weight: 500;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  color: #475569;
+  margin: 0 0 2pt 0;
+}
+
+.pdf-toc .toc-title {
+  font-family: var(--font-sans);
+  font-size: 17.5pt;
+  font-weight: 800;
+  letter-spacing: -0.025em;
+  color: var(--ink-strong);
+  margin: 0 0 5pt 0;
+  padding: 0;
+  border: 0;
+  background: none;
+}
+
+.pdf-toc .toc-triad-rule {
+  height: 1.8pt;
+}
+
+.pdf-toc ol {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+
+.pdf-toc .toc-part {
+  margin: 9pt 0 5pt 0;
+  padding-top: 5.5pt;
+  border-top: 1.2pt solid var(--toc-part-accent, #475569);
+}
+
+.pdf-toc .toc-part-head {
+  display: flex;
+  align-items: baseline;
+  gap: 6pt;
+  margin-bottom: 4pt;
+  break-after: avoid;
+  page-break-after: avoid;
+}
+
+.pdf-toc .toc-part-link {
+  display: flex;
+  align-items: baseline;
+  gap: 6pt;
+  width: 100%;
+  text-decoration: none;
+  color: inherit;
+}
+
+.pdf-toc .toc-part-badge {
+  flex: 0 0 auto;
+  display: inline-block;
+  font-family: var(--mono-font);
+  font-size: 6.7pt;
+  font-weight: 500;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: #ffffff;
+  background: var(--toc-part-accent, #475569);
+  padding: 1pt 4.5pt;
+  border-radius: 1.5pt;
+}
+
+.pdf-toc .toc-part-title {
+  flex: 1 1 auto;
+  min-width: 0;
+  font-family: var(--font-sans);
+  font-weight: 700;
+  font-size: 9.0pt;
+  letter-spacing: -0.01em;
+  color: var(--ink-strong);
+}
+
+.pdf-toc .toc-part-page {
+  flex: 0 0 24pt;
+  text-align: right;
+  font-family: var(--mono-font);
+  font-size: 7.2pt;
+  font-weight: 500;
+  font-variant-numeric: tabular-nums;
+  color: var(--toc-part-accent, #475569);
+}
+
+.pdf-toc .toc-group {
+  margin: 3.5pt 0 4.5pt 0;
+}
+
+.pdf-toc .toc-group-title {
+  display: block;
+  font-family: var(--mono-font);
+  font-weight: 500;
+  font-size: 6.4pt;
+  letter-spacing: 0.07em;
+  text-transform: uppercase;
+  color: var(--muted);
+  margin: 3pt 0 2pt 0;
+  padding-bottom: 1.5pt;
+  border-bottom: 0.4pt solid var(--hairline);
+  break-after: avoid;
+  page-break-after: avoid;
+}
+
+.pdf-toc .toc-entries {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  row-gap: 1.6pt;
+}
+
+.pdf-toc .toc-entries--single {
+  grid-template-columns: minmax(0, 1fr);
+}
+
+.pdf-toc .toc-entry {
+  margin: 0;
+  padding: 1.3pt 0;
+  border-bottom: 0.35pt solid #dcdcdc;
+  line-height: 1.35;
+  break-inside: avoid;
+  page-break-inside: avoid;
+}
+
+.pdf-toc .toc-link {
+  display: flex;
+  align-items: baseline;
+  gap: 6pt;
+  width: 100%;
+  color: var(--ink);
+  text-decoration: none;
+}
+
+.pdf-toc .toc-code {
+  flex: 0 0 26pt;
+  font-family: var(--mono-font);
+  font-size: 6.6pt;
+  font-weight: 500;
+  color: var(--toc-part-accent, var(--muted));
+}
+
+.pdf-toc .toc-label {
+  flex: 1 1 auto;
+  min-width: 0;
+  font-size: 8.0pt;
+  font-weight: 400;
+  color: var(--ink);
+}
+
+.pdf-toc .toc-page {
+  flex: 0 0 24pt;
+  text-align: right;
+  font-family: var(--mono-font);
+  font-size: 6.9pt;
+  font-weight: 500;
+  font-variant-numeric: tabular-nums;
+  color: var(--ink-strong);
+}
+
+/* Chapter & Page Standard */
+article.pdf-chapter {
+  max-width: 100%;
+  break-before: page;
+  page-break-before: always;
+}
+
+/* Per-Chapter Architectural Header Strip */
+.pdf-ch-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 4pt 8pt;
+  margin: 0 0 8pt 0;
+  padding: 4.5pt 0 5pt 0;
+  border-top: 2pt solid var(--ch-accent);
+  border-bottom: 0.5pt solid var(--hairline);
+}
+
+.pdf-ch-head-left {
+  display: flex;
+  align-items: center;
+  gap: 6pt;
+}
+
+.pdf-ch-folio {
+  font-family: var(--mono-font);
+  font-size: 6.4pt;
+  font-weight: 500;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--ch-accent);
+}
+
+.pdf-ch-head-right {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 3.5pt;
+}
+
+.pdf-ch-pill {
+  display: inline-block;
+  font-family: var(--mono-font);
+  font-size: 5.9pt;
+  font-weight: 500;
+  letter-spacing: 0.05em;
+  text-transform: uppercase;
+  color: var(--ch-accent);
+  background: #ffffff;
+  border: 0.5pt solid color-mix(in srgb, var(--ch-accent) 28%, var(--border));
+  padding: 0.8pt 3.8pt;
+  border-radius: 1.5pt;
+}
+
+.pdf-ch-pill--muted {
+  color: var(--muted);
+  background: #ffffff;
+  border-color: var(--border);
+}
+
+.pdf-station-bar {
+  display: inline-flex;
+  align-items: center;
+  gap: 1.6pt;
+}
+
+.pdf-station-node {
+  display: inline-block;
+  font-family: var(--mono-font);
+  font-size: 5.7pt;
+  font-weight: 500;
+  letter-spacing: 0.03em;
+  padding: 0.6pt 2.6pt;
+  border-radius: 1.5pt;
+  color: #424242;
+  background: #ffffff;
+  border: 0.45pt solid #c4c4c4;
+}
+
+.pdf-station-node.is-active {
+  color: #ffffff;
+  background: var(--ch-accent);
+  border-color: var(--ch-accent);
+}
+
+.pdf-station-node.is-super {
+  color: #ffffff;
+  background: #494cb6;
+  border-color: #475569;
+}
+
+/* Kind-specific opening flourishes (Part Intro, Conclusion, Stratum Opening) */
+article.pdf-chapter[data-kind="part-intro"] h1,
+article.pdf-chapter[data-kind="part-conclusion"] h1,
+article.pdf-chapter[data-kind="stratum-opening"] h1 {
+  font-size: 16.0pt;
+  border-bottom-color: var(--ch-accent);
+}
+
+.pdf-lead {
+  font-family: var(--font-serif);
+  font-size: 9.1pt;
+  line-height: 1.66;
+  word-spacing: 0.025em;
+  color: #0a0a0a;
+  text-align: left !important;
+  hyphens: none !important;
+  margin: 0 0 11pt 0;
+  padding: 4pt 0 4pt 10pt;
+  border-left: 2pt solid var(--ch-accent);
+  background: none;
+}
+
+blockquote.pdf-chapter-note {
+  margin: 0 0 11pt 0;
+  padding: 6.5pt 9.5pt;
+  background: #ffffff;
+  border: 0.6pt solid var(--border);
+  border-left: 3pt solid var(--ch-accent);
+  border-radius: 0 1.5pt 1.5pt 0;
+  font-size: 8.0pt;
+  line-height: 1.56;
+  word-spacing: 0.025em;
+  text-align: left;
+  hyphens: none;
+  color: var(--ink);
+}
+
+/* Common Headings */
+h1, h2, h3, h4, h5, h6 {
+  font-family: var(--font-sans);
+  line-height: 1.22;
+  color: var(--ink-strong);
+  break-after: avoid;
+  page-break-after: avoid;
+}
+
+h1 {
+  font-size: 15.2pt;
+  font-weight: 800;
+  letter-spacing: -0.024em;
+  line-height: 1.18;
+  margin: 0 0 8.5pt 0;
+  padding-bottom: 5pt;
+  border-bottom: 0.9pt solid var(--border);
+  background: linear-gradient(var(--ch-accent), var(--ch-accent)) left bottom / 38pt 2.3pt no-repeat;
+}
+
+h2 {
+  font-size: 10.6pt;
+  font-weight: 700;
+  letter-spacing: -0.014em;
+  margin: 1.45em 0 0.5em 0;
+  padding-bottom: 3pt;
+  border-bottom: 0.6pt solid var(--hairline);
+  background: linear-gradient(var(--ch-accent), var(--ch-accent)) left bottom / 16pt 1.5pt no-repeat;
+}
+
+h3 {
+  font-size: 9.4pt;
+  font-weight: 700;
+  margin: 1.15em 0 0.35em 0;
+  padding-left: 6.5pt;
+  border-left: 2pt solid var(--ch-accent);
+}
+
+h4 {
+  font-size: 8.7pt;
+  font-weight: 700;
+  margin: 0.95em 0 0.28em 0;
+}
+
+h5, h6 {
+  font-family: var(--mono-font);
+  font-size: 7.2pt;
+  font-weight: 500;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--muted);
+  margin: 0.85em 0 0.25em 0;
+}
+
+p {
+  margin: 0 0 0.85em 0;
+  orphans: 3;
+  widows: 3;
+}
+
+article.pdf-chapter > p,
+article.pdf-chapter section > p {
+  text-align: justify;
+  text-align-last: left;
+  text-justify: inter-word;
+  hyphens: auto;
+  hyphenate-limit-chars: 6 3 3;
+  text-wrap: pretty;
+  overflow-wrap: break-word;
+}
+
+article.pdf-chapter :is(ul, ol, li, blockquote) {
+  text-align: left;
+  hyphens: none;
+  word-spacing: 0.025em;
+  overflow-wrap: break-word;
+}
+
+ul, ol {
+  margin: 0.42em 0 0.85em 0;
+  padding-left: 1.4em;
+}
+
+li {
+  margin: 0.30em 0;
+  line-height: 1.62;
+}
+
+li::marker {
+  font-family: var(--mono-font);
+  font-size: 0.88em;
+  color: var(--ch-accent);
+}
+
+a {
+  color: var(--ch-accent);
+  text-decoration: underline;
+  text-decoration-thickness: 0.55pt;
+  text-underline-offset: 2pt;
+  text-decoration-color: color-mix(in srgb, var(--ch-accent) 42%, transparent);
+}
+
+/* Signature Triadic Body Blockquotes */
+blockquote {
+  margin: 0.9em 0;
+  padding: 6.5pt 10pt 6.5pt 12pt;
+  line-height: 1.62;
+  background: linear-gradient(
+      to bottom,
+      var(--sky) 0 33.33%,
+      var(--emerald) 33.33% 66.66%,
+      var(--rose) 66.66% 100%
+    )
+    left top / 2.4pt 100% no-repeat,
+    var(--surface);
+  border: 0.5pt solid var(--hairline);
+  border-left: 0;
+  border-radius: 0 1.5pt 1.5pt 0;
+  break-inside: avoid;
+}
+
+blockquote > p:last-child {
+  margin-bottom: 0;
+}
+
+blockquote.pdf-callout-boundary {
+  background: #ffffff;
+  border: 0.45pt solid #d7d8ef;
+  border-left: 2pt solid #494cb6;
+  border-radius: 0 1.5pt 1.5pt 0;
+}
+
+blockquote.pdf-callout-boundary > p:first-child > strong:first-child {
+  color: #3a3d92;
+  font-family: var(--mono-font);
+  font-size: 7.4pt;
+  letter-spacing: 0.02em;
+}
+
+blockquote.pdf-callout-praxis {
+  background: #ffffff;
+  border: 0.45pt solid #ebd1c7;
+  border-left: 2pt solid #a22d00;
+  border-radius: 0 1.5pt 1.5pt 0;
+}
+
+blockquote.pdf-callout-praxis > p:first-child > strong:first-child {
+  color: #822400;
+  font-family: var(--mono-font);
+  font-size: 7.4pt;
+  letter-spacing: 0.02em;
+}
+
+.pdf-circuit-minimap {
+  display: flex;
+  align-items: center;
+  gap: 9pt;
+  margin: 7pt 0 9pt 0;
+  padding: 5.5pt 8pt;
+  background: var(--surface);
+  border: 0.45pt solid var(--hairline);
+  border-left: 1.8pt solid var(--ch-accent);
+  border-radius: 0 1.5pt 1.5pt 0;
+  break-inside: avoid;
+  page-break-inside: avoid;
+}
+
+.pdf-circuit-minimap-svg {
+  flex: 0 0 auto;
+  width: 112pt;
+  padding: 2pt;
+  background: var(--canvas);
+  border: 0.45pt solid var(--hairline);
+  border-radius: 1.5pt;
+}
+
+.pdf-circuit-minimap-svg svg {
+  display: block;
+  width: 100%;
+  height: auto;
+}
+
+.pdf-circuit-minimap-meta {
+  flex: 1 1 auto;
+  min-width: 0;
+  text-align: left;
+  hyphens: none;
+}
+
+.pdf-mm-kicker {
+  font-family: var(--mono-font);
+  font-size: 6.3pt;
+  font-weight: 600;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: var(--muted);
+  margin: 0 0 3pt 0;
+}
+
+.pdf-mm-guards {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 3pt;
+  margin-bottom: 3pt;
+}
+
+.pdf-mm-chip {
+  font-family: var(--mono-font);
+  font-size: 6.2pt;
+  font-weight: 600;
+  padding: 1pt 4pt;
+  border: 0.4pt solid var(--hairline);
+  border-radius: 1.5pt;
+  background: var(--canvas);
+  color: var(--ink-strong);
+}
+
+.pdf-mm-chip--epi { color: #494cb6; border-color: #cccdeb; background: #ffffff; }
+.pdf-mm-chip--vital { color: #006e41; border-color: #b8d6ca; background: #ffffff; }
+.pdf-mm-chip--gov { color: #a22d00; border-color: #e5c4b8; background: #ffffff; }
+
+.pdf-mm-exposure {
+  font-family: var(--mono-font);
+  font-size: 6.3pt;
+  font-weight: 600;
+  margin: 0;
+  color: var(--muted);
+}
+
+.pdf-mm-exposure.is-exposed {
+  color: #b91c1c;
+}
+
+.pdf-mm-exposure.is-keystone {
+  color: #006e41;
+}
+
+/* Learning Outcomes & Chapter Bridge Plates */
+.pdf-outcomes {
+  margin: 8pt 0 11pt 0;
+  padding: 6.5pt 9.5pt;
+  background: #ffffff;
+  border: 0.6pt solid var(--border);
+  border-top: 1.6pt solid var(--ch-accent);
+  border-radius: 0 0 1.5pt 1.5pt;
+  text-align: left;
+  hyphens: none;
+  word-spacing: 0.025em;
+  break-inside: avoid;
+  page-break-inside: avoid;
+}
+
+.pdf-outcomes > h2,
+.pdf-bridge > h2 {
+  font-family: var(--mono-font);
+  font-size: 6.9pt;
+  font-weight: 500;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--ch-accent);
+  margin: 0 0 5pt 0;
+  padding: 0;
+  border: 0;
+  background: none;
+}
+
+.pdf-outcomes > ol {
+  margin: 0;
+  padding-left: 1.35em;
+  font-size: 8.2pt;
+  line-height: 1.58;
+}
+
+.pdf-outcomes > ol > li {
+  margin: 0.25em 0;
+  text-align: left;
+  hyphens: none;
+}
+
+.pdf-bridge {
+  margin-top: 14pt;
+  padding: 7.5pt 10pt;
+  background: #ffffff;
+  border: 0.6pt solid var(--border);
+  border-top: 1.6pt solid var(--ch-accent);
+  border-radius: 0 0 1.5pt 1.5pt;
+  font-size: 8.3pt;
+  line-height: 1.62;
+  word-spacing: 0.025em;
+  text-align: left;
+  hyphens: none;
+  break-inside: avoid;
+  page-break-inside: avoid;
+}
+
+.pdf-bridge > p {
+  text-align: left;
+  hyphens: none;
+}
+
+.pdf-bridge > p:last-child {
+  margin-bottom: 0;
+}
+
+pre, code, math {
+  hyphens: none;
+  word-spacing: normal;
+}
+
+pre, code {
+  font-family: var(--mono-font);
+}
+
+code {
+  font-size: 7.6pt;
+  background-color: var(--code-bg);
+  color: var(--code-ink);
+  border: 0.45pt solid var(--code-border);
+  padding: 0.04em 0.24em;
+  border-radius: 1.5pt;
+  -webkit-box-decoration-break: clone;
+  box-decoration-break: clone;
+  overflow-wrap: break-word;
+}
+
+pre {
+  background-color: #fafafa;
+  color: var(--code-ink);
+  border: 0.6pt solid var(--code-border);
+  border-left: 2pt solid #424242;
+  border-radius: 1.5pt;
+  padding: 0.6em 0.8em;
+  font-size: 6.6pt;
+  line-height: 1.40;
+  text-align: left;
+  white-space: pre-wrap;
+  overflow-wrap: break-word;
+  overflow-x: hidden;
+  max-width: 100%;
+  break-inside: avoid;
+  margin: 0.85em 0;
+}
+
+pre code {
+  background: none;
+  border: 0;
+  padding: 0;
+  font-size: inherit;
+}
+
+/* Warm Archival Ledger Tables */
+table {
+  width: 100%;
+  max-width: 100%;
+  border-collapse: collapse;
+  margin: 0.95em 0;
+  font-size: 7.0pt;
+  line-height: 1.46;
+  word-spacing: 0.01em;
+  letter-spacing: 0;
+  border-top: 1.5pt solid var(--ch-accent);
+  border-bottom: 1pt solid var(--border);
+}
+
+thead {
+  display: table-header-group;
+}
+
+tr {
+  break-inside: avoid;
+}
+
+th, td,
+article.pdf-chapter :is(th, td, th p, td p) {
+  text-align: left;
+}
+
+th, td {
+  border: 0;
+  border-bottom: 0.5pt solid #dcdcdc;
+  padding: 3.6pt 4.5pt;
+  vertical-align: top;
+  overflow-wrap: break-word;
+  word-break: normal;
+}
+
+td, td p, td li {
+  hyphens: auto;
+  hyphenate-limit-chars: 7 3 3;
+}
+
+td code, th code {
+  hyphens: none;
+  word-break: normal;
+  overflow-wrap: break-word;
+}
+
+thead th {
+  background-color: var(--elevated);
+  font-family: var(--mono-font);
+  font-size: 5.9pt;
+  font-weight: 500;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  color: var(--ink-strong);
+  border-bottom: 1.1pt solid var(--ch-accent);
+  hyphens: none;
+  overflow-wrap: normal;
+  word-break: normal;
+}
+
+table.pdf-table-wide {
+  font-size: 6.35pt;
+  line-height: 1.40;
+}
+
+table.pdf-table-wide th,
+table.pdf-table-wide td {
+  padding: 3.0pt 3.2pt;
+}
+
+table.pdf-table-wide thead th {
+  font-size: 5.35pt;
+  letter-spacing: 0.025em;
+}
+
+table.pdf-table-fixed {
+  table-layout: fixed;
+  width: 100%;
+}
+
+table.pdf-table-fixed th,
+table.pdf-table-fixed td {
+  padding: 2.8pt 2.6pt;
+}
+
+table.pdf-table-fixed code {
+  font-size: 0.80em;
+  padding: 0.3pt 1.2pt;
+}
+
+table.pdf-table-fixed math {
+  font-size: 0.82em;
+}
+
+table.pdf-table-dense {
+  font-size: 5.45pt;
+  line-height: 1.38;
+}
+
+table.pdf-table-dense th,
+table.pdf-table-dense td {
+  padding: 3.0pt 1.8pt;
+}
+
+table.pdf-table-dense thead th {
+  font-size: 4.75pt;
+  letter-spacing: 0.01em;
+}
+
+table.pdf-table-dense code {
+  font-size: 0.88em;
+  padding: 0.4pt 1.6pt;
+}
+
+table.pdf-table-dense math {
+  font-size: 0.90em;
+}
+
+tbody tr:last-child td {
+  border-bottom: 0;
+}
+
+/* Instrument Plates & Chapter Emblems */
+figure, .stoch-figure {
+  position: relative;
+  margin: 0.95em 0;
+  padding: 7pt 9pt;
+  border: 0.6pt solid var(--border);
+  border-radius: 1.5pt;
+  background: var(--canvas);
+  text-align: center;
+  break-inside: avoid;
+}
+
+.stoch-figure:not(.stoch-logo-figure)::before,
+.stoch-figure:not(.stoch-logo-figure)::after {
+  content: "";
+  position: absolute;
+  width: 5.5pt;
+  height: 5.5pt;
+  pointer-events: none;
+  opacity: 0.72;
+}
+
+.stoch-figure:not(.stoch-logo-figure)::before {
+  top: 2.5pt;
+  left: 2.5pt;
+  border-top: 1.2pt solid var(--ch-accent);
+  border-left: 1.2pt solid var(--ch-accent);
+}
+
+.stoch-figure:not(.stoch-logo-figure)::after {
+  bottom: 2.5pt;
+  right: 2.5pt;
+  border-bottom: 1.2pt solid var(--ch-accent);
+  border-right: 1.2pt solid var(--ch-accent);
+}
+
+article.pdf-chapter:has(> figure.stoch-logo-figure) > h1:first-of-type {
+  position: absolute !important;
+  width: 1px !important;
+  height: 1px !important;
+  margin: -1px !important;
+  padding: 0 !important;
+  overflow: hidden !important;
+  clip-path: inset(50%) !important;
+  white-space: nowrap !important;
+  border: 0 !important;
+}
+
+figure.stoch-logo-figure {
+  max-width: 100%;
+  margin: 2pt auto 9pt auto;
+  padding: 0 0 6pt 0;
+  border: 0;
+  border-bottom: 0.6pt solid var(--hairline);
+  border-radius: 0;
+  background: transparent;
+}
+
+figure.stoch-logo-figure::before,
+figure.stoch-logo-figure::after {
+  content: none;
+}
+
+figure.stoch-logo-figure :is([id$="-ring-l2"], [id$="-core-l2"], [id$="-ring-epi"], [id$="-core-epi"]) stop:nth-child(1) {
+  stop-color: var(--logo-blue);
+  stop-color: color-mix(in oklab, var(--logo-blue) 42%, white);
+}
+figure.stoch-logo-figure :is([id$="-ring-l2"], [id$="-core-l2"], [id$="-ring-epi"], [id$="-core-epi"]) stop:nth-child(2) {
+  stop-color: var(--logo-blue);
+}
+figure.stoch-logo-figure :is([id$="-ring-l2"], [id$="-core-l2"], [id$="-ring-epi"], [id$="-core-epi"]) stop:nth-child(3) {
+  stop-color: var(--logo-blue);
+  stop-color: color-mix(in oklab, var(--logo-blue) 64%, black);
+}
+
+figure.stoch-logo-figure :is([id$="-ring-l1"], [id$="-core-l1"], [id$="-ring-vital"], [id$="-core-vital"]) stop:nth-child(1) {
+  stop-color: var(--logo-green);
+  stop-color: color-mix(in oklab, var(--logo-green) 42%, white);
+}
+figure.stoch-logo-figure :is([id$="-ring-l1"], [id$="-core-l1"], [id$="-ring-vital"], [id$="-core-vital"]) stop:nth-child(2) {
+  stop-color: var(--logo-green);
+}
+figure.stoch-logo-figure :is([id$="-ring-l1"], [id$="-core-l1"], [id$="-ring-vital"], [id$="-core-vital"]) stop:nth-child(3) {
+  stop-color: var(--logo-green);
+  stop-color: color-mix(in oklab, var(--logo-green) 64%, black);
+}
+
+figure.stoch-logo-figure :is([id$="-ring-l3"], [id$="-core-l3"], [id$="-ring-gov"], [id$="-core-gov"]) stop:nth-child(1) {
+  stop-color: var(--logo-crimson);
+  stop-color: color-mix(in oklab, var(--logo-crimson) 42%, white);
+}
+figure.stoch-logo-figure :is([id$="-ring-l3"], [id$="-core-l3"], [id$="-ring-gov"], [id$="-core-gov"]) stop:nth-child(2) {
+  stop-color: var(--logo-crimson);
+}
+figure.stoch-logo-figure :is([id$="-ring-l3"], [id$="-core-l3"], [id$="-ring-gov"], [id$="-core-gov"]) stop:nth-child(3) {
+  stop-color: var(--logo-crimson);
+  stop-color: color-mix(in oklab, var(--logo-crimson) 64%, black);
+}
+
+figure.stoch-logo-figure [id$="-bridge-l1-l2"] stop:nth-child(1) {
+  stop-color: var(--logo-green);
+}
+figure.stoch-logo-figure :is([id$="-tail"], [id$="-tail-fill"]) stop:nth-child(1) {
+  stop-color: var(--logo-green);
+}
+figure.stoch-logo-figure :is([id$="-tail"], [id$="-tail-fill"]) stop:nth-child(2) {
+  stop-color: var(--logo-blue);
+}
+figure.stoch-logo-figure :is([id$="-tail"], [id$="-tail-fill"]) stop:nth-child(3) {
+  stop-color: var(--logo-gold);
+}
+figure.stoch-logo-figure :is([id$="-tail"], [id$="-tail-fill"]) stop:nth-child(4) {
+  stop-color: var(--logo-crimson);
+}
+figure.stoch-logo-figure [id$="-glow"] stop:nth-child(1) {
+  stop-color: var(--logo-gold);
+}
+figure.stoch-logo-figure [id$="-glow"] stop:nth-child(2) {
+  stop-color: var(--logo-blue);
+}
+figure.stoch-logo-figure [id$="-glow"] stop:nth-child(3) {
+  stop-color: var(--logo-crimson);
+}
+
+figure.stoch-logo-figure [id$="-gold-mira"] stop:nth-child(1) {
+  stop-color: var(--mira-hi);
+}
+figure.stoch-logo-figure [id$="-gold-mira"] stop:nth-child(2) {
+  stop-color: var(--mira-mid);
+}
+figure.stoch-logo-figure [id$="-gold-mira"] stop:nth-child(3) {
+  stop-color: var(--mira-lo);
+}
+
+figure.stoch-logo-figure [id$="-gold-axes"] stop:nth-child(1) {
+  stop-color: var(--mira-lo);
+}
+figure.stoch-logo-figure [id$="-gold-axes"] stop:nth-child(2) {
+  stop-color: var(--mira-mid);
+}
+figure.stoch-logo-figure [id$="-gold-axes"] stop:nth-child(3) {
+  stop-color: var(--mira-hi);
+}
+
+figure.stoch-logo-figure [id$="-gold-core"] stop:nth-child(1) {
+  stop-color: var(--mira-core-hi);
+}
+figure.stoch-logo-figure [id$="-gold-core"] stop:nth-child(2) {
+  stop-color: var(--mira-mid);
+}
+figure.stoch-logo-figure [id$="-gold-core"] stop:nth-child(3) {
+  stop-color: var(--mira-lo);
+}
+
+figure.stoch-logo-figure :is([id$="-pupil"], [id$="-pupil-abyss"]) stop:nth-child(3) {
+  stop-color: var(--mira-pupil-rim);
+}
+
+figure svg, .stoch-figure > svg, figure img {
+  display: block;
+  width: 100%;
+  max-width: 100%;
+  height: auto;
+  margin-inline: auto;
+}
+
+figcaption {
+  margin-top: 5pt;
+  padding-top: 4pt;
+  border-top: 0.45pt solid var(--hairline);
+  font-size: 7.4pt;
+  line-height: 1.44;
+  color: var(--muted);
+  text-align: center;
+  hyphens: none;
+}
+
+figcaption strong {
+  font-family: var(--mono-font);
+  font-size: 6.9pt;
+  font-weight: 500;
+  letter-spacing: 0.04em;
+  color: var(--ink-strong);
+}
+
+/* Display Math Plates */
+.math-display {
+  position: relative;
+  display: block;
+  max-width: 100%;
+  overflow-x: hidden;
+  margin: 0.85em 0;
+  padding: 6pt 9pt;
+  background-color: var(--surface);
+  border: 0.6pt solid var(--border);
+  border-left: 2.4pt solid var(--ch-accent);
+  border-radius: 1.5pt;
+  text-align: center;
+  break-inside: avoid;
+}
+
+.math-display::before,
+.math-display::after {
+  content: "";
+  position: absolute;
+  right: 3pt;
+  width: 5pt;
+  height: 5pt;
+  pointer-events: none;
+  opacity: 0.45;
+}
+
+.math-display::before {
+  top: 2.5pt;
+  border-top: 1pt solid var(--ch-accent);
+  border-right: 1pt solid var(--ch-accent);
+}
+
+.math-display::after {
+  bottom: 2.5pt;
+  border-bottom: 1pt solid var(--ch-accent);
+  border-right: 1pt solid var(--ch-accent);
+}
+
+.math-display > math + math {
+  margin-top: 0.35em;
+}
+
+math {
+  font-size: 0.96em;
+  line-height: normal;
+}
+
+.math-display math,
+li .math-display math {
+  line-height: 1.55;
+}
+
+li .math-display {
+  padding-top: 8.5pt;
+  padding-bottom: 8.5pt;
+  margin: 0.75em 0;
+}
+
+mfrac {
+  padding-inline: 0.08em;
+}
+
+mfrac > :first-child {
+  padding-bottom: 0.14em;
+}
+
+mfrac > :last-child {
+  padding-top: 0.14em;
+}
+
+msubsup > mo:first-child + *,
+msubsup > mo:first-child + * + * {
+  padding-inline-start: 0.14em;
+}
+
+math[display="inline"] {
+  margin-inline: 0.06em;
+}
+
+math.math-compact {
+  font-size: 0.80em;
+}
+
+hr {
+  border: 0;
+  border-top: 0.6pt solid var(--hairline);
+  margin: 1.25em 0;
+}

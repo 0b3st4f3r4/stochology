@@ -1,0 +1,20 @@
+[package]
+name = "stoch-abi"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+description = "The linear binary boundary of the stochology core (ABI v3): seven function exports (eight incl. memory), no imports, no allocator."
+repository.workspace = true
+readme = "README.md"
+publish = false
+
+[lib]
+# `cdylib` is the shipped artifact. `rlib` is added so that the host tests in
+# `tests/` can link the same crate they exercise; see README divergence D1.
+crate-type = ["cdylib", "rlib"]
+
+[dependencies]
+stoch-core = { path = "../stoch-core" }
+
+[lints]
+workspace = true

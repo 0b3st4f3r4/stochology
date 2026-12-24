@@ -1,0 +1,896 @@
+name: ci
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  pull_request_review:
+    types: [submitted, dismissed]
+  workflow_dispatch:
+  schedule:
+    # Daily RustSec sweep (08:00 UTC) so newly disclosed advisories fail CI proactively.
+    - cron: "0 8 * * *"
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.event_name == 'pull_request_review' && 'pr-review' || 'main' }}-${{ github.event.pull_request.number || github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' || github.event_name == 'pull_request_review' }}
+
+jobs:
+  security:
+    name: dependency security audit
+    if: github.event_name != 'pull_request_review'
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      contents: read
+      pull-requests: read
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+
+      - uses: actions/setup-python@a26af69be951a213d495a4c3e4e4022e16d87065 # v5
+        with:
+          python-version: "3.13"
+
+      - uses: taiki-e/install-action@062d82859d20a0f57c83c675991076a8024f2d02 # v2
+        with:
+          tool: cargo-audit,cargo-deny,zizmor
+
+      - uses: $/.github/actions/stage-base-checks
+        with:
+          event-name: ${{ github.event_name }}
+          pr-base-sha: ${{ github.event.pull_request.base.sha }}
+          push-before-sha: ${{ github.event.before }}
+          ref-name: ${{ github.ref_name }}
+          default-branch: ${{ github.event.repository.default_branch }}
+          sha: ${{ github.sha }}
+          allow-schedule-head: "true"
+
+      - name: strict cargo-audit security oracle
+        run: python3 .github/checks/security_audit.py --strict
+
+      - name: cargo-deny advisories, licenses, bans & sources
+        run: |
+          cargo deny check advisories licenses bans sources
+          cargo vendor --locked --manifest-path crates/host-workspace/Cargo.toml vendor-host
+          cargo deny --manifest-path crates/host-workspace/Cargo.toml check advisories licenses bans sources
+
+      - name: audit workflow security with zizmor
+        run: zizmor --persona regular .github/workflows .github/actions
+
+      - name: scan git history for secrets with gitleaks
+        uses: gitleaks/gitleaks-action@ff98106e4c7b2bc287b24eaf42907196329070c7 # v2
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+
+      - name: dependency review against GitHub Advisory Database
+        if: github.event_name == 'pull_request'
+        uses: actions/dependency-review-action@2031cfc080254a8a887f58cffee85186f0e49e48 # v4
+        with:
+          fail-on-severity: low
+
+  structure:
+    name: structural gates
+    if: github.event_name != 'schedule' && github.event_name != 'pull_request_review'
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+        with:
+          persist-credentials: false
+
+      - uses: actions/setup-python@a26af69be951a213d495a4c3e4e4022e16d87065 # v5
+        with:
+          python-version: "3.13"
+
+      - name: interpreter
+        run: python3 -V
+
+      - uses: $/.github/actions/stage-base-checks
+        with:
+          event-name: ${{ github.event_name }}
+          pr-base-sha: ${{ github.event.pull_request.base.sha }}
+          push-before-sha: ${{ github.event.before }}
+          ref-name: ${{ github.ref_name }}
+          default-branch: ${{ github.event.repository.default_branch }}
+          sha: ${{ github.sha }}
+
+      - name: run structure.py
+        run: python3 .github/checks/structure.py
+
+  python-qa:
+    name: python lint & platform tests
+    if: github.event_name != 'schedule' && github.event_name != 'pull_request_review'
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+        with:
+          persist-credentials: false
+
+      - uses: actions/setup-python@a26af69be951a213d495a4c3e4e4022e16d87065 # v5
+        with:
+          python-version: "3.13"
+
+      - name: install pinned CI Python dependencies
+        run: python3 -m pip install --quiet -r .github/requirements-ci.txt
+
+      - name: ruff lint
+        run: ruff check .github/checks .agents/scripts tools consumers editors
+
+      - name: platform unit tests with coverage
+        run: |
+          python3 -m coverage run -m unittest discover -s tools -p 'test_*.py' -v
+          python3 -m coverage report
+
+      - name: science protocol unit tests
+        run: python3 -m unittest discover -s tools/science-protocol -p 'test_*.py' -v
+
+  layer0-oracles:
+    name: layer 0 deterministic oracles & custody
+    if: github.event_name != 'schedule'
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    permissions:
+      contents: read
+      pull-requests: read
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+        with:
+          ref: ${{ github.event.pull_request.head.sha || github.sha }}
+          fetch-depth: 0
+          persist-credentials: false
+
+      - name: resolve audit diff range and stage immutable base-branch oracles
+        id: audit-range
+        env:
+          EVENT_NAME: ${{ github.event_name }}
+          PR_BASE_SHA: ${{ github.event.pull_request.base.sha }}
+          PR_HEAD_SHA: ${{ github.event.pull_request.head.sha }}
+          PUSH_BEFORE_SHA: ${{ github.event.before }}
+          CURRENT_SHA: ${{ github.sha }}
+          DEFAULT_BRANCH: ${{ github.event.repository.default_branch }}
+        run: |
+          ZERO_SHA="0000000000000000000000000000000000000000"
+          if [ "$EVENT_NAME" = "pull_request" ] || [ "$EVENT_NAME" = "pull_request_review" ]; then
+            BASE_SHA="$PR_BASE_SHA"
+            HEAD_SHA="$PR_HEAD_SHA"
+            echo "mode=pr" >> "$GITHUB_OUTPUT"
+            echo "base=$BASE_SHA" >> "$GITHUB_OUTPUT"
+            echo "head=$HEAD_SHA" >> "$GITHUB_OUTPUT"
+            echo "range=${BASE_SHA}...${HEAD_SHA}" >> "$GITHUB_OUTPUT"
+          elif [ "$EVENT_NAME" = "push" ] && [ "$PUSH_BEFORE_SHA" != "$ZERO_SHA" ]; then
+            BEFORE_SHA="$PUSH_BEFORE_SHA"
+            if ! git cat-file -e "${BEFORE_SHA}^{commit}" 2>/dev/null; then
+              git fetch --no-tags --depth=1 origin "$BEFORE_SHA" 2>/dev/null || true
+            fi
+            if ! git cat-file -e "${BEFORE_SHA}^{commit}" 2>/dev/null; then
+              echo "ERROR: push before SHA $BEFORE_SHA unreachable (force-push history missing); refusing single-commit ~1 fallback" >&2
+              exit 1
+            fi
+            echo "mode=push" >> "$GITHUB_OUTPUT"
+            echo "base=$BEFORE_SHA" >> "$GITHUB_OUTPUT"
+            echo "head=$CURRENT_SHA" >> "$GITHUB_OUTPUT"
+            echo "range=${BEFORE_SHA}..${CURRENT_SHA}" >> "$GITHUB_OUTPUT"
+          else
+            BASE_SHA=""
+            if [ -n "$DEFAULT_BRANCH" ] && git rev-parse --verify "origin/$DEFAULT_BRANCH" >/dev/null 2>&1; then
+              BASE_SHA=$(git merge-base "origin/$DEFAULT_BRANCH" "$CURRENT_SHA" || true)
+            fi
+            if [ -z "$BASE_SHA" ]; then
+              BASE_SHA=$(git rev-list --max-parents=0 "$CURRENT_SHA" | head -n 1 || true)
+            fi
+            if [ -n "$BASE_SHA" ] && [ "$BASE_SHA" != "$CURRENT_SHA" ]; then
+              echo "mode=branch" >> "$GITHUB_OUTPUT"
+              echo "base=$BASE_SHA" >> "$GITHUB_OUTPUT"
+              echo "head=$CURRENT_SHA" >> "$GITHUB_OUTPUT"
+              echo "range=${BASE_SHA}..${CURRENT_SHA}" >> "$GITHUB_OUTPUT"
+            elif [ "$EVENT_NAME" = "workflow_dispatch" ] && git rev-parse --verify "${CURRENT_SHA}~1^{commit}" >/dev/null 2>&1; then
+              BASE_SHA=$(git rev-parse --verify "${CURRENT_SHA}~1^{commit}")
+              echo "mode=dispatch" >> "$GITHUB_OUTPUT"
+              echo "base=$BASE_SHA" >> "$GITHUB_OUTPUT"
+              echo "head=$CURRENT_SHA" >> "$GITHUB_OUTPUT"
+              echo "range=${BASE_SHA}..${CURRENT_SHA}" >> "$GITHUB_OUTPUT"
+            else
+              echo "ERROR: unable to resolve base commit for custody audit" >&2
+              exit 1
+            fi
+          fi
+          rm -rf "$RUNNER_TEMP/trusted-oracles" && mkdir -p "$RUNNER_TEMP/trusted-oracles"
+          TARGET_BASE=$(grep '^base=' "$GITHUB_OUTPUT" | tail -n 1 | cut -d= -f2-)
+          git cat-file -e "${TARGET_BASE}^{commit}" 2>/dev/null || git fetch --no-tags --depth=1 origin "$TARGET_BASE"
+          git archive "$TARGET_BASE" -- .github/checks | tar -x -C "$RUNNER_TEMP/trusted-oracles"
+          if git ls-tree -d "$TARGET_BASE" -- .agents/scripts | grep -q .; then
+            git archive "$TARGET_BASE" -- .agents/scripts | tar -x -C "$RUNNER_TEMP/trusted-oracles"
+            echo "has_base_scripts=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "has_base_scripts=false" >> "$GITHUB_OUTPUT"
+          fi
+
+      - uses: actions/setup-python@a26af69be951a213d495a4c3e4e4022e16d87065 # v5
+        with:
+          python-version: "3.13"
+
+      - name: install pinned CI Python dependencies
+        run: python3 -m pip install --quiet -r .github/requirements-ci.txt
+
+      - name: run graph, notation, symbolic math, style, and crossref oracles
+        env:
+          STOCHOLOGY_REPO_ROOT: ${{ github.workspace }}
+          HAS_BASE_SCRIPTS: ${{ steps.audit-range.outputs.has_base_scripts }}
+        run: |
+          ORACLE_SCRIPTS="$RUNNER_TEMP/trusted-oracles/.agents/scripts"
+          for s in check_graphs.py check_notation.py check_symbolic_math.py check_style_and_citations.py check_crossrefs.py; do
+            if [ -f "$ORACLE_SCRIPTS/$s" ]; then
+              python3 "$ORACLE_SCRIPTS/$s" --markdown
+            elif [ "$HAS_BASE_SCRIPTS" = "true" ]; then
+              echo "ERROR: missing base-branch oracle script $s" >&2; exit 1
+            else
+              python3 ".agents/scripts/$s" --markdown
+            fi
+          done
+
+      - name: verify newly added citations online
+        if: github.event_name == 'pull_request' || github.event_name == 'pull_request_review' || github.event_name == 'push' || github.event_name == 'workflow_dispatch'
+        env:
+          STOCHOLOGY_REPO_ROOT: ${{ github.workspace }}
+          AUDIT_RANGE: ${{ steps.audit-range.outputs.range }}
+          HAS_BASE_SCRIPTS: ${{ steps.audit-range.outputs.has_base_scripts }}
+        run: |
+          STYLE_SCRIPT="$RUNNER_TEMP/trusted-oracles/.agents/scripts/check_style_and_citations.py"
+          if [ ! -f "$STYLE_SCRIPT" ]; then
+            if [ "$HAS_BASE_SCRIPTS" = "true" ]; then echo "ERROR: missing base-branch check_style_and_citations.py" >&2; exit 1; fi
+            STYLE_SCRIPT=".agents/scripts/check_style_and_citations.py"
+          fi
+          if [ -n "$AUDIT_RANGE" ] && [ -n "$(git diff --name-only "$AUDIT_RANGE" -- 'book-src/*.md' 'book-src/figures/*.svg' 'AGENTS.md' 'README.md' 'CONTRIBUTING.md')" ]; then
+            python3 "$STYLE_SCRIPT" --verify-online --strict-online --citations-from-diff "$AUDIT_RANGE" --markdown
+          fi
+
+      # Solo-maintainer direct pushes and manual dispatches skip multi-reviewer PR custody enforcement; PRs and external runs still enforce it strictly.
+      - name: audit custody tiers, commit trailers, and anti-DoS bloat
+        if: (github.event_name != 'push' && github.event_name != 'workflow_dispatch') || github.actor != github.repository_owner
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          PR_NUM: ${{ github.event.pull_request.number }}
+          PR_AUTHOR: ${{ github.event.pull_request.user.login }}
+          PR_HEAD_SHA: ${{ github.event.pull_request.head.sha }}
+          STOCHOLOGY_REPO_ROOT: ${{ github.workspace }}
+          BASE_SHA: ${{ steps.audit-range.outputs.base }}
+          HEAD_SHA: ${{ steps.audit-range.outputs.head }}
+          HAS_BASE_SCRIPTS: ${{ steps.audit-range.outputs.has_base_scripts }}
+          AUDIT_MODE: ${{ steps.audit-range.outputs.mode }}
+          TARGET_BRANCH: ${{ github.ref_name }}
+        run: |
+          CUSTODY_SCRIPT="$RUNNER_TEMP/trusted-oracles/.agents/scripts/check_custody_provenance.py"
+          if [ ! -f "$CUSTODY_SCRIPT" ]; then
+            if [ "$HAS_BASE_SCRIPTS" = "true" ]; then echo "ERROR: missing base-branch check_custody_provenance.py" >&2; exit 1; fi
+            CUSTODY_SCRIPT=".agents/scripts/check_custody_provenance.py"
+          fi
+          if [ "$AUDIT_MODE" = "pr" ]; then
+            python3 "$CUSTODY_SCRIPT" --diff-ref "$BASE_SHA" --head-ref "$HEAD_SHA" --github-pr-api --strict-trailers --strict-bloat --markdown
+          else
+            git fetch --no-tags origin '+refs/pull/*/head:refs/remotes/origin/pr/*' 2>/dev/null || true
+            python3 "$CUSTODY_SCRIPT" --diff-ref "$BASE_SHA" --head-ref "$HEAD_SHA" --github-commit-pr-api --target-branch "$TARGET_BRANCH" --strict-trailers --strict-bloat --markdown
+          fi
+
+      - name: run trusted base-branch structure.py
+        if: github.event_name == 'pull_request_review'
+        run: |
+          rm -rf .github/checks && cp -r "$RUNNER_TEMP/trusted-oracles/.github/checks" .github/checks
+          python3 .github/checks/structure.py
+
+  core:
+    name: normative core
+    if: github.event_name != 'schedule' && github.event_name != 'pull_request_review'
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+        with:
+          persist-credentials: false
+
+      - uses: dtolnay/rust-toolchain@d915a31d3cb64096b97269d1c7dd6373c82e7d31 # master
+        with:
+          toolchain: stable
+          components: clippy, llvm-tools-preview
+
+      # The runner's /tmp is a tmpfs, and the linker dies there with a bus error:
+      # seven of the ten doctests never link (F7). Keep both the compiler's and
+      # cargo's temporary files on the runner's disk instead.
+      - name: temporary directory on disk
+        run: |
+          mkdir -p "$RUNNER_TEMP/rs-tmp"
+          echo "TMPDIR=$RUNNER_TEMP/rs-tmp" >> "$GITHUB_ENV"
+          echo "TMPDIR=$RUNNER_TEMP/rs-tmp"
+
+      # No external dependencies by contract: the workspace must build and test
+      # with the network unavailable, so the flag is not a convenience.
+      - name: workspace tests, offline
+        run: cargo test --offline
+
+      - name: core doctests, offline
+        run: cargo test --doc --offline -p stoch-core
+
+      - name: workspace clippy, offline
+        run: cargo clippy --workspace --all-targets --offline -- -D warnings
+
+      - uses: taiki-e/install-action@062d82859d20a0f57c83c675991076a8024f2d02 # v2
+        with:
+          tool: cargo-llvm-cov
+
+      - name: workspace coverage, offline
+        run: cargo llvm-cov --workspace --offline --ignore-filename-regex 'stoch-vectors/src/main\.rs' --lcov --output-path lcov.info --fail-under-lines 90
+
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
+        with:
+          name: rust-lcov
+          path: lcov.info
+          retention-days: 7
+
+  wasm:
+    name: wasm supply chain
+    if: github.event_name != 'schedule' && github.event_name != 'pull_request_review'
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+        with:
+          persist-credentials: false
+
+      - uses: actions/setup-python@a26af69be951a213d495a4c3e4e4022e16d87065 # v5
+        with:
+          python-version: "3.13"
+
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4
+        with:
+          node-version: "24"
+
+      # The gates read the module's bytes themselves; no wabt at all, so this
+      # job does not depend on a tool the runner happens not to ship.
+      - uses: dtolnay/rust-toolchain@d915a31d3cb64096b97269d1c7dd6373c82e7d31 # master
+        with:
+          toolchain: stable
+          targets: wasm32-unknown-unknown
+
+      # Same F7 as the core job, and the wasm build links through the same host
+      # linker: temporary files must not land on the runner's tmpfs.
+      - name: temporary directory on disk
+        run: |
+          mkdir -p "$RUNNER_TEMP/rs-tmp"
+          echo "TMPDIR=$RUNNER_TEMP/rs-tmp" >> "$GITHUB_ENV"
+          echo "TMPDIR=$RUNNER_TEMP/rs-tmp"
+
+      # C1-C6, C11-C14 of 03 §8, plus the rows that cannot be decided offline,
+      # each reported open with its reason and never as pass. Every cargo
+      # invocation inside the script runs `--offline --locked`, so the artifact
+      # is built against the committed `Cargo.lock` and never against a lock the
+      # runner re-resolved for itself.
+      - uses: $/.github/actions/stage-base-checks
+        with:
+          event-name: ${{ github.event_name }}
+          pr-base-sha: ${{ github.event.pull_request.base.sha }}
+          push-before-sha: ${{ github.event.before }}
+          ref-name: ${{ github.ref_name }}
+          default-branch: ${{ github.event.repository.default_branch }}
+          sha: ${{ github.sha }}
+
+      - name: release gates C1-C17 (trusted base-branch checks)
+        run: python3 .github/checks/wasm_gates.py
+
+      - name: wasm parity & mutation tests (Node 24, zero npm deps)
+        run: |
+          cargo build --release --offline --locked -p stoch-abi --target wasm32-unknown-unknown
+          node --test --experimental-test-coverage --test-coverage-lines=90 --test-coverage-branches=90 --test-coverage-functions=95 adapters/ts/adapter.test.ts adapters/ts/web_security.test.mjs
+          node adapters/ts/mutation.mjs
+          node consumers/node/run.mjs
+
+      - name: python & C11 native ABI consumer parity & mutation tests
+        run: |
+          cargo build --release --offline --locked -p stoch-abi
+          python3 -m unittest discover -s consumers/python -p 'test_*.py' -v
+          python3 consumers/python/run.py
+          python3 consumers/python/mutation.py
+          python3 consumers/c/mutation.py
+
+  adversarial-and-sanitizers:
+    name: proptest, host-workspace, sanitizers, miri & repro-aot
+    if: github.event_name != 'schedule' && github.event_name != 'pull_request_review'
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+        with:
+          persist-credentials: false
+
+      - uses: actions/setup-python@a26af69be951a213d495a4c3e4e4022e16d87065 # v5
+        with:
+          python-version: "3.13"
+
+      - uses: dtolnay/rust-toolchain@d915a31d3cb64096b97269d1c7dd6373c82e7d31 # master
+        with:
+          toolchain: nightly
+          components: miri, rust-src, clippy
+          targets: wasm32-unknown-unknown
+
+      - name: temporary directory on disk
+        run: |
+          mkdir -p "$RUNNER_TEMP/rs-tmp"
+          echo "TMPDIR=$RUNNER_TEMP/rs-tmp" >> "$GITHUB_ENV"
+
+      - name: build stoch-abi wasm artifact for Wasmtime parity
+        run: cargo build --release --offline --locked -p stoch-abi --target wasm32-unknown-unknown
+
+      - name: vendor locked host-workspace dependencies
+        run: cargo vendor --locked --manifest-path crates/host-workspace/Cargo.toml vendor-host
+
+      - name: clippy over host-workspace, offline
+        run: cargo clippy --manifest-path crates/host-workspace/Cargo.toml --offline --locked -- -D warnings
+
+      - name: property-based invariants, custody, host & wasmtime parity (host-workspace)
+        working-directory: crates/host-workspace
+        run: |
+          cargo test --offline --locked
+          cargo test --offline --locked -p stoch-host --features simulated-hsm-ffi
+          cargo test --doc --offline --locked -p stoch-host
+
+      - name: address sanitizer over HSM FFI seam (stoch-host)
+        working-directory: crates/host-workspace
+        env:
+          RUSTFLAGS: '-Z sanitizer=address --cfg curve25519_dalek_backend="serial"'
+        run: cargo +nightly test --offline --locked --target x86_64-unknown-linux-gnu -p stoch-host --features simulated-hsm-ffi --test host_integration hsm_ffi
+
+      - name: thread sanitizer over HSM FFI seam (stoch-host)
+        env:
+          RUSTFLAGS: '-Z sanitizer=thread --cfg curve25519_dalek_backend="serial"'
+        run: cargo +nightly test -Z build-std --locked --manifest-path crates/host-workspace/Cargo.toml --target-dir target/host-workspace-tsan --target x86_64-unknown-linux-gnu -p stoch-host --features simulated-hsm-ffi --test host_integration hsm_ffi
+
+      - name: miri over pointer ABI boundary (stoch-abi)
+        env:
+          MIRIFLAGS: -Zmiri-disable-isolation
+        run: cargo +nightly miri test --offline --locked -p stoch-abi --lib --test overlap --test port
+
+      - uses: $/.github/actions/stage-base-checks
+        with:
+          event-name: ${{ github.event_name }}
+          pr-base-sha: ${{ github.event.pull_request.base.sha }}
+          push-before-sha: ${{ github.event.before }}
+          ref-name: ${{ github.ref_name }}
+          default-branch: ${{ github.event.repository.default_branch }}
+          sha: ${{ github.sha }}
+
+      - name: deterministic AOT .wasm/.cwasm reproducibility & static Regime III-B gate (trusted base checks)
+        run: python3 .github/checks/repro_aot.py
+
+  render:
+    name: render
+    if: github.event_name != 'schedule' && github.event_name != 'pull_request_review'
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+        with:
+          persist-credentials: false
+
+      - uses: peaceiris/actions-mdbook@ee69d230fe19748b7abf22df32acaa93833fad08 # v2
+        with:
+          mdbook-version: "0.5.3"
+
+      - name: build the book
+        run: mdbook build
+
+      # §V-8 reads the built pages, so it runs here and not in the structure job.
+      - uses: $/.github/actions/stage-base-checks
+        with:
+          event-name: ${{ github.event_name }}
+          pr-base-sha: ${{ github.event.pull_request.base.sha }}
+          push-before-sha: ${{ github.event.before }}
+          ref-name: ${{ github.ref_name }}
+          default-branch: ${{ github.event.repository.default_branch }}
+          sha: ${{ github.sha }}
+
+      - name: trusted base-branch surface & pdf checks (§V-8)
+        run: |
+          python3 .github/checks/surface.py book
+          python3 .github/checks/build_pdf.py book book/stochology.pdf
+
+      # Same hand-carry as the publish job: the artifact must render its formulas offline too.
+      - name: vendored typesetting payload
+        run: cp -r theme/mathjax book/mathjax
+
+      - name: pwa assets
+        run: |
+          cp -r theme/pwa/. book/
+          cp theme/favicon.svg book/favicon.svg
+
+      - name: every chapter reaches a page
+        run: |
+          entries=$(grep -c '^\- \[' book-src/SUMMARY.md)
+          pages=$(find book -name '*.html' | wc -l)
+          echo "summary entries: $entries, html pages: $pages"
+          if [ "$pages" -lt "$entries" ]; then
+            echo "fewer pages than table-of-contents entries" >&2
+            exit 1
+          fi
+
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
+        with:
+          name: book
+          path: book
+          retention-days: 7
+
+  web-e2e-librewolf:
+    name: web e2e (librewolf)
+    if: github.event_name != 'schedule' && github.event_name != 'pull_request_review'
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+        with:
+          persist-credentials: false
+
+      - uses: actions/setup-python@a26af69be951a213d495a4c3e4e4022e16d87065 # v5
+        with:
+          python-version: "3.13"
+
+      - uses: peaceiris/actions-mdbook@ee69d230fe19748b7abf22df32acaa93833fad08 # v2
+        with:
+          mdbook-version: "0.5.3"
+
+      - uses: dtolnay/rust-toolchain@d915a31d3cb64096b97269d1c7dd6373c82e7d31 # master
+        with:
+          toolchain: stable
+          targets: wasm32-unknown-unknown
+
+      - name: install LibreWolf via official extrepo
+        env:
+          DEBIAN_FRONTEND: noninteractive
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y --no-install-recommends extrepo
+          sudo extrepo enable librewolf
+          sudo apt-get update
+          sudo apt-get install -y --no-install-recommends librewolf
+          librewolf --version
+
+      - name: build and hydrate web book (en, pt-BR, ar, ja)
+        run: |
+          mkdir -p "$RUNNER_TEMP/rs-tmp"
+          mdbook build
+          TMPDIR="$RUNNER_TEMP/rs-tmp" CARGO_PROFILE_RELEASE_STRIP=symbols python3 tools/build_web_assets.py book --build-wasm
+          cp theme/tokens.css book/theme/tokens.css
+          python3 .github/checks/build_translated_pdfs.py --out-dir book --langs pt-BR,ar,ja --web-only --jobs 3
+          for lang in pt-BR ar ja; do
+            cp theme/pwa/manifest.webmanifest "book/${lang}/manifest.webmanifest"
+            cp theme/pwa/spectrum.js "book/${lang}/spectrum.js"
+            cp theme/favicon.svg "book/${lang}/favicon.svg"
+            mkdir -p "book/${lang}/icons"
+            cp -r theme/pwa/icons/. "book/${lang}/icons/"
+          done
+
+      - name: run LibreWolf E2E suite
+        run: python3 tools/e2e_web.py --engine librewolf --book-dir book
+
+  web-e2e-chromium:
+    name: web e2e (chromium)
+    if: github.event_name != 'schedule' && github.event_name != 'pull_request_review'
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+        with:
+          persist-credentials: false
+
+      - uses: actions/setup-python@a26af69be951a213d495a4c3e4e4022e16d87065 # v5
+        with:
+          python-version: "3.13"
+
+      - uses: peaceiris/actions-mdbook@ee69d230fe19748b7abf22df32acaa93833fad08 # v2
+        with:
+          mdbook-version: "0.5.3"
+
+      - uses: dtolnay/rust-toolchain@d915a31d3cb64096b97269d1c7dd6373c82e7d31 # master
+        with:
+          toolchain: stable
+          targets: wasm32-unknown-unknown
+
+      - name: verify Chromium / Google Chrome
+        env:
+          DEBIAN_FRONTEND: noninteractive
+        run: |
+          if ! command -v google-chrome >/dev/null 2>&1 && ! command -v chromium >/dev/null 2>&1 && ! command -v chromium-browser >/dev/null 2>&1; then
+            sudo apt-get update
+            sudo apt-get install -y --no-install-recommends chromium-browser
+          fi
+          CHROME_BIN="$(command -v google-chrome || command -v chromium || command -v chromium-browser)"
+          "$CHROME_BIN" --version
+
+      - name: build and hydrate web book (en, pt-BR, ar, ja)
+        run: |
+          mkdir -p "$RUNNER_TEMP/rs-tmp"
+          mdbook build
+          TMPDIR="$RUNNER_TEMP/rs-tmp" CARGO_PROFILE_RELEASE_STRIP=symbols python3 tools/build_web_assets.py book --build-wasm
+          cp theme/tokens.css book/theme/tokens.css
+          python3 .github/checks/build_translated_pdfs.py --out-dir book --langs pt-BR,ar,ja --web-only --jobs 3
+          for lang in pt-BR ar ja; do
+            cp theme/pwa/manifest.webmanifest "book/${lang}/manifest.webmanifest"
+            cp theme/pwa/spectrum.js "book/${lang}/spectrum.js"
+            cp theme/favicon.svg "book/${lang}/favicon.svg"
+            mkdir -p "book/${lang}/icons"
+            cp -r theme/pwa/icons/. "book/${lang}/icons/"
+          done
+
+      - name: run Chromium E2E suite
+        run: python3 tools/e2e_web.py --engine chromium --book-dir book
+
+  online-citations:
+    name: external DOI resolution sweep
+    if: github.event_name == 'schedule'
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+        with:
+          persist-credentials: false
+
+      - uses: actions/setup-python@a26af69be951a213d495a4c3e4e4022e16d87065 # v5
+        with:
+          python-version: "3.13"
+
+      - name: verify Appendix C DOI URLs online
+        run: python3 .agents/scripts/check_style_and_citations.py --verify-online --strict-online --markdown
+
+  lean:
+    name: lean 4 formal invariants
+    if: github.event_name != 'schedule' && github.event_name != 'pull_request_review'
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+        with:
+          persist-credentials: false
+
+      - uses: actions/setup-python@a26af69be951a213d495a4c3e4e4022e16d87065 # v5
+        with:
+          python-version: "3.13"
+
+      - name: cache elan and lake build
+        uses: actions/cache@0057852bfaa89a56745cba8c7296529d2fc39830 # v4
+        with:
+          path: |
+            ~/.elan
+            formal/lean/.lake/build
+          key: lean-${{ runner.os }}-${{ hashFiles('formal/lean/lean-toolchain') }}-${{ hashFiles('formal/lean/lakefile.toml', 'formal/lean/**/*.lean') }}
+          restore-keys: |
+            lean-${{ runner.os }}-${{ hashFiles('formal/lean/lean-toolchain') }}-
+
+      - name: install elan from formal/lean/lean-toolchain
+        uses: $/.github/actions/setup-lean
+        with:
+          toolchain-file: formal/lean/lean-toolchain
+
+      - name: build lean libraries with warnings as errors
+        run: |
+          export PATH="$HOME/.elan/bin:$PATH"
+          cd formal/lean && lake build --wfail
+
+      - name: audit lean axioms
+        run: |
+          export PATH="$HOME/.elan/bin:$PATH"
+          cd formal/lean && lake env lean CheckAxioms.lean
+
+      - name: verify formal invariants oracle
+        run: |
+          export PATH="$HOME/.elan/bin:$PATH"
+          python3 .agents/scripts/verify_formal_invariants.py
+
+  lean-mathlib:
+    name: lean 4 mathlib proofs
+    if: github.event_name != 'schedule' && github.event_name != 'pull_request_review'
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+        with:
+          persist-credentials: false
+
+      - name: cache elan and lake-mathlib build
+        uses: actions/cache@0057852bfaa89a56745cba8c7296529d2fc39830 # v4
+        with:
+          path: |
+            ~/.elan
+            formal/lean-mathlib/.lake/build
+          key: lean-mathlib-${{ runner.os }}-${{ hashFiles('formal/lean-mathlib/lean-toolchain') }}-${{ hashFiles('formal/lean-mathlib/lakefile.toml', 'formal/lean-mathlib/lake-manifest.json', 'formal/lean-mathlib/**/*.lean') }}
+          restore-keys: |
+            lean-mathlib-${{ runner.os }}-${{ hashFiles('formal/lean-mathlib/lean-toolchain') }}-
+
+      - name: install elan from formal/lean-mathlib/lean-toolchain
+        uses: $/.github/actions/setup-lean
+        with:
+          toolchain-file: formal/lean-mathlib/lean-toolchain
+
+      - name: fetch mathlib cache, build with warnings as errors, and audit axioms
+        run: |
+          export PATH="$HOME/.elan/bin:$PATH"
+          cd formal/lean-mathlib && lake exe cache get && lake build --wfail && lake env lean CheckAxiomsMathlib.lean
+
+  kani-pure-tcb:
+    name: kani formal verification (pure-tcb)
+    if: github.event_name != 'schedule' && github.event_name != 'pull_request_review'
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+        with:
+          persist-credentials: false
+
+      - uses: dtolnay/rust-toolchain@d915a31d3cb64096b97269d1c7dd6373c82e7d31 # master
+        with:
+          toolchain: stable
+
+      - name: temporary directory on disk
+        run: |
+          mkdir -p "$RUNNER_TEMP/rs-tmp"
+          echo "TMPDIR=$RUNNER_TEMP/rs-tmp" >> "$GITHUB_ENV"
+
+      - name: cache kani verifier toolchain
+        id: kani-cache
+        uses: actions/cache@0057852bfaa89a56745cba8c7296529d2fc39830 # v4
+        with:
+          path: |
+            ~/.kani
+            ~/.cargo/bin/cargo-kani
+            ~/.cargo/bin/kani
+            ~/.rustup/toolchains/nightly-*
+          key: kani-0.68.0-v2-${{ runner.os }}-x64
+
+      - name: ensure kani verifier and toolchain (pinned 0.68.0)
+        run: |
+          if ! command -v cargo-kani >/dev/null 2>&1; then
+            cargo install --locked kani-verifier --version 0.68.0
+          fi
+          if [ ! -x "$HOME/.kani/kani-0.68.0/toolchain/bin/cargo" ]; then
+            cargo kani setup
+          fi
+
+      - name: verify pure-tcb harnesses offline
+        env:
+          CARGO_NET_OFFLINE: "true"
+        run: |
+          cargo kani -p stoch-core --harness verify_probe_fraction_total_and_bounded
+          cargo kani -p stoch-abi \
+            --harness verify_admissible_rejects_null_misaligned_and_guard_overlap \
+            --harness verify_step_at_null_and_valid_roundtrip \
+            --harness verify_diagnose_at_length_bounds
+
+  kani-host-ffi:
+    name: kani formal verification (host-ffi)
+    if: github.event_name != 'schedule' && github.event_name != 'pull_request_review'
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+        with:
+          persist-credentials: false
+
+      - uses: dtolnay/rust-toolchain@d915a31d3cb64096b97269d1c7dd6373c82e7d31 # master
+        with:
+          toolchain: stable
+
+      - name: temporary directory on disk
+        run: |
+          mkdir -p "$RUNNER_TEMP/rs-tmp"
+          echo "TMPDIR=$RUNNER_TEMP/rs-tmp" >> "$GITHUB_ENV"
+
+      - name: cache kani verifier toolchain
+        id: kani-cache
+        uses: actions/cache@0057852bfaa89a56745cba8c7296529d2fc39830 # v4
+        with:
+          path: |
+            ~/.kani
+            ~/.cargo/bin/cargo-kani
+            ~/.cargo/bin/kani
+            ~/.rustup/toolchains/nightly-*
+          key: kani-0.68.0-v2-${{ runner.os }}-x64
+
+      - name: ensure kani verifier and toolchain (pinned 0.68.0)
+        run: |
+          if ! command -v cargo-kani >/dev/null 2>&1; then
+            cargo install --locked kani-verifier --version 0.68.0
+          fi
+          if [ ! -x "$HOME/.kani/kani-0.68.0/toolchain/bin/cargo" ]; then
+            cargo kani setup
+          fi
+
+      - name: vendor locked host-workspace dependencies
+        run: cargo vendor --locked --manifest-path crates/host-workspace/Cargo.toml vendor-host
+
+      - name: verify HSM FFI boundary harnesses offline with SlotKey abstraction
+        working-directory: crates/host-workspace
+        env:
+          CARGO_NET_OFFLINE: "true"
+        run: |
+          cargo kani -p stoch-host --features simulated-hsm-ffi \
+            --harness verify_hsm_null_and_length_guards \
+            --harness verify_hsm_slot_lifecycle_and_fault_glitch
+
+  categorical-mutants:
+    name: categorical mutation audit (schedule)
+    if: github.event_name == 'schedule' || github.event_name == 'workflow_dispatch'
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+        with:
+          persist-credentials: false
+
+      - uses: dtolnay/rust-toolchain@d915a31d3cb64096b97269d1c7dd6373c82e7d31 # master
+        with:
+          toolchain: stable
+
+      - uses: taiki-e/install-action@062d82859d20a0f57c83c675991076a8024f2d02 # v2
+        with:
+          tool: cargo-mutants
+
+      - name: temporary directory on disk
+        run: |
+          mkdir -p "$RUNNER_TEMP/rs-tmp"
+          echo "TMPDIR=$RUNNER_TEMP/rs-tmp" >> "$GITHUB_ENV"
+
+      - name: vendor locked host-workspace dependencies
+        run: cargo vendor --locked --manifest-path crates/host-workspace/Cargo.toml vendor-host
+
+      - name: run categorical mutation audit without scalar scores
+        run: |
+          mkdir -p mutants-out-pure mutants-out-host
+          set +e
+          cargo mutants -C --offline -j 2 \
+            -f crates/stoch-math/src/paraconsistent.rs \
+            -f crates/stoch-crdt/src/witness.rs \
+            --exclude-re 'kani_proofs' \
+            --output mutants-out-pure
+          pure_rc=$?
+          (
+            cd crates/host-workspace && \
+            cargo mutants --in-place -C --offline -C --locked \
+              -p stoch-host --features simulated-hsm-ffi \
+              -f stoch-host/src/hsm.rs \
+              --exclude-re 'kani_proofs' \
+              --output ../../mutants-out-host
+          )
+          host_rc=$?
+          set -e
+          echo "=== Surviving (missed) mutants — categorical list (zero scalar score) ==="
+          for f in mutants-out-pure/mutants.out/missed.txt mutants-out-host/mutants.out/missed.txt; do
+            if [ -f "$f" ]; then
+              echo "--- $f ---"
+              cat "$f"
+            fi
+          done
+          for f in mutants-out-pure/mutants.out/timeout.txt mutants-out-host/mutants.out/timeout.txt; do
+            if [ -f "$f" ]; then
+              echo "--- $f ---"
+              cat "$f"
+            fi
+          done
+          if [ -s mutants-out-pure/mutants.out/missed.txt ] || [ -s mutants-out-host/mutants.out/missed.txt ]; then
+            echo "ERROR: named surviving mutants detected (Leontief fail)" >&2
+            exit 1
+          fi
+          if [ "$pure_rc" -ne 0 ] || [ "$host_rc" -ne 0 ]; then
+            echo "ERROR: cargo-mutants exited with pure_rc=$pure_rc host_rc=$host_rc" >&2
+            exit 1
+          fi
+
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
+        if: always()
+        with:
+          name: categorical-mutants-report
+          path: |
+            mutants-out-pure/mutants.out
+            mutants-out-host/mutants.out
+          retention-days: 7

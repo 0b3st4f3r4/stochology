@@ -1,0 +1,384 @@
+name: pages
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - "book-src/**"
+      - "book.toml"
+      - "CITATION.cff"
+      - "mathjax.js"
+      - "theme/**"
+      - "translations/**"
+      - ".github/checks/build_pdf.py"
+      - ".github/checks/build_translated_pdfs.py"
+      - ".github/checks/pdf_base.css"
+      - ".github/checks/_pdf_tex.py"
+      - ".github/checks/_pdf_binary.py"
+      - ".github/checks/_pdf_covers.py"
+      - ".github/checks/publishing.toml"
+      - ".github/checks/chrome-en.toml"
+      - ".github/workflows/pages.yml"
+      - "tools/e2e_web.py"
+      - "tools/pages_rollback.py"
+  workflow_dispatch:
+    inputs:
+      verify_only:
+        description: "Run live E2E against https://stochology.org only (skip build & deploy)"
+        type: boolean
+        default: false
+      rollback_on_failure:
+        description: "Automatically roll back to previous live version if post-deploy E2E fails"
+        type: boolean
+        default: true
+
+permissions:
+  contents: read
+
+concurrency:
+  group: pages-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  build:
+    name: build the book
+    if: inputs.verify_only != true
+    runs-on: ubuntu-latest
+    timeout-minutes: 85
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+        with:
+          persist-credentials: false
+
+      - uses: actions/setup-python@a26af69be951a213d495a4c3e4e4022e16d87065 # v5
+        with:
+          python-version: "3.13"
+
+      - name: install multilingual Noto fonts and PDF optimizer
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y --no-install-recommends fonts-noto-cjk fonts-noto-core fonts-noto-extra mupdf-tools
+          fc-cache -fv
+
+      - uses: peaceiris/actions-mdbook@ee69d230fe19748b7abf22df32acaa93833fad08 # v2
+        with:
+          mdbook-version: "0.5.3"
+
+      - uses: dtolnay/rust-toolchain@d915a31d3cb64096b97269d1c7dd6373c82e7d31 # master
+        with:
+          toolchain: stable
+          targets: wasm32-unknown-unknown
+
+      - name: render
+        run: mdbook build
+
+      - name: web modules, data indexes & normative WASM kernel
+        run: |
+          mkdir -p "${RUNNER_TEMP:-/tmp}/rs-tmp"
+          TMPDIR="${RUNNER_TEMP:-/tmp}/rs-tmp" CARGO_PROFILE_RELEASE_STRIP=symbols python3 tools/build_web_assets.py book --build-wasm
+
+      - name: english pdf edition
+        run: python3 .github/checks/build_pdf.py book book/stochology.pdf
+
+      - name: legacy stable asset names
+        run: |
+          cp mathjax.js book/mathjax.js
+          mkdir -p book/theme
+          cp theme/tokens.css book/theme/tokens.css
+          cp theme/book.css book/theme/book.css
+
+      # mdBook publishes the files it knows about, not the theme directory's contents, so the
+      # vendored typesetting payload travels by hand. It has to travel: the page's formulas must
+      # resolve from this origin, not from a CDN that may be unreachable when a reader arrives.
+      - name: vendored typesetting payload
+        run: cp -r theme/mathjax book/mathjax
+
+      - name: pwa assets
+        run: |
+          cp -r theme/pwa/. book/
+          cp theme/favicon.svg book/favicon.svg
+
+      - name: custom domain
+        run: |
+          python3 - <<'PY' >> "$GITHUB_ENV"
+          import tomllib
+          with open(".github/checks/publishing.toml", "rb") as f:
+              pub = tomllib.load(f)
+          print(f"SITE_DOMAIN={pub['site']['domain']}")
+          print(f"ALL_LANGS={' '.join(pub['languages']['all'])}")
+          PY
+
+      - name: write CNAME
+        run: printf '%s\n' "$SITE_DOMAIN" > book/CNAME
+
+      - name: write deploy metadata stamp
+        env:
+          DEPLOY_COMMIT: ${{ github.sha }}
+          DEPLOY_RUN_ID: ${{ github.run_id }}
+        run: |
+          python3 - <<'PY'
+          import json, os, time
+          meta = {
+              "commit": os.environ["DEPLOY_COMMIT"],
+              "run_id": os.environ["DEPLOY_RUN_ID"],
+              "built_at_utc": time.strftime("%Y-%m-%dT%H:%M:%SZ", time.gmtime()),
+          }
+          with open("book/assets/deploy-meta.json", "w", encoding="utf-8") as fh:
+              json.dump(meta, fh, indent=2)
+          PY
+
+      - name: translated web and pdf editions
+        timeout-minutes: 60
+        run: python3 .github/checks/build_translated_pdfs.py --out-dir book --jobs 2
+
+      - name: pwa assets for translated editions
+        run: |
+          for lang in $ALL_LANGS; do
+            cp theme/pwa/manifest.webmanifest "book/${lang}/manifest.webmanifest"
+            cp theme/pwa/spectrum.js "book/${lang}/spectrum.js"
+            cp theme/favicon.svg "book/${lang}/favicon.svg"
+            mkdir -p "book/${lang}/icons"
+            cp -r theme/pwa/icons/. "book/${lang}/icons/"
+          done
+
+      - name: every source reaches a page
+        run: |
+          fail=0
+          check() {
+            if [ -s "$1" ]; then echo "ok   $1"; else echo "FAIL $1"; fail=1; fi
+          }
+          check book/index.html
+          check book/stochology.pdf
+          check book/fonts/noto-sans-devanagari.woff2
+          for lang in $ALL_LANGS; do
+            check "book/${lang}/index.html"
+            check "book/${lang}/plates/opening-plate.jpg"
+            check "book/${lang}/fonts/noto-sans-devanagari.woff2"
+            check "book/${lang}/manifest.webmanifest"
+            check "book/${lang}/spectrum.js"
+            check "book/${lang}/icons/apple-touch-icon.png"
+            check "book/stochology-${lang}.pdf"
+          done
+          check book/mathjax.js
+          check book/spectrum.js
+          check book/theme/tokens.css
+          check book/theme/book.css
+          check book/favicon.svg
+          check book/manifest.webmanifest
+          check book/sw.js
+          check book/offline.html
+          check book/icons/icon-192.png
+          check book/icons/icon-512.png
+          check book/icons/icon-maskable-512.png
+          check book/icons/apple-touch-icon.png
+          check book/CNAME
+          check book/figures/fig-41-three-regimes.svg
+          check book/appendix-e-lexicon.html
+          check book/appendix-f-manuscript-audit.html
+          check book/appendix-g-glossary.html
+          check book/mathjax/tex-chtml.js
+          check book/mathjax/output/chtml/fonts/woff-v2/MathJax_Main-Regular.woff
+          check book/assets/stoch_abi.wasm
+          check book/assets/data/atlas.json
+          check book/assets/data/provenance.json
+          check book/assets/modules/i18n.js
+          check book/assets/deploy-meta.json
+          if grep -qx "$SITE_DOMAIN" book/CNAME; then
+            echo "ok   custom domain value"
+          else
+            echo "FAIL custom domain value: $(cat book/CNAME 2>&1)"
+            fail=1
+          fi
+          for src in book-src/[0-9][0-9]-*.md book-src/appendix-*.md; do
+            page="book/$(basename "${src%.md}").html"
+            if [ ! -s "$page" ]; then echo "FAIL missing $page"; fail=1;
+            elif ! grep -q "<main>" "$page"; then echo "FAIL no <main> in $page"; fail=1;
+            fi
+          done
+          echo "sources: $(ls book-src/[0-9][0-9]-*.md book-src/appendix-*.md | wc -l)"
+          exit "$fail"
+
+      - uses: actions/configure-pages@983d7736d9b0ae728b81ab479565c72886d7745b # v5
+
+      - name: install LibreWolf & verify Chromium for pre-deploy E2E
+        env:
+          DEBIAN_FRONTEND: noninteractive
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y --no-install-recommends extrepo
+          sudo extrepo enable librewolf
+          sudo apt-get update
+          sudo apt-get install -y --no-install-recommends librewolf
+          if ! command -v google-chrome >/dev/null 2>&1 && ! command -v chromium >/dev/null 2>&1 && ! command -v chromium-browser >/dev/null 2>&1; then
+            sudo apt-get install -y --no-install-recommends chromium-browser
+          fi
+          librewolf --version
+          CHROME_BIN="$(command -v google-chrome || command -v chromium || command -v chromium-browser)"
+          "$CHROME_BIN" --version
+
+      - name: pre-deploy E2E gate (LibreWolf + Chromium on built book/)
+        run: python3 tools/e2e_web.py --engine all --book-dir book
+
+      - uses: actions/upload-pages-artifact@7b1f4a764d45c48632c6b24a0339c27f5614fb0b # v4
+        with:
+          path: ./book
+          retention-days: 30
+
+  deploy:
+    name: publish to stochology.org
+    if: github.ref == 'refs/heads/main' && inputs.verify_only != true
+    needs: build
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      actions: read
+      pages: write
+      id-token: write
+    outputs:
+      page_url: ${{ steps.deployment.outputs.page_url }}
+      previous_run_id: ${{ steps.prev.outputs.previous_run_id }}
+      previous_commit: ${{ steps.prev.outputs.previous_commit }}
+      previous_artifact_id: ${{ steps.prev.outputs.previous_artifact_id }}
+      previous_artifact_url: ${{ steps.prev.outputs.previous_artifact_url }}
+      deployed_commit: ${{ steps.prev.outputs.deployed_commit }}
+      deployed_run_id: ${{ steps.prev.outputs.deployed_run_id }}
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+        with:
+          persist-credentials: false
+
+      - uses: actions/setup-python@a26af69be951a213d495a4c3e4e4022e16d87065 # v5
+        with:
+          python-version: "3.13"
+
+      - name: capture currently online artifact for rollback
+        id: prev
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          REPO: ${{ github.repository }}
+          CURRENT_RUN_ID: ${{ github.run_id }}
+          DEPLOYED_COMMIT: ${{ github.sha }}
+        run: |
+          python3 tools/pages_rollback.py capture \
+            --repo "$REPO" \
+            --site-url https://stochology.org \
+            --current-run-id "$CURRENT_RUN_ID" \
+            --github-output "$GITHUB_OUTPUT"
+          printf 'deployed_commit=%s\n' "$DEPLOYED_COMMIT" >> "$GITHUB_OUTPUT"
+          printf 'deployed_run_id=%s\n' "$CURRENT_RUN_ID" >> "$GITHUB_OUTPUT"
+
+      - id: deployment
+        uses: actions/deploy-pages@d6db90164ac5ed86f2b6aed7e0febac5b3c0c03e # v4
+
+  verify-live:
+    name: verify live https://stochology.org
+    needs: [build, deploy]
+    if: always() && (inputs.verify_only == true || needs.deploy.result == 'success')
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+        with:
+          persist-credentials: false
+
+      - uses: actions/setup-python@a26af69be951a213d495a4c3e4e4022e16d87065 # v5
+        with:
+          python-version: "3.13"
+
+      - name: install LibreWolf & verify Chromium
+        env:
+          DEBIAN_FRONTEND: noninteractive
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y --no-install-recommends extrepo
+          sudo extrepo enable librewolf
+          sudo apt-get update
+          sudo apt-get install -y --no-install-recommends librewolf
+          if ! command -v google-chrome >/dev/null 2>&1 && ! command -v chromium >/dev/null 2>&1 && ! command -v chromium-browser >/dev/null 2>&1; then
+            sudo apt-get install -y --no-install-recommends chromium-browser
+          fi
+          librewolf --version
+          CHROME_BIN="$(command -v google-chrome || command -v chromium || command -v chromium-browser)"
+          "$CHROME_BIN" --version
+
+      - name: run live E2E suite against https://stochology.org
+        env:
+          VERIFY_ONLY: ${{ inputs.verify_only == true && 'true' || 'false' }}
+          EXPECT_COMMIT: ${{ needs.deploy.outputs.deployed_commit }}
+          EXPECT_RUN_ID: ${{ needs.deploy.outputs.deployed_run_id }}
+        run: |
+          if [ "$VERIFY_ONLY" = "true" ] || [ -z "$EXPECT_COMMIT" ]; then
+            python3 tools/e2e_web.py --engine all --production
+          else
+            python3 tools/e2e_web.py --engine all --production \
+              --expect-commit "$EXPECT_COMMIT" \
+              --expect-run-id "$EXPECT_RUN_ID" \
+              --wait-deploy-s 180
+          fi
+
+  rollback:
+    name: rollback stochology.org to previous live version
+    needs: [deploy, verify-live]
+    if: always() && needs.deploy.result == 'success' && needs.verify-live.result == 'failure' && (github.event_name != 'workflow_dispatch' || inputs.rollback_on_failure != false)
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    permissions:
+      contents: read
+      actions: read
+      pages: write
+      id-token: write
+    environment:
+      name: github-pages
+      url: ${{ steps.rollback_deploy.outputs.page_url }}
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+        with:
+          persist-credentials: false
+
+      - uses: actions/setup-python@a26af69be951a213d495a4c3e4e4022e16d87065 # v5
+        with:
+          python-version: "3.13"
+
+      - name: restore previous live pages artifact
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          PREV_ARTIFACT_URL: ${{ needs.deploy.outputs.previous_artifact_url }}
+          PREV_RUN_ID: ${{ needs.deploy.outputs.previous_run_id }}
+          PREV_COMMIT: ${{ needs.deploy.outputs.previous_commit }}
+        run: |
+          if [ -z "$PREV_ARTIFACT_URL" ]; then
+            echo "ERROR: No prior GitHub Pages artifact URL captured; cannot perform automatic rollback." >&2
+            exit 1
+          fi
+          echo "Rolling back to run_id=$PREV_RUN_ID commit=$PREV_COMMIT"
+          python3 tools/pages_rollback.py restore \
+            --artifact-url "$PREV_ARTIFACT_URL" \
+            --out-dir rollback-book \
+            --expected-domain stochology.org
+
+      - uses: actions/upload-pages-artifact@7b1f4a764d45c48632c6b24a0339c27f5614fb0b # v4
+        with:
+          name: github-pages-rollback
+          path: ./rollback-book
+          retention-days: 30
+
+      - id: rollback_deploy
+        uses: actions/deploy-pages@d6db90164ac5ed86f2b6aed7e0febac5b3c0c03e # v4
+        with:
+          artifact_name: github-pages-rollback
+
+      - name: verify stochology.org restored to previous version
+        env:
+          PREV_RUN_ID: ${{ needs.deploy.outputs.previous_run_id }}
+          PREV_COMMIT: ${{ needs.deploy.outputs.previous_commit }}
+        run: |
+          python3 tools/pages_rollback.py verify-restored \
+            --site-url https://stochology.org \
+            --expect-run-id "$PREV_RUN_ID" \
+            --expect-commit "$PREV_COMMIT" \
+            --wait-s 180

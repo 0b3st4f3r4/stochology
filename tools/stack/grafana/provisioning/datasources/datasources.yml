@@ -1,0 +1,45 @@
+apiVersion: 1
+
+deleteDatasources:
+  - name: Stochology Graph (Neo4j 5 HTTP)
+    orgId: 1
+  - name: Stochology Neo4j
+    orgId: 1
+  - name: Stochology Logs (Grafana Loki)
+    orgId: 1
+  - name: Stochology Prometheus
+    orgId: 1
+
+datasources:
+  - name: Stochology Lakehouse (PostgreSQL + pgvector)
+    uid: stochology-pg
+    type: postgres
+    access: proxy
+    url: stochology-postgres:5432
+    user: $__env{POSTGRES_USER}
+    database: $__env{POSTGRES_DB}
+    isDefault: true
+    editable: true
+    jsonData:
+      database: $__env{POSTGRES_DB}
+      sslmode: disable
+      maxOpenConns: 20
+      maxIdleConns: 5
+      connMaxLifetime: 14400
+      postgresVersion: 1700
+      timescaledb: false
+    secureJsonData:
+      password: $__env{POSTGRES_PASSWORD}
+
+  - name: Stochology Federated Query Gateway
+    uid: stochology-query-gateway
+    type: yesoreyeram-infinity-datasource
+    access: proxy
+    url: http://stochology-query-gateway:8088
+    editable: true
+    jsonData:
+      auth_method: none
+      customHealthCheckEnabled: true
+      customHealthCheckUrl: http://stochology-query-gateway:8088/health
+      allowedHosts:
+        - http://stochology-query-gateway:8088

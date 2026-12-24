@@ -1,0 +1,197 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1220" height="760" viewBox="0 0 1220 760" fill="none" role="img" aria-labelledby="title-fig-41-regimes">
+  <title id="title-fig-41-regimes">Decision procedure of the three regimes of action under opacity</title>
+  <defs>
+    <marker id="r-sky" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6.5" markerHeight="6.5" orient="auto">
+      <path d="M 0 1 L 9 5 L 0 9 z" fill="var(--sky)"/>
+    </marker>
+    <marker id="r-emerald" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6.5" markerHeight="6.5" orient="auto">
+      <path d="M 0 1 L 9 5 L 0 9 z" fill="var(--emerald)"/>
+    </marker>
+    <marker id="r-amber" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6.5" markerHeight="6.5" orient="auto">
+      <path d="M 0 1 L 9 5 L 0 9 z" fill="var(--amber)"/>
+    </marker>
+    <marker id="r-rose" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6.5" markerHeight="6.5" orient="auto">
+      <path d="M 0 1 L 9 5 L 0 9 z" fill="var(--rose)"/>
+    </marker>
+  <style>
+    svg:root {
+      color-scheme: light dark;
+      --font-sans: "Inter", "Open Sans", system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+      --mono-font: "JetBrains Mono", "Source Code Pro", ui-monospace, "Cascadia Code", Menlo, Consolas, monospace;
+      --canvas: #ffffff;
+      --ink: #0f172a;
+      --muted: #475569;
+      --surface: #ffffff;
+      --elevated: #f1f5f9;
+      --border: #cbd5e1;
+      --sky: #1d4ed8;
+      --sky-bg: #dbeafe;
+      --emerald: #047857;
+      --emerald-bg: #d1fae5;
+      --amber: #b45309;
+      --amber-bg: #fef3c7;
+      --rose: #be123c;
+      --rose-bg: #ffe4e6;
+    }
+    @media (prefers-color-scheme: dark) {
+      svg:root {
+        --canvas: #0f1626;
+        --ink: #e2e8f0;
+        --muted: #94a3b8;
+        --surface: #0f1626;
+        --elevated: #162036;
+        --border: #1e2d4a;
+        --sky: #38bdf8;
+        --sky-bg: #0c2644;
+        --emerald: #34d399;
+        --emerald-bg: #092e26;
+        --amber: #fbbf24;
+        --amber-bg: #362407;
+        --rose: #fb7185;
+        --rose-bg: #3b101d;
+      }
+    }
+    @supports (color: light-dark(white, black)) {
+      svg:root {
+        --canvas: light-dark(#ffffff, #0f1626);
+        --ink: light-dark(#0f172a, #e2e8f0);
+        --muted: light-dark(#475569, #94a3b8);
+        --surface: light-dark(#ffffff, #0f1626);
+        --elevated: light-dark(#f1f5f9, #162036);
+        --border: light-dark(#cbd5e1, #1e2d4a);
+        --sky: light-dark(#1d4ed8, #38bdf8);
+        --sky-bg: light-dark(#dbeafe, #0c2644);
+        --emerald: light-dark(#047857, #34d399);
+        --emerald-bg: light-dark(#d1fae5, #092e26);
+        --amber: light-dark(#b45309, #fbbf24);
+        --amber-bg: light-dark(#fef3c7, #362407);
+        --rose: light-dark(#be123c, #fb7185);
+        --rose-bg: light-dark(#ffe4e6, #3b101d);
+      }
+    }
+    text { font-family: var(--font-sans, "Inter", "Open Sans", system-ui, -apple-system, "Segoe UI", Roboto, sans-serif); }
+    .mono { font-family: var(--mono-font, "JetBrains Mono", "Source Code Pro", ui-monospace, "Cascadia Code", Menlo, Consolas, monospace); }
+  </style>
+  </defs>
+
+  <!-- Canvas Backdrop -->
+  <rect x="1" y="1" width="1218" height="758" rx="14" fill="var(--canvas)" stroke="var(--border)" stroke-width="1.5"/>
+
+  <!-- Entry -->
+  <rect x="86" y="16" width="460" height="52" rx="12" fill="var(--elevated)" stroke="var(--sky)" stroke-width="2.4"/>
+  <text x="316" y="38" text-anchor="middle" fill="var(--ink)" font-size="13.0" font-weight="800">First-order state θ<tspan dy="2.5" font-size="72%">t</tspan><tspan dy="-2.5"> unknown</tspan></text>
+  <text x="316" y="57" text-anchor="middle" fill="var(--sky)" class="mono" font-size="10.5" font-weight="700">inspect sealed ℛ<tspan dy="2" font-size="72%">t</tspan><tspan dy="-2"> = (ℛ</tspan><tspan dy="2" font-size="72%">epi,t</tspan><tspan dy="-2">, ℛ</tspan><tspan dy="2" font-size="72%">vital,t</tspan><tspan dy="-2">, ℛ</tspan><tspan dy="2" font-size="72%">gov,t</tspan><tspan dy="-2">)</tspan></text>
+
+  <line x1="316" y1="68" x2="316" y2="88" stroke="var(--sky)" stroke-width="2.6" marker-end="url(#r-sky)"/>
+
+  <!-- Q1 -->
+  <rect x="36" y="90" width="560" height="68" rx="10" fill="var(--surface)" stroke="var(--border)" stroke-width="2"/>
+  <text x="316" y="112" text-anchor="middle" fill="var(--ink)" font-size="10.4" font-weight="700">Q1 · No active halt, no tamper/corrupt, &amp; fresh valid TTS<tspan dy="2.2" font-size="72%">survival,t</tspan><tspan dy="-2.2"> &gt; TTR</tspan><tspan dy="2.2" font-size="72%">eff,t</tspan><tspan dy="-2.2">(ℐ</tspan><tspan dy="2.2" font-size="72%">t</tspan><tspan dy="-2.2">)?</tspan></text>
+  <text x="316" y="132" text-anchor="middle" fill="var(--muted)" class="mono" font-size="7.4">Priority 1: halt / tamper / corrupt / fresh valid TTS ≤ TTR → III-B</text>
+  <text x="316" y="147" text-anchor="middle" fill="var(--muted)" class="mono" font-size="7.4">Priority 2 (else, no P1 trigger): missing / expired / uncalib. / neg. / non-finite → III-A</text>
+
+  <line x1="596" y1="106" x2="754" y2="106" stroke="var(--amber)" stroke-width="2.4" marker-end="url(#r-amber)"/>
+  <text x="675" y="99" text-anchor="middle" fill="var(--amber)" class="mono" font-size="9.0" font-weight="800">P1: III-B</text>
+  <rect x="758" y="88" width="426" height="36" rx="8" fill="var(--amber-bg)" stroke="var(--amber)" stroke-width="2.4"/>
+  <text x="971" y="103" text-anchor="middle" fill="var(--ink)" font-size="10.6" font-weight="800">Regime III-B · Algedonic halt</text>
+  <text x="971" y="117" text-anchor="middle" fill="var(--amber)" class="mono" font-size="7.4">Active halt / tamper / corrupt / fresh TTS ≤ TTR · widen TTS, cut TTR</text>
+
+  <line x1="596" y1="146" x2="754" y2="146" stroke="var(--rose)" stroke-width="2.2" marker-end="url(#r-rose)"/>
+  <text x="675" y="139" text-anchor="middle" fill="var(--rose)" class="mono" font-size="9.0" font-weight="800">P2: clock</text>
+  <rect x="758" y="130" width="426" height="36" rx="8" fill="var(--rose-bg)" stroke="var(--rose)" stroke-width="2"/>
+  <text x="971" y="145" text-anchor="middle" fill="var(--ink)" font-size="10.4" font-weight="800">Regime III-A · T5 Quarantine</text>
+  <text x="971" y="159" text-anchor="middle" fill="var(--rose)" class="mono" font-size="7.2">No III-B trigger; missing / expired / uncalib. / neg. / non-finite clock</text>
+
+  <line x1="316" y1="158" x2="316" y2="182" stroke="var(--sky)" stroke-width="2.6" marker-end="url(#r-sky)"/>
+  <text x="328" y="175" text-anchor="start" fill="var(--sky)" class="mono" font-size="9.4" font-weight="800">Yes (fresh &amp; clear)</text>
+
+  <!-- Q2 -->
+  <rect x="36" y="184" width="560" height="62" rx="10" fill="var(--surface)" stroke="var(--border)" stroke-width="2"/>
+  <text x="316" y="205" text-anchor="middle" fill="var(--ink)" font-size="10.0" font-weight="700">Q2 · Gov channel intact, 7 slots sealed, no open T1 reopening, &amp; vital/gov floors intact?</text>
+  <text x="316" y="224" text-anchor="middle" fill="var(--muted)" class="mono" font-size="7.3">1) corrupt → III-B · 2) missing slot or open T1 reopening → III-A · 3) floor → Inward restore</text>
+  <text x="316" y="238" text-anchor="middle" fill="var(--muted)" class="mono" font-size="7.3">inward restoration forbids offloading harm onto neighboring depots or basins</text>
+
+  <line x1="596" y1="215" x2="754" y2="215" stroke="var(--rose)" stroke-width="2.4" marker-end="url(#r-rose)"/>
+  <text x="675" y="207" text-anchor="middle" fill="var(--rose)" class="mono" font-size="9.6" font-weight="800">No</text>
+  <rect x="758" y="180" width="426" height="70" rx="12" fill="var(--rose-bg)" stroke="var(--rose)" stroke-width="2.4"/>
+  <text x="971" y="202" text-anchor="middle" fill="var(--ink)" font-size="11.0" font-weight="800">Regime III-B / III-A / Inward Restore</text>
+  <text x="971" y="221" text-anchor="middle" fill="var(--rose)" class="mono" font-size="7.8" font-weight="700">corrupt → III-B · missing slot / open T1 → III-A</text>
+  <text x="971" y="238" text-anchor="middle" fill="var(--muted)" class="mono" font-size="7.6">vital or gov floor breach → inward restore (no export)</text>
+
+  <line x1="316" y1="246" x2="316" y2="270" stroke="var(--sky)" stroke-width="2.6" marker-end="url(#r-sky)"/>
+  <text x="328" y="263" text-anchor="start" fill="var(--sky)" class="mono" font-size="9.4" font-weight="800">Yes</text>
+
+  <!-- Q3a: Step 3a Domain Validation Only -->
+  <rect x="36" y="272" width="560" height="68" rx="10" fill="var(--surface)" stroke="var(--border)" stroke-width="2"/>
+  <text x="316" y="293" text-anchor="middle" fill="var(--ink)" font-size="10.4" font-weight="700">Q3a · All Step-3a inputs present &amp; inside valid finite bounds?</text>
+  <text x="316" y="313" text-anchor="middle" fill="var(--muted)" class="mono" font-size="7.6">0 ≤ p<tspan dy="2" font-size="72%">L</tspan><tspan dy="-2"> ≤ p</tspan><tspan dy="2" font-size="72%">U</tspan><tspan dy="-2"> ≤ 1 · finite C &gt; 0, finite L &gt; 0 · η</tspan><tspan dy="2" font-size="72%">mit</tspan><tspan dy="-2"> ∈ [0, 1] · material validity</tspan></text>
+  <text x="316" y="329" text-anchor="middle" fill="var(--muted)" class="mono" font-size="7.3">validated η<tspan dy="2" font-size="72%">mit</tspan><tspan dy="-2"> = 0 sets [L</tspan><tspan dy="2" font-size="72%">t</tspan><tspan dy="-2">, U</tspan><tspan dy="2" font-size="72%">t</tspan><tspan dy="-2">] := [0, 0] without division</tspan></text>
+
+  <line x1="596" y1="306" x2="754" y2="306" stroke="var(--rose)" stroke-width="2.4" marker-end="url(#r-rose)"/>
+  <text x="675" y="298" text-anchor="middle" fill="var(--rose)" class="mono" font-size="9.0" font-weight="800">No / invalid</text>
+  <rect x="758" y="272" width="426" height="68" rx="10" fill="var(--rose-bg)" stroke="var(--rose)" stroke-width="2.2"/>
+  <text x="971" y="296" text-anchor="middle" fill="var(--ink)" font-size="10.8" font-weight="800">Regime III-A · Domain Quarantine</text>
+  <text x="971" y="315" text-anchor="middle" fill="var(--rose)" class="mono" font-size="7.4">missing, non-finite, C ≤ 0, L ≤ 0, or out-of-domain → III-A</text>
+  <text x="971" y="330" text-anchor="middle" fill="var(--muted)" class="mono" font-size="7.0">(subject to higher-priority III-B emergency triggers)</text>
+
+  <line x1="316" y1="340" x2="316" y2="364" stroke="var(--sky)" stroke-width="2.6" marker-end="url(#r-sky)"/>
+  <text x="328" y="357" text-anchor="start" fill="var(--sky)" class="mono" font-size="9.2" font-weight="800">Yes (valid finite bounds)</text>
+
+  <!-- Q3b: Step 3b Non-authorizing Candidate Naming -->
+  <rect x="36" y="366" width="560" height="94" rx="10" fill="var(--surface)" stroke="var(--border)" stroke-width="2"/>
+  <text x="316" y="387" text-anchor="middle" fill="var(--ink)" font-size="10.2" font-weight="700">Q3b · Compare [L<tspan dy="2" font-size="72%">t</tspan><tspan dy="-2">, U</tspan><tspan dy="2" font-size="72%">t</tspan><tspan dy="-2">] vs. C to name candidate (no launch authority yet)</tspan></text>
+  <text x="316" y="406" text-anchor="middle" fill="var(--muted)" class="mono" font-size="7.3">L<tspan dy="1.8" font-size="72%">t</tspan><tspan dy="-1.8"> &gt; C or L</tspan><tspan dy="1.8" font-size="72%">t</tspan><tspan dy="-1.8"> = C &lt; U</tspan><tspan dy="1.8" font-size="72%">t</tspan><tspan dy="-1.8"> → cand. I-A (D</tspan><tspan dy="1.8" font-size="72%">rev</tspan><tspan dy="-1.8"> never vetoes full commitment I-A)</tspan></text>
+  <text x="316" y="422" text-anchor="middle" fill="var(--muted)" class="mono" font-size="7.3">U<tspan dy="1.8" font-size="72%">t</tspan><tspan dy="-1.8"> ≤ C, non-lethal → cand. I-B · lethal U</tspan><tspan dy="1.8" font-size="72%">t</tspan><tspan dy="-1.8"> ≤ C → III Refusal/Impasse (never I-B/II)</tspan></text>
+  <text x="316" y="438" text-anchor="middle" fill="var(--muted)" class="mono" font-size="7.3">L<tspan dy="1.8" font-size="72%">t</tspan><tspan dy="-1.8"> &lt; C &lt; U</tspan><tspan dy="1.8" font-size="72%">t</tspan><tspan dy="-1.8"> + D</tspan><tspan dy="1.8" font-size="72%">rev</tspan><tspan dy="-1.8"> (divisible, linear, reversible) + active cap/sunset:</tspan></text>
+  <text x="316" y="452" text-anchor="middle" fill="var(--muted)" class="mono" font-size="7.3">representable a*<tspan dy="1.8" font-size="72%">MMR</tspan><tspan dy="-1.8"> &gt; 0 → cand. II · a* underflow or cap/sunset → III-A</tspan></text>
+
+  <line x1="596" y1="386" x2="754" y2="386" stroke="var(--rose)" stroke-width="2.2" marker-end="url(#r-rose)"/>
+  <text x="675" y="378" text-anchor="middle" fill="var(--rose)" class="mono" font-size="7.6" font-weight="800">straddle ¬D_rev / lethal U≤C</text>
+  <rect x="758" y="362" width="426" height="48" rx="8" fill="var(--rose-bg)" stroke="var(--rose)" stroke-width="2"/>
+  <text x="971" y="379" text-anchor="middle" fill="var(--ink)" font-size="9.8" font-weight="800">Regime III-A (Probe Refusal) / Regime III (Impasse)</text>
+  <text x="971" y="394" text-anchor="middle" fill="var(--rose)" class="mono" font-size="6.7">L<tspan dy="1.8" font-size="72%">t</tspan><tspan dy="-1.8">&lt;C&lt;U</tspan><tspan dy="1.8" font-size="72%">t</tspan><tspan dy="-1.8"> without D</tspan><tspan dy="1.8" font-size="72%">rev</tspan><tspan dy="-1.8"> → III-A probe refusal (VUS, Both, irrev.)</tspan></text>
+  <text x="971" y="406" text-anchor="middle" fill="var(--muted)" class="mono" font-size="6.6">lethal U<tspan dy="1.8" font-size="72%">t</tspan><tspan dy="-1.8"> ≤ C → III refusal/impasse (never I-B/II; parallel escalation)</tspan></text>
+
+  <line x1="596" y1="438" x2="754" y2="438" stroke="var(--rose)" stroke-width="2.2" marker-end="url(#r-rose)"/>
+  <text x="675" y="430" text-anchor="middle" fill="var(--rose)" class="mono" font-size="8.0" font-weight="800">underflow / cap</text>
+  <rect x="758" y="416" width="426" height="48" rx="8" fill="var(--rose-bg)" stroke="var(--rose)" stroke-width="2"/>
+  <text x="971" y="433" text-anchor="middle" fill="var(--ink)" font-size="10.4" font-weight="800">Regime III-A · Probe Refusal / Cessation</text>
+  <text x="971" y="448" text-anchor="middle" fill="var(--rose)" class="mono" font-size="7.0">positive a*<tspan dy="1.8" font-size="72%">MMR</tspan><tspan dy="-1.8"> quantized to 0, or sunset/cap exhausted</tspan></text>
+  <text x="971" y="460" text-anchor="middle" fill="var(--muted)" class="mono" font-size="6.8">routes cleanly to III-A refusal / cessation (never silent I-B)</text>
+
+  <line x1="316" y1="460" x2="316" y2="486" stroke="var(--sky)" stroke-width="2.6" marker-end="url(#r-sky)"/>
+  <text x="328" y="479" text-anchor="start" fill="var(--sky)" class="mono" font-size="9.0" font-weight="800">Candidate named (I-A, I-B, or II)</text>
+
+  <!-- Q3c: Step 4 Exact Candidate-Branch Seal & Authorization -->
+  <rect x="36" y="488" width="560" height="84" rx="10" fill="var(--surface)" stroke="var(--border)" stroke-width="2"/>
+  <text x="316" y="509" text-anchor="middle" fill="var(--ink)" font-size="10.0" font-weight="700">Q3c · External pre-action G<tspan dy="2" font-size="72%">basin</tspan><tspan dy="-2">(t) attested for THIS exact named candidate?</tspan></text>
+  <text x="316" y="528" text-anchor="middle" fill="var(--muted)" class="mono" font-size="7.3">binds exact branch (I-A, I-B, or probe a*<tspan dy="1.8" font-size="72%">MMR</tspan><tspan dy="-1.8"> / certified envelope),</tspan></text>
+  <text x="316" y="544" text-anchor="middle" fill="var(--muted)" class="mono" font-size="7.3">corridor, affected receptors, horizon, &amp; freshness (revoked on change)</text>
+  <text x="316" y="560" text-anchor="middle" fill="var(--muted)" class="mono" font-size="7.3">prior nomination must match Q3b; mismatch rejects; never reads realized spillover</text>
+
+  <line x1="596" y1="506" x2="754" y2="506" stroke="var(--rose)" stroke-width="2.4" marker-end="url(#r-rose)"/>
+  <text x="675" y="498" text-anchor="middle" fill="var(--rose)" class="mono" font-size="8.0" font-weight="800">No / wrong branch</text>
+  <rect x="758" y="482" width="426" height="46" rx="8" fill="var(--rose-bg)" stroke="var(--rose)" stroke-width="2.2"/>
+  <text x="971" y="500" text-anchor="middle" fill="var(--ink)" font-size="10.6" font-weight="800">Regime III-A · Seal Quarantine</text>
+  <text x="971" y="517" text-anchor="middle" fill="var(--rose)" class="mono" font-size="6.9">missing/expired/default/wrong-branch G<tspan dy="1.8" font-size="72%">basin</tspan><tspan dy="-1.8">(t) → III-A (III-B tamper)</tspan></text>
+
+  <line x1="596" y1="556" x2="754" y2="556" stroke="var(--sky)" stroke-width="2.4" marker-end="url(#r-sky)"/>
+  <text x="675" y="548" text-anchor="middle" fill="var(--sky)" class="mono" font-size="8.0" font-weight="800">Yes · cand. II sealed</text>
+  <rect x="758" y="534" width="426" height="58" rx="10" fill="var(--sky-bg)" stroke="var(--sky)" stroke-width="2.4"/>
+  <text x="971" y="553" text-anchor="middle" fill="var(--ink)" font-size="11.0" font-weight="800">Regime II · Fractional Probe</text>
+  <text x="971" y="570" text-anchor="middle" fill="var(--sky)" class="mono" font-size="7.4" font-weight="700">a*<tspan dy="1.8" font-size="72%">MMR</tspan><tspan dy="-1.8"> = (U</tspan><tspan dy="1.8" font-size="72%">t</tspan><tspan dy="-1.8"> − C)/(U</tspan><tspan dy="1.8" font-size="72%">t</tspan><tspan dy="-1.8"> − L</tspan><tspan dy="1.8" font-size="72%">t</tspan><tspan dy="-1.8">) · D</tspan><tspan dy="1.8" font-size="72%">rev</tspan><tspan dy="-1.8"> (divisible, linear, reversible)</tspan></text>
+  <text x="971" y="584" text-anchor="middle" fill="var(--muted)" class="mono" font-size="6.9">exact probe G<tspan dy="1.8" font-size="72%">basin</tspan><tspan dy="-1.8">(t) attested + non-extending sunset &amp; cap</tspan></text>
+
+  <line x1="316" y1="572" x2="316" y2="600" stroke="var(--emerald)" stroke-width="2.6" marker-end="url(#r-emerald)"/>
+  <text x="328" y="592" text-anchor="start" fill="var(--emerald)" class="mono" font-size="9.0" font-weight="800">Yes · cand. I-A / I-B sealed</text>
+
+  <!-- Regime I -->
+  <rect x="36" y="602" width="696" height="88" rx="12" fill="var(--emerald-bg)" stroke="var(--emerald)" stroke-width="2.4"/>
+  <text x="384" y="625" text-anchor="middle" fill="var(--ink)" font-size="12.8" font-weight="800">Regime I · Buffered Action (I-A) / Safe Abstention (I-B)</text>
+  <text x="384" y="646" text-anchor="middle" fill="var(--emerald)" class="mono" font-size="7.6" font-weight="700">I-A (a = 1): L<tspan dy="1.8" font-size="72%">t</tspan><tspan dy="-1.8"> &gt; C or L</tspan><tspan dy="1.8" font-size="72%">t</tspan><tspan dy="-1.8"> = C &lt; U</tspan><tspan dy="1.8" font-size="72%">t</tspan><tspan dy="-1.8"> (D</tspan><tspan dy="1.8" font-size="72%">rev</tspan><tspan dy="-1.8"> never vetoes; full-action G</tspan><tspan dy="1.8" font-size="72%">basin</tspan><tspan dy="-1.8">(t) attested)</tspan></text>
+  <text x="384" y="664" text-anchor="middle" fill="var(--emerald)" class="mono" font-size="7.6" font-weight="700">I-B (a = 0): U<tspan dy="1.8" font-size="72%">t</tspan><tspan dy="-1.8"> ≤ C, non-lethal, incl. L</tspan><tspan dy="1.8" font-size="72%">t</tspan><tspan dy="-1.8"> = U</tspan><tspan dy="1.8" font-size="72%">t</tspan><tspan dy="-1.8"> = C (abstention G</tspan><tspan dy="1.8" font-size="72%">basin</tspan><tspan dy="-1.8">(t) attested)</tspan></text>
+  <text x="384" y="681" text-anchor="middle" fill="var(--muted)" font-size="8.2">verified exact candidate attestation alongside cleared operational guards authorizes execution</text>
+
+  <text x="36" y="718" fill="var(--muted)" font-size="9.6">Lexicographic priority: active halt, tampering, alarm corruption, or fresh valid TTS ≤ TTR (III-B) outranks invalid clocks, slots, reopenings, floors, seals, and width.</text>
+  <text x="36" y="738" fill="var(--muted)" font-size="9.6">Parallel rule: any binary lethal-omission impasse triggers immediate affected-party standpoint escalation across relevant exits without clearing III-B or authorizing unsealed launches.</text>
+</svg>

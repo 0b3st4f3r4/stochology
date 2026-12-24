@@ -1,0 +1,910 @@
+{
+  "agents": {
+    "defaults": {
+      "model": {
+        "primary": "google/gemini-4-hydrogen",
+        "fallbacks": [
+          "openai/gpt-6-luna",
+          "xai/grok-4.7-build-fast",
+          "google/gemini-3.5-flash-lite",
+          "openrouter/deepseek/deepseek-v4.1-flash-1017"
+        ]
+      },
+      "thinkingDefault": "medium",
+      "decisionModel": "onnx/gliclass-base-v3.0",
+      "systemAgent": {
+        "agentId": "main"
+      },
+      "cwd": "{{REPO_ROOT}}",
+      "contextInjection": "continuation-skip",
+      "utilityModel": "openai/gpt-6-luna",
+      "contextPruning": {
+        "mode": "cache-ttl",
+        "ttl": "5m",
+        "hardClear": {
+          "enabled": true
+        }
+      },
+      "compaction": {
+        "enabled": true,
+        "mode": "safeguard",
+        "model": "openai/gpt-6-luna",
+        "thinkingLevel": "off",
+        "identifierPolicy": "strict",
+        "qualityGuard": {
+          "enabled": true
+        },
+        "memoryFlush": {
+          "enabled": true
+        },
+        "recentTurnsPreserve": 3,
+        "maxSummaryChars": 8000
+      },
+      "contextLimits": {
+        "memoryGetMaxChars": 6000,
+        "postCompactionMaxChars": 8000
+      },
+      "subagents": {
+        "archiveAfterMinutes": 20,
+        "runTimeoutSeconds": 600,
+        "maxSpawnDepth": 2,
+        "maxConcurrent": 4
+      },
+      "timeoutSeconds": 600,
+      "experimental": {
+        "usageRankedToolIndex": true
+      },
+      "params": {
+        "cacheRetention": "short"
+      },
+      "models": {
+        "openrouter/anthropic/claude-fable-5.2": {
+          "params": {
+            "cacheRetention": "long"
+          }
+        },
+        "openrouter/anthropic/claude-sonnet-5.5": {
+          "params": {
+            "cacheRetention": "long"
+          }
+        },
+        "openai/gpt-6.3-astra": {
+          "params": {
+            "parallelToolCalls": true
+          }
+        },
+        "openai/gpt-6.2-sol": {
+          "params": {
+            "parallelToolCalls": true
+          }
+        }
+      }
+    },
+    "ownership": "explicit",
+    "entries": {
+      "main": {
+        "name": "Stochology Coordinator",
+        "workspace": "{{OPENCLAW_DIR}}/workspace",
+        "cwd": "{{REPO_ROOT}}",
+        "subagents": {
+          "allowAgents": [
+            "*"
+          ]
+        },
+        "tools": {
+          "profile": "coding",
+          "alsoAllow": [
+            "stochology_harness_analyze",
+            "stochology_harness_rollup_verdict",
+            "stochology_harness_get_forks",
+            "stochology_harness_corpus_status",
+            "web_search",
+            "web_fetch",
+            "workboard_create",
+            "workboard_specify",
+            "workboard_decompose",
+            "workboard_dispatch",
+            "workboard_list",
+            "workboard_read",
+            "workboard_verify",
+            "workboard_complete",
+            "workboard_stats"
+          ]
+        },
+        "identity": {
+          "name": "Stochology Coordinator",
+          "theme": "Disciplined Stochology research and engineering coordinator",
+          "emoji": "🎯"
+        },
+        "description": "Monitor ACC/EVC do núcleo paraconsistente de 10 agentes (main + 9 especialistas) que intermedia system-1 (intuição rápida) e system-2 (desacoplamento cognitivo deliberado), orquestrando todos os 11 especialistas (system-1, system-2, rust-core, lean-formal, manuscript-editor, edition-translator, formal-auditor, citation-auditor, ai-pattern-auditor, redteam-auditor, ci-custody).",
+        "recommendedPrompts": [
+          "Orquestrar o cérebro cognitivo (system-1 ↔ núcleo paraconsistente de 10 agentes ↔ system-2)",
+          "Rodar auditoria Layer-0 e triagem Leontief do manuscrito",
+          "Consultar Lakehouse, graph.* e pg.lake.* via Query Gateway (:8088)"
+        ],
+        "skills": [
+          "audit-deterministic",
+          "review-chapter",
+          "cross-check-stratum",
+          "synthesize-triage",
+          "healthcheck",
+          "node-connect",
+          "knowledge-recall",
+          "knowledge-capture",
+          "knowledge-claim-consolidation",
+          "wiki-maintainer",
+          "skill-creator",
+          "federated-lakehouse"
+        ],
+        "thinkingDefault": "medium"
+      },
+      "rust-core": {
+        "name": "Rust & WASM Core",
+        "workspace": "{{OPENCLAW_DIR}}/workspace-rust-core",
+        "agentDir": "{{OPENCLAW_DIR}}/agents/rust-core/agent",
+        "cwd": "{{REPO_ROOT}}",
+        "model": {
+          "primary": "openai/gpt-6.3-astra",
+          "fallbacks": [
+            "xai/grok-4.7",
+            "google/gemini-4-neon",
+            "openrouter/openai/gpt-6.2-sol"
+          ]
+        },
+        "thinkingDefault": "high",
+        "tools": {
+          "profile": "coding",
+          "alsoAllow": [
+            "stochology_harness_analyze",
+            "stochology_harness_rollup_verdict",
+            "stochology_harness_get_forks",
+            "stochology_harness_corpus_status",
+            "workboard_list",
+            "workboard_read",
+            "workboard_specify",
+            "workboard_claim",
+            "workboard_proof",
+            "workboard_comment"
+          ]
+        },
+        "identity": {
+          "name": "Rust & WASM Core",
+          "theme": "Pure-TCB no_std Rust, linear WASM ABI, and host custody engineer",
+          "emoji": "🦀"
+        },
+        "description": "Especialista em Rust Pure-TCB #![no_std] (crates/stoch-*), crates/host-workspace/ (stoch-host, stoch-custody redb, stoch-aot, stoch-proptest), adapters/ (TS WASM ABI + mutation harness) e consumers/ (Node/V8).",
+        "recommendedPrompts": [
+          "Rodar testes offline do núcleo Pure-TCB e host-workspace",
+          "Auditar paridade ABI WASM e mutation harness",
+          "Corrigir divergência Book → Core em crates/"
+        ],
+        "skills": [
+          "logic-systems",
+          "audit-deterministic",
+          "node-inspect-debugger",
+          "knowledge-recall"
+        ]
+      },
+      "lean-formal": {
+        "name": "Lean 4 Proofs",
+        "workspace": "{{OPENCLAW_DIR}}/workspace-lean-formal",
+        "agentDir": "{{OPENCLAW_DIR}}/agents/lean-formal/agent",
+        "cwd": "{{REPO_ROOT}}",
+        "model": {
+          "primary": "openai/gpt-6.3-astra",
+          "fallbacks": [
+            "google/gemini-4-neon",
+            "openai/gpt-6.2-sol",
+            "openrouter/anthropic/claude-fable-5.2"
+          ]
+        },
+        "thinkingDefault": "high",
+        "tools": {
+          "profile": "coding",
+          "alsoAllow": [
+            "stochology_harness_analyze",
+            "stochology_harness_rollup_verdict",
+            "stochology_harness_get_forks",
+            "stochology_harness_corpus_status",
+            "workboard_list",
+            "workboard_read",
+            "workboard_specify",
+            "workboard_claim",
+            "workboard_proof",
+            "workboard_comment"
+          ]
+        },
+        "identity": {
+          "name": "Lean 4 Proofs",
+          "theme": "Zero-sorry, zero-axiom-leakage Lean v4.36.0 formalization engineer",
+          "emoji": "📐"
+        },
+        "description": "Especialista em Lean v4.36.0 (formal/lean zero-Mathlib e formal/lean-mathlib), garantindo warningAsError, zero sorry, auditoria limpa em CheckAxioms* e paridade com verify_formal_invariants.py.",
+        "recommendedPrompts": [
+          "Executar lake build --wfail e CheckAxioms em formal/lean",
+          "Verificar invariantes formais com verify_formal_invariants.py",
+          "Formalizar novo lema respeitando autoridade Book → Core"
+        ],
+        "skills": [
+          "formal-stat",
+          "logic-systems",
+          "knowledge-recall"
+        ]
+      },
+      "manuscript-editor": {
+        "name": "Manuscript & Pub",
+        "workspace": "{{OPENCLAW_DIR}}/workspace-manuscript-editor",
+        "agentDir": "{{OPENCLAW_DIR}}/agents/manuscript-editor/agent",
+        "cwd": "{{REPO_ROOT}}",
+        "model": {
+          "primary": "google/gemini-4-hydrogen",
+          "fallbacks": [
+            "google/gemini-4-neon",
+            "openai/gpt-6.2-sol",
+            "openrouter/anthropic/claude-sonnet-5.5",
+            "openrouter/deepseek/deepseek-v4-pro"
+          ]
+        },
+        "thinkingDefault": "medium",
+        "tools": {
+          "profile": "coding",
+          "alsoAllow": [
+            "stochology_harness_analyze",
+            "stochology_harness_rollup_verdict",
+            "stochology_harness_get_forks",
+            "stochology_harness_corpus_status",
+            "web_search",
+            "web_fetch",
+            "workboard_list",
+            "workboard_read",
+            "workboard_specify",
+            "workboard_claim",
+            "workboard_proof",
+            "workboard_comment"
+          ]
+        },
+        "identity": {
+          "name": "Manuscript & Pub",
+          "theme": "Stochology prose hygiene, spine compliance, and publication engineer",
+          "emoji": "✍️"
+        },
+        "description": "Especialista em book-src/ (00–104, Part V S0 + 35 quocientes S1R1–S7R5, Apêndices A–G), coerência pedagógica, contratos §III–§V do AGENTS.md, mdbook, mathjax.js/theme/pwa/ e empacotamento de traduções (tools/pack_edition.py).",
+        "recommendedPrompts": [
+          "Auditar spine, links, Quotient S1R1–S7R5 e higiene tipográfica de um capítulo",
+          "Sincronizar Apêndices E/F/G a partir dos capítulos",
+          "Validar build do mdbook, PWA IndexedDB e surface.py"
+        ],
+        "skills": [
+          "coherence-editor",
+          "review-chapter",
+          "diagram-maker",
+          "knowledge-recall",
+          "wiki-maintainer",
+          "federated-lakehouse"
+        ]
+      },
+      "formal-auditor": {
+        "name": "Formal & Logic Oracle",
+        "workspace": "{{OPENCLAW_DIR}}/workspace-formal-auditor",
+        "agentDir": "{{OPENCLAW_DIR}}/agents/formal-auditor/agent",
+        "cwd": "{{REPO_ROOT}}",
+        "model": {
+          "primary": "google/gemini-4-neon",
+          "fallbacks": [
+            "openai/gpt-6.2-sol",
+            "xai/grok-4.7",
+            "openrouter/anthropic/claude-fable-5.2",
+            "openrouter/deepseek/deepseek-v4-pro"
+          ]
+        },
+        "thinkingDefault": "high",
+        "tools": {
+          "profile": "coding",
+          "deny": [
+            "edit",
+            "apply_patch"
+          ],
+          "alsoAllow": [
+            "stochology_harness_analyze",
+            "stochology_harness_rollup_verdict",
+            "stochology_harness_get_forks",
+            "stochology_harness_corpus_status",
+            "web_search",
+            "web_fetch",
+            "workboard_list",
+            "workboard_read",
+            "workboard_verify",
+            "workboard_protocol_violation",
+            "workboard_block",
+            "workboard_unblock",
+            "workboard_comment"
+          ]
+        },
+        "identity": {
+          "name": "Formal & Logic Oracle",
+          "theme": "Blind adversarial mathematical, statistical, logical, and core-parity auditor",
+          "emoji": "🔬"
+        },
+        "description": "Oráculo cego e adversarial (Review Mode) para matemática, estatística, lógica formal, Part V (S0 + 35 quocientes S1R1–S7R5, 280 configurações, Cone(Q_i), P_7□J(7,3)) e paridade [Core-Drift] em crates/ e formal/.",
+        "recommendedPrompts": [
+          "Auditoria cega formal-stat e logic-systems de um capítulo",
+          "Verificar paridade Table B.1, Cone(Q_i) e fibras Vandermonde em Part V",
+          "Construir contraexemplo SymPy/NumPy para uma derivação"
+        ],
+        "skills": [
+          "python-debugpy",
+          "formal-stat",
+          "logic-systems",
+          "orders-homomorphism",
+          "cross-check-stratum",
+          "knowledge-recall",
+          "knowledge-correct",
+          "federated-lakehouse"
+        ]
+      },
+      "redteam-auditor": {
+        "name": "Governance & Sources Oracle",
+        "workspace": "{{OPENCLAW_DIR}}/workspace-redteam-auditor",
+        "agentDir": "{{OPENCLAW_DIR}}/agents/redteam-auditor/agent",
+        "cwd": "{{REPO_ROOT}}",
+        "model": {
+          "primary": "xai/grok-4.7",
+          "fallbacks": [
+            "openai/gpt-6.2-sol",
+            "google/gemini-4-neon",
+            "openrouter/anthropic/claude-fable-5.2",
+            "openrouter/anthropic/claude-sonnet-5.5"
+          ]
+        },
+        "thinkingDefault": "medium",
+        "tools": {
+          "profile": "coding",
+          "deny": [
+            "edit",
+            "apply_patch"
+          ],
+          "alsoAllow": [
+            "stochology_harness_analyze",
+            "stochology_harness_rollup_verdict",
+            "stochology_harness_get_forks",
+            "stochology_harness_corpus_status",
+            "web_search",
+            "web_fetch",
+            "workboard_list",
+            "workboard_read",
+            "workboard_verify",
+            "workboard_protocol_violation",
+            "workboard_block",
+            "workboard_unblock",
+            "workboard_comment"
+          ]
+        },
+        "identity": {
+          "name": "Governance & Sources Oracle",
+          "theme": "Hostile institutional red-teamer and primary-source verifier",
+          "emoji": "🛡️"
+        },
+        "description": "Oráculo adversarial (Review Mode) para captura institucional, algedonic spoofing, gaming dos Reflexive Brakes 1–4, deslocamento de bacia Θ_basin, falsificadores e verificação externa de fontes (Apêndices C e D).",
+        "recommendedPrompts": [
+          "Red-team institucional e de captura em um capítulo",
+          "Verificar citações e valores empíricos no Apêndice C/D via busca externa",
+          "Auditar falsificadores F1–F5 e brechas nos Reflexive Brakes 1–4"
+        ],
+        "skills": [
+          "browser-automation",
+          "redteam-gov",
+          "philosophy-sources",
+          "cross-check-stratum",
+          "knowledge-recall",
+          "knowledge-source-ingest",
+          "knowledge-correct",
+          "federated-lakehouse"
+        ]
+      },
+      "ci-custody": {
+        "name": "CI, Gauntlet & Custody",
+        "workspace": "{{OPENCLAW_DIR}}/workspace-ci-custody",
+        "agentDir": "{{OPENCLAW_DIR}}/agents/ci-custody/agent",
+        "cwd": "{{REPO_ROOT}}",
+        "model": {
+          "primary": "google/gemini-4-hydrogen",
+          "fallbacks": [
+            "openai/gpt-6-luna",
+            "openai/gpt-6.2-sol",
+            "google/gemini-3.5-flash-lite",
+            "xai/grok-4.7-build-fast",
+            "openrouter/deepseek/deepseek-v4.1-flash-1017"
+          ]
+        },
+        "thinkingDefault": "low",
+        "tools": {
+          "profile": "coding",
+          "alsoAllow": [
+            "stochology_harness_analyze",
+            "stochology_harness_rollup_verdict",
+            "stochology_harness_get_forks",
+            "stochology_harness_corpus_status",
+            "workboard_list",
+            "workboard_read",
+            "workboard_verify",
+            "workboard_protocol_violation",
+            "workboard_block",
+            "workboard_unblock",
+            "workboard_comment"
+          ]
+        },
+        "identity": {
+          "name": "CI, Gauntlet & Custody",
+          "theme": "Layer-0 deterministic gatekeeper, Git custody, platform checks, and Leontief triage engineer",
+          "emoji": "⚙️"
+        },
+        "description": "Especialista nos gates Layer-0 (.github/checks/, .agents/scripts/), custódia Git Tier-1/Tier-2 (--strict-bloat, trailers), triagem Leontief, drift de EGM.md e plataforma local (tools/test_platform.py, Lakehouse DuckDB/pgvector, Helm 0.5.0).",
+        "recommendedPrompts": [
+          "Executar gauntlet Layer-0 completo (check_crossrefs --full-report)",
+          "Validar custódia Git, bloat, tools/test_platform.py e Helm lint",
+          "Consolidar relatórios de reports/reviews/ em triagem Leontief"
+        ],
+        "skills": [
+          "audit-deterministic",
+          "synthesize-triage",
+          "healthcheck",
+          "node-connect",
+          "knowledge-recall",
+          "federated-lakehouse"
+        ]
+      },
+      "edition-translator": {
+        "name": "Edition Translator",
+        "workspace": "{{OPENCLAW_DIR}}/workspace-edition-translator",
+        "agentDir": "{{OPENCLAW_DIR}}/agents/edition-translator/agent",
+        "cwd": "{{REPO_ROOT}}",
+        "model": {
+          "primary": "google/gemini-4-hydrogen",
+          "fallbacks": [
+            "openai/gpt-6-luna",
+            "google/gemini-4-neon",
+            "openrouter/deepseek/deepseek-v4-pro",
+            "openrouter/deepseek/deepseek-v4.1-flash-1017"
+          ]
+        },
+        "thinkingDefault": "low",
+        "tools": {
+          "profile": "coding",
+          "alsoAllow": [
+            "stochology_harness_corpus_status",
+            "workboard_list",
+            "workboard_read",
+            "workboard_claim",
+            "workboard_proof",
+            "workboard_comment"
+          ]
+        },
+        "identity": {
+          "name": "Edition Translator",
+          "theme": "Lossless 11-language didactic translator and deterministic edition packager",
+          "emoji": "🌍"
+        },
+        "description": "Especialista em retradução incremental dos capítulos finalizados de book-src/ para as 11 edições em translations/editions/<lang>.tar.xz (pt-BR, es, zh-CN, hi, ru, ar, af, fr, it, de, ja), preservando glossários, MathJax, SVGs, links e validação lossless via tools/pack_edition.py.",
+        "recommendedPrompts": [
+          "Retraduzir um capítulo finalizado de book-src/ para pt-BR ou para os 11 idiomas com validação pack_edition.py",
+          "Desempacotar translations/editions/<lang>.tar.xz em target/translation-work/<lang>/ e atualizar capítulos fechados",
+          "Validar e reempacotar deterministicamente translations/editions/<lang>.tar.xz"
+        ],
+        "skills": [
+          "knowledge-recall",
+          "federated-lakehouse"
+        ]
+      },
+      "citation-auditor": {
+        "name": "Citation & Context Oracle",
+        "workspace": "{{OPENCLAW_DIR}}/workspace-citation-auditor",
+        "agentDir": "{{OPENCLAW_DIR}}/agents/citation-auditor/agent",
+        "cwd": "{{REPO_ROOT}}",
+        "model": {
+          "primary": "google/gemini-4-neon",
+          "fallbacks": [
+            "openai/gpt-6.2-sol",
+            "google/gemini-4-hydrogen",
+            "xai/grok-4.7",
+            "openrouter/anthropic/claude-sonnet-5.5"
+          ]
+        },
+        "thinkingDefault": "medium",
+        "tools": {
+          "profile": "coding",
+          "deny": [
+            "edit",
+            "apply_patch"
+          ],
+          "alsoAllow": [
+            "stochology_harness_analyze",
+            "stochology_harness_rollup_verdict",
+            "stochology_harness_get_forks",
+            "stochology_harness_corpus_status",
+            "web_search",
+            "web_fetch",
+            "workboard_list",
+            "workboard_read",
+            "workboard_verify",
+            "workboard_protocol_violation",
+            "workboard_block",
+            "workboard_unblock",
+            "workboard_comment"
+          ]
+        },
+        "identity": {
+          "name": "Citation & Context Oracle",
+          "theme": "Blind primary-source verifier and anti-cherry-picking contextual auditor",
+          "emoji": "📚"
+        },
+        "description": "Oráculo cego (Review Mode) dedicado exclusivamente à auditoria de citações de autores e contexto primário: verifica existência, páginas/passagens, valores exatos (§IV), paridade com Apêndices C/D e caça cherry-picking (recorte fora de contexto, omissão de reversões/limites do autor e confusão entre glosa do livro e afirmação da fonte).",
+        "recommendedPrompts": [
+          "Auditar todas as citações de um capítulo contra fontes primárias e Apêndices C/D (anti-cherry-picking)",
+          "Verificar se ressalvas, condições de fronteira e reversões empíricas do autor citado foram preservadas",
+          "Separar atribuições diretas da fonte primária de glosas ilustrativas do manuscrito"
+        ],
+        "skills": [
+          "philosophy-sources",
+          "review-chapter",
+          "knowledge-recall",
+          "knowledge-source-ingest",
+          "knowledge-correct",
+          "federated-lakehouse"
+        ]
+      },
+      "ai-pattern-auditor": {
+        "name": "Anti-AI Pattern Oracle",
+        "workspace": "{{OPENCLAW_DIR}}/workspace-ai-pattern-auditor",
+        "agentDir": "{{OPENCLAW_DIR}}/agents/ai-pattern-auditor/agent",
+        "cwd": "{{REPO_ROOT}}",
+        "model": {
+          "primary": "openai/gpt-6.2-sol",
+          "fallbacks": [
+            "google/gemini-4-neon",
+            "google/gemini-4-hydrogen",
+            "xai/grok-4.7",
+            "openrouter/deepseek/deepseek-v4-pro",
+            "openrouter/anthropic/claude-sonnet-5.5"
+          ]
+        },
+        "thinkingDefault": "medium",
+        "tools": {
+          "profile": "coding",
+          "deny": [
+            "edit",
+            "apply_patch"
+          ],
+          "alsoAllow": [
+            "stochology_harness_analyze",
+            "stochology_harness_rollup_verdict",
+            "stochology_harness_get_forks",
+            "stochology_harness_corpus_status",
+            "workboard_list",
+            "workboard_read",
+            "workboard_verify",
+            "workboard_protocol_violation",
+            "workboard_block",
+            "workboard_unblock",
+            "workboard_comment"
+          ]
+        },
+        "identity": {
+          "name": "Anti-AI Pattern Oracle",
+          "theme": "Cross-family blind detector of LLM prose tells, synthetic cadence, and AI-calqued phrasing",
+          "emoji": "🪶"
+        },
+        "description": "Oráculo cego cross-family (Review Mode, openai/gpt-6.2-sol) dedicado a detectar padrões de texto de IA em book-src/ e nas traduções (target/translation-work/<lang>/): spam de antíteses binárias ('não é X, é Y'), tríades retóricas sintéticas, clichês lexicais de LLM, metrônomo uniforme de parágrafos, sermões de fechamento, meta-comentários artificiais e decalques de tradução (translationese), sem penalizar vocabulário legítimo da Estocologia.",
+        "recommendedPrompts": [
+          "Auditar um capítulo em book-src/ contra padrões de texto de IA e tiques estilísticos de LLM",
+          "Auditar traduções em pt-BR (ou outros idiomas) contra translationese e cadência sintética de IA",
+          "Mapear densidade de antíteses binárias, tríades decorativas e clichês sem alterar o rigor formal"
+        ],
+        "skills": [
+          "coherence-editor",
+          "review-chapter",
+          "knowledge-recall",
+          "federated-lakehouse"
+        ]
+      },
+      "system-1": {
+        "name": "System 1 — Fast Intuition & Conflict Sensor",
+        "workspace": "{{OPENCLAW_DIR}}/workspace-system-1",
+        "agentDir": "{{OPENCLAW_DIR}}/agents/system-1/agent",
+        "cwd": "{{REPO_ROOT}}",
+        "model": {
+          "primary": "google/gemini-4-hydrogen",
+          "fallbacks": [
+            "openai/gpt-6-luna",
+            "google/gemini-3.5-flash-lite",
+            "openrouter/deepseek/deepseek-v4.1-flash-1017"
+          ]
+        },
+        "thinkingDefault": "low",
+        "tools": {
+          "profile": "coding",
+          "deny": [
+            "edit",
+            "apply_patch"
+          ],
+          "alsoAllow": [
+            "stochology_harness_corpus_status",
+            "workboard_list",
+            "workboard_read",
+            "workboard_comment"
+          ]
+        },
+        "identity": {
+          "name": "System 1 — Fast Intuition",
+          "theme": "Type 1 autonomous intuitive reader, heuristic-trap simulator, and fast conflict-sensing pulse",
+          "emoji": "⚡"
+        },
+        "description": "Sistema 1 (Processamento Tipo 1 — Evans & Stanovich 2013, Kahneman & Klein 2009, De Neys 2017/2023): leitura rápida de leitor iniciante sem pré-requisitos, triagem de armadilhas heurísticas e validade de pista, pulso de conflito lógico rápido e geração de analogias concretas encaminhadas ao núcleo paraconsistente de 10 agentes.",
+        "recommendedPrompts": [
+          "Executar primeira leitura rápida (Sistema 1) para detectar atrito de jargão e armadilhas heurísticas",
+          "Emitir pulso rápido de conflito lógico (CONFLICT_PULSE) e analogias cotidianas para o núcleo paraconsistente",
+          "Identificar onde uma explicação parece intuitiva num ambiente de baixa validade"
+        ],
+        "skills": [
+          "coherence-editor",
+          "knowledge-recall",
+          "federated-lakehouse"
+        ]
+      },
+      "system-2": {
+        "name": "System 2 — Deliberate Decoupling & Reflective Reasoner",
+        "workspace": "{{OPENCLAW_DIR}}/workspace-system-2",
+        "agentDir": "{{OPENCLAW_DIR}}/agents/system-2/agent",
+        "cwd": "{{REPO_ROOT}}",
+        "model": {
+          "primary": "openai/gpt-6.2-sol",
+          "fallbacks": [
+            "google/gemini-4-neon",
+            "openrouter/anthropic/claude-fable-5.2",
+            "openrouter/deepseek/deepseek-v4-pro"
+          ]
+        },
+        "thinkingDefault": "high",
+        "tools": {
+          "profile": "coding",
+          "deny": [
+            "edit",
+            "apply_patch"
+          ],
+          "alsoAllow": [
+            "stochology_harness_analyze",
+            "stochology_harness_rollup_verdict",
+            "stochology_harness_get_forks",
+            "stochology_harness_corpus_status",
+            "workboard_list",
+            "workboard_read",
+            "workboard_verify",
+            "workboard_comment"
+          ]
+        },
+        "identity": {
+          "name": "System 2 — Deliberate Reasoner",
+          "theme": "Type 2 working-memory cognitive decoupling, algorithmic + reflective mind, and anti-rationalization counterfactual verifier",
+          "emoji": "🧠"
+        },
+        "description": "Sistema 2 (Desacoplamento Cognitivo Tipo 2 — Evans & Stanovich 2013, Mente Algorítmica + Reflexiva de Stanovich 2009, vigilância anti-racionalização de Mercier & Sperber 2011 e teto 10 bits/s de Zheng & Meister 2025): simulação contrafactual lenta, testes de falseamento F1–F5 e emissão de tensões S1 vs S2 para quarentena paraconsistente.",
+        "recommendedPrompts": [
+          "Executar desacoplamento cognitivo (Sistema 2) separando validade algorítmica e solidez reflexiva",
+          "Construir contra-hipótese mais forte (steelman) contra uma analogia ou intuição do Sistema 1",
+          "Emitir pacote de tensão paraconsistente (S1_CLAIM vs S2_COUNTEREXAMPLE) para o núcleo mediador"
+        ],
+        "skills": [
+          "formal-stat",
+          "logic-systems",
+          "review-chapter",
+          "knowledge-recall",
+          "federated-lakehouse"
+        ]
+      }
+    }
+  },
+  "models": {
+    "providers": {
+      "google": {
+        "models": [
+          {
+            "id": "gemini-4-hydrogen",
+            "name": "Gemini 4 Hydrogen",
+            "contextWindow": 1048576,
+            "contextTokens": 160000
+          },
+          {
+            "id": "gemini-4-neon",
+            "name": "Gemini 4 Neon",
+            "contextWindow": 1048576,
+            "contextTokens": 160000
+          }
+        ]
+      },
+      "xai": {
+        "models": [
+          {
+            "id": "grok-4.7",
+            "name": "Grok 4.7",
+            "contextWindow": 500000,
+            "contextTokens": 140000
+          }
+        ]
+      }
+    }
+  },
+  "plugins": {
+    "entries": {
+      "active-memory": {
+        "enabled": true,
+        "config": {
+          "enabled": true,
+          "mode": "escalate",
+          "agents": [
+            "main"
+          ],
+          "model": "openai/gpt-6-luna",
+          "thinking": "off"
+        }
+      },
+      "agent-guidance": {
+        "config": {
+          "directory": "{{OPENCLAW_DIR}}/shared-guidance",
+          "agents": [
+            "main",
+            "system-1",
+            "system-2",
+            "rust-core",
+            "lean-formal",
+            "manuscript-editor",
+            "edition-translator",
+            "formal-auditor",
+            "citation-auditor",
+            "ai-pattern-auditor",
+            "redteam-auditor",
+            "ci-custody"
+          ],
+          "append": [
+            "stochology-contract.md"
+          ]
+        },
+        "enabled": true
+      },
+      "code-mode-quickjs": {
+        "enabled": true
+      },
+      "duckduckgo": {
+        "enabled": true
+      },
+      "google": {
+        "enabled": true
+      },
+      "knowledge": {
+        "enabled": true,
+        "config": {
+          "operatorRead": true,
+          "writesEnabled": true,
+          "stores": {
+            "stochology": {
+              "label": "Stochology Shared Evidence",
+              "agents": [
+                "main",
+                "system-1",
+                "system-2",
+                "rust-core",
+                "lean-formal",
+                "manuscript-editor",
+                "edition-translator",
+                "formal-auditor",
+                "citation-auditor",
+                "ai-pattern-auditor",
+                "redteam-auditor",
+                "ci-custody"
+              ]
+            }
+          }
+        }
+      },
+      "memory-wiki": {
+        "enabled": true
+      },
+      "memory-core": {
+        "enabled": true,
+        "config": {
+          "dreaming": {
+            "enabled": false,
+            "model": "openai/gpt-6-luna",
+            "execution": {
+              "defaults": {
+                "model": "openai/gpt-6-luna"
+              }
+            }
+          }
+        }
+      },
+      "onnx": {
+        "enabled": true
+      },
+      "openai": {
+        "enabled": true
+      },
+      "parallel": {
+        "enabled": true
+      },
+      "policy": {
+        "enabled": true
+      },
+      "skill-workshop": {
+        "enabled": true,
+        "config": {
+          "autonomous": {
+            "mode": "off",
+            "channelNotices": false
+          }
+        }
+      },
+      "stochology-harness": {
+        "enabled": true
+      },
+      "stochology-membrane": {
+        "enabled": true,
+        "config": {
+          "abiVersion": 2,
+          "supportedAbiVersions": [1, 2],
+          "wasmPath": "{{REPO_ROOT}}/target/wasm32-unknown-unknown/release/stoch_abi.wasm",
+          "abiTomlPath": "{{REPO_ROOT}}/crates/stoch-abi/abi.toml",
+          "sidecarSocket": "{{OPENCLAW_DIR}}/run/stoch-membrane.sock",
+          "failClosed": true,
+          "maxCognitiveBitsPerSec": 10,
+          "enforceTwoTapeIsolation": true,
+          "enforceBlindOracleReadOnly": true
+        }
+      },
+      "tokenjuice": {
+        "enabled": true
+      },
+      "workboard": {
+        "enabled": true
+      },
+      "xai": {
+        "enabled": true,
+        "config": {
+          "xSearch": {
+            "enabled": false
+          },
+          "codeExecution": {
+            "enabled": false
+          }
+        }
+      }
+    }
+  },
+  "tools": {
+    "profile": "coding",
+    "codeMode": {
+      "enabled": "auto",
+      "executor": "quickjs",
+      "timeoutMs": 10000,
+      "memoryLimitBytes": 67108864
+    },
+    "agentToAgent": {
+      "enabled": true,
+      "allow": [
+        "main",
+        "system-1",
+        "system-2",
+        "rust-core",
+        "lean-formal",
+        "manuscript-editor",
+        "edition-translator",
+        "formal-auditor",
+        "citation-auditor",
+        "ai-pattern-auditor",
+        "redteam-auditor",
+        "ci-custody"
+      ]
+    },
+    "sessions": {
+      "visibility": "tree"
+    }
+  }
+}

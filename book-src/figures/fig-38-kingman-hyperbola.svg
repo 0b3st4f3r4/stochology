@@ -1,0 +1,129 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1080" height="420" viewBox="0 0 1080 420" fill="none" role="img" aria-labelledby="title-fig-38-kingman">
+  <title id="title-fig-38-kingman">Kingman Heavy-Traffic Hyperbola: Expected Waiting Time E[Wq] versus Utilization rho</title>
+  <defs>
+    <marker id="k38-arrow" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6.5" markerHeight="6.5" orient="auto">
+      <path d="M 0 1 L 9 5 L 0 9 z" fill="var(--muted)"/>
+    </marker>
+    <marker id="k38-arrow-rose" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto">
+      <path d="M 0 1 L 9 5 L 0 9 z" fill="var(--rose)"/>
+    </marker>
+  <style>
+    svg:root {
+      color-scheme: light dark;
+      --font-sans: "Inter", "Open Sans", system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+      --mono-font: "JetBrains Mono", "Source Code Pro", ui-monospace, "Cascadia Code", Menlo, Consolas, monospace;
+      --canvas: #ffffff;
+      --ink: #0f172a;
+      --muted: #475569;
+      --surface: #ffffff;
+      --elevated: #f1f5f9;
+      --border: #cbd5e1;
+      --sky: #1d4ed8;
+      --sky-bg: #dbeafe;
+      --emerald: #047857;
+      --emerald-bg: #d1fae5;
+      --amber: #b45309;
+      --amber-bg: #fef3c7;
+      --rose: #be123c;
+      --rose-bg: #ffe4e6;
+    }
+    @media (prefers-color-scheme: dark) {
+      svg:root {
+        --canvas: #0f1626;
+        --ink: #e2e8f0;
+        --muted: #94a3b8;
+        --surface: #0f1626;
+        --elevated: #162036;
+        --border: #1e2d4a;
+        --sky: #38bdf8;
+        --sky-bg: #0c2644;
+        --emerald: #34d399;
+        --emerald-bg: #092e26;
+        --amber: #fbbf24;
+        --amber-bg: #362407;
+        --rose: #fb7185;
+        --rose-bg: #3b101d;
+      }
+    }
+    @supports (color: light-dark(white, black)) {
+      svg:root {
+        --canvas: light-dark(#ffffff, #0f1626);
+        --ink: light-dark(#0f172a, #e2e8f0);
+        --muted: light-dark(#475569, #94a3b8);
+        --surface: light-dark(#ffffff, #0f1626);
+        --elevated: light-dark(#f1f5f9, #162036);
+        --border: light-dark(#cbd5e1, #1e2d4a);
+        --sky: light-dark(#1d4ed8, #38bdf8);
+        --sky-bg: light-dark(#dbeafe, #0c2644);
+        --emerald: light-dark(#047857, #34d399);
+        --emerald-bg: light-dark(#d1fae5, #092e26);
+        --amber: light-dark(#b45309, #fbbf24);
+        --amber-bg: light-dark(#fef3c7, #362407);
+        --rose: light-dark(#be123c, #fb7185);
+        --rose-bg: light-dark(#ffe4e6, #3b101d);
+      }
+    }
+    text { font-family: var(--font-sans, "Inter", "Open Sans", system-ui, -apple-system, "Segoe UI", Roboto, sans-serif); }
+    .mono { font-family: var(--mono-font, "JetBrains Mono", "Source Code Pro", ui-monospace, "Cascadia Code", Menlo, Consolas, monospace); }
+  </style>
+  </defs>
+
+  <rect x="1" y="1" width="1078" height="418" rx="14" fill="var(--canvas)" stroke="var(--border)" stroke-width="1.5"/>
+  <text x="540" y="30" text-anchor="middle" fill="var(--ink)" class="mono" font-size="13" font-weight="800" letter-spacing="0.05em">KINGMAN HEAVY-TRAFFIC HYPERBOLA: WAITING TIME VERSUS UTILIZATION</text>
+
+  <!-- Regime Shading -->
+  <rect x="120" y="60" width="400" height="280" fill="var(--emerald-bg)" opacity="0.35"/>
+  <text x="320" y="84" text-anchor="middle" fill="var(--emerald)" class="mono" font-size="11" font-weight="800">MODERATE SLACK (ρ &lt; 0.5)</text>
+  <text x="320" y="102" text-anchor="middle" fill="var(--muted)" font-size="11">ρ / (1 − ρ) &lt; 1</text>
+
+  <rect x="760" y="60" width="160" height="280" fill="var(--rose-bg)" opacity="0.45"/>
+  <text x="840" y="314" text-anchor="middle" fill="var(--rose)" class="mono" font-size="10.5" font-weight="800">CONGESTION WALL</text>
+  <text x="840" y="330" text-anchor="middle" fill="var(--rose)" class="mono" font-size="10">s = 1 − ρ → 0⁺</text>
+
+  <!-- Vertical Markers: rho = 0.5 and Asymptote rho = 1 -->
+  <line x1="520" y1="60" x2="520" y2="340" stroke="var(--emerald)" stroke-width="1.5" stroke-dasharray="4 4"/>
+  <line x1="920" y1="54" x2="920" y2="340" stroke="var(--rose)" stroke-width="2" stroke-dasharray="6 4"/>
+  <text x="932" y="76" text-anchor="start" fill="var(--rose)" class="mono" font-size="11" font-weight="800">Asymptote ρ = 1</text>
+  <text x="932" y="94" text-anchor="start" fill="var(--muted)" class="mono" font-size="10.5">(zero slack, s = 0)</text>
+
+  <!-- D/D/1 zero-wait baseline -->
+  <line x1="120" y1="337" x2="920" y2="337" stroke="var(--sky)" stroke-width="2" stroke-dasharray="3 4"/>
+  <text x="275" y="326" text-anchor="middle" fill="var(--sky)" class="mono" font-size="10.5" font-weight="700">D/D/1 deterministic baseline (0 wait for c² = 0)</text>
+
+  <!-- Kingman Hyperbola Curve: y(rho) = 340 - 24 * rho / (1 - rho) -->
+  <path d="M 120 340 L 200 337 L 320 332 L 420 326 L 520 316 L 600 304 L 680 284 L 720 268 L 760 244 L 800 204 L 824 166 L 840 124 L 856 64" fill="none" stroke="var(--rose)" stroke-width="3.5" stroke-linecap="round"/>
+  <circle cx="520" cy="316" r="5.5" fill="var(--surface)" stroke="var(--emerald)" stroke-width="2.8"/>
+  <text x="530" y="310" text-anchor="start" fill="var(--emerald)" class="mono" font-size="10.5" font-weight="750">(0.5, factor = 1)</text>
+
+  <!-- Callout Box in Whitespace -->
+  <rect x="440" y="114" width="308" height="82" rx="10" fill="var(--elevated)" stroke="var(--rose)" stroke-width="1.8"/>
+  <text x="594" y="138" text-anchor="middle" fill="var(--rose)" class="mono" font-size="11.5" font-weight="800">HYPERBOLIC DIVERGENCE</text>
+  <text x="594" y="159" text-anchor="middle" fill="var(--ink)" class="mono" font-size="11" font-weight="700">ρ / (1 − ρ) = 1/s − 1 → ∞ as ρ → 1⁻</text>
+  <text x="594" y="180" text-anchor="middle" fill="var(--muted)" font-size="11">Marginal sensitivity: (1 − ρ)⁻² (quadratic blow-up)</text>
+  <line x1="748" y1="154" x2="824" y2="146" stroke="var(--rose)" stroke-width="2" marker-end="url(#k38-arrow-rose)"/>
+
+  <!-- Axes -->
+  <line x1="120" y1="340" x2="120" y2="48" stroke="var(--muted)" stroke-width="2.2" marker-end="url(#k38-arrow)"/>
+  <line x1="120" y1="340" x2="995" y2="340" stroke="var(--muted)" stroke-width="2.2" marker-end="url(#k38-arrow)"/>
+
+  <text x="106" y="72" text-anchor="end" fill="var(--ink)" font-size="12" font-weight="750">Expected</text>
+  <text x="106" y="88" text-anchor="end" fill="var(--ink)" font-size="12" font-weight="750">Waiting</text>
+  <text x="106" y="104" text-anchor="end" fill="var(--ink)" font-size="12" font-weight="750">Time E[W<tspan dy="2.2" font-size="72%">q</tspan><tspan dy="-2.2">]</tspan></text>
+  <text x="104" y="344" text-anchor="end" fill="var(--muted)" class="mono" font-size="11">0</text>
+
+  <!-- X-axis Ticks -->
+  <line x1="120" y1="340" x2="120" y2="348" stroke="var(--muted)" stroke-width="1.6"/>
+  <text x="120" y="366" text-anchor="middle" fill="var(--muted)" class="mono" font-size="11">0</text>
+  <line x1="320" y1="340" x2="320" y2="348" stroke="var(--muted)" stroke-width="1.6"/>
+  <text x="320" y="366" text-anchor="middle" fill="var(--muted)" class="mono" font-size="11">0.25</text>
+  <line x1="520" y1="340" x2="520" y2="348" stroke="var(--muted)" stroke-width="1.6"/>
+  <text x="520" y="366" text-anchor="middle" fill="var(--emerald)" class="mono" font-size="11" font-weight="750">0.50</text>
+  <line x1="720" y1="340" x2="720" y2="348" stroke="var(--muted)" stroke-width="1.6"/>
+  <text x="720" y="366" text-anchor="middle" fill="var(--muted)" class="mono" font-size="11">0.75</text>
+  <line x1="840" y1="340" x2="840" y2="348" stroke="var(--muted)" stroke-width="1.6"/>
+  <text x="840" y="366" text-anchor="middle" fill="var(--rose)" class="mono" font-size="11" font-weight="750">0.90</text>
+  <line x1="920" y1="340" x2="920" y2="348" stroke="var(--rose)" stroke-width="1.8"/>
+  <text x="920" y="366" text-anchor="middle" fill="var(--rose)" class="mono" font-size="11.5" font-weight="800">1.0</text>
+
+  <text x="540" y="396" text-anchor="middle" fill="var(--ink)" font-size="12.5" font-weight="750">Utilization ρ = λ / μ → (remaining slack s = 1 − ρ)</text>
+</svg>

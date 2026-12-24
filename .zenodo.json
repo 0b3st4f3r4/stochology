@@ -1,0 +1,41 @@
+{
+  "title": "Stochology — Theory and Ethics of Strategy Under Uncertainty",
+  "description": "Stochology is an integrative framework and transversal research program for the theory and ethics of strategy and aim (stókhos) under structural uncertainty when action must precede the outcome. Its organizing object is the full mediation circuit across World, Archive, and Institution — an indivisibility inherited rather than discovered (Vickers 1965 on regulation as the appreciation of a whole situation; Beer; Simon; the institutional economists). The canonical-64 English 1.0 matrix edition runs across a Prologue (00), eight thematic books (01–64), an Epilogue (65), and seven appendices (A–G), uniting the Nuclear Triad M_Leontief = min(S_epi, S_vital, S_gov), the reception-basin fold Theta_basin, seven dual axes (T1–T7), and the complete 35 + 7 x 35 = 280 combinatorial atlas in Appendix B. All eleven translated editions are synchronized on the active canonical-64 1.0 layout.",
+  "upload_type": "book",
+  "publication_date": "2026-12-20",
+  "version": "1.0",
+  "access_right": "open",
+  "license": "cc-by-4.0",
+  "creators": [
+    {
+      "name": "Neto, Silvano"
+    }
+  ],
+  "keywords": [
+    "stochology",
+    "decision under uncertainty",
+    "epistemic margin",
+    "partial identification",
+    "vital margin",
+    "non-ergodicity",
+    "institutional governance",
+    "performative prediction",
+    "causal invariance",
+    "formal grammar of aim",
+    "multilayer knowledge graph",
+    "calibration",
+    "reproducibility"
+  ],
+  "related_identifiers": [
+    {
+      "identifier": "https://github.com/0b3st4f3r4/stochology",
+      "relation": "isSupplementTo",
+      "scheme": "url"
+    },
+    {
+      "identifier": "https://stochology.org",
+      "relation": "isIdenticalTo",
+      "scheme": "url"
+    }
+  ]
+}

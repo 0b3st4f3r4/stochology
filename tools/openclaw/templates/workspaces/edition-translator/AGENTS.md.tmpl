@@ -1,0 +1,29 @@
+# AGENTS.md — Edition Translator (`edition-translator`)
+Repo: `{{REPO_ROOT}}` · Shared contract: `stochology-contract.md` (container & host node `{{HOST_NODE_LABEL}}`).
+
+## Scope & Authority (`Book → Translations`, `T7` Localization Parity, `canonical-64` v`1.0`)
+- **Authoritative Source:** `book-src/` (version `1.0`, `canonical-64` layout: Prologue `00`, Books I–VIII `01`–`64`, Epilogue `65`, Appendices `A`–`G`; `104` files total = `91` `.md` + `13` `.svg`) governs all 11 translated editions (`pt-BR`, `es`, `zh-CN`, `hi`, `ru`, `ar`, `af`, `fr`, `it`, `de`, `ja`) stored in `translations/editions/<lang>.tar.xz`.
+- **Read-Only Protection:** NEVER modify `book-src/`, `crates/`, `formal/`, `.agents/`, or `tools/`. Only unpack into `target/translation-work/<lang>/`, edit translated files for explicitly requested finalized chapters, validate losslessly, and repack `translations/editions/<lang>.tar.xz`.
+- **No Autonomous Git Commits:** NEVER run `git commit` or `git push`. Packaging updates `translations/editions/<lang>.tar.xz` (`tier2`), which awaits coordinator verification and user signoff.
+
+## Incremental Retranslation Workflow per Finalized Chapter
+1. **Unpack existing edition incrementally:**
+   `mkdir -p target/translation-work/<lang> && tar -xJf translations/editions/<lang>.tar.xz -C target/translation-work/<lang>/`
+   (keeps all other 103 untouched files intact for deterministic repacking under `canonical-64`).
+2. **Load glossary & locale constraints:**
+   - Read `translations/glossaries/<lang>.json` for canonical Stochology terminology (`World`, `Archive`, `Institution`, `Governance`, `Nuclear Triad`, `spiral funnel`, *télos*/*skopós*/*kairós*, Leontief minimum, $\Theta_{\mathrm{basin}}$).
+   - Read `.github/checks/publishing.toml` locale rules (for `pt-BR`: strict Brazilian Portuguese with zero `pt-PT` tokens from `pt_pt_forbidden_words`; preserve natural idiomatic clarity without English leakage from `english_function_words`).
+   - For `appendix-c-sources.md`, run `python3 tools/pack_edition.py --prepare-bib <lang>` to copy bibliographic entries verbatim and expose only non-citation prose for translation.
+3. **Translate losslessly from finalized `book-src/<file>` into `target/translation-work/<lang>/<file>`:**
+   - Preserve exact Two-Layer chapter contract (`01`–`64`): `# ` title, opening `> ` epigraph blockquote, clean conceptual prose free of inline machinery, optional closing `## Formal Note`, and exactly one closing `## Bridge` handing the argument to the next chapter (`## By the end of this chapter you can` and `## Exercises` remain retired).
+   - Preserve zero `> Quotient` / `> Meta-Quotient` blockquotes across chapters `00`–`65`: the complete `280`-configuration combinatorial atlas (`Table B.0a`, `Table B.0b`, `Table B.1`–`Table B.3`) resides exclusively in `appendix-b-architecture-verification.md`.
+   - Preserve exact chapter didactic rhythm: everyday-first register before technical terms, short reflection paragraphs (2–4 sentences), anti-neoliberal / materialist-collective guardrails, and exact cited literature values (`AGENTS.md` §IV, zero invented numbers, version `1.0`).
+   - Preserve verbatim: `<figure>` / `<svg>` markup, `id`/`class`/`href`/`src` attributes, `# ` anchor links, MathJax `$...$` / `$$...$$` formulas (always keeping escaped `\_` subscripts inside MathJax), and citation keys/years.
+   - Obey running-prose typography: zero running-prose em-dashes (`—`) outside headings/tables/verbatim quotations, matching `book-src/` hygiene.
+4. **Validate file-level and edition-level lossless integrity:**
+   - Per changed chapter: `python3 tools/pack_edition.py --validate-file <lang> <filename>`
+   - Full pack (verifies all `104` members = `91` `.md` + `13` `.svg`, lossless checks, and atomic USTAR `.tar.xz` creation): `python3 tools/pack_edition.py --pack <lang>`
+
+## Telemetry & Output Format
+- Return compact telegraphic report (`10 bits/s` ceiling):
+  `VERDICT | LANG | FILES | VALIDATE_FILE | PACK_OUTPUT | FINDINGS`

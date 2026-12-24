@@ -1,0 +1,66 @@
+# Stochology 1.0 corpus reconstruction manifest.
+# active_layout = "canonical-64" is now live on main (Prologue 00, Books I-VIII
+# 01-64, Epilogue 65, Appendices A-G). The `*_pending` section names under
+# `[canonical_64]` are now active canonical-64 rules kept verbatim for
+# dual-layout gate compatibility. Everything remains version 1.0.
+
+[corpus]
+version = "1.0"
+active_layout = "canonical-64"
+target_layout = "canonical-64"
+archive_tag = "archive/pre-reconstruction-105ch"
+archive_commit = "4dd33c3201c492c7e62b1d99a10a342c2c1c307e"
+matrix_language = "en"
+blueprint = "reports/egm/2026-12-20_STOCHOLOGY_RECONSTRUCTION_BLUEPRINT.md"
+# Pillar 10: translations/editions/*.tar.xz synchronized on canonical-64 1.0 layout.
+translations_sync = "synced"
+
+[legacy_105]
+chapters = 105
+appendices = 7
+require_three_outcomes = true
+part_v_quotient_chapters = 40
+
+[canonical_64]
+books = 8
+chapters = 64
+prologue = "00-preface.md"
+epilogue = "65-epilogue.md"
+appendices = 7
+dual_axes = 7
+combinatorics_home = "book-src/appendix-b-architecture-verification.md"
+combinatorics_total = 280
+two_layer_prose = true
+retire_learning_outcomes = true
+require_single_bridge = true
+
+[canonical_64.prose_hygiene_pending]
+forbidden_main_prose_tokens = [
+    "T1Framing",
+    "T2Severity",
+    "T3Archive",
+    "T4Curvature",
+    "T5Vital",
+    "T6Performative",
+    "T7Liability",
+    "Regime III-B",
+    "CounterInductiveReopen",
+    "(distinct from ",
+]
+forbidden_main_prose_regexes = ['\bS[0-7]R[1-5]\b', '\bCone\(']
+
+[[canonical_64.concordance_pending]]
+proposition = "outward tactical deception against an aggressor must stay isolated from the internal archive"
+canonical = "strict institutional firewall"
+variants = [
+    "outward deception may enter the internal archive",
+    "propaganda inside internal records improves resilience",
+]
+
+[[canonical_64.concordance_pending]]
+proposition = "structural triadic advantage never guarantees short-horizon tactical survival without vital margin"
+canonical = "endurance ratio only governs a conflict if the weaker actor survives the opening shock"
+variants = [
+    "moral clarity guarantees tactical survival",
+    "ethical legitimacy alone prevents ruin",
+]

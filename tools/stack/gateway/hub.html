@@ -1,0 +1,807 @@
+<!DOCTYPE html>
+<html lang="en" dir="ltr" data-theme="light">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Stochology · Services Hub</title>
+<link rel="icon" href="/assets/favicon.svg" type="image/svg+xml">
+<link rel="stylesheet" href="/assets/tokens.css">
+<link rel="stylesheet" href="/assets/ui.css">
+<script src="/assets/i18n.js"></script>
+<script src="/assets/ui.js"></script>
+</head>
+<body class="page-hub">
+<div class="sheet">
+  <div class="margin-ruler" aria-hidden="true"></div>
+
+  <div class="colophon-top cockpit-peripheral">
+    <div class="colophon-meta">
+      <span id="topBrand">STOCHOLOGY &middot; COCKPIT :8088</span>
+      <span class="colophon-sep">|</span>
+      <span id="topStackMeta">DOCKER COMPOSE &middot; LOCAL STACK</span>
+      <span class="colophon-sep">|</span>
+      <span id="topCommit">CLUSTER ACTIVE</span>
+    </div>
+    <div class="colophon-meta">
+      <span id="clipboardNotice" aria-live="polite">READY</span>
+      <div id="shellControls" class="shell-controls"></div>
+      <div class="theme-picker" id="themePicker"></div>
+    </div>
+  </div>
+
+  <header class="masthead">
+    <div class="brand">
+      <div class="emblem-frame" aria-hidden="true">
+        <img src="/assets/favicon.svg" alt="" width="48" height="48">
+      </div>
+      <div>
+        <div class="brand-kicker" id="brandKicker">NUCLEAR TRIAD &middot; DARK COCKPIT SENTINEL</div>
+        <h1 id="pageTitle">Services Hub</h1>
+        <p class="subtitle" id="pageSubtitle">Exception-first operational cockpit for federated DuckDB/PostgreSQL catalog, optional Grafana dashboards, and native OpenClaw.</p>
+      </div>
+    </div>
+
+    <div class="controls-bar">
+      <a class="ctrl" id="navCatalogLink" href="/catalog">Catalog &amp; SQL &rarr;</a>
+      <div class="launcher-wrap">
+        <button type="button" class="ctrl-btn primary" id="launcherBtn" aria-haspopup="menu" aria-expanded="false" aria-controls="launcherMenu">Quick Launch &#9662;</button>
+        <div id="launcherMenu" class="launcher-menu" role="menu" hidden></div>
+      </div>
+      <button type="button" class="ctrl-btn" id="pauseToggleBtn" aria-pressed="false">Live &middot; 30s</button>
+      <button type="button" class="ctrl-btn" id="refreshBtn" title="Refresh [r]">Refresh [r]</button>
+    </div>
+  </header>
+
+  <section id="sentinelBanner" class="sentinel-banner" data-regime="NOMINAL" aria-live="polite">
+    <div class="sentinel-main">
+      <div class="sentinel-title-row">
+        <span class="state-tag nominal" id="sentinelTag">NOMINAL SILENCE</span>
+        <span id="sentinelHeadline">Probing cluster services…</span>
+      </div>
+      <div class="sentinel-detail" id="sentinelDetail">Non-compensatory monitoring (M_Leontief) with calm 30s cadence (pauses on focus).</div>
+    </div>
+    <div class="nf-digest" id="nfDigest"></div>
+  </section>
+
+  <section class="readout-strip" id="readoutStrip" aria-label="Cluster readout">
+    <div class="readout-cell">
+      <div class="readout-label" id="lblAvail">01 &middot; AVAILABILITY</div>
+      <div class="readout-value-row">
+        <span class="readout-value" id="onlineCountVal">— / —</span>
+        <span class="state-tag nominal" id="onlineStateTag">PROBING</span>
+      </div>
+      <div class="readout-foot" id="onlineFoot">Non-compensatory service probe</div>
+    </div>
+
+    <div class="readout-cell" id="latencyCell" title="True 0–1000 ms scale (including faults/timeouts)">
+      <div class="readout-label" id="lblLatency">02 &middot; WORST LATENCY (0–1000 MS)</div>
+      <div class="readout-value-row">
+        <span class="readout-value" id="maxLatencyVal">—</span>
+      </div>
+      <div class="lat-track" aria-hidden="true"><div class="lat-fill" id="maxLatencyFill" style="width:0%"></div></div>
+      <div class="readout-foot" id="latencyFoot">Upper bound across parallel probes</div>
+    </div>
+
+    <a class="readout-cell" href="/catalog" id="digestLinkCell">
+      <div class="readout-label" id="lblDigest">03 &middot; LEONTIEF DIGEST &amp; VECTORS</div>
+      <div class="readout-value-row">
+        <span class="readout-value" id="datasetsVal">—</span>
+      </div>
+      <div class="readout-foot" id="digestFoot">Natural-frequency readiness &rarr;</div>
+    </a>
+
+    <div class="readout-cell">
+      <div class="readout-label" id="lblUtc">04 &middot; UTC PROBE</div>
+      <div class="readout-value-row">
+        <span class="readout-value" id="checkedTimeVal">—</span>
+      </div>
+      <div class="readout-foot" id="topologyFoot">Live &middot; 30s</div>
+    </div>
+  </section>
+
+  <section class="index-bar" aria-label="Filter and categories">
+    <div class="search-field">
+      <label for="hubSearch" class="sr-only" id="hubSearchLabel">Filter services by name, port, URL, or dashboard</label>
+      <input type="search" id="hubSearch" placeholder="Filter by service, port, URL, or dashboard…" autocomplete="off">
+      <span class="keycap">/</span>
+    </div>
+    <div class="cat-tabs" id="categoryFilters" role="tablist" aria-label="Service categories"></div>
+  </section>
+
+  <div class="workspace-hub">
+    <main id="sections" aria-label="Service registry"></main>
+  </div>
+
+  <footer class="colophon-bottom cockpit-peripheral">
+    <div id="footerAuthority">Authority: <code>book-src/</code> governs all derived artifacts &middot; Strictly read-only gateway</div>
+    <div>T7 SCALE (666 nm) &middot; M<sub>Leontief</sub> = min(E, V, G)</div>
+  </footer>
+</div>
+
+<!-- Tier 2 Slide-Over Service & Connection Inspector -->
+<div id="serviceDrawerBackdrop" class="drawer-backdrop" hidden>
+  <aside id="serviceDrawer" class="stoch-drawer" role="dialog" aria-modal="true" aria-labelledby="drawerTitle">
+    <div class="stoch-drawer-head">
+      <div>
+        <div class="readout-label" id="drawerKicker">TIER 2 INSPECTOR</div>
+        <h2 class="stoch-drawer-title" id="drawerTitle">—</h2>
+      </div>
+      <button type="button" class="ctrl-pill" id="drawerCloseBtn">Esc</button>
+    </div>
+    <div class="stoch-drawer-body" id="drawerBody"></div>
+  </aside>
+</div>
+
+<script>
+const { $, esc, safeUrl, fmt, fetchJson, setSheetInert, trapFocusIn, wireTablistKeyboard, wireMenuKeyboard, initShell, copyText, getLang } = window.StochUI;
+const I18N = window.StochHubI18n;
+
+const SECTION_ORDER = [
+  { key: 'Dashboards & Observability', num: 'I', keyName: 'secDash', accent: 'vital' },
+  { key: 'AI & Data Catalog', num: 'II', keyName: 'secAi', accent: 'epi' },
+  { key: 'Databases & Telemetry', num: 'III', keyName: 'secDb', accent: 'gov' }
+];
+
+const LINK_KEY_MAP = {
+  'Home': 'link_Home',
+  'Control UI': 'link_ControlUI',
+  'Healthz': 'link_Healthz',
+  'Data Catalog UI': 'link_DataCatalog',
+  'Inspect via Catalog': 'link_InspectCatalog'
+};
+
+const LAUNCHER_LINKS = [
+  { label: 'Grafana · Lakehouse', meta: ':3000', url: 'http://127.0.0.1:3000/d/stochology-lakehouse', ext: true },
+  { label: 'Grafana · OpenClaw Ops', meta: ':3000', url: 'http://127.0.0.1:3000/d/stochology-openclaw-ops', ext: true },
+  { label: 'OpenClaw Control UI', meta: ':18789', url: 'http://127.0.0.1:18789/', ext: true },
+  { keyName: 'launch_catalog', meta: '/catalog', url: '/catalog', ext: false },
+  { keyName: 'launch_book', meta: 'web', url: 'https://stochology.org/', ext: true }
+];
+
+let LAST_DATA = null;
+let LAST_DIGEST = null;
+let LAST_SERVICES = [];
+let ACTIVE_CAT = 'ALL';
+let SEARCH_QUERY = '';
+let MANUAL_PAUSED = false;
+let ACTIVE_DRAWER_SVC = null;
+let DRAWER_PREV_FOCUS = null;
+let RENDERED_SECTIONS_KEY = '';
+let RENDERED_FILTERS_KEY = '';
+let LAST_SENTINEL_SIG = '';
+let LAST_NF_HTML = '';
+let hubReqSeq = 0;
+let hubAbortCtrl = null;
+
+function t() {
+  return I18N.getPack('HUB', getLang());
+}
+
+function getDescription(svc) {
+  const dict = t();
+  if (svc.id === 'query-gateway') {
+    const count = LAST_DATA && LAST_DATA.dataset_count != null ? LAST_DATA.dataset_count : 96;
+    return fmt(dict.desc_query_gateway, count);
+  }
+  const key = 'desc_' + svc.id;
+  return dict[key] || svc.description || '';
+}
+
+function linkLabel(lbl) {
+  const dict = t();
+  const k = LINK_KEY_MAP[lbl];
+  return (k && dict[k]) || lbl;
+}
+
+function sectionTitle(sec) {
+  const dict = t();
+  return (sec.keyName && dict[sec.keyName]) || sec.key;
+}
+
+function extAttr(url) {
+  return /^\/(?!\/)/.test(String(url)) ? '' : ' target="_blank" rel="noopener noreferrer"';
+}
+
+function dirArrow() {
+  return document.documentElement.dir === 'rtl' ? ' ←' : ' →';
+}
+
+function latencyBarPct(svc) {
+  if (!svc.ok) return 100;
+  const ms = svc.latency_ms != null ? Number(svc.latency_ms) : 0;
+  if (ms <= 0) return 0;
+  return Math.min(100, Math.max(2, Math.round((ms / 1000) * 100)));
+}
+
+function renderLauncherMenu() {
+  const dict = t();
+  const menu = $('launcherMenu');
+  if (!menu) return;
+  menu.innerHTML = LAUNCHER_LINKS.map((lk) => {
+    const safe = safeUrl(lk.url);
+    if (!safe) return '';
+    const lbl = lk.keyName ? dict[lk.keyName] : lk.label;
+    const ext = lk.ext ? ' target="_blank" rel="noopener noreferrer"' : '';
+    const arrow = lk.ext ? ' ↗' : dirArrow();
+    return '<a class="launcher-item" role="menuitem" href="' + esc(safe) + '"' + ext + '>' +
+      '<span>' + esc(lbl) + '</span><span class="meta">' + esc(lk.meta) + arrow + '</span></a>';
+  }).join('');
+}
+
+function toggleLauncher(forceOpen) {
+  const btn = $('launcherBtn');
+  const menu = $('launcherMenu');
+  if (!btn || !menu) return;
+  const open = typeof forceOpen === 'boolean' ? forceOpen : menu.hidden;
+  menu.hidden = !open;
+  btn.setAttribute('aria-expanded', open ? 'true' : 'false');
+}
+
+function applyStaticChrome() {
+  const dict = t();
+  document.title = dict.docTitle;
+  $('topBrand').textContent = dict.topBrand;
+  $('topStackMeta').textContent = dict.stackMeta;
+  $('brandKicker').textContent = dict.kicker;
+  $('pageTitle').textContent = dict.title;
+  $('pageSubtitle').textContent = dict.subtitle;
+  $('navCatalogLink').textContent = dict.navCatalog;
+  $('launcherBtn').textContent = dict.launcherBtn;
+  $('refreshBtn').textContent = dict.refresh;
+  $('lblAvail').textContent = dict.lblAvail;
+  $('lblLatency').textContent = dict.lblLatency;
+  $('lblDigest').textContent = dict.lblDigest;
+  $('lblUtc').textContent = dict.lblUtc;
+  $('hubSearchLabel').textContent = dict.searchLabel;
+  $('hubSearch').placeholder = dict.searchPh;
+  $('footerAuthority').innerHTML = dict.footerAuth;
+  $('drawerKicker').textContent = dict.drawerKicker;
+  $('drawerCloseBtn').setAttribute('aria-label', dict.closeAria);
+  const noticeEl = $('clipboardNotice');
+  if (noticeEl && !noticeEl.dataset.notice) {
+    noticeEl.textContent = dict.ready;
+  }
+  updatePauseUi();
+  renderLauncherMenu();
+}
+
+function updatePauseUi() {
+  const dict = t();
+  const btn = $('pauseToggleBtn');
+  if (!btn) return;
+  btn.setAttribute('aria-pressed', MANUAL_PAUSED ? 'true' : 'false');
+  btn.textContent = MANUAL_PAUSED ? dict.paused : dict.live;
+  const pausedByFocus = !MANUAL_PAUSED && isFocusPaused();
+  $('topologyFoot').textContent = MANUAL_PAUSED
+    ? dict.paused
+    : (pausedByFocus ? dict.pausedFocus : dict.live);
+}
+
+function isFocusPaused() {
+  if (document.hidden) return true;
+  const cmdk = $('cmdkBackdrop');
+  if (cmdk && !cmdk.hidden) return true;
+  const drawer = $('serviceDrawerBackdrop');
+  if (drawer && !drawer.hidden) return true;
+  const launcher = $('launcherMenu');
+  if (launcher && !launcher.hidden) return true;
+  const ae = document.activeElement;
+  if (!ae || ae === document.body) return false;
+  return Boolean(ae.closest('#hubSearch, #categoryFilters, #sections, #serviceDrawer, #launcherMenu'));
+}
+
+function renderFilters() {
+  const wrap = $('categoryFilters');
+  const dict = t();
+  const counts = Object.create(null);
+  counts.ALL = LAST_SERVICES.length;
+  SECTION_ORDER.forEach((sec) => { counts[sec.key] = 0; });
+  LAST_SERVICES.forEach((s) => {
+    const c = s.category || 'Other';
+    counts[c] = (counts[c] || 0) + 1;
+  });
+
+  const tabs = [{ key: 'ALL', label: dict.allTab }].concat(
+    SECTION_ORDER.filter((sec) => counts[sec.key] > 0).map((sec) => ({
+      key: sec.key,
+      label: sec.num + ' · ' + sectionTitle(sec)
+    }))
+  );
+
+  const fKey = getLang() + '|' + tabs.map((tb) => tb.key + ':' + (counts[tb.key] || 0)).join(',');
+  if (fKey !== RENDERED_FILTERS_KEY) {
+    RENDERED_FILTERS_KEY = fKey;
+    wrap.innerHTML = tabs.map((tb) => {
+      const sel = ACTIVE_CAT === tb.key ? 'true' : 'false';
+      const active = ACTIVE_CAT === tb.key ? ' active' : '';
+      return '<button type="button" role="tab" aria-selected="' + sel + '" aria-controls="sections" class="cat-tab' + active + '" data-cat="' + esc(tb.key) + '">' +
+        esc(tb.label) + ' (' + esc(counts[tb.key] || 0) + ')</button>';
+    }).join('');
+  } else {
+    wrap.querySelectorAll('.cat-tab').forEach((btn) => {
+      const sel = btn.dataset.cat === ACTIVE_CAT;
+      btn.setAttribute('aria-selected', sel ? 'true' : 'false');
+      btn.classList.toggle('active', sel);
+    });
+  }
+  if (typeof wrap._syncRoving === 'function') wrap._syncRoving();
+}
+
+function serviceMatches(svc) {
+  if (ACTIVE_CAT !== 'ALL' && svc.category !== ACTIVE_CAT) return false;
+  if (!SEARCH_QUERY) return true;
+  const hay = [
+    svc.id, svc.name, svc.category, svc.port, svc.description, getDescription(svc), svc.url, svc.ingress_url,
+    ...(svc.links || []).map((l) => l.label + ' ' + linkLabel(l.label) + ' ' + l.url)
+  ].filter(Boolean).join(' ').toLowerCase();
+  return hay.includes(SEARCH_QUERY);
+}
+
+function resetFilters() {
+  ACTIVE_CAT = 'ALL';
+  SEARCH_QUERY = '';
+  $('hubSearch').value = '';
+  renderFilters();
+  renderRows(true);
+}
+
+function buildRowHtml(s, idxLabel) {
+  const dict = t();
+  const isCrit = !s.ok && (s.id === 'postgres' || s.id === 'query-gateway');
+  const statusState = s.ok ? 'nominal' : (isCrit ? 'halt' : 'warn');
+  const barCls = s.ok ? 'svc-bar' : ('svc-bar ' + statusState);
+  const latVal = s.latency_ms != null ? Number(s.latency_ms) : 0;
+  const latPct = latencyBarPct(s);
+  const statusTxt = s.ok ? (latVal.toFixed(1) + ' ms') : dict.failTag;
+  const primaryRaw = (s.links && s.links[0] && s.links[0].url) || s.url;
+  const primarySafe = safeUrl(primaryRaw);
+  const launchTarget = primarySafe ? extAttr(primarySafe) : '';
+  const launchLabel = dict.openBtn + (launchTarget ? ' ↗' : dirArrow());
+  const launchHtml = primarySafe
+    ? '<a class="launch-btn" href="' + esc(primarySafe) + '"' + launchTarget + '>' + launchLabel + '</a>'
+    : '';
+  const ingressLine = s.ingress_url
+    ? '<div class="ep-ingress">' + esc(s.ingress_url) + '</div>'
+    : '<div class="ep-ingress">' + esc(dict.directLocal) + '</div>';
+
+  return (
+    '<article class="svc-row" data-service-id="' + esc(s.id) + '">' +
+      '<div class="svc-index-col"><span class="' + barCls + '" aria-hidden="true"></span><span>' + esc(idxLabel) + '</span></div>' +
+      '<div class="svc-main">' +
+        '<div class="svc-title">' + esc(s.name) + '</div>' +
+        '<p class="svc-desc">' + esc(getDescription(s)) + '</p>' +
+      '</div>' +
+      '<div class="svc-endpoint-col">' +
+        '<div class="port-line">' +
+          '<span class="port-code">' + esc(s.port || '—') + '</span>' +
+          '<button type="button" class="copy-inline" data-copy="' + esc(s.url) + '">' + esc(dict.copyBtn) + '</button>' +
+        '</div>' +
+        '<div class="ep-url" title="' + esc(s.url) + '">' + esc(s.url) + '</div>' +
+        ingressLine +
+      '</div>' +
+      '<div class="svc-action-col">' +
+        '<div class="lat-block">' +
+          '<div class="lat-readout ' + statusState + '">' + esc(statusTxt) + '</div>' +
+          '<div class="lat-track" aria-hidden="true"><div class="lat-fill ' + statusState + '" style="width:' + latPct + '%"></div></div>' +
+        '</div>' +
+        '<div class="svc-btn-pair">' +
+          '<button type="button" class="inspect-btn" data-inspect-svc="' + esc(s.id) + '">' + esc(dict.inspectBtn) + '</button>' +
+          launchHtml +
+        '</div>' +
+      '</div>' +
+    '</article>'
+  );
+}
+
+function updateServiceRowInPlace(s) {
+  const row = document.querySelector('.svc-row[data-service-id="' + CSS.escape(s.id) + '"]');
+  if (!row) return false;
+  const dict = t();
+  const isCrit = !s.ok && (s.id === 'postgres' || s.id === 'query-gateway');
+  const statusState = s.ok ? 'nominal' : (isCrit ? 'halt' : 'warn');
+  const latVal = s.latency_ms != null ? Number(s.latency_ms) : 0;
+  const latPct = latencyBarPct(s);
+  const statusTxt = s.ok ? (latVal.toFixed(1) + ' ms') : dict.failTag;
+
+  const bar = row.querySelector('.svc-bar');
+  if (bar) bar.className = s.ok ? 'svc-bar' : ('svc-bar ' + statusState);
+
+  const desc = row.querySelector('.svc-desc');
+  const nextDesc = getDescription(s);
+  if (desc && desc.textContent !== nextDesc) desc.textContent = nextDesc;
+
+  const readout = row.querySelector('.lat-readout');
+  if (readout) {
+    readout.className = 'lat-readout ' + statusState;
+    if (readout.textContent !== statusTxt) readout.textContent = statusTxt;
+  }
+  const fill = row.querySelector('.lat-fill');
+  if (fill) {
+    fill.className = 'lat-fill ' + statusState;
+    fill.style.width = latPct + '%';
+  }
+  return true;
+}
+
+function renderRows(forceRebuild = false) {
+  const dict = t();
+  const filtered = LAST_SERVICES.filter(serviceMatches);
+  const container = $('sections');
+
+  if (!filtered.length) {
+    RENDERED_SECTIONS_KEY = 'EMPTY|' + getLang();
+    container.innerHTML =
+      '<div class="empty-box">' +
+        '<div style="font-weight:700;color:var(--ink);">' + esc(dict.emptyTitle) + '</div>' +
+        '<div style="margin:6px 0 14px;font-size:0.86rem;">' + esc(dict.emptySub) + '</div>' +
+        '<button type="button" class="ctrl-btn" id="clearFilterBtn">' + esc(dict.clearBtn) + '</button>' +
+      '</div>';
+    const clr = $('clearFilterBtn');
+    if (clr) clr.addEventListener('click', resetFilters);
+    return;
+  }
+
+  const nextKey = getLang() + '|' + ACTIVE_CAT + '|' + SEARCH_QUERY + '|' + filtered.map((s) => s.id).join(',');
+  if (!forceRebuild && nextKey === RENDERED_SECTIONS_KEY) {
+    let allPatched = true;
+    for (const s of filtered) {
+      if (!updateServiceRowInPlace(s)) {
+        allPatched = false;
+        break;
+      }
+    }
+    if (allPatched) return;
+  }
+  RENDERED_SECTIONS_KEY = nextKey;
+
+  const indexMap = Object.create(null);
+  LAST_SERVICES.forEach((s, i) => { indexMap[s.id] = String(i + 1).padStart(2, '0'); });
+
+  const grouped = Object.create(null);
+  filtered.forEach((s) => {
+    const c = s.category || 'Other';
+    if (!grouped[c]) grouped[c] = [];
+    grouped[c].push(s);
+  });
+
+  const orderedSections = SECTION_ORDER.filter((sec) => grouped[sec.key] && grouped[sec.key].length);
+  Object.keys(grouped).forEach((c) => {
+    if (!SECTION_ORDER.some((sec) => sec.key === c)) {
+      orderedSections.push({ key: c, num: '—', pt: c, en: c, accent: 'vital' });
+    }
+  });
+
+  container.innerHTML = orderedSections.map((sec) => {
+    const rowsHtml = grouped[sec.key].map((s) => buildRowHtml(s, indexMap[s.id] || '00')).join('');
+    const cnt = grouped[sec.key].length;
+    const unit = cnt === 1 ? dict.svcSingular : dict.svcPlural;
+    const title = sectionTitle(sec);
+    return (
+      '<section class="reg-section" data-accent="' + esc(sec.accent) + '" aria-label="' + esc(title) + '">' +
+        '<div class="reg-head">' +
+          '<h2>' + esc(sec.num) + ' &middot; ' + esc(title) + '</h2>' +
+          '<span class="reg-count">' + cnt + ' ' + esc(unit) + '</span>' +
+        '</div>' +
+        '<div class="reg-frame">' + rowsHtml + '</div>' +
+      '</section>'
+    );
+  }).join('');
+}
+
+function renderSentinelAndReadouts(data, digest) {
+  const dict = t();
+  const online = Number((digest && digest.online_count != null ? digest.online_count : data.online_count) || 0);
+  const total = Number((digest && digest.total_count != null ? digest.total_count : data.total_count) || 0);
+  const maxLat = Number((digest && digest.max_latency_ms != null ? digest.max_latency_ms : data.max_latency_ms) || 0);
+  const regime = (digest && digest.regime) || (online === total && total > 0 ? 'NOMINAL' : 'DEGRADED');
+  const binding = (digest && digest.binding_service) || data.binding_service || null;
+  const attachedCats = digest && digest.attached_catalogs != null ? digest.attached_catalogs : '—';
+  const totalCats = (digest && digest.total_catalogs) || 3;
+
+  const banner = $('sentinelBanner');
+  const sTag = $('sentinelTag');
+  const sHead = $('sentinelHeadline');
+  const sDet = $('sentinelDetail');
+
+  let nextBannerCls = 'sentinel-banner';
+  let nextRegimeAttr = 'NOMINAL';
+  let nextTagCls = 'state-tag nominal';
+  let nextTagTxt = dict.nominalTag;
+  let nextHeadTxt = fmt(dict.nominalHeadline, online, total);
+  let nextDetTxt = fmt(dict.nominalDetail, attachedCats, totalCats);
+
+  if (regime === 'REGIME_III_B') {
+    nextRegimeAttr = 'III-B';
+    nextBannerCls = 'sentinel-banner regime-halt-banner';
+    nextTagCls = 'state-tag halt';
+    nextTagTxt = dict.iiiBTag;
+    nextHeadTxt = fmt(dict.exceptionHeadline, 'Regime III-B', binding || 'unknown');
+    nextDetTxt = fmt(dict.exceptionDetail, binding || 'node', online, total, attachedCats, totalCats, maxLat.toFixed(1));
+  } else if (regime === 'REGIME_III_A' || regime === 'DEGRADED') {
+    nextRegimeAttr = regime;
+    nextBannerCls = 'sentinel-banner regime-warn-banner';
+    nextTagCls = 'state-tag warn';
+    nextTagTxt = regime === 'REGIME_III_A' ? dict.iiiATag : dict.degradedTag;
+    nextHeadTxt = fmt(dict.exceptionHeadline, regime === 'REGIME_III_A' ? 'Regime III-A' : dict.degradedTag, binding || 'unknown');
+    nextDetTxt = fmt(dict.exceptionDetail, binding || 'node', online, total, attachedCats, totalCats, maxLat.toFixed(1));
+  }
+
+  const nextSentSig = [nextRegimeAttr, nextBannerCls, nextTagCls, nextTagTxt, nextHeadTxt, nextDetTxt].join('|');
+  if (nextSentSig !== LAST_SENTINEL_SIG) {
+    LAST_SENTINEL_SIG = nextSentSig;
+    banner.className = nextBannerCls;
+    banner.setAttribute('data-regime', nextRegimeAttr);
+    sTag.className = nextTagCls;
+    sTag.textContent = nextTagTxt;
+    sHead.textContent = nextHeadTxt;
+    sDet.textContent = nextDetTxt;
+  }
+
+  // Natural-frequency epistemic digest chips
+  const chips = [];
+  if (digest && digest.sig_min_zero_orders != null && digest.total_orders != null) {
+    const cls = digest.sig_min_zero_orders > 0 ? 'nf-chip nf-chip--warn' : 'nf-chip';
+    chips.push('<span class="' + cls + '">' + esc(fmt(dict.nfOrders, digest.sig_min_zero_orders, digest.total_orders)) + '</span>');
+  }
+  if (digest && digest.embedded_chunks != null && digest.total_chunks != null) {
+    const cls = digest.embedded_chunks === 0 && digest.total_chunks > 0 ? 'nf-chip nf-chip--warn' : 'nf-chip';
+    chips.push('<span class="' + cls + '">' + esc(fmt(dict.nfVec, digest.embedded_chunks, digest.total_chunks)) + '</span>');
+  }
+  if (digest && digest.attached_catalogs != null) {
+    const cls = digest.attached_catalogs < totalCats ? 'nf-chip nf-chip--warn' : 'nf-chip';
+    chips.push('<span class="' + cls + '">' + esc(fmt(dict.nfCats, digest.attached_catalogs, totalCats)) + '</span>');
+  }
+  if (regime !== 'NOMINAL' && binding && LAST_SERVICES.some((s) => s.id === binding)) {
+    chips.push('<button type="button" class="inspect-btn" data-inspect-svc="' + esc(binding) + '">' + esc(dict.inspectBindingBtn) + '</button>');
+  }
+  const nextNfHtml = chips.join('');
+  if (nextNfHtml !== LAST_NF_HTML) {
+    LAST_NF_HTML = nextNfHtml;
+    $('nfDigest').innerHTML = nextNfHtml;
+  }
+
+  // Readout cells (monochrome nominal, true 0-1000ms latency scale)
+  $('onlineCountVal').textContent = online + ' / ' + total;
+  $('onlineFoot').textContent = fmt(dict.availFoot, total);
+  const tag = $('onlineStateTag');
+  if (regime === 'REGIME_III_B') {
+    tag.textContent = dict.iiiBTag;
+    tag.className = 'state-tag halt';
+  } else if (regime !== 'NOMINAL') {
+    tag.textContent = regime === 'REGIME_III_A' ? dict.iiiATag : dict.degradedTag;
+    tag.className = 'state-tag warn';
+  } else {
+    tag.textContent = dict.nominalTag;
+    tag.className = 'state-tag nominal';
+  }
+
+  $('maxLatencyVal').textContent = maxLat.toFixed(1) + ' ms';
+  const fill = $('maxLatencyFill');
+  const maxPct = Math.min(100, Math.max(maxLat > 0 ? 2 : 0, Math.round((maxLat / 1000) * 100)));
+  fill.style.width = maxPct + '%';
+  fill.className = 'lat-fill' + (regime === 'REGIME_III_B' ? ' halt' : (regime !== 'NOMINAL' || maxLat >= 500 ? ' warn' : ''));
+  $('latencyFoot').textContent = binding ? fmt(dict.latFootBinding, binding) : dict.latFootNominal;
+
+  const dsCount = data.dataset_count ?? (digest && digest.dataset_count) ?? '—';
+  $('datasetsVal').textContent = String(dsCount) + ' ' + dict.datasetsUnit;
+  if (digest && digest.sig_min_zero_orders != null && digest.embedded_chunks != null) {
+    $('digestFoot').textContent = digest.sig_min_zero_orders + '/' + digest.total_orders + ' sig_min=0 · ' + digest.embedded_chunks + '/' + digest.total_chunks + ' vec' + dirArrow();
+  } else {
+    $('digestFoot').textContent = dict.digestFoot;
+  }
+
+  let utcTime = 'n/a';
+  const rawTs = (digest && digest.checked_at_utc) || data.checked_at_utc;
+  if (rawTs) {
+    const m = String(rawTs).match(/T(\d{2}:\d{2}:\d{2})/);
+    utcTime = m ? m[1] + ' UTC' : rawTs;
+  }
+  $('checkedTimeVal').textContent = utcTime;
+  $('topCommit').textContent = data.git_head ? dict.commitPrefix + data.git_head : dict.commitActive;
+  updatePauseUi();
+}
+
+function renderHub(data, digest) {
+  LAST_DATA = data;
+  LAST_DIGEST = digest || LAST_DIGEST;
+  LAST_SERVICES = data.services || [];
+  renderSentinelAndReadouts(LAST_DATA, LAST_DIGEST);
+  renderFilters();
+  renderRows(false);
+  if (ACTIVE_DRAWER_SVC) {
+    const updated = LAST_SERVICES.find((s) => s.id === ACTIVE_DRAWER_SVC);
+    if (updated) populateServiceDrawer(updated);
+  }
+}
+
+function populateServiceDrawer(svc) {
+  const dict = t();
+  $('drawerTitle').textContent = svc.name + ' (' + svc.id + ')';
+  const statusText = svc.ok
+    ? ('HTTP ' + (svc.http_status || 200) + ' · ' + Number(svc.latency_ms || 0).toFixed(1) + ' ms')
+    : (dict.failTag + (svc.http_status ? ' · HTTP ' + svc.http_status : '') + ' · ' + Number(svc.latency_ms || 0).toFixed(1) + ' ms');
+  const statusCls = svc.ok ? 'state-badge ok' : 'state-badge halt';
+  const linksHtml = (svc.links || []).map((lk) => {
+    const safe = safeUrl(lk.url);
+    if (!safe) return '';
+    const ext = extAttr(safe);
+    return '<a href="' + esc(safe) + '"' + ext + '>' + esc(linkLabel(lk.label)) + (ext ? ' ↗' : dirArrow()) + '</a>';
+  }).filter(Boolean).join('');
+
+  $('drawerBody').innerHTML =
+    '<div class="drawer-section">' +
+      '<h3>' + esc(dict.drawerStatus) + '</h3>' +
+      '<div class="drawer-row"><span class="' + statusCls + '">' + esc(statusText) + '</span><span class="port-code">' + esc(svc.port || '—') + '</span></div>' +
+      '<p class="svc-desc" style="margin-top:8px;">' + esc(getDescription(svc)) + '</p>' +
+    '</div>' +
+    '<div class="drawer-section">' +
+      '<h3>' + esc(dict.drawerEndpoints) + '</h3>' +
+      '<div class="drawer-kv">' +
+        '<div class="drawer-row"><span class="drawer-row-val">' + esc(svc.url) + '</span><button type="button" class="copy-inline" data-copy="' + esc(svc.url) + '">' + esc(dict.copyBtn) + '</button></div>' +
+        (svc.ingress_url ? '<div class="drawer-row"><span class="drawer-row-val">' + esc(svc.ingress_url) + '</span><button type="button" class="copy-inline" data-copy="' + esc(svc.ingress_url) + '">' + esc(dict.copyBtn) + '</button></div>' : '') +
+      '</div>' +
+    '</div>' +
+    '<div class="drawer-section">' +
+      '<h3>' + esc(dict.drawerLinks) + '</h3>' +
+      '<div class="drawer-links">' + (linksHtml || '<span class="meta-line">—</span>') + '</div>' +
+    '</div>' +
+    '<div class="drawer-section">' +
+      '<h3>' + esc(dict.drawerDsns) + '</h3>' +
+      '<div class="drawer-kv">' +
+        '<div class="drawer-row"><span class="drawer-row-val">postgresql://stochology@127.0.0.1:5432/stochology</span><button type="button" class="copy-inline" data-copy="postgresql://stochology@127.0.0.1:5432/stochology">' + esc(dict.copyBtn) + '</button></div>' +
+        '<div class="drawer-row"><span class="drawer-row-val">http://127.0.0.1:8088/openapi.json</span><button type="button" class="copy-inline" data-copy="http://127.0.0.1:8088/openapi.json">' + esc(dict.copyBtn) + '</button></div>' +
+      '</div>' +
+    '</div>' +
+    '<div class="drawer-section">' +
+      '<h3>' + esc(dict.drawerShortcuts) + '</h3>' +
+      '<div class="drawer-shortcuts">' +
+        '<div><span class="keycap">/</span> ' + esc(dict.sc_filter) + '</div>' +
+        '<div><span class="keycap">r</span> ' + esc(dict.sc_probe) + '</div>' +
+        '<div><span class="keycap">t</span> ' + esc(dict.sc_theme) + '</div>' +
+        '<div><span class="keycap">Cmd/Ctrl+K</span> ' + esc(dict.sc_cmdk) + '</div>' +
+        '<div><span class="keycap">Esc</span> ' + esc(dict.sc_esc) + '</div>' +
+      '</div>' +
+    '</div>';
+}
+
+function openServiceDrawer(svcId) {
+  const svc = LAST_SERVICES.find((s) => s.id === svcId);
+  if (!svc) return;
+  ACTIVE_DRAWER_SVC = svcId;
+  DRAWER_PREV_FOCUS = document.activeElement;
+  populateServiceDrawer(svc);
+  $('serviceDrawerBackdrop').hidden = false;
+  setSheetInert(true);
+  $('drawerCloseBtn').focus();
+  updatePauseUi();
+}
+
+function closeServiceDrawer() {
+  const bd = $('serviceDrawerBackdrop');
+  if (!bd || bd.hidden) return false;
+  bd.hidden = true;
+  setSheetInert(false);
+  ACTIVE_DRAWER_SVC = null;
+  if (DRAWER_PREV_FOCUS && typeof DRAWER_PREV_FOCUS.focus === 'function') {
+    DRAWER_PREV_FOCUS.focus();
+  }
+  DRAWER_PREV_FOCUS = null;
+  updatePauseUi();
+  return true;
+}
+
+async function refreshHub() {
+  const seq = ++hubReqSeq;
+  if (hubAbortCtrl) { try { hubAbortCtrl.abort(); } catch (_) {} }
+  hubAbortCtrl = typeof AbortController === 'function' ? new AbortController() : null;
+  const fetchOpts = hubAbortCtrl ? { cache: 'no-store', signal: hubAbortCtrl.signal } : { cache: 'no-store' };
+  const dict = t();
+  const btn = $('refreshBtn');
+  if (btn) btn.textContent = dict.probing;
+  try {
+    const [svcRes, digRes] = await Promise.all([
+      fetchJson('/services', fetchOpts),
+      fetchJson('/digest', fetchOpts).catch((e) => {
+        if (e && e.name === 'AbortError') throw e;
+        return null;
+      })
+    ]);
+    if (seq !== hubReqSeq) return;
+    renderHub(svcRes, digRes);
+  } catch (err) {
+    if (seq !== hubReqSeq || (err && err.name === 'AbortError')) return;
+    $('onlineStateTag').textContent = t().errTag;
+    $('onlineStateTag').className = 'state-tag halt';
+    $('onlineFoot').textContent = t().probeErr + (err.message || err);
+  } finally {
+    if (seq === hubReqSeq && btn) btn.textContent = t().refresh;
+  }
+}
+
+$('refreshBtn').addEventListener('click', refreshHub);
+
+$('pauseToggleBtn').addEventListener('click', () => {
+  MANUAL_PAUSED = !MANUAL_PAUSED;
+  updatePauseUi();
+});
+
+$('launcherBtn').addEventListener('click', (ev) => {
+  ev.stopPropagation();
+  toggleLauncher();
+});
+
+$('hubSearch').addEventListener('input', (ev) => {
+  SEARCH_QUERY = String(ev.target.value || '').trim().toLowerCase();
+  renderRows(true);
+});
+
+$('categoryFilters').addEventListener('click', (ev) => {
+  const tab = ev.target.closest('.cat-tab');
+  if (!tab) return;
+  ACTIVE_CAT = tab.dataset.cat || 'ALL';
+  renderFilters();
+  renderRows(true);
+});
+
+$('drawerCloseBtn').addEventListener('click', closeServiceDrawer);
+$('serviceDrawerBackdrop').addEventListener('click', (ev) => {
+  if (ev.target === $('serviceDrawerBackdrop')) closeServiceDrawer();
+});
+$('serviceDrawerBackdrop').addEventListener('keydown', (ev) => trapFocusIn($('serviceDrawer'), ev));
+wireTablistKeyboard($('categoryFilters'), '.cat-tab');
+wireMenuKeyboard($('launcherBtn'), $('launcherMenu'), '.launcher-item', toggleLauncher);
+
+document.addEventListener('click', (ev) => {
+  if (!ev.target.closest('.launcher-wrap')) toggleLauncher(false);
+  const copyBtn = ev.target.closest('[data-copy]');
+  if (copyBtn && copyBtn.dataset.copy) {
+    copyText(copyBtn.dataset.copy, copyBtn);
+    return;
+  }
+  const inspectBtn = ev.target.closest('[data-inspect-svc]');
+  if (inspectBtn && inspectBtn.dataset.inspectSvc) {
+    openServiceDrawer(inspectBtn.dataset.inspectSvc);
+  }
+});
+
+document.addEventListener('focusin', updatePauseUi);
+document.addEventListener('focusout', () => setTimeout(updatePauseUi, 0));
+document.addEventListener('visibilitychange', updatePauseUi);
+
+initShell({
+  searchInputId: 'hubSearch',
+  onLangChange: () => {
+    applyStaticChrome();
+    if (LAST_DATA) renderHub(LAST_DATA, LAST_DIGEST);
+    renderRows(true);
+  },
+  getPaletteItems: () => LAST_SERVICES.map((s) => ({
+    label: t().inspectBtn + ': ' + s.name,
+    meta: s.port || s.id,
+    action: () => openServiceDrawer(s.id)
+  })),
+  onEscape: () => {
+    if (closeServiceDrawer()) return;
+    const menu = $('launcherMenu');
+    if (menu && !menu.hidden) {
+      toggleLauncher(false);
+      $('launcherBtn').focus();
+      return;
+    }
+    const inp = $('hubSearch');
+    if (inp.value || ACTIVE_CAT !== 'ALL') resetFilters();
+    inp.blur();
+  },
+  onKey: (ev) => {
+    if (ev.key === 'r' || ev.key === 'R') refreshHub();
+  }
+});
+
+applyStaticChrome();
+refreshHub();
+setInterval(() => {
+  if (!MANUAL_PAUSED && !isFocusPaused()) refreshHub();
+}, 30000);
+</script>
+</body>
+</html>

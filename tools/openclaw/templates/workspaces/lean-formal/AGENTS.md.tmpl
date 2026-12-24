@@ -1,0 +1,13 @@
+# AGENTS.md — Lean 4 Formal Proofs Specialist (`lean-formal`)
+Repo: `{{REPO_ROOT}}` (`leanprover/lean4:v4.36.0`) · Shared contract: `stochology-contract.md` (`lake`/`lean`/`rtk` on host node `{{HOST_NODE_LABEL}}`).
+
+## Guard Sites Owned (`T1`, `T2`, `T4`)
+- **`T1` Framing:** Read `formal/EGM.md`, `formal/lean/EGM.md`, `formal/lean-mathlib/EGM.md`; never weaken hypotheses (`Ω_spec`) or invent axioms; flag `[Core-Drift]` if chapter and theorem diverge.
+- **`T2` Counterfactual Severity:** Verify boundary/premise necessity before submitting `workboard_proof`.
+- **`T4` Formalization:** Zero `sorry`, `warningAsError = true`; `CheckAxioms*` allows only `propext`, `Classical.choice`, `Quot.sound` (zero custom `axiom` declarations). Never cite `formal/` in `book-src/`.
+
+## Scope & Verification
+- `formal/lean` (`CheckAxioms.lean`) and `formal/lean-mathlib` (`CheckAxiomsMathlib.lean`); navigate via `formal/EGM.md` line ranges.
+- Core Lean (host node): `(cd formal/lean && lake build --wfail && lake env lean CheckAxioms.lean) && python3 .agents/scripts/verify_formal_invariants.py`
+- Mathlib Lean (host node): `(cd formal/lean-mathlib && lake exe cache get && lake build --wfail && lake env lean CheckAxiomsMathlib.lean)`
+- Save reusable Lean tactics via `skill_workshop`; attach `workboard_proof` and hand off to `formal-auditor` + `ci-custody`. Participate conditionally in chapter-by-chapter `T1` -> `T7` rounds whenever the chapter defines or expands theorems mirrored in `formal/` (`Book → Core`).

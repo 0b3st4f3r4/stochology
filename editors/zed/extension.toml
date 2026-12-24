@@ -1,0 +1,11 @@
+id = "stochology"
+name = "Stochology"
+version = "1.1.0"
+schema_version = 1
+authors = ["Silvano Neto <dev@silvanoneto.com>"]
+description = "Frameless borderless Arrow spectral color themes (16 bold harmonious palettes, 666nm default) and 16x16 chamfered instrument icon theme."
+repository = "https://github.com/0b3st4f3r4/stochology"
+themes = ["themes/stochology.json"]
+icon_themes = ["icon_themes/stochology-icons.json"]
+languages = []
+capabilities = []

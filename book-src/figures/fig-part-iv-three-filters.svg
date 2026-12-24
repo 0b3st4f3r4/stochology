@@ -1,0 +1,139 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1080" height="690" viewBox="0 0 1080 690" fill="none" role="img" aria-labelledby="title-fig-part-iv-filters">
+  <title id="title-fig-part-iv-filters">Visual Map of the Live Three-Filter Circuit: dependency order across Pre-Shot Commitments (T1 to T7), a live-only next-shift loop across Filters I to III (Epistemic T1 to T3, Vital T4 to T5, Governance T6 to T7) that never waits for ex-post audit and never overrides a halt, and a separate dashed retrospective diagnostic fold from completed trajectories.</title>
+  <defs>
+    <marker id="f4-muted" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6.5" markerHeight="6.5" orient="auto">
+      <path d="M 0 1 L 9 5 L 0 9 z" fill="var(--muted)"/>
+    </marker>
+    <marker id="f4-sky" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6.5" markerHeight="6.5" orient="auto">
+      <path d="M 0 1 L 9 5 L 0 9 z" fill="var(--sky)"/>
+    </marker>
+    <marker id="f4-emerald" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6.5" markerHeight="6.5" orient="auto">
+      <path d="M 0 1 L 9 5 L 0 9 z" fill="var(--emerald)"/>
+    </marker>
+    <marker id="f4-rose" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6.5" markerHeight="6.5" orient="auto">
+      <path d="M 0 1 L 9 5 L 0 9 z" fill="var(--rose)"/>
+    </marker>
+    <marker id="f4-amber" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6.5" markerHeight="6.5" orient="auto">
+      <path d="M 0 1 L 9 5 L 0 9 z" fill="var(--amber)"/>
+    </marker>
+  <style>
+    svg:root {
+      color-scheme: light dark;
+      --font-sans: "Inter", "Open Sans", system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+      --mono-font: "JetBrains Mono", "Source Code Pro", ui-monospace, "Cascadia Code", Menlo, Consolas, monospace;
+      --canvas: #ffffff;
+      --ink: #0f172a;
+      --muted: #475569;
+      --surface: #ffffff;
+      --elevated: #f1f5f9;
+      --border: #cbd5e1;
+      --sky: #1d4ed8;
+      --sky-bg: #dbeafe;
+      --emerald: #047857;
+      --emerald-bg: #d1fae5;
+      --amber: #b45309;
+      --amber-bg: #fef3c7;
+      --rose: #be123c;
+      --rose-bg: #ffe4e6;
+    }
+    @media (prefers-color-scheme: dark) {
+      svg:root {
+        --canvas: #0f1626;
+        --ink: #e2e8f0;
+        --muted: #94a3b8;
+        --surface: #0f1626;
+        --elevated: #162036;
+        --border: #1e2d4a;
+        --sky: #38bdf8;
+        --sky-bg: #0c2644;
+        --emerald: #34d399;
+        --emerald-bg: #092e26;
+        --amber: #fbbf24;
+        --amber-bg: #362407;
+        --rose: #fb7185;
+        --rose-bg: #3b101d;
+      }
+    }
+    @supports (color: light-dark(white, black)) {
+      svg:root {
+        --canvas: light-dark(#ffffff, #0f1626);
+        --ink: light-dark(#0f172a, #e2e8f0);
+        --muted: light-dark(#475569, #94a3b8);
+        --surface: light-dark(#ffffff, #0f1626);
+        --elevated: light-dark(#f1f5f9, #162036);
+        --border: light-dark(#cbd5e1, #1e2d4a);
+        --sky: light-dark(#1d4ed8, #38bdf8);
+        --sky-bg: light-dark(#dbeafe, #0c2644);
+        --emerald: light-dark(#047857, #34d399);
+        --emerald-bg: light-dark(#d1fae5, #092e26);
+        --amber: light-dark(#b45309, #fbbf24);
+        --amber-bg: light-dark(#fef3c7, #362407);
+        --rose: light-dark(#be123c, #fb7185);
+        --rose-bg: light-dark(#ffe4e6, #3b101d);
+      }
+    }
+    text { font-family: var(--font-sans, "Inter", "Open Sans", system-ui, -apple-system, "Segoe UI", Roboto, sans-serif); }
+    .mono { font-family: var(--mono-font, "JetBrains Mono", "Source Code Pro", ui-monospace, "Cascadia Code", Menlo, Consolas, monospace); }
+  </style>
+  </defs>
+
+  <rect x="1" y="1" width="1078" height="688" rx="14" fill="var(--canvas)" stroke="var(--border)" stroke-width="1.5"/>
+  <text x="540" y="28" text-anchor="middle" fill="var(--ink)" class="mono" font-size="13" font-weight="800" letter-spacing="0.05em">LIVE CIRCUIT · THREE FILTERS &amp; EX-POST DIAGNOSTIC FOLD</text>
+  <text x="540" y="48" text-anchor="middle" fill="var(--muted)" font-size="11.5">Downward arrows show layer &amp; data-dependency order · Live shifts enforce Filters I–III jointly (survival clock preempts)</text>
+
+  <!-- Step 0: Circuit & Triad origin -->
+  <rect x="360" y="66" width="320" height="36" rx="18" fill="var(--elevated)" stroke="var(--border)" stroke-width="1.8"/>
+  <text x="520" y="89" text-anchor="middle" fill="var(--ink)" class="mono" font-size="12" font-weight="800">Mediation Circuit &amp; Nuclear Triad</text>
+  <line x1="520" y1="102" x2="520" y2="124" stroke="var(--muted)" stroke-width="2.2" marker-end="url(#f4-muted)"/>
+
+  <!-- Sequential Loop -->
+  <rect x="170" y="128" width="700" height="54" rx="10" fill="var(--surface)" stroke="var(--border)" stroke-width="2"/>
+  <text x="520" y="151" text-anchor="middle" fill="var(--ink)" class="mono" font-size="12" font-weight="800">Sequential Loop · Pre-Shot Commitments (T1–T7)</text>
+  <text x="520" y="171" text-anchor="middle" fill="var(--muted)" font-size="11.5">Sequential trajectory across World, Archive, and Institution (absorbing ruin barrier)</text>
+  <line x1="520" y1="182" x2="520" y2="208" stroke="var(--sky)" stroke-width="2.2" marker-end="url(#f4-sky)"/>
+
+  <!-- Left Rail: Joint Per-Shift Filters -->
+  <path d="M 152 214 L 132 214 L 132 470 L 152 470" fill="none" stroke="var(--sky)" stroke-width="2"/>
+  <text x="120" y="330" text-anchor="end" fill="var(--sky)" class="mono" font-size="10.5" font-weight="800">JOINT</text>
+  <text x="120" y="346" text-anchor="end" fill="var(--sky)" class="mono" font-size="10.5" font-weight="800">PER-SHIFT</text>
+  <text x="120" y="362" text-anchor="end" fill="var(--sky)" class="mono" font-size="10.5" font-weight="800">FILTERS</text>
+
+  <!-- Right Live Bracket & Next-Shift Loop (live circuit Filters I-III only) -->
+  <path d="M 874 214 L 888 214 L 888 470 L 874 470" fill="none" stroke="var(--sky)" stroke-width="2"/>
+  <path d="M 888 342 L 918 342 L 918 245 L 892 245" fill="none" stroke="var(--sky)" stroke-width="2" marker-end="url(#f4-sky)"/>
+  <text x="928" y="322" text-anchor="start" fill="var(--sky)" class="mono" font-size="10.5" font-weight="800">NEXT SHIFT</text>
+  <text x="928" y="338" text-anchor="start" fill="var(--sky)" class="mono" font-size="10.5" font-weight="800">LIVE CIRCUIT</text>
+  <text x="928" y="354" text-anchor="start" fill="var(--muted)" class="mono" font-size="10">(NO WAIT FOR</text>
+  <text x="928" y="370" text-anchor="start" fill="var(--muted)" class="mono" font-size="10">EX-POST AUDIT)</text>
+
+  <!-- Filter I -->
+  <rect x="170" y="212" width="700" height="66" rx="12" fill="var(--elevated)" stroke="var(--sky)" stroke-width="2.2"/>
+  <text x="520" y="238" text-anchor="middle" fill="var(--sky)" class="mono" font-size="12" font-weight="800">FILTER I (T1, T2, T3) · EPISTEMIC MARGIN</text>
+  <text x="520" y="262" text-anchor="middle" fill="var(--ink)" font-size="12" font-weight="700">Open framing · Avoidable-loss bounds · Effective sample &amp; weight</text>
+  <line x1="520" y1="278" x2="520" y2="304" stroke="var(--emerald)" stroke-width="2.2" marker-end="url(#f4-emerald)"/>
+
+  <!-- Filter II -->
+  <rect x="170" y="308" width="700" height="66" rx="12" fill="var(--elevated)" stroke="var(--emerald)" stroke-width="2.2"/>
+  <text x="520" y="334" text-anchor="middle" fill="var(--emerald)" class="mono" font-size="12" font-weight="800">FILTER II (T4, T5) · VITAL MARGIN</text>
+  <text x="520" y="358" text-anchor="middle" fill="var(--ink)" font-size="12" font-weight="700">Harm &amp; tail diagnosis · Live survival clock TTS &gt; TTR<tspan dy="2" font-size="75%">eff</tspan><tspan dy="-2"> (halt preempts)</tspan></text>
+  <line x1="520" y1="374" x2="520" y2="400" stroke="var(--rose)" stroke-width="2.2" marker-end="url(#f4-rose)"/>
+
+  <!-- Filter III -->
+  <rect x="170" y="404" width="700" height="66" rx="12" fill="var(--elevated)" stroke="var(--rose)" stroke-width="2.2"/>
+  <text x="520" y="430" text-anchor="middle" fill="var(--rose)" class="mono" font-size="12" font-weight="800">FILTER III (T6, T7) · INSTITUTIONAL GOVERNANCE</text>
+  <text x="520" y="454" text-anchor="middle" fill="var(--ink)" font-size="12" font-weight="700">Pre-launch checks · Live veto &amp; alarms · Pre-action blocking gates</text>
+  <line x1="520" y1="470" x2="520" y2="496" stroke="var(--amber)" stroke-width="2.2" marker-end="url(#f4-amber)"/>
+
+  <!-- Reflexive Brakes & Falsifiers -->
+  <rect x="170" y="500" width="700" height="54" rx="10" fill="var(--surface)" stroke="var(--amber)" stroke-width="2"/>
+  <text x="520" y="523" text-anchor="middle" fill="var(--amber)" class="mono" font-size="12" font-weight="800">Reflexive Brakes 1–4 &amp; Five Canonical Falsifiers (Ch. 38)</text>
+  <text x="520" y="543" text-anchor="middle" fill="var(--muted)" font-size="11.5">Five inquiry families, four reflexive brakes, and five falsifiers designed for pre-registration</text>
+
+  <!-- Ex-post Diagnostic Fold: feeds directly from completed live-circuit trajectory (NOT gated on Ch. 38) -->
+  <path d="M 132 470 L 132 618 L 166 618" fill="none" stroke="var(--amber)" stroke-width="2.2" stroke-dasharray="5 3" marker-end="url(#f4-amber)"/>
+  <text x="120" y="550" text-anchor="end" fill="var(--amber)" class="mono" font-size="10" font-weight="800">COMPLETED</text>
+  <text x="120" y="566" text-anchor="end" fill="var(--amber)" class="mono" font-size="10" font-weight="800">TRAJECTORY</text>
+  <rect x="170" y="582" width="700" height="72" rx="12" fill="var(--amber-bg)" stroke="var(--amber)" stroke-width="2" stroke-dasharray="6 4"/>
+  <text x="520" y="608" text-anchor="middle" fill="var(--amber)" class="mono" font-size="10.5" font-weight="800">EX-POST DIAGNOSTIC FOLD · RETROSPECTIVE ONLY (NO CONTROL, BONUS, OR PROXY TARGET)</text>
+  <text x="520" y="633" text-anchor="middle" fill="var(--ink)" class="mono" font-size="10.5" font-weight="800"><tspan font-family="serif" font-style="italic">𝒟</tspan><tspan dy="2.5" font-size="72%">diag</tspan><tspan dy="-2.5"> = (M</tspan><tspan dy="2.5" font-size="72%">Leontief</tspan><tspan dy="-2.5"> [if defined], Θ</tspan><tspan dy="2.5" font-size="72%">basin</tspan><tspan dy="-2.5">) · first-step ruin: ruin record + Θ</tspan><tspan dy="2.5" font-size="72%">basin</tspan><tspan dy="-2.5"> only</tspan></text>
+</svg>

@@ -1,0 +1,182 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="632" height="132" viewBox="0 0 632 132" fill="none" role="img" aria-labelledby="stochology-logo-title stochology-logo-desc">
+  <title id="stochology-logo-title">Stochology — Theory &amp; Ethics of Strategy Under Uncertainty</title>
+  <desc id="stochology-logo-desc">The Stochology emblem and wordmark in the T7 spectral Light palette (666 nm, OKLCH 36.9° triad): a sequential mediation circuit across World and Vital Margin (S_vital, Teal #006e41), Mutilated Archive and Epistemic Margin (S_epi, Plum #494cb6), and Institution and Governance (S_gov, Ochre #a22d00), enclosing the non-substitutable Leontief Nuclear Triad M_Leontief = min(S_epi, S_vital, S_gov), a heavy-tailed Pareto density (alpha &lt; 2), and the metallic silver Stókhos eyeball at the intersection of the severe epistemic threshold p* = C / (eta_eff * L_inst) and the vital survival floor (TTS_survival &gt;= TTR_recovery).</desc>
+  <defs>
+    <!-- Wordmark Divider Progression: Epistemic Margin [S_epi] -> Vital Margin [S_vital] -> Governance [S_gov] -->
+    <linearGradient id="logo-ring" x1="2" y1="86" x2="468" y2="86" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#494cb6"/>
+      <stop offset="50%" stop-color="#006e41"/>
+      <stop offset="100%" stop-color="#a22d00"/>
+    </linearGradient>
+
+    <!-- 1. Atmospheric T7 Field -->
+    <radialGradient id="logo-glow" cx="52%" cy="52%" r="50%">
+      <stop offset="0%" stop-color="#a22d00" stop-opacity="0.18"/>
+      <stop offset="48%" stop-color="#494cb6" stop-opacity="0.12"/>
+      <stop offset="80%" stop-color="#006e41" stop-opacity="0.08"/>
+      <stop offset="100%" stop-color="#ffffff" stop-opacity="0"/>
+    </radialGradient>
+
+    <!-- 2. Bridge Gradients: Full Mediation Circuit Across World, Archive, and Institution -->
+    <!-- Bridge I (World -> Archive, Filter I): Material Vital [S_vital] -> Epistemic Archive [S_epi] -->
+    <linearGradient id="logo-bridge-l1-l2" x1="23" y1="74" x2="51" y2="26" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#00424c"/>
+      <stop offset="55%" stop-color="#006e41"/>
+      <stop offset="100%" stop-color="#494cb6"/>
+    </linearGradient>
+
+    <!-- Bridge II (Archive -> Institution, Filter II & III): Epistemic Archive [S_epi] -> T7 Ochre -> Institutional Gov [S_gov] -->
+    <linearGradient id="logo-bridge-l2-l3" x1="78" y1="26" x2="105" y2="75" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#494cb6"/>
+      <stop offset="52%" stop-color="#a22d00"/>
+      <stop offset="100%" stop-color="#a22d00"/>
+    </linearGradient>
+
+    <!-- Bridge III (Institution -> World, Performative Feedback): Institutional Gov [S_gov] -> Material Vital [S_vital] -->
+    <linearGradient id="logo-bridge-l3-l1" x1="91" y1="98" x2="36" y2="98" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#a22d00"/>
+      <stop offset="50%" stop-color="#a38418"/>
+      <stop offset="100%" stop-color="#006e41"/>
+    </linearGradient>
+
+    <!-- 3. Non-Substitutable Leontief Triad Skeleton Gradient (M_Leontief = min(S_epi, S_vital, S_gov)) -->
+    <linearGradient id="logo-prism-grad" x1="64" y1="24" x2="64" y2="87" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#494cb6" stop-opacity="0.75"/>
+      <stop offset="50%" stop-color="#a22d00" stop-opacity="0.85"/>
+      <stop offset="100%" stop-color="#bcc4cf" stop-opacity="0.85"/>
+    </linearGradient>
+
+    <!-- 4. Heavy-Tailed Stochastic Density Gradient (alpha < 2) -->
+    <linearGradient id="logo-tail" x1="31" y1="86" x2="96" y2="48" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#494cb6" stop-opacity="0.38"/>
+      <stop offset="45%" stop-color="#006e41" stop-opacity="0.36"/>
+      <stop offset="100%" stop-color="#a22d00" stop-opacity="0.42"/>
+    </linearGradient>
+
+    <!-- Heavy-Tailed Curve Contour Gradient -->
+    <linearGradient id="logo-curve-stroke" x1="31" y1="85" x2="96" y2="84" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#11151c"/>
+      <stop offset="45%" stop-color="#475569"/>
+      <stop offset="100%" stop-color="#11151c"/>
+    </linearGradient>
+
+    <!-- 5. Abyssal Pupil & Unified Metallic Silver Eye (Stókhos at (72, 66.65)) -->
+    <radialGradient id="logo-pupil-abyss" cx="45%" cy="42%" r="58%">
+      <stop offset="0%" stop-color="#020617"/>
+      <stop offset="68%" stop-color="#0f172a"/>
+      <stop offset="100%" stop-color="#475569"/>
+    </radialGradient>
+
+    <linearGradient id="logo-silver-mira" x1="58" y1="52" x2="84" y2="82" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#ffffff"/>
+      <stop offset="45%" stop-color="#cbd5e1"/>
+      <stop offset="100%" stop-color="#94a3b8"/>
+    </linearGradient>
+
+    <linearGradient id="logo-silver-axes" x1="41" y1="66.65" x2="72" y2="40" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#94a3b8"/>
+      <stop offset="50%" stop-color="#cbd5e1"/>
+      <stop offset="100%" stop-color="#ffffff"/>
+    </linearGradient>
+
+    <radialGradient id="logo-silver-core" cx="38%" cy="35%" r="65%">
+      <stop offset="0%" stop-color="#ffffff"/>
+      <stop offset="55%" stop-color="#e2e8f0"/>
+      <stop offset="100%" stop-color="#94a3b8"/>
+    </radialGradient>
+
+    <!-- 6. 3D Spherical Gradients for the Three Nuclear Triad Nodes (T7 Light Triad) -->
+    <radialGradient id="logo-node-well" cx="38%" cy="35%" r="65%">
+      <stop offset="0%" stop-color="#eceff3"/>
+      <stop offset="100%" stop-color="#ffffff"/>
+    </radialGradient>
+
+    <!-- Axis 1 (Top): Archive & Epistemic Margin [S_epi] #494cb6 -->
+    <linearGradient id="logo-ring-l2" x1="55" y1="15" x2="73" y2="33" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#c26dbe"/>
+      <stop offset="50%" stop-color="#494cb6"/>
+      <stop offset="100%" stop-color="#5e1c5a"/>
+    </linearGradient>
+    <radialGradient id="logo-core-l2" cx="35%" cy="35%" r="65%">
+      <stop offset="0%" stop-color="#d890d4"/>
+      <stop offset="45%" stop-color="#494cb6"/>
+      <stop offset="100%" stop-color="#5e1c5a"/>
+    </radialGradient>
+
+    <!-- Axis 2 (Bottom-Left): World & Vital Margin [S_vital] #006e41 -->
+    <linearGradient id="logo-ring-l1" x1="18" y1="78" x2="37" y2="96" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#33a8b8"/>
+      <stop offset="50%" stop-color="#006e41"/>
+      <stop offset="100%" stop-color="#00424c"/>
+    </linearGradient>
+    <radialGradient id="logo-core-l1" cx="35%" cy="35%" r="65%">
+      <stop offset="0%" stop-color="#5cc2d0"/>
+      <stop offset="45%" stop-color="#006e41"/>
+      <stop offset="100%" stop-color="#00424c"/>
+    </radialGradient>
+
+    <!-- Axis 3 (Bottom-Right): Institution & Governance [S_gov] #a22d00 -->
+    <linearGradient id="logo-ring-l3" x1="91" y1="78" x2="110" y2="96" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#b59524"/>
+      <stop offset="50%" stop-color="#a22d00"/>
+      <stop offset="100%" stop-color="#4a3a00"/>
+    </linearGradient>
+    <radialGradient id="logo-core-l3" cx="35%" cy="35%" r="65%">
+      <stop offset="0%" stop-color="#ccac35"/>
+      <stop offset="45%" stop-color="#a22d00"/>
+      <stop offset="100%" stop-color="#4a3a00"/>
+    </radialGradient>
+  </defs>
+
+  <!-- Emblem Mark (Canonical Stochology Nuclear Triad Emblem) -->
+  <g>
+    <!-- Subtle Radial Field -->
+    <circle cx="64" cy="66" r="48" fill="url(#logo-glow)"/>
+
+    <!-- 1. Directed Cyclic Mediation Bridges (World -> Archive -> Institution -> World) -->
+    <path d="M 22.77 74.01 A 42 42 0 0 1 50.60 26.19" fill="none" stroke="url(#logo-bridge-l1-l2)" stroke-width="4.4" stroke-linecap="round"/>
+    <path d="M 46.92 32.93 L 51.02 26.06 L 43.36 23.74" fill="none" stroke="url(#logo-bridge-l1-l2)" stroke-width="4.0" stroke-linecap="round" stroke-linejoin="round"/>
+
+    <path d="M 77.67 26.29 A 42 42 0 0 1 105.17 74.30" fill="none" stroke="url(#logo-bridge-l2-l3)" stroke-width="4.4" stroke-linecap="round"/>
+    <path d="M 101.18 67.75 L 105.08 74.73 L 110.91 69.26" fill="none" stroke="url(#logo-bridge-l2-l3)" stroke-width="4.0" stroke-linecap="round" stroke-linejoin="round"/>
+
+    <path d="M 91.55 97.70 A 42 42 0 0 1 36.22 97.50" fill="none" stroke="url(#logo-bridge-l3-l1)" stroke-width="4.4" stroke-linecap="round"/>
+    <path d="M 43.90 97.32 L 35.90 97.21 L 37.72 105.00" fill="none" stroke="url(#logo-bridge-l3-l1)" stroke-width="4.0" stroke-linecap="round" stroke-linejoin="round"/>
+
+    <!-- 2. Inner Geodesic Triangle (Non-Substitutable Leontief Triad M_Leontief = min(S_epi, S_vital, S_gov)) -->
+    <polygon points="64,24 100.37,87 27.63,87" fill="none" stroke="url(#logo-prism-grad)" stroke-width="2.4" stroke-dasharray="3.64 3.64" stroke-linejoin="round"/>
+
+    <!-- 3. Heavy-Tailed Stochastic Density Curve (Pareto alpha < 2) inside the Triad -->
+    <path d="M 31 85 C 40 85, 45 46, 54 46 C 63 46, 68 74, 96 84 L 96 86 L 31 86 Z" fill="url(#logo-tail)"/>
+    <path d="M 31 85 C 40 85, 45 46, 54 46 C 63 46, 68 74, 96 84" fill="none" stroke="url(#logo-curve-stroke)" stroke-width="2.6" stroke-linecap="round"/>
+
+    <!-- 4. Orthogonal Decision Crosshair & Metallic Silver Stókhos Eyeball -->
+    <line x1="44.3" y1="66.65" x2="59.5" y2="66.65" stroke="url(#logo-silver-axes)" stroke-width="2.6" stroke-dasharray="3.2 2.8" stroke-linecap="round"/>
+    <line x1="72" y1="43.5" x2="72" y2="53.5" stroke="url(#logo-silver-axes)" stroke-width="2.6" stroke-dasharray="3.4 3.2" stroke-linecap="round"/>
+    <line x1="72" y1="80.0" x2="72" y2="83.4" stroke="url(#logo-silver-axes)" stroke-width="2.6" stroke-linecap="round"/>
+    <g id="silver-reticle">
+      <circle cx="72" cy="66.65" r="7.36" fill="url(#logo-silver-core)"/>
+      <circle cx="72" cy="66.65" r="4.10" fill="url(#logo-silver-mira)" stroke="#334155" stroke-width="1.02"/>
+      <circle cx="72" cy="66.65" r="2.24" fill="url(#logo-pupil-abyss)"/>
+      <circle cx="70.72" cy="65.37" r="1.02" fill="#ffffff"/>
+      <circle cx="73.22" cy="67.87" r="0.45" fill="#ffffff" fill-opacity="0.72"/>
+    </g>
+
+    <!-- 5. 3D Spherical Nuclear Triad Nodes (S_epi Top, S_vital Bottom-Left, S_gov Bottom-Right) -->
+    <circle cx="64" cy="24" r="9.2" fill="url(#logo-node-well)" stroke="url(#logo-ring-l2)" stroke-width="3.4"/>
+    <circle cx="64" cy="24" r="4.0" fill="url(#logo-core-l2)"/>
+
+    <circle cx="27.63" cy="87" r="9.2" fill="url(#logo-node-well)" stroke="url(#logo-ring-l1)" stroke-width="3.4"/>
+    <circle cx="27.63" cy="87" r="4.0" fill="url(#logo-core-l1)"/>
+
+    <circle cx="100.37" cy="87" r="9.2" fill="url(#logo-node-well)" stroke="url(#logo-ring-l3)" stroke-width="3.4"/>
+    <circle cx="100.37" cy="87" r="4.0" fill="url(#logo-core-l3)"/>
+  </g>
+
+  <!-- Wordmark & Epistemological Subtitle -->
+  <g transform="translate(148, 0)">
+    <text x="0" y="62" fill="#11151c" font-family="system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif" font-size="42" font-weight="800" letter-spacing="2.5">STOCHOLOGY</text>
+    <line x1="2" y1="86" x2="468" y2="86" stroke="url(#logo-ring)" stroke-width="1.5" stroke-opacity="0.82"/>
+    <text x="2" y="103" fill="#4e5866" font-family="ui-monospace, 'Cascadia Code', monospace" font-size="11.5" font-weight="600" letter-spacing="0.8">THEORY &amp; ETHICS OF STRATEGY UNDER UNCERTAINTY</text>
+  </g>
+</svg>

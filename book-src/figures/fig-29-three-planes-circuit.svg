@@ -1,0 +1,131 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1080" height="430" viewBox="0 0 1080 430" fill="none" role="img" aria-labelledby="title-fig-29-planes">
+  <title id="title-fig-29-planes">The Three-Plane Mediation Circuit with Direct Transits and Reflexive Locks</title>
+  <defs>
+    <marker id="p29-arrow-rose" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6.5" markerHeight="6.5" orient="auto">
+      <path d="M 0 1 L 9 5 L 0 9 z" fill="var(--rose)"/>
+    </marker>
+    <marker id="p29-arrow-emerald" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6.5" markerHeight="6.5" orient="auto">
+      <path d="M 0 1 L 9 5 L 0 9 z" fill="var(--emerald)"/>
+    </marker>
+    <marker id="p29-arrow-sky" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6.5" markerHeight="6.5" orient="auto">
+      <path d="M 0 1 L 9 5 L 0 9 z" fill="var(--sky)"/>
+    </marker>
+    <marker id="p29-arrow-amber" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto">
+      <path d="M 0 1 L 9 5 L 0 9 z" fill="var(--amber)"/>
+    </marker>
+  <style>
+    svg:root {
+      color-scheme: light dark;
+      --font-sans: "Inter", "Open Sans", system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+      --mono-font: "JetBrains Mono", "Source Code Pro", ui-monospace, "Cascadia Code", Menlo, Consolas, monospace;
+      --canvas: #ffffff;
+      --ink: #0f172a;
+      --muted: #475569;
+      --surface: #ffffff;
+      --elevated: #f1f5f9;
+      --border: #cbd5e1;
+      --sky: #1d4ed8;
+      --sky-bg: #dbeafe;
+      --emerald: #047857;
+      --emerald-bg: #d1fae5;
+      --amber: #b45309;
+      --amber-bg: #fef3c7;
+      --rose: #be123c;
+      --rose-bg: #ffe4e6;
+    }
+    @media (prefers-color-scheme: dark) {
+      svg:root {
+        --canvas: #0f1626;
+        --ink: #e2e8f0;
+        --muted: #94a3b8;
+        --surface: #0f1626;
+        --elevated: #162036;
+        --border: #1e2d4a;
+        --sky: #38bdf8;
+        --sky-bg: #0c2644;
+        --emerald: #34d399;
+        --emerald-bg: #092e26;
+        --amber: #fbbf24;
+        --amber-bg: #362407;
+        --rose: #fb7185;
+        --rose-bg: #3b101d;
+      }
+    }
+    @supports (color: light-dark(white, black)) {
+      svg:root {
+        --canvas: light-dark(#ffffff, #0f1626);
+        --ink: light-dark(#0f172a, #e2e8f0);
+        --muted: light-dark(#475569, #94a3b8);
+        --surface: light-dark(#ffffff, #0f1626);
+        --elevated: light-dark(#f1f5f9, #162036);
+        --border: light-dark(#cbd5e1, #1e2d4a);
+        --sky: light-dark(#1d4ed8, #38bdf8);
+        --sky-bg: light-dark(#dbeafe, #0c2644);
+        --emerald: light-dark(#047857, #34d399);
+        --emerald-bg: light-dark(#d1fae5, #092e26);
+        --amber: light-dark(#b45309, #fbbf24);
+        --amber-bg: light-dark(#fef3c7, #362407);
+        --rose: light-dark(#be123c, #fb7185);
+        --rose-bg: light-dark(#ffe4e6, #3b101d);
+      }
+    }
+    text { font-family: var(--font-sans, "Inter", "Open Sans", system-ui, -apple-system, "Segoe UI", Roboto, sans-serif); }
+    .mono { font-family: var(--mono-font, "JetBrains Mono", "Source Code Pro", ui-monospace, "Cascadia Code", Menlo, Consolas, monospace); }
+  </style>
+  </defs>
+
+  <rect x="1" y="1" width="1078" height="428" rx="14" fill="var(--canvas)" stroke="var(--border)" stroke-width="1.5"/>
+  <text x="540" y="30" text-anchor="middle" fill="var(--ink)" class="mono" font-size="13" font-weight="800" letter-spacing="0.05em">THREE-PLANE MEDIATION CIRCUIT (DIRECT TRANSITS &amp; REFLEXIVE LOCKS)</text>
+
+  <!-- Subtle links to center T7 -->
+  <line x1="540" y1="126" x2="540" y2="196" stroke="var(--amber)" stroke-width="1.5" stroke-dasharray="3 4"/>
+  <line x1="340" y1="296" x2="424" y2="252" stroke="var(--amber)" stroke-width="1.5" stroke-dasharray="3 4"/>
+  <line x1="740" y1="296" x2="656" y2="252" stroke="var(--amber)" stroke-width="1.5" stroke-dasharray="3 4"/>
+
+  <!-- Top Card: Institution P3 -->
+  <rect x="360" y="48" width="360" height="78" rx="12" fill="var(--elevated)" stroke="var(--rose)" stroke-width="2.2"/>
+  <text x="540" y="76" text-anchor="middle" fill="var(--rose)" class="mono" font-size="12" font-weight="800" letter-spacing="0.04em">INSTITUTION (P3)</text>
+  <text x="540" y="102" text-anchor="middle" fill="var(--ink)" font-size="13" font-weight="700">Deliberation, Authority, Reserves</text>
+
+  <!-- Bottom-Left Card: World P1 -->
+  <rect x="44" y="294" width="310" height="82" rx="12" fill="var(--elevated)" stroke="var(--emerald)" stroke-width="2.2"/>
+  <text x="199" y="324" text-anchor="middle" fill="var(--emerald)" class="mono" font-size="12" font-weight="800" letter-spacing="0.04em">WORLD (P1)</text>
+  <text x="199" y="350" text-anchor="middle" fill="var(--ink)" font-size="13" font-weight="700">Material Process &amp; Loss</text>
+
+  <!-- Bottom-Right Card: Archive P2 -->
+  <rect x="726" y="294" width="310" height="82" rx="12" fill="var(--elevated)" stroke="var(--sky)" stroke-width="2.2"/>
+  <text x="881" y="324" text-anchor="middle" fill="var(--sky)" class="mono" font-size="12" font-weight="800" letter-spacing="0.04em">ARCHIVE (P2)</text>
+  <text x="881" y="350" text-anchor="middle" fill="var(--ink)" font-size="13" font-weight="700">Registers, Fitted Models &amp; Partial Bounds</text>
+
+  <!-- Center Pill: T7 Integral Closure -->
+  <rect x="430" y="196" width="220" height="58" rx="10" fill="var(--amber-bg)" stroke="var(--amber)" stroke-width="1.8"/>
+  <text x="540" y="220" text-anchor="middle" fill="var(--amber)" class="mono" font-size="11.5" font-weight="800">T7 · INTEGRAL CLOSURE</text>
+  <text x="540" y="240" text-anchor="middle" fill="var(--ink)" font-size="11.5" font-weight="700">Liability · Time-Stamped Seal</text>
+
+  <!-- Outer CCW Solid Transits: T6 (P3 -> P1), T3 (P1 -> P2), T4 (P2 -> P3) -->
+  <line x1="358" y1="98" x2="178" y2="288" stroke="var(--rose)" stroke-width="2.6" marker-end="url(#p29-arrow-rose)"/>
+  <text x="236" y="170" text-anchor="end" fill="var(--rose)" class="mono" font-size="11.5" font-weight="800">T6 · Decision &amp; Act</text>
+  <text x="236" y="186" text-anchor="end" fill="var(--muted)" font-size="11">(P3 → P1)</text>
+
+  <line x1="354" y1="322" x2="718" y2="322" stroke="var(--emerald)" stroke-width="2.6" marker-end="url(#p29-arrow-emerald)"/>
+  <text x="540" y="310" text-anchor="middle" fill="var(--emerald)" class="mono" font-size="11.5" font-weight="800">T3 · Observation &amp; Encoding (P1 → P2)</text>
+
+  <line x1="902" y1="288" x2="726" y2="100" stroke="var(--sky)" stroke-width="2.6" marker-end="url(#p29-arrow-sky)"/>
+  <text x="844" y="170" text-anchor="start" fill="var(--sky)" class="mono" font-size="11.5" font-weight="800">T4 · Formalization &amp; Tail</text>
+  <text x="844" y="186" text-anchor="start" fill="var(--muted)" font-size="11">(P2 → P3)</text>
+
+  <!-- Inner CW Dashed Locks: T1 (P3 -> P2), T2 (P2 -> P1), T5 (P1 -> P3) -->
+  <line x1="684" y1="126" x2="824" y2="288" stroke="var(--amber)" stroke-width="2.2" stroke-dasharray="6 4" marker-end="url(#p29-arrow-amber)"/>
+  <text x="702" y="216" text-anchor="middle" fill="var(--amber)" class="mono" font-size="11" font-weight="750">T1 · Frame</text>
+  <text x="702" y="232" text-anchor="middle" fill="var(--muted)" font-size="10.5">(P3 → P2)</text>
+
+  <line x1="726" y1="354" x2="362" y2="354" stroke="var(--amber)" stroke-width="2.2" stroke-dasharray="6 4" marker-end="url(#p29-arrow-amber)"/>
+  <text x="540" y="372" text-anchor="middle" fill="var(--amber)" class="mono" font-size="11" font-weight="750">T2 · Test for Severity (P2 → P1)</text>
+
+  <line x1="256" y1="288" x2="396" y2="128" stroke="var(--amber)" stroke-width="2.2" stroke-dasharray="6 4" marker-end="url(#p29-arrow-amber)"/>
+  <text x="378" y="216" text-anchor="middle" fill="var(--amber)" class="mono" font-size="11" font-weight="750">T5 · Temporal</text>
+  <text x="378" y="232" text-anchor="middle" fill="var(--muted)" font-size="10.5">Lock (P1 → P3)</text>
+
+  <!-- Legend -->
+  <text x="540" y="408" text-anchor="middle" fill="var(--muted)" class="mono" font-size="11">Solid CCW arrows: forward transits T3, T4, T6  ·  Dashed CW arrows: premise locks T1, T2, T5  ·  Center: T7 closure</text>
+</svg>

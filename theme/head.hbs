@@ -1,0 +1,97 @@
+<!-- MANDATORY: Declare support for both light and dark themes -->
+<meta name="color-scheme" content="light dark">
+<!-- Opt this page into OS-level dynamic type and accessibility text scaling -->
+<meta name="text-scale" content="scale">
+<script>
+  (function () {
+    try {
+      var root = document.documentElement;
+      var s = window.localStorage;
+      if (!s) return;
+      [
+        ["stoch-font-scale", "data-stoch-scale", /^(?:85|95|100|110|120|130)$/],
+        ["stoch-leading", "data-stoch-leading", /^(?:compact|standard|relaxed)$/],
+        ["stoch-align", "data-stoch-align", /^(?:auto|left|justify)$/],
+        ["stoch-focus", "data-stoch-focus", /^(?:off|on)$/],
+        ["stoch-rulers", "data-stoch-rulers", /^(?:off|on)$/],
+        ["stoch-contrast", "data-stoch-contrast", /^(?:standard|high)$/]
+      ].forEach(function (spec) {
+        var v = s.getItem(spec[0]);
+        if (v && spec[2].test(v)) root.setAttribute(spec[1], v);
+      });
+    } catch (e) {}
+  })();
+</script>
+<style id="stoch-critical-loader">
+  #stoch-page-loader {
+    position: fixed;
+    inset: 0;
+    z-index: 999999;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    background-color: var(--canvas, #ffffff);
+    color: var(--ink, #11151c);
+    opacity: 1;
+    visibility: visible;
+  }
+  :where(html.dark) #stoch-page-loader {
+    background-color: var(--canvas, #000000);
+    color: var(--ink, #e6eaf0);
+  }
+  @media (prefers-color-scheme: dark) {
+    :where(html:not(.light)) #stoch-page-loader {
+      background-color: var(--canvas, #000000);
+      color: var(--ink, #e6eaf0);
+    }
+  }
+  #stoch-page-loader.stoch-loader-hidden {
+    opacity: 0 !important;
+    visibility: hidden !important;
+    pointer-events: none !important;
+  }
+  @media (prefers-reduced-motion: reduce) {
+    #stoch-page-loader {
+      display: none !important;
+    }
+  }
+</style>
+<style id="stoch-plate-filter-style">
+  .stoch-art-plate-media img,
+  .stoch-svg-zoom-stage > img[src*="plates/"] {
+    filter: url(#stoch-plate-triad);
+  }
+  :is(.stoch-art-plate-media img, .stoch-svg-zoom-stage > img[src*="plates/"])[src*="opening-plate"] {
+    filter: url(#stoch-plate-spectrum);
+  }
+  :is(.stoch-art-plate-media img, .stoch-svg-zoom-stage > img[src*="plates/"])[src*="part-i-plate"] {
+    filter: url(#stoch-plate-p1);
+  }
+  :is(.stoch-art-plate-media img, .stoch-svg-zoom-stage > img[src*="plates/"])[src*="part-ii-plate"] {
+    filter: url(#stoch-plate-p2);
+  }
+  :is(.stoch-art-plate-media img, .stoch-svg-zoom-stage > img[src*="plates/"])[src*="part-iii-plate"] {
+    filter: url(#stoch-plate-p3);
+  }
+  :is(.stoch-art-plate-media img, .stoch-svg-zoom-stage > img[src*="plates/"])[src*="part-iv-plate"] {
+    filter: url(#stoch-plate-p4);
+  }
+  :is(.stoch-art-plate-media img, .stoch-svg-zoom-stage > img[src*="plates/"])[src*="book-iv-plate"] {
+    filter: url(#stoch-plate-b4);
+  }
+  :is(.stoch-art-plate-media img, .stoch-svg-zoom-stage > img[src*="plates/"])[src*="part-v-plate"] {
+    filter: url(#stoch-plate-p5);
+  }
+  :is(.stoch-art-plate-media img, .stoch-svg-zoom-stage > img[src*="plates/"])[src*="part-vi-plate"] {
+    filter: url(#stoch-plate-p6);
+  }
+  :is(.stoch-art-plate-media img, .stoch-svg-zoom-stage > img[src*="plates/"])[src*="part-vii-plate"] {
+    filter: url(#stoch-plate-p7);
+  }
+  @media print, (forced-colors: active) {
+    .stoch-art-plate-media img,
+    .stoch-svg-zoom-stage > img[src*="plates/"] {
+      filter: none !important;
+    }
+  }
+</style>

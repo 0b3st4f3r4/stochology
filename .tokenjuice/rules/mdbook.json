@@ -1,0 +1,39 @@
+{
+  "id": "stochology/mdbook",
+  "family": "build",
+  "priority": 5,
+  "description": "Compact mdbook output on success while preserving full build/preprocessor errors.",
+  "match": {
+    "toolNames": ["exec", "bash", "gateway_exec", "node_exec"],
+    "argv0": ["mdbook"]
+  },
+  "transforms": {
+    "stripAnsi": true,
+    "dedupeAdjacent": true,
+    "trimEmptyEdges": true
+  },
+  "filters": {
+    "keepPatterns": [
+      "ERROR",
+      "WARN",
+      "Book building",
+      "Running the"
+    ]
+  },
+  "summarize": {
+    "head": 15,
+    "tail": 15
+  },
+  "failure": {
+    "preserveOnFailure": true,
+    "head": 150,
+    "tail": 150
+  },
+  "counters": [
+    {
+      "name": "error",
+      "pattern": "error",
+      "flags": "i"
+    }
+  ]
+}

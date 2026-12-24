@@ -1,0 +1,15 @@
+{
+  "name": "@stochology/openclaw-membrane",
+  "version": "0.1.0",
+  "description": "Stochology Gateway membrane plugin (zero-import WASM + Rust UDS custody sidecar).",
+  "type": "module",
+  "openclaw": {
+    "extensions": ["./index.ts"]
+  },
+  "files": [
+    "openclaw.plugin.json",
+    "types.ts",
+    "uds_client.ts",
+    "index.ts"
+  ]
+}

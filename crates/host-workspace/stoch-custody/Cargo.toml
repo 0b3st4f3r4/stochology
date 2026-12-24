@@ -1,0 +1,13 @@
+[package]
+name = "stoch-custody"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+repository.workspace = true
+publish = false
+description = "Host-only bitemporal two-tape custody storage using redb 2PC and HMAC-SHA256 verification"
+
+[dependencies]
+redb = "2"
+subtle = "2"
+zeroize = "1"
