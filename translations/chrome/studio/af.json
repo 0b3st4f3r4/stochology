@@ -1,0 +1,499 @@
+{
+  "lang": "af",
+  "atlas": {
+    "strata": {
+      "S1": "S1",
+      "S2": "S2",
+      "S3": "S3",
+      "S4": "S4",
+      "S5": "S5",
+      "S6": "S6",
+      "S7": "S7"
+    },
+    "doors": {
+      "d1": "Kamer 1 · S1 Fisiese Substrate",
+      "d2": "Kamer 2 · S2 Formele Instrumente",
+      "d3": "Kamer 3 · S3 Lewende Stelsels",
+      "d4": "Kamer 4 · S4 Klinies & Formatief",
+      "d5": "Kamer 5 · S5 Argiewe & Media",
+      "d6": "Kamer 6 · S6 Strategies & Ekonomies",
+      "d7": "Kamer 7 · S7 Reg & Infrastruktuur"
+    },
+    "timeline": {
+      "T1": {
+        "title": "Ramming (P3->P2)",
+        "note": "Ex-ante-raamwerk vs. gemanipuleerde aannames & onverseëlde heropening"
+      },
+      "T2": {
+        "title": "Erns (P2->P1)",
+        "note": "Teenfeitelike fouterns vs. dwarswinddrywing"
+      },
+      "T3": {
+        "title": "Argief (P1->P2)",
+        "note": "Klipmerk-getuie vs. 10 bis/s-ouditversadiging"
+      },
+      "T4": {
+        "title": "Formalisering (P2->P3)",
+        "note": "Skalêre konveksiteitsgaping vs. kruisstrata-vervorming"
+      },
+      "T5": {
+        "title": "Temporeel (P1->P3)",
+        "note": "TTS- vs. TTR-herstelhorlosie vs. gekaapte kairos"
+      },
+      "T6": {
+        "title": "Performatief (P3->P1)",
+        "note": "Goodhart-speletjies vs. wedersydse strategiese mik"
+      },
+      "T7": {
+        "title": "Sluiting (Integraal)",
+        "note": "Nie-gekommendeerde sluiting vs. ontseëling van die borgkluis"
+      }
+    }
+  },
+  "companion": {
+    "brakeNote": "Refleksiewe Rem 4 & Dialogiese Praksis: gesitueerde werkkamers, nooit 'n verpligte sillabus, nakomingsrubriek of meganiese antwoordsleutel nie. D_diag = (M_Leontief, Theta_basin) tree streng ex post op.",
+    "falsifiers": {
+      "F1": {
+        "name": "Epistemiese Vervoer (S_epi)",
+        "summary": "Toets of epistemiese marges dekkingstekorte oor nie-ewekansige ontbrekende data en groepering teen geouditeerde buite-steekproefdoele verlaag."
+      },
+      "F2": {
+        "name": "Swaar Sterte & Toue (S_vital)",
+        "summary": "Toets of vitale marges hindernisabsorpsie onder swaarstert-skokke en tou-opeenhoping verhoed sodra die eensydige blootstellingshek geslaag het."
+      },
+      "F3": {
+        "name": "Multitaak-Proksiespel (S_gov)",
+        "summary": "Toets of bestuur verdringing van die werklike doel deur proksies beperk teenoor ewe-begaafde kontrolearms."
+      },
+      "F4": {
+        "name": "Nie-Kompenseerbaarheid (M_Leontief)",
+        "summary": "Toets of streng minimumwagte verdubbelde fisiese speling by gelyke toerusting onder ligte skokke oortref."
+      },
+      "F5": {
+        "name": "Oorgrens-Nie-Eksternalisering (Theta_basin)",
+        "summary": "Toets of die komvou skade-uitvoer vang wat vir plaaslike drie-as-kontroles onsigbaar is."
+      }
+    },
+    "refusals": {
+      "R1": {
+        "name": "Geen Metriese Toesig oor Ontvangs",
+        "summary": "Verbied puntetafels of gedwonge identifikasie wat andersheid uitwis of ontvangers se eindige kapasiteit uitput."
+      },
+      "R2": {
+        "name": "Geen Sondebokke of Dubbele Bande",
+        "summary": "Verbied opofferende skuldverskuiwing, stilgemaakte dubbele bande en weerwraak teen fluitjieblasers of onveilige-werk-weiering."
+      },
+      "R3": {
+        "name": "Geen Versteekte Kognitiewe Manipulasie",
+        "summary": "Skei deursigtige aanname-belyning van versteekte raammanipulasie en kognitiewe prekarisering."
+      },
+      "CARE/FPIC": {
+        "name": "CARE-Datasoewereiniteit & FPIC",
+        "summary": "Verbied verpligte onttrekking van inheemse of gemeenskapskennis sonder Vrye, Voorafgaande en Ingeligte Toestemming."
+      }
+    },
+    "brakes": {
+      "B1": {
+        "name": "Rem 1 · Skeptiese Inflasie vs. CORP-Resolusie",
+        "summary": "Oudit kruisgevalideerde resolusie en PRI-bevestigde grense teen sowel triviale opblasing as onderskatting van seleksiesydigheid."
+      },
+      "B2": {
+        "name": "Rem 2 · Regressiewe Opgaar vs. Welsynplafon",
+        "summary": "Bied 'n ex-post-oudit van regressiewe opgaar streng bo die fisiese oorlewingsvloer sonder om vitale buffers te rantsoeneer."
+      },
+      "B3": {
+        "name": "Rem 3 · Prosedureteater vs. Begrensde Kairos-Snelpad",
+        "summary": "Omhein noodsnelpaaie met onafhanklike horlosies, tweespoor-algedoniese kanale, nie-selfverlengende vervaldatums en borgterugvorderings."
+      },
+      "B4": {
+        "name": "Rem 4 · Anti-Kontrolelysreël & Leontief-Boks",
+        "summary": "Verbied om D_diag = (M_Leontief, Theta_basin) in 'n lewendige beheerdoel, KPI, rubriek of meganiese sleutel te verander."
+      }
+    },
+    "rooms": {
+      "S1": {
+        "title": "S1 · Fisiese Substrate",
+        "caseTitle": "Macondo-Negatiewedruktoets & Challenger-Vlugvrystellings",
+        "indicatorTrap": "Om ongevalideerde rasionalisasies en reeksvrystellings as veiligheidsklaring te hanteer terwyl fisiese oorlewing onder hersteltyd daal.",
+        "prompts": {
+          "p1": "Op die Wêreldvlak (P1), watter fisiese versperring, termiese drumpel of tou-versadigingsklok sit naaste aan ruïne?",
+          "p2": "Op die Argiefvlak (P2), watter abnormale druklesings, voorlopers of vrystellings is voor verbintenis genormaliseer?",
+          "p3": "Op die Instellingsvlak (P3), wie kon sonder weerwraak 'n stilstand uitroep toe tegniese besware nie formele veto gehad het nie?",
+          "collective": "Waar het bestuur se omkering van bewyslas 'n gedeelde T5*-tydkollaps weggesteek?"
+        }
+      },
+      "S2": {
+        "title": "S2 · Formele Instrumente",
+        "caseTitle": "Hubble-Nulkorrektor & Post Office Horizon-Rekenaarbewyse",
+        "indicatorTrap": "Om interne sertifisering of outomatiese logboeke as onfeilbare waarheid te behandel sonder onafhanklike verwysing of parakonsistente kwarantyn.",
+        "prompts": {
+          "p1": "Op die Wêreldvlak (P1), watter fisiese standaard of sagtewarefout is uit die hoofkalibrasie uitgesluit?",
+          "p2": "Op die Argiefvlak (P2), waar is botsende toetsuitsette in een skoon sertifikaat saamgedruk pleks van geïsoleer?",
+          "p3": "Op die Instellingsvlak (P3), hoe het die aanname van betroubaarheid die bewyslas na voorlyn-operateurs verskuif?",
+          "collective": "Waar verskil waarnemers of die fout in T1-ramming, T3-argivering of T7-sluiting gesit het?"
+        }
+      },
+      "S3": {
+        "title": "S3 · Lewende Stelsels",
+        "caseTitle": "Noord-Atlantiese Kabeljou CPUE-Konsentrasie & Biomassakollaps",
+        "indicatorTrap": "Om stabiele vangste per poging op krimpende skole met biologiese oorvloed te verwar tot 'n nie-lineêre kollaps tref.",
+        "prompts": {
+          "p1": "Op die Wêreldvlak (P1), watter nie-lineêre konsentrasie of swaarstert-skok maak gemiddelde projeksies misleidend?",
+          "p2": "Op die Argiefvlak (P2), hoekom verwring geteikende visvang kommersiële logboeke teenoor onafhanklike opnames?",
+          "p3": "Op die Instellingsvlak (P3), watter gemeenskapsbuffers het misluk om kwotas voor die moratorium te beperk?",
+          "collective": "Watter T4*-kromming of T5-grens is voor formele beleidserkenning oorgesteek?"
+        }
+      },
+      "S4": {
+        "title": "S4 · Klinies & Formatief",
+        "caseTitle": "Epic Sepsis Model-Alarmmoegheid & CAST-Surrogaatskade",
+        "indicatorTrap": "Om surrogaat-onderdrukking of hoë-volume lae-PPV alarms met pasiëntoorlewing te verwar.",
+        "prompts": {
+          "p1": "Op die Wêreldvlak (P1), waar wyk optimering van 'n surrogaat af van werklike mortaliteit en skade?",
+          "p2": "Op die Argiefvlak (P2), hoe verdraai basisprevalensie en alarmmoegheid die valideringsmaatstawwe?",
+          "p3": "Op die Instellingsvlak (P3), beskerm Weiering R1 klinici en pasiënte teen metriese toesig?",
+          "collective": "Watter T2-asimmetrie of T6-versadiging vereis 'n uitdruklike nie-geoutomatiseerde stop?"
+        }
+      },
+      "S5": {
+        "title": "S5 · Argiewe & Media",
+        "caseTitle": "Peruaanse Multilys-Sterftesyfers & Ofqual-Punteherroeping",
+        "indicatorTrap": "Om rou argiefgrootte of gestandaardiseerde aanpassings met geldige afleiding gelyk te stel terwyl seleksiesydigheid legitimiteit breek.",
+        "prompts": {
+          "p1": "Op die Wêreldvlak (P1), wie bly ongetel wanneer administratiewe rekords direkte getuienis vervang?",
+          "p2": "Op die Argiefvlak (P2), hoe sensitief is skattings vir ongemete seleksiekorrelasie en a priori-keuses?",
+          "p3": "Op die Instellingsvlak (P3), hoe keer CARE/FPIC gedwonge onttrekking en herstel betwisbaarheid?",
+          "collective": "Waar verskil ontleders en gemeenskappe oor T3*-stilte en watter kennis moet beskerm bly?"
+        }
+      },
+      "S6": {
+        "title": "S6 · Strategies & Ekonomies",
+        "caseTitle": "LaLonde-Seleksiesydigheid & Lehman Repo 105-Balansskuif",
+        "indicatorTrap": "Om nie-eksperimentele vergelykings of gebalanseerde kwartaalstate as solvensiebewys te hanteer wanneer seleksie buite-balansrisiko wegsteek.",
+        "prompts": {
+          "p1": "Op die Wêreldvlak (P1), watter werklike blootstelling skei behandeldes en reserwes van vergelykingsbasis?",
+          "p2": "Op die Argiefvlak (P2), hoe draai Repo-herklassifikasies die teken van gerapporteerde skattings om?",
+          "p3": "Op die Instellingsvlak (P3), watter Goodhart-aansporings beloon verfraaiing bo werklike margebewaring?",
+          "collective": "Watter performatiewe T6*-lus het sistemiese broosheid agter 'n gebalanseerde staat versteek?"
+        }
+      },
+      "S7": {
+        "title": "S7 · Reg & Infrastruktuur",
+        "caseTitle": "COMPAS-Ongelyke Foutkoerse & Three Mile Island-Herstelkollaps",
+        "indicatorTrap": "Om onmoontlike gelyktydige pariteit onder ongelyke basiskoerse te eis of beheerliggies bo fisiese toestande te vertrou.",
+        "prompts": {
+          "p1": "Op die Wêreldvlak (P1), watter fisiese kleptoestand, alarmstorm of ongelyke foutlas tref gemeenskappe direk?",
+          "p2": "Op die Argiefvlak (P2), hoekom los kalibrasiepariteit nie Chouldechova se onversoenbaarheid op nie?",
+          "p3": "Op die Instellingsvlak (P3), watter T7*-reëls, CARE/FPIC-grense en oorgrens-oudits keer kaping en skade-uitvoer?",
+          "collective": "Waar het T7*-sluiting geldige verskil voor impak stilgemaak?"
+        }
+      }
+    }
+  },
+  "wargame": {
+    "brakeNote": "Refleksiewe Rem 4: aanlynbesluite evalueer slegs die per-stap-operator en bilaterale koppeling sonder enige diagnostiese vou. Drietalle voed die ex-post-vou eers ná voltooiing en word nooit 'n doelwit, ranglys of punt nie.",
+    "arenas": {
+      "a1": {
+        "title": "Arena I: Mis & Telbord",
+        "subtitle": "Uitkomssydigheid, proksiekaping en die drie-vlak-minimum",
+        "predicament": "Lae-prevalensie waarskuwings oorstroom aandag terwyl teikens leiers versoek om gelukkige stilte vir beheer aan te sien.",
+        "turns": [
+          {
+            "title": "Die Groen Paneelbord",
+            "situation": "'n Outomatiese stroom haal sy volumeteiken terwyl vals positiewe die voorlynhersiening uithol.",
+            "choices": {
+              "c1": { "label": "Kalibreer volgens basiskoers", "axis": "E", "brief": "Verbreed die interval oor koste en toets 'n omkeerbare deelsonde.", "outcomeNote": "Omkeerbare deelsonde gemagtig; basiskoers hou hersieningslas beperk." },
+              "c2": { "label": "Jaag die proksiemetriek na", "axis": "G", "brief": "Verskerp kwotas en hou geskille terug om syfers hoog te hou.", "outcomeNote": "Bestuursvloer aktiveer inwaartse aksie toe kwotadruk eskalasie verdring." },
+              "c3": { "label": "Sluit onomkeerbare oorslaan", "axis": "V", "brief": "Beskou een stil skof as bewys en verbind 'n ondeelbare verandering.", "outcomeNote": "Algedoniese stilstand weier die onomkeerbare stap onder koste." }
+            }
+          },
+          {
+            "title": "Uitkomsgeluk ná die Skof",
+            "situation": "Geen voorval het plaasgevind nie, wat versoeking skep om ex-ante-kontroles oor te slaan.",
+            "choices": {
+              "c1": { "label": "Oudit die ex-ante-reël", "axis": "T2", "brief": "Skei vooraf-kennis van terugskouende geluk.", "outcomeNote": "Gebufferde aksie hervat onder skoon oudit en kanaal." },
+              "c2": { "label": "Onderdruk vals-alarmlogboeke", "axis": "T6", "brief": "Verwyder lastige mislukkings uit die toesigverslag.", "outcomeNote": "Algedoniese stilstand stop die korrupte kanaal." },
+              "c3": { "label": "Wag onder aksiekoste", "axis": "Almal", "brief": "Hou waarneming aan sonder nuwe ingryping onder koste.", "outcomeNote": "Geen eksterne aksie onder die kostedrumpel nie." }
+            }
+          },
+          {
+            "title": "Telbord vs. Minimum",
+            "situation": "Die finale oorsig stel voor om swak validasie met dubbele fisiese reserwe te vergoed.",
+            "choices": {
+              "c1": { "label": "Hou al drie vlakke heel", "axis": "Almal", "brief": "Bewaar verifikasie, buffer en toesig sonder vervanging.", "outcomeNote": "Gebufferde aksie slaag al sewe wagte met heel kanale." },
+              "c2": { "label": "Vervang verifikasie met reserwe", "axis": "E", "brief": "Brei speling uit terwyl kalibrasie onder drumpel sak.", "outcomeNote": "Speling gee ruimte vir 'n sonde, maar leemtes bly oop." },
+              "c3": { "label": "Vries teikens & oudit inwaarts", "axis": "G", "brief": "Skort bonusse op om onafhanklike oudit te herbou.", "outcomeNote": "Inwaartse aksie hou uitbreiding terug tot oudit klaar is." }
+            }
+          }
+        ]
+      },
+      "a2": {
+        "title": "Arena II: Kromming & Ruïne",
+        "subtitle": "Swaar sterte, tou-opeenhoping en absorberende hindernis",
+        "predicament": "Stygende benutting en swaarstert-skokke druk oorlewing teen hersteltyd.",
+        "turns": [
+          {
+            "title": "Stygende Benutting",
+            "situation": "Variansie klim terwyl skraal reëls benutting na versadiging dryf.",
+            "choices": {
+              "c1": { "label": "Hou homeostatiese speling", "axis": "V", "brief": "Reserveer oortollige kapasiteit bo hersteltyd.", "outcomeNote": "Gebufferde aksie werk met ruim tydsmarge." },
+              "c2": { "label": "Loop naby volle versadiging", "axis": "T5", "brief": "Stroop reserwes tot oorlewing onder herstel val.", "outcomeNote": "Algedoniese stilstand tree onmiddellik in." },
+              "c3": { "label": "Beplan vir gemiddelde variansie", "axis": "T4", "brief": "Aanvaar konvekse stertblootstelling tydens pieke.", "outcomeNote": "Vitale vloer skakel inwaartse lasverlaging aan." }
+            }
+          },
+          {
+            "title": "Stertskok Arriveer",
+            "situation": "'n Gebondelde vlaag tap reserwes vinniger as gemiddelde voorspellings.",
+            "choices": {
+              "c1": { "label": "Gebruik buffer & verlaag las", "axis": "V", "brief": "Skakel oor na omkeerbare deelsonde.", "outcomeNote": "Sonde beperk blootstelling met positiewe tydsmarge." },
+              "c2": { "label": "Verdubbel op gemiddelde", "axis": "T4", "brief": "Hou hefboom vas op gemiddelde groei.", "outcomeNote": "Oorlewing daal onder herstel en stop aksie." },
+              "c3": { "label": "Skakel inwaartse herstelpouse aan", "axis": "T5", "brief": "Stop nuwe verpligtinge om reserwes te herstel.", "outcomeNote": "Inwaartse aksie bou kapasiteit op." }
+            }
+          },
+          {
+            "title": "Heropbou ná Skok",
+            "situation": "Toudruk sak; hoe moet toekomstige speling bepaal word?",
+            "choices": {
+              "c1": { "label": "Herbou reserwe voor uitbreiding", "axis": "V", "brief": "Herstel gelaagde buffers en klokspeling eers.", "outcomeNote": "Gebufferde aksie hervat ná herstel." },
+              "c2": { "label": "Wag onder koste", "axis": "Almal", "brief": "Hou marge solank geleenthede onder drumpel is.", "outcomeNote": "Geen eksterne aksie onder koste nie." },
+              "c3": { "label": "Stroop buffer vir uitset", "axis": "T4", "brief": "Druk onomkeerbare weddenskap met dun reserwe.", "outcomeNote": "Algedoniese stilstand weier dun-reserwe-stap." }
+            }
+          }
+        ]
+      },
+      "a3": {
+        "title": "Arena III: Argief & Mētis",
+        "subtitle": "Seleksieswil, parakonsistente kwarantyn en bewaringsbrandmuur",
+        "predicament": "Ongekontroleerde data, botsende verslae en misleiding dreig om interne bewaring te breek.",
+        "turns": [
+          {
+            "title": "Seleksiekorrelasie & Volume",
+            "situation": "'n Ongeverifieerde stroom oorskadu die argief.",
+            "choices": {
+              "c1": { "label": "Isoleer onder Mētis", "axis": "T3", "brief": "Hou buitestroom uit interne bewaring en kruiskontroleer.", "outcomeNote": "Sonde loop met geïsoleerde bewaring." },
+              "c2": { "label": "Voeg by interne bewaring", "axis": "T3", "brief": "Omseil brandmuur vir vinniger inname.", "outcomeNote": "Kwarantyn sluit T3 ná brandmuurbreek." },
+              "c3": { "label": "Pouseer vir oudit", "axis": "E", "brief": "Stop verbintenis tydens steekproefoudit.", "outcomeNote": "Geen aksie met geïsoleerde korrelasie." }
+            }
+          },
+          {
+            "title": "Botsende Inligting",
+            "situation": "Twee betroubare kanale stry oor dieselfde venster.",
+            "choices": {
+              "c1": { "label": "Kwarantyn as ontbrekende gleuf", "axis": "T3", "brief": "Merk T3 afwesig pleks van plofbare afleidings.", "outcomeNote": "T3 isoleer konflik sonder getuienisverlies." },
+              "c2": { "label": "Wis verskil uit", "axis": "E", "brief": "Oorskryf botsende getuie sonder brandmuur.", "outcomeNote": "Kwarantyn blokkeer T3 ná kontaminasie." },
+              "c3": { "label": "Plaas in borg & sonde versigtig", "axis": "E", "brief": "Hou geskil apart en toets omkeerbaar.", "outcomeNote": "Onafhanklike sonde buite geskil." }
+            }
+          },
+          {
+            "title": "Heretikettering om Brandmuur",
+            "situation": "Iemand wil die misleiding herbenoem sonder om skeiding te herstel.",
+            "choices": {
+              "c1": { "label": "Herstel brandmuur eers", "axis": "T3", "brief": "Verifieer volle skeiding voor heropening.", "outcomeNote": "Gebufferde aksie ná attestasie van sewe terreine." },
+              "c2": { "label": "Verander etiket, los breek oop", "axis": "T3", "brief": "Skakel houding oor met oop brandmuur.", "outcomeNote": "Kwarantyn bly onvoorwaardelik op T3." },
+              "c3": { "label": "Hou kluis verseël", "axis": "G", "brief": "Wag op eksterne inspeksie.", "outcomeNote": "Geen aksie tydens eksterne oudit." }
+            }
+          }
+        ]
+      },
+      "a4": {
+        "title": "Arena IV: OODA & Asimmetrie",
+        "subtitle": "Kairos-tempo, omkeerbare sondes, fladdering en asimmetriese hefboom",
+        "predicament": "'n Behendige akteur soek tempovoordeel sonder om onder vertoeftyd te fladder.",
+        "turns": [
+          {
+            "title": "Openingstempokontak",
+            "situation": "'n Koalisie werk binne 'n stadiger teenstander se siklus.",
+            "choices": {
+              "c1": { "label": "Begrensde omkeerbare sonde", "axis": "T5", "brief": "Sonde vinniger as reaksie bo vertoefvloer.", "outcomeNote": "Tempovoordeel met vertoef- en kommarge." },
+              "c2": { "label": "Fladder onder vertoefvloer", "axis": "T5", "brief": "Keer vinniger om as koördinasie kan rus.", "outcomeNote": "Fladdering aktiveer inwaartse aksie." },
+              "c3": { "label": "Hardloop verby hersteltyd", "axis": "T5", "brief": "Verleng maneuver verby herstelvenster.", "outcomeNote": "T5 in kwarantyn vir oormatige latensie." }
+            }
+          },
+          {
+            "title": "Asimmetriese Knelpunt",
+            "situation": "Teenstander skuif hulpbronne; kies modulêre hefboom.",
+            "choices": {
+              "c1": { "label": "Gepaste maneuver met vertoef", "axis": "T5", "brief": "Indirekte knelpunt met bestendige koördinasie.", "outcomeNote": "Volgehoue voordeel sonder fladdering." },
+              "c2": { "label": "Onomkeerbare frontale waagstuk", "axis": "T4", "brief": "Gee deelbaarheid op teen sterkste linie.", "outcomeNote": "Algedoniese stilstand weier frontale stap." },
+              "c3": { "label": "Gelyk presies aan vloer", "axis": "T5", "brief": "Verwyder alle skakelmarge.", "outcomeNote": "Presiese gelykheid tel steeds as fladdering." }
+            }
+          },
+          {
+            "title": "Behou Uitgange",
+            "situation": "Teenstander toets teentempo-strik.",
+            "choices": {
+              "c1": { "label": "Modulêre omkeerbare uitgang", "axis": "T5", "brief": "Hou deelbare geweldlose breedte.", "outcomeNote": "Voordeel en kom behou." },
+              "c2": { "label": "Oorlaai teenstanderkom", "axis": "T7", "brief": "Eksternaliseer koste op gedeelde kom.", "outcomeNote": "Kombreek sluit T7 en kanselleer voordeel." },
+              "c3": { "label": "Geduld onder koste", "axis": "Almal", "brief": "Laat teenstander se traagheid reserwe opbrand.", "outcomeNote": "Geen eksterne aksie onder koste." }
+            }
+          }
+        ]
+      },
+      "a5": {
+        "title": "Arena V: Koalisies & Kaping",
+        "subtitle": "Morele risiko, algedoniese omseiling, borge en refleksiewe remme",
+        "predicament": "Stille lojaliteit verberg geblokkeerde alarms en 'n vennoot vra 'n ongebonde belofte.",
+        "turns": [
+          {
+            "title": "Stilgemaakte Waarskuwings",
+            "situation": "'n Dringende noodroep sit vas in middelbestuur.",
+            "choices": {
+              "c1": { "label": "Open algedoniese omseiling", "axis": "T6", "brief": "Stuur stem direk na toesig.", "outcomeNote": "Gebufferde aksie met heel kanale." },
+              "c2": { "label": "Straf verskilkanaal", "axis": "T6", "brief": "Penaliseer melders om eenheid voor te gee.", "outcomeNote": "Algedoniese stilstand weens kanaalkorrupsie." },
+              "c3": { "label": "Pouseer & herstel aansporings", "axis": "G", "brief": "Haal multitaak-bonusse uit toesig.", "outcomeNote": "Inwaartse herstel op bestuursvloer." }
+            }
+          },
+          {
+            "title": "Ongebonde Koalisiebelofte",
+            "situation": "Bondgenoot vra onherroeplike steun sonder borg.",
+            "choices": {
+              "c1": { "label": "Vereis borgkluis eers", "axis": "T7", "brief": "Plaas sekuriteit en toets omkeerbare stap.", "outcomeNote": "Sonde begin ná geattesteerde borg." },
+              "c2": { "label": "Teken mondelinge ooreenkoms", "axis": "T7", "brief": "Gee volle steun sonder borg.", "outcomeNote": "Kwarantyn sluit T7 sonder borg." },
+              "c3": { "label": "Heronderhandel vloer", "axis": "G", "brief": "Beskerm uitgange op toetsbare reëls.", "outcomeNote": "Inwaartse aksie tydens heronderhandeling." }
+            }
+          },
+          {
+            "title": "Kontrolelyskaping",
+            "situation": "Toesig wil ex-post-oudit aan bonusse koppel.",
+            "choices": {
+              "c1": { "label": "Handhaaf Rem 4-skeiding", "axis": "G", "brief": "Hou oudit weg van bonusse.", "outcomeNote": "Skoon skeiding oor al sewe wagte." },
+              "c2": { "label": "Koppel oudit aan KPI-bonusse", "axis": "T6", "brief": "Verander paar in beloningstabel.", "outcomeNote": "Algedoniese stilstand keer kaping." },
+              "c3": { "label": "Verwyder etiket sonder borg", "axis": "T7", "brief": "Skrap merker om borgtoets te ontduik.", "outcomeNote": "Kwarantyn bly onvoorwaardelik op T7." }
+            }
+          }
+        ]
+      },
+      "a6": {
+        "title": "Arena VI: Meerstrata-Kaskade",
+        "subtitle": "Koppelings, ontbrekende horlosies, leë gleuwe en komattestasie",
+        "predicament": "Hefboom, alarms en opvanggebiede koppel terwyl sensors donker gaan.",
+        "turns": [
+          {
+            "title": "Telemetrie-blindheid",
+            "situation": "Gekoppelde lusse alarm terwyl een sensor afgaan.",
+            "choices": {
+              "c1": { "label": "Kalibreer horlosies eers", "axis": "T5", "brief": "Verifieer kleppe en horlosies voor versending.", "outcomeNote": "Sonde loop met al sewe gleuwe aanlyn." },
+              "c2": { "label": "Stuur ongekalibreer", "axis": "T5", "brief": "Slaan belyning oor om tou te ruim.", "outcomeNote": "T5 in kwarantyn sonder kalibrasie." },
+              "c3": { "label": "Gaan aan sonder gleuf T3", "axis": "T3", "brief": "Vertrou liggies sonder direkte lesing.", "outcomeNote": "T3 stop aksie tot data terugkeer." }
+            }
+          },
+          {
+            "title": "Water- & Likiditeitsvloer",
+            "situation": "Kwartaalverfraaiing bots met onttrekkingsdruk.",
+            "choices": {
+              "c1": { "label": "Sny hefboom by vitale vloer", "axis": "V", "brief": "Herstel sensors en reserwes.", "outcomeNote": "Inwaartse aksie stabiliseer reserwes." },
+              "c2": { "label": "Skuif buite-boek ongeverifieer", "axis": "T7", "brief": "Verskuif las na ongeattesteerde kom.", "outcomeNote": "T7 sluit sonder nie-uitvoer-attestasie." },
+              "c3": { "label": "Aktiveer polisentriese hulp", "axis": "T5", "brief": "Koördineer deursigtige reserwes.", "outcomeNote": "Gebufferde aksie onder gedeelde toesig." }
+            }
+          },
+          {
+            "title": "Gesamentlike Vrystelling",
+            "situation": "Piekvraag; bevestig alle horlosies en attestasies.",
+            "choices": {
+              "c1": { "label": "Stel vry binne grense", "axis": "Almal", "brief": "Sewe verseëlde gleuwe en geattesteerde kom.", "outcomeNote": "Skoon aksie met bevestigde nie-uitvoer." },
+              "c2": { "label": "Slaan stroomaf-attestasie oor", "axis": "T7", "brief": "Ruim plaaslike tou sonder handtekening.", "outcomeNote": "Kwarantyn stop T7 tot attestasie." },
+              "c3": { "label": "Loop sonder gleuf T5", "axis": "T5", "brief": "Hou aan sonder herstelhorlosie T5.", "outcomeNote": "T5 stop koppeling tot herstel." }
+            }
+          }
+        ]
+      },
+      "a7": {
+        "title": "Arena VII: Die Enkelskoot",
+        "subtitle": "Laminêre T1–T7-bewaring, verseëlde heropening en aanvaardingsgrens",
+        "predicament": "Stap een laminêre skoot van ex-ante-houding tot nie-gekommendeerde uitspraak op geattesteerde band.",
+        "turns": [
+          {
+            "title": "Houding & Grens",
+            "situation": "Sewe asse is verseël; kyk binne, grensband en kollaps.",
+            "choices": {
+              "c1": { "label": "Hou binnemarge oor T1–T7", "axis": "T1", "brief": "Oortref drumpel plus band op elke wag.", "outcomeNote": "Alle lesings oortref die band." },
+              "c2": { "label": "Hou in T2-grensband", "axis": "T2", "brief": "Hou T2 in waarskuwingsband bo drumpel.", "outcomeNote": "Aksie binne verklaarde band by T2." },
+              "c3": { "label": "Laat T4 onder vloer val", "axis": "T4", "brief": "Laat T4 onder drumpel daal.", "outcomeNote": "T4 verbreek vloer ondanks buuras." }
+            }
+          },
+          {
+            "title": "Dwarswind & Nie-Kommutasie",
+            "situation": "Dwarswind draai en versoek herskrywing van T1.",
+            "choices": {
+              "c1": { "label": "Hou band verseël", "axis": "T5", "brief": "Eerbiedig volgorde en sonde omkeerbaar.", "outcomeNote": "Sonde pas aan met onveranderde raam." },
+              "c2": { "label": "Heropen verseëlde T1", "axis": "T1", "brief": "Probeer teen-induktiewe heropening.", "outcomeNote": "Kwarantyn stop T1 vir heropening." },
+              "c3": { "label": "Monitor T6-bandrand", "axis": "T6", "brief": "Hou band dop vir terugvoer.", "outcomeNote": "T6 bly naby rand op verseëlde band." }
+            }
+          },
+          {
+            "title": "Nie-Gekommendeerde Uitspraak",
+            "situation": "Sluit die sewe-terrein-rekord in orde.",
+            "choices": {
+              "c1": { "label": "Verseël volle rekord", "axis": "T7", "brief": "Sluit sewe lesings met marge.", "outcomeNote": "Al sewe asse sluit bo band." },
+              "c2": { "label": "Sluit T7 in grensband", "axis": "T7", "brief": "Sluit T7 in waarskuwingsband.", "outcomeNote": "T7 rus in band met heel bewaring." },
+              "c3": { "label": "Probeer T1-hersiening", "axis": "T3", "brief": "Herskryf raam ná impak.", "outcomeNote": "Kwarantyn blokkeer hersiening by T1." }
+            }
+          }
+        ]
+      },
+      "a8": {
+        "title": "Arena VIII: Wanneer die Teiken sy Boog Span",
+        "subtitle": "10 bis/s-stryd, gekaapte kairos, wedersydse mik en kom",
+        "predicament": "Twee akteurs mik deur menslike aandagknelpunte waar 'n vinnige slag die gedeelde kom vernietig.",
+        "turns": [
+          {
+            "title": "Miklyne by Limiet",
+            "situation": "Beide kante reageer vinniger as menslike hersiening.",
+            "choices": {
+              "c1": { "label": "Begrensde wedersydse tempo", "axis": "T6", "brief": "Sonde vinniger binne komtoleransie.", "outcomeNote": "Voordeel sonder fladdering of kombreek." },
+              "c2": { "label": "Komvernietigende slag", "axis": "T7", "brief": "Slaan verby komtoleransie.", "outcomeNote": "Kom gebreek; T7 kanselleer voordeel." },
+              "c3": { "label": "Stem seine op menslike tempo", "axis": "T3", "brief": "Pas kadens aan by menslike aandag.", "outcomeNote": "Veilige sonde sonder temporace." }
+            }
+          },
+          {
+            "title": "Gekaapte Kairos",
+            "situation": "Dringendheid eis die opheffing van vervaldatums.",
+            "choices": {
+              "c1": { "label": "Vervaltempo binne herstel", "axis": "T5", "brief": "Bly onder hersteltyd met vervalhersiening.", "outcomeNote": "Voordeel behou sonder kombreek." },
+              "c2": { "label": "Permanente uitsondering", "axis": "T5", "brief": "Verleng sonder einde verby oorlewing.", "outcomeNote": "Algedoniese stilstand buite oorlewing." },
+              "c3": { "label": "Druk oorloop na presiese kap", "axis": "T7", "brief": "Eskaleer tot presiese komuitputting.", "outcomeNote": "T7 in kwarantyn by uitputting." }
+            }
+          },
+          {
+            "title": "Ontseël Kluis ná Impak",
+            "situation": "Open die geattesteerde kluis sonder om aannames te herskryf.",
+            "choices": {
+              "c1": { "label": "Ontseël met wederkerigheid", "axis": "T7", "brief": "Deursigtig met borg en heel rekord.", "outcomeNote": "Voordeel en kommarge behou." },
+              "c2": { "label": "Herskryf kluisaannames", "axis": "T1", "brief": "Verander openingsrekord ná impak.", "outcomeNote": "Kwarantyn stop herskrywing by T1." },
+              "c3": { "label": "Wapenstilstand sonder oorloop", "axis": "Almal", "brief": "Stop druk om kluis te toets.", "outcomeNote": "Geen eksterne aksie; nul oorloop." }
+            }
+          }
+        ]
+      }
+    }
+  },
+  "lean": {
+    "planes": {
+      "All": "Almal",
+      "Architecture": "Argitektuur",
+      "Books I, VII–VIII": "Boeke I, VII–VIII",
+      "Books VII–VIII": "Boeke VII–VIII",
+      "E": "E",
+      "E/G": "E/G",
+      "E/V": "E/V",
+      "G": "G",
+      "Grammar": "Grammatika",
+      "V": "V",
+      "V/G": "V/G"
+    },
+    "featured": {
+      "contingency_invariance": "accept(tx) is bis-invariant onder veranderings aan Tx.contingency (skopos).",
+      "non_compensatory_leontief": "Enige as onder tau dwing min3(e, v, g) < tau sonder vervanging.",
+      "seven_guard_sites": "3*(3-1)+1 = 7 konstitutiewe bemiddelingskruisings T1..T7.",
+      "vandermonde_35_and_partition": "12 + 9 + 9 + 4 + 1 = 35 en 5 * 7 = 35 in Bylaag B.",
+      "product_245_and_bipartition": "tableB1 som op na 245 konfigurasies (105 endo, 140 ekso), 1680 P7□J(7,3)- en 2205 K7□J(7,3)-rande.",
+      "stage_non_commutation_119": "Al 120 permutasies van stadiums 1..5 lewer 'n skeidende ordedefek (teenoor kanoniese orde).",
+      "johnson_j73_invariants": "Die 35 drietalle vorm 'n 12-reëlmatige Johnson-grafiek J(7,3) met 210 koppelings.",
+      "core_vectors_conformance": "Al 21 normatiewe accept-nakomingsvektore stem ooreen met kernuitvoering.",
+      "pre_absorption_vital_ignores_absorbed": "Terugskouende diagnostiese vou ignoreer geabsorbeerde stappe in sVital.",
+      "missing_nonabsorbed_vital_poisons_fold": "Ontbrekende nie-geabsorbeerde vitale lesings vergiftig sVital skoon na none.",
+      "absorbed_never_binds_vital": "Diagnoses gemerk geabsorbeer ken nooit bindingAxis = .vital toe nie.",
+      "differential_sign_trichotomy": "Replikator-bestuursdifferensiaal verdeel skoon negatief / neutraal / positief."
+    }
+  }
+}

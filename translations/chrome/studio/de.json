@@ -1,0 +1,859 @@
+{
+  "lang": "de",
+  "atlas": {
+    "strata": {
+      "S1": "S1",
+      "S2": "S2",
+      "S3": "S3",
+      "S4": "S4",
+      "S5": "S5",
+      "S6": "S6",
+      "S7": "S7"
+    },
+    "doors": {
+      "d1": "Raum 1 · S1 Physische Substrate",
+      "d2": "Raum 2 · S2 Formale Instrumente",
+      "d3": "Raum 3 · S3 Lebende Systeme",
+      "d4": "Raum 4 · S4 Klinisch & Formativ",
+      "d5": "Raum 5 · S5 Archive & Medien",
+      "d6": "Raum 6 · S6 Strategisch & Ökonomisch",
+      "d7": "Raum 7 · S7 Recht & Infrastruktur"
+    },
+    "timeline": {
+      "T1": {
+        "title": "Rahmung (P3->P2)",
+        "note": "Ex-ante-Rahmen vs. manipulierte Prämissen & unversiegelte Wiederöffnung"
+      },
+      "T2": {
+        "title": "Schweregrad (P2->P1)",
+        "note": "Kontrafaktische Fehlerschwere vs. Seitenwinddrift"
+      },
+      "T3": {
+        "title": "Archiv (P1->P2)",
+        "note": "Steinmarken-Zeuge vs. 10 Bit/s-Auditsättigung"
+      },
+      "T4": {
+        "title": "Formalisierung (P2->P3)",
+        "note": "Skalare Konvexitätslücke vs. Verzerrung zwischen Strata"
+      },
+      "T5": {
+        "title": "Zeitlich (P1->P3)",
+        "note": "TTS- vs. TTR-Erholungsuhr vs. gekaperter Kairos"
+      },
+      "T6": {
+        "title": "Performativ (P3->P1)",
+        "note": "Goodhart-Gaming vs. gegenseitiges strategisches Zielen"
+      },
+      "T7": {
+        "title": "Abschluss (Integral)",
+        "note": "Nicht-kommutierter Abschluss vs. Öffnen des Treuhandtresors"
+      }
+    }
+  },
+  "companion": {
+    "brakeNote": "Reflexive Bremse 4 & Dialogische Praxis: situierte Arbeitsräume, niemals ein Pflichtlehrplan, eine Compliance-Rubrik oder ein mechanischer Lösungsschlüssel. D_diag = (M_Leontief, Theta_basin) wirkt strikt ex post.",
+    "falsifiers": {
+      "F1": {
+        "name": "Epistemischer Transport (S_epi)",
+        "summary": "Prüft, ob epistemische Margen Abdeckungsdefizite bei nicht zufälliger Fehlwertbildung und Klumpenbildung gegenüber geprüften Außer-Stichproben-Zielen senken."
+      },
+      "F2": {
+        "name": "Schwere Ränder & Warteschlangen (S_vital)",
+        "summary": "Prüft, ob vitale Margen Barrierenabsorption bei Starkschocks und Rückstau verhindern, sobald das einseitige Schockexpositions-Tor passiert ist."
+      },
+      "F3": {
+        "name": "Multitask-Proxy-Gaming (S_gov)",
+        "summary": "Prüft, ob Governance die Kannibalisierung des Sachziels durch Proxys gegenüber gleich ausgestatteten Kontrollarmen bremst."
+      },
+      "F4": {
+        "name": "Nicht-Kompensierbarkeit (M_Leontief)",
+        "summary": "Prüft, ob strikte Minimumwächter verdoppelte physische Reserve-Substitution bei gleicher Ausstattung unter milden Schocks übertreffen."
+      },
+      "F5": {
+        "name": "Grenzüberschreitende Nicht-Externalisierung (Theta_basin)",
+        "summary": "Prüft, ob die Becken-Faltung Schadensexport über Grenzen erfasst, der für lokale Drei-Achsen-Prüfungen unsichtbar bleibt."
+      }
+    },
+    "refusals": {
+      "R1": {
+        "name": "Keine metrische Überwachung über die Rezeption",
+        "summary": "Verbietet Scorecards oder erzwungene Identifikationspflichten, die Alterität auslöschen oder die endliche Kapazität der Empfänger erschöpfen."
+      },
+      "R2": {
+        "name": "Keine Sündenböcke oder Doppelbindungen",
+        "summary": "Verbietet opferartige Schuldabwälzung, verschwiegene Doppelbindungen und Vergeltung gegen Hinweisgeber oder Arbeitsverweigerung bei Gefahr."
+      },
+      "R3": {
+        "name": "Keine verdeckte kognitive Manipulation",
+        "summary": "Trennt transparente Prämissenabstimmung von verdeckten Rahmenmanipulationen und kognitiver Prekarisierung."
+      },
+      "CARE/FPIC": {
+        "name": "CARE-Datensouveränität & FPIC",
+        "summary": "Sperrt zwangsweise Entnahme indigener, traditioneller oder kommunaler Wissensbestände ohne freie, vorherige und informierte Zustimmung."
+      }
+    },
+    "brakes": {
+      "B1": {
+        "name": "Bremse 1 · Skeptische Inflation vs. CORP-Auflösung",
+        "summary": "Prüft kreuzvalidierte Auflösung innerhalb der Strata und PRI-gestützte Supportgrenzen gegen triviale Aufblähung wie gegen Unterschätzung von Selektionsverzerrung."
+      },
+      "B2": {
+        "name": "Bremse 2 · Regressives Horten vs. Wohlfahrtsobergrenze",
+        "summary": "Bietet eine Ex-Post-Prüfung regressiven Hortens strikt oberhalb der physischen Überlebensschwelle ohne Rationierung vitaler Puffer."
+      },
+      "B3": {
+        "name": "Bremse 3 · Verfahrenstheater vs. begrenzter Kairos-Schnellpfad",
+        "summary": "Zäunt Notfall-Schnellpfade mit unabhängigen Uhrenwächtern, doppeltem algedonischem Meldeweg, nicht selbstverlängernden Fristen und Treuhand-Rückforderungen ein."
+      },
+      "B4": {
+        "name": "Bremse 4 · Anti-Checklisten-Regel & Leontief-Box",
+        "summary": "Verbietet, D_diag = (M_Leontief, Theta_basin) in ein Live-Steuerziel, KPI, eine Compliance-Rubrik oder einen mechanischen Schlüssel umzuwandeln."
+      }
+    },
+    "rooms": {
+      "S1": {
+        "title": "S1 · Physische Substrate",
+        "caseTitle": "Macondo-Unterdrucktest & Challenger-Flugfreigabe-Ausnahmen",
+        "indicatorTrap": "Unvalidierte Testrationalisierungen und serielle Flugfreigabe-Ausnahmen als Sicherheit zu behandeln, während Überlebensfenster unter die Erholungszeit fallen.",
+        "prompts": {
+          "p1": "Auf der Weltebene (P1): Welche physische Barriere, thermische Schwelle oder Rückstauuhr liegt dem irreversiblen Ruinhorizont am nächsten?",
+          "p2": "Auf der Archivebene (P2): Welche anomalen Druckwerte, Beinahe-Unfälle oder Serienausnahmen wurden vor der Bindung normalisiert?",
+          "p3": "Auf der Institutionsebene (P3): Wer durfte ohne Vergeltung anhalten, als technische Einwände kein formales Veto besaßen?",
+          "collective": "Im Rollenvergleich: Wo verdeckte eine Umkehr der Beweislast einen gemeinsamen zeitlichen Kollaps bei T5*?"
+        }
+      },
+      "S2": {
+        "title": "S2 · Formale Instrumente",
+        "caseTitle": "Hubble-Nullkorrektor-Kalibrierung & Post-Office-Horizon-Computerbeweise",
+        "indicatorTrap": "Interne Zertifizierungen oder automatisierte Systemprotokolle ohne unabhängige Referenz oder parakonsistente Fehlerisolierung als unfehlbares Orakel zu behandeln.",
+        "prompts": {
+          "p1": "Auf der Weltebene (P1): Welcher physische Messstandard oder Softwarefehler fiel aus der primären Kalibrierschleife?",
+          "p2": "Auf der Archivebene (P2): Wo wurden widersprüchliche Testergebnisse zu einer sauberen Freigabe geglättet statt unter Quarantäne gestellt?",
+          "p3": "Auf der Institutionsebene (P3): Wie verschob die Annahme instrumenteller Verlässlichkeit die Beweislast auf Betroffene vor Ort?",
+          "collective": "Wo streiten unabhängige Beobachter, ob der Fehler in T1-Rahmung, T3-Archivierung oder T7-Abschlussverwahrung lag?"
+        }
+      },
+      "S3": {
+        "title": "S3 · Lebende Systeme",
+        "caseTitle": "CPUE-Konzentration beim Nordatlantik-Kabeljau & Biomassekollaps",
+        "indicatorTrap": "Stabile Fangraten pro Aufwand auf schrumpfenden Schwärmen mit biologischem Überfluss zu verwechseln, bis der Regimekollaps einsetzt.",
+        "prompts": {
+          "p1": "Auf der Weltebene (P1): Welche nichtlineare Konzentration oder Starkschocks machen mittlere Biomasseprognosen irreführend?",
+          "p2": "Auf der Archivebene (P2): Warum verzerrt gezielte Befischung kommerzielle Fangbücher gegenüber unabhängigen Bestandserhebungen?",
+          "p3": "Auf der Institutionsebene (P3): Welche Existenz- und Gemeinschaftspuffer konnten die Quoten vor dem Moratorium nicht begrenzen?",
+          "collective": "Zwischen ökologischen und lokalen Hütern: Welche T4*-Krümmung oder T5-Grenze wurde vor der politischen Anerkennung überschritten?"
+        }
+      },
+      "S4": {
+        "title": "S4 · Klinisch & Formativ",
+        "caseTitle": "Epic-Sepsis-Modell-Alarmmüdigkeit & CAST-Surrogatendpunkt-Schaden",
+        "indicatorTrap": "Surrogatunterdrückung oder massenhafte Warnungen mit niedrigem positivem Vorhersagewert mit Überleben zu verwechseln.",
+        "prompts": {
+          "p1": "Auf der Weltebene (P1): Wo weicht die Optimierung eines physiologischen Surrogats von realer Sterblichkeit und Schädigung ab?",
+          "p2": "Auf der Archivebene (P2): Wie verzerren Basisprävalenz, Fehlalarmmüdigkeit und fehlender klinischer Kontext die Validierung?",
+          "p3": "Auf der Institutionsebene (P3): Schützt Verweigerung R1 Kliniker und Patienten vor metrischer Überwachung am Krankenbett?",
+          "collective": "Im Vergleich von Klinik und Patienten: Welche T2-Asymmetrie oder T6-Alarmsättigung verlangt einen nicht automatisierten Halt?"
+        }
+      },
+      "S5": {
+        "title": "S5 · Archive & Medien",
+        "caseTitle": "Mehrfachlisten-Sterblichkeit im Peru-Konflikt & Ofqual-Notenrücknahme",
+        "indicatorTrap": "Rohe Archivgröße oder standardisierte Korrekturen mit gültiger Inferenz gleichzusetzen, obwohl Selektionskorrelation und Lücken die Legitimität brechen.",
+        "prompts": {
+          "p1": "Auf der Weltebene (P1): Wer bleibt ungezählt, wenn Verwaltungsdaten direktes Gemeinschaftszeugnis ersetzen?",
+          "p2": "Auf der Archivebene (P2): Wie empfindlich reagieren Gesamtschätzungen auf unbeobachtete Selektionskorrelation und Priorwahl?",
+          "p3": "Auf der Institutionsebene (P3): Wie verhindern CARE/FPIC-Grenzen erzwungene Archiveinschließung und stellen Anfechtbarkeit wieder her?",
+          "collective": "Wo weichen Analysten und Gemeinschaften beim T3*-Schweigen ab und welches Wissen muss geschützt bleiben?"
+        }
+      },
+      "S6": {
+        "title": "S6 · Strategisch & Ökonomisch",
+        "caseTitle": "LaLonde-Selektionsverzerrung & Lehman-Repo-105-Bilanzverschiebung",
+        "indicatorTrap": "Nicht-experimentelle Vergleichsgruppen oder geglättete Quartalsbilanzen als Solvenzbeleg zu deuten, wenn strategische Selektion Risiken außerbilanzmäßig verbirgt.",
+        "prompts": {
+          "p1": "Auf der Weltebene (P1): Welche reale ökonomische Exposition trennt Behandelte und Solvenzpuffer von Vergleichsbasen?",
+          "p2": "Auf der Archivebene (P2): Wie kippen Beobachtungsvergleiche oder Repo-Umgliederungen das Vorzeichen der Schätzwerte?",
+          "p3": "Auf der Institutionsebene (P3): Welche Goodhart-Anreize und Haftungsasymmetrien belohnen Bilanzkosmetik über echte Reserveverwahrung?",
+          "collective": "Zwischen Prüfern und Gegenparteien: Welche performative T6*-Schleife verbarg Fragilität hinter einer ausgeglichenen Bilanz?"
+        }
+      },
+      "S7": {
+        "title": "S7 · Recht & Infrastruktur",
+        "caseTitle": "Ungleiche COMPAS-Fehlerraten & Three-Mile-Island-Wiederherstellungskollaps",
+        "indicatorTrap": "Unmögliche gleichzeitige Parität bei ungleichen Basisraten zu fordern oder Steuerlampen statt physischer Zustände zu trauen.",
+        "prompts": {
+          "p1": "Auf der Weltebene (P1): Welcher physische Ventilzustand, Alarmsturm oder ungleiche Fehlerdruck trifft Gemeinschaften direkt?",
+          "p2": "Auf der Archivebene (P2): Warum löst Kalibrierungsparität Chouldechovas Unvereinbarkeit oder fehlende Vorgeschichten nicht?",
+          "p3": "Auf der Institutionsebene (P3): Welche T7*-Abschlussregeln, CARE/FPIC-Grenzen und grenzüberschreitenden Audits verhindern Vereinnahmung?",
+          "collective": "Zwischen Recht, Betrieb und Gemeinschaft: Wo brachte der T7*-Abschluss berechtigten Widerspruch vor dem Aufprall zum Schweigen?"
+        }
+      }
+    }
+  },
+  "wargame": {
+    "brakeNote": "Reflexive Bremse 4: Online-Entscheidungen bewerten nur den Schritt-Operator und die bilaterale Kopplung ohne Einsicht in eine diagnostische Faltung. Tripelwerte speisen die Ex-Post-Faltung erst nach Abschluss und werden nie Steuerziel, Rangliste oder Note.",
+    "arenas": {
+      "a1": {
+        "title": "Arena I: Nebel & Anzeigetafel",
+        "subtitle": "Ergebnisverzerrung, Proxy-Vereinnahmung und Drei-Ebenen-Minimum",
+        "predicament": "Alarme mit niedriger Prävalenz überfluten die Aufmerksamkeit, während Kennzahlen dazu verleiten, glückliche Stille für Kontrolle zu halten.",
+        "turns": [
+          {
+            "title": "Das grüne Dashboard",
+            "situation": "Ein automatischer Alarmstrom erfüllt seine Mengenquote, während Fehlalarme die Prüfung vor Ort aushöhlen.",
+            "choices": {
+              "c1": {
+                "label": "An Basisrate kalibrieren",
+                "axis": "E",
+                "brief": "Zulässiges Intervall über die Kosten weiten und eine reversible Teilkorrektur testen.",
+                "outcomeNote": "Reversible Teilsonde freigegeben; Basisratenprüfung begrenzt die Prüflast."
+              },
+              "c2": {
+                "label": "Dem Proxy nachjagen",
+                "axis": "G",
+                "brief": "Durchsatzquoten verschärfen und Einspruchsberichte zurückhalten, um die Quote hoch zu halten.",
+                "outcomeNote": "Der Governance-Boden löst innere Aktion aus, da Quotendruck die Eskalation verdrängt."
+              },
+              "c3": {
+                "label": "Irreversible Übersteuerung sperren",
+                "axis": "V",
+                "brief": "Eine ruhige Schicht als Beweis werten und eine unteilbare Änderung über die Kosten binden.",
+                "outcomeNote": "Der algedonische Halt verweigert den unumkehrbaren Einsatz, da die Untergrenze die Kosten nicht deckt."
+              }
+            }
+          },
+          {
+            "title": "Ergebnisglück nach der Schicht",
+            "situation": "In der ruhigen Phase gab es keinen Vorfall, was zum Auslassen von Ex-ante-Prüfungen verleitet.",
+            "choices": {
+              "c1": {
+                "label": "Ex-ante-Regel prüfen",
+                "axis": "T2",
+                "brief": "Vorab Wissen vom nachträglichen Glück trennen und den Governance-Boden klären.",
+                "outcomeNote": "Gepufferte Aktion läuft unter intakter Prüfung und unverzerrtem Meldekanal weiter."
+              },
+              "c2": {
+                "label": "Fehlalarmprotokolle unterdrücken",
+                "axis": "T6",
+                "brief": "Unbequeme Ausfälle aus dem Aufsichtsbericht filtern, um die Serie sauber zu halten.",
+                "outcomeNote": "Der algedonische Halt greift am korrumpierten Meldekanal vor der Ausführung."
+              },
+              "c3": {
+                "label": "Unterhalb der Kosten abwarten",
+                "axis": "Alle",
+                "brief": "Beobachten, ohne einzugreifen, solange das Intervall unter den Kosten bleibt.",
+                "outcomeNote": "Keine externe Aktion erlaubt, solange das gesamte Intervall unter den Kosten liegt."
+              }
+            }
+          },
+          {
+            "title": "Anzeigetafel vs. Minimum",
+            "situation": "Die Schlussprüfung schlägt vor, schwache Validierung durch doppelte physische Reserve auszugleichen.",
+            "choices": {
+              "c1": {
+                "label": "Alle drei Ebenen erhalten",
+                "axis": "Alle",
+                "brief": "Prüfschärfe, physischen Puffer und saubere Aufsicht ohne Quersubstitution bewahren.",
+                "outcomeNote": "Gepufferte Aktion passiert alle sieben Wächter mit intakter Reserveverwahrung."
+              },
+              "c2": {
+                "label": "Prüfung durch Reserve ersetzen",
+                "axis": "E",
+                "brief": "Physische Reserve ausweiten und Kalibrierung unter die Schwelle fallen lassen.",
+                "outcomeNote": "Zusatzreserve erlaubt eine Sonde, doch Kalibrierungslücken bleiben offen."
+              },
+              "c3": {
+                "label": "Ziele einfrieren & innen prüfen",
+                "axis": "G",
+                "brief": "Zielboni stoppen und Kapazität in unabhängige Revision umlenken.",
+                "outcomeNote": "Innere Aktion hält Expansion an, bis unabhängige Prüfung den Boden klärt."
+              }
+            }
+          }
+        ]
+      },
+      "a2": {
+        "title": "Arena II: Krümmung & Ruin",
+        "subtitle": "Schwere Ränder, Warteschlangenstau und absorbierende Barriere",
+        "predicament": "Steigende Auslastung und Starkschocks drücken die Überlebenszeit gegen die Erholungslatenz.",
+        "turns": [
+          {
+            "title": "Steigende Auslastung",
+            "situation": "Die Varianz steigt, während schlanke Regeln die Auslastung zur Sättigung treiben.",
+            "choices": {
+              "c1": {
+                "label": "Homöostatischen Puffer halten",
+                "axis": "V",
+                "brief": "Redundante Kapazität sichern, damit die Überlebenszeit klar über der Erholung liegt.",
+                "outcomeNote": "Gepufferte Aktion arbeitet mit großem Zeitabstand und freiem Rückstau."
+              },
+              "c2": {
+                "label": "Nahe Vollsättigung fahren",
+                "axis": "T5",
+                "brief": "Bereitschaft abbauen, bis die Überlebenszeit unter die Erholung fällt.",
+                "outcomeNote": "Algedonischer Halt greift sofort unter der Erholungslatenz."
+              },
+              "c3": {
+                "label": "Auf mittlere Varianz planen",
+                "axis": "T4",
+                "brief": "Konvexe Randrisiken eingehen und bei Spitzen den Vitalboden auslösen.",
+                "outcomeNote": "Der Vitalboden erzwingt innere Entlastung, bevor die Uhr schließt."
+              }
+            }
+          },
+          {
+            "title": "Der Randschock trifft",
+            "situation": "Eine gebündelte Lastspitze leert Reserven schneller als der Mittelwert vorhersagte.",
+            "choices": {
+              "c1": {
+                "label": "Puffer nutzen & Last senken",
+                "axis": "V",
+                "brief": "Auf reversible Teilsonde wechseln und Restabstand schützen.",
+                "outcomeNote": "Die Teilsonde begrenzt Risiko bei positivem Zeitabstand."
+              },
+              "c2": {
+                "label": "Auf den Mittelwert verdoppeln",
+                "axis": "T4",
+                "brief": "Hebel halten in der Annahme, Mittelwachstum gleiche Einzelpfadverluste aus.",
+                "outcomeNote": "Überlebenszeit fällt unter Erholung und stoppt die Aktion an der Ruingrenze."
+              },
+              "c3": {
+                "label": "Innere Erholungspause setzen",
+                "axis": "T5",
+                "brief": "Neue Zusagen stoppen und Reserven wieder aufbauen.",
+                "outcomeNote": "Innere Aktion lenkt Kraft in Erholung bei positiver Restzeit."
+              }
+            }
+          },
+          {
+            "title": "Wiederaufbau nach dem Schock",
+            "situation": "Der Druck lässt nach; wie künftige Puffer gegen multiplikative Pfade bemessen?",
+            "choices": {
+              "c1": {
+                "label": "Reserve vor Expansion aufbauen",
+                "axis": "V",
+                "brief": "Gestufte Puffer und Zeitabstand prüfen, bevor volle Bindung folgt.",
+                "outcomeNote": "Gepufferte Aktion kehrt erst nach wiederhergestellten Reserven zurück."
+              },
+              "c2": {
+                "label": "Unter den Kosten abwarten",
+                "axis": "Alle",
+                "brief": "Freie Marge bewahren, solange Chancen unter der Schwelle bleiben.",
+                "outcomeNote": "Keine externe Aktion unterhalb der Kosten."
+              },
+              "c3": {
+                "label": "Puffer für Output abbauen",
+                "axis": "T4",
+                "brief": "Mit knapper Reserve eine unumkehrbare Wette für alten Spitzenertrag wagen.",
+                "outcomeNote": "Algedonischer Halt verweigert den unumkehrbaren Einsatz bei dünner Reserve."
+              }
+            }
+          }
+        ]
+      },
+      "a3": {
+        "title": "Arena III: Archiv & Mētis",
+        "subtitle": "Selektionsschweigen, parakonsistente Quarantäne und Verwahrungs-Firewall",
+        "predicament": "Ein verzerrter Datenstrom, widersprüchliche Berichte und Täuschung bedrohen die interne Verwahrung.",
+        "turns": [
+          {
+            "title": "Selektionskorrelation & Volumen",
+            "situation": "Ein ungeprüfter Außenstrom überragt das Archiv und folgt dem Ergebnis.",
+            "choices": {
+              "c1": {
+                "label": "Strom unter Mētis isolieren",
+                "axis": "T3",
+                "brief": "Außenstrom außerhalb der Verwahrung halten und reversibel gegenprüfen.",
+                "outcomeNote": "Reversible Sonde läuft mit sauber getrennter Verwahrung."
+              },
+              "c2": {
+                "label": "Strom direkt einspielen",
+                "axis": "T3",
+                "brief": "Die Archiv-Firewall umgehen, um rasch Volumen aufzunehmen.",
+                "outcomeNote": "Quarantäne sperrt T3 nach Verletzung der Mētis-Firewall."
+              },
+              "c3": {
+                "label": "Aufnahme für Audit pausieren",
+                "axis": "E",
+                "brief": "Zusagen aussetzen, bis Gewichte und Fehlwerte geprüft sind.",
+                "outcomeNote": "Keine Aktion, solange Selektionskorrelation isoliert bleibt."
+              }
+            }
+          },
+          {
+            "title": "Widersprüchliche Meldungen",
+            "situation": "Zwei glaubwürdige Kanäle liefern unvereinbare Angaben zum selben Zeitraum.",
+            "choices": {
+              "c1": {
+                "label": "Widerspruch unter Quarantäne setzen",
+                "axis": "T3",
+                "brief": "T3 als fehlend markieren statt explosive Schlüsse zu erzwingen.",
+                "outcomeNote": "Unvollständiges Instrument T3 isoliert den Konflikt ohne Spurenverlust."
+              },
+              "c2": {
+                "label": "Widerspruch glätten & löschen",
+                "axis": "E",
+                "brief": "Abweichende Zeugen im Kernarchiv ohne Firewall überschreiben.",
+                "outcomeNote": "Quarantäne blockiert T3 wegen kontaminierter Archivverwahrung."
+              },
+              "c3": {
+                "label": "Streit hinterlegen & vorsichtig sondieren",
+                "axis": "E",
+                "brief": "Strittige Einträge gesondert halten und nur reversibel prüfen.",
+                "outcomeNote": "Unabhängige Sonde sammelt Daten abseits des Streits."
+              }
+            }
+          },
+          {
+            "title": "Umetikettierung um die Firewall",
+            "situation": "Ein Operator will die Täuschung als Tempomanöver deklarieren, ohne die Trennung zu reparieren.",
+            "choices": {
+              "c1": {
+                "label": "Firewall erst wiederherstellen",
+                "axis": "T3",
+                "brief": "Vollständige Trennung zwischen Täuschungsartefakten und Buchführung prüfen.",
+                "outcomeNote": "Gepufferte Aktion startet erst nach attestierter Isolation an allen sieben Orten."
+              },
+              "c2": {
+                "label": "Label wechseln, Lücke lassen",
+                "axis": "T3",
+                "brief": "Haltung umbenennen und die gebrochene Firewall offenlassen.",
+                "outcomeNote": "Quarantäne bleibt an T3 unabhängig vom Label bestehen."
+              },
+              "c3": {
+                "label": "Tresor für Fremdprüfung sperren",
+                "axis": "G",
+                "brief": "Ausführung stoppen, bis ein unabhängiger Verwahrer prüft.",
+                "outcomeNote": "Keine Aktion während der externen Tresorprüfung."
+              }
+            }
+          }
+        ]
+      },
+      "a4": {
+        "title": "Arena IV: OODA & Asymmetrie",
+        "subtitle": "Kairos-Tempo, reversible Sonden, Flattern und asymmetrischer Hebel",
+        "predicament": "Ein agiler Akteur sucht Tempovorteil ohne unter die Mindestverweilzeit zu flattern oder die Erholung zu überrennen.",
+        "turns": [
+          {
+            "title": "Erster Tempokontakt",
+            "situation": "Eine agile Koalition wirkt im Zyklus eines langsameren Gegners mit stabiler Koordination.",
+            "choices": {
+              "c1": {
+                "label": "Begrenzte reversible Sonde im Zyklus",
+                "axis": "T5",
+                "brief": "Teilbar schneller als die Gegenreaktion, doch über dem Verweilboden sondieren.",
+                "outcomeNote": "Tempovorteil mit Abstand bei Verweilzeit und Becken."
+              },
+              "c2": {
+                "label": "Unter dem Verweilboden schwingen",
+                "axis": "T5",
+                "brief": "Schneller umkehren als Koordination einrastet, um Tempo vorzutäuschen.",
+                "outcomeNote": "Flattern löst am Vitalboden innere Aktion aus."
+              },
+              "c3": {
+                "label": "Erholungsfenster überrennen",
+                "axis": "T5",
+                "brief": "Manöverdauer über die effektive Erholungslatenz dehnen.",
+                "outcomeNote": "Bilaterale Prüfung sperrt T5 wegen überdehnter Zykluslatenz."
+              }
+            }
+          },
+          {
+            "title": "Asymmetrischer Engpasswechsel",
+            "situation": "Der Gegner verlagert Mittel; wähle einen modularen indirekten Hebel.",
+            "choices": {
+              "c1": {
+                "label": "Taktgenaues Manöver mit Verweilprüfung",
+                "axis": "T5",
+                "brief": "Indirekten Engpass mit gesetzter Koordination und engem Überlauf nutzen.",
+                "outcomeNote": "Gepufferte Aktion hält Tempovorteil ohne Flattern oder Beckenschaden."
+              },
+              "c2": {
+                "label": "Irreversibler Frontalvorstoß",
+                "axis": "T4",
+                "brief": "Teilbarkeit aufgeben gegen die stärkste Linie des Gegners.",
+                "outcomeNote": "Algedonischer Halt verweigert den unumkehrbaren Frontalstoß."
+              },
+              "c3": {
+                "label": "Zyklus exakt auf den Boden setzen",
+                "axis": "T5",
+                "brief": "Umschaltmarge auf exakt die Mindestverweilzeit kürzen.",
+                "outcomeNote": "Exakte Gleichheit zählt als Flattern und lenkt Aktion nach innen."
+              }
+            }
+          },
+          {
+            "title": "Optionen bewahren",
+            "situation": "Der Gegner legt eine Gegentempofalle; wahre Ausdauer und Auswege.",
+            "choices": {
+              "c1": {
+                "label": "Modularer reversibler Ausstieg",
+                "axis": "T5",
+                "brief": "Teilbare, gewaltfreie Breite halten, um Eskalation zu entwaffnen.",
+                "outcomeNote": "Sonde wahrt Tempovorteil und Beckenspielraum."
+              },
+              "c2": {
+                "label": "Gegenbecken überlasten",
+                "axis": "T7",
+                "brief": "Kosten auf das geteilte Becken auslagern, um Nachgeben zu erzwingen.",
+                "outcomeNote": "Beckenbruch sperrt T7 und streicht den Tempovorteil."
+              },
+              "c3": {
+                "label": "Geduld unter den Kosten",
+                "axis": "Alle",
+                "brief": "Vorzeitige Bindung ablehnen, während gegnerische Trägheit Reserven zehrt.",
+                "outcomeNote": "Keine externe Aktion bei dominierenden Kosten."
+              }
+            }
+          }
+        ]
+      },
+      "a5": {
+        "title": "Arena V: Koalitionen & Vereinnahmung",
+        "subtitle": "Moralisches Risiko, algedonischer Bypass, Bürgschaften und reflexive Bremsen",
+        "predicament": "Stille Loyalität verdeckt blockierte Alarme, ein Partner will eine unbesicherte Zusage und die Aufsicht will die Ex-Post-Prüfung als Ziel nutzen.",
+        "turns": [
+          {
+            "title": "Verstummte Frontwarnungen",
+            "situation": "Einheiten melden Loyalität, während ein Notruf in der Mittelschicht hängen bleibt.",
+            "choices": {
+              "c1": {
+                "label": "Algedonischen Bypass öffnen",
+                "axis": "T6",
+                "brief": "Dringende Stimme direkt an die Aufsicht vorbei an Filtern leiten.",
+                "outcomeNote": "Gepufferte Aktion läuft mit sauberem Bypass weiter."
+              },
+              "c2": {
+                "label": "Widerspruchskanal bestrafen",
+                "axis": "T6",
+                "brief": "Meldende ahnden, um nach außen Einheit zu zeigen.",
+                "outcomeNote": "Algedonischer Halt greift wegen korrumpiertem Rückmeldekanal."
+              },
+              "c3": {
+                "label": "Expansion stoppen & Anreize richten",
+                "axis": "G",
+                "brief": "Multitask-Boni aus der Aufsicht entfernen.",
+                "outcomeNote": "Governance-Boden erzwingt innere Reparatur."
+              }
+            }
+          },
+          {
+            "title": "Unbesicherte Zusage",
+            "situation": "Ein Verbündeter verlangt unwiderruflichen Beistand ohne Pfand oder Ausstiegsklausel.",
+            "choices": {
+              "c1": {
+                "label": "Erst Treuhandpfand fordern",
+                "axis": "T7",
+                "brief": "Pfand hinterlegen und kleinen reversiblen Schritt testen.",
+                "outcomeNote": "Reversible Sonde startet nach attestiertem Pfand."
+              },
+              "c2": {
+                "label": "Ungedecktes Wortabkommen schließen",
+                "axis": "T7",
+                "brief": "Vollen Beistand allein auf guten Willen zusagen.",
+                "outcomeNote": "Quarantäne sperrt T7 mangels attestierter Bürgschaft."
+              },
+              "c3": {
+                "label": "Bündnisboden neu verhandeln",
+                "axis": "G",
+                "brief": "Glaubwürdige Ausstiege auf prüfbaren Regeln sichern.",
+                "outcomeNote": "Innere Aktion pausiert äußere Bindung."
+              }
+            }
+          },
+          {
+            "title": "Checklisten-Vereinnahmung",
+            "situation": "Die Aufsicht will das Ex-Post-Ergebnis direkt an Vorstandsboni koppeln.",
+            "choices": {
+              "c1": {
+                "label": "Trennung nach Bremse 4 durchsetzen",
+                "axis": "G",
+                "brief": "Ex-Post-Prüfung strikt von Boni und Aktionsregeln fernhalten.",
+                "outcomeNote": "Gepufferte Aktion passiert alle sieben Wächter sauber getrennt."
+              },
+              "c2": {
+                "label": "Audit an KPI-Boni koppeln",
+                "axis": "T6",
+                "brief": "Rückblickendes Paar in Vergütungsrubrik umwandeln.",
+                "outcomeNote": "Algedonischer Halt sperrt nach Korruption des Kanals."
+              },
+              "c3": {
+                "label": "Tag entfernen, Zusage offenlassen",
+                "axis": "T7",
+                "brief": "Bindungsmarke löschen, um die Pfandprüfung zu umgehen.",
+                "outcomeNote": "Quarantäne bleibt an T7 unbedingt bestehen."
+              }
+            }
+          }
+        ]
+      },
+      "a6": {
+        "title": "Arena VI: Mehrstrata-Kaskade",
+        "subtitle": "Querkopplungen, fehlende Uhren, leere Slots und Beckenattestierung",
+        "predicament": "Hebel, Anlagenalarme und Wassereinzugsgebiete koppeln sich bei ausfallenden Sensoren und driftenden Uhren.",
+        "turns": [
+          {
+            "title": "Telemetrie- & Uhrenblindheit",
+            "situation": "Gekoppelte Schleifen schlagen Alarm, während eine physische Anzeige ausfällt.",
+            "choices": {
+              "c1": {
+                "label": "Uhren vor Versand kalibrieren",
+                "axis": "T5",
+                "brief": "Ventile und Uhren prüfen, dann reversibel versenden.",
+                "outcomeNote": "Sonde läuft nur mit allen sieben Slots und Uhren."
+              },
+              "c2": {
+                "label": "Unkalibriert versenden",
+                "axis": "T5",
+                "brief": "Uhrenabgleich überspringen, um Rückstände zu leeren.",
+                "outcomeNote": "Quarantäne stoppt T5 bei fehlender Uhrenkalibrierung."
+              },
+              "c3": {
+                "label": "Ohne Sensor-Slot T3 weitermachen",
+                "axis": "T3",
+                "brief": "Steuerlampen trauen, obwohl Archivslot T3 fehlt.",
+                "outcomeNote": "T3 isoliert den Versand bis zur Rückkehr direkter Messung."
+              }
+            }
+          },
+          {
+            "title": "Wasser- & Liquiditätsboden",
+            "situation": "Quartalskosmetik trifft auf Abzugsdruck in einem gemeinsamen Becken.",
+            "choices": {
+              "c1": {
+                "label": "Hebel am Vitalboden senken",
+                "axis": "V",
+                "brief": "Sensoren und Kapazität zur Sicherung der Reserve wiederherstellen.",
+                "outcomeNote": "Innere Aktion stabilisiert Reserven am Vitalboden."
+              },
+              "c2": {
+                "label": "Ungeprüft außerbilanzmäßig verlagern",
+                "axis": "T7",
+                "brief": "Last auf ein nicht attestiertes Becken verschieben.",
+                "outcomeNote": "Vorab-Beckenwächter sperrt T7 mangels Nachweis."
+              },
+              "c3": {
+                "label": "Polyzentrische Hilfe aktivieren",
+                "axis": "T5",
+                "brief": "Transparente Reserven und attestierte Bilanzen abstimmen.",
+                "outcomeNote": "Gepufferte Aktion passiert unter geteilter Aufsicht."
+              }
+            }
+          },
+          {
+            "title": "Gemeinsame Freigabe",
+            "situation": "Spitzenbedarf; prüfe Uhren, Slots und Beckenattestierungen vor Freigabe.",
+            "choices": {
+              "c1": {
+                "label": "Innerhalb attestierter Grenzen öffnen",
+                "axis": "Alle",
+                "brief": "Sieben versiegelte Slots, kalibrierte Uhren und attestierte Becken.",
+                "outcomeNote": "Gepufferte Aktion mit bestätigtem Nicht-Export."
+              },
+              "c2": {
+                "label": "Nachgelagerte Attestierung auslassen",
+                "axis": "T7",
+                "brief": "Lokalen Stau ohne Unterschrift des Nachbarbeckens leeren.",
+                "outcomeNote": "Quarantäne stoppt T7 bis zur Attestierung."
+              },
+              "c3": {
+                "label": "Ohne Slot T5 betreiben",
+                "axis": "T5",
+                "brief": "Ohne physische Erholungsuhr T5 weiterlaufen lassen.",
+                "outcomeNote": "T5 sperrt die Kopplung bis zur Rückkehr der Messung."
+              }
+            }
+          }
+        ]
+      },
+      "a7": {
+        "title": "Arena VII: Der Einzelschuss",
+        "subtitle": "Laminare Verwahrung T1–T7, Wiederöffnungsschutz und Akzeptanzgrenze",
+        "predicament": "Führe einen laminaren Schuss von der Ex-ante-Haltung bis zum nicht-kommutierten Urteil auf attestiertem Band.",
+        "turns": [
+          {
+            "title": "Haltung & Akzeptanzgrenze",
+            "situation": "Alle sieben Achsen sind versiegelt; prüfe Innenraum, Grenzband und Kollaps.",
+            "choices": {
+              "c1": {
+                "label": "Innenmarge über T1–T7 halten",
+                "axis": "T1",
+                "brief": "Schwelle plus Grenzband auf jedem Wächter übertreffen.",
+                "outcomeNote": "Alle Messwerte liegen sauber über dem Band."
+              },
+              "c2": {
+                "label": "Im T2-Grenzband verbleiben",
+                "axis": "T2",
+                "brief": "T2 im Warnband knapp über der Schwelle halten.",
+                "outcomeNote": "Gepufferte Aktion im erklärten Grenzband bei T2."
+              },
+              "c3": {
+                "label": "T4 unter den Boden fallen lassen",
+                "axis": "T4",
+                "brief": "Formalisierungskrümmung T4 unter die Schwelle sinken lassen.",
+                "outcomeNote": "T4 bricht den Boden trotz gesunder Nachbarwerte."
+              }
+            }
+          },
+          {
+            "title": "Seitenwind & Nicht-Kommutation",
+            "situation": "Seitenwind dreht im Flug und verlockt zum Umschreiben des versiegelten T1-Rahmens.",
+            "choices": {
+              "c1": {
+                "label": "Band versiegelt lassen & Uhr prüfen",
+                "axis": "T5",
+                "brief": "Stufenfolge wahren und reversibel gegen die Uhr prüfen.",
+                "outcomeNote": "Sonde passt sich an; Ausgangsrahmen bleibt unverändert."
+              },
+              "c2": {
+                "label": "Versiegeltes T1 neu öffnen",
+                "axis": "T1",
+                "brief": "Kontrainduktive Wiederöffnung mitten im Flug versuchen.",
+                "outcomeNote": "Quarantäne sperrt T1 und meldet unerlaubte Wiederöffnung."
+              },
+              "c3": {
+                "label": "T6-Bandkante beobachten",
+                "axis": "T6",
+                "brief": "Band halten und Rückkopplung nahe T6 verfolgen.",
+                "outcomeNote": "T6 bleibt an der Warnkante bei versiegeltem Band."
+              }
+            }
+          },
+          {
+            "title": "Das nicht-kommutierte Urteil",
+            "situation": "Der Schuss endet; schließe das Sieben-Orte-Protokoll in richtiger Reihenfolge.",
+            "choices": {
+              "c1": {
+                "label": "Vollständiges Protokoll versiegeln",
+                "axis": "T7",
+                "brief": "Alle sieben Werte mit reichlich Abstand sperren.",
+                "outcomeNote": "Alle sieben Achsen schließen über dem Band."
+              },
+              "c2": {
+                "label": "T7 im Grenzband schließen",
+                "axis": "T7",
+                "brief": "T7 im Warnband für vertiefte Nachprüfung schließen.",
+                "outcomeNote": "T7 liegt im Warnband bei intakter Verwahrung."
+              },
+              "c3": {
+                "label": "Unversiegelte T1-Revision versuchen",
+                "axis": "T3",
+                "brief": "Rahmen nach dem Aufprall nachträglich umschreiben.",
+                "outcomeNote": "Quarantäne blockiert die Nachrevision an T1."
+              }
+            }
+          }
+        ]
+      },
+      "a8": {
+        "title": "Arena VIII: Wenn das Ziel den Bogen spannt",
+        "subtitle": "10-Bit/s-Wettstreit, gekaperter Kairos, gegenseitiges Zielen und Becken",
+        "predicament": "Zwei Akteure zielen durch menschliche Aufmerksamkeitsengpässe, wo ein schneller Schlag das gemeinsame Becken zerstört.",
+        "turns": [
+          {
+            "title": "Visierlinien am Limit",
+            "situation": "Beide Seiten reagieren schneller auf Signale, als Menschen prüfen können.",
+            "choices": {
+              "c1": {
+                "label": "Begrenztes wechselseitiges Tempo",
+                "axis": "T6",
+                "brief": "Reversibel schneller sondieren und Überlauf tolerabel halten.",
+                "outcomeNote": "Tempovorteil ohne Flattern und mit intaktem Gegenbecken."
+              },
+              "c2": {
+                "label": "Beckenzerstörender Schlag",
+                "axis": "T7",
+                "brief": "Volle Kraft schneller als der Rivale über die Beckentoleranz hinaus.",
+                "outcomeNote": "Becken gebrochen; T7 streicht den Tempovorteil."
+              },
+              "c3": {
+                "label": "Signale an menschliche Prüfung koppeln",
+                "axis": "T3",
+                "brief": "Alarmtakt an die menschliche Prüfgrenze anpassen.",
+                "outcomeNote": "Sonde bleibt sicher ohne Tempowettlauf."
+              }
+            }
+          },
+          {
+            "title": "Gekaperter Kairos",
+            "situation": "Dringlichkeit verlangt, Fristen über die Erholung hinaus zu streichen.",
+            "choices": {
+              "c1": {
+                "label": "Befristeter Takt in der Erholung",
+                "axis": "T5",
+                "brief": "Notfalltempo unterhalb der Erholung mit klarer Frist.",
+                "outcomeNote": "Tempovorteil gewahrt ohne Beckenbruch."
+              },
+              "c2": {
+                "label": "Dauerausnahme über Überleben hinaus",
+                "axis": "T5",
+                "brief": "Ohne Frist über die Überlebenszeit hinaus verlängern.",
+                "outcomeNote": "Algedonischer Halt greift außerhalb der Überlebenszeit."
+              },
+              "c3": {
+                "label": "Überlauf exakt an die Grenze treiben",
+                "axis": "T7",
+                "brief": "Bis zur exakten Erschöpfung der Beckentoleranz eskalieren.",
+                "outcomeNote": "Exakte Erschöpfung löst T7-Quarantäne aus."
+              }
+            }
+          },
+          {
+            "title": "Tresor nach Aufprall öffnen",
+            "situation": "Öffne den attestierten Tresor wechselseitig ohne Umschreiben der Prämissen.",
+            "choices": {
+              "c1": {
+                "label": "Wechselseitig mit Pfand öffnen",
+                "axis": "T7",
+                "brief": "Transparent mit Pfand und unverändertem Ausgangsprotokoll.",
+                "outcomeNote": "Vorteil und Beckenmarge bleiben auf intaktem Protokoll bestehen."
+              },
+              "c2": {
+                "label": "Tresorprämissen umschreiben",
+                "axis": "T1",
+                "brief": "Eröffnungsprotokoll beim Öffnen nachträglich ändern.",
+                "outcomeNote": "Quarantäne stoppt die Umschreibung bei T1."
+              },
+              "c3": {
+                "label": "Waffenstillstand ohne Überlauf",
+                "axis": "Alle",
+                "brief": "Äußeren Druck stoppen, um den Tresor ruhig zu prüfen.",
+                "outcomeNote": "Keine äußere Aktion; Überlauf fällt auf null."
+              }
+            }
+          }
+        ]
+      }
+    }
+  },
+  "lean": {
+    "planes": {
+      "All": "Alle",
+      "Architecture": "Architektur",
+      "Books I, VII–VIII": "Bücher I, VII–VIII",
+      "Books VII–VIII": "Bücher VII–VIII",
+      "E": "E",
+      "E/G": "E/G",
+      "E/V": "E/V",
+      "G": "G",
+      "Grammar": "Grammatik",
+      "V": "V",
+      "V/G": "V/G"
+    },
+    "featured": {
+      "contingency_invariance": "accept(tx) ist bit-invariant gegenüber Änderungen an Tx.contingency (skopos).",
+      "non_compensatory_leontief": "Jede Achse unter tau erzwingt min3(e, v, g) < tau ohne Substitution.",
+      "seven_guard_sites": "3*(3-1)+1 = 7 konstitutive Vermittlungskreuzungen T1..T7.",
+      "vandermonde_35_and_partition": "12 + 9 + 9 + 4 + 1 = 35 und 5 * 7 = 35 in Anhang B.",
+      "product_245_and_bipartition": "tableB1 summiert 245 Konfigurationen (105 endo, 140 exo), 1680 P7□J(7,3)- und 2205 K7□J(7,3)-Kanten.",
+      "stage_non_commutation_119": "Alle 120 Permutationen der Stufen 1..5 liefern einen trennenden Ordnungsdefekt (gegenüber der kanonischen Ordnung).",
+      "johnson_j73_invariants": "Die 35 Tripel bilden einen 12-regulären Johnson-Graphen J(7,3) mit 210 Kopplungen.",
+      "core_vectors_conformance": "Alle 21 normativen accept-Konformitätsvektoren stimmen mit der Kernausführung überein.",
+      "pre_absorption_vital_ignores_absorbed": "Die retrospektive diagnostische Faltung ignoriert absorbierte Schritte in sVital.",
+      "missing_nonabsorbed_vital_poisons_fold": "Fehlende nicht absorbierte Vitalwerte vergiften sVital sauber zu none.",
+      "absorbed_never_binds_vital": "Als absorbiert markierte Diagnosen weisen niemals bindingAxis = .vital zu.",
+      "differential_sign_trichotomy": "Das Replikator-Governance-Differential teilt sauber in negativ / neutral / positiv."
+    }
+  }
+}
