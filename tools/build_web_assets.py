@@ -1291,7 +1291,7 @@ _WARGAME_FORBIDDEN_TEXT_RE = re.compile(
     r")",
     re.IGNORECASE,
 )
-_WARGAME_BRAKE4_SKIP_PATH_RE = re.compile(r"^\$\.arenas\[\d+\]\.(?:evidence|chapters)$")
+_WARGAME_BRAKE4_SKIP_PATH_RE = re.compile(r"^\$\.arenas(?:\[\d+\]|\.a[1-8])\.(?:evidence|chapters)$")
 _WARGAME_SCALE = 1_000_000
 _WARGAME_MAX_ABS = 1_000_000_000
 

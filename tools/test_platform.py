@@ -5949,7 +5949,7 @@ class TestPatchModeHighAndChallengerRegressions(unittest.TestCase):
             studio_tmp.mkdir()
             en_atlas = {"orders": [{"order": "S1R1", "stratum": "S1", "regime": "EN R"}], "doors": [], "timeline": []}
             en_prov = {"ledger": [{"source": "Goodhart (1975)", "claim": "EN C", "report": "EN R"}]}
-            prov_ov = {"pt-BR": {"ledger": [{"k": "goodhart:1975", "claim": "PT C", "report": "PT R"}]}}
+            prov_ov = {"pt-BR": {"ledger": [{"k": "goodhart:1975", "claim": "PT C", "report": "PT 7% verbatim"}]}}
             en_comp = {"rooms": [{"room": "S1", "chapters": [{"label": "Ch 06", "file": "06-three-planes-seven-axes-and-the-non-substitutable-minimum.html"}], "evidence": [{"sourceKey": "goodhart:1975", "source": "Goodhart (1975)", "claim": "EN C", "report": "EN R"}]}]}
             en_wg = {"arenas": [{"id": "a1", "chapters": [{"label": "Ch 06", "file": "06-three-planes-seven-axes-and-the-non-substitutable-minimum.html"}], "evidence": [{"sourceKey": "goodhart:1975", "source": "Goodhart (1975)", "claim": "EN C", "report": "EN R"}]}]}
             en_lean = {"theorems": [{"thm": "seven_guard_sites", "featured": True}]}

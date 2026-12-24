@@ -1,0 +1,859 @@
+{
+  "lang": "fr",
+  "atlas": {
+    "strata": {
+      "S1": "S1",
+      "S2": "S2",
+      "S3": "S3",
+      "S4": "S4",
+      "S5": "S5",
+      "S6": "S6",
+      "S7": "S7"
+    },
+    "doors": {
+      "d1": "Salle 1 · S1 Substrats Physiques",
+      "d2": "Salle 2 · S2 Instruments Formels",
+      "d3": "Salle 3 · S3 Systèmes Vivants",
+      "d4": "Salle 4 · S4 Clinique et Formatif",
+      "d5": "Salle 5 · S5 Archives et Médias",
+      "d6": "Salle 6 · S6 Stratégique et Économique",
+      "d7": "Salle 7 · S7 Droit et Infrastructure"
+    },
+    "timeline": {
+      "T1": {
+        "title": "Cadrage (P3->P2)",
+        "note": "Cadre ex-ante vs truquage de prémisses et réouverture non scellée"
+      },
+      "T2": {
+        "title": "Sévérité (P2->P1)",
+        "note": "Sévérité contrefactuelle de l’erreur vs dérive par vent traversier"
+      },
+      "T3": {
+        "title": "Archive (P1->P2)",
+        "note": "Témoin gravé vs saturation d’audit à 10 bits/s"
+      },
+      "T4": {
+        "title": "Formalisation (P2->P3)",
+        "note": "Écart scalaire de convexité vs distorsion inter-strates"
+      },
+      "T5": {
+        "title": "Temporel (P1->P3)",
+        "note": "Horloge de reprise TTS vs TTR vs kaïros détourné"
+      },
+      "T6": {
+        "title": "Performatif (P3->P1)",
+        "note": "Jeu de Goodhart vs ciblage stratégique mutuel"
+      },
+      "T7": {
+        "title": "Clôture (Intégrale)",
+        "note": "Clôture non commutée vs descellement du coffre en séquestre"
+      }
+    }
+  },
+  "companion": {
+    "brakeNote": "Frein réflexif 4 et praxis dialogique : salles de travail situées, jamais un programme obligatoire, une grille de conformité ni un corrigé mécanique. D_diag = (M_Leontief, Theta_basin) agit strictement ex post.",
+    "falsifiers": {
+      "F1": {
+        "name": "Transport épistémique (S_epi)",
+        "summary": "Vérifie si les marges épistémiques réduisent le déficit de couverture face aux données manquantes non aléatoires et au regroupement sur des cibles hors échantillon."
+      },
+      "F2": {
+        "name": "Queues lourdes et files (S_vital)",
+        "summary": "Vérifie si les marges vitales évitent l’absorption sous chocs à queue lourde et congestion une fois le seuil unilatéral d’exposition franchi."
+      },
+      "F3": {
+        "name": "Manipulation de proxy multitâche (S_gov)",
+        "summary": "Vérifie si la gouvernance limite la cannibalisation du but substantiel par le proxy face à des bras témoins à dotation équivalente."
+      },
+      "F4": {
+        "name": "Non-compensabilité (M_Leontief)",
+        "summary": "Vérifie si des gardes strictes de minimum surpassent le doublement de la marge physique à dotation égale sous chocs modérés."
+      },
+      "F5": {
+        "name": "Non-externalisation trans-périmétrique (Theta_basin)",
+        "summary": "Vérifie si le repli du bassin de réception détecte les exportations de dommages invisibles aux contrôles locaux des trois axes."
+      }
+    },
+    "refusals": {
+      "R1": {
+        "name": "Aucune surveillance métrique sur la réception",
+        "summary": "Interdit les tableaux de score ou demandes d’identification forcées qui effacent l’altérité ou épuisent la capacité finie des destinataires."
+      },
+      "R2": {
+        "name": "Aucun bouc émissaire ni double contrainte",
+        "summary": "Interdit le transfert sacrificiel de faute, les doubles contraintes tues et les représailles contre les lanceurs d’alerte ou retraits pour danger."
+      },
+      "R3": {
+        "name": "Aucune manipulation cognitive dissimulée",
+        "summary": "Distingue l’alignement transparent des prémisses des cadrages truqués dissimulés et de la précarisation cognitive."
+      },
+      "CARE/FPIC": {
+        "name": "Souveraineté des données CARE et CLIP",
+        "summary": "Interdit l’extraction obligatoire de savoirs autochtones, traditionnels ou communautaires sans Consentement Libre, Informé et Préalable."
+      }
+    },
+    "brakes": {
+      "B1": {
+        "name": "Frein 1 · Inflation sceptique vs résolution CORP",
+        "summary": "Audite la résolution intra-strate par validation croisée et les bornes vérifiées par PRI afin d’éviter des intervalles triviaux ou une sous-estimation du biais."
+      },
+      "B2": {
+        "name": "Frein 2 · Thésaurisation régressive vs plafond de bien-être",
+        "summary": "Fournit un audit ex-post de la thésaurisation régressive strictement au-dessus du plancher physique de survie sans rationner les réserves vitales."
+      },
+      "B3": {
+        "name": "Frein 3 · Théâtre procédural vs voie rapide bornée de kaïros",
+        "summary": "Encadre les voies d’urgence par des horloges indépendantes, une alerte algédonique double, des clauses d’extinction non reconductibles et des recouvrements sous séquestre."
+      },
+      "B4": {
+        "name": "Frein 4 · Règle anti-liste de contrôle et boîte de Leontief",
+        "summary": "Interdit de transformer D_diag = (M_Leontief, Theta_basin) en cible de pilotage en direct, KPI, grille de conformité ou corrigé mécanique."
+      }
+    },
+    "rooms": {
+      "S1": {
+        "title": "S1 · Substrats physiques",
+        "caseTitle": "Test de pression négative de Macondo et dérogations de vol de Challenger",
+        "indicatorTrap": "Traiter des rationalisations d’essai non validées et des dérogations en série comme un feu vert tandis que la survie physique passe sous le temps de reprise.",
+        "prompts": {
+          "p1": "Sur le plan du Monde (P1), quelle barrière physique, seuil thermique ou horloge de saturation approche d’un horizon de ruine irréversible ?",
+          "p2": "Sur le plan de l’Archive (P2), quelles lectures anormales, alertes précurseurs ou dérogations ont été normalisées avant l’engagement ?",
+          "p3": "Sur le plan de l’Institution (P3), qui pouvait suspendre l’opération sans représailles lorsque les objections techniques manquaient de veto formel ?",
+          "collective": "En croisant les cadres, où l’inversion de la charge de la preuve a-t-elle masqué un effondrement temporel partagé en T5* ?"
+        }
+      },
+      "S2": {
+        "title": "S2 · Instruments formels",
+        "caseTitle": "Calibration du correcteur nul de Hubble et preuves informatiques Horizon",
+        "indicatorTrap": "Tenir des validations internes ou journaux automatisés pour des oracles infaillibles sans référence indépendante ni quarantaine paraconsistante.",
+        "prompts": {
+          "p1": "Sur le plan du Monde (P1), quel étalon physique ou défaut logiciel a été exclu de la boucle principale de calibration ?",
+          "p2": "Sur le plan de l’Archive (P2), où des résultats contradictoires ont-ils été écrasés en une certification unique plutôt que mis en quarantaine ?",
+          "p3": "Sur le plan de l’Institution (P3), comment la présomption de fiabilité a-t-elle renversé la charge de la preuve sur les opérateurs de terrain ?",
+          "collective": "Où les observateurs divergent-ils sur la localisation du défaut : cadrage T1, journalisation T3 ou garde de clôture T7 ?"
+        }
+      },
+      "S3": {
+        "title": "S3 · Systèmes vivants",
+        "caseTitle": "Concentration de CPUE de la morue de l’Atlantique Nord et effondrement de la biomasse",
+        "indicatorTrap": "Confondre des captures stables par unité d’effort sur des bancs contractés avec une abondance biologique avant l’effondrement non linéaire.",
+        "prompts": {
+          "p1": "Sur le plan du Monde (P1), quelle concentration écologique non linéaire ou choc extrême fausse les moyennes de biomasse ?",
+          "p2": "Sur le plan de l’Archive (P2), pourquoi la pêche ciblée biaise-t-elle les journaux commerciaux face aux relevés biologiques indépendants ?",
+          "p3": "Sur le plan de l’Institution (P3), quelles réserves communautaires n’ont pas réussi à limiter les quotas avant le moratoire ?",
+          "collective": "Entre gardiens écologiques et communautés, quelle courbure T4* ou limite T5 a été franchie avant la reconnaissance politique ?"
+        }
+      },
+      "S4": {
+        "title": "S4 · Clinique et formatif",
+        "caseTitle": "Fatigue d’alertes d’Epic Sepsis Model et préjudice du critère substitut dans CAST",
+        "indicatorTrap": "Confondre la suppression d’un critère substitut ou un déluge d’alertes à faible VPP avec la survie réelle du patient.",
+        "prompts": {
+          "p1": "Sur le plan du Monde (P1), où l’optimisation d’un substitut physiologique diverge-t-elle de la mortalité et des préjudices réels ?",
+          "p2": "Sur le plan de l’Archive (P2), comment prévalence basale, fausses alertes et contexte manquant faussent-ils la validation ?",
+          "p3": "Sur le plan de l’Institution (P3), le Refus R1 protège-t-il soignants et patients de la surveillance métrique qui écrase le jugement clinique ?",
+          "collective": "En comparant soignants et patients, quelle asymétrie T2 ou saturation T6 impose un arrêt explicite non automatisé ?"
+        }
+      },
+      "S5": {
+        "title": "S5 · Archives et médias",
+        "caseTitle": "Mortalité multi-listes du conflit péruvien et révocation des notes Ofqual",
+        "indicatorTrap": "Assimiler la taille brute de l’archive ou un ajustement standardisé à une inférence valide alors que la sélection et l’absence minent la légitimité.",
+        "prompts": {
+          "p1": "Sur le plan du Monde (P1), qui reste non compté lorsque les registres administratifs remplacent le témoignage direct ?",
+          "p2": "Sur le plan de l’Archive (P2), quelle est la sensibilité des totaux à la corrélation de sélection non mesurée et au choix des a priori ?",
+          "p3": "Sur le plan de l’Institution (P3), comment CARE/CLIP empêchent-ils l’enclosure coercitive des archives et restaurent-ils la contestabilité ?",
+          "collective": "Où analystes et communautés divergent-ils sur le silence T3* et quels savoirs doivent rester abrités ?"
+        }
+      },
+      "S6": {
+        "title": "S6 · Stratégique et économique",
+        "caseTitle": "Biais de sélection de LaLonde et reclassement Repo 105 de Lehman",
+        "indicatorTrap": "Traiter des comparaisons non expérimentales ou des bilans trimestriels équilibrés comme une preuve de solvabilité quand la sélection cache le hors-bilan.",
+        "prompts": {
+          "p1": "Sur le plan du Monde (P1), quelle exposition économique réelle ou barrière de sélection sépare traités et bases témoins ?",
+          "p2": "Sur le plan de l’Archive (P2), comment les comparaisons observationnelles ou reclassements Repo inversent-ils le signe des estimations ?",
+          "p3": "Sur le plan de l’Institution (P3), quels jeux de Goodhart et asymétries de responsabilité récompensent le maquillage comptable ?",
+          "collective": "Entre auditeurs et contreparties, quelle boucle performative T6* a dissimulé la fragilité derrière un bilan équilibré ?"
+        }
+      },
+      "S7": {
+        "title": "S7 · Droit et infrastructure",
+        "caseTitle": "Taux d’erreur disparates de COMPAS et effondrement de reprise à Three Mile Island",
+        "indicatorTrap": "Exiger une parité simultanée impossible sous taux de base inégaux ou se fier aux voyants de commande plutôt qu’à l’état physique.",
+        "prompts": {
+          "p1": "Sur le plan du Monde (P1), quel état physique de vanne, tempête d’alarmes ou fardeau d’erreur inégal frappe les communautés ?",
+          "p2": "Sur le plan de l’Archive (P2), pourquoi l’égalité de calibration ne résout-elle pas l’incompatibilité de Chouldechova ?",
+          "p3": "Sur le plan de l’Institution (P3), quelles règles T7*, limites CARE/CLIP et audits trans-périmétriques préviennent capture et export de dommage ?",
+          "collective": "Entre récits juridiques, opérationnels et communautaires, où la clôture T7* a-t-elle tu un dissentiment valide avant l’impact ?"
+        }
+      }
+    }
+  },
+  "wargame": {
+    "brakeNote": "Frein réflexif 4 : les décisions en ligne n’évaluent que l’opérateur par étape et le couplage bilatéral sans voir aucun repli diagnostique. Les triplets alimentent le repli ex-post strictement après clôture et ne deviennent jamais cible, classement ou note.",
+    "arenas": {
+      "a1": {
+        "title": "Arène I : Brouillard et tableau de score",
+        "subtitle": "Biais de résultat, capture par proxy et minimum des trois plans",
+        "predicament": "Des alertes de faible prévalence saturent l’attention tandis que les cibles incitent à confondre silence chanceux et maîtrise, en troquant rigueur contre marge.",
+        "turns": [
+          {
+            "title": "Le tableau vert",
+            "situation": "Un flux automatisé atteint son quota alors que les faux positifs érodent la relecture humaine.",
+            "choices": {
+              "c1": {
+                "label": "Calibrer sur le taux de base",
+                "axis": "E",
+                "brief": "Élargir l’intervalle admissible autour du coût et tester un ajustement fractionnaire réversible.",
+                "outcomeNote": "Sonde fractionnaire autorisée tandis que le taux de base borne la charge de relecture."
+              },
+              "c2": {
+                "label": "Poursuivre le proxy",
+                "axis": "G",
+                "brief": "Durcir les quotas et retenir les litiges pour garder un taux de traitement élevé.",
+                "outcomeNote": "Le plancher de gouvernance déclenche une action interne face au déplacement des alertes."
+              },
+              "c3": {
+                "label": "Verrouiller une dérogation irréversible",
+                "axis": "V",
+                "brief": "Traiter un quart calme comme preuve et engager un changement indivisible sur le coût.",
+                "outcomeNote": "L’arrêt algédonique refuse l’engagement irréversible car la borne basse ne couvre pas le coût."
+              }
+            }
+          },
+          {
+            "title": "Chance de résultat",
+            "situation": "Aucun incident n’est survenu durant la période calme, incitant à sauter les contrôles ex-ante.",
+            "choices": {
+              "c1": {
+                "label": "Auditer la règle ex-ante",
+                "axis": "T2",
+                "brief": "Distinguer ce qui était connu avant le résultat de la chance rétrospective.",
+                "outcomeNote": "L’action tamponnée reprend sous un audit intègre et un canal non biaisé."
+              },
+              "c2": {
+                "label": "Masquer les journaux de fausses alertes",
+                "axis": "T6",
+                "brief": "Retirer les incidents gênants du rapport pour préserver une série sans tache.",
+                "outcomeNote": "L’arrêt algédonique bloque le canal de gouvernance corrompu avant l’exécution."
+              },
+              "c3": {
+                "label": "Rester en veille sous le coût",
+                "axis": "Tous",
+                "brief": "Observer sans engager d’action tant que la preuve demeure sous le coût.",
+                "outcomeNote": "Aucune action externe n’est permise tant que l’intervalle reste sous le coût."
+              }
+            }
+          },
+          {
+            "title": "Score vs minimum",
+            "situation": "La revue finale propose de compenser une validation faible en doublant la réserve physique.",
+            "choices": {
+              "c1": {
+                "label": "Préserver les trois plans",
+                "axis": "Tous",
+                "brief": "Maintenir vérification, tampon physique et contrôle propre sans substitution.",
+                "outcomeNote": "L’action tamponnée franchit les sept sites avec réserves et canaux intacts."
+              },
+              "c2": {
+                "label": "Substituer la réserve à la vérification",
+                "axis": "E",
+                "brief": "Élargir le tampon physique tout en laissant la calibration passer sous le seuil.",
+                "outcomeNote": "Le tampon permet une sonde, mais les failles de cadrage restent ouvertes."
+              },
+              "c3": {
+                "label": "Geler les cibles et auditer en interne",
+                "axis": "G",
+                "brief": "Suspendre les primes externes pour rebâtir un audit indépendant.",
+                "outcomeNote": "L’action interne bloque l’expansion jusqu’au rétablissement du plancher de gouvernance."
+              }
+            }
+          }
+        ]
+      },
+      "a2": {
+        "title": "Arène II : Courbure et ruine",
+        "subtitle": "Queues lourdes, congestion et barrière absorbante",
+        "predicament": "La montée d’utilisation et les chocs à queue lourde compriment la survie vers la latence de reprise où la moyenne heurte une barrière absorbante.",
+        "turns": [
+          {
+            "title": "Utilisation croissante",
+            "situation": "La variance grimpe tandis que les règles tendues poussent l’utilisation vers la saturation.",
+            "choices": {
+              "c1": {
+                "label": "Maintenir un coussin homéostatique",
+                "axis": "V",
+                "brief": "Réserver une capacité redondante pour garder la survie nettement au-dessus de la reprise.",
+                "outcomeNote": "L’action tamponnée opère avec large marge temporelle."
+              },
+              "c2": {
+                "label": "Fonctionner près de la saturation",
+                "axis": "T5",
+                "brief": "Supprimer la réserve pour maximiser le débit moyen jusqu’à franchir le temps de reprise.",
+                "outcomeNote": "L’arrêt algédonique se déclenche immédiatement sous la latence de reprise."
+              },
+              "c3": {
+                "label": "Dimensionner sur la variance moyenne",
+                "axis": "T4",
+                "brief": "Accepter une exposition convexe qui franchit le plancher vital lors des pics.",
+                "outcomeNote": "Le plancher vital déclenche une action interne de délestage."
+              }
+            }
+          },
+          {
+            "title": "Le choc de queue frappe",
+            "situation": "Une salve groupée vide la réserve plus vite que les prévisions moyennes.",
+            "choices": {
+              "c1": {
+                "label": "Puiser le tampon et réduire la charge",
+                "axis": "V",
+                "brief": "Passer en sonde fractionnaire réversible pour protéger la marge restante.",
+                "outcomeNote": "La sonde borne l’exposition tandis que l’horloge reste positive."
+              },
+              "c2": {
+                "label": "Doubler la mise sur la moyenne",
+                "axis": "T4",
+                "brief": "Maintenir le levier en supposant que la moyenne compense une perte multiplicative.",
+                "outcomeNote": "La survie passe sous la reprise et stoppe l’action au seuil de ruine."
+              },
+              "c3": {
+                "label": "Déclencher une pause interne",
+                "axis": "T5",
+                "brief": "Stopper les nouveaux engagements pour reconstituer les réserves.",
+                "outcomeNote": "L’action interne restaure la capacité tant que la marge reste positive."
+              }
+            }
+          },
+          {
+            "title": "Reconstruction post-choc",
+            "situation": "La pression retombe ; comment calibrer la marge face aux chocs multiplicatifs ?",
+            "choices": {
+              "c1": {
+                "label": "Rebâtir la réserve avant d’étendre",
+                "axis": "V",
+                "brief": "Restaurer des tampons en couches et vérifier les horloges avant reprise complète.",
+                "outcomeNote": "L’action tamponnée ne reprend qu’après reconstitution des réserves."
+              },
+              "c2": {
+                "label": "Rester sous le coût d’action",
+                "axis": "Tous",
+                "brief": "Préserver la marge disponible tant que les opportunités restent sous le seuil.",
+                "outcomeNote": "Aucune action externe n’est engagée sous le coût."
+              },
+              "c3": {
+                "label": "Vider la réserve pour relancer la sortie",
+                "axis": "T4",
+                "brief": "Pousser un pari irréversible avec une réserve amincie.",
+                "outcomeNote": "L’arrêt algédonique refuse le pari irréversible sur réserve amoindrie."
+              }
+            }
+          }
+        ]
+      },
+      "a3": {
+        "title": "Arène III : Archive et mētis",
+        "subtitle": "Silence de sélection, quarantaine paraconsistante et pare-feu de garde",
+        "predicament": "Un flux massif biaisé, des rapports contradictoires et une tromperie externe menacent l’intégrité de l’archive interne.",
+        "turns": [
+          {
+            "title": "Corrélation de sélection",
+            "situation": "Un flux externe non vérifié éclipse l’archive tout en suivant la propension au résultat.",
+            "choices": {
+              "c1": {
+                "label": "Isoler le flux (mētis)",
+                "axis": "T3",
+                "brief": "Tenir le flux hors de la garde interne et tester une vérification réversible.",
+                "outcomeNote": "La sonde fonctionne avec un flux strictement isolé de la garde interne."
+              },
+              "c2": {
+                "label": "Fusionner le flux dans l’archive",
+                "axis": "T3",
+                "brief": "Contourner le pare-feu pour accélérer l’ingestion.",
+                "outcomeNote": "La quarantaine verrouille T3 suite à la rupture du pare-feu mētis."
+              },
+              "c3": {
+                "label": "Suspendre l’ingestion pour audit",
+                "axis": "E",
+                "brief": "Mettre les engagements en pause durant l’audit des poids et absences.",
+                "outcomeNote": "Aucune action tant que le biais reste isolé hors du registre."
+              }
+            }
+          },
+          {
+            "title": "Renseignements contradictoires",
+            "situation": "Deux canaux crédibles soumettent des récits incompatibles pour la même fenêtre.",
+            "choices": {
+              "c1": {
+                "label": "Mettre la contradiction en quarantaine",
+                "axis": "T3",
+                "brief": "Marquer T3 manquant au lieu de forcer une conclusion explosive.",
+                "outcomeNote": "L’instrument incomplet en T3 isole la contradiction sans effacer les témoins."
+              },
+              "c2": {
+                "label": "Purger le dissentiment",
+                "axis": "E",
+                "brief": "Écraser le témoin discordant sans séparation de pare-feu.",
+                "outcomeNote": "La quarantaine bloque T3 dès la contamination de la garde interne."
+              },
+              "c3": {
+                "label": "Mettre en séquestre et sonder",
+                "axis": "E",
+                "brief": "Conserver les entrées contestées à part et agir par sonde réversible.",
+                "outcomeNote": "La sonde recueille une observation indépendante hors du conflit."
+              }
+            }
+          },
+          {
+            "title": "Réétiquetage autour du pare-feu",
+            "situation": "Un opérateur veut rebaptiser la ruse en simple manœuvre de tempo sans réparer l’isolement.",
+            "choices": {
+              "c1": {
+                "label": "Restaurer le pare-feu d’abord",
+                "axis": "T3",
+                "brief": "Vérifier l’étanchéité entre contre-ruse et registre interne.",
+                "outcomeNote": "L’action tamponnée reprend après attestation complète des sept sites."
+              },
+              "c2": {
+                "label": "Changer le label, laisser la brèche",
+                "axis": "T3",
+                "brief": "Changer de posture tout en maintenant le pare-feu ouvert.",
+                "outcomeNote": "La quarantaine persiste en T3 car l’intégrité du pare-feu est inconditionnelle."
+              },
+              "c3": {
+                "label": "Garder le coffre scellé pour revue",
+                "axis": "G",
+                "brief": "Suspendre l’action jusqu’à inspection par un gardien indépendant.",
+                "outcomeNote": "Aucune action tant que l’audit vérifie le coffre séparé."
+              }
+            }
+          }
+        ]
+      },
+      "a4": {
+        "title": "Arène IV : OODA et asymétrie",
+        "subtitle": "Tempo kaïros, sondes réversibles, battement et levier asymétrique",
+        "predicament": "Un acteur agile cherche l’avantage de tempo face à un adversaire lent sans battre sous le temps de maintien ni dépasser la reprise.",
+        "turns": [
+          {
+            "title": "Premier contact de tempo",
+            "situation": "Une coalition agile opère dans le cycle d’une contrepartie lente avec une coordination stable.",
+            "choices": {
+              "c1": {
+                "label": "Sonde réversible bornée",
+                "axis": "T5",
+                "brief": "Sonder de façon divisible plus vite que la riposte mais au-dessus du plancher de maintien.",
+                "outcomeNote": "La sonde garde un avantage net de tempo avec marge de maintien et de bassin."
+              },
+              "c2": {
+                "label": "Osciller sous le temps de maintien",
+                "axis": "T5",
+                "brief": "Inverser trop vite la direction pour simuler la vitesse.",
+                "outcomeNote": "Le battement active le plancher vital vers l’action interne."
+              },
+              "c3": {
+                "label": "Dépasser la fenêtre de reprise",
+                "axis": "T5",
+                "brief": "Prolonger la manœuvre au-delà du temps effectif de reprise.",
+                "outcomeNote": "Le contrôle bilatéral met T5 en quarantaine."
+              }
+            }
+          },
+          {
+            "title": "Point d’étranglement asymétrique",
+            "situation": "La contrepartie redirige ses moyens ; choisissez votre levier modulaire.",
+            "choices": {
+              "c1": {
+                "label": "Manœuvre cadencée vérifiée",
+                "axis": "T5",
+                "brief": "Agir sur un goulot indirect avec coordination stable et débordement borné.",
+                "outcomeNote": "L’action tamponnée soutient l’avantage de tempo sans battement ni débordement."
+              },
+              "c2": {
+                "label": "Pari frontal irréversible",
+                "axis": "T4",
+                "brief": "Abandonner la divisibilité contre la ligne la plus forte.",
+                "outcomeNote": "L’arrêt algédonique refuse le pari irréversible."
+              },
+              "c3": {
+                "label": "Égaler exactement le plancher de maintien",
+                "axis": "T5",
+                "brief": "Supprimer toute marge de commutation.",
+                "outcomeNote": "L’égalité exacte compte encore comme battement et replie l’action."
+              }
+            }
+          },
+          {
+            "title": "Préserver les options de sortie",
+            "situation": "L’adversaire tend un piège de contre-tempo ; gardez endurance et sortie.",
+            "choices": {
+              "c1": {
+                "label": "Sortie réversible modulaire",
+                "axis": "T5",
+                "brief": "Maintenir une participation divisible et non violente.",
+                "outcomeNote": "La sonde garde l’avantage de tempo et préserve le bassin."
+              },
+              "c2": {
+                "label": "Saturer le bassin adverse",
+                "axis": "T7",
+                "brief": "Externaliser les coûts sur le bassin partagé.",
+                "outcomeNote": "La rupture du bassin met T7 en quarantaine et annule l’avantage."
+              },
+              "c3": {
+                "label": "Patienter sous le coût",
+                "axis": "Tous",
+                "brief": "Refuser l’engagement prématuré pendant que l’inertie adverse consomme ses réserves.",
+                "outcomeNote": "Aucune action externe tant que le coût domine."
+              }
+            }
+          }
+        ]
+      },
+      "a5": {
+        "title": "Arène V : Coalitions et capture",
+        "subtitle": "Aléa moral, court-circuit algédonique, cautions crédibles et freins réflexifs",
+        "predicament": "La loyauté muette masque des alertes bloquées, un allié demande un pacte sans caution et la conformité veut transformer l’audit ex-post en cible.",
+        "turns": [
+          {
+            "title": "Alertes de terrain tues",
+            "situation": "Les unités affichent une loyauté nominale tandis qu’une urgence est retenue au niveau intermédiaire.",
+            "choices": {
+              "c1": {
+                "label": "Ouvrir le court-circuit algédonique",
+                "axis": "T6",
+                "brief": "Transmettre l’alerte directe à la supervision avant les filtres.",
+                "outcomeNote": "L’action tamponnée se poursuit avec des canaux intacts."
+              },
+              "c2": {
+                "label": "Punir le canal dissident",
+                "axis": "T6",
+                "brief": "Sanctionner les lanceurs d’alerte pour sauver l’apparence d’unité.",
+                "outcomeNote": "L’arrêt algédonique bloque l’action pour corruption de gouvernance."
+              },
+              "c3": {
+                "label": "Suspendre et rééquilibrer les incitations",
+                "axis": "G",
+                "brief": "Retirer les primes multitâches des métriques de contrôle.",
+                "outcomeNote": "Le plancher de gouvernance déclenche la réparation interne."
+              }
+            }
+          },
+          {
+            "title": "Pacte sans caution",
+            "situation": "Un allié réclame un soutien irrévocable sur promesse verbale sans séquestre.",
+            "choices": {
+              "c1": {
+                "label": "Exiger une caution en séquestre",
+                "axis": "T7",
+                "brief": "Exiger un collatéral déposé et tester un pas réversible.",
+                "outcomeNote": "La sonde avance dès la caution réciproque attestée."
+              },
+              "c2": {
+                "label": "Signer un pacte verbal non garanti",
+                "axis": "T7",
+                "brief": "Accorder un plein soutien sur la seule bonne volonté.",
+                "outcomeNote": "La quarantaine verrouille T7 faute de caution attestée."
+              },
+              "c3": {
+                "label": "Renégocier le plancher d’alliance",
+                "axis": "G",
+                "brief": "Protéger les sorties crédibles sur des règles vérifiables.",
+                "outcomeNote": "L’action interne suspend l’engagement externe."
+              }
+            }
+          },
+          {
+            "title": "Test de capture par liste",
+            "situation": "La supervision veut relier directement la sortie rétrospective aux primes.",
+            "choices": {
+              "c1": {
+                "label": "Appliquer la séparation du Frein 4",
+                "axis": "G",
+                "brief": "Tenir l’audit rétrospectif hors des primes et règles d’action.",
+                "outcomeNote": "L’action tamponnée franchit les sept sites avec séparation nette."
+              },
+              "c2": {
+                "label": "Relier l’audit aux primes KPI",
+                "axis": "T6",
+                "brief": "Transformer le couple rétrospectif en grille salariale.",
+                "outcomeNote": "L’arrêt algédonique bloque l’action pour corruption du canal."
+              },
+              "c3": {
+                "label": "Ôter l’étiquette sans caution",
+                "axis": "T7",
+                "brief": "Retirer la balise d’engagement crédible pour esquiver le contrôle.",
+                "outcomeNote": "La quarantaine reste active en T7 de façon inconditionnelle."
+              }
+            }
+          }
+        ]
+      },
+      "a6": {
+        "title": "Arène VI : Cascade multi-strates",
+        "subtitle": "Couplages, horloges manquantes, capteurs absents et attestation de bassin",
+        "predicament": "Levier financier, alarmes d’usine et bassin versant s’emballent tandis que des capteurs s’éteignent et les horloges dérivent.",
+        "turns": [
+          {
+            "title": "Cécité des capteurs et horloges",
+            "situation": "Les boucles couplées s’alarment alors qu’un indicateur physique s’éteint.",
+            "choices": {
+              "c1": {
+                "label": "Calibrer les horloges avant envoi",
+                "axis": "T5",
+                "brief": "Vérifier vannes et horloges puis lancer un envoi réversible.",
+                "outcomeNote": "La sonde ne démarre qu’avec les sept capteurs et horloges actifs."
+              },
+              "c2": {
+                "label": "Envoyer sans calibration",
+                "axis": "T5",
+                "brief": "Sauter la réconciliation des horloges pour résorber le retard.",
+                "outcomeNote": "T5 passe en quarantaine faute d’horloges calibrées."
+              },
+              "c3": {
+                "label": "Poursuivre avec capteur T3 absent",
+                "axis": "T3",
+                "brief": "Se fier aux voyants alors que le témoin direct T3 manque.",
+                "outcomeNote": "L’instrument incomplet en T3 suspend l’action."
+              }
+            }
+          },
+          {
+            "title": "Plancher hydrique et liquidité",
+            "situation": "Le maquillage trimestriel heurte la tension d’un bassin partagé non stationnaire.",
+            "choices": {
+              "c1": {
+                "label": "Couper le levier au plancher vital",
+                "axis": "V",
+                "brief": "Restaurer capteurs et capacité pour protéger la réserve physique.",
+                "outcomeNote": "L’action interne stabilise les réserves au plancher vital."
+              },
+              "c2": {
+                "label": "Déporter hors bilan sans preuve",
+                "axis": "T7",
+                "brief": "Transférer l’exposition en aval vers un bassin non attesté.",
+                "outcomeNote": "La garde pré-coût met T7 en quarantaine faute d’attestation."
+              },
+              "c3": {
+                "label": "Activer l’entraide polycentrique",
+                "axis": "T5",
+                "brief": "Partager réserves et bilans attestés entre opérateurs.",
+                "outcomeNote": "L’action tamponnée franchit les gardes sous suivi partagé."
+              }
+            }
+          },
+          {
+            "title": "Libération conjointe",
+            "situation": "La demande culmine ; vérifiez horloges, capteurs et attestations avant d’ouvrir.",
+            "choices": {
+              "c1": {
+                "label": "Libérer dans les bornes attestées",
+                "axis": "Tous",
+                "brief": "Autoriser l’envoi coordonné avec sept capteurs scellés et bassins attestés.",
+                "outcomeNote": "L’action tamponnée avance avec non-exportation attestée."
+              },
+              "c2": {
+                "label": "Omettre l’attestation aval",
+                "axis": "T7",
+                "brief": "Écouler le retard local sans signature du bassin aval.",
+                "outcomeNote": "La quarantaine stoppe T7 jusqu’à attestation."
+              },
+              "c3": {
+                "label": "Opérer sans capteur T5",
+                "axis": "T5",
+                "brief": "Poursuivre sans l’horloge physique de reprise T5.",
+                "outcomeNote": "T5 met l’envoi en quarantaine jusqu’au retour de la mesure."
+              }
+            }
+          }
+        ]
+      },
+      "a7": {
+        "title": "Arène VII : Le tir unique",
+        "subtitle": "Garde laminaire T1–T7, réouverture scellée et frontière d’acceptation",
+        "predicament": "Parcourez un tir laminaire de la posture ex-ante au verdict non commuté en gardant la bande attestée sur les sept axes.",
+        "turns": [
+          {
+            "title": "Posture et frontière",
+            "situation": "Les sept axes sont scellés avant le lâcher ; examinez intérieur, bande limite et effondrement.",
+            "choices": {
+              "c1": {
+                "label": "Tenir la marge intérieure T1–T7",
+                "axis": "T1",
+                "brief": "Dépasser le seuil et la bande sur chaque garde.",
+                "outcomeNote": "Toutes les lectures dépassent la bande sur bande attestée."
+              },
+              "c2": {
+                "label": "Rester dans la bande limite T2",
+                "axis": "T2",
+                "brief": "Maintenir T2 juste au-dessus du seuil dans la zone d’alerte.",
+                "outcomeNote": "L’action tamponnée opère dans la bande limite en T2."
+              },
+              "c3": {
+                "label": "Laisser T4 sous le plancher",
+                "axis": "T4",
+                "brief": "Laisser la formalisation T4 chuter sous le seuil.",
+                "outcomeNote": "T4 franchit le plancher malgré des voisins sains."
+              }
+            }
+          },
+          {
+            "title": "Vent traversier et non-commutation",
+            "situation": "Le vent tourne en vol, tentant une réécriture du cadre initial T1.",
+            "choices": {
+              "c1": {
+                "label": "Garder la bande scellée",
+                "axis": "T5",
+                "brief": "Respecter l’ordre des étapes et sonder de façon réversible.",
+                "outcomeNote": "La sonde s’ajuste en laissant le cadre initial intact."
+              },
+              "c2": {
+                "label": "Rouvrir le cadre T1 scellé",
+                "axis": "T1",
+                "brief": "Tenter une réouverture contre-inductive en plein vol.",
+                "outcomeNote": "La quarantaine bloque T1 et signale la réouverture illicite."
+              },
+              "c3": {
+                "label": "Surveiller le bord performatif T6",
+                "axis": "T6",
+                "brief": "Maintenir la bande en suivant la rétroaction réactive.",
+                "outcomeNote": "T6 reste au bord d’alerte avec bande scellée."
+              }
+            }
+          },
+          {
+            "title": "Le verdict non commuté",
+            "situation": "Le tir s’achève ; fermez le registre des sept sites dans l’ordre.",
+            "choices": {
+              "c1": {
+                "label": "Sceller le registre complet",
+                "axis": "T7",
+                "brief": "Verrouiller les sept lectures avec marge confortable.",
+                "outcomeNote": "Les sept axes clôturent au-dessus de la bande."
+              },
+              "c2": {
+                "label": "Clôturer T7 en bande limite",
+                "axis": "T7",
+                "brief": "Clore T7 en zone d’alerte pour examen accru.",
+                "outcomeNote": "T7 repose dans la bande sous garde intacte."
+              },
+              "c3": {
+                "label": "Tenter une révision de T1",
+                "axis": "T3",
+                "brief": "Rouvrir le cadre initial après l’impact.",
+                "outcomeNote": "La quarantaine empêche la révision post-impact en T1."
+              }
+            }
+          }
+        ]
+      },
+      "a8": {
+        "title": "Arène VIII : Quand la cible bande son arc",
+        "subtitle": "Contention à 10 bits/s, kaïros détourné, visée mutuelle et bassin",
+        "predicament": "Deux acteurs se visent à travers le goulot d’attention humaine où une frappe rapide détruit le bassin partagé.",
+        "turns": [
+          {
+            "title": "Visées mutuelles à la limite",
+            "situation": "Chaque camp réagit aux signaux publics plus vite que la revue humaine.",
+            "choices": {
+              "c1": {
+                "label": "Tempo réciproque borné",
+                "axis": "T6",
+                "brief": "Sonder plus vite tout en gardant le débordement tolérable.",
+                "outcomeNote": "La sonde garde l’avantage de tempo sans battement ni rupture."
+              },
+              "c2": {
+                "label": "Frappe destructrice de bassin",
+                "axis": "T7",
+                "brief": "Frapper plus vite en dépassant la tolérance du bassin.",
+                "outcomeNote": "Le bassin est rompu et T7 annule l’avantage."
+              },
+              "c3": {
+                "label": "Cadencer sur la revue humaine",
+                "axis": "T3",
+                "brief": "Aligner la cadence d’alerte sur la capacité humaine.",
+                "outcomeNote": "La sonde reste sûre sans course de tempo."
+              }
+            }
+          },
+          {
+            "title": "Kaïros détourné et exception",
+            "situation": "L’urgence réclame de lever les clauses d’extinction au-delà de la reprise.",
+            "choices": {
+              "c1": {
+                "label": "Cadence à extinction bornée",
+                "axis": "T5",
+                "brief": "Rester sous le temps de reprise avec revue d’extinction.",
+                "outcomeNote": "L’action tamponnée garde l’avantage sans rompre le bassin."
+              },
+              "c2": {
+                "label": "Exception permanente",
+                "axis": "T5",
+                "brief": "Prolonger l’urgence au-delà de la survie sans terme.",
+                "outcomeNote": "L’arrêt algédonique se déclenche hors survie."
+              },
+              "c3": {
+                "label": "Pousser au plafond exact du bassin",
+                "axis": "T7",
+                "brief": "Escalader jusqu’à épuiser exactement la tolérance.",
+                "outcomeNote": "L’épuisement exact met T7 en quarantaine."
+              }
+            }
+          },
+          {
+            "title": "Desceller le coffre après impact",
+            "situation": "L’impact retombe ; ouvrez le coffre attesté sans réécrire les prémisses.",
+            "choices": {
+              "c1": {
+                "label": "Ouvrir avec réciprocité",
+                "axis": "T7",
+                "brief": "Publier avec caution et registre initial inchangé.",
+                "outcomeNote": "L’action tamponnée préserve avantage et marge."
+              },
+              "c2": {
+                "label": "Réécrire les prémisses du coffre",
+                "axis": "T1",
+                "brief": "Altérer le cadre initial en ouvrant le coffre.",
+                "outcomeNote": "La quarantaine bloque la réécriture en T1."
+              },
+              "c3": {
+                "label": "Trêve sans débordement",
+                "axis": "Tous",
+                "brief": "Stopper la pression externe pour vérifier le coffre.",
+                "outcomeNote": "Aucune action externe ; le débordement tombe à zéro."
+              }
+            }
+          }
+        ]
+      }
+    }
+  },
+  "lean": {
+    "planes": {
+      "All": "Tous",
+      "Architecture": "Architecture",
+      "Books I, VII–VIII": "Livres I, VII–VIII",
+      "Books VII–VIII": "Livres VII–VIII",
+      "E": "E",
+      "E/G": "E/G",
+      "E/V": "E/V",
+      "G": "G",
+      "Grammar": "Grammaire",
+      "V": "V",
+      "V/G": "V/G"
+    },
+    "featured": {
+      "contingency_invariance": "accept(tx) est invariant bit à bit sous les modifications de Tx.contingency (skopos).",
+      "non_compensatory_leontief": "Tout axe inférieur à tau force min3(e, v, g) < tau sans substitution.",
+      "seven_guard_sites": "3*(3-1)+1 = 7 croisements constitutifs de médiation T1..T7.",
+      "vandermonde_35_and_partition": "12 + 9 + 9 + 4 + 1 = 35 et 5 * 7 = 35 dans l’Annexe B.",
+      "product_245_and_bipartition": "tableB1 totalise 245 configurations (105 endo, 140 exo), 1680 arêtes P7□J(7,3) et 2205 arêtes K7□J(7,3).",
+      "stage_non_commutation_119": "Les 120 permutations des étapes 1..5 produisent un défaut d’ordre séparateur (par rapport à l’ordre canonique).",
+      "johnson_j73_invariants": "Les 35 triplets forment un graphe de Johnson 12-régulier J(7,3) à 210 couplages.",
+      "core_vectors_conformance": "Les 21 vecteurs normatifs de conformité de accept correspondent à l’exécution du noyau.",
+      "pre_absorption_vital_ignores_absorbed": "Le repli diagnostique rétrospectif ignore les étapes absorbées dans sVital.",
+      "missing_nonabsorbed_vital_poisons_fold": "Les lectures vitales manquantes non absorbées empoisonnent proprement sVital vers none.",
+      "absorbed_never_binds_vital": "Les diagnostics marqués absorbés n’attribuent jamais bindingAxis = .vital.",
+      "differential_sign_trichotomy": "Le différentiel de gouvernance du réplicateur partitionne proprement négatif / neutre / positif."
+    }
+  }
+}
