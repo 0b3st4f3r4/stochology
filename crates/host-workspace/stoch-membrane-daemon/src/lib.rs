@@ -1180,7 +1180,7 @@ impl MembraneDaemonState {
     #[must_use]
     pub fn with_host_clock(mut self, now_secs: u64) -> Self {
         self.host_clock_override_secs = Some(now_secs);
-        self.dispatcher = self.dispatcher.with_initial_trusted_clock(now_secs);
+        self.dispatcher.seed_initial_clock(now_secs);
         self
     }
 
@@ -1291,7 +1291,7 @@ impl MembraneDaemonState {
             "membrane.novelty_clear" => self.handle_novelty_clear(params),
             "membrane.novelty_rotate_keys" => self.handle_novelty_rotate_keys(params),
             "membrane.halt_release" => self.handle_halt_release(params),
-            "membrane.halt_rotate_certifiers" => self.handle_halt_rotate_certifiers(params),
+            "membrane.halt_rotate_certifiers" => self.handle_halt_rotate_quorum(params),
             "membrane.allostatic_care_step" => self.handle_allostatic_care_step(params),
             "membrane.waiver_register" => self.handle_waiver_register(params),
             "membrane.waiver_renew" => self.handle_waiver_renew(params),
@@ -2025,27 +2025,28 @@ impl MembraneDaemonState {
             )),
             Ok(stoch_crdt::WitnessOutcome::Conflicted {
                 conservative_min_millionths,
-                certificates,
+                certificates: equivocations,
             }) => {
-                let count = certificates.len();
-                for cert in &certificates {
+                let mut equivocations_persisted: usize = 0;
+                for eq in &equivocations {
                     let mut payload =
                         Vec::with_capacity(DOMAIN_DAEMON_EQUIVOCATION_V1.len() + 184);
                     payload.extend_from_slice(DOMAIN_DAEMON_EQUIVOCATION_V1);
                     payload.extend_from_slice(&self.custodian_pk);
-                    payload.extend_from_slice(&cert.issuer);
-                    payload.extend_from_slice(&cert.subject);
-                    payload.extend_from_slice(&cert.epoch.to_le_bytes());
-                    payload.extend_from_slice(&cert.claim_a.0.to_le_bytes());
-                    payload.extend_from_slice(&cert.claim_a.1);
-                    payload.extend_from_slice(&cert.claim_b.0.to_le_bytes());
-                    payload.extend_from_slice(&cert.claim_b.1);
+                    payload.extend_from_slice(&eq.issuer);
+                    payload.extend_from_slice(&eq.subject);
+                    payload.extend_from_slice(&eq.epoch.to_le_bytes());
+                    payload.extend_from_slice(&eq.claim_a.0.to_le_bytes());
+                    payload.extend_from_slice(&eq.claim_a.1);
+                    payload.extend_from_slice(&eq.claim_b.0.to_le_bytes());
+                    payload.extend_from_slice(&eq.claim_b.1);
                     self.ledger
                         .append_contingency(host_now, host_now, &payload)
                         .map_err(|e| (-32012, e.to_string()))?;
+                    equivocations_persisted += 1;
                 }
                 Ok(format!(
-                    "{{\"quorum_ok\":true,\"conflicted\":true,\"median_millionths\":null,\"conservative_min_millionths\":\"{conservative_min_millionths}\",\"equivocations_persisted\":{count},\"discards_count\":{discards_count}}}"
+                    "{{\"quorum_ok\":true,\"conflicted\":true,\"median_millionths\":null,\"conservative_min_millionths\":\"{conservative_min_millionths}\",\"equivocations_persisted\":{equivocations_persisted},\"discards_count\":{discards_count}}}"
                 ))
             }
         }
@@ -2939,7 +2940,7 @@ impl MembraneDaemonState {
         ))
     }
 
-    fn handle_halt_rotate_certifiers(
+    fn handle_halt_rotate_quorum(
         &mut self,
         params: &BTreeMap<String, JsonVal>,
     ) -> Result<String, (i32, String)> {
@@ -2977,9 +2978,9 @@ impl MembraneDaemonState {
         }
         Ok(format!(
             "{{\"rotated\":true,\"certifier_epoch\":\"{}\",\"technical_verifier_pk\":\"{}\",\"collegiate_certifier_pk\":\"{}\"}}",
-            self.halt_latch.certifier_epoch(),
-            encode_hex(&self.halt_latch.technical_verifier_pk()),
-            encode_hex(&self.halt_latch.collegiate_certifier_pk()),
+            self.halt_latch.verifier_epoch(),
+            encode_hex(&next_tech),
+            encode_hex(&next_coll),
         ))
     }
 

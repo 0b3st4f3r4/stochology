@@ -99,7 +99,7 @@ pub struct AlgedonicHaltLatch {
     lethal_omission_flagged: bool,
     latch_epoch: u64,
     release_seq: u64,
-    certifier_epoch: u64,
+    verifier_epoch: u64,
     fee_firewall_digest: [u8; 32],
     hydrated: bool,
     custodian_pk: [u8; 32],
@@ -142,7 +142,7 @@ impl AlgedonicHaltLatch {
             lethal_omission_flagged: false,
             latch_epoch: 0,
             release_seq: 0,
-            certifier_epoch: 0,
+            verifier_epoch: 0,
             fee_firewall_digest: [0_u8; 32],
             hydrated: false,
             custodian_pk,
@@ -177,7 +177,7 @@ impl AlgedonicHaltLatch {
         self.lethal_omission_flagged = false;
         self.latch_epoch = 0;
         self.release_seq = 0;
-        self.certifier_epoch = 0;
+        self.verifier_epoch = 0;
         self.fee_firewall_digest = [0_u8; 32];
         self.technical_verifier_pk = self.genesis_technical_verifier_pk;
         self.collegiate_certifier_pk = self.genesis_collegiate_certifier_pk;
@@ -316,7 +316,7 @@ impl AlgedonicHaltLatch {
                     .map_err(|_| HostError::InvalidConfiguration("corrupt rotate coll sig"))?;
                 if prev_tech != self.technical_verifier_pk
                     || prev_coll != self.collegiate_certifier_pk
-                    || rec_epoch != self.certifier_epoch
+                    || rec_epoch != self.verifier_epoch
                     || next_firewall == [0_u8; 32]
                     || self.custodian_pk == next_tech
                     || self.custodian_pk == next_coll
@@ -350,7 +350,7 @@ impl AlgedonicHaltLatch {
                     .map_err(|_| HostError::MalformedSignature)?;
                 self.technical_verifier_pk = next_tech;
                 self.collegiate_certifier_pk = next_coll;
-                self.certifier_epoch = self.certifier_epoch.saturating_add(1);
+                self.verifier_epoch = self.verifier_epoch.saturating_add(1);
                 self.fee_firewall_digest = next_firewall;
                 replayed = replayed.saturating_add(1);
             } else if rec.payload.len() == release_v1_len
@@ -414,7 +414,7 @@ impl AlgedonicHaltLatch {
                 if !self.latched
                     || rec_tech_pk != self.technical_verifier_pk
                     || rec_coll_pk != self.collegiate_certifier_pk
-                    || rec_cert_epoch != self.certifier_epoch
+                    || rec_cert_epoch != self.verifier_epoch
                     || rec_firewall != self.fee_firewall_digest
                     || rec_release_seq != self.release_seq.saturating_add(1)
                     || rec_latch_epoch != self.latch_epoch
@@ -485,7 +485,13 @@ impl AlgedonicHaltLatch {
     /// Monotonic count of attested external certifier rotations committed to `CONTINGENCY_TAPE`.
     #[must_use]
     pub const fn certifier_epoch(&self) -> u64 {
-        self.certifier_epoch
+        self.verifier_epoch
+    }
+
+    /// Monotonic count of attested external verifier rotations committed to `CONTINGENCY_TAPE`.
+    #[must_use]
+    pub const fn verifier_epoch(&self) -> u64 {
+        self.verifier_epoch
     }
 
     /// Active independent technical verifier public key authorized for dual release signing.
@@ -709,7 +715,7 @@ impl AlgedonicHaltLatch {
         msg.extend_from_slice(&self.custodian_pk);
         msg.extend_from_slice(&self.technical_verifier_pk);
         msg.extend_from_slice(&self.collegiate_certifier_pk);
-        msg.extend_from_slice(&self.certifier_epoch.to_le_bytes());
+        msg.extend_from_slice(&self.verifier_epoch.to_le_bytes());
         msg.extend_from_slice(next_technical_verifier_pk);
         msg.extend_from_slice(next_collegiate_certifier_pk);
         msg.extend_from_slice(next_fee_firewall_digest);
@@ -786,7 +792,7 @@ impl AlgedonicHaltLatch {
 
         self.technical_verifier_pk = next_technical_verifier_pk;
         self.collegiate_certifier_pk = next_collegiate_certifier_pk;
-        self.certifier_epoch = self.certifier_epoch.saturating_add(1);
+        self.verifier_epoch = self.verifier_epoch.saturating_add(1);
         self.fee_firewall_digest = next_fee_firewall_digest;
         Ok(())
     }
@@ -803,7 +809,7 @@ impl AlgedonicHaltLatch {
         msg.extend_from_slice(&self.custodian_pk);
         msg.extend_from_slice(&self.technical_verifier_pk);
         msg.extend_from_slice(&self.collegiate_certifier_pk);
-        msg.extend_from_slice(&self.certifier_epoch.to_le_bytes());
+        msg.extend_from_slice(&self.verifier_epoch.to_le_bytes());
         msg.extend_from_slice(&self.fee_firewall_digest);
         msg.extend_from_slice(&next_seq.to_le_bytes());
         msg.extend_from_slice(&self.latch_epoch.to_le_bytes());
@@ -863,7 +869,7 @@ impl AlgedonicHaltLatch {
         payload.extend_from_slice(&self.custodian_pk);
         payload.extend_from_slice(&self.technical_verifier_pk);
         payload.extend_from_slice(&self.collegiate_certifier_pk);
-        payload.extend_from_slice(&self.certifier_epoch.to_le_bytes());
+        payload.extend_from_slice(&self.verifier_epoch.to_le_bytes());
         payload.extend_from_slice(&self.fee_firewall_digest);
         payload.extend_from_slice(&self.release_seq.to_le_bytes());
         payload.extend_from_slice(&self.latch_epoch.to_le_bytes());

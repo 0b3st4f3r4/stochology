@@ -165,6 +165,8 @@ test("E2E-1..E2E-4 & policy fail-closed checks", async () => {
     { note: 'log: {"\\u0073_epi":"500000"}' },
     { note: 'log: {"' + "_".repeat(30) + 's_epi":"500000"}' },
     { note: 'log: {\\"s_epi\\":\\"500000\\"}' },
+    { note: "log: {" + "\\".repeat(64) + '"s_epi":"500000"}' },
+    { note: "log: {" + '"' + "\\".repeat(64) + 'u0073_epi":"500000"}' },
     { items: Object.assign([1, 2], { sEpi: "500000" }) },
     { p: new Proxy({}, { ownKeys: () => [] }) },
   ]) {
@@ -172,7 +174,7 @@ test("E2E-1..E2E-4 & policy fail-closed checks", async () => {
     assert.equal(blocked.allow, false);
     assert.equal(blocked.denyReasonCode, "E_UNVERIFIED_TAPE_SPOOF");
   }
-  const benign = await membrane.evaluateHook({ hook: "before_tool_call", agentId: "main", sessionKey: "r1-main", toolName: "exec", toolArgs: { command: "echo ok", note: "ordinary payload", items: [1, "two"], nullProto: Object.assign(Object.create(null), { ok: true }) }, agentDenyList: [], nowEpochMs: 150_000n });
+  const benign = await membrane.evaluateHook({ hook: "before_tool_call", agentId: "main", sessionKey: "r1-main", toolName: "exec", toolArgs: { command: "echo ok", note: "ordinary payload", slashes: "\\".repeat(20_000) + "a", items: [1, "two"], nullProto: Object.assign(Object.create(null), { ok: true }) }, agentDenyList: [], nowEpochMs: 150_000n });
   assert.equal(benign.denyReasonCode, "E_PARACONSISTENT_QUARANTINE");
 });
 

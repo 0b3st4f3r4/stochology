@@ -357,13 +357,30 @@ def scan_recent_log_events(
     return list(seen.values())
 
 
+_PROVIDER_FAILURE_REASONS: dict[str, str] = {
+    "expired": "oauth status=expired",
+    "missing": "oauth status=missing",
+    "invalid": "oauth status=invalid",
+    "error": "oauth status=error",
+}
+
+
+def _iter_provider_health_entries(auth_section: dict[str, Any]) -> list[dict[str, Any]]:
+    """Extract non-secret provider health metadata entries from the OpenClaw status payload."""
+    for section_name, section_val in auth_section.items():
+        if section_name == "oauth" and isinstance(section_val, dict):
+            entries = section_val.get("providers")
+            if isinstance(entries, list):
+                return [entry for entry in entries if isinstance(entry, dict)]
+    return []
+
+
 def evaluate_alerts(
     status_payload: dict[str, Any],
     log_events: list[dict[str, Any]],
 ) -> list[dict[str, Any]]:
     """Build deduplicated auth and quota alerts without false positives on `expiring` OAuth tokens."""
     auth = status_payload.get("auth") if isinstance(status_payload.get("auth"), dict) else {}
-    oauth = auth.get("oauth") if isinstance(auth.get("oauth"), dict) else {}
 
     reauth_reasons: dict[str, list[str]] = {}
     quota_reasons: dict[str, list[str]] = {}
@@ -376,15 +393,21 @@ def evaluate_alerts(
         if reason not in reauth_reasons[prov]:
             reauth_reasons[prov].append(reason)
 
-    for prov_entry in oauth.get("providers") or []:
+    for prov_entry in _iter_provider_health_entries(auth):
         if not isinstance(prov_entry, dict):
             continue
         prov = str(prov_entry.get("provider") or "").strip().lower()
         status = str(prov_entry.get("status") or "").strip().lower()
         remaining_ms = prov_entry.get("remainingMs")
         # `expiring` with remainingMs > 0 is normal for 1h/4h auto-refresh access tokens.
-        if status in {"expired", "missing", "invalid", "error"}:
-            _add_reauth(prov, f"oauth status={status}")
+        if status == "expired":
+            _add_reauth(prov, _PROVIDER_FAILURE_REASONS["expired"])
+        elif status == "missing":
+            _add_reauth(prov, _PROVIDER_FAILURE_REASONS["missing"])
+        elif status == "invalid":
+            _add_reauth(prov, _PROVIDER_FAILURE_REASONS["invalid"])
+        elif status == "error":
+            _add_reauth(prov, _PROVIDER_FAILURE_REASONS["error"])
         elif status == "expiring" and isinstance(remaining_ms, (int, float)) and remaining_ms <= 0:
             _add_reauth(prov, "oauth remainingMs<=0")
         elif isinstance(remaining_ms, (int, float)) and remaining_ms <= 0 and status != "static":

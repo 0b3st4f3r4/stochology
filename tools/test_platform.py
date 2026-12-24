@@ -1521,6 +1521,22 @@ class TestPortabilityGuardrails(unittest.TestCase):
         )
         self.assertEqual(watch.evaluate_alerts(ok_status, []), [])
 
+        # Unknown statuses with remainingMs > 0 must not leak into alert summaries.
+        for bad_status in ("expired", "missing", "invalid", "error"):
+            st_alerts = watch.evaluate_alerts(
+                {"auth": {"oauth": {"providers": [{"provider": "google", "status": bad_status, "remainingMs": 1000}]}}},
+                [],
+            )
+            self.assertEqual(len(st_alerts), 1)
+            self.assertIn(f"oauth status={bad_status}", st_alerts[0]["summary"])
+        self.assertEqual(
+            watch.evaluate_alerts(
+                {"auth": {"oauth": {"providers": [{"provider": "google", "status": "weird_secret", "remainingMs": 1000}]}}},
+                [],
+            ),
+            [],
+        )
+
         # 2. `expired` + modelRouteIssues -> REAUTH_REQUIRED with google login command
         expired_status = {
             "auth": {

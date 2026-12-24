@@ -22,7 +22,6 @@ const EX_POST_ONLY_NORMALIZED: ReadonlySet<string> = new Set([
   "sepi", "svital", "sgov", "expost", "expostonly",
 ]);
 const JSON_KEY_RE = /"([A-Za-z0-9_-]{4,})"\s*:/g;
-const UNICODE_ESC_RE = /\\+u([0-9a-fA-F]{4})/g;
 const MAX_LEAK_SCAN_DEPTH = 16;
 const MAX_JSON_STRING_LEN = 262_144;
 const normalizeExPostKey = (key: string): string => key.replace(/[_-]/g, "").toLowerCase();
@@ -100,6 +99,53 @@ export function validatePolicyBootConfig(policyJsonc: string): Record<string, un
   return parsed;
 }
 
+function isHexDigit(code: number): boolean {
+  return (
+    (code >= 48 && code <= 57) ||
+    (code >= 65 && code <= 70) ||
+    (code >= 97 && code <= 102)
+  );
+}
+
+function unescapeJsonString(input: string): string {
+  if (!input.includes("\\")) return input;
+  let out = "";
+  let i = 0;
+  const len = input.length;
+  while (i < len) {
+    if (input.charCodeAt(i) === 92 /* '\\' */) {
+      let j = i + 1;
+      while (j < len && input.charCodeAt(j) === 92) j++;
+      if (j < len && input.charCodeAt(j) === 34 /* '"' */) {
+        out += '"';
+        i = j + 1;
+      } else if (
+        j + 4 < len &&
+        input.charCodeAt(j) === 117 /* 'u' */ &&
+        isHexDigit(input.charCodeAt(j + 1)) &&
+        isHexDigit(input.charCodeAt(j + 2)) &&
+        isHexDigit(input.charCodeAt(j + 3)) &&
+        isHexDigit(input.charCodeAt(j + 4))
+      ) {
+        out += String.fromCharCode(parseInt(input.slice(j + 1, j + 5), 16));
+        i = j + 5;
+      } else {
+        out += input.slice(i, j);
+        i = j;
+      }
+    } else {
+      const nextSlash = input.indexOf("\\", i);
+      if (nextSlash === -1) {
+        out += input.slice(i);
+        break;
+      }
+      out += input.slice(i, nextSlash);
+      i = nextSlash;
+    }
+  }
+  return out;
+}
+
 // `toolArgs` must be plain JSON-compatible data (non-plain JS objects, binary views, proxies, accessors,
 // functions, symbols, `toJSON`, and oversized JSON strings fail closed as `E_UNVERIFIED_TAPE_SPOOF`),
 // serving as defense-in-depth alongside Rust host-side type separation (`uds_client.ts` never forwards `toolArgs` to `sealAndStep`).
@@ -113,9 +159,7 @@ function containsExPostLeak(value: unknown, seen = new WeakSet<object>(), depth 
     const trimmed = value.trim();
     const isJsonShaped = trimmed.startsWith("{") || trimmed.startsWith("[") || trimmed.startsWith('"');
     if (trimmed.length > MAX_JSON_STRING_LEN && isJsonShaped) return true;
-    const unescaped = value
-      .replace(/\\+"/g, '"')
-      .replace(UNICODE_ESC_RE, (_, hex: string) => String.fromCharCode(parseInt(hex, 16)));
+    const unescaped = unescapeJsonString(value);
     for (const m of unescaped.matchAll(JSON_KEY_RE)) {
       if (EX_POST_ONLY_NORMALIZED.has(normalizeExPostKey(m[1]))) return true;
     }

@@ -4020,6 +4020,11 @@ impl<T> AlgedonicDispatcher<T> {
         self
     }
 
+    /// Seeds the initial monotonic clock floor in place (without purging queue items).
+    pub fn seed_initial_clock(&mut self, start_secs: u64) {
+        self.trusted_clock_sec = self.trusted_clock_sec.max(start_secs);
+    }
+
     fn prune_future_cues(&mut self, trusted_ts: u64) {
         let max_allowed = trusted_ts.saturating_add(self.max_future_skew_secs);
         self.cue_counts_by_sec.retain(|&k, _| k <= max_allowed);
