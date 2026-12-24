@@ -3826,7 +3826,12 @@ test("12-language localization: overlay mergers, non-EN fetch gating, offline fi
   const dict = i18nCtx.window.__stochI18n;
   for (const lang of ["pt-BR", "es", "zh-CN", "hi", "ru", "ar", "af", "fr", "it", "de", "ja"]) {
     assert.equal(dict[lang].helpArchPrologue.includes("Aim Among Mirrors"), false, `${lang}.helpArchPrologue leaked English`);
+    for (const key of ["helpDialogTitle", "pwaInstallDone", "pwaUpdateMsg"]) {
+      assert.equal(dict[lang][key].includes("Stochology"), false, `${lang}.${key} leaked English brand title`);
+    }
   }
+  assert.equal(dict["pt-BR"].helpDialogTitle, "Guia de Leitura — Estocologia");
+  assert.equal(dict.ar.helpDialogTitle.includes("الستوخولوجيا"), true);
 
   // Helper to load a module with controllable lang & fetch log
   async function loadWithLang(relPath, featName, lang, fetchMap) {

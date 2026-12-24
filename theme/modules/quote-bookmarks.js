@@ -503,7 +503,7 @@
         return {
           id: "hl-" + Date.now() + "-" + Math.random().toString(36).slice(2, 6),
           lang: lang, pageFile: page, fragment: frag ? ("#" + frag) : (hid ? "#" + hid : ""),
-          chapterTitle: snap.meta ? snap.meta.chapterTitle : "Stochology",
+          chapterTitle: snap.meta ? snap.meta.chapterTitle : S.mt("brandTitle", "Stochology"),
           quote: snap.fullText, note: "", createdAt: new Date().toISOString()
         };
       },
