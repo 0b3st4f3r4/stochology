@@ -565,7 +565,7 @@ jobs:
           cp theme/tokens.css book/theme/tokens.css
           python3 .github/checks/build_translated_pdfs.py --out-dir book --langs pt-BR,ar,ja --web-only --jobs 3
           for lang in pt-BR ar ja; do
-            cp theme/pwa/manifest.webmanifest "book/${lang}/manifest.webmanifest"
+            if [ ! -f "book/${lang}/manifest.webmanifest" ]; then cp theme/pwa/manifest.webmanifest "book/${lang}/manifest.webmanifest"; fi
             cp theme/pwa/spectrum.js "book/${lang}/spectrum.js"
             cp theme/favicon.svg "book/${lang}/favicon.svg"
             mkdir -p "book/${lang}/icons"
@@ -617,7 +617,7 @@ jobs:
           cp theme/tokens.css book/theme/tokens.css
           python3 .github/checks/build_translated_pdfs.py --out-dir book --langs pt-BR,ar,ja --web-only --jobs 3
           for lang in pt-BR ar ja; do
-            cp theme/pwa/manifest.webmanifest "book/${lang}/manifest.webmanifest"
+            if [ ! -f "book/${lang}/manifest.webmanifest" ]; then cp theme/pwa/manifest.webmanifest "book/${lang}/manifest.webmanifest"; fi
             cp theme/pwa/spectrum.js "book/${lang}/spectrum.js"
             cp theme/favicon.svg "book/${lang}/favicon.svg"
             mkdir -p "book/${lang}/icons"

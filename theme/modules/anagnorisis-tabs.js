@@ -75,7 +75,7 @@
           ctx.save(); ctx.strokeStyle = c.ink; ctx.lineWidth = 2; ctx.setLineDash([4, 3]);
           var tx = 110 + Math.round(st.tau * 420);
           ctx.beginPath(); ctx.moveTo(tx, 10); ctx.lineTo(tx, 186); ctx.stroke(); ctx.restore();
-          info.textContent = "M_Leontief=" + leo.toFixed(3) + " (" + (leo < st.tau ? S.mt("probeBelowTau", "BELOW τ") : "OK") + ") · " + S.mt("probeMeanTrap", "Arithmetic Mean={v} (hides collapse!)", mean.toFixed(3)) + " · Geom=" + geom.toFixed(3) + " · " + S.mt("probeHidesCollapse", "Orthant Vol (1-τ)³") + "=" + vol.toFixed(3);
+          info.textContent = "M_Leontief=" + leo.toFixed(3) + " (" + (leo < st.tau ? S.mt("probeBelowTau", "BELOW τ") : S.mt("probeOk", "OK")) + ") · " + S.mt("probeMeanTrap", "Arithmetic Mean={v} (hides collapse!)", mean.toFixed(3)) + " · " + S.mt("probeGeom", "Geom") + "=" + geom.toFixed(3) + " · " + S.mt("probeHidesCollapse", "Orthant Vol (1-τ)³") + "=" + vol.toFixed(3);
         });
     }
 
@@ -97,7 +97,7 @@
         function (st, out) {
           var wq = (st.rho / Math.max(0.01, 1 - st.rho)) * (st.c2 / 2) * st.Ts;
           var rhoCog = st.loadBits / 10.0;
-          out.textContent = "E[W_q] ≈ " + wq.toFixed(2) + " (TTR_eff=" + (wq + st.Ts).toFixed(2) + " vs TTS_survival=" + st.tts + ") · ρ_cog = " + st.loadBits + "/10 bits/s = " + rhoCog.toFixed(2) + (rhoCog >= 1 ? " [COMPLIANCE-DoS >= 10 bits/s]" : " [OK]");
+          out.textContent = "E[W_q] ≈ " + wq.toFixed(2) + " (TTR_eff=" + (wq + st.Ts).toFixed(2) + " vs TTS_survival=" + st.tts + ") · ρ_cog = " + st.loadBits + "/10 bits/s = " + rhoCog.toFixed(2) + (rhoCog >= 1 ? " [" + S.mt("probeComplianceDos", "COMPLIANCE-DoS >= 10 bits/s") + "]" : " [" + S.mt("probeOk", "OK") + "]");
         });
     }
 
@@ -116,7 +116,7 @@
             ctx.fillStyle = i < tp ? c.tp : (i < sick ? c.fn : (i < sick + fp ? c.fp : c.tn));
             ctx.fillRect(4 + col * 9.8, 4 + row * 9.8, 7, 7);
           }
-          out.textContent = "1,000 (Wong et al. 2021): Sick=" + sick + " (TP=" + tp + ", FN=" + fn + ") · FP=" + fp + " · PPV = " + tp + "/" + alerts + " = " + ppv.toFixed(1) + "%";
+          out.textContent = "1,000 (Wong et al. 2021): " + S.mt("probeSick", "Sick") + "=" + sick + " (TP=" + tp + ", FN=" + fn + ") · FP=" + fp + " · PPV = " + tp + "/" + alerts + " = " + ppv.toFixed(1) + "%";
         });
     }
 
@@ -126,11 +126,11 @@
       var aVal = "B", bVal = "N";
       var out = S.makeEl("div", "stoch-wasm-out");
       var ORDER = { F: [0, 1], N: [0, 0], B: [1, 1], T: [1, 0] };
-      var BY_PAIR = { "0,1": "F", "0,0": "N (Codd A-mark)", "1,1": "B (Quarantined!)", "1,0": "T" };
+      var BY_PAIR = { "0,1": "F", "0,0": S.mt("probeFdeNMark", "N (Codd A-mark)"), "1,1": S.mt("probeFdeBQuar", "B (Quarantined!)"), "1,0": "T" };
       function upd() {
         var pa = ORDER[aVal], pb = ORDER[bVal];
         var andP = [(pa[0] & pb[0]), (pa[1] | pb[1])], orP = [(pa[0] | pb[0]), (pa[1] & pb[1])];
-        out.textContent = "A=" + aVal + ", B=" + bVal + "  ⇒  A ∧_FDE B = " + BY_PAIR[andP.join(",")] + "  |  A ∨_FDE B = " + BY_PAIR[orP.join(",")] + " · Ex falso quodlibet blocked";
+        out.textContent = "A=" + aVal + ", B=" + bVal + "  ⇒  A ∧_FDE B = " + BY_PAIR[andP.join(",")] + "  |  A ∨_FDE B = " + BY_PAIR[orP.join(",")] + " · " + S.mt("probeFdeEfqBlocked", "Ex falso quodlibet blocked");
       }
       [["A", aVal, function (v) { aVal = v; upd(); }], ["B", bVal, function (v) { bVal = v; upd(); }]].forEach(function (cfg) {
         var wrap = S.makeEl("div", "stoch-comp-row");
@@ -355,7 +355,7 @@
             rightGrp.appendChild(rBtn);
             row.appendChild(rightGrp);
             cCard.appendChild(row);
-            cCard.appendChild(S.makeEl("p", "stoch-bm-local-note", null, "Commit SHA-256: " + cm.sha256.slice(0, 24) + "…"));
+            cCard.appendChild(S.makeEl("p", "stoch-bm-local-note", null, S.mt("colCommitSha", "Commit SHA-256") + ": " + cm.sha256.slice(0, 24) + "…"));
             stage.appendChild(cCard);
           });
         }
@@ -372,11 +372,11 @@
           rightGrp.appendChild(rBtn);
           hdr.appendChild(rightGrp);
           card.appendChild(hdr);
-          card.appendChild(S.makeEl("p", "stoch-bm-local-note", null, "Sites: {" + c.sites.join(",") + "}" + (c.falsifiers && c.falsifiers.length ? " · Falsifiers: " + c.falsifiers.join(",") : "") + (c.refusals && c.refusals.length ? " · Refusals: " + c.refusals.join(",") : "")));
+          card.appendChild(S.makeEl("p", "stoch-bm-local-note", null, S.mt("colSitesLbl", "Sites") + ": {" + c.sites.join(",") + "}" + (c.falsifiers && c.falsifiers.length ? " · " + S.mt("anagFalsifiers", "Falsifiers") + ": " + c.falsifiers.join(",") : "") + (c.refusals && c.refusals.length ? " · " + S.mt("anagRefusals", "Refusals") + ": " + c.refusals.join(",") : "")));
           card.appendChild(S.makeEl("p", null, null, "P1: " + (c.p1 || "—")));
           card.appendChild(S.makeEl("p", null, null, "P2: " + (c.p2 || "—")));
           card.appendChild(S.makeEl("p", null, null, "P3: " + (c.p3 || "—")));
-          if (c.indicatorFold) card.appendChild(S.makeEl("span", "stoch-comp-badge is-ok", null, "Fold: " + c.indicatorFold.bindingAxis + " · Θ=" + c.indicatorFold.thetaBasin));
+          if (c.indicatorFold) card.appendChild(S.makeEl("span", "stoch-comp-badge is-ok", null, S.mt("colFoldLbl", "Fold") + ": " + c.indicatorFold.bindingAxis + " · Θ=" + c.indicatorFold.thetaBasin));
           cmpGrid.appendChild(card);
         });
         if (res.capResults.length) stage.appendChild(cmpGrid);
@@ -407,17 +407,17 @@
         var expRow = S.makeEl("div", "stoch-comp-row");
         var mdBtn = S.makeEl("button", "stoch-bm-mini-btn", { type: "button" }, S.mt("colExportMd", "Export Markdown Dossier"));
         mdBtn.addEventListener("click", function () {
-          var lines = ["# Collective Anagnórisis Dossier", ""];
+          var lines = ["# " + S.mt("colDossierTitle", "Collective Anagnórisis Dossier"), ""];
           res.capResults.forEach(function (cr) {
             var c = cr.item;
             lines.push(ctx.formatMarkdownCapsule(c, "## " + (c.alias || c.id) + " — " + c.title + " [" + cr.status + "]"), "");
           });
           if (analysis.contested.length) {
-            lines.push("## Contested Sites & Minority Dissent");
-            analysis.contested.forEach(function (ct) { lines.push("- " + ct.site + ": Present [" + ct.present.join(", ") + "] vs Absent [" + ct.absent.join(", ") + "]"); });
+            lines.push("## " + S.mt("colDossierContested", "Contested Sites & Minority Dissent"));
+            analysis.contested.forEach(function (ct) { lines.push("- " + ct.site + ": " + S.mt("colThPresent", "Present") + " [" + ct.present.join(", ") + "] vs " + S.mt("colThDissent", "Dissent / Absent") + " [" + ct.absent.join(", ") + "]"); });
           }
-          if (analysis.blindSpots.length) lines.push("- Blind Spots (0 coverage): " + analysis.blindSpots.join(", "));
-          (sess.reopenings || []).forEach(function (rp) { lines.push("", "> Collective Reopening (" + rp.at + "): " + rp.premise + (rp.dissents ? " | Dissent: " + rp.dissents : "")); });
+          if (analysis.blindSpots.length) lines.push("- " + S.mt("colDossierBlindSpots", "Blind Spots (0 coverage)") + ": " + analysis.blindSpots.join(", "));
+          (sess.reopenings || []).forEach(function (rp) { lines.push("", "> " + S.mt("colDossierReopening", "Collective Reopening") + " (" + rp.at + "): " + rp.premise + (rp.dissents ? " | " + S.mt("colDossierDissent", "Dissent") + ": " + rp.dissents : "")); });
           S.dlBlob(new Blob([lines.join("\n")], { type: "text/markdown" }), "collective-anagnorisis-dossier.md");
         });
         var jsonBtn = S.makeEl("button", "stoch-bm-mini-btn", { type: "button" }, S.mt("colExportJson", "Export Session JSON"));

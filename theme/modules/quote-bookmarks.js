@@ -269,8 +269,9 @@
   }
 
   function pageMeta(mainEl) {
+    var brand = S.mt("brandTitle", "Stochology");
     var h1 = (mainEl || document).querySelector("h1") || document.querySelector("main h1");
-    var title = h1 ? S.normalizeMathText(S.extractRenderedText(h1)).replace(/\s+/g, " ").trim() : (document.title || "Stochology").replace(/\s*-\s*Stochology.*$/i, "").trim();
+    var title = h1 ? S.normalizeMathText(S.extractRenderedText(h1)).replace(/\s+/g, " ").trim() : (document.title || brand).replace(/\s*-\s*(?:Stochology|Estocologia|Estocología|矢的学|स्तोकोलॉजी|Стохология|الستوخولوجيا|Stogologie|Stochologie|Stocologia|ストコロジー).*$/i, "").trim();
     var orderTag = "";
     var bqs = (mainEl || document).querySelectorAll("blockquote");
     for (var i = 0; i < bqs.length; i++) {
@@ -284,7 +285,7 @@
     }
     var lang = S.getCurrentLang();
     return {
-      chapterTitle: title || "Stochology",
+      chapterTitle: title || brand,
       orderTag: orderTag,
       lang: lang,
       dir: document.documentElement.getAttribute("dir") === "rtl" ? "rtl" : "ltr",
@@ -315,7 +316,7 @@
 
   function shareCaption(snap, maxLen) {
     var body = trimAtWord(snap.fullText.replace(/\s*\n+\s*/g, " "), maxLen || 220).text;
-    return "“" + body + "” — " + snap.meta.chapterTitle + " · Stochology";
+    return "“" + body + "” — " + snap.meta.chapterTitle + " · " + S.mt("brandTitle", "Stochology");
   }
 
   function socialUrls(snap) {

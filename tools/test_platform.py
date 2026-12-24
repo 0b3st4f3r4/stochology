@@ -5868,6 +5868,144 @@ class TestPatchModeHighAndChallengerRegressions(unittest.TestCase):
             self.assertIsNone(sync_ops._run_bounded_zstd_cli("/usr/bin/zstd", b"\x28\xb5\x2f\xfd\x00"))
         self.assertFalse(any(t.is_alive() and "_feed_stdin" in t.name for t in threading.enumerate()))
 
+    def test_wave1_web_i18n_builders_manifest_and_brake4(self) -> None:
+        import json
+        import tempfile
+        from unittest import mock
+
+        btp = _load_module("test_btp_i18n", CHECKS_DIR / "build_translated_pdfs.py")
+        bwa = _load_module("test_bwa_i18n", TOOLS_DIR / "build_web_assets.py")
+
+        with tempfile.TemporaryDirectory() as tmp:
+            wdir = Path(tmp)
+            sample_html = (
+                '<html><head><meta name="apple-mobile-web-app-title" content="Stochology"></head>'
+                '<body><div id="stoch-page-loader" aria-label="Loading Stochology...">'
+                '<span class="stoch-loader-title">STOCHOLOGY</span>'
+                '<span class="stoch-loader-subtitle">THEORY &amp; ETHICS OF STRATEGY UNDER UNCERTAINTY</span>'
+                '</div><div id="mdbook-help-popup"><h2 class="mdbook-help-title">Keyboard shortcuts</h2>'
+                '<p>Press <kbd>←</kbd> or <kbd>→</kbd> to navigate between chapters</p>'
+                '<p>Press <kbd>S</kbd> or <kbd>/</kbd> to search in the book</p>'
+                '<p>Press <kbd>?</kbd> to show this help</p><p>Press <kbd>Esc</kbd> to hide this help</p></div>'
+                '<span id="stoch-mode-label">Appearance</span>'
+                '<button id="mdbook-theme-default_theme" aria-checked="false">Auto</button>'
+                '<button id="mdbook-theme-light" aria-checked="false">Light</button>'
+                '<button id="mdbook-theme-dark" aria-checked="false">Dark</button>'
+                '<label id="stoch-spectrum-label">Light spectrum</label>'
+                '<span id="stoch-spectrum-value">666 nm · Red · T7</span>'
+                '<button title="T7 · 700 nm · Red" aria-label="T7 700 nm Red">T7</button>'
+                '<span id="stoch-spectrum-min-lbl">360 nm · UV</span>'
+                '<span id="stoch-spectrum-max-lbl">700 nm · Red</span>'
+                '<button id="stoch-spectrum-reset">Reset defaults</button></body></html>'
+            )
+            (wdir / "index.html").write_text(sample_html, encoding="utf-8")
+            (wdir / "searcher-1.js").write_text(
+                "return count + ' search result for \\'' + searchterm + '\\':';"
+                "return count + ' search results for \\'' + searchterm + '\\':';"
+                "return 'No search results for \\'' + searchterm + '\\'.';"
+                'aria-label="Search Result Teaser"',
+                encoding="utf-8",
+            )
+            (wdir / "book-1.js").write_text(
+                "clip.title = 'Copy to clipboard'; tip('Copied!'); tip('Clipboard error!');"
+                "run.title = 'Run this code'; undo.title = 'Undo changes';"
+                'b.innerHTML = \'<button title="Show hidden lines" aria-label="Show hidden lines"></button>\';'
+                "this.title = 'Hide lines';",
+                encoding="utf-8",
+            )
+            pt_chrome = json.loads((ROOT / "translations" / "chrome" / "pt-BR.json").read_text(encoding="utf-8"))
+            btp._localize_mdbook_ui_html(str(wdir), "pt-BR", pt_chrome)
+            btp._localize_mdbook_js(str(wdir), "pt-BR")
+
+            out_html = (wdir / "index.html").read_text(encoding="utf-8")
+            self.assertIn("ESTOCOLOGIA", out_html)
+            self.assertIn("Atalhos de teclado", out_html)
+            self.assertIn("Espectro da luz", out_html)
+            self.assertIn("Restaurar padrão", out_html)
+            self.assertIn("content=\"Estocologia\"", out_html)
+            self.assertNotIn("Loading Stochology...", out_html)
+
+            out_search = (wdir / "searcher-1.js").read_text(encoding="utf-8")
+            self.assertIn("resultado de busca para", out_search)
+            self.assertIn("Trecho do resultado da busca", out_search)
+            out_book = (wdir / "book-1.js").read_text(encoding="utf-8")
+            self.assertIn("Copiar para a área de transferência", out_book)
+            self.assertIn("Copiado!", out_book)
+            self.assertIn("Ocultar linhas", out_book)
+
+            ar_chrome = json.loads((ROOT / "translations" / "chrome" / "ar.json").read_text(encoding="utf-8"))
+            ar_manifest = btp.build_localized_manifest(
+                "ar",
+                ar_chrome,
+                "- [الاستهلال — الغاية](00-preface.md)\n- [الملحق ز](appendix-g-glossary.md)\n",
+            )
+            self.assertEqual(ar_manifest["lang"], "ar")
+            self.assertEqual(ar_manifest["dir"], "rtl")
+            self.assertEqual(ar_manifest["short_name"], "الستوخولوجيا")
+            self.assertEqual(ar_manifest["shortcuts"][0]["name"], "الاستهلال — الغاية")
+
+            # Studio overlay builders + Brake 4 enforcement + missing Lean theorem check
+            studio_tmp = wdir / "studio"
+            studio_tmp.mkdir()
+            en_atlas = {"orders": [{"order": "S1R1", "stratum": "S1", "regime": "EN R"}], "doors": [], "timeline": []}
+            en_prov = {"ledger": [{"source": "Goodhart (1975)", "claim": "EN C", "report": "EN R"}]}
+            prov_ov = {"pt-BR": {"ledger": [{"k": "goodhart:1975", "claim": "PT C", "report": "PT R"}]}}
+            en_comp = {"rooms": [{"room": "S1", "chapters": [{"label": "Ch 06", "file": "06-three-planes-seven-axes-and-the-non-substitutable-minimum.html"}], "evidence": [{"sourceKey": "goodhart:1975", "source": "Goodhart (1975)", "claim": "EN C", "report": "EN R"}]}]}
+            en_wg = {"arenas": [{"id": "a1", "chapters": [{"label": "Ch 06", "file": "06-three-planes-seven-axes-and-the-non-substitutable-minimum.html"}], "evidence": [{"sourceKey": "goodhart:1975", "source": "Goodhart (1975)", "claim": "EN C", "report": "EN R"}]}]}
+            en_lean = {"theorems": [{"thm": "seven_guard_sites", "featured": True}]}
+
+            pack = {
+                "lang": "pt-BR",
+                "atlas": {"strata": {"S1": "S1 · Substratos"}, "doors": {"d1": "Sala 1"}, "timeline": {"T1": {"title": "T1", "note": "Nota"}}},
+                "companion": {"brakeNote": "Freio 4", "falsifiers": {}, "refusals": {}, "brakes": {}, "rooms": {"S1": {"title": "S1 PT"}}},
+                "wargame": {"brakeNote": "Freio 4", "arenas": {"a1": {"title": "Arena 1", "subtitle": "Sub", "predicament": "Pred", "turns": []}}},
+                "lean": {"planes": {"All": "Todos"}, "featured": {"seven_guard_sites": "7 sítios"}},
+            }
+            (studio_tmp / "pt-BR.json").write_text(json.dumps(pack, ensure_ascii=False), encoding="utf-8")
+            with mock.patch.object(bwa, "STUDIO_I18N_DIR", studio_tmp):
+                ao = bwa.build_atlas_i18n_overlays(en_atlas)
+                self.assertIn("pt-BR", ao)
+                self.assertTrue(ao["pt-BR"]["orders"]["S1R1"]["name"].startswith("S1 · Substratos"))
+                co = bwa.build_companion_i18n_overlays(en_comp, en_prov, prov_ov)
+                self.assertEqual(co["pt-BR"]["rooms"]["S1"]["evidence"][0]["claim"], "PT C")
+                self.assertIn("06 · ", co["pt-BR"]["rooms"]["S1"]["chapters"][0]["label"])
+                wo = bwa.build_wargame_i18n_overlays(en_wg, en_prov, prov_ov)
+                self.assertEqual(wo["pt-BR"]["arenas"]["a1"]["title"], "Arena 1")
+                lo = bwa.build_lean_i18n_overlays(en_lean)
+                self.assertEqual(lo["pt-BR"]["featured"]["seven_guard_sites"], "7 sítios")
+
+                # Brake 4 violation in wargame overlay MUST raise RuntimeError
+                bad_pack = json.loads(json.dumps(pack))
+                bad_pack["wargame"]["arenas"]["a1"]["predicament"] = "Live M_Leontief score"
+                (studio_tmp / "pt-BR.json").write_text(json.dumps(bad_pack), encoding="utf-8")
+                with self.assertRaises(RuntimeError):
+                    bwa.build_wargame_i18n_overlays(en_wg, en_prov, prov_ov)
+
+                # Missing featured Lean theorem MUST raise RuntimeError
+                bad_lean = json.loads(json.dumps(pack))
+                bad_lean["lean"]["featured"] = {}
+                (studio_tmp / "pt-BR.json").write_text(json.dumps(bad_lean), encoding="utf-8")
+                with self.assertRaises(RuntimeError):
+                    bwa.build_lean_i18n_overlays(en_lean)
+
+        # serve_book preserves an existing localized manifest.webmanifest
+        sb = _load_module("test_serve_book_i18n", TOOLS_DIR / "serve_book.py")
+        with tempfile.TemporaryDirectory() as tmp2:
+            troot = Path(tmp2)
+            froot = troot / "repo"
+            (froot / "translations" / "editions").mkdir(parents=True)
+            (froot / "translations" / "editions" / "pt-BR.tar.xz").write_bytes(b"")
+            (froot / "theme" / "pwa" / "icons").mkdir(parents=True)
+            (froot / "theme" / "pwa" / "manifest.webmanifest").write_text('{"lang":"en"}', encoding="utf-8")
+            hdir = troot / "html"
+            ldir = hdir / "pt-BR"
+            ldir.mkdir(parents=True)
+            (ldir / "index.html").write_text("<html></html>", encoding="utf-8")
+            (ldir / "manifest.webmanifest").write_text('{"lang":"pt-BR"}', encoding="utf-8")
+            with mock.patch.object(sb.subprocess, "run", return_value=None):
+                sb._hydrate_translations(froot, hdir, "pt-BR")
+            self.assertEqual(json.loads((ldir / "manifest.webmanifest").read_text(encoding="utf-8"))["lang"], "pt-BR")
+
 
 if __name__ == "__main__":
     unittest.main()

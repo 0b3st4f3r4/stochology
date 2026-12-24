@@ -249,11 +249,49 @@
     return /[",\n\r]/.test(s) ? '"' + s.replace(/"/g, '""') + '"' : s;
   }
 
+  function mergeCompanionOverlay(base, overlay) {
+    if (!base || !overlay || typeof overlay !== "object" || Array.isArray(overlay) || hasUnsafeProtoKey(overlay)) return base;
+    var out = Object.assign({}, base);
+    if (typeof overlay.brakeNote === "string" && overlay.brakeNote.trim()) out.brakeNote = overlay.brakeNote;
+    ["falsifiers", "refusals", "brakes"].forEach(function (ck) {
+      if (!Array.isArray(base[ck]) || !overlay[ck] || typeof overlay[ck] !== "object" || Array.isArray(overlay[ck]) || hasUnsafeProtoKey(overlay[ck])) return;
+      out[ck] = base[ck].map(function (item) {
+        var ov = item && Object.prototype.hasOwnProperty.call(overlay[ck], item.id) ? overlay[ck][item.id] : null;
+        if (!ov || typeof ov !== "object" || Array.isArray(ov) || hasUnsafeProtoKey(ov)) return item;
+        var ni = Object.assign({}, item);
+        if (typeof ov.name === "string" && ov.name.trim()) ni.name = ov.name;
+        if (typeof ov.summary === "string" && ov.summary.trim()) ni.summary = ov.summary;
+        return ni;
+      });
+    });
+    if (Array.isArray(base.rooms) && overlay.rooms && typeof overlay.rooms === "object" && !Array.isArray(overlay.rooms)) {
+      out.rooms = base.rooms.map(function (rm) {
+        var ovR = rm && !hasUnsafeProtoKey(overlay.rooms) && Object.prototype.hasOwnProperty.call(overlay.rooms, rm.room) ? overlay.rooms[rm.room] : null;
+        if (!ovR || typeof ovR !== "object" || Array.isArray(ovR) || hasUnsafeProtoKey(ovR)) return rm;
+        var nr = Object.assign({}, rm);
+        ["title", "caseTitle", "indicatorTrap"].forEach(function (fk) {
+          if (typeof ovR[fk] === "string" && ovR[fk].trim()) nr[fk] = ovR[fk];
+        });
+        if (ovR.prompts && typeof ovR.prompts === "object" && !Array.isArray(ovR.prompts) && !hasUnsafeProtoKey(ovR.prompts)) {
+          var np = Object.assign({}, rm.prompts);
+          ["p1", "p2", "p3", "collective"].forEach(function (pk) {
+            if (typeof ovR.prompts[pk] === "string" && ovR.prompts[pk].trim()) np[pk] = ovR.prompts[pk];
+          });
+          nr.prompts = np;
+        }
+        if (Array.isArray(ovR.chapters) && ovR.chapters.length) nr.chapters = ovR.chapters;
+        if (Array.isArray(ovR.evidence) && ovR.evidence.length) nr.evidence = ovR.evidence;
+        return nr;
+      });
+    }
+    return out;
+  }
+
   function parseIndicatorCsv(text) {
-    if (typeof text !== "string") return { ok: false, error: "CSV input must be text." };
+    if (typeof text !== "string") return { ok: false, error: S.mt("csvErrText", "CSV input must be text.") };
     var byteLen = new TextEncoder().encode(text.slice(0, CSV_MAX_BYTES + 1)).length;
     if (text.length > CSV_MAX_BYTES || byteLen > CSV_MAX_BYTES) {
-      return { ok: false, error: "Input exceeds 128 KiB limit." };
+      return { ok: false, error: S.mt("csvErrSize", "Input exceeds 128 KiB limit.") };
     }
     var src = text.charCodeAt(0) === 0xfeff ? text.slice(1) : text;
     var rawLines = src.split(/\r?\n/);
@@ -261,12 +299,12 @@
     for (var li = 0; li < rawLines.length; li++) {
       if (rawLines[li].trim()) nonEmpty.push({ lineNo: li + 1, raw: rawLines[li] });
     }
-    if (nonEmpty.length < 2) return { ok: false, error: "Need header and at least 1 data row." };
-    if (nonEmpty.length - 1 > CSV_MAX_ROWS) return { ok: false, error: "Exceeds max 256 data rows." };
+    if (nonEmpty.length < 2) return { ok: false, error: S.mt("csvErrMinRows", "Need header and at least 1 data row.") };
+    if (nonEmpty.length - 1 > CSV_MAX_ROWS) return { ok: false, error: S.mt("csvErrMaxRows", "Exceeds max 256 data rows.") };
 
     var sep = nonEmpty[0].raw.indexOf("\t") !== -1 ? "\t" : ",";
     var hdrCells = splitDelimitedLine(nonEmpty[0].raw, sep);
-    if (!hdrCells) return { ok: false, error: "Line " + nonEmpty[0].lineNo + ": malformed header quotes." };
+    if (!hdrCells) return { ok: false, error: S.mt("csvErrHdrQuotes", "Malformed header quotes: {v}", nonEmpty[0].lineNo) };
     var colIdx = Object.create(null);
     for (var hi = 0; hi < hdrCells.length; hi++) {
       var cname = hdrCells[hi].trim().toLowerCase();
@@ -274,7 +312,7 @@
     }
     var reqCols = ["s_epi", "s_vital", "s_gov", "theta_basin"];
     for (var rc = 0; rc < reqCols.length; rc++) {
-      if (colIdx[reqCols[rc]] === undefined) return { ok: false, error: "Line " + nonEmpty[0].lineNo + ": missing required column " + reqCols[rc] + "." };
+      if (colIdx[reqCols[rc]] === undefined) return { ok: false, error: S.mt("csvErrMissingCol", "Missing required column: {v}", reqCols[rc]) };
     }
 
     function parseMargin(tok, lineNo, colName) {
@@ -282,22 +320,22 @@
       var tl = t.toLowerCase();
       if (tl === "" || tl === "na" || tl === "n/a" || tl === "null" || tl === "-1") return { ok: true, val: -1 };
       if (!/^[+-]?(?:\d+\.?\d*|\.\d+)(?:e[+-]?\d+)?$/i.test(t)) {
-        return { ok: false, error: "Line " + lineNo + ": non-numeric " + colName + " (" + t + ")." };
+        return { ok: false, error: S.mt("csvErrNonNum", "Non-numeric value: {v}", lineNo + " " + colName + " (" + t + ")") };
       }
       var num = Number(t);
-      if (!Number.isFinite(num)) return { ok: false, error: "Line " + lineNo + ": non-finite " + colName + "." };
+      if (!Number.isFinite(num)) return { ok: false, error: S.mt("csvErrNonFinite", "Non-finite value: {v}", lineNo + " " + colName) };
       if (t.indexOf(".") === -1 && !/e/i.test(t) && Number.isInteger(num) && num >= 0 && num <= 1000000) {
         return { ok: true, val: num };
       }
       if (num >= 0 && num <= 1) return { ok: true, val: Math.round(num * 1000000) };
-      return { ok: false, error: "Line " + lineNo + ": out-of-range " + colName + " (" + t + ")." };
+      return { ok: false, error: S.mt("csvErrRange", "Out-of-range value: {v}", lineNo + " " + colName + " (" + t + ")") };
     }
 
     var rows = [], triples = [], normLines = ["step,label,s_epi,s_vital,s_gov,theta_basin,absorbed,reserve"];
     for (var ri = 1; ri < nonEmpty.length; ri++) {
       var ln = nonEmpty[ri].lineNo;
       var parts = splitDelimitedLine(nonEmpty[ri].raw, sep);
-      if (!parts) return { ok: false, error: "Line " + ln + ": unclosed quotes." };
+      if (!parts) return { ok: false, error: S.mt("csvErrUnclosedQuotes", "Unclosed quotes: {v}", ln) };
       function cell(name) { var idx = colIdx[name]; return idx !== undefined && idx < parts.length ? parts[idx] : ""; }
       var pe = parseMargin(cell("s_epi"), ln, "s_epi"); if (!pe.ok) return pe;
       var pv = parseMargin(cell("s_vital"), ln, "s_vital"); if (!pv.ok) return pv;
@@ -307,14 +345,14 @@
       var absTok = String(cell("absorbed")).trim().toLowerCase();
       var absorbed = (absTok === "" || absTok === "0" || absTok === "false" || absTok === "no") ? 0
         : (absTok === "1" || absTok === "true" || absTok === "yes") ? 1 : -1;
-      if (absorbed === -1) return { ok: false, error: "Line " + ln + ": invalid absorbed flag (" + absTok + ")." };
+      if (absorbed === -1) return { ok: false, error: S.mt("csvErrAbsorbed", "Invalid absorbed flag: {v}", ln + " (" + absTok + ")") };
 
       var resTok = String(cell("reserve")).trim(), resLow = resTok.toLowerCase(), reserve = 0;
       if (resTok !== "" && resLow !== "na" && resLow !== "n/a" && resLow !== "null") {
-        if (!/^[+-]?\d+$/.test(resTok)) return { ok: false, error: "Line " + ln + ": invalid integer reserve (" + resTok + ")." };
+        if (!/^[+-]?\d+$/.test(resTok)) return { ok: false, error: S.mt("csvErrReserveInt", "Invalid integer reserve: {v}", ln + " (" + resTok + ")") };
         reserve = Number(resTok);
         if (!Number.isSafeInteger(reserve) || reserve < -2147483648 || reserve > 2147483647) {
-          return { ok: false, error: "Line " + ln + ": out-of-range reserve (" + resTok + ")." };
+          return { ok: false, error: S.mt("csvErrReserveRange", "Out-of-range reserve: {v}", ln + " (" + resTok + ")") };
         }
       }
       var stepTok = String(cell("step")).trim();
@@ -335,7 +373,7 @@
     var falsifierCounts = Object.assign(Object.create(null), { F1: 0, F2: 0, F3: 0, F4: 0, F5: 0 });
     var shelterMap = Object.create(null);
     var labels = list.map(function (c, idx) {
-      return (typeof c.alias === "string" && c.alias.trim()) ? c.alias.trim() : ("Anonymous-" + (idx + 1) + " (" + String(c.id || "").slice(0, 8) + ")");
+      return (typeof c.alias === "string" && c.alias.trim()) ? c.alias.trim() : (S.mt("anagAnonPrefix", "Anonymous") + "-" + (idx + 1) + " (" + String(c.id || "").slice(0, 8) + ")");
     });
 
     for (var si = 0; si < SITES.length; si++) {
@@ -522,9 +560,14 @@
       }
     }
 
-    S.fetchJson("companion.json").then(function (data) {
+    var compLang = typeof S.getCurrentLang === "function" ? S.getCurrentLang() : "en";
+    var compOvP = (compLang && compLang !== "en")
+      ? S.fetchJson("companion." + compLang + ".json").catch(function () { return null; })
+      : Promise.resolve(null);
+    Promise.all([S.fetchJson("companion.json"), compOvP]).then(function (pair) {
+      var data = mergeCompanionOverlay(pair[0], pair[1]);
       compData = data;
-      if (data && data.brakeNote && S.getCurrentLang() === "en") brakeP.textContent = data.brakeNote;
+      if (data && data.brakeNote && (compLang === "en" || pair[1])) brakeP.textContent = data.brakeNote;
       if (opts.caseId && !opts.room && Array.isArray(data.rooms)) {
         var hit = data.rooms.filter(function (x) { return x.caseId === opts.caseId; })[0];
         if (hit && hit.room) {
@@ -768,16 +811,16 @@
 
   function formatMarkdownCapsule(it, heading) {
     var lines = [
-      heading || ("### " + (it.title || "Untitled")),
-      "- **Room / Case:** " + (it.room || "general") + (it.caseId ? " · " + it.caseId : "") + (it.alias ? " · Alias: " + it.alias : ""),
-      "- **Sealed:** " + (it.sealedAt || "—") + " · **SHA-256:** `" + (it.sha256 || "unavailable") + "`",
-      "- **Sites:** " + ((it.sites || []).join(", ") || "—") + (it.falsifiers && it.falsifiers.length ? " · **Falsifiers:** " + it.falsifiers.join(", ") : "") + (it.refusals && it.refusals.length ? " · **Refusals:** " + it.refusals.join(", ") : ""),
-      "- **P1 World:** " + (it.p1 || ""),
-      "- **P2 Archive:** " + (it.p2 || ""),
-      "- **P3 Institution:** " + (it.p3 || "")
+      heading || ("### " + (it.title || S.mt("anagUntitled", "Untitled"))),
+      "- **" + S.mt("anagCapRoomCase", "Room / Case:") + "** " + (it.room || "general") + (it.caseId ? " · " + it.caseId : "") + (it.alias ? " · " + it.alias : ""),
+      "- **" + S.mt("anagCapSealed", "Sealed:") + "** " + (it.sealedAt || "—") + " · **SHA-256:** `" + (it.sha256 || "unavailable") + "`",
+      "- **" + S.mt("anagCapSites", "Sites:") + "** " + ((it.sites || []).join(", ") || "—") + (it.falsifiers && it.falsifiers.length ? " · **" + S.mt("anagFalsifiers", "Falsifiers") + ":** " + it.falsifiers.join(", ") : "") + (it.refusals && it.refusals.length ? " · **" + S.mt("anagRefusals", "Refusals") + ":** " + it.refusals.join(", ") : ""),
+      "- **" + S.mt("anagP1", "P1 World") + ":** " + (it.p1 || ""),
+      "- **" + S.mt("anagP2", "P2 Archive") + ":** " + (it.p2 || ""),
+      "- **" + S.mt("anagP3", "P3 Institution") + ":** " + (it.p3 || "")
     ];
-    if (it.indicatorFold) lines.push("- **Ex-Post Fold:** binding=" + it.indicatorFold.bindingAxis + ", S_epi=" + it.indicatorFold.sEpi + ", S_vital=" + it.indicatorFold.sVital + ", S_gov=" + it.indicatorFold.sGov + ", Θ_basin=" + it.indicatorFold.thetaBasin);
-    (it.reopenings || []).forEach(function (rp) { lines.push("> [Reopened " + rp.at + (rp.sha256 ? " · " + rp.sha256.slice(0, 12) : "") + "] " + rp.note); });
+    if (it.indicatorFold) lines.push("- **" + S.mt("anagCapExPostFold", "Ex-Post Fold:") + "** binding=" + it.indicatorFold.bindingAxis + ", S_epi=" + it.indicatorFold.sEpi + ", S_vital=" + it.indicatorFold.sVital + ", S_gov=" + it.indicatorFold.sGov + ", Θ_basin=" + it.indicatorFold.thetaBasin);
+    (it.reopenings || []).forEach(function (rp) { lines.push("> [" + S.mt("anagReopened", "Reopened") + " " + rp.at + (rp.sha256 ? " · " + rp.sha256.slice(0, 12) : "") + "] " + rp.note); });
     return lines.join("\n");
   }
 
@@ -1092,6 +1135,7 @@
     sanitizeCapsule: sanitizeCapsule,
     encodeShareCode: encodeShareCode,
     decodeShareCode: decodeShareCode,
-    analyzeCollectiveRoom: analyzeCollectiveRoom
+    analyzeCollectiveRoom: analyzeCollectiveRoom,
+    mergeCompanionOverlay: mergeCompanionOverlay
   });
 })();

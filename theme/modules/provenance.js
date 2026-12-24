@@ -41,6 +41,22 @@
     return out;
   }
 
+  function mergeLeanOverlay(base, overlay) {
+    if (!base || !overlay || typeof overlay !== "object" || Array.isArray(overlay)) return base;
+    var out = Object.assign({}, base);
+    if (overlay.planes && typeof overlay.planes === "object" && !Array.isArray(overlay.planes)) {
+      out._planes = overlay.planes;
+    }
+    if (Array.isArray(base.theorems) && overlay.featured && typeof overlay.featured === "object" && !Array.isArray(overlay.featured)) {
+      out.theorems = base.theorems.map(function (ln) {
+        if (!ln || !ln.thm) return ln;
+        var note = Object.prototype.hasOwnProperty.call(overlay.featured, ln.thm) ? overlay.featured[ln.thm] : null;
+        return (typeof note === "string" && note.trim()) ? Object.assign({}, ln, { note: note }) : ln;
+      });
+    }
+    return out;
+  }
+
   function loadProv() {
     var lang = typeof S.getCurrentLang === "function" ? S.getCurrentLang() : "en";
     if (provCachePromise && provCacheLang === lang) return provCachePromise;
@@ -150,11 +166,17 @@
 
     mdl.open(opener);
     pLean.textContent = S.mt("provLoading", "Loading provenance.json...");
+    var provLang = typeof S.getCurrentLang === "function" ? S.getCurrentLang() : "en";
+    var leanOvP = (provLang && provLang !== "en")
+      ? S.fetchJson("lean-proofs." + provLang + ".json").catch(function () { return null; })
+      : Promise.resolve(null);
     Promise.all([
       loadProv(),
-      S.fetchJson("lean-proofs.json").catch(function () { return null; })
+      S.fetchJson("lean-proofs.json").catch(function () { return null; }),
+      leanOvP
     ]).then(function (pair) {
-      var data = pair[0], leanCatalog = pair[1];
+      var data = pair[0], leanCatalog = mergeLeanOverlay(pair[1], pair[2]);
+      var planeLabels = (leanCatalog && leanCatalog._planes) || {};
       var ch = S.getChapterNum();
       pLean.innerHTML = "";
       var allTheorems = (leanCatalog && Array.isArray(leanCatalog.theorems) && leanCatalog.theorems.length)
@@ -219,7 +241,8 @@
           var card = S.makeEl("div", "stoch-bm-item" + (relevant ? " is-relevant" : ""));
           var head = S.makeEl("div", "stoch-prov-card-head");
           var titleWrap = S.makeEl("div", "stoch-lean-title-wrap");
-          titleWrap.appendChild(S.makeEl("strong", null, null, (ln.mod || "StochologyInvariants") + "." + ln.thm + " [" + ln.plane + "]" + (relevant ? " · " + S.mt("provActiveCh", "Active chapter") : "")));
+          var planeDisp = (planeLabels && Object.prototype.hasOwnProperty.call(planeLabels, ln.plane) && planeLabels[ln.plane]) ? planeLabels[ln.plane] : ln.plane;
+          titleWrap.appendChild(S.makeEl("strong", null, null, (ln.mod || "StochologyInvariants") + "." + ln.thm + " [" + planeDisp + "]" + (relevant ? " · " + S.mt("provActiveCh", "Active chapter") : "")));
           if (ln.module) {
             titleWrap.appendChild(S.makeEl("span", "stoch-lean-meta", null, ln.module + (ln.line ? ":" + ln.line : "")));
           }
@@ -376,6 +399,6 @@
   }
 
   if (!S.loadProvenance) S.loadProvenance = loadProv;
-  S.registerFeature("provenance", { openProofs: openProofs, loadProv: loadProv, mergeProvenanceOverlay: mergeProvenanceOverlay });
+  S.registerFeature("provenance", { openProofs: openProofs, loadProv: loadProv, mergeProvenanceOverlay: mergeProvenanceOverlay, mergeLeanOverlay: mergeLeanOverlay });
   loadProv().then(enhanceInlineCitations).catch(function () {});
 })();

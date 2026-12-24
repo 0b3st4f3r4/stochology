@@ -240,7 +240,7 @@
   function loadWasmCore() {
     if (corePromise) return corePromise;
     if (typeof BigInt !== "function" || typeof WebAssembly !== "object") {
-      return Promise.reject(new Error("WebAssembly/BigInt unavailable in this browser"));
+      return Promise.reject(new Error(S.mt("wasmUnavailable", "WebAssembly/BigInt unavailable in this browser")));
     }
     corePromise = window.fetch(S.getSiteRoot() + "assets/stoch_abi.wasm", { credentials: "same-origin" })
       .then(function (resp) {
@@ -526,9 +526,9 @@
       ["clocksMissing", "clocks_missing", S.mt("wasmFlagClocks", "Clocks missing")],
       ["govCorrupt", "gov_corrupt", S.mt("wasmFlagGov", "Governance corrupt")],
       ["vitalFloor", "vital_floor", S.mt("wasmFlagVital", "Vital floor breach")],
-      ["basinUnverified", "basin_unverified", S.mt("wasmSiteT7", "T7 Liab.") + " · basin_unverified"],
-      ["metisFirewallBreached", "metis_firewall_breached", S.mt("wasmSiteT3", "T3 Archive") + " · metis_firewall_breached"],
-      ["commitmentUnbonded", "commitment_unbonded", S.mt("wasmSiteT7", "T7 Liab.") + " · commitment_unbonded"]
+      ["basinUnverified", "basin_unverified", S.mt("wasmFlagBasin", "T7 · Unverified basin")],
+      ["metisFirewallBreached", "metis_firewall_breached", S.mt("wasmFlagMetis", "T3 · Firewall breached")],
+      ["commitmentUnbonded", "commitment_unbonded", S.mt("wasmFlagCommit", "T7 · Unbonded commitment")]
     ].forEach(function (fl) {
       var cb = S.makeEl("button", "stoch-quote-seg-btn", { type: "button", "aria-pressed": "false", title: fl[1] }, fl[2]);
       cb.addEventListener("click", function () {
@@ -542,9 +542,15 @@
     });
 
     var initWrap = S.makeEl("label", "stoch-wasm-field");
-    initWrap.appendChild(S.makeEl("span", null, null, "Initiative (0..=4)"));
-    var initSel = S.makeEl("select", null, { title: "initiative", "aria-label": "Initiative posture" });
-    [["0", "0 · None"], ["1", "1 · ReversibleProbe"], ["2", "2 · TempoManeuver"], ["3", "3 · MetisIsolation"], ["4", "4 · CredibleCommitment"]].forEach(function (opt) {
+    initWrap.appendChild(S.makeEl("span", null, null, S.mt("wasmInitiativeLbl", "Initiative (0..=4)")));
+    var initSel = S.makeEl("select", null, { title: "initiative", "aria-label": S.mt("wasmInitiativeAria", "Initiative posture") });
+    [
+      ["0", S.mt("wasmInit0", "0 · None")],
+      ["1", S.mt("wasmInit1", "1 · ReversibleProbe")],
+      ["2", S.mt("wasmInit2", "2 · TempoManeuver")],
+      ["3", S.mt("wasmInit3", "3 · MetisIsolation")],
+      ["4", S.mt("wasmInit4", "4 · CredibleCommitment")]
+    ].forEach(function (opt) {
       initSel.appendChild(S.makeEl("option", null, { value: opt[0] }, opt[1]));
     });
     initSel.value = String(curState.initiative || 0);
@@ -564,10 +570,20 @@
     [S.mt("wasmThBytes", "Bytes"), S.mt("wasmThField", "Field"), S.mt("wasmThRole", "Role")].forEach(function (h) { thr.appendChild(S.makeEl("th", null, null, h)); });
     thead.appendChild(thr); tbl.appendChild(thead);
     var tbody = S.makeEl("tbody");
+    var WIRE_ROLE_KEYS = ["wasmWireRole0", "wasmWireRole1", "wasmWireRole2", "wasmWireRole3", "wasmWireRole4", "wasmWireRole5", "wasmWireRole6", "wasmWireRole7", "wasmWireRole8", "wasmWireRole9"];
+    var REG_KEYS = ["wasmReg0", "wasmReg1", "wasmReg2", "wasmReg3", "wasmReg4", "wasmReg5"];
+    var VERD_KEYS = ["wasmVerd0", "wasmVerd1", "wasmVerd2", "wasmVerd3"];
+    var REAS_KEYS = [null, "wasmReas1", "wasmReas2", "wasmReas3", "wasmReas4", "wasmReas5"];
+    var AXIS_KEYS = ["wasmAxis0", "wasmAxis1", "wasmAxis2", "wasmAxis3"];
     WIRE_FIELDS.forEach(function (wf, wfIdx) {
       var tr = S.makeEl("tr");
       wf.forEach(function (c, cIdx) {
-        var txt = (wfIdx === WIRE_FIELDS.length - 1 && cIdx === 2) ? S.mt("wasmWireAbsent", "ARCHITECTURALLY ABSENT — ContingencyTape::new(0) in accept()") : c;
+        var txt = c;
+        if (cIdx === 2) {
+          txt = wfIdx === WIRE_FIELDS.length - 1
+            ? S.mt("wasmWireAbsent", "ARCHITECTURALLY ABSENT — ContingencyTape::new(0) in accept()")
+            : (WIRE_ROLE_KEYS[wfIdx] ? S.mt(WIRE_ROLE_KEYS[wfIdx], c) : c);
+        }
         tr.appendChild(S.makeEl("td", null, null, txt));
       });
       tbody.appendChild(tr);
@@ -600,20 +616,28 @@
       if (v === "Boundary") return "is-warn";
       return "is-err";
     }
+    function dispRegime(tag, raw) { return tag >= 0 && tag <= 5 ? S.mt(REG_KEYS[tag], REGIMES[tag]) : raw; }
+    function dispVerdict(tag, raw) { return tag >= 0 && tag <= 3 ? S.mt(VERD_KEYS[tag], VERDICTS[tag]) : raw; }
+    function dispReason(idx) { return idx >= 1 && idx <= 5 ? S.mt(REAS_KEYS[idx], REASONS[idx]) : (REASONS[idx] || idx); }
+    function dispAxis(raw) {
+      var idx = AXES.indexOf(raw);
+      return idx >= 0 ? S.mt(AXIS_KEYS[idx], raw) : raw;
+    }
     function runProbe() {
       if (!coreRef) return;
       var res = coreRef.evalState(curState);
       outBox.innerHTML = "";
       outBox.setAttribute("data-verdict", res.verdict.toLowerCase());
+      var vLbl = dispVerdict(res.aTag, res.verdict), rLbl = dispRegime(res.rTag, res.regime);
       var vRow = S.makeEl("div", "stoch-wasm-verdict-row");
-      vRow.appendChild(S.makeEl("span", "stoch-comp-badge " + verdictBadgeCls(res.verdict), null, "accept(): " + res.verdict + " (#" + res.aTag + ")"));
-      vRow.appendChild(S.makeEl("span", "stoch-comp-badge", null, "step(): " + res.regime));
+      vRow.appendChild(S.makeEl("span", "stoch-comp-badge " + verdictBadgeCls(res.verdict), null, "accept(): " + vLbl + " (#" + res.aTag + ")"));
+      vRow.appendChild(S.makeEl("span", "stoch-comp-badge", null, "step(): " + rLbl));
       var mGrid = S.makeEl("div", "stoch-wasm-metrics");
-      mGrid.appendChild(makeMetricTile(S.mt("wasmMetricVerdict", "accept() verdict"), res.verdict + " (tag=" + res.aTag + ")"));
-      mGrid.appendChild(makeMetricTile(S.mt("wasmMetricReason", "Reason"), REASONS[res.reason] || res.reason));
+      mGrid.appendChild(makeMetricTile(S.mt("wasmMetricVerdict", "accept() verdict"), vLbl + " (tag=" + res.aTag + ")"));
+      mGrid.appendChild(makeMetricTile(S.mt("wasmMetricReason", "Reason"), dispReason(res.reason)));
       mGrid.appendChild(makeMetricTile(S.mt("wasmMetricSite", "Site"), res.site === 0 ? "0" : ("T" + res.site)));
       mGrid.appendChild(makeMetricTile(S.mt("wasmMetricMargin", "Margin"), res.margin));
-      mGrid.appendChild(makeMetricTile(S.mt("wasmMetricRegime", "step() regime"), res.regime));
+      mGrid.appendChild(makeMetricTile(S.mt("wasmMetricRegime", "step() regime"), rLbl));
       mGrid.appendChild(makeMetricTile(S.mt("wasmMetricPayload", "Payload"), res.payload0));
       outBox.appendChild(vRow);
       outBox.appendChild(mGrid);
@@ -629,7 +653,7 @@
       foldList.innerHTML = "";
       triples.forEach(function (tr, idx) {
         var r = S.makeEl("div", "stoch-bm-item stoch-comp-row");
-        var txt = S.mt("wasmStepLbl", "Step") + " " + idx + ": E=" + tr.e + " V=" + tr.v + " G=" + tr.g + " Θ=" + tr.theta + (tr.absorbed ? " " + S.mt("wasmAbsorbedTag", "[ABSORBED]") : "") + " reserve=" + tr.reserve;
+        var txt = S.mt("wasmStepLbl", "Step") + " " + idx + ": E=" + tr.e + " V=" + tr.v + " G=" + tr.g + " Θ=" + tr.theta + (tr.absorbed ? " " + S.mt("wasmAbsorbedTag", "[ABSORBED]") : "") + " " + S.mt("wasmReserveLbl", "reserve=") + tr.reserve;
         r.appendChild(S.makeEl("span", "stoch-bm-local-note", null, txt));
         var remBtn = S.makeEl("button", "stoch-bm-mini-btn stoch-bm-del-btn", {
           type: "button",
@@ -653,12 +677,12 @@
           return;
         }
         var mGrid = S.makeEl("div", "stoch-wasm-metrics");
-        mGrid.appendChild(makeMetricTile(S.mt("wasmMetricBinding", "Binding axis"), d.bindingAxis));
+        mGrid.appendChild(makeMetricTile(S.mt("wasmMetricBinding", "Binding axis"), dispAxis(d.bindingAxis)));
         mGrid.appendChild(makeMetricTile("S_epi", d.sEpi));
         mGrid.appendChild(makeMetricTile("S_vital", d.sVital));
         mGrid.appendChild(makeMetricTile("S_gov", d.sGov));
         mGrid.appendChild(makeMetricTile("Θ_basin", d.thetaBasin));
-        mGrid.appendChild(makeMetricTile(S.mt("wasmMetricAbsorbed", "Absorbed"), String(d.absorbed)));
+        mGrid.appendChild(makeMetricTile(S.mt("wasmMetricAbsorbed", "Absorbed"), d.absorbed ? S.mt("wgYes", "yes") : S.mt("wgNo", "no")));
         mGrid.appendChild(makeMetricTile(S.mt("wasmMetricRuin", "Ruin step"), d.ruinStep));
         foldOut.appendChild(mGrid);
       }

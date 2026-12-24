@@ -157,7 +157,7 @@
     if (!mainEl) return;
     if (!mainEl.id) mainEl.id = "mdbook-content";
     if (!mainEl.hasAttribute("tabindex")) mainEl.setAttribute("tabindex", "-1");
-    document.body.insertBefore(makeEl("a", "stoch-skip-link", { href: "#" + mainEl.id }, "Skip to main content"), document.body.firstChild);
+    document.body.insertBefore(makeEl("a", "stoch-skip-link", { id: "stoch-skip-link", href: "#" + mainEl.id }, mt("skipToMain", "Skip to main content")), document.body.firstChild);
   }
 
   function buildEditionLabel(edition) {
@@ -426,7 +426,7 @@
         while (prev && !/^H[1-6]$/.test(prev.tagName)) {
           prev = prev.previousElementSibling;
         }
-        var label = prev ? extractRenderedText(prev) : "Specification table";
+        var label = prev ? extractRenderedText(prev) : mt("specTableAria", "Specification table");
         wrapper.setAttribute("aria-label", label);
         wrapper.setAttribute("data-stoch-auto-label", "true");
       }
@@ -569,7 +569,7 @@
             target.setAttribute("data-stoch-math-role", "true");
           }
           if (!target.hasAttribute("aria-label") && !target.hasAttribute("aria-labelledby")) {
-            target.setAttribute("aria-label", "Scrollable equation");
+            target.setAttribute("aria-label", mt("scrollEqAria", "Scrollable equation"));
             target.setAttribute("data-stoch-math-label", "true");
           }
           bindMathScrollWatcher(target);
@@ -2611,15 +2611,17 @@
     }
   }
 
-  var CIRCUIT_SITES = {
-    T1: { label: "T1 Framing", crossing: "P₃→P₂", axis: "epi", color: "var(--site-t1)" },
-    T2: { label: "T2 Severity", crossing: "P₂→P₁", axis: "epi", color: "var(--site-t2)" },
-    T3: { label: "T3 Archive", crossing: "P₁→P₂", axis: "epi", color: "var(--site-t3)" },
-    T4: { label: "T4 Formalization", crossing: "P₂→P₃", axis: "vital", color: "var(--site-t4)" },
-    T5: { label: "T5 Temporal", crossing: "P₁→P₃", axis: "vital", color: "var(--site-t5)" },
-    T6: { label: "T6 Performative", crossing: "P₃→P₁", axis: "gov", color: "var(--site-t6)" },
-    T7: { label: "T7 Liability", crossing: "Closure", axis: "gov", color: "var(--site-t7)" }
-  };
+  function getCircuitSites() {
+    return {
+      T1: { label: mt("mmT1", "T1 Framing"), crossing: "P₃→P₂", axis: "epi", color: "var(--site-t1)" },
+      T2: { label: mt("mmT2", "T2 Severity"), crossing: "P₂→P₁", axis: "epi", color: "var(--site-t2)" },
+      T3: { label: mt("mmT3", "T3 Archive"), crossing: "P₁→P₂", axis: "epi", color: "var(--site-t3)" },
+      T4: { label: mt("mmT4", "T4 Formalization"), crossing: "P₂→P₃", axis: "vital", color: "var(--site-t4)" },
+      T5: { label: mt("mmT5", "T5 Temporal"), crossing: "P₁→P₃", axis: "vital", color: "var(--site-t5)" },
+      T6: { label: mt("mmT6", "T6 Performative"), crossing: "P₃→P₁", axis: "gov", color: "var(--site-t6)" },
+      T7: { label: mt("mmT7", "T7 Liability"), crossing: mt("mmClosure", "Closure"), axis: "gov", color: "var(--site-t7)" }
+    };
+  }
 
   function svgEl(tag, attrs, text) {
     var el = document.createElementNS("http://www.w3.org/2000/svg", tag);
@@ -2635,6 +2637,7 @@
   }
 
   function buildCircuitMiniSvg(activeSet, primarySite) {
+    var CIRCUIT_SITES = getCircuitSites();
     var svg = svgEl("svg", {
       viewBox: "0 0 240 164",
       width: "240",
@@ -2762,9 +2765,9 @@
     );
 
     var planes = [
-      { cx: 120, cy: 26, label: "P₂ Archive", color: "var(--plane-e)", ty: 11 },
-      { cx: 46, cy: 134, label: "P₁ World", color: "var(--plane-v)", ty: 154 },
-      { cx: 194, cy: 134, label: "P₃ Inst.", color: "var(--plane-g)", ty: 154 }
+      { cx: 120, cy: 26, label: mt("mmP2Archive", "P₂ Archive"), color: "var(--plane-e)", ty: 11 },
+      { cx: 46, cy: 134, label: mt("mmP1World", "P₁ World"), color: "var(--plane-v)", ty: 154 },
+      { cx: 194, cy: 134, label: mt("mmP3Inst", "P₃ Inst."), color: "var(--plane-g)", ty: 154 }
     ];
     for (var p = 0; p < planes.length; p++) {
       var pl = planes[p];
@@ -2800,6 +2803,7 @@
 
   function injectCircuitMinimap(root) {
     if (!root || root.querySelector(".stoch-circuit-minimap")) return;
+    var CIRCUIT_SITES = getCircuitSites();
     var masthead = root.querySelector("figure.stoch-logo-figure");
     if (!masthead) return;
     var svg = masthead.querySelector("svg");
@@ -2848,7 +2852,7 @@
       mode = "part-v";
       var qIdx = chNum - 56;
       orderCode = matchedOrder || (qFileM ? (qFileM[1] + qFileM[2]).toUpperCase() : ("S" + (Math.floor(qIdx / 5) + 1) + "R" + ((qIdx % 5) + 1)));
-      chapterCode = chNum >= 0 ? "CH" + String(chNum) : "";
+      chapterCode = chNum >= 0 ? (mt("mmChPrefix", "CH") + String(chNum)) : "";
 
       var ariaQ = combinedMeta.match(/\b(S[1-7]R[1-5])\b/i);
       if (!bqMetaText && ariaQ) orderCode = ariaQ[1].toUpperCase();
@@ -2870,7 +2874,7 @@
 
       var fibM = bqMetaText.match(/(?:^|[\s·.])(\d+)\s+[^\n·(（]{1,28}[(（][^\d\n)）]*(\d+)[^\d\n)）]+(\d+)[^\n)）]*[)）]/);
       if (fibM) {
-        fiberText = fibM[1] + " triples (" + fibM[2] + " endo, " + fibM[3] + " exo)";
+        fiberText = fibM[1] + " " + mt("mmTriples", "triples") + " (" + fibM[2] + " " + mt("mmEndo", "endo") + ", " + fibM[3] + " " + mt("mmExo", "exo") + ")";
       }
 
       var hasE = false, hasV = false, hasG = false;
@@ -2884,17 +2888,17 @@
       if (hasG) activeList.push("T6", "T7");
     } else if (chNum >= 51 && chNum <= 57) {
       mode = "book-vii";
-      chapterCode = "CH" + String(chNum);
+      chapterCode = mt("mmChPrefix", "CH") + String(chNum);
       primarySite = "T" + String(chNum - 50);
       activeList = [primarySite];
     } else if (chNum >= 58 && chNum <= 64) {
       mode = "book-viii";
-      chapterCode = "CH" + String(chNum);
+      chapterCode = mt("mmChPrefix", "CH") + String(chNum);
       primarySite = "T" + String(chNum - 57);
       activeList = ["T1", "T2", "T3", "T4", "T5", "T6", "T7"];
     } else if (chNum >= 91 && chNum <= 97) {
       mode = "part-vi";
-      chapterCode = "CH" + String(chNum);
+      chapterCode = mt("mmChPrefix", "CH") + String(chNum);
       primarySite = "T" + String(chNum - 90);
       activeList = [primarySite];
     }
@@ -3348,8 +3352,6 @@
   function rewritePwaLinks() {
     if (typeof document === "undefined" || getCurrentLang() === "en") return;
     var siteRoot = getSiteRoot();
-    var manifestLink = document.querySelector('link[rel="manifest"]');
-    if (manifestLink) manifestLink.setAttribute("href", siteRoot + "manifest.webmanifest");
     var appleLink = document.querySelector('link[rel="apple-touch-icon"]');
     if (appleLink) appleLink.setAttribute("href", siteRoot + "icons/apple-touch-icon.png");
   }
@@ -4192,7 +4194,7 @@
     function open(anchorEl, fillFn, maxW, estH) {
       anchor = anchorEl;
       if (!pop) {
-        var popAttrs = { role: "dialog", "aria-label": ariaLabel || "Details" };
+        var popAttrs = { role: "dialog", "aria-label": ariaLabel || mt("detailsAria", "Details") };
         if (hasNativePop) popAttrs.popover = "auto";
         pop = makeEl("div", "stoch-prov-pop", popAttrs);
         document.body.appendChild(pop);
@@ -4369,6 +4371,14 @@
       if (bb) bb.setAttribute("aria-label", mt("bottomBarAria", "Chapter tools and navigation"));
       var fe = document.getElementById("stoch-focus-exit");
       if (fe) updateFocusExitLabel(fe);
+      var skipLink = document.getElementById("stoch-skip-link");
+      if (skipLink) skipLink.textContent = mt("skipToMain", "Skip to main content");
+      var existingMm = document.querySelector(".stoch-circuit-minimap");
+      if (existingMm && existingMm.parentNode) {
+        var mmRoot = existingMm.closest("main") || document;
+        existingMm.parentNode.removeChild(existingMm);
+        injectCircuitMinimap(mmRoot);
+      }
       loadModule("quote-bookmarks");
       loadModule("scholar-tools");
       loadModule("provenance");

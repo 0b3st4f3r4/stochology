@@ -188,7 +188,7 @@ def _hydrate_translations(root: Path, html_dir: Path, langs_spec: str) -> None:
             continue
         if not (editions_dir / f"{lang_dir.name}.tar.xz").is_file():
             continue
-        if (pwa_dir / "manifest.webmanifest").is_file():
+        if (pwa_dir / "manifest.webmanifest").is_file() and not (lang_dir / "manifest.webmanifest").is_file():
             shutil.copy2(pwa_dir / "manifest.webmanifest", lang_dir / "manifest.webmanifest")
         if (pwa_dir / "spectrum.js").is_file():
             shutil.copy2(pwa_dir / "spectrum.js", lang_dir / "spectrum.js")

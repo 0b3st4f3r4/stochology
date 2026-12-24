@@ -3144,6 +3144,230 @@ def _write_compact_json(path: Path, payload: object) -> None:
     path.write_text(json.dumps(payload, separators=(",", ":"), ensure_ascii=False), encoding="utf-8")
 
 
+STUDIO_I18N_DIR = ROOT / "translations" / "chrome" / "studio"
+
+
+def _load_studio_pack(lang: str) -> dict | None:
+    path = STUDIO_I18N_DIR / f"{lang}.json"
+    if not path.is_file():
+        return None
+    data = json.loads(path.read_text(encoding="utf-8"))
+    if not isinstance(data, dict):
+        raise RuntimeError(f"Invalid studio pack at {path}: expected JSON object")
+    return data
+
+
+def _extract_localized_summary_titles(lang: str) -> dict[str, str]:
+    """Parse translated SUMMARY.md from translations/editions/<lang>.tar.xz -> {html_file: title}."""
+    arc = ROOT / "translations" / "editions" / f"{lang}.tar.xz"
+    if not arc.is_file():
+        return {}
+    try:
+        with tarfile.open(arc, "r:xz") as tf:
+            f = tf.extractfile("SUMMARY.md")
+            if f is None:
+                return {}
+            text = f.read().decode("utf-8")
+    except (OSError, tarfile.TarError, UnicodeDecodeError):
+        return {}
+    out: dict[str, str] = {}
+    for line in text.splitlines():
+        m = re.search(r"\[([^\]]+)\]\(([^)]+)\)", line)
+        if not m:
+            continue
+        rel = m.group(2).lstrip("./")
+        if rel.endswith(".md"):
+            html_name = rel[:-3] + ".html"
+            out[html_name] = m.group(1).strip()
+    return out
+
+
+def _extract_localized_table_b1_regimes(lang: str) -> dict[str, str]:
+    """Parse Table B.1 regimes from translations/editions/<lang>.tar.xz -> {S1R1: regime}."""
+    arc = ROOT / "translations" / "editions" / f"{lang}.tar.xz"
+    if not arc.is_file():
+        return {}
+    try:
+        with tarfile.open(arc, "r:xz") as tf:
+            f = tf.extractfile("appendix-b-architecture-verification.md")
+            if f is None:
+                return {}
+            text = f.read().decode("utf-8")
+    except (OSError, tarfile.TarError, UnicodeDecodeError):
+        return {}
+    out: dict[str, str] = {}
+    for line in text.splitlines():
+        m = re.match(r"^\|\s*`?(S[1-7]R[1-5])`?\s*\|", line)
+        if not m:
+            continue
+        cells = _split_md_table_row(line)
+        if len(cells) >= 5:
+            out[m.group(1)] = _clean_md_inline(_HTML_EMPH_RE.sub("", cells[4])).strip()
+    return out
+
+
+def _localize_chapters_list(en_chapters: list[dict], summary_titles: dict[str, str]) -> list[dict]:
+    out: list[dict] = []
+    for ch in en_chapters:
+        item = dict(ch)
+        f = ch.get("file", "")
+        if f in summary_titles:
+            m_num = re.match(r"^(\d{2})-", f)
+            item["label"] = f"{m_num.group(1)} · {summary_titles[f]}" if m_num else summary_titles[f]
+        out.append(item)
+    return out
+
+
+def _localize_evidence_list(en_evidence: list[dict], prov_overlay: dict | None, en_prov: dict) -> list[dict]:
+    ledger_by_key: dict[str, list[dict]] = {}
+    if prov_overlay:
+        for row in prov_overlay.get("ledger", []):
+            k = row.get("k")
+            if k:
+                ledger_by_key.setdefault(k, []).append(row)
+    en_ledger_by_key: dict[str, list[dict]] = {}
+    for row in en_prov.get("ledger", []):
+        k = extract_claim_source_key(row.get("source", ""))
+        if k:
+            en_ledger_by_key.setdefault(k, []).append(row)
+    out: list[dict] = []
+    for ev in en_evidence:
+        item = dict(ev)
+        sk = ev.get("sourceKey", "")
+        tr_rows = ledger_by_key.get(sk, [])
+        en_rows = en_ledger_by_key.get(sk, [])
+        if tr_rows and len(tr_rows) == 1:
+            item["claim"] = tr_rows[0]["claim"]
+            item["report"] = tr_rows[0]["report"]
+        elif tr_rows and len(tr_rows) == len(en_rows):
+            for e_row, t_row in zip(en_rows, tr_rows):
+                if e_row.get("claim") == ev.get("claim"):
+                    item["claim"] = t_row["claim"]
+                    item["report"] = t_row["report"]
+                    break
+        out.append(item)
+    return out
+
+
+def build_atlas_i18n_overlays(en_atlas: dict) -> dict[str, dict]:
+    """Build localized atlas.<lang>.json overlays from studio packs and Table B.1."""
+    if not STUDIO_I18N_DIR.is_dir():
+        return {}
+    overlays: dict[str, dict] = {}
+    for pack_path in sorted(STUDIO_I18N_DIR.glob("*.json")):
+        lang = pack_path.stem
+        pack = _load_studio_pack(lang)
+        if not pack or "atlas" not in pack:
+            continue
+        sec = pack["atlas"]
+        strata = sec.get("strata", {})
+        b1_regimes = _extract_localized_table_b1_regimes(lang)
+        orders_ov: dict[str, dict[str, str]] = {}
+        for o in en_atlas.get("orders", []):
+            oid = o["order"]
+            reg = b1_regimes.get(oid) or o.get("regime", "")
+            st_lbl = strata.get(o["stratum"], o["stratum"])
+            orders_ov[oid] = {"name": f"{st_lbl} · {reg}", "regime": reg}
+        overlays[lang] = {
+            "orders": orders_ov,
+            "doors": dict(sec.get("doors", {})),
+            "timeline": dict(sec.get("timeline", {})),
+        }
+    return overlays
+
+
+def build_companion_i18n_overlays(
+    en_comp: dict, en_prov: dict, prov_overlays: dict[str, dict]
+) -> dict[str, dict]:
+    """Build localized companion.<lang>.json overlays from studio packs, SUMMARY.md, and Appendix D."""
+    if not STUDIO_I18N_DIR.is_dir():
+        return {}
+    overlays: dict[str, dict] = {}
+    for pack_path in sorted(STUDIO_I18N_DIR.glob("*.json")):
+        lang = pack_path.stem
+        pack = _load_studio_pack(lang)
+        if not pack or "companion" not in pack:
+            continue
+        sec = pack["companion"]
+        sum_titles = _extract_localized_summary_titles(lang)
+        prov_ov = prov_overlays.get(lang)
+        rooms_ov: dict[str, dict] = {}
+        sec_rooms = sec.get("rooms", {})
+        for rm in en_comp.get("rooms", []):
+            rid = rm["room"]
+            r_tr = dict(sec_rooms.get(rid, {}))
+            if rm.get("chapters"):
+                r_tr["chapters"] = _localize_chapters_list(rm["chapters"], sum_titles)
+            if rm.get("evidence"):
+                r_tr["evidence"] = _localize_evidence_list(rm["evidence"], prov_ov, en_prov)
+            rooms_ov[rid] = r_tr
+        overlays[lang] = {
+            "brakeNote": sec.get("brakeNote", ""),
+            "falsifiers": dict(sec.get("falsifiers", {})),
+            "refusals": dict(sec.get("refusals", {})),
+            "brakes": dict(sec.get("brakes", {})),
+            "rooms": rooms_ov,
+        }
+    return overlays
+
+
+def build_wargame_i18n_overlays(
+    en_wg: dict, en_prov: dict, prov_overlays: dict[str, dict]
+) -> dict[str, dict]:
+    """Build and Brake-4-validate localized wargame.<lang>.json overlays."""
+    if not STUDIO_I18N_DIR.is_dir():
+        return {}
+    overlays: dict[str, dict] = {}
+    for pack_path in sorted(STUDIO_I18N_DIR.glob("*.json")):
+        lang = pack_path.stem
+        pack = _load_studio_pack(lang)
+        if not pack or "wargame" not in pack:
+            continue
+        sec = pack["wargame"]
+        sum_titles = _extract_localized_summary_titles(lang)
+        prov_ov = prov_overlays.get(lang)
+        arenas_ov: dict[str, dict] = {}
+        sec_arenas = sec.get("arenas", {})
+        for arena in en_wg.get("arenas", []):
+            aid = arena["id"]
+            a_tr = dict(sec_arenas.get(aid, {}))
+            if arena.get("chapters"):
+                a_tr["chapters"] = _localize_chapters_list(arena["chapters"], sum_titles)
+            if arena.get("evidence"):
+                a_tr["evidence"] = _localize_evidence_list(arena["evidence"], prov_ov, en_prov)
+            arenas_ov[aid] = a_tr
+        payload = {
+            "brakeNote": sec.get("brakeNote", ""),
+            "arenas": arenas_ov,
+        }
+        _scan_wargame_brake4(payload)
+        overlays[lang] = payload
+    return overlays
+
+
+def build_lean_i18n_overlays(en_lean: dict) -> dict[str, dict]:
+    """Build localized lean-proofs.<lang>.json overlays (planes + 12 featured theorem notes)."""
+    if not STUDIO_I18N_DIR.is_dir():
+        return {}
+    feat_ids = {t["thm"] for t in en_lean.get("theorems", []) if t.get("featured")}
+    overlays: dict[str, dict] = {}
+    for pack_path in sorted(STUDIO_I18N_DIR.glob("*.json")):
+        lang = pack_path.stem
+        pack = _load_studio_pack(lang)
+        if not pack or "lean" not in pack:
+            continue
+        sec = pack["lean"]
+        feat_map = dict(sec.get("featured", {}))
+        missing = sorted(t for t in feat_ids if not str(feat_map.get(t, "")).strip())
+        if missing:
+            raise RuntimeError(f"lean overlay {lang} missing featured theorem note(s): {missing}")
+        overlays[lang] = {
+            "planes": dict(sec.get("planes", {})),
+            "featured": feat_map,
+        }
+    return overlays
+
+
 def hydrate_book(out_dir: Path, *, build_wasm: bool = False, optimize_plates: bool = True) -> dict[str, int]:
     """Hydrate a rendered mdBook directory with shell assets, modules, JSON indexes, and WASM."""
     out = out_dir.resolve()
@@ -3180,8 +3404,29 @@ def hydrate_book(out_dir: Path, *, build_wasm: bool = False, optimize_plates: bo
             continue
         if not (lang_dir / "index.html").is_file():
             continue
+        manifest_dst = lang_dir / "manifest.webmanifest"
+        if not manifest_dst.is_file():
+            chrome_path = ROOT / "translations" / "chrome" / f"{lang_dir.name}.json"
+            if chrome_path.is_file():
+                checks_dir = str(ROOT / ".github" / "checks")
+                if checks_dir not in sys.path:
+                    sys.path.insert(0, checks_dir)
+                import build_translated_pdfs as _btp
+                _chrome_data = json.loads(chrome_path.read_text(encoding="utf-8"))
+                _summary_txt = ""
+                _arc = ROOT / "translations" / "editions" / f"{lang_dir.name}.tar.xz"
+                if _arc.is_file():
+                    try:
+                        with tarfile.open(_arc, "r:xz") as _tf:
+                            _sf = _tf.extractfile("SUMMARY.md")
+                            if _sf is not None:
+                                _summary_txt = _sf.read().decode("utf-8")
+                    except (OSError, tarfile.TarError, UnicodeDecodeError):
+                        _summary_txt = ""
+                _write_compact_json(manifest_dst, _btp.build_localized_manifest(lang_dir.name, _chrome_data, _summary_txt))
+            elif (pwa_dir / "manifest.webmanifest").is_file():
+                shutil.copy2(pwa_dir / "manifest.webmanifest", manifest_dst)
         for src_p, dst_name in (
-            (pwa_dir / "manifest.webmanifest", "manifest.webmanifest"),
             (pwa_dir / "spectrum.js", "spectrum.js"),
             (THEME_DIR / "favicon.svg", "favicon.svg"),
         ):
@@ -3200,14 +3445,27 @@ def hydrate_book(out_dir: Path, *, build_wasm: bool = False, optimize_plates: bo
     # 3. Deterministic JSON indexes
     data_out = out / "assets" / "data"
     data_out.mkdir(parents=True, exist_ok=True)
-    _write_compact_json(data_out / "atlas.json", build_atlas_json())
+    atlas_data = build_atlas_json()
+    _write_compact_json(data_out / "atlas.json", atlas_data)
+    for ov_lang, ov_payload in build_atlas_i18n_overlays(atlas_data).items():
+        _write_compact_json(data_out / f"atlas.{ov_lang}.json", ov_payload)
     prov_data = build_provenance_json()
     _write_compact_json(data_out / "provenance.json", prov_data)
-    for ov_lang, ov_payload in build_provenance_i18n_overlays(prov_data).items():
+    prov_overlays = build_provenance_i18n_overlays(prov_data)
+    for ov_lang, ov_payload in prov_overlays.items():
         _write_compact_json(data_out / f"provenance.{ov_lang}.json", ov_payload)
-    _write_compact_json(data_out / "lean-proofs.json", build_lean_proofs_json())
-    _write_compact_json(data_out / "companion.json", build_companion_json(prov_data))
-    _write_compact_json(data_out / "wargame.json", build_wargame_json(prov_data))
+    lean_data = build_lean_proofs_json()
+    _write_compact_json(data_out / "lean-proofs.json", lean_data)
+    for ov_lang, ov_payload in build_lean_i18n_overlays(lean_data).items():
+        _write_compact_json(data_out / f"lean-proofs.{ov_lang}.json", ov_payload)
+    comp_data = build_companion_json(prov_data)
+    _write_compact_json(data_out / "companion.json", comp_data)
+    for ov_lang, ov_payload in build_companion_i18n_overlays(comp_data, prov_data, prov_overlays).items():
+        _write_compact_json(data_out / f"companion.{ov_lang}.json", ov_payload)
+    wg_data = build_wargame_json(prov_data)
+    _write_compact_json(data_out / "wargame.json", wg_data)
+    for ov_lang, ov_payload in build_wargame_i18n_overlays(wg_data, prov_data, prov_overlays).items():
+        _write_compact_json(data_out / f"wargame.{ov_lang}.json", ov_payload)
 
     # 4. Normative WASM binary (shipped-shape stripped symbols, <= 16 KiB)
     if build_wasm or not WASM_TARGET.is_file() or WASM_TARGET.stat().st_size > WASM_BUDGET:

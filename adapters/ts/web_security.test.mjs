@@ -1921,6 +1921,7 @@ test("mathjax.js enhanceResponsiveMath marks overflowing display/inline math, sk
     window: {
       getComputedStyle: (el) => (el === hostP ? { paddingLeft: "10px", paddingRight: "10px" } : null),
     },
+    mt: (_k, fb, v) => (v !== undefined ? String(fb).replace("{v}", String(v)) : fb),
     injectMathJaxScript: () => Promise.resolve({ typesetPromise: async () => {} }),
     enqueueMathTypeset: (fn) => fn(),
   });
@@ -2687,14 +2688,16 @@ test("mathjax.js injectCircuitMinimap handles canonical-64 Book VII/VIII and leg
       querySelector: (sel) => (sel === "figure.stoch-logo-figure" ? masthead : null),
       querySelectorAll: (sel) => (sel === "blockquote" ? bqTexts.map((t) => ({ textContent: t })) : []),
     };
+    const circuitSites = {
+      T1: { axis: "epi", label: "T1", crossing: "c1" }, T2: { axis: "epi", label: "T2", crossing: "c2" },
+      T3: { axis: "epi", label: "T3", crossing: "c3" }, T4: { axis: "vital", label: "T4", crossing: "c4" },
+      T5: { axis: "vital", label: "T5", crossing: "c5" }, T6: { axis: "gov", label: "T6", crossing: "c6" },
+      T7: { axis: "gov", label: "T7", crossing: "c7" },
+    };
     const ctx = vm.createContext({
       Array, Object, String, Math, parseInt,
-      CIRCUIT_SITES: {
-        T1: { axis: "epi", label: "T1", crossing: "c1" }, T2: { axis: "epi", label: "T2", crossing: "c2" },
-        T3: { axis: "epi", label: "T3", crossing: "c3" }, T4: { axis: "vital", label: "T4", crossing: "c4" },
-        T5: { axis: "vital", label: "T5", crossing: "c5" }, T6: { axis: "gov", label: "T6", crossing: "c6" },
-        T7: { axis: "gov", label: "T7", crossing: "c7" },
-      },
+      CIRCUIT_SITES: circuitSites,
+      getCircuitSites: () => circuitSites,
       getCurrentPageFile: () => pageFile,
       getChapterNum: () => chNum,
       buildCircuitMiniSvg: (activeSet, primarySite) => makeNode("svg", "", { active: Object.keys(activeSet).join(","), primary: primarySite }),
@@ -3814,4 +3817,177 @@ test("remediation regressions: wasm-lab exPost/Symbol/Map/getter, scholar-tools 
   swMsgListeners[0]({ data: { type: "CACHE_COMPLETE", cachedPages: 0 } });
   assert.equal(pwaState.cachedPages, 0);
   assert.equal(pwaState.caching, false);
+});
+
+test("12-language localization: overlay mergers, non-EN fetch gating, offline filter, manifest preservation, and prologue parity", async () => {
+  const i18nCode = await readFile(join(root, "theme/modules/i18n.js"), "utf8");
+  const i18nCtx = vm.createContext({ window: {} });
+  vm.runInContext(i18nCode, i18nCtx);
+  const dict = i18nCtx.window.__stochI18n;
+  for (const lang of ["pt-BR", "es", "zh-CN", "hi", "ru", "ar", "af", "fr", "it", "de", "ja"]) {
+    assert.equal(dict[lang].helpArchPrologue.includes("Aim Among Mirrors"), false, `${lang}.helpArchPrologue leaked English`);
+  }
+
+  // Helper to load a module with controllable lang & fetch log
+  async function loadWithLang(relPath, featName, lang, fetchMap) {
+    const code = await readFile(join(root, relPath), "utf8");
+    const feats = {};
+    const fetched = [];
+    const ctx = vm.createContext({
+      window: {
+        __stochShell: {
+          getCurrentLang: () => lang,
+          getSiteRoot: () => "/",
+          getCurrentPageFile: () => "index.html",
+          getChapterNum: () => 1,
+          mt: (k, fb, v) => {
+            const raw = (dict[lang] && dict[lang][k]) || fb || k;
+            return v !== undefined ? String(raw).replace("{v}", String(v)) : raw;
+          },
+          makeEl: (tag, cls, attrs, text) => ({
+            tag, cls: cls || "", attrs: { ...(attrs || {}) }, children: [],
+            textContent: text !== undefined ? String(text) : "",
+            appendChild(c) { this.children.push(c); return c; },
+            addEventListener() {}, setAttribute() {}, getAttribute() { return null; },
+          }),
+          readJson: (_k, fb) => fb, writeJson() {}, chapterHref: (f) => "./" + f,
+          fetchJson: async (name) => {
+            fetched.push(name);
+            if (Object.prototype.hasOwnProperty.call(fetchMap, name)) return fetchMap[name];
+            throw new Error("404 " + name);
+          },
+          loadModule: async () => ({ loadWasmCore: async () => ({}) }),
+          registerFeature: (n, api) => { feats[n] = api; },
+          createTabbedModal: (o) => {
+            const panels = {};
+            for (const [id] of o.tabs) panels[id] = { innerHTML: "", textContent: "", appendChild() {} };
+            return { mdl: { open() {}, close() {} }, panels, activate() {} };
+          },
+          onStorageReady() {},
+        },
+        crypto: null,
+        localStorage: { getItem: () => null },
+      },
+      document: { querySelector: () => null, querySelectorAll: () => [], getElementById: () => null },
+      Array, Object, String, Number, Math, Date, JSON, Promise, RegExp, Error, TextEncoder, TextDecoder, URL,
+      setTimeout, clearTimeout,
+    });
+    vm.runInContext(code, ctx);
+    return { api: feats[featName], fetched };
+  }
+
+  // wargame.mergeWargameOverlay updates text only and never mutates ABI numbers
+  const { api: wg } = await loadWithLang("theme/modules/wargame.js", "wargame", "pt-BR", {});
+  const wgBase = {
+    brakeNote: "EN note",
+    arenas: [{
+      id: "a1", book: "I", title: "EN Title", subtitle: "EN Sub", predicament: "EN Pred",
+      baseState: { guard: [1, 2, 3, 4, 5, 6, 7] },
+      turns: [{ title: "T1", situation: "Sit", choices: [{ id: "c1", label: "EN L", axis: "E", brief: "EN B", outcomeNote: "EN O", statePatch: { l: 10 }, triple: { e: 1, v: 2, g: 3, theta: 4, absorbed: 0, reserve: 5 } }] }],
+    }],
+  };
+  const wgMerged = wg.mergeWargameOverlay(wgBase, {
+    brakeNote: "PT note",
+    arenas: {
+      a1: {
+        title: "PT Title", baseState: { guard: [9, 9, 9, 9, 9, 9, 9] },
+        turns: [{ title: "PT T1", situation: "PT Sit", choices: { c1: { label: "PT L", brief: "PT B", statePatch: { l: 999 }, triple: { e: 999 } } } }],
+      },
+    },
+  });
+  assert.equal(wgMerged.brakeNote, "PT note");
+  assert.equal(wgMerged.arenas[0].title, "PT Title");
+  assert.deepEqual(wgMerged.arenas[0].baseState.guard, [1, 2, 3, 4, 5, 6, 7]);
+  assert.equal(wgMerged.arenas[0].turns[0].choices[0].label, "PT L");
+  assert.equal(wgMerged.arenas[0].turns[0].choices[0].statePatch.l, 10);
+  assert.equal(wgMerged.arenas[0].turns[0].choices[0].triple.e, 1);
+
+  // anagnorisis.mergeCompanionOverlay
+  const { api: anag } = await loadWithLang("theme/modules/anagnorisis.js", "anagnorisis", "pt-BR", {});
+  const compMerged = anag.mergeCompanionOverlay(
+    { brakeNote: "EN", falsifiers: [{ id: "F1", name: "EN F1", summary: "S" }], rooms: [{ room: "S1", anchor: "T5*", title: "EN R1", prompts: { p1: "EN P1" }, defaultSites: ["T5"] }] },
+    { brakeNote: "PT", falsifiers: { F1: { name: "PT F1" } }, rooms: { S1: { title: "PT R1", defaultSites: ["T1"], prompts: { p1: "PT P1" } } } }
+  );
+  assert.equal(compMerged.brakeNote, "PT");
+  assert.equal(compMerged.falsifiers[0].name, "PT F1");
+  assert.equal(compMerged.rooms[0].title, "PT R1");
+  assert.equal(compMerged.rooms[0].prompts.p1, "PT P1");
+  assert.deepEqual(compMerged.rooms[0].defaultSites, ["T5"]);
+
+  // atlas.loadAtlas fetches overlay only for non-EN
+  const enAtlas = await loadWithLang("theme/modules/atlas.js", "atlas", "en", { "atlas.json": { orders: [{ order: "S1R1", name: "EN", regime: "EN R" }], doors: [{ id: "d1", title: "EN D1" }], timeline: [{ site: "T1", title: "EN T1", note: "EN N" }] } });
+  await enAtlas.api.loadAtlas();
+  assert.deepEqual(enAtlas.fetched, ["atlas.json"]);
+  const ptAtlas = await loadWithLang("theme/modules/atlas.js", "atlas", "pt-BR", {
+    "atlas.json": { orders: [{ order: "S1R1", name: "EN", regime: "EN R", triple: ["T1"] }], doors: [{ id: "d1", title: "EN D1" }], timeline: [{ site: "T1", title: "EN T1", note: "EN N" }] },
+    "atlas.pt-BR.json": { orders: { S1R1: { name: "PT", regime: "PT R", triple: ["T7"] } }, doors: { d1: "PT D1" }, timeline: { T1: { title: "PT T1", note: "PT N" } } },
+  });
+  const ptLoaded = await ptAtlas.api.loadAtlas();
+  assert.deepEqual(ptAtlas.fetched.sort(), ["atlas.json", "atlas.pt-BR.json"]);
+  assert.equal(ptLoaded.orders[0].name, "PT");
+  assert.deepEqual(ptLoaded.orders[0].triple, ["T1"]);
+  assert.equal(ptLoaded.doors[0].title, "PT D1");
+  assert.equal(ptLoaded.timeline[0].title, "PT T1");
+
+  // provenance.mergeLeanOverlay
+  const { api: prov } = await loadWithLang("theme/modules/provenance.js", "provenance", "pt-BR", { "provenance.json": { sources: {}, glossary: [], symbols: [], ledger: [] } });
+  const leanMerged = prov.mergeLeanOverlay(
+    { theorems: [{ thm: "seven_guard_sites", plane: "All", note: "EN note" }] },
+    { planes: { All: "Todos" }, featured: { seven_guard_sites: "PT note" } }
+  );
+  assert.equal(leanMerged._planes.All, "Todos");
+  assert.equal(leanMerged.theorems[0].note, "PT note");
+
+  // mathjax.js rewritePwaLinks preserves local manifest.webmanifest on non-EN editions
+  const mathSrc = await readFile(join(root, "mathjax.js"), "utf8");
+  const rwMatch = mathSrc.match(/function rewritePwaLinks\(\)[\s\S]*?\n  \}/);
+  assert.ok(rwMatch);
+  const manifestAttrs = { href: "./manifest.webmanifest" };
+  const appleAttrs = { href: "./icons/apple-touch-icon.png" };
+  const rwCtx = vm.createContext({
+    getCurrentLang: () => "pt-BR",
+    getSiteRoot: () => "../",
+    document: {
+      querySelector: (sel) => {
+        if (sel === 'link[rel="manifest"]') return { setAttribute: (k, v) => { manifestAttrs[k] = v; } };
+        if (sel === 'link[rel="apple-touch-icon"]') return { setAttribute: (k, v) => { appleAttrs[k] = v; } };
+        return null;
+      },
+    },
+  });
+  vm.runInContext(rwMatch[0], rwCtx);
+  rwCtx.rewritePwaLinks();
+  assert.equal(manifestAttrs.href, "./manifest.webmanifest");
+  assert.equal(appleAttrs.href, "../icons/apple-touch-icon.png");
+
+  // pwa-studio.js collectBookUrlsForOffline keeps only active language overlays
+  const pwaCode = await readFile(join(root, "theme/modules/pwa-studio.js"), "utf8");
+  const pwaMatch = pwaCode.match(/function collectBookUrlsForOffline\(\)[\s\S]*?\n  \}/);
+  assert.ok(pwaMatch);
+  const offCtx = vm.createContext({
+    S: { getCurrentLang: () => "pt-BR", getSiteRoot: () => "../" },
+    URL,
+    document: { querySelectorAll: () => [] },
+    window: {
+      location: { href: "https://stochology.org/pt-BR/index.html", origin: "https://stochology.org" },
+      fetch: async () => ({
+        ok: true,
+        json: async () => ({
+          assets: [
+            "assets/data/atlas.json",
+            "assets/data/atlas.pt-BR.json",
+            "assets/data/atlas.ja.json",
+            "assets/data/wargame.ar.json",
+            "assets/data/wargame.pt-BR.json",
+          ],
+        }),
+      }),
+    },
+  });
+  vm.runInContext(pwaMatch[0], offCtx);
+  const collected = await offCtx.collectBookUrlsForOffline();
+  assert.equal(collected.includes("https://stochology.org/assets/data/atlas.pt-BR.json"), true);
+  assert.equal(collected.includes("https://stochology.org/assets/data/wargame.pt-BR.json"), true);
+  assert.equal(collected.includes("https://stochology.org/assets/data/atlas.ja.json"), false);
+  assert.equal(collected.includes("https://stochology.org/assets/data/wargame.ar.json"), false);
 });

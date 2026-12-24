@@ -5,7 +5,60 @@
 
   var VISIT_KEY = "stoch-visited-v1";
   var STRATA = ["S1", "S2", "S3", "S4", "S5", "S6", "S7"];
-  var state = { graphMode: "g1", siteFilter: "", doorFilter: "", selected: "S1R1", data: null };
+  var state = { graphMode: "g1", siteFilter: "", doorFilter: "", selected: "S1R1", data: null, dataLang: "" };
+  var atlasCacheLang = "", atlasCachePromise = null;
+
+  function hasUnsafeProtoKey(obj) {
+    return !!obj && typeof obj === "object" && (Object.prototype.hasOwnProperty.call(obj, "__proto__") || Object.prototype.hasOwnProperty.call(obj, "constructor") || Object.prototype.hasOwnProperty.call(obj, "prototype"));
+  }
+
+  function mergeAtlasOverlay(base, overlay) {
+    if (!base || !overlay || typeof overlay !== "object" || Array.isArray(overlay) || hasUnsafeProtoKey(overlay)) return base;
+    var out = Object.assign({}, base);
+    if (Array.isArray(base.orders) && overlay.orders && typeof overlay.orders === "object" && !Array.isArray(overlay.orders) && !hasUnsafeProtoKey(overlay.orders)) {
+      out.orders = base.orders.map(function (o) {
+        var ov = o && Object.prototype.hasOwnProperty.call(overlay.orders, o.order) ? overlay.orders[o.order] : null;
+        if (!ov || typeof ov !== "object" || Array.isArray(ov) || hasUnsafeProtoKey(ov)) return o;
+        var no = Object.assign({}, o);
+        if (typeof ov.name === "string" && ov.name.trim()) no.name = ov.name;
+        if (typeof ov.regime === "string" && ov.regime.trim()) no.regime = ov.regime;
+        return no;
+      });
+    }
+    if (Array.isArray(base.doors) && overlay.doors && typeof overlay.doors === "object" && !Array.isArray(overlay.doors) && !hasUnsafeProtoKey(overlay.doors)) {
+      out.doors = base.doors.map(function (d) {
+        var title = d && Object.prototype.hasOwnProperty.call(overlay.doors, d.id) ? overlay.doors[d.id] : null;
+        return (typeof title === "string" && title.trim()) ? Object.assign({}, d, { title: title }) : d;
+      });
+    }
+    if (Array.isArray(base.timeline) && overlay.timeline && typeof overlay.timeline === "object" && !Array.isArray(overlay.timeline) && !hasUnsafeProtoKey(overlay.timeline)) {
+      out.timeline = base.timeline.map(function (w) {
+        var ovW = w && Object.prototype.hasOwnProperty.call(overlay.timeline, w.site) ? overlay.timeline[w.site] : null;
+        if (!ovW || typeof ovW !== "object" || Array.isArray(ovW) || hasUnsafeProtoKey(ovW)) return w;
+        var nw = Object.assign({}, w);
+        if (typeof ovW.title === "string" && ovW.title.trim()) nw.title = ovW.title;
+        if (typeof ovW.note === "string" && ovW.note.trim()) nw.note = ovW.note;
+        return nw;
+      });
+    }
+    return out;
+  }
+
+  function loadAtlas() {
+    var lang = typeof S.getCurrentLang === "function" ? S.getCurrentLang() : "en";
+    if (atlasCachePromise && atlasCacheLang === lang) return atlasCachePromise;
+    atlasCacheLang = lang;
+    var ovP = (lang && lang !== "en")
+      ? S.fetchJson("atlas." + lang + ".json").catch(function () { return null; })
+      : Promise.resolve(null);
+    atlasCachePromise = Promise.all([S.fetchJson("atlas.json"), ovP]).then(function (pair) {
+      return mergeAtlasOverlay(pair[0], pair[1]);
+    }).catch(function (err) {
+      atlasCachePromise = null;
+      throw err;
+    });
+    return atlasCachePromise;
+  }
 
   function readVisited() {
     var v = S.readJson(VISIT_KEY, {});
@@ -268,8 +321,8 @@
         card.appendChild(S.makeEl("p", "stoch-bm-local-note", null, w.note));
         var links = S.makeEl("div", "stoch-quote-seg-row");
         var isCanon = w.laminar < 65;
-        var a1 = S.makeEl("a", "stoch-bm-mini-btn", { href: S.chapterHref(w.laminarFile) }, isCanon ? ("Book VII · " + S.mt("atlasChShort", "Ch. {v}", w.laminar) + " (Laminar)") : S.mt("atlasLaminar", "Part VI · Ch. {v} (Laminar)", w.laminar));
-        var a2 = S.makeEl("a", "stoch-bm-mini-btn", { href: S.chapterHref(w.superFile) }, isCanon ? ("Book VIII · " + S.mt("atlasChShort", "Ch. {v}", w.superposed) + " (Superposed)") : S.mt("atlasSuperposed", "Part VII · Ch. {v} (Superposed)", w.superposed));
+        var a1 = S.makeEl("a", "stoch-bm-mini-btn", { href: S.chapterHref(w.laminarFile) }, isCanon ? S.mt("atlasBookVIILaminar", "Book VII · Ch. {v} (Laminar)", w.laminar) : S.mt("atlasLaminar", "Part VI · Ch. {v} (Laminar)", w.laminar));
+        var a2 = S.makeEl("a", "stoch-bm-mini-btn", { href: S.chapterHref(w.superFile) }, isCanon ? S.mt("atlasBookVIIISuper", "Book VIII · Ch. {v} (Superposed)", w.superposed) : S.mt("atlasSuperposed", "Part VII · Ch. {v} (Superposed)", w.superposed));
         a1.addEventListener("click", function () { mdl.close(); });
         a2.addEventListener("click", function () { mdl.close(); });
         links.appendChild(a1); links.appendChild(a2);
@@ -279,10 +332,12 @@
     }
 
     mdl.open(opener);
-    if (state.data) { renderAll(); return; }
+    var curLang = typeof S.getCurrentLang === "function" ? S.getCurrentLang() : "en";
+    if (state.data && state.dataLang === curLang) { renderAll(); return; }
     svgWrap.textContent = S.mt("atlasLoading", "Loading 35-quotient graph...");
-    S.fetchJson("atlas.json").then(function (d) {
+    loadAtlas().then(function (d) {
       state.data = d;
+      state.dataLang = curLang;
       populateDoors(d);
       renderAll();
     }).catch(function () { svgWrap.textContent = S.mt("atlasLoadErr", "Could not load atlas.json"); });
@@ -290,5 +345,5 @@
 
   if (S.onStorageReady) S.onStorageReady(recordCurrentVisit);
   else recordCurrentVisit();
-  S.registerFeature("atlas", { openAtlas: openAtlas, recordCurrentVisit: recordCurrentVisit });
+  S.registerFeature("atlas", { openAtlas: openAtlas, recordCurrentVisit: recordCurrentVisit, loadAtlas: loadAtlas, mergeAtlasOverlay: mergeAtlasOverlay });
 })();

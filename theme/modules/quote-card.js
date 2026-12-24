@@ -35,16 +35,18 @@
   // --- Academic Citations (BibTeX, RIS, ABNT, APA 7, Chicago) ---
   function formatAcademicCitation(style, snap, bridge) {
     var b = bridge || state.bridge || {};
-    var meta = snap ? snap.meta : (b.pageMeta ? b.pageMeta() : { chapterTitle: "Stochology" });
+    var brand = S.mt("brandTitle", "Stochology");
+    var meta = snap ? snap.meta : (b.pageMeta ? b.pageMeta() : { chapterTitle: brand });
     var url = snap ? snap.url : (b.deepUrl ? b.deepUrl("") : "https://stochology.org/");
     var year = String(new Date().getFullYear());
-    var ch = meta.chapterTitle || "Stochology";
-    var bookTitle = "Stochology: Theory and Ethics of Strategy Under Uncertainty";
+    var ch = meta.chapterTitle || brand;
+    var bookTitle = S.mt("brandBookTitle", "Stochology: Theory and Ethics of Strategy Under Uncertainty");
+    var avail = S.mt("citeAvailableAt", "Available at:");
     var slug = S.getCurrentPageFile().replace(/\.html$/i, "").replace(/[^a-z0-9]+/gi, "_");
     var byStyle = {
       bibtex: "@incollection{neto_" + slug + ",\n  author    = {Neto, Silvano},\n  title     = {" + ch + "},\n  booktitle = {" + bookTitle + "},\n  year      = {" + year + "},\n  url       = {" + url + "}\n}",
       ris: "TY  - CHAP\nAU  - Neto, Silvano\nTI  - " + ch + "\nT2  - " + bookTitle + "\nPY  - " + year + "\nUR  - " + url + "\nER  -",
-      abnt: "NETO, Silvano. " + ch + ". In: " + bookTitle + ". Disponível em: <" + url + ">.",
+      abnt: "NETO, Silvano. " + ch + ". In: " + bookTitle + ". " + avail + " <" + url + ">.",
       chicago: "Neto, Silvano. \"" + ch + ".\" In " + bookTitle + ". " + url + "."
     };
     return byStyle[style] || ("Neto, S. " + ch + ". In " + bookTitle + ". " + url);
@@ -161,8 +163,10 @@
         ctx.fillStyle = pal.surface; ctx.beginPath(); ctx.arc(pts[pi][0], pts[pi][1], 4, 0, Math.PI * 2); ctx.fill();
         ctx.strokeStyle = pts[pi][2]; ctx.lineWidth = 2.6; ctx.stroke();
       }
-      ctx.fillStyle = pal.ink; ctx.font = "700 22px " + fs.label; ctx.textBaseline = "middle"; ctx.direction = rtl ? "rtl" : "ltr"; ctx.textAlign = rtl ? "right" : "left";
-      ctx.fillText("STOCHOLOGY", rtl ? iStart - 46 : iStart + 46, hy + 3);
+      var brandUpper = S.mt("brandUpper", "STOCHOLOGY");
+      var nonLatinBrand = snap.meta.lang === "zh-CN" || snap.meta.lang === "ja" || snap.meta.lang === "ar" || snap.meta.lang === "hi";
+      ctx.fillStyle = pal.ink; ctx.font = "700 22px " + (nonLatinBrand ? fs.body : fs.label); ctx.textBaseline = "middle"; ctx.direction = rtl ? "rtl" : "ltr"; ctx.textAlign = rtl ? "right" : "left";
+      ctx.fillText(brandUpper, rtl ? iStart - 46 : iStart + 46, hy + 3);
       if (snap.meta.orderTag) {
         ctx.fillStyle = pal.muted; ctx.font = "600 18px " + fs.label; ctx.textAlign = rtl ? "left" : "right";
         ctx.fillText(snap.meta.orderTag.slice(0, 36), iEnd, hy + 3);
@@ -240,7 +244,7 @@
 
     var surfG = S.makeEl("div", "stoch-quote-ctrl-group");
     surfG.appendChild(S.makeEl("span", "stoch-quote-ctrl-label", null, S.mt("surfaceLabel", "Surface")));
-    var surfDefs = [["current", S.mt("surfCurrent", "Current"), null], ["sienna", "Paper T7", "#f6f7f9/#a22d00"], ["ember", "Obsidian T7", "#0f1216/#ff906f"], ["porcelain", "Silver Teal", "#ffffff/#006e41"], ["malachite", "Slate Violet", "#181d24/#9fabff"]];
+    var surfDefs = [["current", S.mt("surfCurrent", "Current"), null], ["sienna", S.mt("surfPaper", "Paper T7"), "#f6f7f9/#a22d00"], ["ember", S.mt("surfObsidian", "Obsidian T7"), "#0f1216/#ff906f"], ["porcelain", S.mt("surfTeal", "Silver Teal"), "#ffffff/#006e41"], ["malachite", S.mt("surfViolet", "Slate Violet"), "#181d24/#9fabff"]];
     var surfSeg = S.makeSegRow({
       btnCls: "stoch-quote-seg-btn stoch-quote-surf-btn",
       items: surfDefs.map(function (sp) { return [sp[0], null, { "data-surface": sp[0] }]; }),

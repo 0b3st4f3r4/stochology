@@ -2261,7 +2261,19 @@ def _tc_multilingual_editions_callouts_and_rtl(
                   const citeClose = document.querySelector(".stoch-prov-pop:not([hidden]) .stoch-quote-dialog-close");
                   if (citeClose) citeClose.click();
 
-                  done({ ok: true, cmdTitle, cmdHasVoice: cmdText.includes("Ouvir Capítulo"), atlasOk: atlasText.includes("Todos os sítios (T1–T7)"), wasmOk: wasmText.includes("1. Sonda 5 Estágios"), vStart, vPause, vStop, dockHidden: dock.v.hidden, citeHits: citeHits.length, citePopHdr, citePopText });
+                  const loaderTitle = (document.querySelector(".stoch-loader-title")?.textContent || "").trim();
+                  const manifestHref = document.querySelector('link[rel="manifest"]')?.getAttribute("href") || "";
+                  let manifestLang = "", manifestShort = "";
+                  try {
+                    const mResp = await fetch(new URL(manifestHref, location.href).href);
+                    if (mResp.ok) {
+                      const mJson = await mResp.json();
+                      manifestLang = mJson.lang || "";
+                      manifestShort = mJson.short_name || "";
+                    }
+                  } catch (_e) {}
+
+                  done({ ok: true, cmdTitle, cmdHasVoice: cmdText.includes("Ouvir Capítulo"), atlasOk: atlasText.includes("Todos os sítios (T1–T7)"), wasmOk: wasmText.includes("1. Sonda 5 Estágios"), vStart, vPause, vStop, dockHidden: dock.v.hidden, citeHits: citeHits.length, citePopHdr, citePopText, loaderTitle, manifestHref, manifestLang, manifestShort });
                 })().catch((e) => done({ ok: false, err: String(e) }));
                 """
             )
@@ -2273,6 +2285,8 @@ def _tc_multilingual_editions_callouts_and_rtl(
             assert pt_studio["vStart"] == "Pausar" and pt_studio["vPause"] == "Continuar" and pt_studio["vStop"] == "Parar", f"Expected PT voice dock labels: {pt_studio}"
             assert pt_studio["dockHidden"] is True, f"Expected PT voice dock closed after Parar: {pt_studio}"
             assert pt_studio["citeHits"] > 0 and "Apêndice D" in pt_studio["citePopHdr"] and pt_studio["citePopText"].strip(), f"Expected localized pt-BR inline citation ledger popover: {pt_studio}"
+            assert pt_studio.get("manifestLang") == "pt-BR" and pt_studio.get("manifestShort") == "Estocologia", f"Expected localized pt-BR manifest.webmanifest: {pt_studio}"
+            assert "ESTOCOLOGIA" in pt_studio.get("loaderTitle", ""), f"Expected localized pt-BR loader title: {pt_studio}"
             if pages["layout"] == "legacy-105":
                 assert "não epistêmico" in pt_studio["citePopText"], f"Expected localized pt-BR inline citation ledger popover: {pt_studio}"
             else:

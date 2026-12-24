@@ -33,8 +33,51 @@
   function isSafeInt(v) { return typeof v === "number" && Number.isSafeInteger(v); }
   function chip(text, cls) { return S.makeEl("span", "stoch-wg-chip" + (cls ? " " + cls : ""), null, text); }
   function toneForRegime(tag) { return tag === 0 ? "is-ok" : ((tag < 0 || tag === 4) ? "is-err" : "is-warn"); }
-  function renderLockedAutopsy(panel) { panel.innerHTML = ""; panel.appendChild(S.makeEl("p", "stoch-wg-brief", null, LOCKED_MSG)); }
+  function lockedMsg() { return S.mt("wgLockedMsg", LOCKED_MSG); }
+  function renderLockedAutopsy(panel) { panel.innerHTML = ""; panel.appendChild(S.makeEl("p", "stoch-wg-brief", null, lockedMsg())); }
   function focusEl(el) { if (el && typeof el.focus === "function") el.focus(); }
+
+  function mergeWargameOverlay(base, overlay) {
+    if (!base || !overlay || typeof overlay !== "object" || Array.isArray(overlay) || hasUnsafeProtoKey(overlay)) return base;
+    var out = Object.assign({}, base);
+    if (typeof overlay.brakeNote === "string" && overlay.brakeNote.trim()) out.brakeNote = overlay.brakeNote;
+    if (Array.isArray(base.arenas) && overlay.arenas && typeof overlay.arenas === "object" && !Array.isArray(overlay.arenas) && !hasUnsafeProtoKey(overlay.arenas)) {
+      out.arenas = base.arenas.map(function (arena) {
+        if (!arena || typeof arena !== "object") return arena;
+        var ovA = Object.prototype.hasOwnProperty.call(overlay.arenas, arena.id) ? overlay.arenas[arena.id] : null;
+        if (!ovA || typeof ovA !== "object" || Array.isArray(ovA) || hasUnsafeProtoKey(ovA)) return arena;
+        var na = Object.assign({}, arena);
+        ["title", "subtitle", "predicament"].forEach(function (fk) {
+          if (typeof ovA[fk] === "string" && ovA[fk].trim()) na[fk] = ovA[fk];
+        });
+        if (Array.isArray(ovA.chapters) && ovA.chapters.length) na.chapters = ovA.chapters;
+        if (Array.isArray(ovA.evidence) && ovA.evidence.length) na.evidence = ovA.evidence;
+        if (Array.isArray(arena.turns) && Array.isArray(ovA.turns)) {
+          na.turns = arena.turns.map(function (turn, tIdx) {
+            var ovT = ovA.turns[tIdx];
+            if (!ovT || typeof ovT !== "object" || Array.isArray(ovT) || hasUnsafeProtoKey(ovT)) return turn;
+            var nt = Object.assign({}, turn);
+            if (typeof ovT.title === "string" && ovT.title.trim()) nt.title = ovT.title;
+            if (typeof ovT.situation === "string" && ovT.situation.trim()) nt.situation = ovT.situation;
+            if (Array.isArray(turn.choices) && ovT.choices && typeof ovT.choices === "object" && !Array.isArray(ovT.choices) && !hasUnsafeProtoKey(ovT.choices)) {
+              nt.choices = turn.choices.map(function (ch) {
+                var ovC = ch && Object.prototype.hasOwnProperty.call(ovT.choices, ch.id) ? ovT.choices[ch.id] : null;
+                if (!ovC || typeof ovC !== "object" || Array.isArray(ovC) || hasUnsafeProtoKey(ovC)) return ch;
+                var nc = Object.assign({}, ch);
+                ["label", "axis", "brief", "outcomeNote"].forEach(function (ck) {
+                  if (typeof ovC[ck] === "string" && ovC[ck].trim()) nc[ck] = ovC[ck];
+                });
+                return nc;
+              });
+            }
+            return nt;
+          });
+        }
+        return na;
+      });
+    }
+    return out;
+  }
 
   function applyStateKeys(target, src) {
     if (!src || typeof src !== "object" || Array.isArray(src)) return true;
@@ -86,16 +129,16 @@
   function openWargame(opener) {
     var tm = S.createTabbedModal({
       id: "stoch-wargame-dialog", title: S.mt("wargameTitle", "Strategic Wargame · 8 Arenas"), cls: "stoch-wide-modal", opener: opener,
-      tabs: [["arenas", "1. Arenas (I–VIII)"], ["play", "2. Play"], ["autopsy", "3. Ex-Post Autopsy"]]
+      tabs: [["arenas", S.mt("wgTabArenas", "1. Arenas (I–VIII)")], ["play", S.mt("wgTabPlay", "2. Play")], ["autopsy", S.mt("wgTabAutopsy", "3. Ex-Post Autopsy")]]
     });
     var mdl = tm.mdl, pArenas = tm.panels.arenas, pPlay = tm.panels.play, pAutopsy = tm.panels.autopsy;
     var playHead = S.makeEl("div", "stoch-wg-strip"), playBody = S.makeEl("div", "stoch-wg-choices");
     var liveEl = S.makeEl("div", "stoch-wg-brief stoch-wg-live", { role: "status", "aria-live": "polite" });
     var playAct = S.makeEl("div", "stoch-wg-strip");
-    playBody.appendChild(S.makeEl("p", "stoch-wg-brief", null, "Select an arena in tab 1 to begin."));
+    playBody.appendChild(S.makeEl("p", "stoch-wg-brief", null, S.mt("wgSelectArena", "Select an arena in tab 1 to begin.")));
     pPlay.appendChild(playHead); pPlay.appendChild(playBody); pPlay.appendChild(liveEl); pPlay.appendChild(playAct);
     var data = null, core = null, session = null;
-    pArenas.textContent = "Loading arenas and core...";
+    pArenas.textContent = S.mt("wgLoading", "Loading arenas and core...");
     renderLockedAutopsy(pAutopsy); mdl.open(opener);
 
     function renderArenas() {
@@ -107,9 +150,9 @@
       data.arenas.forEach(function (arena) {
         var card = S.makeEl("button", "stoch-wg-card", { type: "button", "data-arena-id": arena.id });
         var head = S.makeEl("div", "stoch-wg-strip");
-        head.appendChild(S.makeEl("span", "stoch-wg-badge", null, "Book " + arena.book));
-        head.appendChild(S.makeEl("span", "stoch-wg-badge", null, arena.mode === "bilateral" ? "Bilateral A⊗B" : "Single-Shot"));
-        if (doneMap[arena.id]) head.appendChild(S.makeEl("span", "stoch-wg-badge is-sealed", null, "Sealed ×" + doneMap[arena.id]));
+        head.appendChild(S.makeEl("span", "stoch-wg-badge", null, S.mt("wgBookPrefix", "Book {v}", arena.book)));
+        head.appendChild(S.makeEl("span", "stoch-wg-badge", null, arena.mode === "bilateral" ? S.mt("wgModeBilateral", "Bilateral A⊗B") : S.mt("wgModeSingle", "Single-Shot")));
+        if (doneMap[arena.id]) head.appendChild(S.makeEl("span", "stoch-wg-badge is-sealed", null, S.mt("wgSealedCount", "Sealed ×{v}", doneMap[arena.id])));
         card.appendChild(head); card.appendChild(S.makeEl("strong", null, null, arena.title));
         card.appendChild(S.makeEl("span", "stoch-bm-local-note", null, arena.subtitle));
         card.appendChild(S.makeEl("span", null, null, arena.predicament));
@@ -129,17 +172,17 @@
     function renderLive() {
       liveEl.innerHTML = "";
       if (session.lastErr !== null) {
-        liveEl.appendChild(chip("Error " + session.lastErr, "is-err")); liveEl.appendChild(S.makeEl("p", "stoch-bm-local-note", null, "Turn not advanced. Review choice or restart.")); return;
+        liveEl.appendChild(chip(S.mt("wgErrPrefix", "Error {v}", session.lastErr), "is-err")); liveEl.appendChild(S.makeEl("p", "stoch-bm-local-note", null, S.mt("wgTurnNotAdv", "Turn not advanced. Review choice or restart."))); return;
       }
-      if (!session.lastRes) { liveEl.appendChild(S.makeEl("span", "stoch-bm-local-note", null, "Awaiting turn decision. Live output shows only the per-step operator and accept verdict.")); return; }
+      if (!session.lastRes) { liveEl.appendChild(S.makeEl("span", "stoch-bm-local-note", null, S.mt("wgAwaitingDecision", "Awaiting turn decision. Live output shows only the per-step operator and accept verdict."))); return; }
       var res = session.lastRes, strip = S.makeEl("div", "stoch-wg-strip");
       if (res.mode === "bilateral" && res.bilateral) {
         var bi = res.bilateral;
         strip.appendChild(chip("stepBilateral(): " + bi.regimeA.name + " (" + bi.regimeA.payload0 + ")", toneForRegime(bi.regimeA.tag)));
-        strip.appendChild(chip("Tempo A: " + (bi.tempoAdvantageA ? "advantage" : "parity/lag"), bi.tempoAdvantageA ? "is-ok" : "is-warn"));
-        strip.appendChild(chip("Chatter A: " + (bi.chatteringA ? "yes" : "no"), bi.chatteringA ? "is-err" : "is-ok"));
-        strip.appendChild(chip("Basin B: " + (bi.basinBBreached ? "breached" : "intact"), bi.basinBBreached ? "is-err" : "is-ok"));
-        strip.appendChild(chip("Opponent: " + bi.regimeB.name, toneForRegime(bi.regimeB.tag)));
+        strip.appendChild(chip(S.mt("wgTempoA", "Tempo A: {v}", bi.tempoAdvantageA ? S.mt("wgTempoAdv", "advantage") : S.mt("wgTempoLag", "parity/lag")), bi.tempoAdvantageA ? "is-ok" : "is-warn"));
+        strip.appendChild(chip(S.mt("wgChatterA", "Chatter A: {v}", bi.chatteringA ? S.mt("wgYes", "yes") : S.mt("wgNo", "no")), bi.chatteringA ? "is-err" : "is-ok"));
+        strip.appendChild(chip(S.mt("wgBasinB", "Basin B: {v}", bi.basinBBreached ? S.mt("wgBasinBreached", "breached") : S.mt("wgBasinIntact", "intact")), bi.basinBBreached ? "is-err" : "is-ok"));
+        strip.appendChild(chip(S.mt("wgOpponent", "Opponent: {v}", bi.regimeB.name), toneForRegime(bi.regimeB.tag)));
       } else if (res.evalRes) strip.appendChild(chip("step(): " + res.evalRes.regime + " (" + res.evalRes.payload0 + ")", toneForRegime(res.evalRes.rTag)));
       if (res.evalRes) strip.appendChild(chip("accept(): " + res.evalRes.verdict, res.evalRes.aTag === 0 ? "is-ok" : (res.evalRes.aTag === 1 ? "is-warn" : "is-err")));
       liveEl.appendChild(strip); if (session.lastNote) liveEl.appendChild(S.makeEl("p", "stoch-wg-brief", null, session.lastNote));
@@ -149,8 +192,8 @@
       playHead.innerHTML = ""; playBody.innerHTML = ""; playAct.innerHTML = "";
       var arena = session.arena, total = arena.turns.length, shownTurn = Math.min(session.turnIdx + 1, total);
       playHead.appendChild(S.makeEl("strong", null, null, arena.title));
-      playHead.appendChild(S.makeEl("span", "stoch-wg-badge" + (session.sealed ? " is-sealed" : ""), null, session.sealed ? "Sealed · " + session.triples.length + "/" + total : "Turn " + shownTurn + "/" + total));
-      var restart = S.makeEl("button", "stoch-bm-mini-btn", { type: "button" }, "Restart");
+      playHead.appendChild(S.makeEl("span", "stoch-wg-badge" + (session.sealed ? " is-sealed" : ""), null, session.sealed ? S.mt("wgSealedProgress", "Sealed · {v}", session.triples.length + "/" + total) : S.mt("wgTurnProgress", "Turn {v}", shownTurn + "/" + total)));
+      var restart = S.makeEl("button", "stoch-bm-mini-btn", { type: "button" }, S.mt("wgRestart", "Restart"));
       restart.addEventListener("click", function () { startArena(arena); }); playHead.appendChild(restart);
       var turn = arena.turns[Math.min(session.turnIdx, total - 1)];
       var turnHead = S.makeEl("p", "stoch-wg-brief", { tabindex: "-1" }, turn.title + " — " + turn.situation);
@@ -165,14 +208,14 @@
       renderLive();
       var unseal = null;
       if (session.sealed) {
-        var lbl = session.earlyStop === "halt" ? "Early seal: AlgedonicHalt" : (session.earlyStop === "absorbed" ? "Early seal: Absorption" : "Trajectory complete");
+        var lbl = session.earlyStop === "halt" ? S.mt("wgEarlyHalt", "Early seal: AlgedonicHalt") : (session.earlyStop === "absorbed" ? S.mt("wgEarlyAbsorbed", "Early seal: Absorption") : S.mt("wgTrajComplete", "Trajectory complete"));
         playAct.appendChild(S.makeEl("span", "stoch-wg-badge is-sealed", null, lbl));
-        unseal = S.makeEl("button", "stoch-quote-action-btn is-primary", { type: "button", "data-wg-action": "unseal" }, "Unseal Ex-Post Autopsy");
+        unseal = S.makeEl("button", "stoch-quote-action-btn is-primary", { type: "button", "data-wg-action": "unseal" }, S.mt("wgUnsealBtn", "Unseal Ex-Post Autopsy"));
         unseal.addEventListener("click", function () {
           if (unseal.disabled) return;
-          unseal.disabled = true; var reqSession = session; tm.activate("autopsy", true); pAutopsy.textContent = "Loading autopsy...";
+          unseal.disabled = true; var reqSession = session; tm.activate("autopsy", true); pAutopsy.textContent = S.mt("wgLoadingAutopsy", "Loading autopsy...");
           S.loadModule("wargame-autopsy").then(function (mod) { if (session === reqSession) mod.renderAutopsy(pAutopsy, reqSession, core, mdl); })
-            .catch(function () { if (session === reqSession) { unseal.disabled = false; pAutopsy.textContent = "Failed to load autopsy module."; } });
+            .catch(function () { if (session === reqSession) { unseal.disabled = false; pAutopsy.textContent = S.mt("wgAutopsyLoadErr", "Failed to load autopsy module."); } });
         });
         playAct.appendChild(unseal);
       }
@@ -201,10 +244,12 @@
       renderPlay(true);
     }
 
-    Promise.all([S.fetchJson("wargame.json"), S.loadModule("wasm-lab").then(function (m) { return m.loadWasmCore(); })])
-      .then(function (pair) { data = pair[0]; core = pair[1]; renderArenas(); })
-      .catch(function (err) { pArenas.textContent = "Unable to load Strategic Wargame: " + (err && err.message ? err.message : "offline"); });
+    var wgLang = typeof S.getCurrentLang === "function" ? S.getCurrentLang() : "en";
+    var wgOverlayP = (wgLang && wgLang !== "en") ? S.fetchJson("wargame." + wgLang + ".json").catch(function () { return null; }) : Promise.resolve(null);
+    Promise.all([S.fetchJson("wargame.json"), wgOverlayP, S.loadModule("wasm-lab").then(function (m) { return m.loadWasmCore(); })])
+      .then(function (pair) { data = mergeWargameOverlay(pair[0], pair[1]); core = pair[2]; renderArenas(); })
+      .catch(function (err) { pArenas.textContent = S.mt("wgLoadErr", "Unable to load Strategic Wargame: {v}", err && err.message ? err.message : "offline"); });
   }
 
-  S.registerFeature("wargame", { openWargame: openWargame, buildTurnState: buildTurnState, evaluateTurn: evaluateTurn, sanitizeLog: sanitizeLog });
+  S.registerFeature("wargame", { openWargame: openWargame, buildTurnState: buildTurnState, evaluateTurn: evaluateTurn, sanitizeLog: sanitizeLog, mergeWargameOverlay: mergeWargameOverlay });
 })();

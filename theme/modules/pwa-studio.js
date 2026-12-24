@@ -139,8 +139,14 @@
       .fetch(siteAbs + "assets/offline-manifest.json", { credentials: "same-origin" })
       .then(function (r) { return r.ok ? r.json() : null; })
       .then(function (data) {
+        var curLang = typeof S.getCurrentLang === "function" ? S.getCurrentLang() : "en";
         if (data && Array.isArray(data.assets)) {
-          for (var j = 0; j < data.assets.length; j++) addUrl(data.assets[j], siteAbs);
+          for (var j = 0; j < data.assets.length; j++) {
+            var assetPath = data.assets[j];
+            var ovMatch = typeof assetPath === "string" && assetPath.match(/^assets\/data\/[a-z0-9-]+\.([a-z]{2}(?:-[A-Z]{2})?)\.json$/);
+            if (ovMatch && ovMatch[1] !== curLang) continue;
+            addUrl(assetPath, siteAbs);
+          }
         }
         return urls;
       })

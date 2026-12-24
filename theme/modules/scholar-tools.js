@@ -43,6 +43,32 @@
     });
   }
 
+  function fetchLocalizedAtlas() {
+    var lang = typeof S.getCurrentLang === "function" ? S.getCurrentLang() : "en";
+    var ovP = (lang && lang !== "en")
+      ? S.fetchJson("atlas." + lang + ".json").catch(function () { return null; })
+      : Promise.resolve(null);
+    return Promise.all([S.fetchJson("atlas.json"), ovP]).then(function (pair) {
+      var base = pair[0], ov = pair[1];
+      if (!base || !ov || typeof ov !== "object" || Array.isArray(ov)) return base;
+      var out = Object.assign({}, base);
+      if (Array.isArray(base.orders) && ov.orders && typeof ov.orders === "object") {
+        out.orders = base.orders.map(function (o) {
+          var x = o && Object.prototype.hasOwnProperty.call(ov.orders, o.order) ? ov.orders[o.order] : null;
+          if (!x || typeof x !== "object") return o;
+          return Object.assign({}, o, x.name ? { name: x.name } : {}, x.regime ? { regime: x.regime } : {});
+        });
+      }
+      if (Array.isArray(base.doors) && ov.doors && typeof ov.doors === "object") {
+        out.doors = base.doors.map(function (d) {
+          var t = d && Object.prototype.hasOwnProperty.call(ov.doors, d.id) ? ov.doors[d.id] : null;
+          return (typeof t === "string" && t.trim()) ? Object.assign({}, d, { title: t }) : d;
+        });
+      }
+      return out;
+    });
+  }
+
   function fetchLocalizedProv() {
     if (typeof S.loadProvenance === "function") return S.loadProvenance();
     return S.loadModule("provenance").then(function (m) {
@@ -339,7 +365,7 @@
     var outlineMode = false;
     var items = [];
     var activeIdx = -1;
-    S.fetchJson("atlas.json").then(function (d) { atlasData = d; render(); }).catch(function () {});
+    fetchLocalizedAtlas().then(function (d) { atlasData = d; render(); }).catch(function () {});
     fetchLocalizedProv().then(function (d) { provData = d; render(); }).catch(function () {});
 
     function collectHeadings() {
@@ -362,21 +388,21 @@
       body.appendChild(S.makeEl("div", "stoch-cmd-hints", null, S.mt("cmdHints", "↑↓ navigate · Enter open · Esc close")));
     }
     var actions = [
-      [S.mt("cmdToggle", "Toggle: {v}", S.mt("focusMode", "Focus mode")) + (touch ? "" : " (F)"), function () { S.setFocusModeActive(document.documentElement.getAttribute("data-stoch-focus") !== "on"); }, null, false, "focus mode zen"],
-      [S.mt("cmdToggle", "Toggle: {v}", S.mt("marginRulers", "Margin rulers")), function () { if (S.setRulersVisible) S.setRulersVisible(document.documentElement.getAttribute("data-stoch-rulers") !== "on"); }, null, false, "rulers margin"],
-      [S.mt("outlineHeader", "On This Page"), function () { outlineMode = true; inp.value = ""; render(); inp.focus(); }, null, true, "outline toc headings sections"],
-      [S.mt("bookmarks", "Bookmarks") + (touch ? "" : " (B)"), "quote-bookmarks", "toggleBookmarks", null, "bookmarks saved quotes"],
-      [S.mt("atlasTitle", "35-Quotient Dual Atlas") + (touch ? "" : " (G)"), "atlas", "openAtlas", null, "atlas graph dag j73 quotient s1 s7"],
-      [S.mt("wasmTitle", "WASM Triad & Grammar Lab"), "wasm-lab", "openWasmLab", null, "wasm triad grammar abi sha256"],
-      [S.mt("wargameTitle", "Strategic Wargame · 8 Arenas"), "wargame", "openWargame", null, "wargame arena bilateral ooda play"],
-      [S.mt("autopsyTitle", "Anagnórisis & Autopsy Vault"), "anagnorisis", "openAnagnorisis", null, "anagnorisis autopsy vault sha"],
-      [S.mt("tabRooms", "Working Rooms"), "anagnorisis", "openAnagnorisis", { tab: "rooms" }, "rooms companion"],
-      [S.mt("tabWorkbench", "Real-Indicator Workbench"), "anagnorisis", "openAnagnorisis", { tab: "workbench" }, "workbench csv probes"],
-      [S.mt("openCollective", "Collective Anagnórisis Room"), "anagnorisis", "openAnagnorisis", { tab: "collective" }, "collective dissent"],
-      [S.mt("provTitle", "Provenance & Lean 4 Proofs"), "provenance", "openProofs", null, "provenance lean proofs glossary ledger"],
-      [S.mt("helpDialogTitle", "Stochology Reader Guide") + (touch ? "" : " (?)"), "help-dialog", "toggle", null, "help guide shortcuts"],
-      [S.mt("parallelTitle", "Compare Edition (12 langs)"), function () { openParallel(opener); }, null, false, "parallel compare 12 languages edition"],
-      [S.mt("voiceTitle", "Listen to Chapter"), openVoice, null, false, "voice tts listen speech audio"]
+      [S.mt("cmdToggle", "Toggle: {v}", S.mt("focusMode", "Focus mode")) + (touch ? "" : " (F)"), function () { S.setFocusModeActive(document.documentElement.getAttribute("data-stoch-focus") !== "on"); }, null, false, "focus mode zen " + S.mt("cmdKwFocus", "")],
+      [S.mt("cmdToggle", "Toggle: {v}", S.mt("marginRulers", "Margin rulers")), function () { if (S.setRulersVisible) S.setRulersVisible(document.documentElement.getAttribute("data-stoch-rulers") !== "on"); }, null, false, "rulers margin " + S.mt("cmdKwRulers", "")],
+      [S.mt("outlineHeader", "On This Page"), function () { outlineMode = true; inp.value = ""; render(); inp.focus(); }, null, true, "outline toc headings sections " + S.mt("cmdKwOutline", "")],
+      [S.mt("bookmarks", "Bookmarks") + (touch ? "" : " (B)"), "quote-bookmarks", "toggleBookmarks", null, "bookmarks saved quotes " + S.mt("cmdKwBookmarks", "")],
+      [S.mt("atlasTitle", "35-Quotient Dual Atlas") + (touch ? "" : " (G)"), "atlas", "openAtlas", null, "atlas graph dag j73 quotient s1 s7 " + S.mt("cmdKwAtlas", "")],
+      [S.mt("wasmTitle", "WASM Triad & Grammar Lab"), "wasm-lab", "openWasmLab", null, "wasm triad grammar abi sha256 " + S.mt("cmdKwWasm", "")],
+      [S.mt("wargameTitle", "Strategic Wargame · 8 Arenas"), "wargame", "openWargame", null, "wargame arena bilateral ooda play " + S.mt("cmdKwWargame", "")],
+      [S.mt("autopsyTitle", "Anagnórisis & Autopsy Vault"), "anagnorisis", "openAnagnorisis", null, "anagnorisis autopsy vault sha " + S.mt("cmdKwAutopsy", "")],
+      [S.mt("tabRooms", "Working Rooms"), "anagnorisis", "openAnagnorisis", { tab: "rooms" }, "rooms companion " + S.mt("cmdKwRooms", "")],
+      [S.mt("tabWorkbench", "Real-Indicator Workbench"), "anagnorisis", "openAnagnorisis", { tab: "workbench" }, "workbench csv probes " + S.mt("cmdKwWorkbench", "")],
+      [S.mt("openCollective", "Collective Anagnórisis Room"), "anagnorisis", "openAnagnorisis", { tab: "collective" }, "collective dissent " + S.mt("cmdKwCollective", "")],
+      [S.mt("provTitle", "Provenance & Lean 4 Proofs"), "provenance", "openProofs", null, "provenance lean proofs glossary ledger " + S.mt("cmdKwProv", "")],
+      [S.mt("helpDialogTitle", "Stochology Reader Guide") + (touch ? "" : " (?)"), "help-dialog", "toggle", null, "help guide shortcuts " + S.mt("cmdKwHelp", "")],
+      [S.mt("parallelTitle", "Compare Edition (12 langs)"), function () { openParallel(opener); }, null, false, "parallel compare 12 languages edition " + S.mt("cmdKwParallel", "")],
+      [S.mt("voiceTitle", "Listen to Chapter"), openVoice, null, false, "voice tts listen speech audio " + S.mt("cmdKwVoice", "")]
     ];
 
     function setActive(idx) {
@@ -652,7 +678,7 @@
     try {
       var dId = localStorage.getItem(DOOR_KEY);
       if (!isHome && dId) {
-        S.fetchJson("atlas.json").then(function (data) {
+        fetchLocalizedAtlas().then(function (data) {
           var door = (data.doors || []).filter(function (d) { return d.id === dId; })[0];
           if (!door) return;
           var idx = door.spiral.indexOf(pf), nextFile = door.spiral[(idx >= 0 && idx + 1 < door.spiral.length) ? idx + 1 : 0];
