@@ -213,6 +213,7 @@ Entries in `§C.2` follow author-year order with dual-year consolidation for pai
 - **Bakunin, M.** (1873/1990). *Gosudarstvennost' i anarkhiya*. Izdatel'stvo Sotsial'no-Revolyutsionnoy Partii, Zurich/Geneva. [Critical English ed.: *Statism and Anarchy* (M. S. Shatz, Ed. & Trans.). Cambridge University Press, 1990.]
 - **Bakunin, M.** (1882/1970 [1871]). *Dieu et l'État*. Imprimerie Jurassienne, Geneva. [English ed.: *God and the State* (B. R. Tucker, Trans.; P. Avrich, Intro.). Dover Publications, New York, 1970.]
 - **Balkema, A. A., & de Haan, L.** (1974). Residual life time at great age. *The Annals of Probability*, 2(5), 792–804.
+- **Balzer, W., Moulines, C. U., & Sneed, J. D.** (1987). *An Architectonic for Science: The Structuralist Program*. D. Reidel.
 - **Banerjee, A., Merugu, S., Dhillon, I. S., & Ghosh, J.** (2005). Clustering with Bregman divergences. *Journal of Machine Learning Research*, 6, 1705–1749. <https://www.jmlr.org/papers/v6/banerjee05b.html>
 - **Bansal, P., Gopal, P., Gupta, A., Srinathan, K., & Vasishta, P. K.** (2011). Byzantine agreement using partial authentication. In D. Peleg (Ed.), *Distributed Computing (DISC 2011)*, *Lecture Notes in Computer Science* (Vol. 6950, pp. 389–403). Springer. <https://doi.org/10.1007/978-3-642-24100-0%5F38>
 - **Bardi, U., Falsini, S., & Perissi, I.** (2018/2019). Toward a general theory of societal collapse: A biophysical examination of Tainter's model of the diminishing returns of complexity. *arXiv:1810.07056v1*. [Published in *Biophysical Economics and Resource Quality*, 4(1), Article 3, 2019.] <https://doi.org/10.1007/s41247-018-0049-0>
@@ -335,6 +336,8 @@ Entries in `§C.2` follow author-year order with dual-year consolidation for pai
 - **Chan, A.-W., Hróbjartsson, A., Haahr, M. T., Gøtzsche, P. C., & Altman, D. G.** (2004). Empirical evidence for selective reporting of outcomes in randomized trials: Comparison of protocols to published articles. *JAMA*, 291(20), 2457–2465. <https://doi.org/10.1001/jama.291.20.2457>
 - **Chandler, A. D., Jr.** (1962). *Strategy and Structure: Chapters in the History of the Industrial Enterprise*. MIT Press, Cambridge, MA (xiv, 463 pp.; ISBN 978-0-262-03004-5 hardcover; 978-0-262-53009-5 paperback).
 - **Chaney, A. J. B., Stewart, B. M., & Engelhardt, B. E.** (2018). How algorithmic confounding in recommendation systems increases homogeneity and decreases utility. *Proceedings of the 12th ACM Conference on Recommender Systems (RecSys '18)*, 224–232. <https://doi.org/10.1145/3240323.3240370>
+- **Chang, H.** (2004). *Inventing Temperature: Measurement and Scientific Progress*. Oxford University Press.
+- **Chang, H.** (2022). *Realism for Realistic People: A New Pragmatist Philosophy of Science*. Cambridge University Press.
 - **Chao, A.** (1984). Nonparametric estimation of the number of classes in a population. *Scandinavian Journal of Statistics*, 11(4), 265–270.
 - **Chao, A.** (1987). Estimating the population size for capture-recapture data with unequal catchability. *Biometrics*, 43(4), 783–791.
 - **Chao, A.** (1989). Estimating population size for sparse data in capture-recapture experiments. *Biometrics*, 45(2), 427–438.
@@ -407,6 +410,7 @@ Entries in `§C.2` follow author-year order with dual-year consolidation for pai
 - **Daníelsson, J., & Shin, H. S.** (2003). Endogenous risk. In P. Field (Ed.), *Modern Risk Management: A History* (pp. 297–316). Risk Books.
 - **Darwin, C.** (1859). *On the Origin of Species by Means of Natural Selection, or the Preservation of Favoured Races in the Struggle for Life*. John Murray, London.
 - **Dasgupta, S., & Gupta, A.** (2003). An elementary proof of a theorem of Johnson and Lindenstrauss. *Random Structures & Algorithms*, 22(1), 60–65.
+- **d'Aspremont, C., & Gevers, L.** (1977). Equity and the informational basis of collective choice. *The Review of Economic Studies*, 44(2), 199–209.
 - **Daston, L.** (1995). The moral economy of science. *Osiris*, 10, 3–24.
 - **Davidson, B.** (1969). *The Liberation of Guiné: Aspects of an African Revolution* (with a foreword by A. Cabral). Penguin Books (Penguin African Library AP27), Harmondsworth.
 - **Dawkins, R., & Krebs, J. R.** (1979). Arms races between and within species. *Proceedings of the Royal Society of London. Series B, Biological Sciences*, 205(1161), 489–511. <https://doi.org/10.1098/rspb.1979.0081>
@@ -445,6 +449,7 @@ Entries in `§C.2` follow author-year order with dual-year consolidation for pai
 - **Donati, A. R. C., Shokur, S., Morya, E., Campos, D. S. F., Moioli, R. C., Gitti, C. M., ... & Nicolelis, M. A. L.** (2016). Long-term training with a brain-machine interface-based gait protocol induces partial neurological recovery in paraplegic patients. *Scientific Reports*, 6, 30383. <https://doi.org/10.1038/srep30383>
 - **Dorn, J., & Guo, K.** (2023). Sharp sensitivity analysis for inverse propensity weighting via quantile balancing. *Journal of the American Statistical Association*, 118(544), 2645–2657 (working paper *arXiv:2102.04543v3*). <https://arxiv.org/abs/2102.04543>
 - **Douglas, H.** (2000). Inductive risk and values in science. *Philosophy of Science*, 67(4), 559–579.
+- **Douglas, H.** (2009). *Science, Policy, and the Value-Free Ideal*. University of Pittsburgh Press.
 - **Dowie, M.** (1977). Pinto madness. *Mother Jones*, 2(8), 18–32.
 - **Dreyfus, H. L.** (1972). *What Computers Can't Do: A Critique of Artificial Reason*. Harper & Row.
 - **Duchi, J. C., & Namkoong, H.** (2021). Learning models with uniform performance via distributionally robust optimization. *The Annals of Statistics*, 49(3), 1378–1406 (preprint arXiv:1810.08750v6, 2020). <https://doi.org/10.1214/20-aos2004>
@@ -504,6 +509,7 @@ Entries in `§C.2` follow author-year order with dual-year consolidation for pai
 - **Ferreirós, J., & Goos, D. N.** (2026). Two letters from Dedekind to Cantor. *The Mathematical Intelligencer*, 48(4), 375–382. <https://doi.org/10.1007/s00283-026-10558-7>
 - **Feyerabend, P. K.** (1970). Against method: Outline of an anarchistic theory of knowledge. In M. Radner & S. Winokur (Eds.), *Analyses of Theories and Methods of Physics and Psychology* (Minnesota Studies in the Philosophy of Science, Vol. IV, pp. 17–130). University of Minnesota Press.
 - **Feyerabend, P. K.** (1975). *Against Method: Outline of an Anarchistic Theory of Knowledge*. New Left Books.
+- **Feyerabend, P. K.** (1978). *Science in a Free Society*. New Left Books.
 - **Fiat, A., & Shamir, A.** (1986). How to prove yourself: practical solutions to identification and signature problems. In *Advances in Cryptology, CRYPTO '86*, Lecture Notes in Computer Science 263, 186–194. Springer.
 - **Fichte, J. G.** (1794). *Grundlage der gesamten Wissenschaftslehre*. Gabler, Jena.
 - **Fischer, M. J., Lynch, N. A., & Paterson, M. S.** (1985). Impossibility of distributed consensus with one faulty process. *Journal of the ACM*, 32(2), 374–382.
@@ -512,6 +518,8 @@ Entries in `§C.2` follow author-year order with dual-year consolidation for pai
 - **Fishkin, J.** (2020). Cristina Lafont's challenge to deliberative minipublics. *Journal of Deliberative Democracy*, 16(2), 56–62.
 - **Fisman, R., & Wei, S.-J.** (2004). Tax rates and tax evasion: Evidence from "missing imports" in China. *Journal of Political Economy*, 112(2), 471–496. <https://doi.org/10.1086/381476>
 - **Fissler, T., & Ziegel, J. F.** (2016). Higher order elicitability and Osband's principle. *The Annals of Statistics*, 44(4), 1680–1707. <https://doi.org/10.1214/16-AOS1439>
+- **Fleck, L.** (1927). O niektórych swoistych cechach myślenia lekarskiego [Some specific features of the medical way of thinking]. *Archiwum Historji i Filozofji Medycyny oraz Historji Nauk Przyrodniczych*, 6(1), 55–64. [English trans. in R. S. Cohen & T. Schnelle (Eds.), *Cognition and Fact: Materials on Ludwik Fleck*, D. Reidel, 1986, pp. 39–46.]
+- **Fleck, L.** (1935/1979). *Entstehung und Entwicklung einer wissenschaftlichen Tatsache: Einführung in die Lehre vom Denkstil und Denkkollektiv*. Benno Schwabe & Co., Basel. [English trans.: *Genesis and Development of a Scientific Fact*, T. J. Trenn & R. K. Merton (Eds.), F. Bradley & T. J. Trenn (Trans.), University of Chicago Press, 1979.]
 - **Ford, M. C., & Kay, J. A.** (2023). The limitations of growth-optimal approaches to decision making under uncertainty. *Econ Journal Watch*, 20(2), 314–334.
 - **Ford, M. C., & Kay, J. A.** (2024). Rejoinder on ergodicity economics. *Econ Journal Watch*, 21(1), 69–78.
 - **Fournié, G., Guitian, J., Desvaux, S., Cuong, V. C., Dung, D. H., Pfeiffer, D. U., Mangtani, P., & Ghani, A. C.** (2013). Interventions for avian influenza A (H5N1) risk management in live bird market networks. *Proceedings of the National Academy of Sciences*, 110(22), 9177–9182. <https://doi.org/10.1073/pnas.1220815110>
@@ -526,6 +534,7 @@ Entries in `§C.2` follow author-year order with dual-year consolidation for pai
 - **Frick, J.** (2015). Contractualism and social risk. *Philosophy & Public Affairs*, 43(3), 175–223.
 - **Fricker, M.** (2007). *Epistemic Injustice: Power and the Ethics of Knowing*. Oxford University Press.
 - **Fricker, M.** (2020). Institutional epistemic vices: The case of inferential inertia. In I. J. Kidd, H. Battaly, & Q. Cassam (Eds.), *Vice Epistemology* (pp. 89–107). Routledge.
+- **Funtowicz, S. O., & Ravetz, J. R.** (1993). Science for the post-normal age. *Futures*, 25(7), 739–755.
 - **Gadamer, H.-G.** (1960). *Wahrheit und Methode: Grundzüge einer philosophischen Hermeneutik*. Mohr Siebeck, Tübingen.
 - **Galanter, M.** (1974). Why the "haves" come out ahead: Speculations on the limits of legal change. *Law & Society Review*, 9(1), 95–160.
 - **Galen** (*c.* 200 CE). *Introductio seu medicus* [Pseudo-Galen] (ch. 5, Kühn XIV 685,12–686,1 within 684,9–686,13), *De locis affectis* (I.1, Kühn VIII 14,9–12), and *Ars medica* (ch. 19, Kühn I 353,11–13; V. Boudon-Millot, Ed. & Trans., *Exhortation à l'étude de la médecine ; Art médical*, Tome II, Les Belles Lettres, 2000).
@@ -778,6 +787,7 @@ Entries in `§C.2` follow author-year order with dual-year consolidation for pai
 - **Krawczyk, H., Bellare, M., & Canetti, R.** (1997). *HMAC: Keyed-Hashing for Message Authentication* (RFC 2104). Internet Engineering Task Force (IETF). <https://www.rfc-editor.org/rfc/rfc2104.html>
 - **Kropotkin, P.** (1902). *Mutual Aid: A Factor of Evolution*. William Heinemann.
 - **Kuhn, T. S.** (1962). *The Structure of Scientific Revolutions*. University of Chicago Press. [2nd enlarged ed., 1970.]
+- **Kuhn, T. S.** (1977). Objectivity, value judgment, and theory choice. In *The Essential Tension: Selected Studies in Scientific Tradition and Change* (pp. 320–339). University of Chicago Press.
 - **Kulesza, A., & Taskar, B.** (2012). Determinantal Point Processes for Machine Learning. *Foundations and Trends in Machine Learning*, 5(2–3), 123–286. <https://doi.org/10.1561/2200000044>
 - **Kulkarni, K., & Michels, J.-E.** (2012). Temporal features in SQL:2011. *ACM SIGMOD Record*, 41(3), 34–43. <https://doi.org/10.1145/2380776.2380786>
 - **Kullback, S., & Leibler, R. A.** (1951). On information and sufficiency. *The Annals of Mathematical Statistics*, 22(1), 79–86. <https://doi.org/10.1214/aoms/1177729694>
@@ -789,6 +799,7 @@ Entries in `§C.2` follow author-year order with dual-year consolidation for pai
 - **Lai, T. L., & Robbins, H.** (1985). Asymptotically efficient adaptive allocation rules. *Advances in Applied Mathematics*, 6(1), 4–22.
 - **Lakatos, I.** (1968–1969). Criticism and the methodology of scientific research programmes. *Proceedings of the Aristotelian Society*, New Series, 69, 149–186.
 - **Lakatos, I.** (1970). Falsification and the methodology of scientific research programmes. In I. Lakatos & A. Musgrave (Eds.), *Criticism and the Growth of Knowledge* (pp. 91–196). Cambridge University Press.
+- **Lakatos, I.** (1971). History of science and its rational reconstructions. In R. C. Buck & R. S. Cohen (Eds.), *PSA 1970: In Memory of Rudolf Carnap*, *Boston Studies in the Philosophy of Science*, Vol. VIII (pp. 91–136). D. Reidel.
 - **LaLonde, R. J.** (1986). Evaluating the econometric evaluations of training programs with experimental data. *The American Economic Review*, 76(4), 604–620.
 - **Lamport, L.** (1978). Time, clocks, and the ordering of events in a distributed system. *Communications of the ACM*, 21(7), 558–565.
 - **Lamport, L., Shostak, R., & Pease, M.** (1982). The Byzantine generals problem. *ACM Transactions on Programming Languages and Systems*, 4(3), 382–401. <https://doi.org/10.1145/357172.357176>
@@ -797,11 +808,13 @@ Entries in `§C.2` follow author-year order with dual-year consolidation for pai
 - **Landauer, R.** (1961). Irreversibility and heat generation in the computing process. *IBM Journal of Research and Development*, 5(3), 183–191.
 - **Landis, B. W., Petritsch, T. A., & Huang, H. F.** (2004). *Characteristics of Emerging Road and Trail Users and Their Safety* (FHWA-HRT-04-103). U.S. Department of Transportation, Federal Highway Administration, McLean, VA. <https://www.fhwa.dot.gov/publications/research/safety/04103/04103.pdf>
 - **Landsea, C. W., & Franklin, J. L.** (2013). Atlantic hurricane database uncertainty and presentation of a new database format. *Monthly Weather Review*, 141(10), 3576–3592.
+- **Landsteiner, K., Müller, R., & Pötzl, O.** (1907). Zur Frage der Komplementbindungsreaktionen bei Syphilis. *Wiener klinische Wochenschrift*, 20, 1565–1567.
 - **Lansing, J. S.** (2007 [1991]). *Priests and Programmers: Technologies of Power in the Engineered Landscape of Bali*. Princeton University Press, Princeton.
 - **Laplace, P.-S.** (1814). *Essai philosophique sur les probabilités*. Courcier, Paris. <https://fr.wikisource.org/wiki/Essai%5Fphilosophique%5Fsur%5Fles%5Fprobabilit%C3%A9s/Texte%5Fentier>
 - **Lara, A. R., Galindo, E., Ramírez, O. T., & Palomares, L. A.** (2006). Living with heterogeneities in bioreactors: Understanding the effects of environmental gradients on cells. *Molecular Biotechnology*, 34(3), 355–381. <https://doi.org/10.1385/MB:34:3:355>
 - **Larsen, R.** (Ed.). (2007). *Improved Damage Assessment of Parchment (IDAP): Assessment, Data Collection and Sharing of Knowledge* (EUR 22838 EN, Research Report No. 18). Office for Official Publications of the European Communities, Luxembourg.
 - **Larson, J., Mattu, S., Kirchner, L., & Angwin, J.** (2016). How we analyzed the COMPAS recidivism algorithm. *ProPublica*, 23 May 2016.
+- **Laudan, L.** (1977). *Progress and Its Problems: Towards a Theory of Scientific Growth*. University of California Press.
 - **Le Chatelier, H. L.** (1884). Sur un énoncé général des lois des équilibres chimiques. *Comptes Rendus de l'Académie des Sciences*, 99, 786–789.
 - **Lean FRO & Mathlib Initiative** (2026). *Joint statement by the Lean FRO and the Mathlib Initiative* (November 21, 2026; certifying Levent Alpöge's November 20, 2026 formal Lean proof of the Riemann Hypothesis). Lean Community Blog. <https://leanprover-community.github.io/blog/posts/riemann-hypothesis/>
 - **LeBlanc, H. J., Zhang, H., Koutsoukos, X., & Sundaram, S.** (2013). Resilient asymptotic consensus in robust networks. *IEEE Journal on Selected Areas in Communications*, 31(4), 766–781. <https://doi.org/10.1109/JSAC.2013.130413>
@@ -846,6 +859,7 @@ Entries in `§C.2` follow author-year order with dual-year consolidation for pai
 - **Loevinger, L.** (1949). Jurimetrics: The next step forward. *Minnesota Law Review*, 33(5), 455–493.
 - **Logevall, F.** (2012). *Embers of War: The Fall of an Empire and the Making of America's Vietnam*. Random House, New York.
 - **Longino, H. E.** (1990). *Science as Social Knowledge: Values and Objectivity in Scientific Inquiry*. Princeton University Press.
+- **Longino, H. E.** (2002). *The Fate of Knowledge*. Princeton University Press.
 - **Lord, F. M.** (1953). On the statistical treatment of football numbers. *American Psychologist*, 8(12), 750–751. <https://doi.org/10.1037/h0063675>
 - **Lorenz, E. N.** (1963). Deterministic nonperiodic flow. *Journal of the Atmospheric Sciences*, 20(2), 130–141.
 - **Lorenz, E. N.** (1969). Atmospheric predictability as revealed by naturally occurring analogues. *Journal of the Atmospheric Sciences*, 26(4), 636–646.
@@ -1007,6 +1021,7 @@ Entries in `§C.2` follow author-year order with dual-year consolidation for pai
 - **Nussbaum, M. C.** (1986). *The Fragility of Goodness: Luck and Ethics in Greek Tragedy and Philosophy*. Cambridge University Press.
 - **Nygard, M. T.** (2007). *Release It! Design and Deploy Production-Ready Software*. Pragmatic Bookshelf.
 - **O'Brien, P. C., & Fleming, T. R.** (1979). A multiple testing procedure for clinical trials. *Biometrics*, 35(3), 549–556. <https://doi.org/10.2307/2530245>
+- **O'Connor, C., & Weatherall, J. O.** (2019). *The Misinformation Age: How False Beliefs Spread*. Yale University Press.
 - **O'Neil, P., Cheng, E., Gawlick, D., & O'Neil, E.** (1996). The log-structured merge-tree (LSM-tree). *Acta Informatica*, 33(4), 351–385 (author manuscript: <https://www.cs.umb.edu/~poneil/lsmtree.pdf>). <https://doi.org/10.1007/s002360050048>
 - **Oberkampf, W. L., & Roy, C. J.** (2010). *Verification and Validation in Scientific Computing*. Cambridge University Press.
 - **Obermeyer, Z., Powers, B., Vogeli, C., & Mullainathan, S.** (2019). Dissecting racial bias in an algorithm used to manage the health of populations. *Science*, 366(6464), 447–453. <https://doi.org/10.1126/science.aax2342>
@@ -1015,6 +1030,7 @@ Entries in `§C.2` follow author-year order with dual-year consolidation for pai
 - **Ódor, G., & Hartmann, B.** (2020). Power-law distributions of dynamic cascade failures in power-grid models. *Entropy*, 22(6), 666 (PMCID PMC7517205; preprint arXiv:2005.03458v3). <https://doi.org/10.3390/e22060666>
 - **Office of Qualifications and Examinations Regulation (Ofqual)** (2020). *Awarding GCSE, AS, A level, advanced extension awards and extended project qualifications in summer 2020: interim report* (`Ofqual/20/6656/1`, 13 August 2020) and *Statement from Roger Taylor, Chair, Ofqual* (17 August 2020). GOV.UK / Ofqual.
 - **Ohno, T.** (1988 [1978]). *Toyota Production System: Beyond Large-Scale Production* (original Japanese ed., Diamond, 1978; English trans., Productivity Press, 1988).
+- **Okasha, S.** (2011). Theory choice and social choice: Kuhn versus Arrow. *Mind*, 120(477), 83–115. <https://doi.org/10.1093/mind/fzr010>
 - **Ollman, B.** (1993). *Dialectical Investigations*. Routledge, New York.
 - **Olson, M.** (1965). *The Logic of Collective Action: Public Goods and the Theory of Groups* (Harvard Economic Studies, Vol. 124). Harvard University Press, Cambridge, MA (x, 176 pp.; ISBN 978-0-674-53750-7).
 - **Open Science Collaboration** (2015). Estimating the reproducibility of psychological science. *Science*, 349(6251), aac4716.
@@ -1024,6 +1040,7 @@ Entries in `§C.2` follow author-year order with dual-year consolidation for pai
 - **Ostrom, E.** (2010). Beyond markets and states: Polycentric governance of complex economic systems. Prize Lecture, December 8, 2009, *The Nobel Prizes 2009*, 408–444. [Also published in *American Economic Review*, 100(3), 641–672, 2010.]
 - **Ostrom, V., Tiebout, C. M., & Warren, R.** (1961). The organization of government in metropolitan areas: A theoretical inquiry. *American Political Science Review*, 55(4), 831–842. <https://doi.org/10.2307/1952530>
 - **Pacioli, L.** (1494). *Summa de arithmetica, geometria, proportioni et proportionalita*. Paganino de' Paganini.
+- **Pangborn, M. C.** (1941). A new serologically active phospholipid from beef heart. *Proceedings of the Society for Experimental Biology and Medicine*, 48(2), 484–486.
 - **Panofsky, E.** (1951). *Gothic Architecture and Scholasticism*. Saint Vincent Archabbey, Latrobe, PA.
 - **Parasuraman, R., & Manzey, D. H.** (2010). Complacency and bias in human use of automation: An attentional integration. *Human Factors*, 52(3), 381–410. <https://doi.org/10.1177/0018720810376055>
 - **Parasuraman, R., Sheridan, T. B., & Wickens, C. D.** (2000). A model for types and levels of human interaction with automation. *IEEE Transactions on Systems, Man, and Cybernetics - Part A: Systems and Humans*, 30(3), 286–297. <https://doi.org/10.1109/3468.844354>
@@ -1108,6 +1125,7 @@ Entries in `§C.2` follow author-year order with dual-year consolidation for pai
 - **Riker, W. H.** (1962). *The Theory of Political Coalitions*. Yale University Press, New Haven, CT (xiv, 292 pp.; ISBN 978-0-300-00858-6 hardcover; 978-0-300-00194-5 paperback).
 - **Rivera Cusicanqui, S.** (2012). Ch'ixinakax utxiwa: A reflection on the practices and discourses of decolonization. *The South Atlantic Quarterly*, 111(1), 95–109.
 - **Robbins, H.** (1952). Some aspects of the sequential design of experiments. *Bulletin of the American Mathematical Society*, 58(5), 527–535.
+- **Roberts, K. W. S.** (1980). Interpersonal comparability and social choice theory. *The Review of Economic Studies*, 47(2), 421–439.
 - **Roberts, S. T.** (2019). *Behind the Screen: Content Moderation in the Shadows of Social Media*. Yale University Press.
 - **Robertson, P. K., de Melo, L., Williams, D. J., & Wilson, G. W.** (2019). *Report of the Expert Panel on the Technical Causes of the Failure of Feijão Dam I*. Vale S.A.
 - **Robertson, S., & Zaragoza, H.** (2009). The probabilistic relevance framework: BM25 and beyond. *Foundations and Trends in Information Retrieval*, 3(4), 333–389. <https://doi.org/10.1561/1500000019>
@@ -1190,6 +1208,7 @@ Entries in `§C.2` follow author-year order with dual-year consolidation for pai
 - **Seger, J., & Brockmann, H. J.** (1987). What is bet-hedging? *Oxford Surveys in Evolutionary Biology*, 4, 182–211.
 - **Selfridge, O. G.** (1959). Pandemonium: A paradigm for learning. *Proceedings of the Symposium on Mechanisation of Thought Processes* (Vol. 1, 511–529), Her Majesty's Stationery Office.
 - **Semenza, E., & Ghirotti, M.** (2000). History of the 1963 Vaiont slide: The importance of geological factors. *Bulletin of Engineering Geology and the Environment*, 59(2), 87–97. <https://doi.org/10.1007/s100640000067>
+- **Sen, A.** (1970). *Collective Choice and Social Welfare*. Holden-Day.
 - **Sen, A.** (1976). Poverty: An ordinal approach to measurement. *Econometrica*, 44(2), 219–231.
 - **Sen, A.** (1981). *Poverty and Famines: An Essay on Entitlement and Deprivation*. Clarendon Press, Oxford.
 - **Sen, A.** (1985). Well-being, agency and freedom: The Dewey Lectures 1984. *The Journal of Philosophy*, 82(4), 169–221.
@@ -1223,6 +1242,7 @@ Entries in `§C.2` follow author-year order with dual-year consolidation for pai
 - **Small, H. G.** (1973). Co-citation in the scientific literature: A new measure of the relationship between two documents. *Journal of the American Society for Information Science*, 24(4), 265–269. <https://doi.org/10.1002/asi.4630240406>
 - **Smith, A., & Stirling, A.** (2010). The politics of social-ecological resilience and sustainable socio-technical transitions. *Ecology and Society*, 15(1), 11.
 - **Smith, C. P., & Freyd, J. J.** (2014). Institutional betrayal. *American Psychologist*, 69(6), 575–587.
+- **Sneed, J. D.** (1971). *The Logical Structure of Mathematical Physics*. D. Reidel.
 - **Snell, J. L.** (1952). Applications of martingale system theorems. *Transactions of the American Mathematical Society*, 73(2), 293–312.
 - **Sniedovich, M.** (2007). The art and science of modeling decision-making under severe uncertainty. *Decision Making in Manufacturing and Services*, 1(1–2), 111–136.
 - **Sniedovich, M.** (2012). Black Swans, New Nostradamuses, Voodoo decision theories, and the science of decision making in the face of severe uncertainty. *International Transactions in Operational Research*, 19(1–2), 253–281. <https://doi.org/10.1111/j.1475-3995.2011.00790.x>
@@ -1263,7 +1283,8 @@ Entries in `§C.2` follow author-year order with dual-year consolidation for pai
 - **Sullivan, P. L.** (2007). War aims and war outcomes: Why powerful states lose limited wars. *Journal of Conflict Resolution*, 51(3), 496–524. <https://doi.org/10.1177/0022002707300187>
 - **Sunstein, C. R.** (2003). Beyond the precautionary principle. *University of Pennsylvania Law Review*, 151(3), 1003–1058.
 - **Sunstein, C. R.** (2010). Irreversibility. *Law, Probability and Risk*, 9(3–4), 227–245.
-- **Supran, G., & Oreskes, N.** (2020). Addendum to 'Assessing ExxonMobil's climate change communications (1977–2014)'. *Environmental Research Letters*, 15, 119401. <https://doi.org/10.1088/1748-9326/ab89d5>
+- **Supran, G., & Oreskes, N.** (2017). Assessing ExxonMobil's climate change communications (1977–2014). *Environmental Research Letters*, 12(8), 084019. <https://doi.org/10.1088/1748-9326/aa815f>
+- **Supran, G., & Oreskes, N.** (2020). Addendum to 'Assessing ExxonMobil's climate change communications (1977–2014)'. *Environmental Research Letters*, 15(11), 119401. <https://doi.org/10.1088/1748-9326/ab89d5>
 - **Sutton, R. S., & Barto, A. G.** (2018). *Reinforcement Learning: An Introduction* (2nd ed.). MIT Press.
 - **Swales, J. M.** (1990). *Genre Analysis: English in Academic and Research Settings*. Cambridge University Press.
 - **Sweller, J., van Merriënboer, J. J. G., & Paas, F.** (1998). Cognitive architecture and instructional design. *Educational Psychology Review*, 10(3), 251–296. <https://doi.org/10.1023/A:1022193728205>
@@ -1336,6 +1357,7 @@ Entries in `§C.2` follow author-year order with dual-year consolidation for pai
 - **Wang, R., & Ramdas, A.** (2022). False discovery rate control with e-values. *Journal of the Royal Statistical Society: Series B*, 84(3), 822–852.
 - **Wang, Z., Walker, G. W., Muir, D. C. G., & Nagatani-Yoshida, K.** (2020). Toward a global understanding of chemical pollution: A first comprehensive analysis of national and regional chemical inventories. *Environmental Science & Technology*, 54(5), 2575–2584. <https://doi.org/10.1021/acs.est.9b06379>
 - **Wartelle, A., Mourad-Chehade, F., Yalaoui, F., Laplanche, D., & Sanchez, S.** (2026). Data-driven queueing modelling: a simulation case study of emergency department crowding. *BMJ Health & Care Informatics*, 33(1), e101462. <https://doi.org/10.1136/bmjhci-2025-101462>
+- **Wassermann, A., Neisser, A., & Bruck, C.** (1906). Eine serodiagnostische Reaktion bei Syphilis. *Deutsche Medizinische Wochenschrift*, 32(19), 745–746. <https://doi.org/10.1055/s-0028-1142018>
 - **Weber, M.** (1922/1978). *Economy and Society: An Outline of Interpretive Sociology*. University of California Press.
 - **Weibull, W.** (1939). A statistical theory of the strength of materials. *Ingeniörsvetenskapsakademiens Handlingar*, 151, 1–45.
 - **Weil, S.** (1952 [1949]). *The Need for Roots: Prelude to a Declaration of Duties Towards Mankind*. Routledge & Kegan Paul. [Brazilian ed.: *O enraizamento*. EDUSC, 2001.]
@@ -1371,6 +1393,8 @@ Entries in `§C.2` follow author-year order with dual-year consolidation for pai
 - **Zheng, J., & Meister, M.** (2025). The unbearable slowness of being: Why do we live at 10 bits/s? *Neuron*, 113(2), 192–204. <https://doi.org/10.1016/j.neuron.2024.11.008>
 - **Ziegel, J. F.** (2016). Coherence and elicitability. *Mathematical Finance*, 26(4), 901–918. <https://doi.org/10.1111/mafi.12080>
 - **Zittrain, J., Albert, K., & Lessig, L.** (2014). Perma: Scoping and addressing the problem of link and reference rot in legal citations. *Harvard Law Review Forum*, 127, 176–199.
+- **Zollman, K. J. S.** (2007). The communication structure of epistemic communities. *Philosophy of Science*, 74(5), 574–587.
+- **Zollman, K. J. S.** (2010). The epistemic benefit of transient diversity. *Erkenntnis*, 72(1), 17–35.
 - **Zou, X., Uesaka, T., & Gurnagul, N.** (1996). Prediction of paper permanence by accelerated aging. I. Kinetic analysis of the aging process. *Cellulose*, 3(1), 243–267.
 - **zu Ermgassen, S. O. S. E., Baker, J., Griffiths, R. A., Strange, N., Struebig, M. J., & Bull, J. W.** (2019). The ecological outcomes of biodiversity offsets under "no net loss" policies: A global review. *Conservation Letters*, 12(6), e12664. <https://doi.org/10.1111/conl.12664>
 

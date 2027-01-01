@@ -10,16 +10,16 @@ Root Lake package (`stochology_mathlib`) pinning Lean `v4.36.0` and Mathlib `v4.
   - `[lean-toolchain:leanprover/lean4:v4.36.0]` pins Lean `leanprover/lean4:v4.36.0`.
   - `[lakefile.toml:name]` package `"stochology_mathlib"` (`[lakefile.toml:version]` `"0.1.0"`), `[lakefile.toml:defaultTargets]` `["StochologyMathlib"]`, `[lakefile.toml:lean_lib]` `"StochologyMathlib"`, `[lakefile.toml:require]` `"mathlib"` at `v4.36.0`, and `[lakefile.toml:warningAsError]` `warningAsError = true`.
 - **Root Library Entrypoint (`StochologyMathlib.lean`)**:
-  - `[StochologyMathlib.lean:module]` publicly re-exports `StochologyMathlib.Spectral`, `StochologyMathlib.CalculusBasin`, `StochologyMathlib.CalculusCube`, `StochologyMathlib.CalculusOpt`, `StochologyMathlib.CalculusSurvival`, `StochologyMathlib.IsotonicProjection`, `StochologyMathlib.StochasticEBH`, `StochologyMathlib.StochasticIUTTracking`, `StochologyMathlib.StochasticPinsker`, `StochologyMathlib.StochasticVille`, `StochologyMathlib.StochasticCRPS`, `StochologyMathlib.StochasticCVaR`, `StochologyMathlib.StochasticKingman`, `StochologyMathlib.WirtingerRCC`, and `StochologyMathlib.StrategicAndCommons`.
+  - `[StochologyMathlib.lean:module]` publicly re-exports `StochologyMathlib.Spectral`, `StochologyMathlib.CalculusBasin`, `StochologyMathlib.CalculusCube`, `StochologyMathlib.CalculusOpt`, `StochologyMathlib.CalculusSurvival`, `StochologyMathlib.IsotonicProjection`, `StochologyMathlib.StochasticEBH`, `StochologyMathlib.StochasticIUTTracking`, `StochologyMathlib.StochasticPinsker`, `StochologyMathlib.StochasticVille`, `StochologyMathlib.StochasticCRPS`, `StochologyMathlib.StochasticCVaR`, `StochologyMathlib.StochasticKingman`, `StochologyMathlib.WirtingerRCC`, `StochologyMathlib.StrategicAndCommons`, and `StochologyMathlib.Epistemology`.
 - **Axiom Audit Entrypoint (`CheckAxiomsMathlib.lean`)**:
   - `[CheckAxiomsMathlib.lean:import]` imports `Lean.Util.CollectAxioms`, `Lean.CoreM`, and `StochologyMathlib`; defines `[CheckAxiomsMathlib.lean:allowedAxioms]` and executes `[CheckAxiomsMathlib.lean:#eval]` (`CoreM Unit` axiom audit).
 - **Submodules**:
-  - [StochologyMathlib](./StochologyMathlib/EGM.md) — Mathlib-backed calculus, isotonic projection, spectral bounds, stochastic inequalities, strategic/commons dynamics, and Wirtinger-RCC proofs (`15` submodules).
+  - [StochologyMathlib](./StochologyMathlib/EGM.md) — Mathlib-backed calculus, formal epistemology, isotonic projection, spectral bounds, stochastic inequalities, strategic/commons dynamics, and Wirtinger-RCC proofs (`16` submodules).
 
 ## Invariants
 
 - `[CheckAxiomsMathlib.lean:allowedAxioms]` Only standard Lean axioms `[``propext, ``Classical.choice, ``Quot.sound]` are permitted across `StochologyMathlib` modules (all imported constants whose `env.allImportedModuleNames` root is `` `StochologyMathlib `` iterated via `env.header.moduleData[idx].constNames`, including `_private.*` and non-namespace declarations).
-- `[CheckAxiomsMathlib.lean:#eval]` No `.axiomInfo` or `.opaqueInfo` declarations may exist in `StochologyMathlib` modules, and `collectAxioms` on every `.thmInfo` and `.defnInfo` in `StochologyMathlib` modules must stay within `allowedAxioms` (zero `sorryAx`, zero custom axioms); `26` explicit `#print axioms` spot-checks cover all `15` submodules.
+- `[CheckAxiomsMathlib.lean:#eval]` No `.axiomInfo` or `.opaqueInfo` declarations may exist in `StochologyMathlib` modules, and `collectAxioms` on every `.thmInfo` and `.defnInfo` in `StochologyMathlib` modules must stay within `allowedAxioms` (zero `sorryAx`, zero custom axioms); `74` explicit `#print axioms` spot-checks cover all `16` submodules.
 - `[lakefile.toml:warningAsError]` `warningAsError = true` enforces warning-free Lake builds.
 
 ## Side Effects

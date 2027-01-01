@@ -2991,7 +2991,7 @@ test("wargame.js and wargame-autopsy.js enforce Reflexive Brake 4, live ABI v3 r
   assert.match(aut.classifyCollapse({ sEpi: "500000", sVital: "50000", sGov: "500000", thetaBasin: "500000", bindingAxis: "Vital (V)", bindingAxes: ["Vital (V)"], absorbed: false, ruinStep: "-1" }, null), /Collapse Proposition 2/);
   assert.match(aut.classifyCollapse({ sEpi: "500000", sVital: "-1", sGov: "500000", thetaBasin: "500000", bindingAxis: "None", absorbed: true, ruinStep: "1" }, null), /Indeterminate|Collapse Proposition 2/);
   assert.match(aut.classifyCollapse({ sEpi: "500000", sVital: "500000", sGov: "50000", thetaBasin: "500000", bindingAxis: "Governance (G)", bindingAxes: ["Governance (G)"], absorbed: false, ruinStep: "-1" }, null), /Collapse Proposition 3/);
-  assert.match(aut.classifyCollapse({ sEpi: "720000", sVital: "730000", sGov: "700000", thetaBasin: "760000", bindingAxis: "Governance (G)", bindingAxes: ["Governance (G)"], absorbed: false, ruinStep: "-1" }, null), /Viable Trajectory — Weakest Axis:.*Governance/);
+  assert.match(aut.classifyCollapse({ sEpi: "720000", sVital: "730000", sGov: "700000", thetaBasin: "760000", bindingAxis: "Governance (G)", bindingAxes: ["Governance (G)"], absorbed: false, ruinStep: "-1" }, null), /Viable Trajectory — Weakest Axis:.*Political \(G\)/);
   assert.equal(aut.classifyCollapse({ sEpi: "-1", sVital: "730000", sGov: "710000", thetaBasin: "760000", bindingAxis: "None", absorbed: false, ruinStep: "-1" }, null), "Indeterminate — Missing Axis / Incomplete Fold");
 
   // 5. Full openWargame UI flow on Arena VIII (a8)
@@ -3276,7 +3276,7 @@ test("wargame.js and wargame-autopsy.js close Wave 5B audit findings (Gov F1-F3,
       if ((arena.id === "a1" || arena.id === "a5") && i0 === 0 && i1 === 0 && i2 === 0) assert.match(cat, /^Viable Trajectory — Weakest Axis:/);
       if (arena.id === "a4" && i0 === 0 && i1 === 0 && i2 === 0) {
         assert.match(cat, /Epistemic/);
-        assert.match(cat, /Governance/);
+        assert.match(cat, /Political \(G\)/);
       }
       if (arena.id === "a8" && i0 === 1 && i1 === 0 && i2 === 0) assert.equal(cat, "Cross-Perimeter Basin Displacement");
     }
@@ -3288,11 +3288,11 @@ test("wargame.js and wargame-autopsy.js close Wave 5B audit findings (Gov F1-F3,
   // Gov R1: basin breach + absorption co-occurrence and pre-ruin missing vital telemetry
   for (const idx of [0, 1, 2]) {
     const { diag, triples, cat } = evalPath(a8, [1, 1, idx]);
-    assert.equal(cat, "Cross-Perimeter Basin Displacement + Collapse Proposition 2 · Impotent Lucidity (Governance (G))");
+    assert.equal(cat, "Cross-Perimeter Basin Displacement + Collapse Proposition 2 · Impotent Lucidity (Political (G))");
     const capP2 = aut.buildVaultCapsule(a8, { arena: a8, sealed: true, triples }, diag, "").p2;
     assert.match(capP2, /Cross-Perimeter Basin Displacement/);
     assert.match(capP2, /Collapse Proposition 2/);
-    assert.match(capP2, /Governance \(G\)/);
+    assert.match(capP2, /Political \(G\)/);
   }
   const preRuinMissingVital = rawCore.diagnose([
     { e: 700000, v: -1, g: 700000, theta: 700000, absorbed: 0, reserve: 50 },
@@ -3302,7 +3302,7 @@ test("wargame.js and wargame-autopsy.js close Wave 5B audit findings (Gov F1-F3,
   assert.equal(preRuinMissingVital.sVital, "-1");
   assert.equal(
     aut.classifyCollapse(preRuinMissingVital, { arena: a8, sealed: true, triples: [] }),
-    "Collapse Proposition 2 · Impotent Lucidity (Epistemic (E) & Governance (G))",
+    "Collapse Proposition 2 · Impotent Lucidity (Epistemic (E) & Political (G))",
   );
 
   // Web F3: buildVaultCapsule guards null / { err } / steps=257 / oversized aid

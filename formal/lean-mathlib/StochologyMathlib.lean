@@ -15,3 +15,4 @@ public import StochologyMathlib.StochasticCVaR
 public import StochologyMathlib.StochasticKingman
 public import StochologyMathlib.WirtingerRCC
 public import StochologyMathlib.StrategicAndCommons
+public import StochologyMathlib.Epistemology

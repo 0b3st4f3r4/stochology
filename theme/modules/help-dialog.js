@@ -42,7 +42,7 @@
     [
       ["e", "helpPlaneETitle", "Epistemic Margin (E)", "helpPlaneEDesc", "Archive, missingness, design effects, and identification bounds."],
       ["v", "helpPlaneVTitle", "Vital Margin (V)", "helpPlaneVDesc", "World survival time, physical buffers, and recovery capacity before ruin."],
-      ["g", "helpPlaneGTitle", "Institutional Governance (G)", "helpPlaneGDesc", "Institution, capture resistance, reflexive brakes, and non-discounted testimony."]
+      ["g", "helpPlaneGTitle", "Political Margin (G)", "helpPlaneGDesc", "Institution (from brain-mediated individuals to collective polities, under fail-closed attribution), capture resistance, reflexive brakes, and non-discounted testimony."]
     ].forEach(function (pl) {
       var card = S.makeEl("div", "stoch-help-triad-card", { "data-plane": pl[0] });
       card.appendChild(S.makeEl("strong", null, null, S.mt(pl[1], pl[2])));

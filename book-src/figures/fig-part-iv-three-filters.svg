@@ -1,5 +1,5 @@
 <svg xmlns="http://www.w3.org/2000/svg" width="1080" height="690" viewBox="0 0 1080 690" fill="none" role="img" aria-labelledby="title-fig-part-iv-filters">
-  <title id="title-fig-part-iv-filters">Visual Map of the Live Three-Filter Circuit: dependency order across Pre-Shot Commitments (T1 to T7), a live-only next-shift loop across Filters I to III (Epistemic T1 to T3, Vital T4 to T5, Governance T6 to T7) that never waits for ex-post audit and never overrides a halt, and a separate dashed retrospective diagnostic fold from completed trajectories.</title>
+  <title id="title-fig-part-iv-filters">Visual Map of the Live Three-Filter Circuit: dependency order across Pre-Shot Commitments (T1 to T7), a live-only next-shift loop across Filters I to III (Epistemic T1 to T3, Vital T4 to T5, Political T6 to T7) that never waits for ex-post audit and never overrides a halt, and a separate dashed retrospective diagnostic fold from completed trajectories.</title>
   <defs>
     <marker id="f4-muted" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6.5" markerHeight="6.5" orient="auto">
       <path d="M 0 1 L 9 5 L 0 9 z" fill="var(--muted)"/>
@@ -120,7 +120,7 @@
 
   <!-- Filter III -->
   <rect x="170" y="404" width="700" height="66" rx="12" fill="var(--elevated)" stroke="var(--rose)" stroke-width="2.2"/>
-  <text x="520" y="430" text-anchor="middle" fill="var(--rose)" class="mono" font-size="12" font-weight="800">FILTER III (T6, T7) · INSTITUTIONAL GOVERNANCE</text>
+  <text x="520" y="430" text-anchor="middle" fill="var(--rose)" class="mono" font-size="12" font-weight="800">FILTER III (T6, T7) · POLITICAL MARGIN</text>
   <text x="520" y="454" text-anchor="middle" fill="var(--ink)" font-size="12" font-weight="700">Pre-launch checks · Live veto &amp; alarms · Pre-action blocking gates</text>
   <line x1="520" y1="470" x2="520" y2="496" stroke="var(--amber)" stroke-width="2.2" marker-end="url(#f4-amber)"/>
 

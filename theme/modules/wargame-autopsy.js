@@ -23,7 +23,7 @@
     if (!a || a === "None") return S.mt("wgAutNone", "None");
     if (a.indexOf("Epistemic") !== -1) return S.mt("wasmAxis1", "Epistemic (E)");
     if (a.indexOf("Vital") !== -1) return S.mt("wasmAxis2", "Vital (V)");
-    if (a.indexOf("Governance") !== -1) return S.mt("wasmAxis3", "Governance (G)");
+    if (a.indexOf("Governance") !== -1) return S.mt("wasmAxis3", "Political (G)");
     return a;
   }
 

@@ -6,7 +6,7 @@
   var REGIMES = ["BufferedAction", "ReversibleFractionalProbe", "InwardAction", "Quarantine", "AlgedonicHalt", "NoAction"];
   var VERDICTS = ["Interior", "Boundary", "Collapse", "Unparsable"];
   var REASONS = ["—", "1: Skeleton", "2: AxialCoverage", "3: MarginMissing", "4: BudgetExceeded", "5: CounterInductiveReopen"];
-  var AXES = ["None", "Epistemic (E)", "Vital (V)", "Governance (G)"];
+  var AXES = ["None", "Epistemic (E)", "Vital (V)", "Political (G)"];
 
   var PRESETS = {
     interior: { label: "Interior", instrument: 0, missingSlot: 0, l: 0, u: 1400, c: 400, b: 0, r: 0, tts: 11, ttrEff: 10, nEff: 1000, defect: 0, reversible: 1, govCorrupt: 0, vitalFloor: 0, govFloor: 0, tape: 1, site: 0, acceptThreshold: 100000, bandWidth: 50000, guard: [500000, 500000, 500000, 500000, 500000, 500000, 500000], budget: 1000, elapsed: 10, proposition: 0, stepIndex: -1, lethalOmission: 0, reopenSealed: 0, clocksMissing: 0, basinUnverified: 0, initiative: 0, metisFirewallBreached: 0, commitmentUnbonded: 0 },

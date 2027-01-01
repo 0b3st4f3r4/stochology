@@ -108,7 +108,7 @@
 
   <!-- Lineage 3 (Bottom Right) -->
   <rect x="568" y="290" width="532" height="100" rx="12" fill="var(--elevated)" stroke="var(--rose)" stroke-width="2.2"/>
-  <text x="834" y="318" text-anchor="middle" fill="var(--rose)" class="mono" font-size="10.4" font-weight="700" letter-spacing="0.03em">LINEAGE 3 · ETHICAL &amp; INSTITUTIONAL → INSTITUTIONAL GOVERNANCE</text>
+  <text x="834" y="318" text-anchor="middle" fill="var(--rose)" class="mono" font-size="10.4" font-weight="700" letter-spacing="0.03em">LINEAGE 3 · ETHICAL &amp; INSTITUTIONAL → POLITICAL MARGIN</text>
   <text x="834" y="346" text-anchor="middle" fill="var(--ink)" font-size="13.5" font-weight="800">Stoic Aim, Moral Luck, Virtue, Performativity &amp; Justice</text>
   <text x="834" y="372" text-anchor="middle" fill="var(--muted)" font-size="10.0">Antipater/Cicero · Nagel/Williams · Sosa · Scanlon · List/Pettit/Fricker/Beer · Holmström/Innes · MacKenzie</text>
 
