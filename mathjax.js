@@ -2998,9 +2998,9 @@
     masthead.insertAdjacentElement("afterend", aside);
   }
 
-  var CALLOUT_BOUNDARY_RE = /^(?:Where the model breaks in practice|Domain(?: failure)? boundary|Onde o modelo (?:quebra|falha) na prática|Dónde se rompe el modelo en la práctica|(?:Là )?Où le modèle (?:échoue|se brise) en pratique|Dove il modello si spezza nella pratica|Wo das Modell in der Praxis bricht|Waar die model in die praktyk breek|أين ينكسر النموذج (?:عمليًا|في الممارسة)|模型在实践中失效之处|व्यावहारिक रूप से मॉडल कहाँ टूटता है|Где модель ломается на практике|(?:実践においてモデルが破綻する境界|モデルが実践で破綻する地点|実践でモデルが破綻する箇所))/i;
-  var CALLOUT_PRAXIS_RE = /^(?:Practice audit|Auditoria (?:de )?prática|Auditoría (?:de )?práctica|Audit de pratique|Audit (?:di pratica|pratico)|Praxisaudit|Praktyk-?oudit|تدقيق (?:الممارسة|عملي)|实践审计|व्यावहारिक ऑडिट|(?:Аудит практики|Практический аудит)|実践監査)/i;
-  var CALLOUT_MAXIM_RE = /^(?:Maxim|Máxima|Maxime|Massima|Maksim|Maksime|Максима|格言|सूत्र|حكمة)[:：]?$/i;
+  var CALLOUT_BOUNDARY_RE = /^(?:Where the model breaks in practice|Domain(?: failure)? boundary|Onde o modelo (?:quebra|falha) na prática|Fronteira d[eo] domínio|Dónde se rompe el modelo en la práctica|(?:Frontera|Límite) de dominio|(?:Là )?Où le modèle (?:échoue|se brise) en pratique|Frontière (?:du|de) domaine|Dove il modello si spezza nella pratica|Confine di dominio|Wo das Modell in der Praxis bricht|(?:Bereichs|Domänen)grenze|Waar die model in die praktyk breek|Domeingrens|أين ينكسر النموذج (?:عمليًا|في الممارسة)|حدّ? (?:النطاق|المجال)|模型在实践中失效之处|领域边界|व्यावहारिक रूप से मॉडल कहाँ टूटता है|(?:डोमेन|क्षेत्र)[- ]?सीमा|Где модель ломается на практике|Граница (?:предметной )?области|(?:実践においてモデルが破綻する境界|モデルが実践で破綻する地点|実践でモデルが破綻する箇所)|領域の?境界)/i;
+  var CALLOUT_PRAXIS_RE = /^(?:Practice audit|Auditoria (?:de )?prática|Auditoría (?:de )?práctica|Audit de pratique|Audit (?:di pratica|pratico)|Praxisaudit|Praktyk-?oudit|تدقيق (?:الممارسة|عملي)|实践审计|(?:व्यावहारिक|अभ्यास) ऑडिट|(?:Аудит практики|Практический аудит)|実践監査)/i;
+  var CALLOUT_MAXIM_RE = /^(?:Maxim|Máxima|Maxime|Massima|Maksim|Maksime|Максима|格言|सूत्र|सूक्ति|حكمة|القاعدة العملية)\s?[:：]?$/i;
 
   function enhancePedagogicalCallouts(root) {
     if (!root) return;

@@ -1280,6 +1280,21 @@ test("mathjax.js preserves newer localStorage over stale IDB, recovers loadModul
     ["Audit pratico (senza chiave di risposta):", "stoch-callout--praxis"],
     ["Практический аудит (без готового ответа):", "stoch-callout--praxis"],
     ["Auditoría práctica (sin clave de respuestas):", "stoch-callout--praxis"],
+    ["القاعدة العملية:", "stoch-callout--maxim"],
+    ["Maxime :", "stoch-callout--maxim"],
+    ["सूक्ति:", "stoch-callout--maxim"],
+    ["अभ्यास ऑडिट (उत्तर कुंजी नहीं):", "stoch-callout--praxis"],
+    ["حد النطاق:", "stoch-callout--boundary"],
+    ["Fronteira do domínio:", "stoch-callout--boundary"],
+    ["Frontière du domaine :", "stoch-callout--boundary"],
+    ["Límite de dominio:", "stoch-callout--boundary"],
+    ["Bereichsgrenze:", "stoch-callout--boundary"],
+    ["Domeingrens:", "stoch-callout--boundary"],
+    ["Confine di dominio:", "stoch-callout--boundary"],
+    ["डोमेन सीमा:", "stoch-callout--boundary"],
+    ["領域の境界:", "stoch-callout--boundary"],
+    ["Граница области применимости:", "stoch-callout--boundary"],
+    ["领域边界：", "stoch-callout--boundary"],
   ];
   const mockQuotes = leads.map(([lead]) => {
     const classes = new Set();
