@@ -1355,6 +1355,10 @@ def _tc_home_shell_and_assets_en(
             hasShell: !!window.__stochShell,
             badLinksCount: badLinks.length,
             title: document.title,
+            indexRows: document.querySelectorAll(".stoch-home ol.stoch-index-list > li.stoch-index-row").length,
+            appendixItems: document.querySelectorAll(".stoch-home ul.stoch-colophon-list > li").length,
+            hasDisclosure: !!document.querySelector(".stoch-home details.stoch-home-disclosure"),
+            homePreCount: document.querySelectorAll(".stoch-home pre").length,
           });
         }, 250);
         """
@@ -1362,6 +1366,10 @@ def _tc_home_shell_and_assets_en(
     assert info["lang"] == "en", f"Expected lang='en', got {info['lang']!r}"
     assert info["hasShell"] is True, "window.__stochShell missing"
     assert info["badLinksCount"] == 0, f"Found 127.0.0.1:8088 links: {info}"
+    assert info["indexRows"] == 10, f"Expected 10 index rows on home, got {info['indexRows']}"
+    assert info["appendixItems"] == 7, f"Expected 7 appendix items on home, got {info['appendixItems']}"
+    assert info["hasDisclosure"] is True, "Missing reading paths disclosure on home"
+    assert info["homePreCount"] == 0, f"Unexpected <pre> code block inside .stoch-home: {info['homePreCount']}"
     _assert_clean_page(client, server, "home_shell_and_assets_en", base_url)
     return f"lang={info['lang']} title={info['title']!r} badLinks=0"
 
@@ -2179,8 +2187,11 @@ def _tc_multilingual_editions_callouts_and_rtl(
               const minimap = !!document.querySelector(".stoch-circuit-minimap");
               const lang = document.documentElement.getAttribute("lang");
               const dir = document.documentElement.getAttribute("dir") || getComputedStyle(document.documentElement).direction;
+              const indexRows = document.querySelectorAll(".stoch-home ol.stoch-index-list > li.stoch-index-row").length;
+              const appendixItems = document.querySelectorAll(".stoch-home ul.stoch-colophon-list > li").length;
+              const homePreCount = document.querySelectorAll(".stoch-home pre").length;
               if (((!needCallouts || callouts >= 1) && (!needMinimap || minimap)) || Date.now() > deadline) {
-                done({ lang, dir, callouts, minimap });
+                done({ lang, dir, callouts, minimap, indexRows, appendixItems, homePreCount });
                 return;
               }
               setTimeout(poll, 40);
@@ -2193,6 +2204,10 @@ def _tc_multilingual_editions_callouts_and_rtl(
             assert info["dir"] == "rtl", f"{path}: expected dir='rtl', got {info['dir']!r}"
         if "01-deciding" in path:
             assert info["callouts"] >= 1, f"{path}: expected classified .stoch-callout, got {info['callouts']}"
+        if path == "pt-BR/index.html":
+            assert info["indexRows"] == 10, f"{path}: expected 10 index rows, got {info['indexRows']}"
+            assert info["appendixItems"] == 7, f"{path}: expected 7 appendix items, got {info['appendixItems']}"
+            assert info["homePreCount"] == 0, f"{path}: unexpected <pre> inside .stoch-home: {info['homePreCount']}"
         if path == f"pt-BR/{ch01}":
             pt_studio = client.execute_async_script(
                 """
