@@ -2379,7 +2379,7 @@ dialog:is(.stoch-modal, .stoch-svg-zoom-dialog, .stoch-help-dialog) {
   max-block-size: min(92vh, 92dvh);
   margin: auto;
   padding: 0;
-  border: var(--rule-heavy) solid var(--accent);
+  border: var(--rule) solid var(--border);
   border-radius: var(--radius-lg);
   background-color: var(--surface);
   color: var(--ink);
@@ -6534,10 +6534,11 @@ dialog#stoch-bookmarks-dialog.stoch-bookmarks-dialog {
 
 .stoch-quote-dialog-header {
   display: flex;
+  flex-shrink: 0;
   align-items: center;
   justify-content: space-between;
   gap: calc(var(--u) * 3);
-  padding: calc(var(--u) * 3) calc(var(--u) * 4.5);
+  padding: calc(var(--u) * 2.5) calc(var(--u) * 4);
   background-color: var(--elevated);
   border-block-end: var(--rule) solid var(--border);
 }
@@ -6548,10 +6549,13 @@ dialog#stoch-bookmarks-dialog.stoch-bookmarks-dialog {
   font-size: 0.96em;
   font-weight: 700;
   color: var(--ink);
+  text-wrap: balance;
 }
 
 .stoch-quote-dialog-body,
 .stoch-bm-dialog-body {
+  flex: 1 1 auto;
+  min-block-size: 0;
   display: flex;
   flex-direction: column;
   gap: calc(var(--u) * 3.5);
@@ -6846,8 +6850,9 @@ dialog#stoch-bookmarks-dialog.stoch-bookmarks-dialog {
 
 .stoch-bm-item-actions {
   display: inline-flex;
+  flex-wrap: wrap;
   align-items: center;
-  gap: calc(var(--u) * 1);
+  gap: calc(var(--u) * 1.25);
   flex: 0 0 auto;
 }
 
@@ -6904,18 +6909,51 @@ dialog#stoch-bookmarks-dialog.stoch-bookmarks-dialog {
   background: var(--canvas); color: var(--ink); font-family: var(--font-label); font-size: 0.72em; font-weight: 700; cursor: pointer;
 }
 .stoch-mm-atlas-btn:hover { border-color: var(--accent); color: var(--accent); }
-.stoch-tabs { display: flex; flex-wrap: wrap; gap: var(--u); border-block-end: var(--rule) solid var(--border); padding-block-end: var(--u); }
-.stoch-tab {
-  padding: calc(var(--u) * 1.25) calc(var(--u) * 2.5); border: var(--rule) solid transparent; border-radius: var(--radius-sm);
-  background: transparent; color: var(--muted); font-family: var(--font-label); font-size: 0.78em; font-weight: 700; cursor: pointer;
+.stoch-tabs {
+  display: flex;
+  flex-wrap: nowrap;
+  flex-shrink: 0;
+  overflow-x: auto;
+  overscroll-behavior-x: contain;
+  scrollbar-width: none;
+  scroll-snap-type: inline proximity;
+  gap: calc(var(--u) * 1);
+  padding: 0 calc(var(--u) * 4);
+  background-color: var(--elevated);
+  border-block-end: var(--rule) solid var(--border);
 }
-.stoch-tab[aria-selected="true"] { border-color: var(--accent); background: var(--canvas); color: var(--accent); }
+.stoch-tabs::-webkit-scrollbar { display: none; }
+.stoch-tab {
+  position: relative;
+  flex: 0 0 auto;
+  white-space: nowrap;
+  scroll-snap-align: start;
+  min-block-size: 40px;
+  padding: calc(var(--u) * 2) calc(var(--u) * 2.5);
+  border: 0;
+  border-radius: 0;
+  background: transparent;
+  color: var(--muted);
+  font-family: var(--font-label);
+  font-size: 0.78em;
+  font-weight: 700;
+  cursor: pointer;
+}
+.stoch-tab:hover { color: var(--ink); background: var(--state-hover); }
+.stoch-tab[aria-selected="true"] { color: var(--accent); }
+.stoch-tab[aria-selected="true"]::after {
+  content: "";
+  position: absolute;
+  inset: auto 0 0;
+  border-block-end: 2.5px solid var(--accent);
+}
 .stoch-tab:focus-visible,
 .stoch-filter-input:focus-visible,
 .stoch-atlas-select:focus-visible,
-.stoch-wasm-field input:focus-visible { outline: var(--focus-ring); outline-offset: 2px; }
+.stoch-wasm-field input:focus-visible { outline: var(--focus-ring); outline-offset: -2px; }
 .stoch-panel { display: flex; flex-direction: column; gap: calc(var(--u) * 2.5); }
 .stoch-panel[hidden] { display: none !important; }
+.stoch-panel .stoch-bm-list { max-block-size: none; overflow-y: visible; padding-inline-end: 0; }
 .stoch-bm-note-edit { display: flex; gap: var(--u); margin-block-start: var(--u); }
 .stoch-bm-note-input, .stoch-filter-input, .stoch-atlas-select {
   box-sizing: border-box; inline-size: 100%; min-block-size: 34px; padding: calc(var(--u) * 1) calc(var(--u) * 2);
@@ -7053,6 +7091,7 @@ dialog#stoch-bookmarks-dialog.stoch-bookmarks-dialog {
 .stoch-probe-stage { display: flex; flex-direction: column; gap: calc(var(--u) * 2); }
 .stoch-probe-slider { display: flex; flex-direction: column; gap: 3px; font-family: var(--font-label); font-size: 0.78em; }
 .stoch-probe-slider-head { display: flex; justify-content: space-between; }
+.stoch-probe-slider input[type="range"] { inline-size: 100%; min-block-size: 38px; accent-color: var(--accent); cursor: pointer; }
 .stoch-probe-canvas { max-inline-size: 100%; block-size: auto; border: var(--rule) solid var(--border); border-radius: var(--radius-sm); background: var(--canvas); }
 #mdbook-menu-bar button#stoch-cmd-toggle.stoch-cmd-toggle {
   inline-size: auto;
@@ -7129,6 +7168,77 @@ dialog#stoch-bookmarks-dialog.stoch-bookmarks-dialog {
 :is(.stoch-comp-case, .stoch-comp-row, .stoch-comp-badge, .stoch-comp-shelter, .stoch-comp-evidence, .stoch-comp-dissent)[data-site="T7"],
 :is(.stoch-comp-case, .stoch-comp-row, .stoch-comp-badge, .stoch-comp-shelter, .stoch-comp-evidence, .stoch-comp-dissent)[data-stratum="s7"] { --site-color: var(--site-t7); --site-bg: var(--site-t7-bg); }
 
+.stoch-comp-note {
+  margin: 0;
+  font-family: var(--font-label);
+  font-size: 0.78em;
+  line-height: 1.5;
+  color: var(--muted);
+  padding-block-end: calc(var(--u) * 2);
+  border-block-end: var(--rule) solid var(--hairline);
+}
+.stoch-disclosure {
+  border: var(--rule) solid var(--hairline);
+  border-radius: var(--radius-sm);
+  background: var(--canvas);
+  min-inline-size: 0;
+}
+.stoch-disclosure > summary {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: calc(var(--u) * 2);
+  min-block-size: 42px;
+  padding: calc(var(--u) * 2) calc(var(--u) * 2.5);
+  font-family: var(--font-label);
+  font-size: 0.8em;
+  font-weight: 650;
+  color: var(--ink);
+  cursor: pointer;
+  list-style: none;
+}
+.stoch-disclosure > summary::-webkit-details-marker { display: none; }
+.stoch-disclosure > summary::after {
+  content: "+";
+  font-size: 1.15em;
+  font-weight: 500;
+  line-height: 1;
+  color: var(--muted);
+  flex: 0 0 auto;
+}
+.stoch-disclosure[open] > summary::after {
+  content: "−";
+  color: var(--accent);
+}
+.stoch-disclosure > summary:hover { color: var(--accent); }
+.stoch-disclosure > summary:focus-visible { outline: var(--focus-ring); outline-offset: -2px; border-radius: var(--radius-sm); }
+.stoch-disclosure-body {
+  display: flex;
+  flex-direction: column;
+  gap: calc(var(--u) * 2.5);
+  padding: 0 calc(var(--u) * 2.5) calc(var(--u) * 2.5);
+  min-inline-size: 0;
+}
+.stoch-disclosure--inline {
+  background: transparent;
+  border-color: var(--hairline);
+}
+.stoch-disclosure--inline > summary {
+  min-block-size: 36px;
+  padding: calc(var(--u) * 1.25) calc(var(--u) * 2);
+  font-size: 0.76em;
+  color: var(--muted);
+}
+.stoch-disclosure--inline .stoch-disclosure-body {
+  padding: 0 calc(var(--u) * 2) calc(var(--u) * 2);
+}
+.stoch-disclosure > .stoch-comp-evidence,
+.stoch-disclosure > .stoch-comp-prompts {
+  border: 0;
+  border-block-start: var(--rule) solid var(--hairline);
+  border-radius: 0;
+  background: transparent;
+}
 .stoch-comp-brake,
 .stoch-comp-shelter {
   display: flex; flex-direction: column; gap: calc(var(--u) * 0.75);
@@ -7199,6 +7309,7 @@ dialog#stoch-bookmarks-dialog.stoch-bookmarks-dialog {
 .stoch-comp-matrix {
   inline-size: 100%; overflow-x: auto; border: var(--rule) solid var(--border);
   border-radius: var(--radius-sm); background: var(--canvas);
+  container-type: inline-size;
 }
 .stoch-comp-matrix table { inline-size: 100%; border-collapse: collapse; font-size: 0.8em; }
 .stoch-comp-matrix :is(th, td) {
@@ -7206,6 +7317,40 @@ dialog#stoch-bookmarks-dialog.stoch-bookmarks-dialog {
   border-block-end: var(--rule) solid var(--hairline); text-align: start; vertical-align: top;
 }
 .stoch-comp-matrix th { font-family: var(--font-label); font-size: 0.9em; color: var(--muted); background: var(--surface); }
+@container (max-width: 480px) {
+  .stoch-comp-matrix table,
+  .stoch-comp-matrix tbody,
+  .stoch-comp-matrix tr,
+  .stoch-comp-matrix td { display: block; inline-size: 100%; box-sizing: border-box; }
+  .stoch-comp-matrix thead { display: none; }
+  .stoch-comp-matrix tr {
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+    padding: calc(var(--u) * 2);
+    border-block-end: var(--rule) solid var(--border);
+  }
+  .stoch-comp-matrix tr:last-child { border-block-end: 0; }
+  .stoch-comp-matrix td {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: calc(var(--u) * 2);
+    padding: 2px 0;
+    border: 0;
+    text-align: end;
+    overflow-wrap: break-word;
+  }
+  .stoch-comp-matrix td[data-label]::before {
+    content: attr(data-label);
+    font-family: var(--font-label);
+    font-size: 0.82em;
+    font-weight: 700;
+    color: var(--muted);
+    text-align: start;
+    flex: 0 0 auto;
+  }
+}
 .stoch-comp-dissent {
   display: flex; flex-direction: column; gap: var(--u);
   padding: calc(var(--u) * 2); border: var(--rule) solid var(--site-color, var(--site-t7));
@@ -7277,20 +7422,88 @@ dialog#stoch-bookmarks-dialog.stoch-bookmarks-dialog {
   .stoch-quote-sep {
     display: none;
   }
-  dialog:is(.stoch-modal, .stoch-svg-zoom-dialog, .stoch-help-dialog) {
-    inline-size: calc(100vw - 16px);
-    max-inline-size: calc(100vw - 16px);
-    max-block-size: calc(100dvh - 20px);
+  dialog:is(.stoch-modal, .stoch-svg-zoom-dialog, .stoch-help-dialog),
+  dialog.stoch-modal.stoch-wide-modal,
+  dialog#stoch-quote-dialog.stoch-quote-dialog,
+  dialog#stoch-bookmarks-dialog.stoch-bookmarks-dialog,
+  dialog#stoch-help-dialog.stoch-help-dialog {
+    inline-size: 100vw;
+    max-inline-size: 100vw;
+    block-size: 100dvh;
+    max-block-size: 100dvh;
+    margin: 0;
+    border: 0;
+    border-radius: 0;
+  }
+  .stoch-quote-dialog-header,
+  .stoch-help-header,
+  .stoch-svg-zoom-header {
+    padding: max(calc(var(--u) * 2.5), env(safe-area-inset-top, 0px)) calc(var(--u) * 3.5) calc(var(--u) * 2.5);
+  }
+  .stoch-tabs {
+    padding-inline: calc(var(--u) * 3);
   }
   .stoch-quote-dialog-body,
-  .stoch-bm-dialog-body {
-    padding: calc(var(--u) * 3);
+  .stoch-bm-dialog-body,
+  .stoch-help-body {
+    padding: calc(var(--u) * 3.5) calc(var(--u) * 3.5) max(calc(var(--u) * 6), env(safe-area-inset-bottom, 0px));
+  }
+  .stoch-bm-list:not(#stoch-cmd-list) {
+    max-block-size: none;
+    overflow-y: visible;
+  }
+  :is(.stoch-quote-dialog-close, .stoch-help-close) {
+    inline-size: 44px;
+    block-size: 44px;
+  }
+  .stoch-tab,
+  .stoch-quote-seg-btn,
+  .stoch-bm-mini-btn,
+  .stoch-quote-action-btn,
+  .stoch-wg-choice,
+  .stoch-disclosure > summary {
+    min-block-size: 44px;
+  }
+  dialog.stoch-modal :is(input:not([type="range"]):not([type="checkbox"]):not([type="radio"]), textarea, select) {
+    font-size: max(16px, 1em);
+    min-block-size: 44px;
+  }
+  .stoch-comp-row > .stoch-quote-action-btn.is-primary {
+    inline-size: 100%;
+  }
+  .stoch-seg-scroll {
+    display: flex;
+    flex-wrap: nowrap;
+    overflow-x: auto;
+    overscroll-behavior-x: contain;
+    scrollbar-width: none;
+    gap: calc(var(--u) * 1.25);
+    padding-block: 2px;
+  }
+  .stoch-seg-scroll::-webkit-scrollbar { display: none; }
+  .stoch-seg-scroll > * {
+    flex: 0 0 auto;
+    white-space: nowrap;
   }
   .stoch-voice-dock {
     inset-inline: 12px;
     inset-block-end: calc(var(--u) * 16);
   }
   .stoch-voice-controls { justify-content: space-between; }
+}
+
+@media (pointer: coarse) {
+  :is(.stoch-quote-dialog-close, .stoch-help-close) {
+    min-inline-size: 44px;
+    min-block-size: 44px;
+  }
+  .stoch-tab,
+  .stoch-quote-seg-btn,
+  .stoch-bm-mini-btn,
+  .stoch-wg-choice,
+  .stoch-disclosure > summary {
+    min-block-size: 44px;
+  }
 }
 
 @media (prefers-reduced-motion: reduce) {

@@ -157,6 +157,7 @@
     var byId = {}, activeId = PROBES[0][0];
     PROBES.forEach(function (pr) { byId[pr[0]] = pr[2]; if (pr[0] === initialProbe) activeId = pr[0]; });
     var pSeg = S.makeSegRow({
+      cls: "stoch-quote-seg-row stoch-seg-scroll",
       items: PROBES.map(function (pr) { return [pr[0], pr[1]]; }),
       activeId: activeId,
       onSelect: function (id) { byId[id](); }
@@ -167,7 +168,7 @@
 
   function buildCollectiveTab(container, ctx) {
     container.innerHTML = "";
-    container.appendChild(S.makeEl("div", "stoch-comp-brake", null, S.mt("colBanner", "Collective Anagnórisis: local-first blind commit-reveal verification & structural dissent matrix. Zero scalar scores.")));
+    container.appendChild(S.makeEl("p", "stoch-comp-note", null, S.mt("colBanner", "Collective Anagnórisis: local-first blind commit-reveal verification & structural dissent matrix. Zero scalar scores.")));
 
     var intakeRow = S.makeEl("div", "stoch-comp-row");
     var impVaultBtn = S.makeEl("button", "stoch-quote-seg-btn", { type: "button" }, S.mt("colImportVault", "Import from Local Vault"));
@@ -195,8 +196,14 @@
     pasteBox.appendChild(pasteArea);
     var addPasteBtn = S.makeEl("button", "stoch-quote-action-btn is-primary", { type: "button" }, S.mt("colAddPaste", "Add Share Code / JSON"));
 
+    var pasteDisc = S.makeEl("details", "stoch-disclosure");
+    pasteDisc.appendChild(S.makeEl("summary", null, null, S.mt("colAddPaste", "Add Share Code / JSON")));
+    var pasteBody = S.makeEl("div", "stoch-disclosure-body");
+    pasteBody.appendChild(pasteBox); pasteBody.appendChild(addPasteBtn);
+    pasteDisc.appendChild(pasteBody);
+
     var stage = S.makeEl("div", "stoch-bm-list");
-    container.appendChild(intakeRow); container.appendChild(pasteBox); container.appendChild(addPasteBtn); container.appendChild(stage);
+    container.appendChild(intakeRow); container.appendChild(pasteDisc); container.appendChild(stage);
 
     function upsertItem(raw) {
       var clean = ctx.sanitizeCapsule(raw);
@@ -296,27 +303,31 @@
         }
 
         if (analysis.count > 0) {
-          var matWrap = S.makeEl("div", "stoch-comp-matrix");
+          var thSite = S.mt("colThSite", "Site");
+          var thCov = S.mt("colThCoverage", "Coverage Status");
+          var thPres = S.mt("colThPresent", "Present");
+          var thDis = S.mt("colThDissent", "Dissent / Absent");
+          var matWrap = S.makeEl("div", "stoch-comp-matrix", { tabindex: "0", role: "region", "aria-label": thCov });
           var tbl = S.makeEl("table");
           var thead = S.makeEl("thead"), hr = S.makeEl("tr");
-          [S.mt("colThSite", "Site"), S.mt("colThCoverage", "Coverage Status"), S.mt("colThPresent", "Present"), S.mt("colThDissent", "Dissent / Absent")].forEach(function (h) { hr.appendChild(S.makeEl("th", null, null, h)); });
+          [thSite, thCov, thPres, thDis].forEach(function (h) { hr.appendChild(S.makeEl("th", null, null, h)); });
           thead.appendChild(hr); tbl.appendChild(thead);
           var tb = S.makeEl("tbody");
           SITES.forEach(function (ts) {
             var tr = S.makeEl("tr");
-            tr.appendChild(S.makeEl("td", null, null, ts));
+            tr.appendChild(S.makeEl("td", null, { "data-label": thSite }, ts));
             if (analysis.blindSpots.indexOf(ts) !== -1) {
-              var tdB = S.makeEl("td"); tdB.appendChild(S.makeEl("span", "stoch-comp-badge is-blind", null, S.mt("colBlindSpot", "Blind Spot (0)")));
-              tr.appendChild(tdB); tr.appendChild(S.makeEl("td", null, null, "—")); tr.appendChild(S.makeEl("td", null, null, S.mt("colAllOmitted", "All omitted")));
+              var tdB = S.makeEl("td", null, { "data-label": thCov }); tdB.appendChild(S.makeEl("span", "stoch-comp-badge is-blind", null, S.mt("colBlindSpot", "Blind Spot (0)")));
+              tr.appendChild(tdB); tr.appendChild(S.makeEl("td", null, { "data-label": thPres }, "—")); tr.appendChild(S.makeEl("td", null, { "data-label": thDis }, S.mt("colAllOmitted", "All omitted")));
             } else if (analysis.shared.indexOf(ts) !== -1) {
-              var tdS = S.makeEl("td"); tdS.appendChild(S.makeEl("span", "stoch-comp-badge is-ok", null, S.mt("colShared", "Shared")));
-              tr.appendChild(tdS); tr.appendChild(S.makeEl("td", null, null, S.mt("colAllN", "All ({v})", analysis.count))); tr.appendChild(S.makeEl("td", null, null, "—"));
+              var tdS = S.makeEl("td", null, { "data-label": thCov }); tdS.appendChild(S.makeEl("span", "stoch-comp-badge is-ok", null, S.mt("colShared", "Shared")));
+              tr.appendChild(tdS); tr.appendChild(S.makeEl("td", null, { "data-label": thPres }, S.mt("colAllN", "All ({v})", analysis.count))); tr.appendChild(S.makeEl("td", null, { "data-label": thDis }, "—"));
             } else {
               var ct = analysis.contested.filter(function (c) { return c.site === ts; })[0];
-              var tdC = S.makeEl("td"); tdC.appendChild(S.makeEl("span", "stoch-comp-badge is-dissent", null, S.mt("colContested", "Contested")));
+              var tdC = S.makeEl("td", null, { "data-label": thCov }); tdC.appendChild(S.makeEl("span", "stoch-comp-badge is-dissent", null, S.mt("colContested", "Contested")));
               tr.appendChild(tdC);
-              tr.appendChild(S.makeEl("td", null, null, ct.present.join(", ")));
-              tr.appendChild(S.makeEl("td", null, null, S.mt("colMinorityDissent", "Minority dissent") + ": " + ct.minority.join(", ")));
+              tr.appendChild(S.makeEl("td", null, { "data-label": thPres }, ct.present.join(", ")));
+              tr.appendChild(S.makeEl("td", null, { "data-label": thDis }, S.mt("colMinorityDissent", "Minority dissent") + ": " + ct.minority.join(", ")));
             }
             tb.appendChild(tr);
           });

@@ -144,7 +144,7 @@
     function renderArenas() {
       pArenas.innerHTML = "";
       if (!data || !Array.isArray(data.arenas)) return;
-      if (data.brakeNote) pArenas.appendChild(S.makeEl("p", "stoch-wg-brief", null, data.brakeNote));
+      if (data.brakeNote) pArenas.appendChild(S.makeEl("p", "stoch-comp-note", null, data.brakeNote));
       var doneMap = {}, grid = S.makeEl("div", "stoch-wg-grid");
       readLog().forEach(function (e) { doneMap[e.id] = (doneMap[e.id] || 0) + 1; });
       data.arenas.forEach(function (arena) {

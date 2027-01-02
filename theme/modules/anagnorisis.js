@@ -445,14 +445,12 @@
 
   function buildRoomsTab(container, opts, actions) {
     container.innerHTML = "";
-    var brakeBox = S.makeEl("div", "stoch-comp-brake");
-    brakeBox.appendChild(S.makeEl("strong", null, null, S.mt("anagBrakeTitle", "Reflexive Brake 4 & Dialogical Praxis")));
-    var brakeP = S.makeEl("p", null, null, S.mt("anagBrakeBody", "Situated working rooms: zero numerical scores, zero answer keys, zero compliance rubrics. D_diag = (M_Leontief, Θ_basin) acts strictly ex post."));
-    brakeBox.appendChild(brakeP);
-    container.appendChild(brakeBox);
+    var brakeP = S.makeEl("p", "stoch-comp-note", null, S.mt("anagBrakeBody", "Situated working rooms: zero numerical scores, zero answer keys, zero compliance rubrics. D_diag = (M_Leontief, Θ_basin) acts strictly ex post."));
+    container.appendChild(brakeP);
 
     var curRoom = resolveInitialRoom(opts.room);
     var roomSeg = S.makeSegRow({
+      cls: "stoch-quote-seg-row stoch-seg-scroll",
       items: ROOMS.map(function (r) { return [r, r]; }),
       activeId: curRoom,
       onSelect: function (rId) { curRoom = rId; renderRoom(); }
@@ -518,8 +516,9 @@
       stage.appendChild(caseCard);
 
       if (Array.isArray(rm.evidence) && rm.evidence.length) {
-        var evBox = S.makeEl("section", "stoch-comp-evidence", { "data-stratum": stratumAttr });
-        evBox.appendChild(S.makeEl("strong", null, null, S.mt("anagEvHdr", "Appendix C / D Verbatim Evidence")));
+        var evDisc = S.makeEl("details", "stoch-disclosure");
+        evDisc.appendChild(S.makeEl("summary", null, null, S.mt("anagEvHdr", "Appendix C / D Verbatim Evidence") + " (" + rm.evidence.length + ")"));
+        var evBox = S.makeEl("section", "stoch-disclosure-body stoch-comp-evidence", { "data-stratum": stratumAttr });
         rm.evidence.forEach(function (ev) {
           var row = S.makeEl("div", "stoch-bm-item");
           row.appendChild(S.makeEl("strong", null, null, (ev.source || "") + " — " + (ev.claim || "")));
@@ -530,12 +529,14 @@
           }
           evBox.appendChild(row);
         });
-        stage.appendChild(evBox);
+        evDisc.appendChild(evBox);
+        stage.appendChild(evDisc);
       }
 
       if (rm.prompts) {
-        var prBox = S.makeEl("section", "stoch-comp-prompts");
-        prBox.appendChild(S.makeEl("strong", null, null, S.mt("anagPromptsHdr", "Open Dialogical Prompts (No Answer Key)")));
+        var prDisc = S.makeEl("details", "stoch-disclosure");
+        prDisc.appendChild(S.makeEl("summary", null, null, S.mt("anagPromptsHdr", "Open Dialogical Prompts (No Answer Key)")));
+        var prBox = S.makeEl("section", "stoch-disclosure-body stoch-comp-prompts");
         var ul = S.makeEl("ul");
         [[S.mt("anagP1", "P1 World"), rm.prompts.p1], [S.mt("anagP2", "P2 Archive"), rm.prompts.p2], [S.mt("anagP3", "P3 Institution"), rm.prompts.p3], [S.mt("anagCollectiveLbl", "Collective"), rm.prompts.collective]].forEach(function (p) {
           if (p[1]) {
@@ -546,7 +547,8 @@
           }
         });
         prBox.appendChild(ul);
-        stage.appendChild(prBox);
+        prDisc.appendChild(prBox);
+        stage.appendChild(prDisc);
       }
 
       if (Array.isArray(rm.chapters) && rm.chapters.length) {
@@ -607,12 +609,10 @@
     });
     container.appendChild(subSeg.el); container.appendChild(pCsv); container.appendChild(pProbes);
 
-    var brake = S.makeEl("div", "stoch-comp-brake");
-    brake.appendChild(S.makeEl("strong", null, null, S.mt("anagWbBrakeTitle", "Brake 4 Notice (DiagnosisOut ≠ StateRec)")));
-    brake.appendChild(S.makeEl("p", null, null, S.mt("anagWbBrakeBody", "D_diag = (M_Leontief, Θ_basin) is strictly an ex-post retrospective fold from finished trajectories; it cannot feed back into step() or drive action. Illustrative starters below are algebraic patterns, not empirical findings.")));
+    var brake = S.makeEl("p", "stoch-comp-note", null, S.mt("anagWbBrakeBody", "D_diag = (M_Leontief, Θ_basin) is strictly an ex-post retrospective fold from finished trajectories; it cannot feed back into step() or drive action. Illustrative starters below are algebraic patterns, not empirical findings."));
     pCsv.appendChild(brake);
 
-    var starterRow = S.makeEl("div", "stoch-quote-seg-row"), starterBtns = [];
+    var starterRow = S.makeEl("div", "stoch-quote-seg-row stoch-seg-scroll"), starterBtns = [];
     var csvWrap = S.makeEl("div", "stoch-comp-csv");
     var csvArea = S.makeEl("textarea", null, { "aria-label": S.mt("anagCsvAria", "CSV or TSV trajectory indicators"), spellcheck: "false" });
     csvArea.value = CSV_STARTERS[0].csv;
@@ -655,11 +655,19 @@
     var runBtn = S.makeEl("button", "stoch-quote-action-btn is-primary", { type: "button" }, S.mt("anagRunDiagnose", "Run Ex-Post Diagnose (WASM)"));
     var attachBtn = S.makeEl("button", "stoch-quote-seg-btn", { type: "button" }, S.mt("anagAttachFold", "Attach Fold Snapshot to Autopsy →"));
     attachBtn.disabled = true;
-    ctrlRow.appendChild(runBtn); ctrlRow.appendChild(csvPicker.button); ctrlRow.appendChild(csvPicker.input); ctrlRow.appendChild(tmplBtn); ctrlRow.appendChild(attachBtn);
+    ctrlRow.appendChild(runBtn); ctrlRow.appendChild(attachBtn);
+
+    var csvDisc = S.makeEl("details", "stoch-disclosure");
+    csvDisc.appendChild(S.makeEl("summary", null, null, S.mt("anagCsvAria", "CSV or TSV trajectory indicators")));
+    var csvDiscBody = S.makeEl("div", "stoch-disclosure-body");
+    var csvTools = S.makeEl("div", "stoch-comp-row");
+    csvTools.appendChild(csvPicker.button); csvTools.appendChild(csvPicker.input); csvTools.appendChild(tmplBtn);
+    csvDiscBody.appendChild(csvWrap); csvDiscBody.appendChild(csvTools);
+    csvDisc.appendChild(csvDiscBody);
 
     var outBox = S.makeEl("div", "stoch-wasm-out", null, S.mt("anagWbReady", "Ready. Click Run Ex-Post Diagnose (WASM) or select an algebraic starter."));
     var cvs = S.makeEl("canvas", "stoch-probe-canvas", { width: "640", height: "220" });
-    pCsv.appendChild(starterRow); pCsv.appendChild(csvWrap); pCsv.appendChild(ctrlRow); pCsv.appendChild(outBox); pCsv.appendChild(cvs);
+    pCsv.appendChild(starterRow); pCsv.appendChild(ctrlRow); pCsv.appendChild(outBox); pCsv.appendChild(cvs); pCsv.appendChild(csvDisc);
 
     var lastSnapshot = null;
     var lastRows = null;
@@ -958,29 +966,35 @@
           });
         }
         var row = S.makeEl("div", "stoch-bm-item-actions");
+        var secRow = S.makeEl("div", "stoch-bm-item-actions");
+        var shareDisc = S.makeEl("details", "stoch-disclosure stoch-disclosure--inline");
+        shareDisc.appendChild(S.makeEl("summary", null, null, S.mt("anagExportToggle", "Share & export")));
+        var shareBody = S.makeEl("div", "stoch-disclosure-body");
+        shareBody.appendChild(secRow);
+        shareDisc.appendChild(shareBody);
         [
-          [S.mt("anagVerifySha", "Verify SHA"), function (btn) {
+          [true, S.mt("anagVerifySha", "Verify SHA"), function (btn) {
             sha256Hex(canonicalPayload(it)).then(function (h) {
               if (h === null) btn.textContent = "⚠ " + S.mt("anagUnverifiable", "Unverifiable (WebCrypto unavailable)");
               else btn.textContent = (typeof it.sha256 === "string" && it.sha256 && h === it.sha256) ? S.mt("anagValid", "✓ Valid") : S.mt("anagTampered", "✕ Tampered");
             });
           }],
-          [S.mt("anagCopyCommit", "Copy Blind Commit"), function (btn, origLbl) {
+          [false, S.mt("anagCopyCommit", "Copy Blind Commit"), function (btn, origLbl) {
             var cmt = { schema: "stoch-commit-v1", id: it.id, room: it.room || "general", caseId: it.caseId || "", alias: it.alias || "", sealedAt: it.sealedAt || "", sha256: it.sha256 || "" };
             S.copyText(JSON.stringify(cmt)).then(function () { flashCopy(btn, origLbl); S.announceStatus(S.mt("anagCommitCopied", "Blind commit copied")); }).catch(function () {});
           }],
-          [S.mt("anagExportCap", "Export Capsule JSON"), function () {
+          [false, S.mt("anagExportCap", "Export Capsule JSON"), function () {
             S.dlBlob(new Blob([JSON.stringify(it, null, 2)], { type: "application/json" }), "capsule-" + it.id + ".json");
           }],
-          [S.mt("anagCopyShare", "Copy Share Code"), function (btn, origLbl) {
+          [false, S.mt("anagCopyShare", "Copy Share Code"), function (btn, origLbl) {
             var code = encodeShareCode(it);
             if (!code) { S.announceStatus(S.mt("anagShareErr", "Capsule exceeds share code limit or invalid")); return; }
             S.copyText(code).then(function () { flashCopy(btn, origLbl); S.announceStatus(S.mt("anagShareCopied", "Share code copied")); }).catch(function () {});
           }],
-          [S.mt("copyMd", "Copy Markdown"), function (btn, origLbl) {
+          [false, S.mt("copyMd", "Copy Markdown"), function (btn, origLbl) {
             S.copyText(formatMarkdownCapsule(it)).then(function () { flashCopy(btn, origLbl); S.announceStatus(S.mt("anagMdCopied", "Markdown copied")); }).catch(function () {});
           }],
-          [S.mt("anagAppendReopen", "+ Append Reopening"), function () {
+          [true, S.mt("anagAppendReopen", "+ Append Reopening"), function () {
             S.createInlineNoteEditor(card, {
               placeholder: S.mt("anagReopenPh", "Counter-inductive reopening record (append-only)..."),
               saveLabel: S.mt("anagSealReopen", "Seal Reopening"),
@@ -1010,9 +1024,9 @@
             });
           }]
         ].forEach(function (sp) {
-          var b = S.makeEl("button", "stoch-bm-mini-btn", { type: "button" }, sp[0]);
-          b.addEventListener("click", function () { sp[1](b, sp[0]); });
-          row.appendChild(b);
+          var b = S.makeEl("button", "stoch-bm-mini-btn", { type: "button" }, sp[1]);
+          b.addEventListener("click", function () { sp[2](b, sp[1]); });
+          (sp[0] ? row : secRow).appendChild(b);
         });
         var delBtn = S.makeEl("button", "stoch-bm-mini-btn stoch-bm-del-btn", { type: "button", "aria-label": S.mt("bmRemove", "Remove") }, "✕");
         armConfirmButton(delBtn, "✕", function () {
@@ -1021,6 +1035,7 @@
         });
         row.appendChild(delBtn);
         card.appendChild(row);
+        card.appendChild(shareDisc);
         listEl.appendChild(card);
       });
     }
@@ -1058,7 +1073,13 @@
       });
     });
 
-    [metaRow, titleI, gP1, gP2, gP3, tgSites.row, tgFals.row, tgRefs.row, foldBar, sealBtn, listEl].forEach(function (el) { container.appendChild(el); });
+    var metaDisc = S.makeEl("details", "stoch-disclosure");
+    metaDisc.appendChild(S.makeEl("summary", null, null, S.mt("anagMetaToggle", "Optional metadata & tags (Room, Case, Falsifiers, Refusals)")));
+    var metaBody = S.makeEl("div", "stoch-disclosure-body");
+    [metaRow, tgFals.row, tgRefs.row].forEach(function (el) { metaBody.appendChild(el); });
+    metaDisc.appendChild(metaBody);
+
+    [titleI, gP1, gP2, gP3, tgSites.row, metaDisc, foldBar, sealBtn, listEl].forEach(function (el) { container.appendChild(el); });
     syncFoldUi();
     renderVault();
     if (S.onStorageReady) S.onStorageReady(function () { if (listEl.parentNode) renderVault(); });

@@ -469,7 +469,7 @@
     var mdl = tm.mdl, pProbe = tm.panels.probe, pWire = tm.panels.wire, pFold = tm.panels.fold, pSeal = tm.panels.seal;
 
     var outBox = S.makeEl("div", "stoch-wasm-out");
-    var presetRow = S.makeEl("div", "stoch-quote-seg-row"), presetBtns = {};
+    var presetRow = S.makeEl("div", "stoch-quote-seg-row stoch-seg-scroll"), presetBtns = {};
     var presetLabels = {
       interior: S.mt("wasmPresetInterior", "Interior"),
       boundary: S.mt("wasmPresetBoundary", "Boundary"),
@@ -562,7 +562,13 @@
     initWrap.appendChild(initSel);
     flagsRow.appendChild(initWrap);
 
-    pProbe.appendChild(presetRow); pProbe.appendChild(flagsRow); pProbe.appendChild(grid); pProbe.appendChild(outBox);
+    var ctrlDisc = S.makeEl("details", "stoch-disclosure");
+    ctrlDisc.appendChild(S.makeEl("summary", null, null, S.mt("wasmControlsToggle", "Fine-tune guard sites (T1–T7), flags & initiative")));
+    var ctrlBody = S.makeEl("div", "stoch-disclosure-body");
+    ctrlBody.appendChild(flagsRow); ctrlBody.appendChild(grid);
+    ctrlDisc.appendChild(ctrlBody);
+
+    pProbe.appendChild(presetRow); pProbe.appendChild(outBox); pProbe.appendChild(ctrlDisc);
 
     var tblWrap = S.makeEl("div", "stoch-wasm-table-wrap");
     var tbl = S.makeEl("table", "stoch-wasm-table");

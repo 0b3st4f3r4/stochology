@@ -162,7 +162,7 @@
       tabs: [["lean", S.mt("provTabLean", "Lean 4 Proofs")], ["sym", S.mt("provTabSym", "Symbol Collisions")], ["gloss", S.mt("provTabGloss", "Glossary & Ledger")]]
     });
     var mdl = tm.mdl, pLean = tm.panels.lean, pSym = tm.panels.sym, pGloss = tm.panels.gloss;
-    mdl.body.insertBefore(S.makeEl("p", "stoch-bm-local-note", null, S.mt("provNotice", "Contract §II Notice: External machine-checked verification artifacts do not override manuscript chapters; chapters govern where definitions meet sources.")), tm.tabs);
+    mdl.body.insertBefore(S.makeEl("p", "stoch-bm-local-note", null, S.mt("provNotice", "Contract §II Notice: External machine-checked verification artifacts do not override manuscript chapters; chapters govern where definitions meet sources.")), mdl.body.firstChild);
 
     mdl.open(opener);
     pLean.textContent = S.mt("provLoading", "Loading provenance.json...");

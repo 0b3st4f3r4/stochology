@@ -4127,6 +4127,10 @@
         panels[d[0]].hidden = !on;
       });
       if (moveFocus && tabBtns[id]) tabBtns[id].focus();
+      if (tabBtns[id] && typeof tabBtns[id].scrollIntoView === "function") {
+        try { tabBtns[id].scrollIntoView({ block: "nearest", inline: "nearest" }); } catch (_) {}
+      }
+      if (body && typeof body.scrollTop === "number") body.scrollTop = 0;
       if (typeof opts.onActivate === "function") opts.onActivate(id);
     }
     defs.forEach(function (d) {
@@ -4165,10 +4169,12 @@
         activate(defs[wrapped][0], true);
       });
     }
-    if (opts.tabsOutsideBody) {
-      var oldTabs = mdl.el.querySelectorAll(".stoch-tabs, [role='tablist']");
-      for (var ti = 0; ti < oldTabs.length; ti++) {
-        if (oldTabs[ti].parentNode === mdl.el) mdl.el.removeChild(oldTabs[ti]);
+    if (opts.tabsOutsideBody !== false) {
+      if (typeof mdl.el.querySelectorAll === "function") {
+        var oldTabs = mdl.el.querySelectorAll(".stoch-tabs, [role='tablist']");
+        for (var ti = 0; ti < oldTabs.length; ti++) {
+          if (oldTabs[ti].parentNode === mdl.el) mdl.el.removeChild(oldTabs[ti]);
+        }
       }
       mdl.el.insertBefore(tabsEl, body);
     } else body.appendChild(tabsEl);

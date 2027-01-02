@@ -1357,7 +1357,9 @@ def _tc_home_shell_and_assets_en(
             title: document.title,
             indexRows: document.querySelectorAll(".stoch-home ol.stoch-index-list > li.stoch-index-row").length,
             appendixItems: document.querySelectorAll(".stoch-home ul.stoch-colophon-list > li").length,
-            hasDisclosure: !!document.querySelector(".stoch-home details.stoch-home-disclosure"),
+            hasCircuitPlate: !!document.querySelector(".stoch-home figure.stoch-home-plate svg"),
+            triadRows: document.querySelectorAll(".stoch-home ol.stoch-triad-spec > li.stoch-triad-row").length,
+            disclosureCount: document.querySelectorAll(".stoch-home details.stoch-home-disclosure").length,
             homePreCount: document.querySelectorAll(".stoch-home pre").length,
           });
         }, 250);
@@ -1368,7 +1370,9 @@ def _tc_home_shell_and_assets_en(
     assert info["badLinksCount"] == 0, f"Found 127.0.0.1:8088 links: {info}"
     assert info["indexRows"] == 10, f"Expected 10 index rows on home, got {info['indexRows']}"
     assert info["appendixItems"] == 7, f"Expected 7 appendix items on home, got {info['appendixItems']}"
-    assert info["hasDisclosure"] is True, "Missing reading paths disclosure on home"
+    assert info["hasCircuitPlate"] is True, "Missing mediation circuit SVG plate on home"
+    assert info["triadRows"] == 3, f"Expected 3 triad rows on home, got {info['triadRows']}"
+    assert info["disclosureCount"] == 0, f"Unexpected reading-paths disclosure on home: {info['disclosureCount']}"
     assert info["homePreCount"] == 0, f"Unexpected <pre> code block inside .stoch-home: {info['homePreCount']}"
     _assert_clean_page(client, server, "home_shell_and_assets_en", base_url)
     return f"lang={info['lang']} title={info['title']!r} badLinks=0"
@@ -2189,9 +2193,12 @@ def _tc_multilingual_editions_callouts_and_rtl(
               const dir = document.documentElement.getAttribute("dir") || getComputedStyle(document.documentElement).direction;
               const indexRows = document.querySelectorAll(".stoch-home ol.stoch-index-list > li.stoch-index-row").length;
               const appendixItems = document.querySelectorAll(".stoch-home ul.stoch-colophon-list > li").length;
+              const hasCircuitPlate = !!document.querySelector(".stoch-home figure.stoch-home-plate svg");
+              const triadRows = document.querySelectorAll(".stoch-home ol.stoch-triad-spec > li.stoch-triad-row").length;
+              const disclosureCount = document.querySelectorAll(".stoch-home details.stoch-home-disclosure").length;
               const homePreCount = document.querySelectorAll(".stoch-home pre").length;
               if (((!needCallouts || callouts >= 1) && (!needMinimap || minimap)) || Date.now() > deadline) {
-                done({ lang, dir, callouts, minimap, indexRows, appendixItems, homePreCount });
+                done({ lang, dir, callouts, minimap, indexRows, appendixItems, hasCircuitPlate, triadRows, disclosureCount, homePreCount });
                 return;
               }
               setTimeout(poll, 40);
@@ -2207,6 +2214,9 @@ def _tc_multilingual_editions_callouts_and_rtl(
         if path == "pt-BR/index.html":
             assert info["indexRows"] == 10, f"{path}: expected 10 index rows, got {info['indexRows']}"
             assert info["appendixItems"] == 7, f"{path}: expected 7 appendix items, got {info['appendixItems']}"
+            assert info["hasCircuitPlate"] is True, f"{path}: missing mediation circuit SVG plate"
+            assert info["triadRows"] == 3, f"{path}: expected 3 triad rows, got {info['triadRows']}"
+            assert info["disclosureCount"] == 0, f"{path}: unexpected reading-paths disclosure: {info['disclosureCount']}"
             assert info["homePreCount"] == 0, f"{path}: unexpected <pre> inside .stoch-home: {info['homePreCount']}"
         if path == f"pt-BR/{ch01}":
             pt_studio = client.execute_async_script(
@@ -2560,6 +2570,53 @@ def _tc_mobile_viewport_and_overflow_menu(
         f"Mobile ch 06 overflow: scrollWidth={math_res['scrollW']} > innerWidth={math_res['innerW']}"
     )
     assert math_res["offenders"] == [], f"Mobile ch 06 uncontained formulas: {math_res['offenders']}"
+
+    modal_res = client.execute_async_script(
+        """
+        const done = arguments[arguments.length - 1];
+        const deadline = Date.now() + 10000;
+        window.__stochShell.openFeature("anagnorisis", "openAnagnorisis", null, { tab: "rooms" });
+        (function poll() {
+          const dlg = document.getElementById("stoch-anag-dialog");
+          const ready = dlg && dlg.hasAttribute("open") && dlg.querySelector(".stoch-comp-case");
+          if (ready || Date.now() > deadline) {
+            if (!dlg || !dlg.hasAttribute("open")) { done({ ok: false, err: "anag dialog not open" }); return; }
+            const dr = dlg.getBoundingClientRect();
+            const body = dlg.querySelector(".stoch-quote-dialog-body");
+            const tabs = dlg.querySelector('[role="tablist"]');
+            const tabBtns = tabs ? Array.from(tabs.querySelectorAll('[role="tab"]')) : [];
+            const tabRows = new Set(tabBtns.map((b) => Math.round(b.getBoundingClientRect().top))).size;
+            const closeBtn = dlg.querySelector(".stoch-quote-dialog-close");
+            const closeH = closeBtn ? Math.round(closeBtn.getBoundingClientRect().height) : 0;
+            const nestedScrollTrap = Array.from(dlg.querySelectorAll(".stoch-panel .stoch-bm-list")).filter((el) => {
+              const ov = getComputedStyle(el).overflowY;
+              return ov === "auto" || ov === "scroll";
+            }).length;
+            const horizOverflow = body ? Math.max(0, body.scrollWidth - body.clientWidth) : 0;
+            dlg.close();
+            done({
+              ok: true,
+              dlgW: Math.round(dr.width),
+              tabRows,
+              tabsOutsideBody: !!(tabs && body && !body.contains(tabs)),
+              nestedScrollTrap,
+              horizOverflow,
+              closeH,
+            });
+            return;
+          }
+          setTimeout(poll, 40);
+        })();
+        """
+    )
+    assert modal_res.get("ok"), f"Mobile Anagnórisis modal check failed: {modal_res}"
+    assert modal_res["dlgW"] >= res["innerW"] - 2, f"Expected full-width mobile sheet, got {modal_res}"
+    assert modal_res["tabRows"] == 1, f"Expected single-row tablist on mobile, got {modal_res}"
+    assert modal_res["tabsOutsideBody"] is True, f"Expected pinned tablist outside body, got {modal_res}"
+    assert modal_res["nestedScrollTrap"] == 0, f"Unexpected nested scroll trap in Anagnórisis: {modal_res}"
+    assert modal_res["horizOverflow"] == 0, f"Mobile Anagnórisis horizontal overflow: {modal_res}"
+    assert modal_res["closeH"] >= 44, f"Expected >=44px close button on mobile, got {modal_res}"
+
     _assert_clean_page(client, server, "mobile_viewport_math_responsiveness", base_url)
     return (
         f"viewport={res['innerW']}px scrollW={res['scrollW']}px more={res['expanded']} "
